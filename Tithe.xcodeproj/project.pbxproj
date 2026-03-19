@@ -76,6 +76,7 @@
 		BBB00011 /* Screen6_FirstSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen6_FirstSession.swift; sourceTree = "<group>"; };
 		BBB00012 /* Screen7_Welcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen7_Welcome.swift; sourceTree = "<group>"; };
 		BBB00013 /* Tithe.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tithe.entitlements; sourceTree = "<group>"; };
+		BBB00014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BBB10001 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
 		BBB20001 /* ShieldConfigurationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationProvider.swift; sourceTree = "<group>"; };
 		BBB20002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -136,6 +137,7 @@
 			isa = PBXGroup;
 			children = (
 				BBB00013 /* Tithe.entitlements */,
+				BBB00014 /* Info.plist */,
 				BBB00001 /* TitheApp.swift */,
 				BBB00002 /* OnboardingState.swift */,
 				BBB00003 /* Theme.swift */,
@@ -503,6 +505,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Tithe/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Tithe;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -535,6 +538,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Tithe/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Tithe;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
