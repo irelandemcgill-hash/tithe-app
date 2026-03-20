@@ -8,3 +8,12 @@ build/
 
 ## macOS
 .DS_Store
+
+# Environment files
+.env
+.env.*
+!.env.example
+backend/functions/.env
+backend/functions/.env.*
+!backend/functions/.env.example
+backend/functions/node_modules/

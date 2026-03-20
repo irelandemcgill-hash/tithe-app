@@ -17,14 +17,12 @@ enum PlaidConfiguration {
     // MARK: - Backend Endpoints
     // These point to Firebase Cloud Functions. Update once deployed.
 
-    private static let baseURL = "https://us-central1-tithe-app.cloudfunctions.net"
-
     static var linkTokenURL: URL {
-        URL(string: "\(baseURL)/createLinkToken")!
+        URL(string: "https://createlinktoken-yxm26wpi7a-uc.a.run.app")!
     }
 
     static var tokenExchangeURL: URL {
-        URL(string: "\(baseURL)/exchangePublicToken")!
+        URL(string: "https://exchangepublictoken-yxm26wpi7a-uc.a.run.app")!
     }
 
     // MARK: - OAuth Redirect

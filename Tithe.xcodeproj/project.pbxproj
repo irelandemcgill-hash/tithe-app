@@ -7,35 +7,37 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		AAA00001 /* TitheApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00001; };
-		AAA00002 /* OnboardingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002; };
-		AAA00003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00003; };
-		AAA00004 /* OnboardingContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00004; };
-		AAA00005 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00005; };
-		AAA00006 /* Screen1_Opening.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00006; };
-		AAA00007 /* Screen2_Problem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00007; };
-		AAA00008 /* Screen3_Promise.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00008; };
-		AAA00009 /* Screen4_ChooseTithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00009; };
-		AAA00010 /* Screen5_MethodSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00010; };
-		AAA00011 /* Screen6_FirstSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00011; };
-		AAA00012 /* Screen7_Welcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00012; };
-		AAA00020 /* LinkedAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00020; };
-		AAA00021 /* LinkedAccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00021; };
-		AAA00022 /* BankConnectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00022; };
-		AAA00023 /* PlaidConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00023; };
-		AAA00024 /* CopyBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00024; };
-		AAA00025 /* Charity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00025; };
-		AAA00026 /* DonationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00026; };
-		AAA00027 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00027; };
-		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001; };
-		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001; };
-		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003; };
-		AAA20003 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20004; };
-		AAA30001 /* DeviceActivityMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB30001; };
-		AAA30002 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB30003; };
-		AAA30003 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003; };
-		AAA40001 /* ShieldConfigExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CCC00002; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		AAA40002 /* DeviceActivityMonitorExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CCC00003; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AAA00001 /* TitheApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00001 /* TitheApp.swift */; };
+		AAA00002 /* OnboardingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002 /* OnboardingState.swift */; };
+		AAA00003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00003 /* Theme.swift */; };
+		AAA00004 /* OnboardingContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00004 /* OnboardingContainerView.swift */; };
+		AAA00005 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00005 /* HomeView.swift */; };
+		AAA00006 /* Screen1_Opening.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00006 /* Screen1_Opening.swift */; };
+		AAA00007 /* Screen2_Problem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00007 /* Screen2_Problem.swift */; };
+		AAA00008 /* Screen3_Promise.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00008 /* Screen3_Promise.swift */; };
+		AAA00009 /* Screen4_ChooseTithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00009 /* Screen4_ChooseTithe.swift */; };
+		AAA00010 /* Screen5_MethodSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00010 /* Screen5_MethodSetup.swift */; };
+		AAA00011 /* Screen6_FirstSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00011 /* Screen6_FirstSession.swift */; };
+		AAA00012 /* Screen7_Welcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00012 /* Screen7_Welcome.swift */; };
+		AAA00020 /* LinkedAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00020 /* LinkedAccount.swift */; };
+		AAA00021 /* LinkedAccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00021 /* LinkedAccountStore.swift */; };
+		AAA00022 /* BankConnectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00022 /* BankConnectionService.swift */; };
+		AAA00023 /* PlaidConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00023 /* PlaidConfiguration.swift */; };
+		AAA00024 /* CopyBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00024 /* CopyBank.swift */; };
+		AAA00025 /* Charity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00025 /* Charity.swift */; };
+		AAA00026 /* DonationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00026 /* DonationService.swift */; };
+		AAA00027 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00027 /* SafariView.swift */; };
+		AAA00028 /* PlaidLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00028 /* PlaidLinkView.swift */; };
+		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001 /* FamilyControls.framework */; };
+		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001 /* ShieldConfigurationProvider.swift */; };
+		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
+		AAA20003 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20004 /* ManagedSettingsUI.framework */; };
+		AAA30001 /* DeviceActivityMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB30001 /* DeviceActivityMonitorExtension.swift */; };
+		AAA30002 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB30003 /* DeviceActivity.framework */; };
+		AAA30003 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
+		AAA40001 /* ShieldConfigExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CCC00002 /* ShieldConfigExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AAA40002 /* DeviceActivityMonitorExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CCC00003 /* DeviceActivityMonitorExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		PLAID0003 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = PLAID0002 /* LinkKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -93,6 +95,7 @@
 		BBB00025 /* Charity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charity.swift; sourceTree = "<group>"; };
 		BBB00026 /* DonationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationService.swift; sourceTree = "<group>"; };
 		BBB00027 /* SafariView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariView.swift; sourceTree = "<group>"; };
+		BBB00028 /* PlaidLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidLinkView.swift; sourceTree = "<group>"; };
 		BBB10001 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
 		BBB20001 /* ShieldConfigurationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationProvider.swift; sourceTree = "<group>"; };
 		BBB20002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -114,6 +117,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AAA10001 /* FamilyControls.framework in Frameworks */,
+				PLAID0003 /* LinkKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -166,42 +170,6 @@
 				EEE00003 /* Screens */,
 			);
 			path = Tithe;
-			sourceTree = "<group>";
-		};
-		EEE00008 /* Models */ = {
-			isa = PBXGroup;
-			children = (
-				BBB00020 /* LinkedAccount.swift */,
-				BBB00025 /* Charity.swift */,
-			);
-			path = Models;
-			sourceTree = "<group>";
-		};
-		EEE00009 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				BBB00021 /* LinkedAccountStore.swift */,
-				BBB00022 /* BankConnectionService.swift */,
-				BBB00023 /* PlaidConfiguration.swift */,
-				BBB00026 /* DonationService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		EEE00011 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-				BBB00027 /* SafariView.swift */,
-			);
-			path = Views;
-			sourceTree = "<group>";
-		};
-		EEE00010 /* Utilities */ = {
-			isa = PBXGroup;
-			children = (
-				BBB00024 /* CopyBank.swift */,
-			);
-			path = Utilities;
 			sourceTree = "<group>";
 		};
 		EEE00003 /* Screens */ = {
@@ -259,6 +227,43 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		EEE00008 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00020 /* LinkedAccount.swift */,
+				BBB00025 /* Charity.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		EEE00009 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00021 /* LinkedAccountStore.swift */,
+				BBB00022 /* BankConnectionService.swift */,
+				BBB00023 /* PlaidConfiguration.swift */,
+				BBB00026 /* DonationService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		EEE00010 /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00024 /* CopyBank.swift */,
+			);
+			path = Utilities;
+			sourceTree = "<group>";
+		};
+		EEE00011 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00027 /* SafariView.swift */,
+				BBB00028 /* PlaidLinkView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -278,6 +283,9 @@
 				TTT00002 /* PBXTargetDependency */,
 			);
 			name = Tithe;
+			packageProductDependencies = (
+				PLAID0002 /* LinkKit */,
+			);
 			productName = Tithe;
 			productReference = CCC00001 /* Tithe.app */;
 			productType = "com.apple.product-type.application";
@@ -346,6 +354,9 @@
 				Base,
 			);
 			mainGroup = EEE00001;
+			packageReferences = (
+				PLAID0001 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */,
+			);
 			productRefGroup = EEE00004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -406,6 +417,7 @@
 				AAA00025 /* Charity.swift in Sources */,
 				AAA00026 /* DonationService.swift in Sources */,
 				AAA00027 /* SafariView.swift in Sources */,
+				AAA00028 /* PlaidLinkView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -574,8 +586,8 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -607,8 +619,8 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -769,6 +781,24 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		PLAID0001 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/plaid/plaid-link-ios-spm.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		PLAID0002 /* LinkKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = PLAID0001 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */;
+			productName = LinkKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = HHH00001 /* Project object */;
 }

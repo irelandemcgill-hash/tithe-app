@@ -1,3 +1,4 @@
+require("dotenv").config();
 const { onRequest } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const { Configuration, PlaidApi, PlaidEnvironments } = require("plaid");
@@ -28,7 +29,7 @@ const plaidClient = new PlaidApi(plaidConfig);
  * Response: { linkToken: string }
  */
 exports.createLinkToken = onRequest(
-  { cors: true, region: "us-central1" },
+  { cors: true, region: "us-central1", invoker: "public" },
   async (req, res) => {
     if (req.method !== "POST") {
       res.status(405).json({ error: "Method not allowed" });
@@ -42,14 +43,20 @@ exports.createLinkToken = onRequest(
     }
 
     try {
-      const response = await plaidClient.linkTokenCreate({
+      const tokenRequest = {
         user: { client_user_id: userId },
         client_name: "Tithe",
         products: ["auth"],
         country_codes: ["US"],
         language: "en",
-        redirect_uri: "tithe://plaid-oauth",
-      });
+      };
+
+      // Only include redirect_uri if configured in Plaid Dashboard
+      if (process.env.PLAID_REDIRECT_URI) {
+        tokenRequest.redirect_uri = process.env.PLAID_REDIRECT_URI;
+      }
+
+      const response = await plaidClient.linkTokenCreate(tokenRequest);
 
       res.json({ linkToken: response.data.link_token });
     } catch (error) {
@@ -67,7 +74,7 @@ exports.createLinkToken = onRequest(
  * Response: { success: true }
  */
 exports.exchangePublicToken = onRequest(
-  { cors: true, region: "us-central1" },
+  { cors: true, region: "us-central1", invoker: "public" },
   async (req, res) => {
     if (req.method !== "POST") {
       res.status(405).json({ error: "Method not allowed" });

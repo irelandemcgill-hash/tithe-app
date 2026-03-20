@@ -1,5 +1,6 @@
 import SwiftUI
 import SafariServices
+import LinkKit
 
 struct Screen5_MethodSetup: View {
     @EnvironmentObject var state: OnboardingState
@@ -13,6 +14,7 @@ struct Screen5_MethodSetup: View {
     @State private var selectedCharity: Charity?
     @State private var showBankError = false
     @State private var showDonationBrowser = false
+    @State private var showPlaidLink = false
     @State private var isDonating = false
 
     private let amounts: [Double] = [1, 5, 10]
@@ -55,12 +57,39 @@ struct Screen5_MethodSetup: View {
                     .ignoresSafeArea()
             }
         }
+        .fullScreenCover(isPresented: $showPlaidLink) {
+            if let token = bankService.currentLinkToken {
+                PlaidLinkView(
+                    linkToken: token,
+                    onSuccess: { publicToken, institution, accountName, mask, accountType in
+                        showPlaidLink = false
+                        bankService.handleSuccess(
+                            publicToken: publicToken,
+                            institutionName: institution,
+                            accountName: accountName,
+                            accountMask: mask,
+                            accountType: accountType
+                        )
+                    },
+                    onExit: {
+                        showPlaidLink = false
+                        bankService.handleExit()
+                    }
+                )
+                .ignoresSafeArea()
+            }
+        }
     }
 
     // MARK: - Bank State Handler
 
     private func handleBankStateChange(_ newState: PlaidLinkState) {
         switch newState {
+        case .ready:
+            // Link token received — present Plaid Link UI
+            if bankService.mode == .live {
+                showPlaidLink = true
+            }
         case .success(let account):
             state.titheAmount = selectedAmount
             state.linkedAccount = account
@@ -72,7 +101,7 @@ struct Screen5_MethodSetup: View {
             if error != .userExited {
                 showBankError = true
             }
-        case .idle, .loading, .ready:
+        case .idle, .loading:
             break
         }
     }

@@ -1,0 +1,57 @@
+import SwiftUI
+import LinkKit
+
+/// A SwiftUI wrapper that presents Plaid Link using a real link token.
+/// On success, extracts institution/account info and calls the completion handler.
+/// On exit, calls the exit handler.
+struct PlaidLinkView: UIViewControllerRepresentable {
+
+    let linkToken: String
+    let onSuccess: (String, String, String, String, String) -> Void  // publicToken, institution, accountName, mask, type
+    let onExit: () -> Void
+
+    func makeUIViewController(context: Context) -> UIViewController {
+        let vc = UIViewController()
+        vc.view.backgroundColor = .clear
+
+        // Build the Plaid Link configuration
+        var linkConfiguration = LinkTokenConfiguration(
+            token: linkToken
+        ) { success in
+            // Extract account metadata
+            let publicToken = success.publicToken
+            let institutionName = success.metadata.institution.name
+            let account = success.metadata.accounts.first
+            let accountName = account?.name ?? "Account"
+            let accountMask = account?.mask ?? "****"
+            let accountType = account?.subtype.description ?? "checking"
+
+            onSuccess(publicToken, institutionName, accountName, accountMask, accountType)
+        }
+
+        linkConfiguration.onExit = { (linkExit: LinkExit) in
+            if let error = linkExit.error {
+                print("[Tithe] Plaid Link error: \(error.localizedDescription)")
+            }
+            onExit()
+        }
+
+        let result = Plaid.create(linkConfiguration)
+        switch result {
+        case .success(let handler):
+            // Present Plaid Link on the next run loop so the VC is in the hierarchy
+            DispatchQueue.main.async {
+                handler.open(presentUsing: PresentationMethod.viewController(vc))
+            }
+        case .failure(let error):
+            print("[Tithe] Failed to create Plaid handler: \(error.localizedDescription)")
+            DispatchQueue.main.async {
+                onExit()
+            }
+        }
+
+        return vc
+    }
+
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+}
