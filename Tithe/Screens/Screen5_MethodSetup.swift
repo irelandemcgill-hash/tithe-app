@@ -1,13 +1,19 @@
 import SwiftUI
+import SafariServices
 
 struct Screen5_MethodSetup: View {
     @EnvironmentObject var state: OnboardingState
+    @EnvironmentObject var bankService: BankConnectionService
+    @EnvironmentObject var donationService: DonationService
     @State private var contentVisible = false
     @State private var setupComplete = false
     @State private var selectedAmount: Double = 5.0
     @State private var selectedSteps: Int = 5000
     @State private var selectedCalories: Int = 200
-    @State private var selectedCharity: String?
+    @State private var selectedCharity: Charity?
+    @State private var showBankError = false
+    @State private var showDonationBrowser = false
+    @State private var isDonating = false
 
     private let amounts: [Double] = [1, 5, 10]
     private let stepOptions: [Int] = [2000, 5000, 10000]
@@ -37,7 +43,61 @@ struct Screen5_MethodSetup: View {
                 contentVisible = true
             }
         }
+        .onChange(of: bankService.linkState) { _, newState in
+            handleBankStateChange(newState)
+        }
+        .onChange(of: donationService.donationState) { _, newState in
+            handleDonationStateChange(newState)
+        }
+        .sheet(isPresented: $showDonationBrowser) {
+            if let charity = selectedCharity {
+                SafariView(url: donationService.donateURL(charity: charity, amount: selectedAmount))
+                    .ignoresSafeArea()
+            }
+        }
     }
+
+    // MARK: - Bank State Handler
+
+    private func handleBankStateChange(_ newState: PlaidLinkState) {
+        switch newState {
+        case .success(let account):
+            state.titheAmount = selectedAmount
+            state.linkedAccount = account
+            showBankError = false
+            withAnimation(.easeInOut(duration: 0.5)) {
+                setupComplete = true
+            }
+        case .error(let error):
+            if error != .userExited {
+                showBankError = true
+            }
+        case .idle, .loading, .ready:
+            break
+        }
+    }
+
+    private func handleDonationStateChange(_ newState: DonationState) {
+        switch newState {
+        case .completed(let result):
+            isDonating = false
+            showDonationBrowser = false
+            state.titheAmount = result.amount
+            state.selectedCharity = selectedCharity
+            withAnimation(.easeInOut(duration: 0.5)) {
+                setupComplete = true
+            }
+        case .donating:
+            isDonating = true
+        case .failed:
+            isDonating = false
+            showDonationBrowser = false
+        case .idle:
+            isDonating = false
+        }
+    }
+
+    // MARK: - Setup View
 
     @ViewBuilder
     private var setupView: some View {
@@ -82,6 +142,8 @@ struct Screen5_MethodSetup: View {
         }
     }
 
+    // MARK: - Completion View
+
     @ViewBuilder
     private var completionView: some View {
         VStack(spacing: 0) {
@@ -115,10 +177,13 @@ struct Screen5_MethodSetup: View {
     private var benchmarkSummary: String {
         switch state.selectedMethod {
         case .future:
+            if let account = bankService.linkedAccount {
+                return "\(account.displayName)\n$\(Int(selectedAmount)) per slip"
+            }
             return "$\(Int(selectedAmount)) per slip"
         case .cause:
             if let charity = selectedCharity {
-                return "$\(Int(selectedAmount)) to \(charity)"
+                return "$\(Int(selectedAmount)) to \(charity.name)"
             }
             return "$\(Int(selectedAmount)) per slip"
         case .wellbeing:
@@ -129,6 +194,11 @@ struct Screen5_MethodSetup: View {
     }
 
     // MARK: - Future (Savings) Setup
+
+    private var isConnecting: Bool {
+        if case .loading = bankService.linkState { return true }
+        return false
+    }
 
     @ViewBuilder
     private var futureSetup: some View {
@@ -152,24 +222,58 @@ struct Screen5_MethodSetup: View {
                 }
             }
 
+            // Connect Your Bank button
             Button(action: {
-                state.titheAmount = selectedAmount
-                withAnimation(.easeInOut(duration: 0.5)) {
-                    setupComplete = true
+                showBankError = false
+                Task {
+                    await bankService.fetchLinkToken()
                 }
             }) {
                 HStack(spacing: 10) {
-                    Image(systemName: "building.columns")
-                        .font(.system(size: 16))
-                    Text("Connect Your Bank")
+                    if isConnecting {
+                        ProgressView()
+                            .tint(.titheGreen)
+                            .scaleEffect(0.8)
+                    } else {
+                        Image(systemName: "building.columns")
+                            .font(.system(size: 16))
+                    }
+                    Text(isConnecting ? "Connecting..." : "Connect Your Bank")
                         .font(TitheFont.medium(16))
                 }
                 .foregroundColor(.titheGreen)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
                 .background(Color.titheCream)
+                .opacity(isConnecting ? 0.7 : 1.0)
             }
+            .disabled(isConnecting)
             .padding(.horizontal, 32)
+
+            // Error message (inline, brand-appropriate)
+            if showBankError, case .error(let error) = bankService.linkState {
+                VStack(spacing: 12) {
+                    if let message = error.errorDescription {
+                        Text(message)
+                            .font(TitheFont.light(14))
+                            .foregroundColor(.titheCream.opacity(0.7))
+                            .multilineTextAlignment(.center)
+                    }
+                    if error.recoverySuggestion != nil {
+                        Button(action: {
+                            showBankError = false
+                            bankService.reset()
+                        }) {
+                            Text("Try Again")
+                                .font(TitheFont.medium(14))
+                                .foregroundColor(.titheChartreuse)
+                                .underline()
+                        }
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+                .padding(.horizontal, 32)
+            }
         }
         .padding(.horizontal, 24)
     }
@@ -186,17 +290,17 @@ struct Screen5_MethodSetup: View {
                 .lineSpacing(3)
 
             VStack(spacing: 0) {
-                ForEach(charities, id: \.name) { charity in
+                ForEach(Charity.curated) { charity in
                     CharityRow(
                         name: charity.name,
                         category: charity.category,
-                        isSelected: selectedCharity == charity.name
+                        isSelected: selectedCharity?.id == charity.id
                     ) {
                         withAnimation(.easeInOut(duration: 0.2)) {
-                            selectedCharity = charity.name
+                            selectedCharity = charity
                         }
                     }
-                    if charity.name != charities.last?.name {
+                    if charity.id != Charity.curated.last?.id {
                         Divider().background(Color.titheCream.opacity(0.1))
                     }
                 }
@@ -216,34 +320,39 @@ struct Screen5_MethodSetup: View {
                 }
             }
 
-            if selectedCharity != nil {
+            if let charity = selectedCharity {
                 Button(action: {
-                    state.titheAmount = selectedAmount
-                    withAnimation(.easeInOut(duration: 0.5)) {
-                        setupComplete = true
+                    Task {
+                        await donationService.startDonation(charity: charity, amount: selectedAmount)
+                        // In live mode, open the browser after state is set to .donating
+                        if donationService.mode == .live {
+                            showDonationBrowser = true
+                        }
                     }
                 }) {
-                    Text("Confirm")
-                        .font(TitheFont.medium(16))
-                        .foregroundColor(.titheGreen)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color.titheCream)
+                    HStack(spacing: 10) {
+                        if isDonating {
+                            ProgressView()
+                                .tint(.titheGreen)
+                                .scaleEffect(0.8)
+                        } else {
+                            Image(systemName: "heart.fill")
+                                .font(.system(size: 16))
+                        }
+                        Text(isDonating ? "Processing..." : "Confirm")
+                            .font(TitheFont.medium(16))
+                    }
+                    .foregroundColor(.titheGreen)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .background(Color.titheCream)
+                    .opacity(isDonating ? 0.7 : 1.0)
                 }
+                .disabled(isDonating)
                 .padding(.horizontal, 32)
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
-    }
-
-    private var charities: [(name: String, category: String)] {
-        [
-            ("Doctors Without Borders", "Healthcare"),
-            ("Khan Academy", "Education"),
-            ("The Nature Conservancy", "Environment"),
-            ("Feeding America", "Hunger Relief"),
-            ("St. Jude Children's", "Medical Research"),
-        ]
     }
 
     // MARK: - Wellbeing (Activity) Setup
@@ -422,7 +531,9 @@ struct CharityRow: View {
 
 #Preview {
     let state = OnboardingState()
-    state.selectedMethod = .wellbeing
+    state.selectedMethod = .cause
     return Screen5_MethodSetup()
         .environmentObject(state)
+        .environmentObject(BankConnectionService())
+        .environmentObject(DonationService())
 }

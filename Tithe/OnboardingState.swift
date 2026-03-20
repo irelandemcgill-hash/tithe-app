@@ -41,6 +41,13 @@ class OnboardingState: ObservableObject {
     @Published var titheAmount: Double = 5.0
     @Published var stepsBenchmark: Int = 5000
     @Published var caloriesBenchmark: Int = 200
+    @Published var linkedAccount: LinkedAccount?
+    @Published var selectedCharity: Charity?
+
+    init() {
+        // Restore any previously linked bank account from shared container
+        self.linkedAccount = LinkedAccountStore().load()
+    }
 
     var totalScreens: Int { OnboardingScreen.allCases.count }
 

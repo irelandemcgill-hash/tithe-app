@@ -19,6 +19,14 @@
 		AAA00010 /* Screen5_MethodSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00010; };
 		AAA00011 /* Screen6_FirstSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00011; };
 		AAA00012 /* Screen7_Welcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00012; };
+		AAA00020 /* LinkedAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00020; };
+		AAA00021 /* LinkedAccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00021; };
+		AAA00022 /* BankConnectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00022; };
+		AAA00023 /* PlaidConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00023; };
+		AAA00024 /* CopyBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00024; };
+		AAA00025 /* Charity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00025; };
+		AAA00026 /* DonationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00026; };
+		AAA00027 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00027; };
 		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001; };
 		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001; };
 		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003; };
@@ -77,6 +85,14 @@
 		BBB00012 /* Screen7_Welcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen7_Welcome.swift; sourceTree = "<group>"; };
 		BBB00013 /* Tithe.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tithe.entitlements; sourceTree = "<group>"; };
 		BBB00014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BBB00020 /* LinkedAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccount.swift; sourceTree = "<group>"; };
+		BBB00021 /* LinkedAccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccountStore.swift; sourceTree = "<group>"; };
+		BBB00022 /* BankConnectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankConnectionService.swift; sourceTree = "<group>"; };
+		BBB00023 /* PlaidConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidConfiguration.swift; sourceTree = "<group>"; };
+		BBB00024 /* CopyBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopyBank.swift; sourceTree = "<group>"; };
+		BBB00025 /* Charity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charity.swift; sourceTree = "<group>"; };
+		BBB00026 /* DonationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationService.swift; sourceTree = "<group>"; };
+		BBB00027 /* SafariView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariView.swift; sourceTree = "<group>"; };
 		BBB10001 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
 		BBB20001 /* ShieldConfigurationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationProvider.swift; sourceTree = "<group>"; };
 		BBB20002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -143,9 +159,49 @@
 				BBB00003 /* Theme.swift */,
 				BBB00004 /* OnboardingContainerView.swift */,
 				BBB00005 /* HomeView.swift */,
+				EEE00008 /* Models */,
+				EEE00009 /* Services */,
+				EEE00011 /* Views */,
+				EEE00010 /* Utilities */,
 				EEE00003 /* Screens */,
 			);
 			path = Tithe;
+			sourceTree = "<group>";
+		};
+		EEE00008 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00020 /* LinkedAccount.swift */,
+				BBB00025 /* Charity.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		EEE00009 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00021 /* LinkedAccountStore.swift */,
+				BBB00022 /* BankConnectionService.swift */,
+				BBB00023 /* PlaidConfiguration.swift */,
+				BBB00026 /* DonationService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		EEE00011 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00027 /* SafariView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		EEE00010 /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00024 /* CopyBank.swift */,
+			);
+			path = Utilities;
 			sourceTree = "<group>";
 		};
 		EEE00003 /* Screens */ = {
@@ -342,6 +398,14 @@
 				AAA00010 /* Screen5_MethodSetup.swift in Sources */,
 				AAA00011 /* Screen6_FirstSession.swift in Sources */,
 				AAA00012 /* Screen7_Welcome.swift in Sources */,
+				AAA00020 /* LinkedAccount.swift in Sources */,
+				AAA00021 /* LinkedAccountStore.swift in Sources */,
+				AAA00022 /* BankConnectionService.swift in Sources */,
+				AAA00023 /* PlaidConfiguration.swift in Sources */,
+				AAA00024 /* CopyBank.swift in Sources */,
+				AAA00025 /* Charity.swift in Sources */,
+				AAA00026 /* DonationService.swift in Sources */,
+				AAA00027 /* SafariView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

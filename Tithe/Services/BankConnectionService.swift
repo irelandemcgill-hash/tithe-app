@@ -1,0 +1,193 @@
+import Foundation
+import SwiftUI
+
+/// Manages the Plaid Link bank connection flow.
+/// In DEBUG builds, uses a mock that simulates the flow without real credentials.
+/// In RELEASE builds, calls the Firebase backend to create link tokens and exchange public tokens.
+@MainActor
+class BankConnectionService: ObservableObject {
+
+    enum Mode {
+        case live
+        case mock
+    }
+
+    // MARK: - Published State
+
+    @Published var linkState: PlaidLinkState = .idle
+    @Published var linkedAccount: LinkedAccount?
+
+    // MARK: - Internal
+
+    let mode: Mode
+    private let store = LinkedAccountStore()
+
+    /// For testing: set to true to simulate a failure in mock mode
+    var shouldFailMock = false
+
+    /// The current link token (when state is .ready)
+    var currentLinkToken: String? {
+        if case .ready(let token) = linkState { return token }
+        return nil
+    }
+
+    // MARK: - Init
+
+    init(mode: Mode? = nil) {
+        if let mode {
+            self.mode = mode
+        } else {
+            #if DEBUG
+            self.mode = .mock
+            #else
+            self.mode = .live
+            #endif
+        }
+
+        // Load any previously linked account
+        self.linkedAccount = store.load()
+    }
+
+    // MARK: - Public API
+
+    /// Begin the bank connection flow.
+    /// In mock mode: simulates a delay then succeeds (or fails if shouldFailMock is set).
+    /// In live mode: fetches a link token from the backend.
+    func fetchLinkToken() async {
+        linkState = .loading
+
+        switch mode {
+        case .mock:
+            await mockFetchLinkToken()
+        case .live:
+            await liveFetchLinkToken()
+        }
+    }
+
+    /// Called when the user successfully connects a bank account through Plaid Link.
+    func handleSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String) {
+        let account = LinkedAccount(
+            institutionName: institutionName,
+            accountName: accountName,
+            accountMask: accountMask,
+            accountType: accountType,
+            publicToken: publicToken
+        )
+
+        store.save(account)
+        linkedAccount = account
+        linkState = .success(account)
+
+        // In live mode, exchange the public token on the backend
+        if mode == .live {
+            Task {
+                await exchangePublicToken(publicToken)
+            }
+        }
+    }
+
+    /// Called when the user exits Plaid Link without connecting.
+    func handleExit() {
+        linkState = .idle
+    }
+
+    /// Reset to initial state.
+    func reset() {
+        linkState = .idle
+    }
+
+    /// Disconnect the linked account.
+    func disconnect() {
+        store.clear()
+        linkedAccount = nil
+        linkState = .idle
+    }
+
+    // MARK: - Mock Implementation
+
+    private func mockFetchLinkToken() async {
+        // Simulate network delay
+        try? await Task.sleep(for: .seconds(1.5))
+
+        if shouldFailMock {
+            linkState = .error(.tokenFetchFailed)
+            return
+        }
+
+        // In mock mode, skip the link token step and go straight to success
+        // (no actual Plaid UI to show)
+        let mockAccount = LinkedAccount(
+            institutionName: "Chase",
+            accountName: "Checking",
+            accountMask: "4289",
+            accountType: "checking",
+            publicToken: "mock-public-token-sandbox"
+        )
+
+        store.save(mockAccount)
+        linkedAccount = mockAccount
+        linkState = .success(mockAccount)
+    }
+
+    // MARK: - Live Implementation
+
+    private func liveFetchLinkToken() async {
+        do {
+            var request = URLRequest(url: PlaidConfiguration.linkTokenURL)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+            // TODO: Replace with real user ID from auth system
+            let body: [String: Any] = ["userId": "temp-user-id"]
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                linkState = .error(.tokenFetchFailed)
+                return
+            }
+
+            let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+            guard let linkToken = json?["linkToken"] as? String else {
+                linkState = .error(.tokenFetchFailed)
+                return
+            }
+
+            linkState = .ready(linkToken)
+
+        } catch {
+            linkState = .error(.tokenFetchFailed)
+        }
+    }
+
+    private func exchangePublicToken(_ publicToken: String) async {
+        do {
+            var request = URLRequest(url: PlaidConfiguration.tokenExchangeURL)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+            let body: [String: Any] = [
+                "publicToken": publicToken,
+                "userId": "temp-user-id" // TODO: Replace with real user ID
+            ]
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+            let (_, response) = try await URLSession.shared.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                // Exchange failed, but account is already saved locally.
+                // Log error but don't disrupt the user experience.
+                print("[Tithe] Warning: Public token exchange failed")
+                return
+            }
+
+            print("[Tithe] Public token exchanged successfully")
+
+        } catch {
+            print("[Tithe] Warning: Public token exchange error: \(error.localizedDescription)")
+        }
+    }
+}
