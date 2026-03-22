@@ -16,11 +16,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Session Data
 
-- [ ] **SESS-01**: Every focus session is recorded with start time, end time, duration, selected apps, and outcome (completed/early-exit)
-- [ ] **SESS-02**: Dashboard displays real streak count (consecutive days with at least one completed session)
-- [ ] **SESS-03**: Dashboard displays real total sessions and total focus hours (replacing mock data)
-- [ ] **SESS-04**: User can save a session preset (blocked apps + duration) for one-tap repeat
-- [ ] **SESS-05**: Session preferences from Screen6 (blocked apps, duration) persist across app launches
+- [x] **SESS-01**: Every focus session is recorded with start time, end time, duration, selected apps, and outcome (completed/early-exit)
+- [x] **SESS-02**: Dashboard displays real streak count (consecutive days with at least one completed session)
+- [x] **SESS-03**: Dashboard displays real total sessions and total focus hours (replacing mock data)
+- [x] **SESS-04**: User can save a session preset (blocked apps + duration) for one-tap repeat
+- [x] **SESS-05**: Session preferences from Screen6 (blocked apps, duration) persist across app launches
 
 ### Focus Enforcement
 
@@ -92,11 +92,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INFRA-02 | Phase 1 | Complete (2026-03-22) |
 | INFRA-03 | Phase 7 | Pending |
 | INFRA-04 | Phase 7 | Pending |
-| SESS-01 | Phase 2 | Pending |
-| SESS-02 | Phase 2 | Pending |
-| SESS-03 | Phase 2 | Pending |
-| SESS-04 | Phase 2 | Pending |
-| SESS-05 | Phase 2 | Pending |
+| SESS-01 | Phase 2 | Complete |
+| SESS-02 | Phase 2 | Complete |
+| SESS-03 | Phase 2 | Complete |
+| SESS-04 | Phase 2 | Complete |
+| SESS-05 | Phase 2 | Complete |
 | FOCUS-01 | Phase 4 | Pending |
 | FOCUS-02 | Phase 5 | Pending |
 | FOCUS-03 | Phase 5 | Pending |

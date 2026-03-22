@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: Phase 2 context gathered
-last_updated: "2026-03-22T18:13:48.333Z"
-last_activity: 2026-03-22 — Plan 01-02 completed (Protected Data Guard)
+status: in_progress
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-03-22T18:55:00.000Z"
+last_activity: 2026-03-22 — Plan 02-01 completed (Session Data Layer)
 progress:
   total_phases: 7
   completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
-  percent: 28
+  total_plans: 5
+  completed_plans: 3
+  percent: 42
 ---
 
 # Project State
@@ -21,33 +21,34 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Phase 1 — App Group Infrastructure
+**Current focus:** Phase 2 — Session Data Persistence
 
 ## Current Position
 
-Phase: 1 of 7 (App Group Infrastructure) — COMPLETE
-Plan: 2 of 2 in current phase — Phase 1 complete, advancing to Phase 2
-Status: Phase 1 complete — ready for Phase 2
-Last activity: 2026-03-22 — Plan 01-02 completed (Protected Data Guard)
+Phase: 2 of 7 (Session Data Persistence) — IN PROGRESS
+Plan: 1 of 3 in current phase — 02-01 complete, advancing to 02-02
+Status: Session data layer complete — ready for Dashboard wiring
+Last activity: 2026-03-22 — Plan 02-01 completed (Session Data Layer)
 
-Progress: [██░░░░░░░░] 28%
+Progress: [███░░░░░░░] 42%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1
-- Average duration: 10 min
-- Total execution time: 10 min
+- Total plans completed: 2
+- Average duration: 13 min
+- Total execution time: 25 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-app-group-infrastructure | 1 | 10 min | 10 min |
+| 02-session-data-persistence | 1 | 15 min | 15 min |
 
 **Recent Trend:**
-- Last 5 plans: 10 min
-- Trend: —
+- Last 5 plans: 10 min, 15 min
+- Trend: stable
 
 *Updated after each plan completion*
 
@@ -67,6 +68,8 @@ Recent decisions affecting current work:
 - [01-01]: Belt-and-suspenders key migration in each store's load() — no separate migration step required
 - [01-02]: handleProtectedDataAvailable() allows didSet write-back — safe because protected data is available when notification fires
 - [01-02]: selectedMethod reload uses nil-guard — empty App Group does not overwrite existing in-memory selection
+- [Phase 02-01]: Early-exit sessions count toward totalFocusMinutes but not streak — only .completed outcome counts
+- [Phase 02-01]: loadDuration() uses object(forKey:) nil-guard to distinguish absent (nil) from saved-zero (valid Int)
 
 ### Pending Todos
 
@@ -80,6 +83,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T18:13:48.328Z
-Stopped at: Phase 2 context gathered
-Resume file: .planning/phases/02-session-data-persistence/02-CONTEXT.md
+Last session: 2026-03-22T18:45:23.351Z
+Stopped at: Completed 02-01-PLAN.md
+Resume file: None

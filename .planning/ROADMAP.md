@@ -46,7 +46,7 @@ Plans:
   3. Session preferences from the last session (blocked apps, duration) are still selected when the user relaunches the app
   4. User can save a named preset and launch a new session from it with one tap
   5. A recorded session includes start time, end time, duration, selected apps, and outcome (completed or early exit)
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 Plans:
 - [ ] 02-01-PLAN.md — Data layer: FocusSession/SessionPreset models, SessionStore, PresetStore, SessionPreferencesStore, AppGroup.Keys, full TDD test coverage
 - [ ] 02-02-PLAN.md — Dashboard wiring: replace mocks with real stats, session recording, preference restore, preset pills, save-preset sheet
@@ -116,7 +116,7 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. App Group Infrastructure | 2/2 | Complete | 2026-03-22 |
-| 2. Session Data Persistence | 0/3 | Not started | - |
+| 2. Session Data Persistence | 1/3 | In Progress|  |
 | 3. Session Management Service | 0/TBD | Not started | - |
 | 4. Focus Enforcement | 0/TBD | Not started | - |
 | 5. Shield UI Branding | 0/TBD | Not started | - |
