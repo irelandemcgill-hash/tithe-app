@@ -13,7 +13,7 @@ Tithe already has its brand, onboarding, and UI scaffolding. This milestone deli
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: App Group Infrastructure** - Shared state layer and protected data guard that every extension and persistence layer depends on
-- [x] **Phase 2: Session Data Persistence** - Session recording via App Group UserDefaults, real dashboard stats replacing mock data, session presets (completed 2026-03-22)
+- [ ] **Phase 2: Session Data Persistence** - Session recording via App Group UserDefaults, real dashboard stats replacing mock data, session presets (completed 2026-03-22, gap closure in progress)
 - [ ] **Phase 3: Session Management Service** - SessionService orchestrator, focus session state machine, and lifecycle wiring
 - [ ] **Phase 4: Focus Enforcement** - DeviceActivityMonitorExtension applies and removes shields, detects early exit and permission revocation
 - [ ] **Phase 5: Shield UI Branding** - ShieldConfigurationExtension renders Tithe brand identity with rotating quotes and defensive unknown-token fallback
@@ -46,11 +46,12 @@ Plans:
   3. Session preferences from the last session (blocked apps, duration) are still selected when the user relaunches the app
   4. User can save a named preset and launch a new session from it with one tap
   5. A recorded session includes start time, end time, duration, selected apps, and outcome (completed or early exit)
-**Plans:** 3/3 plans complete
+**Plans:** 4 plans
 Plans:
 - [x] 02-01-PLAN.md — Data layer: FocusSession/SessionPreset models, SessionStore, PresetStore, SessionPreferencesStore, AppGroup.Keys, full TDD test coverage
-- [ ] 02-02-PLAN.md — Dashboard wiring: replace mocks with real stats, session recording, preference restore, preset pills, save-preset sheet
+- [x] 02-02-PLAN.md — Dashboard wiring: replace mocks with real stats, session recording, preference restore, preset pills, save-preset sheet
 - [x] 02-03-PLAN.md — Presets management: PresetsManagementView in Settings with edit/delete
+- [ ] 02-04-PLAN.md — Gap closure: duration stepper, selected apps restore, empty-state preset creation affordance
 
 ### Phase 3: Session Management Service
 **Goal**: A dedicated SessionService orchestrator owns the session state machine and wires the countdown timer and session lifecycle (start, background, foreground, complete, early exit) to live data
@@ -116,7 +117,7 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. App Group Infrastructure | 2/2 | Complete | 2026-03-22 |
-| 2. Session Data Persistence | 3/3 | Complete   | 2026-03-22 |
+| 2. Session Data Persistence | 3/4 | Gap closure | - |
 | 3. Session Management Service | 0/TBD | Not started | - |
 | 4. Focus Enforcement | 0/TBD | Not started | - |
 | 5. Shield UI Branding | 0/TBD | Not started | - |
