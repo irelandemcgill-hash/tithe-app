@@ -17,6 +17,14 @@
 		AAA50002 /* OnboardingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50002 /* OnboardingStoreTests.swift */; };
 		AAA50003 /* MigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50003 /* MigrationTests.swift */; };
 		AAA50004 /* ProtectedDataGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50004 /* ProtectedDataGuardTests.swift */; };
+		AAA00060 /* FocusSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00060 /* FocusSession.swift */; };
+		AAA00061 /* SessionPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00061 /* SessionPreset.swift */; };
+		AAA00062 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00062 /* SessionStore.swift */; };
+		AAA00063 /* PresetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00063 /* PresetStore.swift */; };
+		AAA00064 /* SessionPreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00064 /* SessionPreferencesStore.swift */; };
+		AAA50005 /* SessionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50005 /* SessionStoreTests.swift */; };
+		AAA50006 /* PresetStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50006 /* PresetStoreTests.swift */; };
+		AAA50007 /* SessionPreferencesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50007 /* SessionPreferencesStoreTests.swift */; };
 		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
 		5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */; };
 		AAA00001 /* TitheApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00001 /* TitheApp.swift */; };
@@ -120,6 +128,14 @@
 		BBB50002 /* OnboardingStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStoreTests.swift; sourceTree = "<group>"; };
 		BBB50003 /* MigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationTests.swift; sourceTree = "<group>"; };
 		BBB50004 /* ProtectedDataGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectedDataGuardTests.swift; sourceTree = "<group>"; };
+		BBB00060 /* FocusSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusSession.swift; path = Tithe/Models/FocusSession.swift; sourceTree = SOURCE_ROOT; };
+		BBB00061 /* SessionPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionPreset.swift; path = Tithe/Models/SessionPreset.swift; sourceTree = SOURCE_ROOT; };
+		BBB00062 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionStore.swift; path = Tithe/Services/SessionStore.swift; sourceTree = SOURCE_ROOT; };
+		BBB00063 /* PresetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PresetStore.swift; path = Tithe/Services/PresetStore.swift; sourceTree = SOURCE_ROOT; };
+		BBB00064 /* SessionPreferencesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionPreferencesStore.swift; path = Tithe/Services/SessionPreferencesStore.swift; sourceTree = SOURCE_ROOT; };
+		BBB50005 /* SessionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStoreTests.swift; sourceTree = "<group>"; };
+		BBB50006 /* PresetStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetStoreTests.swift; sourceTree = "<group>"; };
+		BBB50007 /* SessionPreferencesStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionPreferencesStoreTests.swift; sourceTree = "<group>"; };
 		CCC50001 /* TitheTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TitheTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BBB00020 /* LinkedAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccount.swift; sourceTree = "<group>"; };
 		BBB00021 /* LinkedAccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccountStore.swift; sourceTree = "<group>"; };
@@ -279,6 +295,8 @@
 			children = (
 				BBB00020 /* LinkedAccount.swift */,
 				BBB00025 /* Charity.swift */,
+				BBB00060 /* FocusSession.swift */,
+				BBB00061 /* SessionPreset.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -293,6 +311,9 @@
 				BBB00026 /* DonationService.swift */,
 				B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */,
 				02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */,
+				BBB00062 /* SessionStore.swift */,
+				BBB00063 /* PresetStore.swift */,
+				BBB00064 /* SessionPreferencesStore.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -304,6 +325,9 @@
 				BBB50002 /* OnboardingStoreTests.swift */,
 				BBB50003 /* MigrationTests.swift */,
 				BBB50004 /* ProtectedDataGuardTests.swift */,
+				BBB50005 /* SessionStoreTests.swift */,
+				BBB50006 /* PresetStoreTests.swift */,
+				BBB50007 /* SessionPreferencesStoreTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -510,6 +534,11 @@
 				012E5B7B9B51DE284900353F /* PrivacyPolicyView.swift in Sources */,
 				BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */,
 				ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */,
+				AAA00060 /* FocusSession.swift in Sources */,
+				AAA00061 /* SessionPreset.swift in Sources */,
+				AAA00062 /* SessionStore.swift in Sources */,
+				AAA00063 /* PresetStore.swift in Sources */,
+				AAA00064 /* SessionPreferencesStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -539,6 +568,9 @@
 				AAA50002 /* OnboardingStoreTests.swift in Sources */,
 				AAA50003 /* MigrationTests.swift in Sources */,
 				AAA50004 /* ProtectedDataGuardTests.swift in Sources */,
+				AAA50005 /* SessionStoreTests.swift in Sources */,
+				AAA50006 /* PresetStoreTests.swift in Sources */,
+				AAA50007 /* SessionPreferencesStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -73,5 +73,21 @@ enum AppGroup {
         /// Bool sentinel stored in UserDefaults.standard (not App Group) to prevent re-running migration.
         /// The constant lives here for reference; callers must read/write it via UserDefaults.standard.
         static let didMigrateToAppGroup = "tithe.migration.v1"
+
+        // MARK: Session
+
+        /// Data (JSON-encoded [FocusSession]) — full session history
+        static let sessionHistory = "tithe.session.history"
+
+        /// Int — last-used focus duration in minutes
+        static let focusDurationMinutes = "tithe.session.focusDurationMinutes"
+
+        /// Data (JSON-encoded [String]) — last-used blocked app names
+        static let selectedAppNames = "tithe.session.selectedAppNames"
+
+        // MARK: Presets
+
+        /// Data (JSON-encoded [SessionPreset]) — user-saved presets
+        static let presets = "tithe.preset.presets"
     }
 }
