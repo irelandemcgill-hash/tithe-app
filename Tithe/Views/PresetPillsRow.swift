@@ -6,6 +6,7 @@ import SwiftUI
 
 struct PresetPillsRow: View {
     let onSelect: (SessionPreset) -> Void
+    var onCreate: (() -> Void)? = nil
     @Environment(\.colorScheme) var colorScheme
 
     private var recentPresets: [SessionPreset] {
@@ -24,7 +25,24 @@ struct PresetPillsRow: View {
     }
 
     var body: some View {
-        if !recentPresets.isEmpty {
+        if recentPresets.isEmpty {
+            // Empty state: single "New Preset" pill as entry point
+            Button {
+                onCreate?()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 12, weight: .medium))
+                    Text("New Preset")
+                        .font(.custom("Inter-Medium", size: 13))
+                }
+                .foregroundColor(primaryText)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(surfaceColor)
+                .cornerRadius(24)
+            }
+        } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(recentPresets) { preset in

@@ -80,6 +80,9 @@ struct DashboardView: View {
                         presets[idx].lastUsedAt = Date()
                         PresetStore().save(presets)
                     }
+                }, onCreate: {
+                    presetNameInput = ""
+                    showSavePresetSheet = true
                 })
                 statsRow
             }
