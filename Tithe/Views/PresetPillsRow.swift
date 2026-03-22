@@ -2,15 +2,16 @@ import SwiftUI
 
 // MARK: - PresetPillsRow
 // Displays the 3 most recently used presets as tappable horizontal pills.
-// Renders nothing when no presets have been saved yet.
+// Shows a "New Preset" button when no presets exist.
 
 struct PresetPillsRow: View {
+    let presets: [SessionPreset]
     let onSelect: (SessionPreset) -> Void
     var onCreate: (() -> Void)? = nil
     @Environment(\.colorScheme) var colorScheme
 
     private var recentPresets: [SessionPreset] {
-        PresetStore().load()
+        presets
             .sorted { ($0.lastUsedAt ?? .distantPast) > ($1.lastUsedAt ?? .distantPast) }
             .prefix(3)
             .map { $0 }
@@ -42,22 +43,25 @@ struct PresetPillsRow: View {
                 .background(surfaceColor)
                 .cornerRadius(24)
             }
+            .buttonStyle(.plain)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(recentPresets) { preset in
-                        Button(preset.name) {
+                        Button {
                             onSelect(preset)
+                        } label: {
+                            Text(preset.name)
+                                .font(.custom("Inter-Medium", size: 13))
+                                .foregroundColor(primaryText)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
+                                .background(surfaceColor)
+                                .cornerRadius(24)
                         }
-                        .font(.custom("Inter-Medium", size: 13))
-                        .foregroundColor(primaryText)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(surfaceColor)
-                        .cornerRadius(24)
+                        .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 24)
             }
         }
     }

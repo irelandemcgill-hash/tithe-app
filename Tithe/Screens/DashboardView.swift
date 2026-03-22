@@ -21,6 +21,7 @@ struct DashboardView: View {
     @State private var showSavePresetSheet: Bool = false
     @State private var presetNameInput: String = ""
     @State private var restoredAppNames: [String] = []
+    @State private var savedPresets: [SessionPreset] = []
 
     // MARK: - Computed
 
@@ -73,12 +74,13 @@ struct DashboardView: View {
             VStack(spacing: 32) {
                 headerSection
                 countdownRingSection
-                PresetPillsRow(onSelect: { preset in
+                PresetPillsRow(presets: savedPresets, onSelect: { preset in
                     focusDurationMinutes = preset.durationMinutes
                     var presets = PresetStore().load()
                     if let idx = presets.firstIndex(where: { $0.id == preset.id }) {
                         presets[idx].lastUsedAt = Date()
                         PresetStore().save(presets)
+                        savedPresets = presets
                     }
                 }, onCreate: {
                     presetNameInput = ""
@@ -97,6 +99,7 @@ struct DashboardView: View {
                 if let savedApps = SessionPreferencesStore().loadSelectedApps() {
                     restoredAppNames = savedApps
                 }
+                savedPresets = PresetStore().load()
             }
             .onChange(of: focusDurationMinutes) { _, newValue in
                 SessionPreferencesStore().saveDuration(newValue)
@@ -261,6 +264,7 @@ struct DashboardView: View {
                     var presets = PresetStore().load()
                     presets.append(preset)
                     PresetStore().save(presets)
+                    savedPresets = presets
                     showSavePresetSheet = false
                 }
                 .font(.custom("Inter-SemiBold", size: 15))
