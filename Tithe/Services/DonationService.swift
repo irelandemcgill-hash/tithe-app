@@ -129,40 +129,58 @@ class DonationService: ObservableObject {
 
 struct DonationStore {
 
-    private static let suiteName = "group.com.takeyourtithe.tithe"
-    private static let lastDonationKey = "lastDonation"
-    private static let selectedCharityKey = "selectedCharity"
-
-    private var defaults: UserDefaults? {
-        UserDefaults(suiteName: Self.suiteName)
-    }
+    // MARK: - Save
 
     func saveLastDonation(_ result: DonationResult) {
         guard let data = try? JSONEncoder().encode(result) else { return }
-        defaults?.set(data, forKey: Self.lastDonationKey)
-    }
-
-    func loadLastDonation() -> DonationResult? {
-        guard let data = defaults?.data(forKey: Self.lastDonationKey),
-              let result = try? JSONDecoder().decode(DonationResult.self, from: data)
-        else { return nil }
-        return result
+        AppGroup.defaults.set(data, forKey: AppGroup.Keys.lastDonation)
     }
 
     func saveSelectedCharity(_ charity: Charity) {
         guard let data = try? JSONEncoder().encode(charity) else { return }
-        defaults?.set(data, forKey: Self.selectedCharityKey)
+        AppGroup.defaults.set(data, forKey: AppGroup.Keys.selectedCharity)
+    }
+
+    // MARK: - Load
+
+    func loadLastDonation() -> DonationResult? {
+        // Migrate from legacy bare key "lastDonation" if needed.
+        if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.lastDonation) {
+            return try? JSONDecoder().decode(DonationResult.self, from: data)
+        }
+
+        let legacyKey = "lastDonation"
+        if let legacyData = AppGroup.defaults.data(forKey: legacyKey),
+           let result = try? JSONDecoder().decode(DonationResult.self, from: legacyData) {
+            AppGroup.defaults.set(legacyData, forKey: AppGroup.Keys.lastDonation)
+            AppGroup.defaults.removeObject(forKey: legacyKey)
+            return result
+        }
+
+        return nil
     }
 
     func loadSelectedCharity() -> Charity? {
-        guard let data = defaults?.data(forKey: Self.selectedCharityKey),
-              let charity = try? JSONDecoder().decode(Charity.self, from: data)
-        else { return nil }
-        return charity
+        // Migrate from legacy bare key "selectedCharity" if needed.
+        if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.selectedCharity) {
+            return try? JSONDecoder().decode(Charity.self, from: data)
+        }
+
+        let legacyKey = "selectedCharity"
+        if let legacyData = AppGroup.defaults.data(forKey: legacyKey),
+           let charity = try? JSONDecoder().decode(Charity.self, from: legacyData) {
+            AppGroup.defaults.set(legacyData, forKey: AppGroup.Keys.selectedCharity)
+            AppGroup.defaults.removeObject(forKey: legacyKey)
+            return charity
+        }
+
+        return nil
     }
 
+    // MARK: - Clear
+
     func clear() {
-        defaults?.removeObject(forKey: Self.lastDonationKey)
-        defaults?.removeObject(forKey: Self.selectedCharityKey)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.lastDonation)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedCharity)
     }
 }

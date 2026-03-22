@@ -4,26 +4,37 @@ import Foundation
 /// Accessible from both the main app and extensions.
 struct LinkedAccountStore {
 
-    private static let suiteName = "group.com.takeyourtithe.tithe"
-    private static let key = "linkedAccount"
-
-    private var defaults: UserDefaults? {
-        UserDefaults(suiteName: Self.suiteName)
-    }
+    // MARK: - Save
 
     func save(_ account: LinkedAccount) {
         guard let data = try? JSONEncoder().encode(account) else { return }
-        defaults?.set(data, forKey: Self.key)
+        AppGroup.defaults.set(data, forKey: AppGroup.Keys.linkedAccount)
     }
+
+    // MARK: - Load
 
     func load() -> LinkedAccount? {
-        guard let data = defaults?.data(forKey: Self.key),
-              let account = try? JSONDecoder().decode(LinkedAccount.self, from: data)
-        else { return nil }
-        return account
+        // Belt-and-suspenders migration: if data is under the new prefixed key, use it.
+        // Otherwise check the legacy bare key "linkedAccount", migrate, and remove the old entry.
+        if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.linkedAccount) {
+            return try? JSONDecoder().decode(LinkedAccount.self, from: data)
+        }
+
+        let legacyKey = "linkedAccount"
+        if let legacyData = AppGroup.defaults.data(forKey: legacyKey),
+           let account = try? JSONDecoder().decode(LinkedAccount.self, from: legacyData) {
+            // Migrate to new key
+            AppGroup.defaults.set(legacyData, forKey: AppGroup.Keys.linkedAccount)
+            AppGroup.defaults.removeObject(forKey: legacyKey)
+            return account
+        }
+
+        return nil
     }
 
+    // MARK: - Clear
+
     func clear() {
-        defaults?.removeObject(forKey: Self.key)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.linkedAccount)
     }
 }

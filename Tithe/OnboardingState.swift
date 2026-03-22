@@ -35,19 +35,130 @@ enum OnboardingScreen: Int, CaseIterable {
 }
 
 class OnboardingState: ObservableObject {
+
+    // MARK: - Published State
+
     @Published var currentScreen: OnboardingScreen = .opening
-    @Published var selectedMethod: TitheMethod?
-    @Published var isOnboardingComplete = false
-    @Published var titheAmount: Double = 5.0
-    @Published var stepsBenchmark: Int = 5000
-    @Published var caloriesBenchmark: Int = 200
-    @Published var linkedAccount: LinkedAccount?
-    @Published var selectedCharity: Charity?
+
+    @Published var selectedMethod: TitheMethod? {
+        didSet { OnboardingStore().saveSelectedMethod(selectedMethod) }
+    }
+
+    @Published var isOnboardingComplete: Bool {
+        didSet { OnboardingStore().saveIsOnboardingComplete(isOnboardingComplete) }
+    }
+
+    @Published var titheAmount: Double {
+        didSet { OnboardingStore().saveTitheAmount(titheAmount) }
+    }
+
+    @Published var stepsBenchmark: Int {
+        didSet { OnboardingStore().saveStepsBenchmark(stepsBenchmark) }
+    }
+
+    @Published var caloriesBenchmark: Int {
+        didSet { OnboardingStore().saveCaloriesBenchmark(caloriesBenchmark) }
+    }
+
+    @Published var linkedAccount: LinkedAccount? {
+        didSet {
+            let store = LinkedAccountStore()
+            if let account = linkedAccount {
+                store.save(account)
+            } else {
+                store.clear()
+            }
+        }
+    }
+
+    @Published var selectedCharity: Charity? {
+        didSet {
+            if let charity = selectedCharity {
+                DonationStore().saveSelectedCharity(charity)
+            } else {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedCharity)
+            }
+        }
+    }
+
+    // MARK: - Init
 
     init() {
-        // Restore any previously linked bank account from shared container
+        // Migrate legacy UserDefaults.standard data to App Group on first launch.
+        // Must run BEFORE restoring properties.
+        OnboardingState.migrateLegacyDataIfNeeded()
+
+        let onboardingStore = OnboardingStore()
+
+        // Restore from App Group
+        self.isOnboardingComplete = onboardingStore.loadIsOnboardingComplete()
+        self.selectedMethod = onboardingStore.loadSelectedMethod()
+        self.titheAmount = onboardingStore.loadTitheAmount() ?? 5.0
+        self.stepsBenchmark = onboardingStore.loadStepsBenchmark() ?? 5000
+        self.caloriesBenchmark = onboardingStore.loadCaloriesBenchmark() ?? 200
+
+        // selectedCharity from App Group via DonationStore
+        self.selectedCharity = DonationStore().loadSelectedCharity()
+
+        // linkedAccount from App Group via LinkedAccountStore
         self.linkedAccount = LinkedAccountStore().load()
     }
+
+    // MARK: - Migration
+
+    /// Copies existing UserDefaults.standard values to App Group on first launch.
+    /// A sentinel key in UserDefaults.standard prevents this from running more than once.
+    static func migrateLegacyDataIfNeeded() {
+        guard !UserDefaults.standard.bool(forKey: AppGroup.Keys.didMigrateToAppGroup) else { return }
+
+        let onboardingStore = OnboardingStore()
+
+        // Legacy bare key names used by the old OnboardingState.Keys enum
+        let legacyIsOnboardingCompleteKey = "isOnboardingComplete"
+        let legacySelectedMethodKey = "selectedMethod"
+        let legacyTitheAmountKey = "titheAmount"
+        let legacyStepsBenchmarkKey = "stepsBenchmark"
+        let legacyCaloriesBenchmarkKey = "caloriesBenchmark"
+        let legacySelectedCharityKey = "selectedCharity"
+
+        // isOnboardingComplete — always has a value (defaults false); only migrate if it was explicitly set
+        if UserDefaults.standard.object(forKey: legacyIsOnboardingCompleteKey) != nil {
+            onboardingStore.saveIsOnboardingComplete(
+                UserDefaults.standard.bool(forKey: legacyIsOnboardingCompleteKey)
+            )
+        }
+
+        // selectedMethod
+        if let rawMethod = UserDefaults.standard.string(forKey: legacySelectedMethodKey) {
+            onboardingStore.saveSelectedMethod(TitheMethod(rawValue: rawMethod))
+        }
+
+        // titheAmount — use object() guard to avoid writing 0.0 when key is absent
+        if UserDefaults.standard.object(forKey: legacyTitheAmountKey) != nil {
+            onboardingStore.saveTitheAmount(UserDefaults.standard.double(forKey: legacyTitheAmountKey))
+        }
+
+        // stepsBenchmark
+        if UserDefaults.standard.object(forKey: legacyStepsBenchmarkKey) != nil {
+            onboardingStore.saveStepsBenchmark(UserDefaults.standard.integer(forKey: legacyStepsBenchmarkKey))
+        }
+
+        // caloriesBenchmark
+        if UserDefaults.standard.object(forKey: legacyCaloriesBenchmarkKey) != nil {
+            onboardingStore.saveCaloriesBenchmark(UserDefaults.standard.integer(forKey: legacyCaloriesBenchmarkKey))
+        }
+
+        // selectedCharity — stored as encoded JSON in UserDefaults.standard
+        if let charityData = UserDefaults.standard.data(forKey: legacySelectedCharityKey),
+           let charity = try? JSONDecoder().decode(Charity.self, from: charityData) {
+            DonationStore().saveSelectedCharity(charity)
+        }
+
+        // Set sentinel to prevent re-running migration
+        UserDefaults.standard.set(true, forKey: AppGroup.Keys.didMigrateToAppGroup)
+    }
+
+    // MARK: - Navigation
 
     var totalScreens: Int { OnboardingScreen.allCases.count }
 
