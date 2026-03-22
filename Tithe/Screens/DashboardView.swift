@@ -20,6 +20,7 @@ struct DashboardView: View {
     @State private var sessionStartedAt: Date?
     @State private var showSavePresetSheet: Bool = false
     @State private var presetNameInput: String = ""
+    @State private var restoredAppNames: [String] = []
 
     // MARK: - Computed
 
@@ -89,6 +90,13 @@ struct DashboardView: View {
                 if let savedDuration = SessionPreferencesStore().loadDuration() {
                     focusDurationMinutes = savedDuration
                 }
+                // Restore selected app names from preferences (Phase 3 adds app selection UI)
+                if let savedApps = SessionPreferencesStore().loadSelectedApps() {
+                    restoredAppNames = savedApps
+                }
+            }
+            .onChange(of: focusDurationMinutes) { _, newValue in
+                SessionPreferencesStore().saveDuration(newValue)
             }
         }
         .background(backgroundColor.ignoresSafeArea())
@@ -163,9 +171,13 @@ struct DashboardView: View {
                         .monospacedDigit()
 
                     if !isSessionActive {
-                        Text("\(focusDurationMinutes) min")
-                            .font(.custom("Inter-Regular", size: 13))
-                            .foregroundColor(secondaryText)
+                        Stepper(value: $focusDurationMinutes, in: 5...120, step: 5) {
+                            Text("\(focusDurationMinutes) min")
+                                .font(.custom("Inter-Regular", size: 13))
+                                .foregroundColor(secondaryText)
+                        }
+                        .frame(width: 140)
+                        .tint(accentColor)
                     }
                 }
             }
@@ -240,7 +252,7 @@ struct DashboardView: View {
                             ? "\(focusDurationMinutes) min session"
                             : presetNameInput.trimmingCharacters(in: .whitespaces),
                         durationMinutes: focusDurationMinutes,
-                        selectedAppNames: [],
+                        selectedAppNames: restoredAppNames,
                         lastUsedAt: nil
                     )
                     var presets = PresetStore().load()
@@ -290,7 +302,7 @@ struct DashboardView: View {
                 endedAt: Date(),
                 durationSeconds: Int(elapsedSeconds),
                 targetDurationSeconds: focusDurationMinutes * 60,
-                selectedAppNames: [],
+                selectedAppNames: restoredAppNames,
                 outcome: outcome
             )
             sessionStore.record(session)
@@ -298,7 +310,7 @@ struct DashboardView: View {
 
             // Persist preferences for next launch
             SessionPreferencesStore().saveDuration(focusDurationMinutes)
-            SessionPreferencesStore().saveSelectedApps([])
+            SessionPreferencesStore().saveSelectedApps(restoredAppNames)
 
             // Offer preset save on completion
             if outcome == .completed {
