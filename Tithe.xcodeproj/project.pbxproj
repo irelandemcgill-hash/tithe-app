@@ -58,6 +58,7 @@
 		AAA40001 /* ShieldConfigExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CCC00002 /* ShieldConfigExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAA40002 /* DeviceActivityMonitorExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = CCC00003 /* DeviceActivityMonitorExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
+		AAA00065 /* PresetsManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00065 /* PresetsManagementView.swift */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
 		C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */; };
 		EFA779B80B02B64F64578298 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4D1B691302A0D34786BCB38 /* HealthKit.framework */; };
@@ -106,6 +107,7 @@
 /* Begin PBXFileReference section */
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
 		536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		BBB00065 /* PresetsManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetsManagementView.swift; sourceTree = "<group>"; };
 		97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PrivacyPolicyView.swift; path = Tithe/Views/PrivacyPolicyView.swift; sourceTree = SOURCE_ROOT; };
 		B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HealthKitService.swift; path = Tithe/Services/HealthKitService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00001 /* TitheApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheApp.swift; sourceTree = "<group>"; };
@@ -242,6 +244,7 @@
 				BBB00012 /* Screen7_Welcome.swift */,
 				CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */,
 				536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */,
+				BBB00065 /* PresetsManagementView.swift */,
 			);
 			path = Screens;
 			sourceTree = "<group>";
@@ -534,6 +537,7 @@
 				012E5B7B9B51DE284900353F /* PrivacyPolicyView.swift in Sources */,
 				BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */,
 				ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */,
+				AAA00065 /* PresetsManagementView.swift in Sources */,
 				AAA00060 /* FocusSession.swift in Sources */,
 				AAA00061 /* SessionPreset.swift in Sources */,
 				AAA00062 /* SessionStore.swift in Sources */,
