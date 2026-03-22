@@ -33,7 +33,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. AppGroupKey constants are typed (no raw string literals scattered across targets)
 **Plans:** 2 plans
 Plans:
-- [ ] 01-01-PLAN.md — App Group constants, OnboardingStore, store refactoring, and data migration
+- [x] 01-01-PLAN.md — App Group constants, OnboardingStore, store refactoring, and data migration
 - [ ] 01-02-PLAN.md — Protected data availability guard in TitheApp and OnboardingState
 
 ### Phase 2: Session Data Persistence
@@ -111,7 +111,7 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. App Group Infrastructure | 0/2 | Planning complete | - |
+| 1. App Group Infrastructure | 1/2 | In progress | - |
 | 2. Session Data Persistence | 0/TBD | Not started | - |
 | 3. Session Management Service | 0/TBD | Not started | - |
 | 4. Focus Enforcement | 0/TBD | Not started | - |

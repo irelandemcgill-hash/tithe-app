@@ -9,7 +9,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Infrastructure
 
-- [ ] **INFRA-01**: App Group shared state layer supports read/write from main app and both extensions
+- [x] **INFRA-01**: App Group shared state layer supports read/write from main app and both extensions
 - [ ] **INFRA-02**: Protected data availability guard prevents UserDefaults writes before device is unlocked after reboot
 - [ ] **INFRA-03**: Plaid access tokens stored in encrypted Keychain (kSecAttrAccessibleWhenUnlockedThisDeviceOnly)
 - [ ] **INFRA-04**: App Store review notes drafted explaining financial consequence mechanism prior to submission
@@ -88,7 +88,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INFRA-01 | Phase 1 | Pending |
+| INFRA-01 | Phase 1 | Complete (2026-03-22) |
 | INFRA-02 | Phase 1 | Pending |
 | INFRA-03 | Phase 7 | Pending |
 | INFRA-04 | Phase 7 | Pending |

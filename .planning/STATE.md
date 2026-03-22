@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: planning
-stopped_at: Phase 1 context gathered
-last_updated: "2026-03-22T15:08:29.871Z"
-last_activity: 2026-03-22 — Roadmap created, ready to begin Phase 1 planning
+status: in-progress
+stopped_at: Completed 01-app-group-infrastructure plan 01
+last_updated: "2026-03-22T17:21:43Z"
+last_activity: 2026-03-22 — Completed plan 01-01 (App Group Infrastructure)
 progress:
   total_phases: 7
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 1
+  completed_plans: 1
+  percent: 14
 ---
 
 # Project State
@@ -26,27 +26,27 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 1 of 7 (App Group Infrastructure)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-03-22 — Roadmap created, ready to begin Phase 1 planning
+Plan: 1 of 1 in current phase
+Status: In progress — Phase 1 Plan 1 complete
+Last activity: 2026-03-22 — Plan 01-01 completed (App Group Infrastructure)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 14%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
-- Average duration: —
-- Total execution time: —
+- Total plans completed: 1
+- Average duration: 10 min
+- Total execution time: 10 min
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01-app-group-infrastructure | 1 | 10 min | 10 min |
 
 **Recent Trend:**
-- Last 5 plans: —
+- Last 5 plans: 10 min
 - Trend: —
 
 *Updated after each plan completion*
@@ -61,6 +61,10 @@ Recent decisions affecting current work:
 - [Roadmap]: UserDefaults (App Group) for cross-target session state — not SwiftData (documented production race conditions with extensions on iOS 17-26)
 - [Roadmap]: CoreData for session history and transaction records — queryable, durable, extension-safe
 - [Roadmap]: Phase 5 (Shield UI) depends only on Phase 1 — can run parallel to Phases 2-4 if needed
+- [01-01]: Used per-domain OnboardingStore rather than unified AppGroupStore — follows existing LinkedAccountStore shape, simpler to test
+- [01-01]: AppGroup.defaults force-unwraps — missing entitlement is fatal configuration error, fail fast
+- [01-01]: Migration sentinel in UserDefaults.standard (not App Group) — must survive App Group container reset
+- [01-01]: Belt-and-suspenders key migration in each store's load() — no separate migration step required
 
 ### Pending Todos
 
@@ -74,6 +78,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T15:08:29.862Z
-Stopped at: Phase 1 context gathered
-Resume file: .planning/phases/01-app-group-infrastructure/01-CONTEXT.md
+Last session: 2026-03-22T17:21:43Z
+Stopped at: Completed 01-app-group-infrastructure/01-01-PLAN.md
+Resume file: .planning/phases/01-app-group-infrastructure/01-01-SUMMARY.md
