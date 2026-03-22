@@ -88,37 +88,37 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INFRA-01 | — | Pending |
-| INFRA-02 | — | Pending |
-| INFRA-03 | — | Pending |
-| INFRA-04 | — | Pending |
-| SESS-01 | — | Pending |
-| SESS-02 | — | Pending |
-| SESS-03 | — | Pending |
-| SESS-04 | — | Pending |
-| SESS-05 | — | Pending |
-| FOCUS-01 | — | Pending |
-| FOCUS-02 | — | Pending |
-| FOCUS-03 | — | Pending |
-| FOCUS-04 | — | Pending |
-| FOCUS-05 | — | Pending |
-| FOCUS-06 | — | Pending |
-| CONS-01 | — | Pending |
-| CONS-02 | — | Pending |
-| CONS-03 | — | Pending |
-| CONS-04 | — | Pending |
-| CONS-05 | — | Pending |
-| CONS-06 | — | Pending |
-| LIFE-01 | — | Pending |
-| LIFE-02 | — | Pending |
-| LIFE-03 | — | Pending |
-| LIFE-04 | — | Pending |
+| INFRA-01 | Phase 1 | Pending |
+| INFRA-02 | Phase 1 | Pending |
+| INFRA-03 | Phase 7 | Pending |
+| INFRA-04 | Phase 7 | Pending |
+| SESS-01 | Phase 2 | Pending |
+| SESS-02 | Phase 2 | Pending |
+| SESS-03 | Phase 2 | Pending |
+| SESS-04 | Phase 2 | Pending |
+| SESS-05 | Phase 2 | Pending |
+| FOCUS-01 | Phase 4 | Pending |
+| FOCUS-02 | Phase 5 | Pending |
+| FOCUS-03 | Phase 5 | Pending |
+| FOCUS-04 | Phase 4 | Pending |
+| FOCUS-05 | Phase 4 | Pending |
+| FOCUS-06 | Phase 5 | Pending |
+| CONS-01 | Phase 6 | Pending |
+| CONS-02 | Phase 6 | Pending |
+| CONS-03 | Phase 6 | Pending |
+| CONS-04 | Phase 6 | Pending |
+| CONS-05 | Phase 6 | Pending |
+| CONS-06 | Phase 7 | Pending |
+| LIFE-01 | Phase 3 | Pending |
+| LIFE-02 | Phase 3 | Pending |
+| LIFE-03 | Phase 3 | Pending |
+| LIFE-04 | Phase 3 | Pending |
 
 **Coverage:**
 - v1 requirements: 25 total
-- Mapped to phases: 0
-- Unmapped: 25 ⚠️
+- Mapped to phases: 25
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-22*
-*Last updated: 2026-03-22 after initial definition*
+*Last updated: 2026-03-22 after roadmap creation*

@@ -1,0 +1,117 @@
+# Roadmap: Tithe
+
+## Overview
+
+Tithe already has its brand, onboarding, and UI scaffolding. This milestone delivers the working product: real app blocking during focus sessions, genuine consequences on early exit, and the durable data layer that makes sessions and tithes matter over time. The build order follows a strict dependency chain — shared infrastructure first, then persistence, then the session state machine, then the extensions that enforce focus, then the consequence flows that execute when users break. Pre-launch hardening (Keychain migration, App Store review notes) closes the milestone.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: App Group Infrastructure** - Shared state layer and protected data guard that every extension and persistence layer depends on
+- [ ] **Phase 2: Session Data Persistence** - CoreData stack, real dashboard stats replacing mock data, session presets
+- [ ] **Phase 3: Session Management Service** - SessionService orchestrator, focus session state machine, and lifecycle wiring
+- [ ] **Phase 4: Focus Enforcement** - DeviceActivityMonitorExtension applies and removes shields, detects early exit and permission revocation
+- [ ] **Phase 5: Shield UI Branding** - ShieldConfigurationExtension renders Tithe brand identity with rotating quotes and defensive unknown-token fallback
+- [ ] **Phase 6: Consequence Execution** - All three consequence flows (savings, charity, fitness) wired to early exit trigger
+- [ ] **Phase 7: Ledger and Pre-launch Hardening** - Consequence history view, Keychain token migration, App Store review notes
+
+## Phase Details
+
+### Phase 1: App Group Infrastructure
+**Goal**: The shared App Group container and protected data guard are in place so all targets (main app, DeviceActivityMonitorExtension, ShieldConfigurationExtension) can safely read and write cross-process state
+**Depends on**: Nothing (first phase)
+**Requirements**: INFRA-01, INFRA-02
+**Success Criteria** (what must be TRUE):
+  1. Main app can write a session state value to App Group and both extension targets can read it back in the same process launch
+  2. App Group reads in all three targets return the correct typed value (not nil, not default) after a cold app launch
+  3. A simulated reboot scenario (app launch before first unlock) does not destroy or overwrite any persisted user data — reads are deferred until isProtectedDataAvailable is true
+  4. AppGroupKey constants are typed (no raw string literals scattered across targets)
+**Plans**: TBD
+
+### Phase 2: Session Data Persistence
+**Goal**: Every focus session is durably recorded in CoreData, dashboard stats are computed from real data, and session preferences (including presets) survive app restarts
+**Depends on**: Phase 1
+**Requirements**: SESS-01, SESS-02, SESS-03, SESS-04, SESS-05
+**Success Criteria** (what must be TRUE):
+  1. Dashboard streak count reflects consecutive days with at least one completed session — not a hardcoded number
+  2. Dashboard total sessions and total focus hours update after each session completes
+  3. Session preferences from the last session (blocked apps, duration) are still selected when the user relaunches the app
+  4. User can save a named preset and launch a new session from it with one tap
+  5. A recorded session includes start time, end time, duration, selected apps, and outcome (completed or early exit)
+**Plans**: TBD
+
+### Phase 3: Session Management Service
+**Goal**: A dedicated SessionService orchestrator owns the session state machine and wires the countdown timer and session lifecycle (start, background, foreground, complete, early exit) to live data
+**Depends on**: Phase 2
+**Requirements**: LIFE-01, LIFE-02, LIFE-03, LIFE-04
+**Success Criteria** (what must be TRUE):
+  1. User can move through the full session flow end-to-end: select apps, set duration, start session, timer counts down, session completes
+  2. Backgrounding and foregrounding the app during an active session does not reset or corrupt the timer or session state
+  3. When the timer reaches zero, shields are removed and the success state is shown — the session does not hang or require manual dismissal
+  4. A completed session fires the existing NotificationService.fireSessionComplete notification
+**Plans**: TBD
+
+### Phase 4: Focus Enforcement
+**Goal**: The DeviceActivityMonitorExtension reliably applies and removes app shields at session boundaries, detects early exit, and handles Family Controls permission revocation as an early exit trigger
+**Depends on**: Phase 3
+**Requirements**: FOCUS-01, FOCUS-04, FOCUS-05
+**Success Criteria** (what must be TRUE):
+  1. Opening a blocked app during an active session shows a shield — not the app itself
+  2. Shields are removed automatically when the session timer completes — no manual intervention required
+  3. When the user ends a session before the timer completes, the app detects this as an early exit and proceeds to the consequence flow
+  4. If the user revokes Screen Time / Family Controls permission during a session, the app detects the revocation and treats it as an early exit
+  5. Re-opening the app after permission revocation prompts re-authorization before a new session can start
+**Plans**: TBD
+
+### Phase 5: Shield UI Branding
+**Goal**: The system shield overlay displays Tithe brand identity (Cormorant Garamond typography, Court Green palette, rotating on-brand quotes) and always returns a valid branded configuration regardless of token state
+**Depends on**: Phase 1
+**Requirements**: FOCUS-02, FOCUS-03, FOCUS-06
+**Success Criteria** (what must be TRUE):
+  1. Opening a blocked app during a session shows the Tithe-branded shield (Court Green background, Cormorant Garamond type) — not the generic iOS system shield
+  2. The quote displayed on the shield rotates across sessions, drawing from the existing CopyBank pool
+  3. An unknown or stale ApplicationToken always returns a valid branded ShieldConfiguration — no blank or system-default shield appears
+**Plans**: TBD
+
+### Phase 6: Consequence Execution
+**Goal**: Early exit from a focus session triggers the correct consequence flow (savings transfer, charity donation, or fitness goal prompt) matching the user's selected tithe method, and every triggered consequence is recorded
+**Depends on**: Phase 4
+**Requirements**: CONS-01, CONS-02, CONS-03, CONS-04, CONS-05
+**Success Criteria** (what must be TRUE):
+  1. A user who selected "Your Future" (savings) and exits a session early sees the Plaid transfer initiation flow — not the charity or fitness flow
+  2. A user who selected "A Worthy Cause" (charity) and exits early is taken to the Every.org donation flow via Safari
+  3. A user who selected "Your Wellbeing" (fitness) and exits early sees the HealthKit fitness goal prompt
+  4. Every triggered consequence is recorded with date, type, amount, and outcome — and that record persists across app restarts
+  5. Triggering a consequence twice for the same early exit (e.g., by foregrounding the app multiple times) does not create duplicate records
+**Plans**: TBD
+
+### Phase 7: Ledger and Pre-launch Hardening
+**Goal**: Users can view their consequence history, Plaid access tokens are stored in encrypted Keychain, and App Store review notes accurately describe the financial consequence mechanism
+**Depends on**: Phase 6
+**Requirements**: CONS-06, INFRA-03, INFRA-04
+**Success Criteria** (what must be TRUE):
+  1. User can navigate to a consequence history view (ledger) that lists all triggered tithes with date, type, amount, and outcome
+  2. Plaid access tokens are stored in Keychain with kSecAttrAccessibleWhenUnlockedThisDeviceOnly — not in UserDefaults, Firestore, or any unencrypted store
+  3. App Store review notes exist that explain the savings transfer mechanism is sandbox-only for v1 and no real money moves
+**Plans**: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
+Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parallel with Phases 2-4 if desired.
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. App Group Infrastructure | 0/TBD | Not started | - |
+| 2. Session Data Persistence | 0/TBD | Not started | - |
+| 3. Session Management Service | 0/TBD | Not started | - |
+| 4. Focus Enforcement | 0/TBD | Not started | - |
+| 5. Shield UI Branding | 0/TBD | Not started | - |
+| 6. Consequence Execution | 0/TBD | Not started | - |
+| 7. Ledger and Pre-launch Hardening | 0/TBD | Not started | - |
