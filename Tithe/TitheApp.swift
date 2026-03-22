@@ -5,6 +5,8 @@ struct TitheApp: App {
     @StateObject private var onboardingState = OnboardingState()
     @StateObject private var bankService = BankConnectionService()
     @StateObject private var donationService = DonationService()
+    @StateObject private var healthKitService = HealthKitService()
+    @State private var protectedDataAvailable = UIApplication.shared.isProtectedDataAvailable
 
     private func handleDeepLink(_ url: URL) {
         guard url.scheme == "tithe" else { return }
@@ -27,10 +29,12 @@ struct TitheApp: App {
         WindowGroup {
             Group {
                 if onboardingState.isOnboardingComplete {
-                    HomeView()
-                        .environmentObject(onboardingState)
-                        .environmentObject(bankService)
-                        .environmentObject(donationService)
+                    NavigationStack {
+                        DashboardView(healthKit: healthKitService)
+                    }
+                    .environmentObject(onboardingState)
+                    .environmentObject(bankService)
+                    .environmentObject(donationService)
                 } else {
                     OnboardingContainerView()
                         .environmentObject(onboardingState)
@@ -40,6 +44,14 @@ struct TitheApp: App {
             }
             .onOpenURL { url in
                 handleDeepLink(url)
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: UIApplication.protectedDataDidBecomeAvailableNotification
+                )
+            ) { _ in
+                protectedDataAvailable = true
+                onboardingState.handleProtectedDataAvailable()
             }
         }
     }

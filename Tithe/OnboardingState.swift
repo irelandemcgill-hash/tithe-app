@@ -158,6 +158,23 @@ class OnboardingState: ObservableObject {
         UserDefaults.standard.set(true, forKey: AppGroup.Keys.didMigrateToAppGroup)
     }
 
+    // MARK: - Protected Data
+
+    /// Called when UIApplicationProtectedDataDidBecomeAvailable fires.
+    /// Re-reads all App Group values and assigns them to @Published properties.
+    /// Safe to call because protected data IS available when this fires — any
+    /// didSet write-back is a no-op overwrite of the same value already in the store.
+    func handleProtectedDataAvailable() {
+        let store = OnboardingStore()
+        self.isOnboardingComplete = store.loadIsOnboardingComplete()
+        if let method = store.loadSelectedMethod() { self.selectedMethod = method }
+        self.titheAmount = store.loadTitheAmount() ?? 5.0
+        self.stepsBenchmark = store.loadStepsBenchmark() ?? 5000
+        self.caloriesBenchmark = store.loadCaloriesBenchmark() ?? 200
+        self.linkedAccount = LinkedAccountStore().load()
+        self.selectedCharity = DonationStore().loadSelectedCharity()
+    }
+
     // MARK: - Navigation
 
     var totalScreens: Int { OnboardingScreen.allCases.count }
