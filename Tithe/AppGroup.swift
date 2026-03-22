@@ -1,0 +1,77 @@
+import Foundation
+
+// MARK: - AppGroup
+
+/// Shared constants for the App Group suite name and typed key constants.
+/// Added to Tithe, DeviceActivityMonitorExtension, and ShieldConfigExtension targets.
+enum AppGroup {
+
+    // MARK: - Suite Name
+
+    /// The App Group container identifier declared in all three target entitlements.
+    static let suiteName = "group.com.takeyourtithe.tithe"
+
+    // MARK: - Shared UserDefaults
+
+    /// Returns the App Group UserDefaults container.
+    /// Force-unwraps: a missing entitlement is a configuration error that must be caught at build time.
+    static var defaults: UserDefaults {
+        guard let suite = UserDefaults(suiteName: suiteName) else {
+            fatalError("AppGroup: Unable to create UserDefaults with suiteName '\(suiteName)'. Verify App Group entitlement is configured for this target.")
+        }
+        return suite
+    }
+
+    // MARK: - Shared Container URL
+
+    /// The shared App Group container directory URL (for future file storage use).
+    static var containerURL: URL {
+        guard let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) else {
+            fatalError("AppGroup: Unable to resolve container URL for '\(suiteName)'. Verify App Group entitlement is configured for this target.")
+        }
+        return url
+    }
+
+    // MARK: - Keys
+
+    /// Typed constants for all App Group UserDefaults keys.
+    /// All keys follow the `tithe.domain.field` prefix pattern.
+    enum Keys {
+
+        // MARK: Onboarding
+
+        /// Bool — whether the user has completed onboarding.
+        static let isOnboardingComplete = "tithe.onboarding.isComplete"
+
+        /// String (TitheMethod rawValue) — the user's selected tithe method.
+        static let selectedMethod = "tithe.onboarding.selectedMethod"
+
+        /// Double — the user's configured tithe amount in dollars.
+        static let titheAmount = "tithe.onboarding.titheAmount"
+
+        /// Int — the user's steps-per-session benchmark.
+        static let stepsBenchmark = "tithe.onboarding.stepsBenchmark"
+
+        /// Int — the user's calories-per-session benchmark.
+        static let caloriesBenchmark = "tithe.onboarding.caloriesBenchmark"
+
+        // MARK: Account
+
+        /// Data (JSON-encoded LinkedAccount) — the linked bank account.
+        static let linkedAccount = "tithe.account.linkedAccount"
+
+        // MARK: Donation
+
+        /// Data (JSON-encoded DonationResult) — the most recent donation result.
+        static let lastDonation = "tithe.donation.lastDonation"
+
+        /// Data (JSON-encoded Charity) — the user's selected charity.
+        static let selectedCharity = "tithe.donation.selectedCharity"
+
+        // MARK: Migration
+
+        /// Bool sentinel stored in UserDefaults.standard (not App Group) to prevent re-running migration.
+        /// The constant lives here for reference; callers must read/write it via UserDefaults.standard.
+        static let didMigrateToAppGroup = "tithe.migration.v1"
+    }
+}

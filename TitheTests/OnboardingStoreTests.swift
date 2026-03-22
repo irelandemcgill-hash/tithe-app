@@ -1,0 +1,121 @@
+import XCTest
+@testable import Tithe
+
+final class OnboardingStoreTests: XCTestCase {
+
+    var store: OnboardingStore!
+
+    // MARK: - Setup / Teardown
+
+    override func setUp() {
+        super.setUp()
+        store = OnboardingStore()
+        store.clear()
+    }
+
+    override func tearDown() {
+        store.clear()
+        store = nil
+        super.tearDown()
+    }
+
+    // MARK: - isOnboardingComplete
+
+    func test_saveLoad_isOnboardingComplete_true() {
+        store.saveIsOnboardingComplete(true)
+        XCTAssertTrue(store.loadIsOnboardingComplete())
+    }
+
+    func test_saveLoad_isOnboardingComplete_false() {
+        store.saveIsOnboardingComplete(true)
+        store.saveIsOnboardingComplete(false)
+        XCTAssertFalse(store.loadIsOnboardingComplete())
+    }
+
+    func test_loadIsOnboardingComplete_emptyStore_returnsFalse() {
+        XCTAssertFalse(store.loadIsOnboardingComplete())
+    }
+
+    // MARK: - selectedMethod
+
+    func test_saveLoad_selectedMethod_future() {
+        store.saveSelectedMethod(.future)
+        XCTAssertEqual(store.loadSelectedMethod(), .future)
+    }
+
+    func test_saveLoad_selectedMethod_cause() {
+        store.saveSelectedMethod(.cause)
+        XCTAssertEqual(store.loadSelectedMethod(), .cause)
+    }
+
+    func test_saveLoad_selectedMethod_wellbeing() {
+        store.saveSelectedMethod(.wellbeing)
+        XCTAssertEqual(store.loadSelectedMethod(), .wellbeing)
+    }
+
+    func test_loadSelectedMethod_emptyStore_returnsNil() {
+        XCTAssertNil(store.loadSelectedMethod())
+    }
+
+    func test_saveSelectedMethod_nil_removesValue() {
+        store.saveSelectedMethod(.future)
+        store.saveSelectedMethod(nil)
+        XCTAssertNil(store.loadSelectedMethod())
+    }
+
+    // MARK: - titheAmount
+
+    func test_saveLoad_titheAmount() {
+        store.saveTitheAmount(10.0)
+        XCTAssertEqual(store.loadTitheAmount(), 10.0)
+    }
+
+    func test_saveLoad_titheAmount_fractional() {
+        store.saveTitheAmount(7.5)
+        XCTAssertEqual(store.loadTitheAmount() ?? 0.0, 7.5, accuracy: 0.001)
+    }
+
+    func test_loadTitheAmount_emptyStore_returnsNil() {
+        XCTAssertNil(store.loadTitheAmount())
+    }
+
+    // MARK: - stepsBenchmark
+
+    func test_saveLoad_stepsBenchmark() {
+        store.saveStepsBenchmark(8000)
+        XCTAssertEqual(store.loadStepsBenchmark(), 8000)
+    }
+
+    func test_loadStepsBenchmark_emptyStore_returnsNil() {
+        XCTAssertNil(store.loadStepsBenchmark())
+    }
+
+    // MARK: - caloriesBenchmark
+
+    func test_saveLoad_caloriesBenchmark() {
+        store.saveCaloriesBenchmark(300)
+        XCTAssertEqual(store.loadCaloriesBenchmark(), 300)
+    }
+
+    func test_loadCaloriesBenchmark_emptyStore_returnsNil() {
+        XCTAssertNil(store.loadCaloriesBenchmark())
+    }
+
+    // MARK: - clear
+
+    func test_clear_removesAllValues() {
+        store.saveIsOnboardingComplete(true)
+        store.saveSelectedMethod(.future)
+        store.saveTitheAmount(10.0)
+        store.saveStepsBenchmark(8000)
+        store.saveCaloriesBenchmark(300)
+
+        store.clear()
+
+        XCTAssertFalse(store.loadIsOnboardingComplete())
+        XCTAssertNil(store.loadSelectedMethod())
+        XCTAssertNil(store.loadTitheAmount())
+        XCTAssertNil(store.loadStepsBenchmark())
+        XCTAssertNil(store.loadCaloriesBenchmark())
+    }
+}
