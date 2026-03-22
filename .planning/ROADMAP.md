@@ -12,7 +12,7 @@ Tithe already has its brand, onboarding, and UI scaffolding. This milestone deli
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: App Group Infrastructure** - Shared state layer and protected data guard that every extension and persistence layer depends on
+- [x] **Phase 1: App Group Infrastructure** - Shared state layer and protected data guard that every extension and persistence layer depends on
 - [ ] **Phase 2: Session Data Persistence** - CoreData stack, real dashboard stats replacing mock data, session presets
 - [ ] **Phase 3: Session Management Service** - SessionService orchestrator, focus session state machine, and lifecycle wiring
 - [ ] **Phase 4: Focus Enforcement** - DeviceActivityMonitorExtension applies and removes shields, detects early exit and permission revocation
@@ -34,7 +34,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans:** 2 plans
 Plans:
 - [x] 01-01-PLAN.md — App Group constants, OnboardingStore, store refactoring, and data migration
-- [ ] 01-02-PLAN.md — Protected data availability guard in TitheApp and OnboardingState
+- [x] 01-02-PLAN.md — Protected data availability guard in TitheApp and OnboardingState
 
 ### Phase 2: Session Data Persistence
 **Goal**: Every focus session is durably recorded in CoreData, dashboard stats are computed from real data, and session preferences (including presets) survive app restarts
