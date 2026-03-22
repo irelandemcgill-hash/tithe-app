@@ -16,6 +16,7 @@
 		AAA50001 /* AppGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50001 /* AppGroupTests.swift */; };
 		AAA50002 /* OnboardingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50002 /* OnboardingStoreTests.swift */; };
 		AAA50003 /* MigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50003 /* MigrationTests.swift */; };
+		AAA50004 /* ProtectedDataGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50004 /* ProtectedDataGuardTests.swift */; };
 		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
 		5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */; };
 		AAA00001 /* TitheApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00001 /* TitheApp.swift */; };
@@ -118,6 +119,7 @@
 		BBB50001 /* AppGroupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroupTests.swift; sourceTree = "<group>"; };
 		BBB50002 /* OnboardingStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStoreTests.swift; sourceTree = "<group>"; };
 		BBB50003 /* MigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationTests.swift; sourceTree = "<group>"; };
+		BBB50004 /* ProtectedDataGuardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtectedDataGuardTests.swift; sourceTree = "<group>"; };
 		CCC50001 /* TitheTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TitheTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BBB00020 /* LinkedAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccount.swift; sourceTree = "<group>"; };
 		BBB00021 /* LinkedAccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccountStore.swift; sourceTree = "<group>"; };
@@ -301,6 +303,7 @@
 				BBB50001 /* AppGroupTests.swift */,
 				BBB50002 /* OnboardingStoreTests.swift */,
 				BBB50003 /* MigrationTests.swift */,
+				BBB50004 /* ProtectedDataGuardTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -535,6 +538,7 @@
 				AAA50001 /* AppGroupTests.swift in Sources */,
 				AAA50002 /* OnboardingStoreTests.swift in Sources */,
 				AAA50003 /* MigrationTests.swift in Sources */,
+				AAA50004 /* ProtectedDataGuardTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
