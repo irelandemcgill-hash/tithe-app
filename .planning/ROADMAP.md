@@ -31,7 +31,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. App Group reads in all three targets return the correct typed value (not nil, not default) after a cold app launch
   3. A simulated reboot scenario (app launch before first unlock) does not destroy or overwrite any persisted user data — reads are deferred until isProtectedDataAvailable is true
   4. AppGroupKey constants are typed (no raw string literals scattered across targets)
-**Plans**: TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 01-01-PLAN.md — App Group constants, OnboardingStore, store refactoring, and data migration
+- [ ] 01-02-PLAN.md — Protected data availability guard in TitheApp and OnboardingState
 
 ### Phase 2: Session Data Persistence
 **Goal**: Every focus session is durably recorded in CoreData, dashboard stats are computed from real data, and session preferences (including presets) survive app restarts
@@ -108,7 +111,7 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. App Group Infrastructure | 0/TBD | Not started | - |
+| 1. App Group Infrastructure | 0/2 | Planning complete | - |
 | 2. Session Data Persistence | 0/TBD | Not started | - |
 | 3. Session Management Service | 0/TBD | Not started | - |
 | 4. Focus Enforcement | 0/TBD | Not started | - |
