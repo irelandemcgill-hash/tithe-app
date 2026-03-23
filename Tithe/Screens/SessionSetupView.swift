@@ -14,7 +14,9 @@ struct SessionSetupView: View {
 
     @State private var durationMinutes: Int = 25
     @State private var currentAppNames: [String] = []
-    @State private var showCustomStepper: Bool = false
+    @State private var showWheelPicker: Bool = false
+    @State private var pickerHours: Int = 0
+    @State private var pickerMinutes: Int = 25
     @State private var newAppName: String = ""
 
     // MARK: - Body
@@ -80,21 +82,46 @@ struct SessionSetupView: View {
 
             Button(action: {
                 withAnimation(.easeInOut(duration: 0.2)) {
-                    showCustomStepper.toggle()
+                    if !showWheelPicker {
+                        pickerHours = durationMinutes / 60
+                        pickerMinutes = durationMinutes % 60
+                    }
+                    showWheelPicker.toggle()
                 }
             }) {
-                Text(showCustomStepper ? "- Custom" : "+ Custom")
+                Text(showWheelPicker ? "- Custom" : "+ Custom")
                     .font(.custom("Inter-Medium", size: 14))
                     .foregroundColor(DashboardColors.heritageGold)
             }
 
-            if showCustomStepper {
-                Stepper(value: $durationMinutes, in: 5...120, step: 5) {
-                    Text("\(durationMinutes) min")
-                        .font(.custom("Inter-Regular", size: 14))
-                        .foregroundColor(DashboardColors.warmWhite)
+            if showWheelPicker {
+                HStack(spacing: 0) {
+                    Picker("Hours", selection: $pickerHours) {
+                        ForEach(0...8, id: \.self) { h in
+                            Text("\(h) hr").tag(h)
+                        }
+                    }
+                    .pickerStyle(.wheel)
+                    .frame(width: 100, height: 140)
+                    .clipped()
+
+                    Picker("Minutes", selection: $pickerMinutes) {
+                        ForEach(0..<60, id: \.self) { m in
+                            Text("\(m) min").tag(m)
+                        }
+                    }
+                    .pickerStyle(.wheel)
+                    .frame(width: 100, height: 140)
+                    .clipped()
                 }
-                .tint(DashboardColors.courtGreen)
+                .onChange(of: pickerHours) { _, _ in
+                    let total = pickerHours * 60 + pickerMinutes
+                    if total > 0 { durationMinutes = min(total, 480) }
+                }
+                .onChange(of: pickerMinutes) { _, _ in
+                    let total = pickerHours * 60 + pickerMinutes
+                    if total > 0 { durationMinutes = min(total, 480) }
+                }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
@@ -104,7 +131,7 @@ struct SessionSetupView: View {
         let isSelected = durationMinutes == minutes
         return Button(action: {
             durationMinutes = minutes
-            showCustomStepper = false
+            showWheelPicker = false
         }) {
             Text("\(minutes)m")
                 .font(.custom("Inter-Medium", size: 14))
@@ -213,39 +240,43 @@ struct SessionSetupView: View {
     }
 
     private func tithePreviewContent(method: TitheMethod) -> some View {
-        let amountText = String(format: "$%.0f", onboardingState.titheAmount)
-        let destination = methodDestination(method: method)
+        let destination: String
+        let consequenceText: String
 
-        return HStack(spacing: 4) {
-            Text("If you leave early:")
-                .font(.custom("Inter-Regular", size: 15))
-                .foregroundColor(DashboardColors.sage)
-            Text(amountText)
-                .font(.custom("Inter-Medium", size: 15))
-                .foregroundColor(DashboardColors.courtGreen)
-            Text("to \(destination)")
-                .font(.custom("Inter-Regular", size: 15))
-                .foregroundColor(DashboardColors.sage)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DashboardColors.oliveSurface)
-        .cornerRadius(8)
-    }
-
-    private func methodDestination(method: TitheMethod) -> String {
         switch method {
-        case .future:    return "savings"
-        case .cause:     return "charity"
-        case .wellbeing: return "a fitness goal"
+        case .future:
+            let amount = onboardingState.titheAmount
+            destination = amount > 0 ? String(format: "$%.0f to savings", amount) : "to savings"
+            consequenceText = "If you leave early: \(destination)"
+        case .cause:
+            let charityName = onboardingState.selectedCharity?.name ?? "charity"
+            consequenceText = "If you leave early: donate to \(charityName)"
+        case .wellbeing:
+            let steps = Int(onboardingState.stepsBenchmark)
+            let calories = Int(onboardingState.caloriesBenchmark)
+            if steps > 0 {
+                consequenceText = "If you leave early: walk \(steps) steps"
+            } else if calories > 0 {
+                consequenceText = "If you leave early: burn \(calories) calories"
+            } else {
+                consequenceText = "If you leave early: complete a fitness goal"
+            }
         }
+
+        return Text(consequenceText)
+            .font(.custom("Inter-Regular", size: 15))
+            .foregroundColor(DashboardColors.sage)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(DashboardColors.oliveSurface)
+            .cornerRadius(8)
     }
 
     // MARK: - Start Button
 
     private var startButton: some View {
-        let canStart = durationMinutes > 0 && !currentAppNames.isEmpty
+        let canStart = durationMinutes > 0
 
         return Button(action: {
             SessionPreferencesStore().saveSelectedApps(currentAppNames)
