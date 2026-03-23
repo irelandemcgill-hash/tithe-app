@@ -62,7 +62,11 @@ Plans:
   2. Backgrounding and foregrounding the app during an active session does not reset or corrupt the timer or session state
   3. When the timer reaches zero, shields are removed and the success state is shown — the session does not hang or require manual dismissal
   4. A completed session fires the existing NotificationService.fireSessionComplete notification
-**Plans**: TBD
+**Plans:** 3 plans
+Plans:
+- [ ] 03-01-PLAN.md — SessionPhase enum, SessionService state machine with wall-clock timer persistence, unit tests
+- [ ] 03-02-PLAN.md — Session flow screens: SessionSetupView, ActiveSessionView, SessionCompleteView
+- [ ] 03-03-PLAN.md — TitheApp wiring, DashboardView refactor, fullScreenCover navigation, scenePhase reconcile
 
 ### Phase 4: Focus Enforcement
 **Goal**: The DeviceActivityMonitorExtension reliably applies and removes app shields at session boundaries, detects early exit, and handles Family Controls permission revocation as an early exit trigger
@@ -118,7 +122,7 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 |-------|----------------|--------|-----------|
 | 1. App Group Infrastructure | 2/2 | Complete | 2026-03-22 |
 | 2. Session Data Persistence | 3/4 | Gap closure | - |
-| 3. Session Management Service | 0/TBD | Not started | - |
+| 3. Session Management Service | 0/3 | Not started | - |
 | 4. Focus Enforcement | 0/TBD | Not started | - |
 | 5. Shield UI Branding | 0/TBD | Not started | - |
 | 6. Consequence Execution | 0/TBD | Not started | - |
