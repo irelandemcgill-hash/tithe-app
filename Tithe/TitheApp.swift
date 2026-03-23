@@ -6,7 +6,9 @@ struct TitheApp: App {
     @StateObject private var bankService = BankConnectionService()
     @StateObject private var donationService = DonationService()
     @StateObject private var healthKitService = HealthKitService()
+    @StateObject private var sessionService = SessionService()
     @State private var protectedDataAvailable = UIApplication.shared.isProtectedDataAvailable
+    @Environment(\.scenePhase) private var scenePhase
 
     private func handleDeepLink(_ url: URL) {
         guard url.scheme == "tithe" else { return }
@@ -35,12 +37,17 @@ struct TitheApp: App {
                     .environmentObject(onboardingState)
                     .environmentObject(bankService)
                     .environmentObject(donationService)
+                    .environmentObject(sessionService)
                 } else {
                     OnboardingContainerView()
                         .environmentObject(onboardingState)
                         .environmentObject(bankService)
                         .environmentObject(donationService)
+                        .environmentObject(sessionService)
                 }
+            }
+            .onAppear {
+                sessionService.reconcile()
             }
             .onOpenURL { url in
                 handleDeepLink(url)
@@ -52,6 +59,11 @@ struct TitheApp: App {
             ) { _ in
                 protectedDataAvailable = true
                 onboardingState.handleProtectedDataAvailable()
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    sessionService.reconcile()
+                }
             }
         }
     }
