@@ -1,17 +1,8 @@
 import SwiftUI
 
-// MARK: - Complete Screen Colors (matches ActiveSessionView palette)
-
-private enum CompleteScreenColors {
-    static let background = Color(hex: "0D1A14")
-    static let surface    = Color(hex: "142419")
-    static let text       = DashboardColors.warmWhite
-    static let subtle     = DashboardColors.sage.opacity(0.6)
-}
-
 // MARK: - SessionCompleteView
 // Outcome screen shown after session ends (natural completion or early exit).
-// Uses same dark palette as ActiveSessionView.
+// Uses immersive dark palette — always dark regardless of system color scheme.
 // Presented via fullScreenCover from DashboardView (Plan 03).
 
 struct SessionCompleteView: View {
@@ -23,16 +14,16 @@ struct SessionCompleteView: View {
 
     var body: some View {
         ZStack {
-            CompleteScreenColors.background.ignoresSafeArea()
+            TitheColors.immersiveBackground.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
                 outcomeContent
                 Spacer()
                 returnButton
-                    .padding(.bottom, 48)
+                    .padding(.bottom, TitheSpacing.safeBottom)
             }
-            .padding(.horizontal, 32)
+            .padding(.horizontal, TitheSpacing.xxxl)
         }
     }
 
@@ -52,20 +43,23 @@ struct SessionCompleteView: View {
     private var completionContent: some View {
         VStack(spacing: 24) {
             Text("Complete")
-                .font(.custom("CormorantGaramond-SemiBold", size: 32))
-                .foregroundColor(CompleteScreenColors.text)
+                .font(TitheTypography.headlineLarge)
+                .foregroundColor(TitheColors.immersiveText)
                 .multilineTextAlignment(.center)
 
             Text("You focused for \(sessionService.lastSessionDurationSeconds / 60) minutes")
-                .font(.custom("Inter-Regular", size: 18))
-                .foregroundColor(CompleteScreenColors.subtle)
+                .font(TitheTypography.bodyLarge)
+                .foregroundColor(TitheColors.immersiveSubtle)
                 .multilineTextAlignment(.center)
 
             Text(CopyBank.randomComplete())
-                .font(.custom("Inter-Regular", size: 16))
-                .foregroundColor(CompleteScreenColors.subtle)
+                .font(TitheTypography.bodyMedium)
+                .foregroundColor(TitheColors.immersiveSubtle)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 300)
+        }
+        .onAppear {
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
     }
 
@@ -74,18 +68,18 @@ struct SessionCompleteView: View {
     private var earlyExitContent: some View {
         VStack(spacing: 24) {
             Text("Your tithe is due")
-                .font(.custom("CormorantGaramond-SemiBold", size: 28))
-                .foregroundColor(CompleteScreenColors.text)
+                .font(TitheTypography.headlineLarge)
+                .foregroundColor(TitheColors.immersiveText)
                 .multilineTextAlignment(.center)
 
             Text("You focused for \(sessionService.lastSessionDurationSeconds / 60) of \(sessionService.durationMinutes) minutes")
-                .font(.custom("Inter-Regular", size: 18))
-                .foregroundColor(CompleteScreenColors.subtle)
+                .font(TitheTypography.bodyLarge)
+                .foregroundColor(TitheColors.immersiveSubtle)
                 .multilineTextAlignment(.center)
 
             Text(earlyExitMessage)
-                .font(.custom("Inter-Regular", size: 16))
-                .foregroundColor(CompleteScreenColors.subtle)
+                .font(TitheTypography.bodyMedium)
+                .foregroundColor(TitheColors.immersiveSubtle)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 300)
         }
@@ -113,13 +107,14 @@ struct SessionCompleteView: View {
             sessionService.returnToIdle()
         }) {
             Text("Return")
-                .font(.custom("CormorantGaramond-SemiBold", size: 22))
-                .foregroundColor(DashboardColors.warmWhite)
+                .font(TitheTypography.ctaLarge)
+                .foregroundColor(TitheColors.accentForeground)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
-                .background(DashboardColors.courtGreen)
-                .cornerRadius(12)
+                .frame(height: 56)
+                .background(TitheColors.accent)
+                .cornerRadius(TitheSpacing.radiusMd)
         }
+        .buttonStyle(TithePrimaryButtonStyle())
     }
 }
 

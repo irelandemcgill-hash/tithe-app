@@ -1,14 +1,5 @@
 import SwiftUI
 
-// MARK: - Active Session Colors
-
-private enum ActiveSessionColors {
-    static let background = Color(hex: "0D1A14")
-    static let surface    = Color(hex: "142419")
-    static let text       = DashboardColors.warmWhite
-    static let subtle     = DashboardColors.sage.opacity(0.6)
-}
-
 // MARK: - ActiveSessionView
 // Dark immersive timer screen. No navigation controls — locked experience.
 // Presented via fullScreenCover with .interactiveDismissDisabled() from DashboardView (Plan 03).
@@ -31,7 +22,7 @@ struct ActiveSessionView: View {
 
     var body: some View {
         ZStack {
-            ActiveSessionColors.background.ignoresSafeArea()
+            TitheColors.immersiveBackground.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
@@ -40,9 +31,9 @@ struct ActiveSessionView: View {
                 quoteOrHoldArea
                 Spacer()
                 takeYourTitheButton
-                    .padding(.bottom, 48)
+                    .padding(.bottom, TitheSpacing.safeBottom)
             }
-            .padding(.horizontal, 32)
+            .padding(.horizontal, TitheSpacing.xxxl)
         }
         .onAppear {
             quoteIndex = Int.random(in: 0..<CopyBank.blockScreenGreetings.count)
@@ -68,8 +59,8 @@ struct ActiveSessionView: View {
 
     private var timeDisplay: some View {
         Text(sessionService.remainingFormatted)
-            .font(.custom("CormorantGaramond-SemiBold", size: 72))
-            .foregroundColor(ActiveSessionColors.text)
+            .font(TitheTypography.displayLarge)
+            .foregroundColor(TitheColors.immersiveText)
             .monospacedDigit()
             .multilineTextAlignment(.center)
     }
@@ -87,8 +78,8 @@ struct ActiveSessionView: View {
 
     private var rotatingQuote: some View {
         Text(CopyBank.blockScreenGreetings[quoteIndex])
-            .font(.custom("Inter-Regular", size: 16))
-            .foregroundColor(ActiveSessionColors.subtle)
+            .font(TitheTypography.bodyMedium)
+            .foregroundColor(TitheColors.immersiveSubtle)
             .multilineTextAlignment(.center)
             .frame(maxWidth: 280)
             .id(quoteIndex)
@@ -100,16 +91,16 @@ struct ActiveSessionView: View {
     private var holdToConfirmArea: some View {
         VStack(spacing: 20) {
             Text("Hold to confirm your exit")
-                .font(.custom("Inter-Medium", size: 14))
-                .foregroundColor(ActiveSessionColors.subtle)
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(TitheColors.immersiveSubtle)
 
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(ActiveSessionColors.surface)
+                    .fill(TitheColors.immersiveSurface)
                     .frame(height: 8)
 
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(DashboardColors.heritageGold)
+                    .fill(TitheColors.holdProgress)
                     .frame(width: holdProgress * 240, height: 8)
                     .animation(.linear(duration: 0.1), value: holdProgress)
             }
@@ -122,12 +113,12 @@ struct ActiveSessionView: View {
 
     private var holdButton: some View {
         Text("Hold for 7 seconds to confirm")
-            .font(.custom("Inter-Medium", size: 15))
-            .foregroundColor(ActiveSessionColors.text)
+            .font(TitheTypography.labelMedium)
+            .foregroundColor(TitheColors.immersiveText)
             .padding(.horizontal, 24)
             .padding(.vertical, 14)
-            .background(ActiveSessionColors.surface)
-            .cornerRadius(10)
+            .background(TitheColors.immersiveSurface)
+            .cornerRadius(TitheSpacing.radiusMd)
             .onLongPressGesture(
                 minimumDuration: 7,
                 pressing: { isPressing in
@@ -142,7 +133,9 @@ struct ActiveSessionView: View {
                     }
                 },
                 perform: {
+                    UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
                     sessionService.confirmEarlyExit()
+                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
                 }
             )
     }
@@ -154,8 +147,8 @@ struct ActiveSessionView: View {
             showConfirmAlert = true
         }) {
             Text("Take Your Tithe")
-                .font(.custom("Inter-Medium", size: 14))
-                .foregroundColor(ActiveSessionColors.subtle)
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(TitheColors.immersiveSubtle)
         }
     }
 
