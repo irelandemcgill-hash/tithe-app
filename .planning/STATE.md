@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: Completed 03-03-PLAN.md — Phase 3 complete
-last_updated: "2026-03-23T10:55:39.342Z"
-last_activity: 2026-03-23 — Plan 03-02 completed (Session flow screens)
+status: in-progress
+stopped_at: Completed 03.1-01-PLAN.md — Design tokens and theme fix
+last_updated: "2026-03-23T12:33:06Z"
+last_activity: 2026-03-23 — Plan 03.1-01 completed (Design tokens & Theme.swift fix)
 progress:
-  total_phases: 7
+  total_phases: 8
   completed_phases: 3
-  total_plans: 9
-  completed_plans: 9
+  total_plans: 13
+  completed_plans: 10
   percent: 89
 ---
 
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Phase 3 — Session Management Service
+**Current focus:** Phase 3.1 — UI Design Audit & Polish
 
 ## Current Position
 
-Phase: 3 of 7 (Session Management Service) — IN PROGRESS
-Plan: 2 of 3 in current phase — 03-02 complete
-Status: Session screens complete — SessionSetupView, ActiveSessionView, SessionCompleteView
-Last activity: 2026-03-23 — Plan 03-02 completed (Session flow screens)
+Phase: 3.1 of 7 (UI Design Audit & Polish) — IN PROGRESS
+Plan: 1 of 4 in current phase — 03.1-01 complete
+Status: Design token system created, Theme.swift fonts and colors fixed
+Last activity: 2026-03-23 — Plan 03.1-01 completed (Design tokens & Theme.swift fix)
 
-Progress: [█████████░] 89%
+Progress: [████████░░] 77%
 
 ## Performance Metrics
 
@@ -46,14 +46,16 @@ Progress: [█████████░] 89%
 | 01-app-group-infrastructure | 1 | 10 min | 10 min |
 | 02-session-data-persistence | 2 | 27 min | 14 min |
 | 03-session-management-service | 2 | 8 min | 4 min |
+| 03.1-ui-design-audit-polish | 1 | 4 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 10 min, 15 min, 12 min, 4 min, 4 min
-- Trend: fast (focused screen implementation)
+- Last 5 plans: 15 min, 12 min, 4 min, 4 min, 4 min
+- Trend: fast (design token setup)
 
 *Updated after each plan completion*
 | Phase 03-session-management-service P03-03 | 7min | 2 tasks | 2 files |
 | Phase 03-session-management-service P03 | 15 | 3 tasks | 3 files |
+| Phase 03.1-ui-design-audit-polish P03.1-01 | 4min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -88,6 +90,8 @@ Recent decisions affecting current work:
 - [Phase 03-session-management-service]: Phase-driven fullScreenCover uses read-only Binding(get:set:) where set is no-op — SessionService owns all dismissal logic
 - [Phase 03-session-management-service]: App selection removed from canStart for Phase 3 — enforcement wired in Phase 4 (Family Controls)
 - [Phase 03-session-management-service]: Wheel picker over Stepper for session duration — matches iOS conventions, faster to adjust large values
+- [Phase 03.1-01]: UIColor dynamicProvider trait collection approach for semantic color tokens — enables static computed properties with light/dark mode resolution
+- [Phase 03.1-01]: TitheFont kept as thin wrapper with corrected Font.custom() calls — avoids touching onboarding screen files
 
 ### Pending Todos
 
@@ -101,6 +105,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T10:55:39.339Z
-Stopped at: Completed 03-03-PLAN.md — Phase 3 complete
+Last session: 2026-03-23T12:33:06Z
+Stopped at: Completed 03.1-01-PLAN.md — Design tokens and theme fix
 Resume file: None

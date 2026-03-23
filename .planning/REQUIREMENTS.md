@@ -49,8 +49,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### UI Design & Polish
 
-- [ ] **POLISH-01**: Every screen uses only Tithe Brand World color tokens (Court Green, Heritage Gold, Cream, Ink, Sage, Cognac, Parchment Border) — no system blue, no unthemed defaults
-- [ ] **POLISH-02**: All headlines use Cormorant Garamond, all body/interface text uses Inter — no SF Pro or system font leakage across any screen
+- [x] **POLISH-01**: Every screen uses only Tithe Brand World color tokens (Court Green, Heritage Gold, Cream, Ink, Sage, Cognac, Parchment Border) — no system blue, no unthemed defaults
+- [x] **POLISH-02**: All headlines use Cormorant Garamond, all body/interface text uses Inter — no SF Pro or system font leakage across any screen
 - [ ] **POLISH-03**: Active session screen displays time as large Cormorant Garamond typography — no circular countdown ring or circular progress indicator
 - [ ] **POLISH-04**: All 13 screens (7 onboarding + Dashboard + Settings + PresetsManagement + SessionSetup + ActiveSession + SessionComplete) pass visual audit against Brand World with consistent spacing, card styling, and interaction patterns
 
@@ -120,8 +120,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LIFE-02 | Phase 3 | Complete (2026-03-23) |
 | LIFE-03 | Phase 3 | Complete (2026-03-23) |
 | LIFE-04 | Phase 3 | Pending (needs session screens + wiring) |
-| POLISH-01 | Phase 3.1 | Pending |
-| POLISH-02 | Phase 3.1 | Pending |
+| POLISH-01 | Phase 3.1 | Complete |
+| POLISH-02 | Phase 3.1 | Complete |
 | POLISH-03 | Phase 3.1 | Pending |
 | POLISH-04 | Phase 3.1 | Pending |
 
