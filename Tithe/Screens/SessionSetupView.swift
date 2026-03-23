@@ -35,7 +35,7 @@ struct SessionSetupView: View {
             .padding(.top, 20)
             .padding(.bottom, 40)
         }
-        .background(DashboardColors.deepOlive.ignoresSafeArea())
+        .background(TitheColors.background.ignoresSafeArea())
         .onAppear {
             durationMinutes = sessionService.durationMinutes
             currentAppNames = sessionService.selectedAppNames
@@ -54,13 +54,13 @@ struct SessionSetupView: View {
         HStack(alignment: .top) {
             Text("Set Your Focus")
                 .font(.custom("CormorantGaramond-SemiBold", size: 28))
-                .foregroundColor(DashboardColors.warmWhite)
+                .foregroundColor(TitheColors.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Button(action: { dismiss() }) {
                 Image(systemName: "xmark")
                     .font(.system(size: 17, weight: .light))
-                    .foregroundColor(DashboardColors.sage)
+                    .foregroundColor(TitheColors.secondaryText)
                     .padding(8)
             }
         }
@@ -71,8 +71,8 @@ struct SessionSetupView: View {
     private var durationSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Duration")
-                .font(.custom("Inter-Medium", size: 14))
-                .foregroundColor(DashboardColors.sage)
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(TitheColors.secondaryText)
 
             HStack(spacing: 10) {
                 ForEach([15, 25, 45, 60], id: \.self) { minutes in
@@ -90,8 +90,8 @@ struct SessionSetupView: View {
                 }
             }) {
                 Text(showWheelPicker ? "- Custom" : "+ Custom")
-                    .font(.custom("Inter-Medium", size: 14))
-                    .foregroundColor(DashboardColors.heritageGold)
+                    .font(TitheTypography.labelSmall)
+                    .foregroundColor(TitheColors.heritageGold)
             }
 
             if showWheelPicker {
@@ -134,12 +134,12 @@ struct SessionSetupView: View {
             showWheelPicker = false
         }) {
             Text("\(minutes)m")
-                .font(.custom("Inter-Medium", size: 14))
-                .foregroundColor(isSelected ? DashboardColors.warmWhite : DashboardColors.sage)
+                .font(TitheTypography.labelXSmall)
+                .foregroundColor(isSelected ? TitheColors.accentForeground : TitheColors.secondaryText)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)
-                .background(isSelected ? DashboardColors.courtGreen : DashboardColors.oliveSurface)
-                .cornerRadius(20)
+                .background(isSelected ? TitheColors.accent : TitheColors.surface)
+                .cornerRadius(TitheSpacing.radiusLg)
         }
     }
 
@@ -148,13 +148,13 @@ struct SessionSetupView: View {
     private var appSelectionSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Apps to Block")
-                .font(.custom("Inter-Medium", size: 14))
-                .foregroundColor(DashboardColors.sage)
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(TitheColors.secondaryText)
 
             if currentAppNames.isEmpty {
                 Text("No apps added yet.")
-                    .font(.custom("Inter-Regular", size: 14))
-                    .foregroundColor(DashboardColors.sage.opacity(0.6))
+                    .font(TitheTypography.bodyXSmall)
+                    .foregroundColor(TitheColors.secondaryText.opacity(0.6))
                     .padding(.vertical, 4)
             } else {
                 VStack(spacing: 8) {
@@ -171,42 +171,42 @@ struct SessionSetupView: View {
     private func appNameRow(name: String) -> some View {
         HStack {
             Text(name)
-                .font(.custom("Inter-Regular", size: 15))
-                .foregroundColor(DashboardColors.warmWhite)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.primaryText)
             Spacer()
             Button(action: {
                 currentAppNames.removeAll { $0 == name }
             }) {
                 Image(systemName: "minus.circle")
                     .font(.system(size: 18, weight: .light))
-                    .foregroundColor(DashboardColors.sage)
+                    .foregroundColor(TitheColors.secondaryText)
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(DashboardColors.oliveSurface)
-        .cornerRadius(8)
+        .background(TitheColors.surface)
+        .cornerRadius(TitheSpacing.radiusSm)
     }
 
     private var addAppRow: some View {
         HStack(spacing: 10) {
             TextField("Add app name", text: $newAppName)
-                .font(.custom("Inter-Regular", size: 15))
-                .foregroundColor(DashboardColors.warmWhite)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.primaryText)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(DashboardColors.oliveSurface)
-                .cornerRadius(8)
-                .tint(DashboardColors.courtGreen)
+                .background(TitheColors.surface)
+                .cornerRadius(TitheSpacing.radiusSm)
+                .tint(TitheColors.accent)
 
             Button(action: addApp) {
                 Text("Add")
-                    .font(.custom("Inter-Medium", size: 14))
-                    .foregroundColor(DashboardColors.warmWhite)
+                    .font(TitheTypography.labelSmall)
+                    .foregroundColor(TitheColors.accentForeground)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(DashboardColors.courtGreen)
-                    .cornerRadius(8)
+                    .background(TitheColors.accent)
+                    .cornerRadius(TitheSpacing.radiusSm)
             }
             .disabled(newAppName.trimmingCharacters(in: .whitespaces).isEmpty)
         }
@@ -226,15 +226,15 @@ struct SessionSetupView: View {
     private var tithePreviewSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Your Tithe")
-                .font(.custom("Inter-Medium", size: 14))
-                .foregroundColor(DashboardColors.sage)
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(TitheColors.secondaryText)
 
             if let method = onboardingState.selectedMethod {
                 tithePreviewContent(method: method)
             } else {
                 Text("Set up your tithe in Settings to enable consequences.")
-                    .font(.custom("Inter-Regular", size: 14))
-                    .foregroundColor(DashboardColors.sage.opacity(0.6))
+                    .font(TitheTypography.bodyXSmall)
+                    .foregroundColor(TitheColors.secondaryText.opacity(0.6))
             }
         }
     }
@@ -264,13 +264,13 @@ struct SessionSetupView: View {
         }
 
         return Text(consequenceText)
-            .font(.custom("Inter-Regular", size: 15))
-            .foregroundColor(DashboardColors.sage)
+            .font(TitheTypography.bodySmall)
+            .foregroundColor(TitheColors.secondaryText)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(DashboardColors.oliveSurface)
-            .cornerRadius(8)
+            .background(TitheColors.surface)
+            .cornerRadius(TitheSpacing.radiusSm)
     }
 
     // MARK: - Start Button
@@ -279,6 +279,7 @@ struct SessionSetupView: View {
         let canStart = durationMinutes > 0
 
         return Button(action: {
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
             SessionPreferencesStore().saveSelectedApps(currentAppNames)
             sessionService.startSession(
                 durationMinutes: durationMinutes,
@@ -287,14 +288,15 @@ struct SessionSetupView: View {
             dismiss()
         }) {
             Text("Begin Focus")
-                .font(.custom("CormorantGaramond-SemiBold", size: 22))
-                .foregroundColor(DashboardColors.warmWhite)
+                .font(TitheTypography.ctaLarge)
+                .foregroundColor(canStart ? TitheColors.accentForeground : TitheColors.secondaryText)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
-                .background(canStart ? DashboardColors.courtGreen : DashboardColors.oliveSurface)
-                .cornerRadius(12)
+                .frame(height: 56)
+                .background(canStart ? TitheColors.accent : TitheColors.surface)
+                .cornerRadius(TitheSpacing.radiusMd)
         }
         .disabled(!canStart)
+        .buttonStyle(TithePrimaryButtonStyle())
     }
 }
 
@@ -304,5 +306,4 @@ struct SessionSetupView: View {
     SessionSetupView()
         .environmentObject(SessionService())
         .environmentObject(OnboardingState())
-        .preferredColorScheme(.dark)
 }
