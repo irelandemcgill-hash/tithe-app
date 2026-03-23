@@ -43,8 +43,8 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Session Lifecycle
 
 - [ ] **LIFE-01**: End-to-end session flow: select apps → set duration → start → block apps → timer → complete or early exit → consequence if early
-- [ ] **LIFE-02**: Session state survives app backgrounding and foregrounding
-- [ ] **LIFE-03**: Session completion triggers existing notification (NotificationService.fireSessionComplete)
+- [x] **LIFE-02**: Session state survives app backgrounding and foregrounding
+- [x] **LIFE-03**: Session completion triggers existing notification (NotificationService.fireSessionComplete)
 - [ ] **LIFE-04**: Natural session completion (timer reaches zero) removes shields and shows success state
 
 ## v2 Requirements
@@ -109,10 +109,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CONS-04 | Phase 6 | Pending |
 | CONS-05 | Phase 6 | Pending |
 | CONS-06 | Phase 7 | Pending |
-| LIFE-01 | Phase 3 | Pending |
-| LIFE-02 | Phase 3 | Pending |
-| LIFE-03 | Phase 3 | Pending |
-| LIFE-04 | Phase 3 | Pending |
+| LIFE-01 | Phase 3 | Pending (needs session screens + wiring) |
+| LIFE-02 | Phase 3 | Complete (2026-03-23) |
+| LIFE-03 | Phase 3 | Complete (2026-03-23) |
+| LIFE-04 | Phase 3 | Pending (needs session screens + wiring) |
 
 **Coverage:**
 - v1 requirements: 25 total
@@ -121,4 +121,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-03-22*
-*Last updated: 2026-03-22 after roadmap creation*
+*Last updated: 2026-03-23 after 03-01 completion (LIFE-02, LIFE-03 satisfied at service layer)*

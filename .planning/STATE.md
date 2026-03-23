@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: Phase 3 context gathered
-last_updated: "2026-03-23T09:22:16.598Z"
-last_activity: 2026-03-22 — Plan 02-03 completed (Presets Management View)
+status: in_progress
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-03-23T09:55:01Z"
+last_activity: 2026-03-23 — Plan 03-01 completed (SessionService state machine)
 progress:
   total_phases: 7
   completed_phases: 2
-  total_plans: 6
-  completed_plans: 6
-  percent: 56
+  total_plans: 7
+  completed_plans: 7
+  percent: 60
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Phase 2 — Session Data Persistence
+**Current focus:** Phase 3 — Session Management Service
 
 ## Current Position
 
-Phase: 2 of 7 (Session Data Persistence) — IN PROGRESS
-Plan: 3 of 3 in current phase — 02-03 complete, phase 2 complete
-Status: Presets management view complete — Settings has full CRUD for presets
-Last activity: 2026-03-22 — Plan 02-03 completed (Presets Management View)
+Phase: 3 of 7 (Session Management Service) — IN PROGRESS
+Plan: 1 of 3 in current phase — 03-01 complete
+Status: SessionService state machine complete — wall-clock persistence, reconcile, 12 tests passing
+Last activity: 2026-03-23 — Plan 03-01 completed (SessionService)
 
-Progress: [█████░░░░░] 56%
+Progress: [██████░░░░] 60%
 
 ## Performance Metrics
 
@@ -45,10 +45,11 @@ Progress: [█████░░░░░] 56%
 |-------|-------|-------|----------|
 | 01-app-group-infrastructure | 1 | 10 min | 10 min |
 | 02-session-data-persistence | 2 | 27 min | 14 min |
+| 03-session-management-service | 1 | 4 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 10 min, 15 min, 12 min
-- Trend: stable
+- Last 5 plans: 10 min, 15 min, 12 min, 4 min
+- Trend: fast (simple focused plan)
 
 *Updated after each plan completion*
 
@@ -74,6 +75,10 @@ Recent decisions affecting current work:
 - [Phase 02-03]: PresetsManagementView uses ForEach with inline edit/delete buttons rather than List swipe actions — consistent with Settings surface card aesthetic
 - [Phase 02-session-data-persistence]: PresetPillsRow hidden when no presets exist — gap: no Dashboard preset creation entry point before first completion
 - [Phase 02-session-data-persistence]: Dashboard has no duration picker — gap: focusDurationMinutes state exists but no UI control to change it before quick-start
+- [Phase 03-01]: SessionStoreProtocol and NotificationServiceProtocol added for mock injection — production types adopt via extension conformance
+- [Phase 03-01]: simulateTick() internal test hook instead of exposing timer internals — keeps production API clean
+- [Phase 03-01]: persistActiveSession() called synchronously in startSession() — required for background survival (Pitfall 1)
+- [Phase 03-01]: lastSessionDurationSeconds set BEFORE phase transition on both paths — observers see correct value immediately
 
 ### Pending Todos
 
@@ -87,6 +92,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T09:22:16.591Z
-Stopped at: Phase 3 context gathered
-Resume file: .planning/phases/03-session-management-service/03-CONTEXT.md
+Last session: 2026-03-23T09:55:01Z
+Stopped at: Completed 03-01-PLAN.md
+Resume file: .planning/phases/03-session-management-service/03-01-SUMMARY.md

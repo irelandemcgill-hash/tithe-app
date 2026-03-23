@@ -64,7 +64,7 @@ Plans:
   4. A completed session fires the existing NotificationService.fireSessionComplete notification
 **Plans:** 3 plans
 Plans:
-- [ ] 03-01-PLAN.md — SessionPhase enum, SessionService state machine with wall-clock timer persistence, unit tests
+- [x] 03-01-PLAN.md — SessionPhase enum, SessionService state machine with wall-clock timer persistence, unit tests
 - [ ] 03-02-PLAN.md — Session flow screens: SessionSetupView, ActiveSessionView, SessionCompleteView
 - [ ] 03-03-PLAN.md — TitheApp wiring, DashboardView refactor, fullScreenCover navigation, scenePhase reconcile
 
@@ -122,7 +122,7 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 |-------|----------------|--------|-----------|
 | 1. App Group Infrastructure | 2/2 | Complete | 2026-03-22 |
 | 2. Session Data Persistence | 3/4 | Gap closure | - |
-| 3. Session Management Service | 0/3 | Not started | - |
+| 3. Session Management Service | 1/3 | In progress | - |
 | 4. Focus Enforcement | 0/TBD | Not started | - |
 | 5. Shield UI Branding | 0/TBD | Not started | - |
 | 6. Consequence Execution | 0/TBD | Not started | - |
