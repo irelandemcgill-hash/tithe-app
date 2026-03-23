@@ -15,6 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: App Group Infrastructure** - Shared state layer and protected data guard that every extension and persistence layer depends on
 - [ ] **Phase 2: Session Data Persistence** - Session recording via App Group UserDefaults, real dashboard stats replacing mock data, session presets (completed 2026-03-22, gap closure in progress)
 - [x] **Phase 3: Session Management Service** - SessionService orchestrator, focus session state machine, and lifecycle wiring (completed 2026-03-23)
+- [ ] **Phase 3.1: UI Design Audit & Polish** [INSERTED] - Audit all 13 screens against Tithe Brand World, fix typography/color/spacing drift, remove countdown ring, polish session flow and Dashboard
 - [ ] **Phase 4: Focus Enforcement** - DeviceActivityMonitorExtension applies and removes shields, detects early exit and permission revocation
 - [ ] **Phase 5: Shield UI Branding** - ShieldConfigurationExtension renders Tithe brand identity with rotating quotes and defensive unknown-token fallback
 - [ ] **Phase 6: Consequence Execution** - All three consequence flows (savings, charity, fitness) wired to early exit trigger
@@ -67,6 +68,18 @@ Plans:
 - [x] 03-01-PLAN.md — SessionPhase enum, SessionService state machine with wall-clock timer persistence, unit tests
 - [ ] 03-02-PLAN.md — Session flow screens: SessionSetupView, ActiveSessionView, SessionCompleteView
 - [ ] 03-03-PLAN.md — TitheApp wiring, DashboardView refactor, fullScreenCover navigation, scenePhase reconcile
+
+### Phase 3.1: UI Design Audit & Polish [INSERTED]
+**Goal**: Every screen in the app faithfully implements the Tithe Brand World — correct typography (Cormorant Garamond headlines, Inter body), correct color tokens (Court Green, Heritage Gold, Cream, Ink), proper spacing rhythm, and on-brand interaction patterns. The countdown ring is removed in favor of large typography-only time display. No screen shows default iOS styling or mismatched fonts.
+**Depends on**: Phase 3
+**Requirements**: POLISH-01, POLISH-02, POLISH-03, POLISH-04
+**Success Criteria** (what must be TRUE):
+  1. Every screen uses only Tithe Brand World colors — no system blue, no unthemed defaults, no hardcoded hex values outside DashboardColors/Theme
+  2. All headlines use Cormorant Garamond, all body/interface text uses Inter — no SF Pro or system font leakage
+  3. The active session screen shows time as large typography only — no circular countdown ring or progress indicator
+  4. Dashboard, Settings, and all session flow screens pass a visual audit against the Brand World document with no critical deviations
+  5. Onboarding screens (1-7) maintain visual consistency with post-onboarding screens
+**Plans**: TBD
 
 ### Phase 4: Focus Enforcement
 **Goal**: The DeviceActivityMonitorExtension reliably applies and removes app shields at session boundaries, detects early exit, and handles Family Controls permission revocation as an early exit trigger
@@ -122,8 +135,9 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 |-------|----------------|--------|-----------|
 | 1. App Group Infrastructure | 2/2 | Complete | 2026-03-22 |
 | 2. Session Data Persistence | 3/4 | Gap closure | - |
-| 3. Session Management Service | 3/3 | Complete   | 2026-03-23 |
-| 4. Focus Enforcement | 0/TBD | Not started | - |
-| 5. Shield UI Branding | 0/TBD | Not started | - |
+| 3. Session Management Service | 3/3 | Complete | 2026-03-23 |
+| 3.1 UI Design Audit & Polish | 0/TBD | Not started | - |
+| 4. Focus Enforcement | 0/TBD | Blocked (entitlement) | - |
+| 5. Shield UI Branding | 0/TBD | Blocked (entitlement) | - |
 | 6. Consequence Execution | 0/TBD | Not started | - |
 | 7. Ledger and Pre-launch Hardening | 0/TBD | Not started | - |
