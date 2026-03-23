@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in-progress
-stopped_at: Completed 03.1-01-PLAN.md — Design tokens and theme fix
-last_updated: "2026-03-23T12:33:06Z"
-last_activity: 2026-03-23 — Plan 03.1-01 completed (Design tokens & Theme.swift fix)
+stopped_at: Completed 03.1-03-PLAN.md — Session flow screens migration
+last_updated: "2026-03-23T12:41:39Z"
+last_activity: 2026-03-23 — Plan 03.1-03 completed (Session flow screens migration)
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 13
-  completed_plans: 10
-  percent: 89
+  completed_plans: 12
+  percent: 92
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 3.1 of 7 (UI Design Audit & Polish) — IN PROGRESS
-Plan: 1 of 4 in current phase — 03.1-01 complete
-Status: Design token system created, Theme.swift fonts and colors fixed
-Last activity: 2026-03-23 — Plan 03.1-01 completed (Design tokens & Theme.swift fix)
+Plan: 3 of 4 in current phase — 03.1-03 complete
+Status: Session flow screens migrated to TitheColors tokens with haptic feedback
+Last activity: 2026-03-23 — Plan 03.1-03 completed (Session flow screens migration)
 
-Progress: [████████░░] 77%
+Progress: [█████████░] 85%
 
 ## Performance Metrics
 
@@ -46,7 +46,7 @@ Progress: [████████░░] 77%
 | 01-app-group-infrastructure | 1 | 10 min | 10 min |
 | 02-session-data-persistence | 2 | 27 min | 14 min |
 | 03-session-management-service | 2 | 8 min | 4 min |
-| 03.1-ui-design-audit-polish | 1 | 4 min | 4 min |
+| 03.1-ui-design-audit-polish | 3 | 13 min | 4 min |
 
 **Recent Trend:**
 - Last 5 plans: 15 min, 12 min, 4 min, 4 min, 4 min
@@ -56,6 +56,7 @@ Progress: [████████░░] 77%
 | Phase 03-session-management-service P03-03 | 7min | 2 tasks | 2 files |
 | Phase 03-session-management-service P03 | 15 | 3 tasks | 3 files |
 | Phase 03.1-ui-design-audit-polish P03.1-01 | 4min | 2 tasks | 3 files |
+| Phase 03.1-ui-design-audit-polish P03.1-03 | 5min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -92,6 +93,9 @@ Recent decisions affecting current work:
 - [Phase 03-session-management-service]: Wheel picker over Stepper for session duration — matches iOS conventions, faster to adjust large values
 - [Phase 03.1-01]: UIColor dynamicProvider trait collection approach for semantic color tokens — enables static computed properties with light/dark mode resolution
 - [Phase 03.1-01]: TitheFont kept as thin wrapper with corrected Font.custom() calls — avoids touching onboarding screen files
+- [Phase 03.1-03]: SessionSetupView now adaptive (cream light / deepOlive dark) via TitheColors.background — was always dark
+- [Phase 03.1-03]: Early exit headline unified to 32pt (headlineLarge) matching completion headline
+- [Phase 03.1-03]: Haptic feedback: heavy impact on session start and hold-complete, warning on early exit, success on completion appear
 
 ### Pending Todos
 
@@ -105,6 +109,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T12:33:06Z
-Stopped at: Completed 03.1-01-PLAN.md — Design tokens and theme fix
+Last session: 2026-03-23T12:41:39Z
+Stopped at: Completed 03.1-03-PLAN.md — Session flow screens migration
 Resume file: None
