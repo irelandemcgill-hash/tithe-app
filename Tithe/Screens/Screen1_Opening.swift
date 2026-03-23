@@ -76,7 +76,7 @@ struct TitheLogo: View {
         } else {
             // Fallback text wordmark matching the serif logo style
             Text("TITHE")
-                .font(.system(size: 28, weight: .light, design: .serif))
+                .font(Font.custom("CormorantGaramond-Light", size: 28))
                 .tracking(8)
                 .foregroundColor(tint)
         }
