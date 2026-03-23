@@ -105,7 +105,7 @@ struct TitheMethodCard: View {
             .overlay(
                 Rectangle()
                     .strokeBorder(
-                        isSelected ? Color.titheGold : Color.clear,
+                        isSelected ? Color.titheChartreuse : Color.clear,
                         lineWidth: 1.5
                     )
             )

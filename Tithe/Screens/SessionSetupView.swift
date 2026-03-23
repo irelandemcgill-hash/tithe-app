@@ -53,7 +53,7 @@ struct SessionSetupView: View {
     private var headerSection: some View {
         HStack(alignment: .top) {
             Text("Set Your Focus")
-                .font(.custom("CormorantGaramond-SemiBold", size: 28))
+                .font(.custom("RomeluVomelu-Regular", size: 28))
                 .foregroundColor(TitheColors.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -91,7 +91,7 @@ struct SessionSetupView: View {
             }) {
                 Text(showWheelPicker ? "- Custom" : "+ Custom")
                     .font(TitheTypography.labelSmall)
-                    .foregroundColor(TitheColors.heritageGold)
+                    .foregroundColor(TitheColors.chartreuse)
             }
 
             if showWheelPicker {

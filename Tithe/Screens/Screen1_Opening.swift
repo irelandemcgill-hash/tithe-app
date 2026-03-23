@@ -60,28 +60,7 @@ struct Screen1_Opening: View {
     }
 }
 
-/// Displays the Tithe logo — uses the asset catalog image if available,
-/// otherwise falls back to a styled text wordmark.
-struct TitheLogo: View {
-    var tint: Color = .titheCream
-
-    var body: some View {
-        if let _ = UIImage(named: "TitheLogo") {
-            Image("TitheLogo")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .foregroundColor(tint)
-                .frame(height: 32)
-        } else {
-            // Fallback text wordmark matching the serif logo style
-            Text("TITHE")
-                .font(Font.custom("CormorantGaramond-Light", size: 28))
-                .tracking(8)
-                .foregroundColor(tint)
-        }
-    }
-}
+// TitheLogo is now defined in TitheDesignSystem.swift
 
 #Preview {
     Screen1_Opening()

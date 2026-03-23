@@ -9,7 +9,7 @@ enum TitheColors {
     static let courtGreen = Color(hex: "1B3A2D")
     static let forest = Color(hex: "2D5A3F")
     static let deepOlive = Color(hex: "1C261A")
-    static let heritageGold = Color(hex: "C5A55A")
+    static let chartreuse = Color(hex: "B3BE54")
     static let ink = Color(hex: "0F0F0E")
     static let charcoal = Color(hex: "2A2A28")
     static let warmWhite = Color(hex: "FAF8F4")
@@ -17,7 +17,6 @@ enum TitheColors {
     static let sage = Color(hex: "7A8F7A")
     static let parchmentBorder = Color(hex: "D4CFC4")
     static let cognac = Color(hex: "8B5E3C")
-    static let titheChartreuse = Color(hex: "B3BE54")
 
     // MARK: Semantic Tokens (adaptive, mode-aware)
 
@@ -64,7 +63,7 @@ enum TitheColors {
     static var border: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "C5A55A").opacity(0.25))
+                ? UIColor(Color(hex: "B3BE54").opacity(0.25))
                 : UIColor(Color(hex: "D4CFC4"))
         })
     }
@@ -77,33 +76,51 @@ enum TitheColors {
         })
     }
 
+    // MARK: Immersive (active session, always dark)
+
     static let immersiveBackground = Color(hex: "0D1A14")
     static let immersiveSurface = Color(hex: "142419")
     static let immersiveText = Color(hex: "FAF8F4")
     static let immersiveSubtle = Color(hex: "7A8F7A").opacity(0.60)
-    static let holdProgress = Color(hex: "C5A55A")
+    static let holdProgress = Color(hex: "B3BE54")  // chartreuse for progress
 }
 
 // MARK: - Typography Tokens
 
 struct TitheTypography {
-    static let displayLarge = Font.custom("CormorantGaramond-SemiBold", size: 72)
-    static let displayMedium = Font.custom("CormorantGaramond-SemiBold", size: 48)
-    static let headlineLarge = Font.custom("CormorantGaramond-SemiBold", size: 32)
-    static let headlineMedium = Font.custom("CormorantGaramond-SemiBold", size: 28)
-    static let headlineSmall = Font.custom("CormorantGaramond-SemiBold", size: 24)
-    static let headlineLight = Font.custom("CormorantGaramond-Light", size: 32)
-    static let bodyLarge = Font.custom("Inter-Regular", size: 18)
-    static let bodyMedium = Font.custom("Inter-Regular", size: 16)
-    static let bodySmall = Font.custom("Inter-Regular", size: 15)
-    static let bodyXSmall = Font.custom("Inter-Regular", size: 14)
-    static let labelLarge = Font.custom("Inter-Medium", size: 17)
-    static let labelMedium = Font.custom("Inter-Medium", size: 15)
-    static let labelSmall = Font.custom("Inter-Medium", size: 14)
-    static let labelXSmall = Font.custom("Inter-Medium", size: 13)
-    static let captionLarge = Font.custom("Inter-Medium", size: 12)
-    static let ctaLarge = Font.custom("CormorantGaramond-SemiBold", size: 22)
-    static let ctaMedium = Font.custom("CormorantGaramond-SemiBold", size: 20)
+    // Headlines — Romelu Vomelu (display serif)
+    static let displayLarge = Font.custom("RomeluVomelu-Regular", size: 72)
+    static let displayMedium = Font.custom("RomeluVomelu-Regular", size: 48)
+    static let headlineLarge = Font.custom("RomeluVomelu-Regular", size: 32)
+    static let headlineMedium = Font.custom("RomeluVomelu-Regular", size: 28)
+    static let headlineSmall = Font.custom("RomeluVomelu-Regular", size: 24)
+    static let headlineItalic = Font.custom("RomeluVomelu-Italic", size: 32)
+
+    // Body — Royale Couture Sans
+    static let bodyLarge = Font.custom("RoyaleCouture-Sans", size: 18)
+    static let bodyMedium = Font.custom("RoyaleCouture-Sans", size: 16)
+    static let bodySmall = Font.custom("RoyaleCouture-Sans", size: 15)
+    static let bodyXSmall = Font.custom("RoyaleCouture-Sans", size: 14)
+
+    // Labels — Royale Couture Sans (same family, used at label sizes)
+    static let labelLarge = Font.custom("RoyaleCouture-Sans", size: 17)
+    static let labelMedium = Font.custom("RoyaleCouture-Sans", size: 15)
+    static let labelSmall = Font.custom("RoyaleCouture-Sans", size: 14)
+    static let labelXSmall = Font.custom("RoyaleCouture-Sans", size: 13)
+    static let captionLarge = Font.custom("RoyaleCouture-Sans", size: 12)
+
+    // CTA — Romelu Vomelu (for buttons and calls to action)
+    static let ctaLarge = Font.custom("RomeluVomelu-Regular", size: 22)
+    static let ctaMedium = Font.custom("RomeluVomelu-Regular", size: 20)
+
+    // Script — Royale Couture Script (quotes, celebrations, sparingly)
+    static let scriptLarge = Font.custom("RoyaleCouture-Script", size: 28)
+    static let scriptMedium = Font.custom("RoyaleCouture-Script", size: 22)
+    static let scriptSmall = Font.custom("RoyaleCouture-Script", size: 18)
+
+    // Serif accent — Royale Couture Serif (available for special labels)
+    static let serifAccentLarge = Font.custom("RoyaleCouture-Serif", size: 20)
+    static let serifAccentMedium = Font.custom("RoyaleCouture-Serif", size: 16)
 }
 
 // MARK: - Spacing & Layout Tokens
@@ -131,6 +148,32 @@ enum TitheSpacing {
     static let radiusLg: CGFloat = 20
     static let radiusPill: CGFloat = 24
     static let radiusNone: CGFloat = 0
+}
+
+// MARK: - Tithe Logo View
+
+/// Displays the Tithe logo — uses the asset catalog image if available,
+/// otherwise falls back to a styled text wordmark with glow.
+struct TitheLogo: View {
+    var size: CGFloat = 48
+    var color: Color = TitheColors.cream
+
+    var body: some View {
+        if let _ = UIImage(named: "TitheLogo") {
+            Image("TitheLogo")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundColor(color)
+                .frame(height: size * 0.67)
+        } else {
+            Text("TITHE")
+                .font(.custom("RomeluVomelu-Regular", size: size))
+                .tracking(size * 0.12)
+                .foregroundColor(color)
+                .shadow(color: color.opacity(0.3), radius: size * 0.25, x: 0, y: 0)
+        }
+    }
 }
 
 // MARK: - Button Styles

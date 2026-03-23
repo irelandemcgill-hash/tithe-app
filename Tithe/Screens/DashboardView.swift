@@ -218,7 +218,7 @@ struct DashboardView: View {
                     savedPresets = presets
                     showSavePresetSheet = false
                 }
-                .font(.custom("Inter-SemiBold", size: 15))
+                .font(.custom("RoyaleCouture-Sans", size: 15))
                 .foregroundColor(TitheColors.accentForeground)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)

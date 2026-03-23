@@ -36,7 +36,7 @@ struct Screen7_Welcome: View {
 
                         Text("Your 7-day trial begins now.")
                             .font(TitheFont.medium(16))
-                            .foregroundColor(.titheGold)
+                            .foregroundColor(.titheChartreuse)
 
                         Text("Every session you schedule, every moment\nyou protect — your attention goes\nwhere it belongs.")
                             .font(TitheFont.light(16))
