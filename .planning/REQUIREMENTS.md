@@ -42,10 +42,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Session Lifecycle
 
-- [ ] **LIFE-01**: End-to-end session flow: select apps → set duration → start → block apps → timer → complete or early exit → consequence if early
+- [x] **LIFE-01**: End-to-end session flow: select apps → set duration → start → block apps → timer → complete or early exit → consequence if early
 - [x] **LIFE-02**: Session state survives app backgrounding and foregrounding
 - [x] **LIFE-03**: Session completion triggers existing notification (NotificationService.fireSessionComplete)
-- [ ] **LIFE-04**: Natural session completion (timer reaches zero) removes shields and shows success state
+- [x] **LIFE-04**: Natural session completion (timer reaches zero) removes shields and shows success state
 
 ## v2 Requirements
 
