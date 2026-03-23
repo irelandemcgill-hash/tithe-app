@@ -1,45 +1,29 @@
 import SwiftUI
 
 // MARK: - Dashboard View
-// Main post-onboarding screen. Countdown ring, session stats, preset pills.
-// Supports dark (deep olive) and light (cream) modes via system toggle.
+// Launch pad for focus sessions. Shows stats, preset pills, and Begin Focus button.
+// All session state lives in SessionService (injected via @EnvironmentObject).
 
 struct DashboardView: View {
 
     @EnvironmentObject var onboardingState: OnboardingState
+    @EnvironmentObject var sessionService: SessionService
     @ObservedObject var healthKit: HealthKitService
     @Environment(\.colorScheme) var colorScheme
 
     @StateObject private var sessionStore = SessionStore()
 
+    // Kept for save-preset sheet — reads from SessionPreferencesStore on appear
     @State private var focusDurationMinutes: Int = 25
-    @State private var elapsedSeconds: Double = 0
-    @State private var isSessionActive: Bool = false
-    @State private var timer: Timer?
 
-    @State private var sessionStartedAt: Date?
+    @State private var showingSetup: Bool = false
     @State private var showSavePresetSheet: Bool = false
     @State private var presetNameInput: String = ""
     @State private var restoredAppNames: [String] = []
     @State private var savedPresets: [SessionPreset] = []
 
-    // MARK: - Computed
-
-    private var totalSeconds: Double {
-        Double(focusDurationMinutes * 60)
-    }
-
-    private var progress: Double {
-        guard totalSeconds > 0 else { return 0 }
-        return min(elapsedSeconds / totalSeconds, 1.0)
-    }
-
-    private var remainingFormatted: String {
-        let remaining = max(totalSeconds - elapsedSeconds, 0)
-        let minutes = Int(remaining) / 60
-        let seconds = Int(remaining) % 60
-        return String(format: "%02d:%02d", minutes, seconds)
-    }
+    // Track the previous phase to detect completed -> idle transition for preset save sheet
+    @State private var previousPhase: SessionPhase = .idle
 
     // MARK: - Colors (Adaptive)
 
@@ -63,25 +47,22 @@ struct DashboardView: View {
         DashboardColors.courtGreen
     }
 
-    private var ringTrackColor: Color {
-        colorScheme == .dark ? DashboardColors.oliveSurface : DashboardColors.cream
-    }
-
     // MARK: - Body
 
     var body: some View {
         ScrollView {
             VStack(spacing: 32) {
                 headerSection
-                countdownRingSection
+                beginFocusSection
                 PresetPillsRow(presets: savedPresets, onSelect: { preset in
-                    focusDurationMinutes = preset.durationMinutes
+                    sessionService.beginSetupWithPreset(preset)
                     var presets = PresetStore().load()
                     if let idx = presets.firstIndex(where: { $0.id == preset.id }) {
                         presets[idx].lastUsedAt = Date()
                         PresetStore().save(presets)
                         savedPresets = presets
                     }
+                    showingSetup = true
                 }, onCreate: {
                     presetNameInput = ""
                     showSavePresetSheet = true
@@ -95,19 +76,51 @@ struct DashboardView: View {
                 if let savedDuration = SessionPreferencesStore().loadDuration() {
                     focusDurationMinutes = savedDuration
                 }
-                // Restore selected app names from preferences (Phase 3 adds app selection UI)
+                // Restore selected app names from preferences
                 if let savedApps = SessionPreferencesStore().loadSelectedApps() {
                     restoredAppNames = savedApps
                 }
                 savedPresets = PresetStore().load()
             }
-            .onChange(of: focusDurationMinutes) { _, newValue in
-                SessionPreferencesStore().saveDuration(newValue)
+            .onChange(of: sessionService.phase) { oldPhase, newPhase in
+                // When a completed session transitions back to idle, offer preset save
+                if case .completed = oldPhase, case .idle = newPhase {
+                    presetNameInput = "\(sessionService.durationMinutes) min session"
+                    focusDurationMinutes = sessionService.durationMinutes
+                    restoredAppNames = sessionService.selectedAppNames
+                    showSavePresetSheet = true
+                }
             }
         }
         .background(backgroundColor.ignoresSafeArea())
         .sheet(isPresented: $showSavePresetSheet) {
             savePresetSheet
+        }
+        .fullScreenCover(isPresented: $showingSetup) {
+            SessionSetupView()
+                .environmentObject(sessionService)
+                .environmentObject(onboardingState)
+        }
+        .fullScreenCover(
+            isPresented: Binding(
+                get: { sessionService.phase.isActive },
+                set: { _ in }  // read-only — only SessionService controls dismissal
+            )
+        ) {
+            ActiveSessionView()
+                .environmentObject(sessionService)
+                .environmentObject(onboardingState)
+                .interactiveDismissDisabled(true)
+        }
+        .fullScreenCover(
+            isPresented: Binding(
+                get: { sessionService.phase.isTerminal },
+                set: { _ in }  // dismissed by returnToIdle()
+            )
+        ) {
+            SessionCompleteView()
+                .environmentObject(sessionService)
+                .environmentObject(onboardingState)
         }
     }
 
@@ -143,62 +156,24 @@ struct DashboardView: View {
     }
 
     private var subtitleLine: String {
-        if isSessionActive { return "Your session is in progress." }
         if sessionStore.totalSessions == 0 { return "Start your first session." }
         return "Your attention is yours to direct."
     }
 
-    // MARK: - Countdown Ring
+    // MARK: - Begin Focus Section
 
-    private var countdownRingSection: some View {
-        VStack(spacing: 20) {
-            ZStack {
-                // Track
-                Circle()
-                    .stroke(ringTrackColor, lineWidth: 8)
-                    .frame(width: 220, height: 220)
-
-                // Progress arc
-                Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(
-                        accentColor,
-                        style: StrokeStyle(lineWidth: 8, lineCap: .round)
-                    )
-                    .frame(width: 220, height: 220)
-                    .rotationEffect(.degrees(-90))
-                    .animation(.easeInOut(duration: 0.3), value: progress)
-
-                // Time display
-                VStack(spacing: 4) {
-                    Text(remainingFormatted)
-                        .font(.custom("CormorantGaramond-Medium", size: 48))
-                        .foregroundColor(primaryText)
-                        .monospacedDigit()
-
-                    if !isSessionActive {
-                        Stepper(value: $focusDurationMinutes, in: 5...120, step: 5) {
-                            Text("\(focusDurationMinutes) min")
-                                .font(.custom("Inter-Regular", size: 13))
-                                .foregroundColor(secondaryText)
-                        }
-                        .frame(width: 140)
-                        .tint(accentColor)
-                    }
-                }
-            }
-
-            // Start / Stop button
-            Button(action: {
-                isSessionActive ? stopSession() : startSession()
-            }) {
-                Text(isSessionActive ? "End Session" : "Begin")
-                    .font(.custom("Inter-SemiBold", size: 16))
-                    .foregroundColor(colorScheme == .dark ? DashboardColors.deepOlive : .white)
-                    .frame(width: 160, height: 48)
-                    .background(accentColor)
-                    .cornerRadius(24)
-            }
+    private var beginFocusSection: some View {
+        Button(action: {
+            sessionService.beginSetup()
+            showingSetup = true
+        }) {
+            Text("Begin Focus")
+                .font(.custom("CormorantGaramond-SemiBold", size: 20))
+                .foregroundColor(DashboardColors.warmWhite)
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+                .background(accentColor)
+                .cornerRadius(12)
         }
     }
 
@@ -280,52 +255,6 @@ struct DashboardView: View {
         .presentationDragIndicator(.visible)
         .background(backgroundColor)
     }
-
-    // MARK: - Timer Logic
-
-    private func startSession() {
-        sessionStartedAt = Date()
-        elapsedSeconds = 0
-        isSessionActive = true
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-            if elapsedSeconds < totalSeconds {
-                elapsedSeconds += 1
-            } else {
-                stopSession(outcome: .completed)
-                NotificationService.shared.fireSessionComplete()
-            }
-        }
-    }
-
-    private func stopSession(outcome: SessionOutcome = .earlyExit) {
-        timer?.invalidate()
-        timer = nil
-        isSessionActive = false
-
-        if let start = sessionStartedAt {
-            let session = FocusSession(
-                id: UUID(),
-                startedAt: start,
-                endedAt: Date(),
-                durationSeconds: Int(elapsedSeconds),
-                targetDurationSeconds: focusDurationMinutes * 60,
-                selectedAppNames: restoredAppNames,
-                outcome: outcome
-            )
-            sessionStore.record(session)
-            sessionStartedAt = nil
-
-            // Persist preferences for next launch
-            SessionPreferencesStore().saveDuration(focusDurationMinutes)
-            SessionPreferencesStore().saveSelectedApps(restoredAppNames)
-
-            // Offer preset save on completion
-            if outcome == .completed {
-                presetNameInput = "\(focusDurationMinutes) min session"
-                showSavePresetSheet = true
-            }
-        }
-    }
 }
 
 // MARK: - Dashboard Colors
@@ -345,5 +274,7 @@ enum DashboardColors {
 
 #Preview {
     DashboardView(healthKit: HealthKitService())
+        .environmentObject(OnboardingState())
+        .environmentObject(SessionService())
         .preferredColorScheme(.dark)
 }
