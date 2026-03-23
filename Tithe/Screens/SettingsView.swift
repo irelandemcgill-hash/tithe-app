@@ -4,36 +4,7 @@ struct SettingsView: View {
 
     @EnvironmentObject var onboardingState: OnboardingState
     @ObservedObject var notifications = NotificationService.shared
-    @Environment(\.colorScheme) var colorScheme
     @Environment(\.dismiss) var dismiss
-
-    // MARK: - Colors (Adaptive)
-
-    private var backgroundColor: Color {
-        colorScheme == .dark ? DashboardColors.deepOlive : DashboardColors.cream
-    }
-
-    private var surfaceColor: Color {
-        colorScheme == .dark ? DashboardColors.oliveSurface : Color.white
-    }
-
-    private var primaryText: Color {
-        colorScheme == .dark ? DashboardColors.warmWhite : DashboardColors.ink
-    }
-
-    private var secondaryText: Color {
-        DashboardColors.sage
-    }
-
-    private var accentColor: Color {
-        DashboardColors.courtGreen
-    }
-
-    private var dividerColor: Color {
-        colorScheme == .dark
-            ? DashboardColors.sage.opacity(0.2)
-            : DashboardColors.ink.opacity(0.08)
-    }
 
     // MARK: - Body
 
@@ -49,7 +20,7 @@ struct SettingsView: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .background(backgroundColor.ignoresSafeArea())
+        .background(TitheColors.background.ignoresSafeArea())
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -107,14 +78,13 @@ struct SettingsView: View {
     private var sessionSection: some View {
         settingsGroup(title: "SESSION") {
             VStack(spacing: 0) {
-                // Existing notifications toggle
                 HStack {
                     Text("Notifications")
-                        .font(.custom("Inter-Regular", size: 15))
-                        .foregroundColor(primaryText)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.primaryText)
                     Spacer()
                     Toggle("", isOn: $notifications.isAuthorized)
-                        .tint(accentColor)
+                        .tint(TitheColors.accent)
                         .labelsHidden()
                 }
                 .padding(.horizontal, 16)
@@ -122,7 +92,6 @@ struct SettingsView: View {
 
                 sectionDivider
 
-                // Presets management link
                 NavigationLink(destination: PresetsManagementView()) {
                     settingsNavRow(label: "Presets")
                 }
@@ -164,12 +133,12 @@ struct SettingsView: View {
     private func settingsGroup<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title)
-                .font(.custom("Inter-Medium", size: 12))
-                .foregroundColor(secondaryText)
+                .font(TitheTypography.captionLarge)
+                .foregroundColor(TitheColors.secondaryText)
                 .tracking(1.0)
 
             content()
-                .background(surfaceColor)
+                .background(TitheColors.surface)
                 .cornerRadius(12)
         }
     }
@@ -177,14 +146,14 @@ struct SettingsView: View {
     private func settingsRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
-                .font(.custom("Inter-Regular", size: 15))
-                .foregroundColor(primaryText)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.primaryText)
 
             Spacer()
 
             Text(value)
-                .font(.custom("Inter-Regular", size: 15))
-                .foregroundColor(secondaryText)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.secondaryText)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -193,14 +162,14 @@ struct SettingsView: View {
     private func settingsNavRow(label: String) -> some View {
         HStack {
             Text(label)
-                .font(.custom("Inter-Regular", size: 15))
-                .foregroundColor(primaryText)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.primaryText)
 
             Spacer()
 
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundColor(secondaryText)
+                .foregroundColor(TitheColors.secondaryText)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -208,7 +177,7 @@ struct SettingsView: View {
 
     private var sectionDivider: some View {
         Divider()
-            .background(dividerColor)
+            .background(TitheColors.divider)
             .padding(.horizontal, 16)
     }
 }

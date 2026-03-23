@@ -2,38 +2,9 @@ import SwiftUI
 
 struct PresetsManagementView: View {
 
-    @Environment(\.colorScheme) var colorScheme
     @State private var presets: [SessionPreset] = []
     @State private var editingPreset: SessionPreset?
     @State private var editName: String = ""
-
-    // MARK: - Colors (Adaptive)
-
-    private var backgroundColor: Color {
-        colorScheme == .dark ? DashboardColors.deepOlive : DashboardColors.cream
-    }
-
-    private var surfaceColor: Color {
-        colorScheme == .dark ? DashboardColors.oliveSurface : Color.white
-    }
-
-    private var primaryText: Color {
-        colorScheme == .dark ? DashboardColors.warmWhite : DashboardColors.ink
-    }
-
-    private var secondaryText: Color {
-        DashboardColors.sage
-    }
-
-    private var accentColor: Color {
-        DashboardColors.courtGreen
-    }
-
-    private var dividerColor: Color {
-        colorScheme == .dark
-            ? DashboardColors.sage.opacity(0.2)
-            : DashboardColors.ink.opacity(0.08)
-    }
 
     // MARK: - Body
 
@@ -52,7 +23,7 @@ struct PresetsManagementView: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .background(backgroundColor.ignoresSafeArea())
+        .background(TitheColors.background.ignoresSafeArea())
         .navigationTitle("Presets")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { presets = PresetStore().load() }
@@ -72,10 +43,10 @@ struct PresetsManagementView: View {
         VStack(spacing: 12) {
             Text("No presets yet")
                 .font(.custom("Inter-Medium", size: 16))
-                .foregroundColor(primaryText)
+                .foregroundColor(TitheColors.primaryText)
             Text("Complete a session to save it as a preset.")
-                .font(.custom("Inter-Regular", size: 14))
-                .foregroundColor(secondaryText)
+                .font(TitheTypography.bodyXSmall)
+                .foregroundColor(TitheColors.secondaryText)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 48)
@@ -87,12 +58,12 @@ struct PresetsManagementView: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(preset.name)
-                    .font(.custom("Inter-Medium", size: 15))
-                    .foregroundColor(primaryText)
+                    .font(TitheTypography.labelMedium)
+                    .foregroundColor(TitheColors.primaryText)
 
                 Text("\(preset.durationMinutes) min \u{00B7} \(preset.selectedAppNames.count) apps")
                     .font(.custom("Inter-Regular", size: 13))
-                    .foregroundColor(secondaryText)
+                    .foregroundColor(TitheColors.secondaryText)
             }
 
             Spacer()
@@ -104,7 +75,7 @@ struct PresetsManagementView: View {
             } label: {
                 Image(systemName: "pencil")
                     .font(.system(size: 14))
-                    .foregroundColor(secondaryText)
+                    .foregroundColor(TitheColors.secondaryText)
             }
 
             // Delete button
@@ -113,13 +84,13 @@ struct PresetsManagementView: View {
             } label: {
                 Image(systemName: "trash")
                     .font(.system(size: 14))
-                    .foregroundColor(DashboardColors.sage.opacity(0.6))
+                    .foregroundColor(TitheColors.secondaryText.opacity(0.6))
             }
             .padding(.leading, 12)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(surfaceColor)
+        .background(TitheColors.surface)
         .cornerRadius(12)
     }
 
