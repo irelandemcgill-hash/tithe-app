@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AAA00080 /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
 		012E5B7B9B51DE284900353F /* PrivacyPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */; };
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
 		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
@@ -119,6 +120,7 @@
 		BBB00001 /* TitheApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheApp.swift; sourceTree = "<group>"; };
 		BBB00002 /* OnboardingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingState.swift; sourceTree = "<group>"; };
 		BBB00003 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		BBB00080 /* TitheDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheDesignSystem.swift; sourceTree = "<group>"; };
 		BBB00004 /* OnboardingContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingContainerView.swift; sourceTree = "<group>"; };
 		BBB00005 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		BBB00006 /* Screen1_Opening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen1_Opening.swift; sourceTree = "<group>"; };
@@ -237,6 +239,7 @@
 				BBB00003 /* Theme.swift */,
 				BBB00004 /* OnboardingContainerView.swift */,
 				BBB00005 /* HomeView.swift */,
+				EEE00012 /* Design */,
 				EEE00008 /* Models */,
 				EEE00009 /* Services */,
 				EEE00011 /* Views */,
@@ -244,6 +247,14 @@
 				EEE00003 /* Screens */,
 			);
 			path = Tithe;
+			sourceTree = "<group>";
+		};
+		EEE00012 /* Design */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00080 /* TitheDesignSystem.swift */,
+			);
+			path = Design;
 			sourceTree = "<group>";
 		};
 		EEE00003 /* Screens */ = {
@@ -534,6 +545,7 @@
 				AAA00050 /* AppGroup.swift in Sources */,
 				AAA00051 /* OnboardingStore.swift in Sources */,
 				AAA00003 /* Theme.swift in Sources */,
+				AAA00080 /* TitheDesignSystem.swift in Sources */,
 				AAA00004 /* OnboardingContainerView.swift in Sources */,
 				AAA00005 /* HomeView.swift in Sources */,
 				AAA00006 /* Screen1_Opening.swift in Sources */,
