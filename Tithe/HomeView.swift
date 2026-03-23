@@ -10,14 +10,7 @@ struct HomeView: View {
             VStack(spacing: 24) {
                 Spacer()
 
-                Image(systemName: "seal.fill")
-                    .font(.system(size: 36))
-                    .foregroundColor(.titheChartreuse)
-
-                Text("TITHE")
-                    .font(TitheFont.medium(14))
-                    .tracking(6)
-                    .foregroundColor(.titheCream)
+                TitheLogo(size: 36, color: TitheColors.cream)
 
                 Text("Onboarding complete.")
                     .font(TitheFont.serif(24))

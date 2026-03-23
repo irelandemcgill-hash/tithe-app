@@ -14,17 +14,8 @@ struct Screen7_Welcome: View {
                 Spacer()
 
                 VStack(spacing: 32) {
-                    // Logo reveal — the first time Tithe's identity appears
-                    VStack(spacing: 4) {
-                        Image(systemName: "seal.fill")
-                            .font(.system(size: 48))
-                            .foregroundColor(.titheChartreuse)
-
-                        Text("TITHE")
-                            .font(TitheFont.medium(14))
-                            .tracking(6)
-                            .foregroundColor(.titheCream)
-                    }
+                    // Logo reveal — Tithe wordmark with glow
+                    TitheLogo(size: 48, color: TitheColors.cream)
                     .opacity(logoVisible ? 1 : 0)
                     .scaleEffect(logoVisible ? 1 : 0.9)
 
