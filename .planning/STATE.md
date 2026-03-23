@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: in-progress
-stopped_at: Completed 03.1-03-PLAN.md — Session flow screens migration
-last_updated: "2026-03-23T12:41:39Z"
+status: Session flow screens migrated to TitheColors tokens with haptic feedback
+stopped_at: Completed 03.1-02-PLAN.md — Adaptive screen migration to TitheColors
+last_updated: "2026-03-23T12:44:26.500Z"
 last_activity: 2026-03-23 — Plan 03.1-03 completed (Session flow screens migration)
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 13
   completed_plans: 12
-  percent: 92
+  percent: 85
 ---
 
 # Project State
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 ## Current Position
 
 Phase: 3.1 of 7 (UI Design Audit & Polish) — IN PROGRESS
-Plan: 3 of 4 in current phase — 03.1-03 complete
-Status: Session flow screens migrated to TitheColors tokens with haptic feedback
-Last activity: 2026-03-23 — Plan 03.1-03 completed (Session flow screens migration)
+Plan: 3 of 4 in current phase — 03.1-02 and 03.1-03 complete
+Status: Adaptive screens migrated to TitheColors, DashboardColors enum eliminated
+Last activity: 2026-03-23 — Plan 03.1-02 completed (Adaptive screen migration)
 
 Progress: [█████████░] 85%
 
@@ -57,6 +57,7 @@ Progress: [█████████░] 85%
 | Phase 03-session-management-service P03 | 15 | 3 tasks | 3 files |
 | Phase 03.1-ui-design-audit-polish P03.1-01 | 4min | 2 tasks | 3 files |
 | Phase 03.1-ui-design-audit-polish P03.1-03 | 5min | 2 tasks | 3 files |
+| Phase 03.1 P02 | 7min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -96,6 +97,8 @@ Recent decisions affecting current work:
 - [Phase 03.1-03]: SessionSetupView now adaptive (cream light / deepOlive dark) via TitheColors.background — was always dark
 - [Phase 03.1-03]: Early exit headline unified to 32pt (headlineLarge) matching completion headline
 - [Phase 03.1-03]: Haptic feedback: heavy impact on session start and hold-complete, warning on early exit, success on completion appear
+- [Phase 03.1]: Direct TitheColors references over computed property wrappers — removes indirection now that tokens are adaptive
+- [Phase 03.1]: Removed @Environment colorScheme from migrated files — no longer needed with adaptive semantic tokens
 
 ### Pending Todos
 
@@ -109,6 +112,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T12:41:39Z
-Stopped at: Completed 03.1-03-PLAN.md — Session flow screens migration
+Last session: 2026-03-23T12:44:26.498Z
+Stopped at: Completed 03.1-02-PLAN.md — Adaptive screen migration to TitheColors
 Resume file: None
