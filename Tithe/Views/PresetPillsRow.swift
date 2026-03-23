@@ -8,21 +8,12 @@ struct PresetPillsRow: View {
     let presets: [SessionPreset]
     let onSelect: (SessionPreset) -> Void
     var onCreate: (() -> Void)? = nil
-    @Environment(\.colorScheme) var colorScheme
 
     private var recentPresets: [SessionPreset] {
         presets
             .sorted { ($0.lastUsedAt ?? .distantPast) > ($1.lastUsedAt ?? .distantPast) }
             .prefix(3)
             .map { $0 }
-    }
-
-    private var surfaceColor: Color {
-        colorScheme == .dark ? DashboardColors.oliveSurface : Color.white
-    }
-
-    private var primaryText: Color {
-        colorScheme == .dark ? DashboardColors.warmWhite : DashboardColors.ink
     }
 
     var body: some View {
@@ -35,13 +26,14 @@ struct PresetPillsRow: View {
                     Image(systemName: "plus")
                         .font(.system(size: 12, weight: .medium))
                     Text("New Preset")
-                        .font(.custom("Inter-Medium", size: 13))
+                        .font(TitheTypography.labelXSmall)
                 }
-                .foregroundColor(primaryText)
+                .foregroundColor(TitheColors.primaryText)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
-                .background(surfaceColor)
+                .background(TitheColors.surface)
                 .cornerRadius(24)
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(TitheColors.border, lineWidth: 1))
             }
             .buttonStyle(.plain)
         } else {
@@ -52,12 +44,13 @@ struct PresetPillsRow: View {
                             onSelect(preset)
                         } label: {
                             Text(preset.name)
-                                .font(.custom("Inter-Medium", size: 13))
-                                .foregroundColor(primaryText)
+                                .font(TitheTypography.labelXSmall)
+                                .foregroundColor(TitheColors.primaryText)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 8)
-                                .background(surfaceColor)
+                                .background(TitheColors.surface)
                                 .cornerRadius(24)
+                                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(TitheColors.border, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }

@@ -9,7 +9,6 @@ struct DashboardView: View {
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var sessionService: SessionService
     @ObservedObject var healthKit: HealthKitService
-    @Environment(\.colorScheme) var colorScheme
 
     @StateObject private var sessionStore = SessionStore()
 
@@ -21,31 +20,6 @@ struct DashboardView: View {
     @State private var presetNameInput: String = ""
     @State private var restoredAppNames: [String] = []
     @State private var savedPresets: [SessionPreset] = []
-
-    // Track the previous phase to detect completed -> idle transition for preset save sheet
-    @State private var previousPhase: SessionPhase = .idle
-
-    // MARK: - Colors (Adaptive)
-
-    private var backgroundColor: Color {
-        colorScheme == .dark ? DashboardColors.deepOlive : DashboardColors.cream
-    }
-
-    private var surfaceColor: Color {
-        colorScheme == .dark ? DashboardColors.oliveSurface : Color.white
-    }
-
-    private var primaryText: Color {
-        colorScheme == .dark ? DashboardColors.warmWhite : DashboardColors.ink
-    }
-
-    private var secondaryText: Color {
-        colorScheme == .dark ? DashboardColors.sage : DashboardColors.sage
-    }
-
-    private var accentColor: Color {
-        DashboardColors.courtGreen
-    }
 
     // MARK: - Body
 
@@ -92,7 +66,7 @@ struct DashboardView: View {
                 }
             }
         }
-        .background(backgroundColor.ignoresSafeArea())
+        .background(TitheColors.background.ignoresSafeArea())
         .sheet(isPresented: $showSavePresetSheet) {
             savePresetSheet
         }
@@ -130,20 +104,20 @@ struct DashboardView: View {
         HStack(alignment: .top) {
             VStack(spacing: 8) {
                 Text(greetingLine)
-                    .font(.custom("CormorantGaramond-SemiBold", size: 28))
-                    .foregroundColor(primaryText)
+                    .font(TitheTypography.headlineMedium)
+                    .foregroundColor(TitheColors.primaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(subtitleLine)
-                    .font(.custom("Inter-Regular", size: 15))
-                    .foregroundColor(secondaryText)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             NavigationLink(destination: SettingsView().environmentObject(onboardingState)) {
                 Image(systemName: "person.circle")
                     .font(.system(size: 22, weight: .light))
-                    .foregroundColor(secondaryText)
+                    .foregroundColor(TitheColors.secondaryText)
             }
         }
     }
@@ -164,17 +138,19 @@ struct DashboardView: View {
 
     private var beginFocusSection: some View {
         Button(action: {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             sessionService.beginSetup()
             showingSetup = true
         }) {
             Text("Begin Focus")
-                .font(.custom("CormorantGaramond-SemiBold", size: 20))
-                .foregroundColor(DashboardColors.warmWhite)
+                .font(TitheTypography.ctaLarge)
+                .foregroundColor(TitheColors.accentForeground)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(accentColor)
+                .background(TitheColors.accent)
                 .cornerRadius(12)
         }
+        .buttonStyle(TithePrimaryButtonStyle())
     }
 
     // MARK: - Stats Row
@@ -190,18 +166,18 @@ struct DashboardView: View {
     private func statCard(label: String, value: String, unit: String) -> some View {
         VStack(spacing: 6) {
             Text(value)
-                .font(.custom("CormorantGaramond-SemiBold", size: 32))
-                .foregroundColor(primaryText)
+                .font(TitheTypography.headlineLarge)
+                .foregroundColor(TitheColors.primaryText)
 
             Text(label)
-                .font(.custom("Inter-Medium", size: 12))
-                .foregroundColor(secondaryText)
+                .font(TitheTypography.captionLarge)
+                .foregroundColor(TitheColors.secondaryText)
                 .textCase(.uppercase)
                 .tracking(0.8)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
-        .background(surfaceColor)
+        .background(TitheColors.surface)
         .cornerRadius(12)
     }
 
@@ -210,21 +186,21 @@ struct DashboardView: View {
     private var savePresetSheet: some View {
         VStack(spacing: 24) {
             Text("Save as Preset")
-                .font(.custom("CormorantGaramond-SemiBold", size: 24))
-                .foregroundColor(primaryText)
+                .font(TitheTypography.headlineSmall)
+                .foregroundColor(TitheColors.primaryText)
 
             TextField("Preset name", text: $presetNameInput)
-                .font(.custom("Inter-Regular", size: 16))
+                .font(TitheTypography.bodyMedium)
                 .padding(12)
-                .background(surfaceColor)
+                .background(TitheColors.surface)
                 .cornerRadius(8)
 
             HStack(spacing: 16) {
                 Button("Skip") {
                     showSavePresetSheet = false
                 }
-                .font(.custom("Inter-Medium", size: 15))
-                .foregroundColor(secondaryText)
+                .font(TitheTypography.labelMedium)
+                .foregroundColor(TitheColors.secondaryText)
 
                 Button("Save") {
                     let preset = SessionPreset(
@@ -243,31 +219,18 @@ struct DashboardView: View {
                     showSavePresetSheet = false
                 }
                 .font(.custom("Inter-SemiBold", size: 15))
-                .foregroundColor(colorScheme == .dark ? DashboardColors.deepOlive : .white)
+                .foregroundColor(TitheColors.accentForeground)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
-                .background(accentColor)
+                .background(TitheColors.accent)
                 .cornerRadius(24)
             }
         }
         .padding(32)
         .presentationDetents([.height(280)])
         .presentationDragIndicator(.visible)
-        .background(backgroundColor)
+        .background(TitheColors.background)
     }
-}
-
-// MARK: - Dashboard Colors
-
-enum DashboardColors {
-    static let deepOlive     = Color(red: 0.11, green: 0.15, blue: 0.10)  // #1C261A
-    static let oliveSurface  = Color(red: 0.15, green: 0.19, blue: 0.13)  // #263121
-    static let courtGreen    = Color(hex: "1B3A2D")
-    static let cream         = Color(hex: "F5F0E8")
-    static let warmWhite     = Color(hex: "FAF8F4")
-    static let ink           = Color(hex: "0F0F0E")
-    static let sage          = Color(hex: "7A8F7A")
-    static let heritageGold  = Color(hex: "C5A55A")
 }
 
 // MARK: - Preview
