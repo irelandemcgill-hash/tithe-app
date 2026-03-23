@@ -89,5 +89,20 @@ enum AppGroup {
 
         /// Data (JSON-encoded [SessionPreset]) — user-saved presets
         static let presets = "tithe.preset.presets"
+
+        // MARK: Active Session (wall-clock persistence for background survival)
+
+        /// Double (TimeInterval) — the wall-clock end time of the active session.
+        /// Written immediately on session start so extensions and relaunches can reconcile.
+        static let sessionScheduledEnd = "tithe.session.scheduledEnd"
+
+        /// Double (TimeInterval) — the wall-clock start time of the active session.
+        static let sessionStartedAt = "tithe.session.startedAt"
+
+        /// Int — the target duration in seconds for the active session.
+        static let sessionActiveTargetSeconds = "tithe.session.activeTargetSeconds"
+
+        /// Data (JSON-encoded [String]) — the blocked app names for the active session.
+        static let sessionActiveAppNames = "tithe.session.activeAppNames"
     }
 }

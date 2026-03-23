@@ -1,0 +1,236 @@
+import XCTest
+import Combine
+@testable import Tithe
+
+// MARK: - Mock SessionStore
+
+final class MockSessionStore: SessionStoreProtocol {
+    var recordedSessions: [FocusSession] = []
+
+    func record(_ session: FocusSession) {
+        recordedSessions.append(session)
+    }
+}
+
+// MARK: - Mock NotificationService
+
+final class MockNotificationService: NotificationServiceProtocol {
+    var fireSessionCompleteCallCount = 0
+
+    func fireSessionComplete() {
+        fireSessionCompleteCallCount += 1
+    }
+}
+
+// MARK: - SessionServiceTests
+
+final class SessionServiceTests: XCTestCase {
+
+    var service: SessionService!
+    var mockStore: MockSessionStore!
+    var mockNotification: MockNotificationService!
+    var cancellables: Set<AnyCancellable>!
+
+    override func setUp() {
+        super.setUp()
+        clearActiveSessionKeys()
+        mockStore = MockSessionStore()
+        mockNotification = MockNotificationService()
+        service = SessionService(store: mockStore, notificationService: mockNotification)
+        cancellables = []
+    }
+
+    override func tearDown() {
+        clearActiveSessionKeys()
+        service = nil
+        mockStore = nil
+        mockNotification = nil
+        cancellables = nil
+        super.tearDown()
+    }
+
+    private func clearActiveSessionKeys() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionStartedAt)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveAppNames)
+    }
+
+    // MARK: - Test 1: idle -> startSession() -> phase is .active with scheduledEnd in future
+
+    func testStartSession_transitionsToActive() {
+        XCTAssertEqual(service.phase, .idle)
+        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        if case .active(let scheduledEnd) = service.phase {
+            XCTAssertGreaterThan(scheduledEnd.timeIntervalSinceNow, 0)
+        } else {
+            XCTFail("Expected .active phase after startSession, got \(service.phase)")
+        }
+    }
+
+    // MARK: - Test 2: .active -> tick past scheduledEnd -> phase transitions to .completed
+
+    func testTickPastScheduledEnd_transitionsToCompleted() {
+        // Start a session with 1 second duration
+        service.startSession(durationMinutes: 1, selectedAppNames: ["Instagram"])
+
+        // Manually set scheduledEnd to 1 second in the past to simulate expiry
+        let pastEnd = Date().addingTimeInterval(-1)
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+
+        // Force a tick by calling reconcile with past time
+        service.simulateTick(scheduledEnd: pastEnd)
+
+        XCTAssertEqual(service.phase, .completed)
+    }
+
+    // MARK: - Test 3: .active -> confirmEarlyExit() -> phase transitions to .earlyExit, session recorded with .earlyExit outcome
+
+    func testConfirmEarlyExit_transitionsToEarlyExit_recordsSession() {
+        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.confirmEarlyExit()
+
+        XCTAssertEqual(service.phase, .earlyExit)
+        XCTAssertEqual(mockStore.recordedSessions.count, 1)
+        XCTAssertEqual(mockStore.recordedSessions[0].outcome, .earlyExit)
+    }
+
+    // MARK: - Test 4: reconcile() with scheduledEnd in future -> phase resumes as .active, remainingSeconds is correct
+
+    func testReconcile_withFutureScheduledEnd_resumesActive() {
+        let futureEnd = Date().addingTimeInterval(300) // 5 minutes from now
+        AppGroup.defaults.set(futureEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.set(Date().addingTimeInterval(-60).timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
+        AppGroup.defaults.set(360, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        if let data = try? JSONEncoder().encode(["Instagram"]) {
+            AppGroup.defaults.set(data, forKey: AppGroup.Keys.sessionActiveAppNames)
+        }
+
+        service.reconcile()
+
+        if case .active(let scheduledEnd) = service.phase {
+            XCTAssertGreaterThan(scheduledEnd.timeIntervalSinceNow, 0)
+        } else {
+            XCTFail("Expected .active phase after reconcile with future scheduledEnd, got \(service.phase)")
+        }
+        XCTAssertGreaterThan(service.remainingSeconds, 0)
+        XCTAssertLessThanOrEqual(service.remainingSeconds, 300)
+    }
+
+    // MARK: - Test 5: reconcile() with scheduledEnd in past -> phase becomes .completed, session recorded
+
+    func testReconcile_withPastScheduledEnd_autoCompletes() {
+        let pastEnd = Date().addingTimeInterval(-60) // 1 minute in the past
+        let startedAt = Date().addingTimeInterval(-420) // 7 minutes ago (360s target + 60s overtime)
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.set(startedAt.timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
+        AppGroup.defaults.set(360, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        if let data = try? JSONEncoder().encode(["Instagram"]) {
+            AppGroup.defaults.set(data, forKey: AppGroup.Keys.sessionActiveAppNames)
+        }
+
+        service.reconcile()
+
+        XCTAssertEqual(service.phase, .completed)
+        XCTAssertEqual(mockStore.recordedSessions.count, 1)
+        XCTAssertEqual(mockStore.recordedSessions[0].outcome, .completed)
+    }
+
+    // MARK: - Test 6: reconcile() with no scheduledEnd -> phase stays .idle
+
+    func testReconcile_withNoScheduledEnd_staysIdle() {
+        // Keys are already cleared in setUp
+        service.reconcile()
+        XCTAssertEqual(service.phase, .idle)
+    }
+
+    // MARK: - Test 7: startSession() persists scheduledEnd, startedAt, targetSeconds, activeAppNames to AppGroup.defaults
+
+    func testStartSession_persistsAllFourKeys() {
+        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram", "TikTok"])
+
+        let scheduledEnd = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionScheduledEnd)
+        let startedAt = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionStartedAt)
+        let targetSeconds = AppGroup.defaults.integer(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        let appNamesData = AppGroup.defaults.data(forKey: AppGroup.Keys.sessionActiveAppNames)
+
+        XCTAssertGreaterThan(scheduledEnd, 0, "scheduledEnd should be persisted")
+        XCTAssertGreaterThan(startedAt, 0, "startedAt should be persisted")
+        XCTAssertEqual(targetSeconds, 25 * 60, "targetSeconds should be 25 * 60 = 1500")
+        XCTAssertNotNil(appNamesData, "activeAppNames should be persisted")
+
+        if let data = appNamesData,
+           let names = try? JSONDecoder().decode([String].self, from: data) {
+            XCTAssertEqual(names, ["Instagram", "TikTok"])
+        } else {
+            XCTFail("Could not decode activeAppNames")
+        }
+    }
+
+    // MARK: - Test 8: completeNaturally() clears all 4 active session keys from AppGroup.defaults
+
+    func testCompleteNaturally_clearsAllFourKeys() {
+        service.startSession(durationMinutes: 1, selectedAppNames: ["Instagram"])
+
+        // Simulate natural completion
+        let pastEnd = Date().addingTimeInterval(-1)
+        service.simulateTick(scheduledEnd: pastEnd)
+
+        XCTAssertEqual(service.phase, .completed)
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionScheduledEnd), "scheduledEnd should be cleared")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionStartedAt), "startedAt should be cleared")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionActiveTargetSeconds), "targetSeconds should be cleared")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionActiveAppNames), "activeAppNames should be cleared")
+    }
+
+    // MARK: - Test 9: natural completion calls NotificationService.fireSessionComplete()
+
+    func testCompleteNaturally_firesNotification() {
+        service.startSession(durationMinutes: 1, selectedAppNames: ["Instagram"])
+
+        let pastEnd = Date().addingTimeInterval(-1)
+        service.simulateTick(scheduledEnd: pastEnd)
+
+        XCTAssertEqual(mockNotification.fireSessionCompleteCallCount, 1)
+    }
+
+    // MARK: - Test 10: remainingSeconds is clamped to >= 0 (never negative)
+
+    func testRemainingSeconds_clampedToZero() {
+        service.startSession(durationMinutes: 1, selectedAppNames: ["Instagram"])
+
+        // Tick with a very past scheduledEnd
+        let veryPastEnd = Date().addingTimeInterval(-100)
+        // After completeNaturally, remainingSeconds should be 0, not negative
+        service.simulateTick(scheduledEnd: veryPastEnd)
+
+        XCTAssertGreaterThanOrEqual(service.remainingSeconds, 0)
+    }
+
+    // MARK: - Test 11: completeNaturally() sets lastSessionDurationSeconds to activeTargetSeconds (full duration)
+
+    func testCompleteNaturally_setsLastSessionDurationSeconds_toTarget() {
+        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        let expectedTarget = 25 * 60
+
+        let pastEnd = Date().addingTimeInterval(-1)
+        service.simulateTick(scheduledEnd: pastEnd)
+
+        XCTAssertEqual(service.lastSessionDurationSeconds, expectedTarget)
+    }
+
+    // MARK: - Test 12: confirmEarlyExit() sets lastSessionDurationSeconds to elapsed seconds since session start
+
+    func testConfirmEarlyExit_setsLastSessionDurationSeconds_toElapsed() {
+        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+
+        // Small pause to ensure elapsed > 0
+        let before = Date()
+        service.confirmEarlyExit()
+        let elapsed = Int(Date().timeIntervalSince(before))
+
+        // lastSessionDurationSeconds should be approximately the elapsed time (within 2 seconds tolerance)
+        XCTAssertGreaterThanOrEqual(service.lastSessionDurationSeconds, 0)
+        XCTAssertLessThanOrEqual(service.lastSessionDurationSeconds, elapsed + 2)
+    }
+}
