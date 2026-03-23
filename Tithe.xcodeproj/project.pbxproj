@@ -41,6 +41,9 @@
 		AAA00063 /* PresetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00063 /* PresetStore.swift */; };
 		AAA00064 /* SessionPreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00064 /* SessionPreferencesStore.swift */; };
 		AAA00065 /* PresetsManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00065 /* PresetsManagementView.swift */; };
+		AAA00072 /* SessionSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00072 /* SessionSetupView.swift */; };
+		AAA00073 /* ActiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00073 /* ActiveSessionView.swift */; };
+		AAA00074 /* SessionCompleteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00074 /* SessionCompleteView.swift */; };
 		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001 /* FamilyControls.framework */; };
 		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001 /* ShieldConfigurationProvider.swift */; };
 		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
@@ -164,6 +167,9 @@
 		BBB50007 /* SessionPreferencesStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionPreferencesStoreTests.swift; sourceTree = "<group>"; };
 		BBB00070 /* SessionPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionPhase.swift; path = Tithe/Models/SessionPhase.swift; sourceTree = SOURCE_ROOT; };
 		BBB00071 /* SessionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionService.swift; path = Tithe/Services/SessionService.swift; sourceTree = SOURCE_ROOT; };
+		BBB00072 /* SessionSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSetupView.swift; path = Tithe/Screens/SessionSetupView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00073 /* ActiveSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ActiveSessionView.swift; path = Tithe/Screens/ActiveSessionView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00074 /* SessionCompleteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionCompleteView.swift; path = Tithe/Screens/SessionCompleteView.swift; sourceTree = SOURCE_ROOT; };
 		BBB50008 /* SessionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionServiceTests.swift; sourceTree = "<group>"; };
 		CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Tithe/Screens/DashboardView.swift; sourceTree = SOURCE_ROOT; };
 		CCC00001 /* Tithe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tithe.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -253,6 +259,9 @@
 				CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */,
 				536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */,
 				BBB00065 /* PresetsManagementView.swift */,
+				BBB00072 /* SessionSetupView.swift */,
+				BBB00073 /* ActiveSessionView.swift */,
+				BBB00074 /* SessionCompleteView.swift */,
 			);
 			path = Screens;
 			sourceTree = "<group>";
@@ -558,6 +567,9 @@
 				AAA00064 /* SessionPreferencesStore.swift in Sources */,
 				AAA00070 /* SessionPhase.swift in Sources */,
 				AAA00071 /* SessionService.swift in Sources */,
+				AAA00072 /* SessionSetupView.swift in Sources */,
+				AAA00073 /* ActiveSessionView.swift in Sources */,
+				AAA00074 /* SessionCompleteView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
