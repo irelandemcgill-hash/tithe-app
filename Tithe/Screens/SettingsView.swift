@@ -6,6 +6,9 @@ struct SettingsView: View {
     @ObservedObject var notifications = NotificationService.shared
     @Environment(\.dismiss) var dismiss
 
+    /// 0 = System, 1 = Light, 2 = Dark
+    @AppStorage("appearance_mode") private var appearanceMode: Int = 0
+
     // MARK: - Body
 
     var body: some View {
@@ -13,6 +16,7 @@ struct SettingsView: View {
             VStack(spacing: 28) {
                 titheSection
                 sessionSection
+                appearanceSection
                 legalSection
                 aboutSection
             }
@@ -97,6 +101,44 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Appearance
+
+    private var appearanceSection: some View {
+        settingsGroup(title: "APPEARANCE") {
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    appearancePill("System", index: 0)
+                    appearancePill("Light", index: 1)
+                    appearancePill("Dark", index: 2)
+                }
+                .padding(4)
+            }
+            .background(TitheColors.surface)
+            .cornerRadius(12)
+        }
+    }
+
+    private func appearancePill(_ label: String, index: Int) -> some View {
+        Button(action: {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                appearanceMode = index
+            }
+        }) {
+            Text(label)
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(appearanceMode == index ? TitheColors.accentForeground : TitheColors.secondaryText)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(
+                    appearanceMode == index
+                        ? TitheColors.accent
+                        : Color.clear
+                )
+                .cornerRadius(8)
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Legal

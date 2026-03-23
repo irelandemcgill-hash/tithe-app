@@ -10,6 +10,17 @@ struct TitheApp: App {
     @State private var protectedDataAvailable = UIApplication.shared.isProtectedDataAvailable
     @Environment(\.scenePhase) private var scenePhase
 
+    /// 0 = System, 1 = Light, 2 = Dark — mirrors SettingsView
+    @AppStorage("appearance_mode") private var appearanceMode: Int = 0
+
+    private var colorSchemeOverride: ColorScheme? {
+        switch appearanceMode {
+        case 1: return .light
+        case 2: return .dark
+        default: return nil  // follow system
+        }
+    }
+
     private func handleDeepLink(_ url: URL) {
         guard url.scheme == "tithe" else { return }
 
@@ -65,6 +76,7 @@ struct TitheApp: App {
                     sessionService.reconcile()
                 }
             }
+            .preferredColorScheme(colorSchemeOverride)
         }
     }
 }
