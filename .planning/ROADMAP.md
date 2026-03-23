@@ -79,7 +79,12 @@ Plans:
   3. The active session screen shows time as large typography only — no circular countdown ring or progress indicator
   4. Dashboard, Settings, and all session flow screens pass a visual audit against the Brand World document with no critical deviations
   5. Onboarding screens (1-7) maintain visual consistency with post-onboarding screens
-**Plans**: TBD
+**Plans:** 4 plans
+Plans:
+- [ ] 03.1-01-PLAN.md — Create TitheDesignSystem.swift (unified token file) + fix Theme.swift fonts and colors
+- [ ] 03.1-02-PLAN.md — Migrate adaptive screens: Dashboard, PresetPillsRow, Settings, PresetsManagement
+- [ ] 03.1-03-PLAN.md — Migrate session flow screens: SessionSetup, ActiveSession, SessionComplete
+- [ ] 03.1-04-PLAN.md — Full visual QA checkpoint (dark + light mode, all 13 screens)
 
 ### Phase 4: Focus Enforcement
 **Goal**: The DeviceActivityMonitorExtension reliably applies and removes app shields at session boundaries, detects early exit, and handles Family Controls permission revocation as an early exit trigger
@@ -136,7 +141,7 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | 1. App Group Infrastructure | 2/2 | Complete | 2026-03-22 |
 | 2. Session Data Persistence | 3/4 | Gap closure | - |
 | 3. Session Management Service | 3/3 | Complete | 2026-03-23 |
-| 3.1 UI Design Audit & Polish | 0/TBD | Not started | - |
+| 3.1 UI Design Audit & Polish | 0/4 | Planned | - |
 | 4. Focus Enforcement | 0/TBD | Blocked (entitlement) | - |
 | 5. Shield UI Branding | 0/TBD | Blocked (entitlement) | - |
 | 6. Consequence Execution | 0/TBD | Not started | - |
