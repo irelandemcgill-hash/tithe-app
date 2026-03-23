@@ -36,7 +36,7 @@ extension Color {
 
 extension Color {
     /// Deep green — primary background
-    static let titheGreen = Color(red: 0.082, green: 0.165, blue: 0.118)
+    static let titheGreen = Color(hex: "1B3A2D")
 
     /// Rich brown — cards and accents
     static let titheBrown = Color(red: 0.376, green: 0.255, blue: 0.180)
@@ -51,7 +51,7 @@ extension Color {
     static let titheChartreuse = Color(red: 0.698, green: 0.745, blue: 0.329)
 
     /// Gold — card borders, selection states
-    static let titheGold = Color(red: 0.804, green: 0.718, blue: 0.525)
+    static let titheGold = Color(hex: "C5A55A")
 
     /// Muted cream for secondary text
     static let titheCreamMuted = Color(red: 0.961, green: 0.941, blue: 0.906).opacity(0.6)
@@ -62,27 +62,27 @@ extension Color {
 struct TitheFont {
     /// Large serif for thesis statements and headlines
     static func serif(_ size: CGFloat) -> Font {
-        .system(size: size, design: .serif)
+        Font.custom("CormorantGaramond-SemiBold", size: size)
     }
 
     /// Clean sans-serif for body and UI
     static func body(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .regular, design: .default)
+        Font.custom("Inter-Regular", size: size)
     }
 
     /// Medium weight sans-serif
     static func medium(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .medium, design: .default)
+        Font.custom("Inter-Medium", size: size)
     }
 
     /// Light weight for subtle text
     static func light(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .light, design: .default)
+        Font.custom("CormorantGaramond-Light", size: size)
     }
 
     /// Semibold for emphasis
     static func semibold(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .semibold, design: .default)
+        Font.custom("Inter-SemiBold", size: size)
     }
 }
 
