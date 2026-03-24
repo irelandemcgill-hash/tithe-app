@@ -124,5 +124,10 @@ enum AppGroup {
 
         /// Bool — whether membership has been revoked due to reaching 3 strikes.
         static let membershipRevoked = "tithe.permission.membershipRevoked"
+
+        // MARK: Shield (Phase 5)
+
+        /// String — rotating motivational quote written at session start, read by ShieldConfigExtension.
+        static let shieldQuote = "tithe.shield.quote"
     }
 }

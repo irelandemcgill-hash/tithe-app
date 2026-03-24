@@ -122,10 +122,14 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
 
-        // 4. Persist wall-clock session data
+        // 3b. Write rotating shield quote for ShieldConfigExtension
+        let shieldQuote = CopyBank.blockScreenGreetings.randomElement() ?? CopyBank.blockScreenGreetings[0]
+        AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
+
+        // 5. Persist wall-clock session data
         persistActiveSession(scheduledEnd: scheduledEnd, startedAt: now, targetSeconds: targetSeconds, appNames: selectedAppNames)
 
-        // 5. Start DeviceActivityCenter monitoring (extension will also apply shields on intervalDidStart)
+        // 6. Start DeviceActivityCenter monitoring (extension will also apply shields on intervalDidStart)
         let schedule = makeSchedule(durationMinutes: durationMinutes)
         do {
             try DeviceActivityCenter().startMonitoring(
@@ -154,6 +158,9 @@ final class SessionService: ObservableObject {
         self.activeStartedAt = now
         self.activeTargetSeconds = targetSeconds
         self.remainingSeconds = targetSeconds
+
+        let shieldQuote = CopyBank.blockScreenGreetings.randomElement() ?? CopyBank.blockScreenGreetings[0]
+        AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
 
         persistActiveSession(scheduledEnd: scheduledEnd, startedAt: now, targetSeconds: targetSeconds, appNames: selectedAppNames)
 
