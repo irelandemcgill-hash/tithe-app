@@ -40,6 +40,7 @@
 		AAA00027 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00027 /* SafariView.swift */; };
 		AAA00028 /* PlaidLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00028 /* PlaidLinkView.swift */; };
 		AAA00029 /* PresetPillsRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00029 /* PresetPillsRow.swift */; };
+		AAA00030 /* EarlyExitDecisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00030 /* EarlyExitDecisionView.swift */; };
 		AAA00050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
 		AAA00051 /* OnboardingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00051 /* OnboardingStore.swift */; };
 		AAA00060 /* FocusSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00060 /* FocusSession.swift */; };
@@ -171,6 +172,7 @@
 		BBB00027 /* SafariView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariView.swift; sourceTree = "<group>"; };
 		BBB00028 /* PlaidLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidLinkView.swift; sourceTree = "<group>"; };
 		BBB00029 /* PresetPillsRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetPillsRow.swift; sourceTree = "<group>"; };
+		BBB00030 /* EarlyExitDecisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarlyExitDecisionView.swift; sourceTree = "<group>"; };
 		BBB00050 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		BBB00051 /* OnboardingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStore.swift; sourceTree = "<group>"; };
 		BBB00060 /* FocusSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusSession.swift; path = Tithe/Models/FocusSession.swift; sourceTree = SOURCE_ROOT; };
@@ -430,6 +432,7 @@
 				BBB00027 /* SafariView.swift */,
 				BBB00028 /* PlaidLinkView.swift */,
 				BBB00029 /* PresetPillsRow.swift */,
+				BBB00030 /* EarlyExitDecisionView.swift */,
 				97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */,
 				E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */,
 			);
@@ -690,6 +693,7 @@
 				AAA00027 /* SafariView.swift in Sources */,
 				AAA00028 /* PlaidLinkView.swift in Sources */,
 				AAA00029 /* PresetPillsRow.swift in Sources */,
+				AAA00030 /* EarlyExitDecisionView.swift in Sources */,
 				4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */,
 				C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */,
 				5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */,
