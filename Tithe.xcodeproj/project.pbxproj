@@ -69,6 +69,10 @@
 		AAA50006 /* PresetStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50006 /* PresetStoreTests.swift */; };
 		AAA50007 /* SessionPreferencesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50007 /* SessionPreferencesStoreTests.swift */; };
 		AAA50008 /* SessionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50008 /* SessionServiceTests.swift */; };
+		AAA50009 /* FocusEnforcementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50009 /* FocusEnforcementTests.swift */; };
+		AAA00090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
+		AAA00091 /* FocusAuthorizationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00091 /* FocusAuthorizationService.swift */; };
+		AAA30090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
@@ -182,6 +186,9 @@
 		BBB50006 /* PresetStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetStoreTests.swift; sourceTree = "<group>"; };
 		BBB50007 /* SessionPreferencesStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionPreferencesStoreTests.swift; sourceTree = "<group>"; };
 		BBB50008 /* SessionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionServiceTests.swift; sourceTree = "<group>"; };
+		BBB50009 /* FocusEnforcementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusEnforcementTests.swift; sourceTree = "<group>"; };
+		BBB00090 /* ManagedSettingsStore+Tithe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManagedSettingsStore+Tithe.swift"; sourceTree = "<group>"; };
+		BBB00091 /* FocusAuthorizationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusAuthorizationService.swift; path = Tithe/Services/FocusAuthorizationService.swift; sourceTree = SOURCE_ROOT; };
 		CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Tithe/Screens/DashboardView.swift; sourceTree = SOURCE_ROOT; };
 		CCC00001 /* Tithe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tithe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC00002 /* ShieldConfigExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldConfigExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -345,6 +352,7 @@
 				BBB00060 /* FocusSession.swift */,
 				BBB00061 /* SessionPreset.swift */,
 				BBB00070 /* SessionPhase.swift */,
+				BBB00090 /* ManagedSettingsStore+Tithe.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -363,6 +371,7 @@
 				BBB00063 /* PresetStore.swift */,
 				BBB00064 /* SessionPreferencesStore.swift */,
 				BBB00071 /* SessionService.swift */,
+				BBB00091 /* FocusAuthorizationService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -406,6 +415,7 @@
 				BBB50006 /* PresetStoreTests.swift */,
 				BBB50007 /* SessionPreferencesStoreTests.swift */,
 				BBB50008 /* SessionServiceTests.swift */,
+				BBB50009 /* FocusEnforcementTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -611,6 +621,8 @@
 				AAA00072 /* SessionSetupView.swift in Sources */,
 				AAA00073 /* ActiveSessionView.swift in Sources */,
 				AAA00074 /* SessionCompleteView.swift in Sources */,
+				AAA00090 /* ManagedSettingsStore+Tithe.swift in Sources */,
+				AAA00091 /* FocusAuthorizationService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -629,6 +641,7 @@
 			files = (
 				AAA30001 /* DeviceActivityMonitorExtension.swift in Sources */,
 				AAA30050 /* AppGroup.swift in Sources */,
+				AAA30090 /* ManagedSettingsStore+Tithe.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -644,6 +657,7 @@
 				AAA50006 /* PresetStoreTests.swift in Sources */,
 				AAA50007 /* SessionPreferencesStoreTests.swift in Sources */,
 				AAA50008 /* SessionServiceTests.swift in Sources */,
+				AAA50009 /* FocusEnforcementTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

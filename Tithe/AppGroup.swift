@@ -104,5 +104,25 @@ enum AppGroup {
 
         /// Data (JSON-encoded [String]) — the blocked app names for the active session.
         static let sessionActiveAppNames = "tithe.session.activeAppNames"
+
+        // MARK: Focus Enforcement (Phase 4)
+
+        /// Data — JSON-encoded FamilyActivitySelection for blocked apps.
+        static let blockedAppsData = "tithe.session.blockedAppsData"
+
+        /// Bool — whether a focus session is currently active (read by extensions).
+        static let sessionIsActive = "tithe.session.isActive"
+
+        /// Bool — whether the user has requested early exit from the active session.
+        static let earlyExitRequested = "tithe.session.earlyExitRequested"
+
+        /// Bool — whether app blocking has been confirmed/applied by the extension.
+        static let blockingConfirmed = "tithe.session.blockingConfirmed"
+
+        /// Int (0-3) — permission revocation strike count for the current membership period.
+        static let strikeCount = "tithe.permission.strikeCount"
+
+        /// Bool — whether membership has been revoked due to reaching 3 strikes.
+        static let membershipRevoked = "tithe.permission.membershipRevoked"
     }
 }
