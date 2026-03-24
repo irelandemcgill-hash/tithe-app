@@ -98,8 +98,8 @@ Plans:
   5. Re-opening the app after permission revocation prompts re-authorization before a new session can start
 **Plans:** 3 plans
 Plans:
-- [ ] 04-01-PLAN.md — Foundation: App Group keys, named ManagedSettingsStore, FocusAuthorizationService with 3-strike system, unit tests, ShieldActionExtension target creation
-- [ ] 04-02-PLAN.md — Enforcement wiring: DeviceActivityMonitorExtension, ShieldActionExtension, SessionService shield enforcement, FamilyActivityPicker in SessionSetupView
+- [x] 04-01-PLAN.md — Foundation: App Group keys, named ManagedSettingsStore, FocusAuthorizationService with 3-strike system, unit tests, ShieldActionExtension target creation
+- [x] 04-02-PLAN.md — Enforcement wiring: DeviceActivityMonitorExtension, ShieldActionExtension, SessionService shield enforcement, FamilyActivityPicker in SessionSetupView
 - [ ] 04-03-PLAN.md — UI: Remove ActiveSessionView exit button, Gate 2 decision screen, re-authorization modal, TitheApp wiring
 
 ### Phase 5: Shield UI Branding
@@ -146,7 +146,7 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | 2. Session Data Persistence | 3/4 | Gap closure | - |
 | 3. Session Management Service | 3/3 | Complete | 2026-03-23 |
 | 3.1 UI Design Audit & Polish | 3/4 | In Progress|  |
-| 4. Focus Enforcement | 0/3 | Planned | - |
+| 4. Focus Enforcement | 2/3 | In Progress | - |
 | 5. Shield UI Branding | 0/TBD | Blocked (entitlement) | - |
 | 6. Consequence Execution | 0/TBD | Not started | - |
 | 7. Ledger and Pre-launch Hardening | 0/TBD | Not started | - |

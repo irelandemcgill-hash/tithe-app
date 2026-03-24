@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Session flow screens migrated to TitheColors tokens with haptic feedback
-stopped_at: Completed 03.1-02-PLAN.md — Adaptive screen migration to TitheColors
-last_updated: "2026-03-23T12:44:26.500Z"
-last_activity: 2026-03-23 — Plan 03.1-03 completed (Session flow screens migration)
+status: Shield enforcement wired — extensions apply/remove shields, SessionService orchestrates
+stopped_at: Completed 04-02-PLAN.md — Enforcement wiring
+last_updated: "2026-03-24T12:44:41Z"
+last_activity: 2026-03-24 — Plan 04-02 completed (Enforcement wiring)
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 13
-  completed_plans: 12
-  percent: 85
+  completed_plans: 14
+  percent: 88
 ---
 
 # Project State
@@ -25,12 +25,12 @@ See: .planning/PROJECT.md (updated 2026-03-22)
 
 ## Current Position
 
-Phase: 3.1 of 7 (UI Design Audit & Polish) — IN PROGRESS
-Plan: 3 of 4 in current phase — 03.1-02 and 03.1-03 complete
-Status: Adaptive screens migrated to TitheColors, DashboardColors enum eliminated
-Last activity: 2026-03-23 — Plan 03.1-02 completed (Adaptive screen migration)
+Phase: 4 of 7 (Focus Enforcement) — IN PROGRESS
+Plan: 2 of 3 in current phase — 04-01 and 04-02 complete
+Status: Shield enforcement wired — extensions apply/remove shields, SessionService orchestrates, FamilyActivityPicker replaces text entry
+Last activity: 2026-03-24 — Plan 04-02 completed (Enforcement wiring)
 
-Progress: [█████████░] 85%
+Progress: [█████████░] 88%
 
 ## Performance Metrics
 
@@ -58,6 +58,7 @@ Progress: [█████████░] 85%
 | Phase 03.1-ui-design-audit-polish P03.1-01 | 4min | 2 tasks | 3 files |
 | Phase 03.1-ui-design-audit-polish P03.1-03 | 5min | 2 tasks | 3 files |
 | Phase 03.1 P02 | 7min | 2 tasks | 4 files |
+| Phase 04-focus-enforcement P04-02 | 14min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -99,6 +100,9 @@ Recent decisions affecting current work:
 - [Phase 03.1-03]: Haptic feedback: heavy impact on session start and hold-complete, warning on early exit, success on completion appear
 - [Phase 03.1]: Direct TitheColors references over computed property wrappers — removes indirection now that tokens are adaptive
 - [Phase 03.1]: Removed @Environment colorScheme from migrated files — no longer needed with adaptive semantic tokens
+- [Phase 04-02]: Backward-compatible startSession(selectedAppNames:) overload preserved — existing tests pass without FamilyControls dependency
+- [Phase 04-02]: DeviceActivityCenter.startMonitoring failure logged but does not block session start — belt-and-suspenders shields already applied
+- [Phase 04-02]: Foundation import required explicitly in extension targets — DeviceActivity/ManagedSettings do not re-export Foundation
 
 ### Pending Todos
 
@@ -112,6 +116,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T12:44:26.498Z
-Stopped at: Completed 03.1-02-PLAN.md — Adaptive screen migration to TitheColors
+Last session: 2026-03-24T12:44:41Z
+Stopped at: Completed 04-02-PLAN.md — Enforcement wiring
 Resume file: None
