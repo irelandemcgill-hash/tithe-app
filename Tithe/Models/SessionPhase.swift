@@ -17,7 +17,11 @@ enum SessionPhase: Equatable {
     /// Timer reached zero — session completed successfully. Counts toward streak.
     case completing
 
-    /// User tapped End Session before timer reached zero.
+    /// ShieldActionExtension wrote earlyExitRequested flag — waiting for Gate 2 confirmation.
+    /// Not terminal: user can choose "Stay Focused" (re-applies shields) or "Pay My Tithe" (confirms exit).
+    case earlyExitPending
+
+    /// User confirmed early exit via Gate 2 hold-to-confirm.
     case earlyExit
 
     /// Session ended naturally (timer reached zero). Terminal state — user must dismiss to return to idle.

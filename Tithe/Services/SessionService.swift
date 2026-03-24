@@ -1,5 +1,8 @@
 import Foundation
 import Combine
+import FamilyControls
+import DeviceActivity
+import ManagedSettings
 
 // MARK: - Protocols for testability
 
@@ -19,12 +22,17 @@ extension NotificationService: NotificationServiceProtocol {}
 
 // MARK: - SessionService
 
-/// Manages the full focus session lifecycle with wall-clock timer persistence.
+/// Manages the full focus session lifecycle with wall-clock timer persistence
+/// and Family Controls shield enforcement.
 ///
-/// State machine: .idle -> .setup -> .active(scheduledEnd:) -> .completed (or .earlyExit)
+/// State machine: .idle -> .setup -> .active(scheduledEnd:) -> .completed (or .earlyExitPending -> .earlyExit)
 ///
 /// Wall-clock persistence: scheduledEnd is written to AppGroup.defaults immediately on session
 /// start (not deferred) so the app can reconcile after background suspension, crash, or restart.
+///
+/// Shield enforcement: Shields are applied immediately from the main app (belt-and-suspenders)
+/// AND via DeviceActivityCenter monitoring (extension callback). Shields are cleared directly
+/// on early exit or natural completion — never relying solely on intervalDidEnd.
 final class SessionService: ObservableObject {
 
     // MARK: - Published State
@@ -33,6 +41,9 @@ final class SessionService: ObservableObject {
     @Published private(set) var remainingSeconds: Int = 0
     @Published private(set) var selectedAppNames: [String] = []
     @Published private(set) var durationMinutes: Int = 25
+
+    /// The current FamilyActivitySelection (apps/categories to block).
+    @Published private(set) var activitySelection = FamilyActivitySelection()
 
     /// The actual elapsed (or target) focus time for the most recently completed session.
     /// Set BEFORE phase transition so SessionCompleteView can display "You focused for X minutes".
@@ -63,6 +74,11 @@ final class SessionService: ObservableObject {
 
     // MARK: - Public API
 
+    /// Updates the current FamilyActivitySelection (called from SessionSetupView picker).
+    func setActivitySelection(_ selection: FamilyActivitySelection) {
+        activitySelection = selection
+    }
+
     /// Moves to .setup so the session configuration UI can present.
     func beginSetup() {
         phase = .setup
@@ -75,8 +91,59 @@ final class SessionService: ObservableObject {
         phase = .setup
     }
 
-    /// Starts the session timer with the given parameters.
-    /// Persists all 4 wall-clock keys immediately (per Pitfall 1: do NOT defer to background).
+    /// Starts the session timer with the given parameters and applies shield enforcement.
+    ///
+    /// Belt-and-suspenders: shields are applied immediately from the main app AND
+    /// via DeviceActivityCenter monitoring (extension applies on intervalDidStart).
+    func startSession(durationMinutes: Int, activitySelection: FamilyActivitySelection) {
+        let targetSeconds = durationMinutes * 60
+        let now = Date()
+        let scheduledEnd = now.addingTimeInterval(Double(targetSeconds))
+
+        self.durationMinutes = durationMinutes
+        self.activitySelection = activitySelection
+        self.selectedAppNames = ["\(activitySelection.applicationTokens.count) apps"]
+        self.activeStartedAt = now
+        self.activeTargetSeconds = targetSeconds
+        self.remainingSeconds = targetSeconds
+
+        // 1. Encode and write FamilyActivitySelection to App Group for extension access
+        if let encoded = try? JSONEncoder().encode(activitySelection) {
+            AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+        }
+
+        // 2. Apply shields immediately from main app (belt-and-suspenders)
+        let managedStore = ManagedSettingsStore(named: .titheSession)
+        managedStore.shield.applications = activitySelection.applicationTokens
+        managedStore.shield.applicationCategories = ShieldSettings.ActivityCategoryPolicy.specific(activitySelection.categoryTokens)
+
+        // 3. Write session state flags
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.sessionIsActive)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
+
+        // 4. Persist wall-clock session data
+        persistActiveSession(scheduledEnd: scheduledEnd, startedAt: now, targetSeconds: targetSeconds, appNames: selectedAppNames)
+
+        // 5. Start DeviceActivityCenter monitoring (extension will also apply shields on intervalDidStart)
+        let schedule = makeSchedule(durationMinutes: durationMinutes)
+        do {
+            try DeviceActivityCenter().startMonitoring(
+                DeviceActivityName("tithe.focus.session"),
+                during: schedule
+            )
+        } catch {
+            // Monitoring failed — shields are still applied from step 2 (belt-and-suspenders).
+            // Log for debugging but do not block session start.
+            print("[SessionService] DeviceActivityCenter.startMonitoring failed: \(error)")
+        }
+
+        phase = .active(scheduledEnd: scheduledEnd)
+        startTimer(scheduledEnd: scheduledEnd)
+    }
+
+    /// Backward-compatible overload that accepts app names instead of FamilyActivitySelection.
+    /// Used by existing tests and legacy code paths.
     func startSession(durationMinutes: Int, selectedAppNames: [String]) {
         let targetSeconds = durationMinutes * 60
         let now = Date()
@@ -94,8 +161,16 @@ final class SessionService: ObservableObject {
         startTimer(scheduledEnd: scheduledEnd)
     }
 
-    /// Records an early exit, stops the timer, and transitions to .earlyExit.
+    /// Records an early exit, stops the timer, clears shields, and transitions to .earlyExit.
     func confirmEarlyExit() {
+        // Clear shields and stop monitoring BEFORE recording session
+        ManagedSettingsStore(named: .titheSession).clearAllSettings()
+        DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
+
+        // Write cleanup flags to App Group
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+
         stopTimer()
 
         let elapsed = Int(Date().timeIntervalSince(activeStartedAt ?? Date()))
@@ -149,9 +224,55 @@ final class SessionService: ObservableObject {
         }
     }
 
+    /// Checks if ShieldActionExtension wrote an earlyExitRequested flag.
+    /// If so, transitions to .earlyExitPending for Gate 2 UI.
+    func checkEarlyExitFlag() {
+        guard phase.isActive else { return }
+        guard AppGroup.defaults.bool(forKey: AppGroup.Keys.earlyExitRequested) else { return }
+        // Flag was set by ShieldActionExtension — transition to earlyExitPending
+        // The UI layer (Plan 03) will show Gate 2 decision screen
+        phase = .earlyExitPending
+    }
+
+    /// Re-applies shields after user chooses "Stay Focused" in Gate 2.
+    /// Reads persisted FamilyActivitySelection from App Group and resumes the active session.
+    func reapplyShields() {
+        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+              let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) else { return }
+
+        let managedStore = ManagedSettingsStore(named: .titheSession)
+        managedStore.shield.applications = selection.applicationTokens
+        managedStore.shield.applicationCategories = ShieldSettings.ActivityCategoryPolicy.specific(selection.categoryTokens)
+
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+
+        // Resume active phase — re-read scheduledEnd from App Group
+        if let scheduledEnd = loadScheduledEnd(), scheduledEnd > Date() {
+            phase = .active(scheduledEnd: scheduledEnd)
+            startTimer(scheduledEnd: scheduledEnd)
+        }
+    }
+
     /// Returns the session to .idle. Call after user dismisses the completion or consequence screen.
     func returnToIdle() {
         phase = .idle
+    }
+
+    // MARK: - Schedule
+
+    /// Creates a one-shot DeviceActivitySchedule using full date components (Pattern 3 from research).
+    /// Both start and end use the same component set to prevent intervalDidStart from silently not firing.
+    private func makeSchedule(durationMinutes: Int) -> DeviceActivitySchedule {
+        let now = Date()
+        let end = now.addingTimeInterval(Double(durationMinutes * 60))
+        let calendar = Calendar.current
+        let fullComponents: Set<Calendar.Component> = [.era, .year, .month, .day, .hour, .minute, .second]
+
+        return DeviceActivitySchedule(
+            intervalStart: calendar.dateComponents(fullComponents, from: now),
+            intervalEnd: calendar.dateComponents(fullComponents, from: end),
+            repeats: false
+        )
     }
 
     // MARK: - Timer Control
@@ -189,6 +310,11 @@ final class SessionService: ObservableObject {
     // MARK: - Natural Completion
 
     private func completeNaturally() {
+        // Clear shields and stop monitoring
+        ManagedSettingsStore(named: .titheSession).clearAllSettings()
+        DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
+
         stopTimer()
         lastSessionDurationSeconds = activeTargetSeconds ?? 0  // set BEFORE phase transition
 
@@ -212,6 +338,11 @@ final class SessionService: ObservableObject {
 
     /// Auto-complete for reconcile() when scheduledEnd is in the past.
     private func autoComplete(scheduledEnd: Date) {
+        // Clear shields in case they're still applied (e.g., extension didn't fire intervalDidEnd)
+        ManagedSettingsStore(named: .titheSession).clearAllSettings()
+        DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
+
         stopTimer()
 
         let startedAtInterval = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionStartedAt)
@@ -263,6 +394,10 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionStartedAt)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveAppNames)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockedAppsData)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionIsActive)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
         activeStartedAt = nil
         activeTargetSeconds = nil
     }

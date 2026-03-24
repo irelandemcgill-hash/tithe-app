@@ -1,7 +1,8 @@
 import SwiftUI
+import FamilyControls
 
 // MARK: - SessionSetupView
-// Full-screen session configuration: duration pills, mock app list, tithe preview, Start button.
+// Full-screen session configuration: duration pills, FamilyActivityPicker, tithe preview, Start button.
 // Presented via fullScreenCover from DashboardView (Plan 03).
 
 struct SessionSetupView: View {
@@ -13,11 +14,11 @@ struct SessionSetupView: View {
     // MARK: - Local State
 
     @State private var durationMinutes: Int = 25
-    @State private var currentAppNames: [String] = []
+    @State private var activitySelection = FamilyActivitySelection()
+    @State private var showPicker: Bool = false
     @State private var showWheelPicker: Bool = false
     @State private var pickerHours: Int = 0
     @State private var pickerMinutes: Int = 25
-    @State private var newAppName: String = ""
 
     // MARK: - Body
 
@@ -36,14 +37,23 @@ struct SessionSetupView: View {
             .padding(.bottom, 40)
         }
         .background(TitheColors.background.ignoresSafeArea())
+        .familyActivityPicker(
+            isPresented: $showPicker,
+            selection: $activitySelection
+        )
+        .onChange(of: activitySelection) { _, newSelection in
+            // Persist selection to App Group for extension access
+            if let encoded = try? JSONEncoder().encode(newSelection) {
+                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+            }
+        }
         .onAppear {
             durationMinutes = sessionService.durationMinutes
-            currentAppNames = sessionService.selectedAppNames
 
-            // Pre-fill from persisted preferences if sessionService has defaults
-            if currentAppNames.isEmpty,
-               let saved = SessionPreferencesStore().loadSelectedApps() {
-                currentAppNames = saved
+            // Load persisted FamilyActivitySelection from App Group if available
+            if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+               let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+                activitySelection = saved
             }
         }
     }
@@ -143,7 +153,7 @@ struct SessionSetupView: View {
         }
     }
 
-    // MARK: - App Selection
+    // MARK: - App Selection (FamilyActivityPicker)
 
     private var appSelectionSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -151,74 +161,51 @@ struct SessionSetupView: View {
                 .font(TitheTypography.labelSmall)
                 .foregroundColor(TitheColors.secondaryText)
 
-            if currentAppNames.isEmpty {
-                Text("No apps added yet.")
-                    .font(TitheTypography.bodyXSmall)
-                    .foregroundColor(TitheColors.secondaryText.opacity(0.6))
-                    .padding(.vertical, 4)
-            } else {
-                VStack(spacing: 8) {
-                    ForEach(currentAppNames, id: \.self) { name in
-                        appNameRow(name: name)
-                    }
-                }
-            }
-
-            addAppRow
-        }
-    }
-
-    private func appNameRow(name: String) -> some View {
-        HStack {
-            Text(name)
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.primaryText)
-            Spacer()
             Button(action: {
-                currentAppNames.removeAll { $0 == name }
+                showPicker = true
             }) {
-                Image(systemName: "minus.circle")
-                    .font(.system(size: 18, weight: .light))
-                    .foregroundColor(TitheColors.secondaryText)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(TitheColors.surface)
-        .cornerRadius(TitheSpacing.radiusSm)
-    }
+                HStack {
+                    Image(systemName: "app.badge.checkmark")
+                        .font(.system(size: 18, weight: .light))
+                        .foregroundColor(TitheColors.accent)
 
-    private var addAppRow: some View {
-        HStack(spacing: 10) {
-            TextField("Add app name", text: $newAppName)
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.primaryText)
+                    if activitySelection.applicationTokens.isEmpty && activitySelection.categoryTokens.isEmpty {
+                        Text("Select Apps to Block")
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.secondaryText)
+                    } else {
+                        Text(selectionSummary)
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.primaryText)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .light))
+                        .foregroundColor(TitheColors.secondaryText)
+                }
                 .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .padding(.vertical, 12)
                 .background(TitheColors.surface)
                 .cornerRadius(TitheSpacing.radiusSm)
-                .tint(TitheColors.accent)
-
-            Button(action: addApp) {
-                Text("Add")
-                    .font(TitheTypography.labelSmall)
-                    .foregroundColor(TitheColors.accentForeground)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(TitheColors.accent)
-                    .cornerRadius(TitheSpacing.radiusSm)
             }
-            .disabled(newAppName.trimmingCharacters(in: .whitespaces).isEmpty)
         }
     }
 
-    private func addApp() {
-        let trimmed = newAppName.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
-        if !currentAppNames.contains(trimmed) {
-            currentAppNames.append(trimmed)
+    /// Human-readable summary of the current FamilyActivitySelection.
+    private var selectionSummary: String {
+        let appCount = activitySelection.applicationTokens.count
+        let catCount = activitySelection.categoryTokens.count
+
+        var parts: [String] = []
+        if appCount > 0 {
+            parts.append("\(appCount) app\(appCount == 1 ? "" : "s")")
         }
-        newAppName = ""
+        if catCount > 0 {
+            parts.append("\(catCount) categor\(catCount == 1 ? "y" : "ies")")
+        }
+        return parts.joined(separator: ", ") + " selected"
     }
 
     // MARK: - Tithe Preview
@@ -240,13 +227,12 @@ struct SessionSetupView: View {
     }
 
     private func tithePreviewContent(method: TitheMethod) -> some View {
-        let destination: String
         let consequenceText: String
 
         switch method {
         case .future:
             let amount = onboardingState.titheAmount
-            destination = amount > 0 ? String(format: "$%.0f to savings", amount) : "to savings"
+            let destination = amount > 0 ? String(format: "$%.0f to savings", amount) : "to savings"
             consequenceText = "If you leave early: \(destination)"
         case .cause:
             let charityName = onboardingState.selectedCharity?.name ?? "charity"
@@ -276,14 +262,13 @@ struct SessionSetupView: View {
     // MARK: - Start Button
 
     private var startButton: some View {
-        let canStart = durationMinutes > 0
+        let canStart = durationMinutes > 0 && !activitySelection.applicationTokens.isEmpty
 
         return Button(action: {
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-            SessionPreferencesStore().saveSelectedApps(currentAppNames)
             sessionService.startSession(
                 durationMinutes: durationMinutes,
-                selectedAppNames: currentAppNames
+                activitySelection: activitySelection
             )
             dismiss()
         }) {
