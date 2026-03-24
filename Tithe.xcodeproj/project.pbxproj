@@ -8,12 +8,16 @@
 
 /* Begin PBXBuildFile section */
 		012E5B7B9B51DE284900353F /* PrivacyPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */; };
+		2A68C79C5F073FBB619AD719 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F371F1276E865D95B3B2887C /* Foundation.framework */; };
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
 		3422CB2C67DA9B44E6AF33B0 /* Royale Couture Sans.otf in Resources */ = {isa = PBXBuildFile; fileRef = 62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */; };
 		36E1B0BED0CAF61FF1FDCD03 /* Royale Couture Script.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0C014BA8AC216A36D70A9ADD /* Royale Couture Script.otf */; };
+		46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
 		5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */; };
 		84BBB032F09737925781C66E /* Royale Couture Serif.otf in Resources */ = {isa = PBXBuildFile; fileRef = F6A7580782515667682DC684 /* Royale Couture Serif.otf */; };
+		A4B4D50FF010E2D01970E52C /* ShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 514E33B2BA3E1BB641671F83 /* ShieldActionExtension.swift */; };
+		AA8083796CABB1F778A84266 /* ShieldActionExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */; };
 		AAA00001 /* TitheApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00001 /* TitheApp.swift */; };
 		AAA00002 /* OnboardingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002 /* OnboardingState.swift */; };
 		AAA00003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00003 /* Theme.swift */; };
@@ -50,6 +54,8 @@
 		AAA00073 /* ActiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00073 /* ActiveSessionView.swift */; };
 		AAA00074 /* SessionCompleteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00074 /* SessionCompleteView.swift */; };
 		AAA00080 /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
+		AAA00090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
+		AAA00091 /* FocusAuthorizationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00091 /* FocusAuthorizationService.swift */; };
 		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001 /* FamilyControls.framework */; };
 		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001 /* ShieldConfigurationProvider.swift */; };
 		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
@@ -59,6 +65,7 @@
 		AAA30002 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB30003 /* DeviceActivity.framework */; };
 		AAA30003 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
 		AAA30050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
+		AAA30090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		AAA40001 /* ShieldConfigExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CCC00002 /* ShieldConfigExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAA40002 /* DeviceActivityMonitorExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CCC00003 /* DeviceActivityMonitorExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAA50001 /* AppGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50001 /* AppGroupTests.swift */; };
@@ -70,19 +77,24 @@
 		AAA50007 /* SessionPreferencesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50007 /* SessionPreferencesStoreTests.swift */; };
 		AAA50008 /* SessionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50008 /* SessionServiceTests.swift */; };
 		AAA50009 /* FocusEnforcementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50009 /* FocusEnforcementTests.swift */; };
-		AAA00090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
-		AAA00091 /* FocusAuthorizationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00091 /* FocusAuthorizationService.swift */; };
-		AAA30090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
 		C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */; };
+		D6A5BE18AC04EEB5686B5938 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */; };
 		EFA779B80B02B64F64578298 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4D1B691302A0D34786BCB38 /* HealthKit.framework */; };
 		FE367FC02DA9F63E075E7DB4 /* Romelu Vomelu.otf in Resources */ = {isa = PBXBuildFile; fileRef = 33C8ACD1F739120F4CC98CAD /* Romelu Vomelu.otf */; };
 		PLAID0003 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = PLAID0002 /* LinkKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		88F2989735BEC99B5544CA6C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = HHH00001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A3001FD611AE47411B42EA44;
+			remoteInfo = ShieldActionExtension;
+		};
 		PPP00001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = HHH00001 /* Project object */;
@@ -115,6 +127,7 @@
 			files = (
 				AAA40001 /* ShieldConfigExtension.appex in Embed Foundation Extensions */,
 				AAA40002 /* DeviceActivityMonitorExtension.appex in Embed Foundation Extensions */,
+				AA8083796CABB1F778A84266 /* ShieldActionExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -125,10 +138,14 @@
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
 		0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Romelu Vomelu Italic.otf"; sourceTree = "<group>"; };
 		0C014BA8AC216A36D70A9ADD /* Royale Couture Script.otf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Royale Couture Script.otf"; sourceTree = "<group>"; };
+		2012C52E78B4006C8D3B04C4 /* ShieldActionExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ShieldActionExtension.entitlements; sourceTree = "<group>"; };
 		33C8ACD1F739120F4CC98CAD /* Romelu Vomelu.otf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Romelu Vomelu.otf"; sourceTree = "<group>"; };
+		514E33B2BA3E1BB641671F83 /* ShieldActionExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
 		536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Royale Couture Sans.otf"; sourceTree = "<group>"; };
+		78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = ManagedSettings.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PrivacyPolicyView.swift; path = Tithe/Views/PrivacyPolicyView.swift; sourceTree = SOURCE_ROOT; };
+		AC9249788542742218521ABA /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HealthKitService.swift; path = Tithe/Services/HealthKitService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00001 /* TitheApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheApp.swift; sourceTree = "<group>"; };
 		BBB00002 /* OnboardingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingState.swift; sourceTree = "<group>"; };
@@ -168,6 +185,8 @@
 		BBB00073 /* ActiveSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ActiveSessionView.swift; path = Tithe/Screens/ActiveSessionView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00074 /* SessionCompleteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionCompleteView.swift; path = Tithe/Screens/SessionCompleteView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00080 /* TitheDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheDesignSystem.swift; sourceTree = "<group>"; };
+		BBB00090 /* ManagedSettingsStore+Tithe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManagedSettingsStore+Tithe.swift"; sourceTree = "<group>"; };
+		BBB00091 /* FocusAuthorizationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusAuthorizationService.swift; path = Tithe/Services/FocusAuthorizationService.swift; sourceTree = SOURCE_ROOT; };
 		BBB10001 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
 		BBB20001 /* ShieldConfigurationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationProvider.swift; sourceTree = "<group>"; };
 		BBB20002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -187,8 +206,7 @@
 		BBB50007 /* SessionPreferencesStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionPreferencesStoreTests.swift; sourceTree = "<group>"; };
 		BBB50008 /* SessionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionServiceTests.swift; sourceTree = "<group>"; };
 		BBB50009 /* FocusEnforcementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusEnforcementTests.swift; sourceTree = "<group>"; };
-		BBB00090 /* ManagedSettingsStore+Tithe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManagedSettingsStore+Tithe.swift"; sourceTree = "<group>"; };
-		BBB00091 /* FocusAuthorizationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusAuthorizationService.swift; path = Tithe/Services/FocusAuthorizationService.swift; sourceTree = SOURCE_ROOT; };
+		C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Tithe/Screens/DashboardView.swift; sourceTree = SOURCE_ROOT; };
 		CCC00001 /* Tithe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tithe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC00002 /* ShieldConfigExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldConfigExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -196,11 +214,21 @@
 		CCC50001 /* TitheTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TitheTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D4D1B691302A0D34786BCB38 /* HealthKit.framework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
 		E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TermsOfServiceView.swift; path = Tithe/Views/TermsOfServiceView.swift; sourceTree = SOURCE_ROOT; };
+		F371F1276E865D95B3B2887C /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		F6A7580782515667682DC684 /* Royale Couture Serif.otf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Royale Couture Serif.otf"; sourceTree = "<group>"; };
 		F73143907BA0FECB912480FF /* UserNotifications.framework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		5E51A93C4AEB49FF74302538 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2A68C79C5F073FBB619AD719 /* Foundation.framework in Frameworks */,
+				D6A5BE18AC04EEB5686B5938 /* ManagedSettings.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DDD00001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -233,6 +261,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		87F4BCADBD634B4ABF19D137 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				F371F1276E865D95B3B2887C /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		8D558966B4100AF62A10EA26 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
@@ -255,6 +291,7 @@
 				EEE50001 /* TitheTests */,
 				EEE00007 /* Frameworks */,
 				EEE00004 /* Products */,
+				FA6A33573AC91AB97FB4010B /* ShieldActionExtension */,
 			);
 			sourceTree = "<group>";
 		};
@@ -307,6 +344,7 @@
 				CCC00002 /* ShieldConfigExtension.appex */,
 				CCC00003 /* DeviceActivityMonitorExtension.appex */,
 				CCC50001 /* TitheTests.xctest */,
+				C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -340,6 +378,8 @@
 				BBB30003 /* DeviceActivity.framework */,
 				D4D1B691302A0D34786BCB38 /* HealthKit.framework */,
 				F73143907BA0FECB912480FF /* UserNotifications.framework */,
+				87F4BCADBD634B4ABF19D137 /* iOS */,
+				78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -420,9 +460,37 @@
 			path = TitheTests;
 			sourceTree = "<group>";
 		};
+		FA6A33573AC91AB97FB4010B /* ShieldActionExtension */ = {
+			isa = PBXGroup;
+			children = (
+				514E33B2BA3E1BB641671F83 /* ShieldActionExtension.swift */,
+				AC9249788542742218521ABA /* Info.plist */,
+				2012C52E78B4006C8D3B04C4 /* ShieldActionExtension.entitlements */,
+			);
+			name = ShieldActionExtension;
+			path = ShieldActionExtension;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		A3001FD611AE47411B42EA44 /* ShieldActionExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DA45A7408DCAC7D8A7A0C351 /* Build configuration list for PBXNativeTarget "ShieldActionExtension" */;
+			buildPhases = (
+				1605037EDF3318AC350029DA /* Sources */,
+				5E51A93C4AEB49FF74302538 /* Frameworks */,
+				D36819CAF753DAB7FEC48E62 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ShieldActionExtension;
+			productName = ShieldActionExtension;
+			productReference = C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		FFF00001 /* Tithe */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = GGG00003 /* Build configuration list for PBXNativeTarget "Tithe" */;
@@ -437,6 +505,7 @@
 			dependencies = (
 				TTT00001 /* PBXTargetDependency */,
 				TTT00002 /* PBXTargetDependency */,
+				ACBE8439047288F9CCECA788 /* PBXTargetDependency */,
 			);
 			name = Tithe;
 			packageProductDependencies = (
@@ -541,11 +610,19 @@
 				FFF20001 /* ShieldConfigExtension */,
 				FFF30001 /* DeviceActivityMonitorExtension */,
 				FFF50001 /* TitheTests */,
+				A3001FD611AE47411B42EA44 /* ShieldActionExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		D36819CAF753DAB7FEC48E62 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FFF00003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -575,6 +652,15 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		1605037EDF3318AC350029DA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A4B4D50FF010E2D01970E52C /* ShieldActionExtension.swift in Sources */,
+				46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FFF00002 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -664,6 +750,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		ACBE8439047288F9CCECA788 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ShieldActionExtension;
+			target = A3001FD611AE47411B42EA44 /* ShieldActionExtension */;
+			targetProxy = 88F2989735BEC99B5544CA6C /* PBXContainerItemProxy */;
+		};
 		TTT00001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = FFF20001 /* ShieldConfigExtension */;
@@ -682,6 +774,58 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		57FA9CBC54885571F27675D5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShieldActionExtension/ShieldActionExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShieldActionExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.shieldaction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		62D0092486A2763A53E5AF91 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShieldActionExtension/ShieldActionExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ShieldActionExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.shieldaction;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 		GGG00004 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1012,6 +1156,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		DA45A7408DCAC7D8A7A0C351 /* Build configuration list for PBXNativeTarget "ShieldActionExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				57FA9CBC54885571F27675D5 /* Release */,
+				62D0092486A2763A53E5AF91 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		GGG00001 /* Build configuration list for PBXProject "Tithe" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
