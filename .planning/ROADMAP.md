@@ -96,7 +96,11 @@ Plans:
   3. When the user ends a session before the timer completes, the app detects this as an early exit and proceeds to the consequence flow
   4. If the user revokes Screen Time / Family Controls permission during a session, the app detects the revocation and treats it as an early exit
   5. Re-opening the app after permission revocation prompts re-authorization before a new session can start
-**Plans**: TBD
+**Plans:** 3 plans
+Plans:
+- [ ] 04-01-PLAN.md — Foundation: App Group keys, named ManagedSettingsStore, FocusAuthorizationService with 3-strike system, unit tests, ShieldActionExtension target creation
+- [ ] 04-02-PLAN.md — Enforcement wiring: DeviceActivityMonitorExtension, ShieldActionExtension, SessionService shield enforcement, FamilyActivityPicker in SessionSetupView
+- [ ] 04-03-PLAN.md — UI: Remove ActiveSessionView exit button, Gate 2 decision screen, re-authorization modal, TitheApp wiring
 
 ### Phase 5: Shield UI Branding
 **Goal**: The system shield overlay displays Tithe brand identity (Cormorant Garamond typography, Court Green palette, rotating on-brand quotes) and always returns a valid branded configuration regardless of token state
@@ -142,7 +146,7 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | 2. Session Data Persistence | 3/4 | Gap closure | - |
 | 3. Session Management Service | 3/3 | Complete | 2026-03-23 |
 | 3.1 UI Design Audit & Polish | 3/4 | In Progress|  |
-| 4. Focus Enforcement | 0/TBD | Blocked (entitlement) | - |
+| 4. Focus Enforcement | 0/3 | Planned | - |
 | 5. Shield UI Branding | 0/TBD | Blocked (entitlement) | - |
 | 6. Consequence Execution | 0/TBD | Not started | - |
 | 7. Ledger and Pre-launch Hardening | 0/TBD | Not started | - |
