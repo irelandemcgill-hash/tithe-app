@@ -57,6 +57,8 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
     ///   Pass a test suite for unit testing.
     init(defaults: UserDefaults = AppGroup.defaults) {
         self.defaults = defaults
+        // Read current authorization status eagerly to avoid false-negative flash on launch
+        self.isAuthorized = AuthorizationCenter.shared.authorizationStatus == .approved
         loadPersistedState()
     }
 
@@ -93,6 +95,13 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
     func resetStrikes() {
         strikeCount = 0
         defaults.set(0, forKey: AppGroup.Keys.strikeCount)
+    }
+
+    /// Convenience method that reads authorization status from AuthorizationCenter and delegates
+    /// to `checkAuthorization(isApproved:)`. Call from TitheApp's scenePhase handler.
+    func checkAuthorization() {
+        let isApproved = AuthorizationCenter.shared.authorizationStatus == .approved
+        checkAuthorization(isApproved: isApproved)
     }
 
     /// Requests Family Controls authorization for individual (child) use.

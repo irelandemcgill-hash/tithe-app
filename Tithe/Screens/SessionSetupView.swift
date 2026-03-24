@@ -9,6 +9,7 @@ struct SessionSetupView: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
+    @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @Environment(\.dismiss) var dismiss
 
     // MARK: - Local State
@@ -19,6 +20,7 @@ struct SessionSetupView: View {
     @State private var showWheelPicker: Bool = false
     @State private var pickerHours: Int = 0
     @State private var pickerMinutes: Int = 25
+    @State private var showAuthAlert: Bool = false
 
     // MARK: - Body
 
@@ -265,7 +267,13 @@ struct SessionSetupView: View {
         let canStart = durationMinutes > 0 && !activitySelection.applicationTokens.isEmpty
 
         return Button(action: {
+            // Check authorization before starting
+            guard focusAuthService.isAuthorized else {
+                showAuthAlert = true
+                return
+            }
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            focusAuthService.resetStrikes()  // per-session strike reset policy
             sessionService.startSession(
                 durationMinutes: durationMinutes,
                 activitySelection: activitySelection
@@ -282,6 +290,16 @@ struct SessionSetupView: View {
         }
         .disabled(!canStart)
         .buttonStyle(TithePrimaryButtonStyle())
+        .alert("Screen Time Access Required", isPresented: $showAuthAlert) {
+            Button("Enable Access") {
+                Task {
+                    await focusAuthService.requestAuthorization()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Tithe needs Family Controls permission to block apps during your focus sessions.")
+        }
     }
 }
 
@@ -291,4 +309,5 @@ struct SessionSetupView: View {
     SessionSetupView()
         .environmentObject(SessionService())
         .environmentObject(OnboardingState())
+        .environmentObject(FocusAuthorizationService())
 }

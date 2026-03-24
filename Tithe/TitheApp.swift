@@ -7,6 +7,7 @@ struct TitheApp: App {
     @StateObject private var donationService = DonationService()
     @StateObject private var healthKitService = HealthKitService()
     @StateObject private var sessionService = SessionService()
+    @StateObject private var focusAuthService = FocusAuthorizationService()
     @State private var protectedDataAvailable = UIApplication.shared.isProtectedDataAvailable
     @Environment(\.scenePhase) private var scenePhase
 
@@ -49,12 +50,34 @@ struct TitheApp: App {
                     .environmentObject(bankService)
                     .environmentObject(donationService)
                     .environmentObject(sessionService)
+                    .environmentObject(focusAuthService)
+                    // Re-authorization modal — highest priority, blocks app when unauthorized
+                    .fullScreenCover(isPresented: Binding(
+                        get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
+                        set: { _ in }
+                    )) {
+                        ReAuthorizationModalView()
+                            .environmentObject(focusAuthService)
+                            .interactiveDismissDisabled()
+                    }
+                    // Gate 2 — early exit decision screen
+                    .fullScreenCover(isPresented: Binding(
+                        get: { sessionService.phase == .earlyExitPending },
+                        set: { _ in }
+                    )) {
+                        EarlyExitDecisionView()
+                            .environmentObject(sessionService)
+                            .environmentObject(onboardingState)
+                            .environmentObject(focusAuthService)
+                            .interactiveDismissDisabled()
+                    }
                 } else {
                     OnboardingContainerView()
                         .environmentObject(onboardingState)
                         .environmentObject(bankService)
                         .environmentObject(donationService)
                         .environmentObject(sessionService)
+                        .environmentObject(focusAuthService)
                 }
             }
             .onAppear {
@@ -74,6 +97,8 @@ struct TitheApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {
                     sessionService.reconcile()
+                    sessionService.checkEarlyExitFlag()
+                    focusAuthService.checkAuthorization()
                 }
             }
             .preferredColorScheme(colorSchemeOverride)

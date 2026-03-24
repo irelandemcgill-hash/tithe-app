@@ -9,6 +9,7 @@ struct DashboardView: View {
 
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var sessionService: SessionService
+    @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @ObservedObject var healthKit: HealthKitService
 
     @StateObject private var sessionStore = SessionStore()
@@ -99,6 +100,7 @@ struct DashboardView: View {
             SessionSetupView()
                 .environmentObject(sessionService)
                 .environmentObject(onboardingState)
+                .environmentObject(focusAuthService)
         }
         .fullScreenCover(
             isPresented: Binding(
@@ -437,6 +439,7 @@ struct DashboardView: View {
         DashboardView(healthKit: HealthKitService())
             .environmentObject(OnboardingState())
             .environmentObject(SessionService())
+            .environmentObject(FocusAuthorizationService())
     }
     .preferredColorScheme(.dark)
 }
