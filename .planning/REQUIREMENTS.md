@@ -25,11 +25,11 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Focus Enforcement
 
 - [x] **FOCUS-01**: Selected apps are blocked for the session duration via ManagedSettingsStore
-- [ ] **FOCUS-02**: Branded Tithe shield screen appears when user opens a blocked app during a session
-- [ ] **FOCUS-03**: Shield displays brand-appropriate content (rotating quotes from existing CopyBank pool)
+- [x] **FOCUS-02**: Branded Tithe shield screen appears when user opens a blocked app during a session
+- [x] **FOCUS-03**: Shield displays brand-appropriate content (rotating quotes from existing CopyBank pool)
 - [x] **FOCUS-04**: App detects when user ends a focus session before the timer completes (early exit)
 - [ ] **FOCUS-05**: App detects revoked Screen Time / Family Controls permission and prompts re-authorization before session start
-- [ ] **FOCUS-06**: Shield uses defensive unknown-token fallback (generic branded shield when token mismatch occurs)
+- [x] **FOCUS-06**: Shield uses defensive unknown-token fallback (generic branded shield when token mismatch occurs)
 
 ### Consequences
 
@@ -105,11 +105,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SESS-04 | Phase 2 | Complete |
 | SESS-05 | Phase 2 | Complete |
 | FOCUS-01 | Phase 4 | Complete |
-| FOCUS-02 | Phase 5 | Pending |
-| FOCUS-03 | Phase 5 | Pending |
+| FOCUS-02 | Phase 5 | Complete |
+| FOCUS-03 | Phase 5 | Complete |
 | FOCUS-04 | Phase 4 | Complete |
 | FOCUS-05 | Phase 4 | Pending |
-| FOCUS-06 | Phase 5 | Pending |
+| FOCUS-06 | Phase 5 | Complete |
 | CONS-01 | Phase 6 | Pending |
 | CONS-02 | Phase 6 | Pending |
 | CONS-03 | Phase 6 | Pending |
