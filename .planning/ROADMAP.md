@@ -110,7 +110,9 @@ Plans:
   1. Opening a blocked app during a session shows the Tithe-branded shield (Court Green background, Cormorant Garamond type) — not the generic iOS system shield
   2. The quote displayed on the shield rotates across sessions, drawing from the existing CopyBank pool
   3. An unknown or stale ApplicationToken always returns a valid branded ShieldConfiguration — no blank or system-default shield appears
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+- [ ] 05-01-PLAN.md — Branded shield: Court Green palette, App Group quote rotation, TitheLogo icon, defensive all-override fallback
 
 ### Phase 6: Consequence Execution
 **Goal**: Early exit from a focus session triggers the correct consequence flow (savings transfer, charity donation, or fitness goal prompt) matching the user's selected tithe method, and every triggered consequence is recorded
@@ -122,7 +124,9 @@ Plans:
   3. A user who selected "Your Wellbeing" (fitness) and exits early sees the HealthKit fitness goal prompt
   4. Every triggered consequence is recorded with date, type, amount, and outcome — and that record persists across app restarts
   5. Triggering a consequence twice for the same early exit (e.g., by foregrounding the app multiple times) does not create duplicate records
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+- [ ] 05-01-PLAN.md — Branded shield: Court Green palette, App Group quote rotation, TitheLogo icon, defensive all-override fallback
 
 ### Phase 7: Ledger and Pre-launch Hardening
 **Goal**: Users can view their consequence history, Plaid access tokens are stored in encrypted Keychain, and App Store review notes accurately describe the financial consequence mechanism
@@ -132,7 +136,9 @@ Plans:
   1. User can navigate to a consequence history view (ledger) that lists all triggered tithes with date, type, amount, and outcome
   2. Plaid access tokens are stored in Keychain with kSecAttrAccessibleWhenUnlockedThisDeviceOnly — not in UserDefaults, Firestore, or any unencrypted store
   3. App Store review notes exist that explain the savings transfer mechanism is sandbox-only for v1 and no real money moves
-**Plans**: TBD
+**Plans:** 1 plan
+Plans:
+- [ ] 05-01-PLAN.md — Branded shield: Court Green palette, App Group quote rotation, TitheLogo icon, defensive all-override fallback
 
 ## Progress
 
