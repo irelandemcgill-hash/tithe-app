@@ -255,6 +255,8 @@ final class SessionService: ObservableObject {
 
     /// Returns the session to .idle. Call after user dismisses the completion or consequence screen.
     func returnToIdle() {
+        // Clear any stale early exit flag before returning to idle
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.earlyExitRequested)
         phase = .idle
     }
 
@@ -310,10 +312,11 @@ final class SessionService: ObservableObject {
     // MARK: - Natural Completion
 
     private func completeNaturally() {
-        // Clear shields and stop monitoring
+        // Clear shields, stop monitoring, and reset all session flags
         ManagedSettingsStore(named: .titheSession).clearAllSettings()
         DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.earlyExitRequested)
 
         stopTimer()
         lastSessionDurationSeconds = activeTargetSeconds ?? 0  // set BEFORE phase transition
@@ -342,6 +345,7 @@ final class SessionService: ObservableObject {
         ManagedSettingsStore(named: .titheSession).clearAllSettings()
         DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.earlyExitRequested)
 
         stopTimer()
 

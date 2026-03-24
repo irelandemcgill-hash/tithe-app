@@ -63,8 +63,10 @@ class TitheShieldActionExtension: ShieldActionDelegate {
 
         case .secondaryButtonPressed:
             // "Take My Tithe" — write early exit flag, remove shields
+            // NOTE: suiteName must match AppGroup.suiteName in the main app target
             let defaults = UserDefaults(suiteName: suiteName)
             defaults?.set(true, forKey: "tithe.session.earlyExitRequested")
+            defaults?.synchronize()  // Force flush — extension may be terminated immediately after completion handler
             ManagedSettingsStore(named: .titheSession).clearAllSettings()
             completionHandler(.close)
 
