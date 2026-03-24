@@ -1,15 +1,75 @@
+import Foundation
 import ManagedSettings
 
-class ShieldActionExtension: ShieldActionDelegate {
-    override func handle(action: ShieldAction, for application: ApplicationToken, completionHandler: @escaping (ShieldActionResponse) -> Void) {
-        completionHandler(.close)
+// MARK: - ShieldActionExtension
+
+/// Handles shield button taps for Gate 1 of the two-gate early exit flow.
+///
+/// - **Primary button ("Stay Focused"):** Dismisses the shield overlay. Shields remain active.
+/// - **Secondary button ("Take My Tithe"):** Writes `earlyExitRequested = true` to App Group,
+///   clears all shields via the named store, and dismisses. The main app detects the flag
+///   on next foreground and presents Gate 2 (hold-to-confirm decision screen).
+///
+/// CRITICAL: This extension has a 5MB Jetsam limit. No heavy work — write the flag, clear the
+/// store, and return immediately. Never trigger consequences or network calls from here.
+///
+/// Uses raw `UserDefaults(suiteName:)` — never `@AppStorage` (crashes in extension context).
+class TitheShieldActionExtension: ShieldActionDelegate {
+
+    // MARK: - Constants
+
+    private let suiteName = "group.com.takeyourtithe.tithe"
+
+    // MARK: - Application-Level Shield Actions
+
+    override func handle(
+        action: ShieldAction,
+        for application: ApplicationToken,
+        completionHandler: @escaping (ShieldActionResponse) -> Void
+    ) {
+        handleAction(action, completionHandler: completionHandler)
     }
-    
-    override func handle(action: ShieldAction, for webDomain: WebDomainToken, completionHandler: @escaping (ShieldActionResponse) -> Void) {
-        completionHandler(.close)
+
+    // MARK: - Web Domain Shield Actions
+
+    override func handle(
+        action: ShieldAction,
+        for webDomain: WebDomainToken,
+        completionHandler: @escaping (ShieldActionResponse) -> Void
+    ) {
+        handleAction(action, completionHandler: completionHandler)
     }
-    
-    override func handle(action: ShieldAction, for category: ActivityCategoryToken, completionHandler: @escaping (ShieldActionResponse) -> Void) {
-        completionHandler(.close)
+
+    // MARK: - Category-Level Shield Actions
+
+    override func handle(
+        action: ShieldAction,
+        for category: ActivityCategoryToken,
+        completionHandler: @escaping (ShieldActionResponse) -> Void
+    ) {
+        handleAction(action, completionHandler: completionHandler)
+    }
+
+    // MARK: - Shared Logic
+
+    private func handleAction(
+        _ action: ShieldAction,
+        completionHandler: @escaping (ShieldActionResponse) -> Void
+    ) {
+        switch action {
+        case .primaryButtonPressed:
+            // "Stay Focused" — dismiss shield, keep blocking
+            completionHandler(.close)
+
+        case .secondaryButtonPressed:
+            // "Take My Tithe" — write early exit flag, remove shields
+            let defaults = UserDefaults(suiteName: suiteName)
+            defaults?.set(true, forKey: "tithe.session.earlyExitRequested")
+            ManagedSettingsStore(named: .titheSession).clearAllSettings()
+            completionHandler(.close)
+
+        @unknown default:
+            completionHandler(.defer)
+        }
     }
 }

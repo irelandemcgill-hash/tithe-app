@@ -1,21 +1,51 @@
+import Foundation
 import DeviceActivity
+import FamilyControls
 import ManagedSettings
 
+// MARK: - TitheDeviceActivityMonitor
+
+/// Monitors session boundaries and applies/removes app shields via a named ManagedSettingsStore.
+///
+/// - `intervalDidStart`: Reads the persisted FamilyActivitySelection from the App Group and applies
+///   shields to the named store. This is the extension's belt-and-suspenders complement to the
+///   immediate shield application in SessionService.startSession().
+/// - `intervalDidEnd`: Clears all shields from the named store and writes sessionIsActive = false.
+/// - `eventDidReachThreshold`: No-op stub — not used in current Tithe session model.
+///
+/// CRITICAL: Uses raw `UserDefaults(suiteName:)` for all reads/writes.
+/// Never use `@AppStorage` in an extension — crashes on iOS 17.
 class TitheDeviceActivityMonitor: DeviceActivityMonitor {
 
-    let store = ManagedSettingsStore()
+    // MARK: - Constants
+
+    private let suiteName = "group.com.takeyourtithe.tithe"
+
+    // MARK: - Interval Callbacks
 
     override func intervalDidStart(for activity: DeviceActivityName) {
         super.intervalDidStart(for: activity)
-        // TODO: Apply app restrictions when a focus session begins
-        // This is where ManagedSettingsStore shields get activated
+
+        guard let defaults = UserDefaults(suiteName: suiteName),
+              let data = defaults.data(forKey: "tithe.session.blockedAppsData"),
+              let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)
+        else { return }
+
+        let store = ManagedSettingsStore(named: .titheSession)
+        store.shield.applications = selection.applicationTokens
+        store.shield.applicationCategories = ShieldSettings.ActivityCategoryPolicy.specific(selection.categoryTokens)
+
+        defaults.set(true, forKey: "tithe.session.blockingConfirmed")
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
-        // TODO: Remove restrictions when the session ends normally
-        // Clear shields and trigger redirect (savings/charity/health)
-        store.clearAllSettings()
+
+        // Lift shields — session completed naturally
+        ManagedSettingsStore(named: .titheSession).clearAllSettings()
+
+        // Write minimal flag for main app to read on foreground
+        UserDefaults(suiteName: suiteName)?.set(false, forKey: "tithe.session.isActive")
     }
 
     override func eventDidReachThreshold(
@@ -23,6 +53,6 @@ class TitheDeviceActivityMonitor: DeviceActivityMonitor {
         activity: DeviceActivityName
     ) {
         super.eventDidReachThreshold(event, activity: activity)
-        // TODO: Handle threshold events (e.g., usage warnings)
+        // No-op — not used in current Tithe session model
     }
 }
