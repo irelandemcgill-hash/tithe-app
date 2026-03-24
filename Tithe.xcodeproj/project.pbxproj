@@ -62,6 +62,7 @@
 		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001 /* ShieldConfigurationProvider.swift */; };
 		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
 		AAA20003 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20004 /* ManagedSettingsUI.framework */; };
+		AAA20006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BBB20006 /* Assets.xcassets */; };
 		AAA20050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
 		AAA30001 /* DeviceActivityMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB30001 /* DeviceActivityMonitorExtension.swift */; };
 		AAA30002 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB30003 /* DeviceActivity.framework */; };
@@ -198,6 +199,7 @@
 		BBB20003 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettings.framework; path = System/Library/Frameworks/ManagedSettings.framework; sourceTree = SDKROOT; };
 		BBB20004 /* ManagedSettingsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettingsUI.framework; path = System/Library/Frameworks/ManagedSettingsUI.framework; sourceTree = SDKROOT; };
 		BBB20005 /* ShieldConfigExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShieldConfigExtension.entitlements; sourceTree = "<group>"; };
+		BBB20006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BBB30001 /* DeviceActivityMonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActivityMonitorExtension.swift; sourceTree = "<group>"; };
 		BBB30002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BBB30003 /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
@@ -361,6 +363,7 @@
 				BBB20005 /* ShieldConfigExtension.entitlements */,
 				BBB20001 /* ShieldConfigurationProvider.swift */,
 				BBB20002 /* Info.plist */,
+				BBB20006 /* Assets.xcassets */,
 			);
 			path = ShieldConfigExtension;
 			sourceTree = "<group>";
@@ -648,6 +651,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAA20006 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

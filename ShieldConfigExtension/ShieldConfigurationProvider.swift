@@ -4,49 +4,37 @@ import UIKit
 
 class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
-    private static let quotes = [
-        "Your attention is your most valuable asset.",
-        "This moment has a price. Spend it where it counts.",
-        "What you focus on is what you fund.",
-        "Attention spent here costs more than you think.",
-        "The present is an asset. Don\u{2019}t liquidate it.",
-        "Every minute is a deposit \u{2014} choose the account.",
-        "Your focus built everything you have. Protect it.",
-    ]
+    // MARK: - Brand Colors (UIKit — matches TitheDesignSystem hex values exactly)
 
-    private var randomQuote: String {
-        Self.quotes.randomElement() ?? Self.quotes[0]
+    private static let courtGreen = UIColor(red: 0.106, green: 0.227, blue: 0.176, alpha: 1.0)  // #1B3A2D
+    private static let cream      = UIColor(red: 0.961, green: 0.941, blue: 0.910, alpha: 1.0)  // #F5F0E8
+    private static let creamFaded = UIColor(red: 0.961, green: 0.941, blue: 0.910, alpha: 0.75)
+    private static let creamDim   = UIColor(red: 0.961, green: 0.941, blue: 0.910, alpha: 0.50)
+
+    // MARK: - Quote (read from App Group — main app writes on session start)
+
+    private var activeQuote: String {
+        let fallback = "Your attention is your most valuable asset."
+        return UserDefaults(suiteName: "group.com.takeyourtithe.tithe")?
+            .string(forKey: "tithe.shield.quote") ?? fallback
     }
 
-    private static let bgColor = UIColor(red: 0.12, green: 0.15, blue: 0.10, alpha: 1.0)
-    private static let creamColor = UIColor(red: 0.96, green: 0.94, blue: 0.90, alpha: 1.0)
-    private static let creamFaded = UIColor(red: 0.96, green: 0.94, blue: 0.90, alpha: 0.7)
-    private static let creamDim = UIColor(red: 0.96, green: 0.94, blue: 0.90, alpha: 0.5)
+    // MARK: - Factory
 
     private func makeShieldConfiguration() -> ShieldConfiguration {
         ShieldConfiguration(
             backgroundBlurStyle: .systemUltraThinMaterialDark,
-            backgroundColor: Self.bgColor,
-            icon: nil,
-            title: ShieldConfiguration.Label(
-                text: "Stay Focused",
-                color: Self.creamColor
-            ),
-            subtitle: ShieldConfiguration.Label(
-                text: randomQuote,
-                color: Self.creamFaded
-            ),
-            primaryButtonLabel: ShieldConfiguration.Label(
-                text: "Stay Focused",
-                color: Self.bgColor
-            ),
-            primaryButtonBackgroundColor: Self.creamColor,
-            secondaryButtonLabel: ShieldConfiguration.Label(
-                text: "Unlock Options",
-                color: Self.creamDim
-            )
+            backgroundColor: Self.courtGreen,
+            icon: UIImage(named: "TitheLogo"),
+            title: ShieldConfiguration.Label(text: "Stay Focused", color: Self.cream),
+            subtitle: ShieldConfiguration.Label(text: activeQuote, color: Self.creamFaded),
+            primaryButtonLabel: ShieldConfiguration.Label(text: "Stay Focused", color: Self.courtGreen),
+            primaryButtonBackgroundColor: Self.cream,
+            secondaryButtonLabel: ShieldConfiguration.Label(text: "Take My Tithe", color: Self.creamDim)
         )
     }
+
+    // MARK: - ShieldConfigurationDataSource overrides (all return branded config — FOCUS-06)
 
     override func configuration(shielding application: Application) -> ShieldConfiguration {
         makeShieldConfiguration()
