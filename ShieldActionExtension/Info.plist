@@ -23,7 +23,7 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.ManagedSettings.ShieldActionExtensionPoint</string>
 		<key>NSExtensionPrincipalClass</key>
-		<string>$(PRODUCT_MODULE_NAME).ShieldActionExtension</string>
+		<string>$(PRODUCT_MODULE_NAME).TitheShieldActionExtension</string>
 	</dict>
 </dict>
 </plist>
