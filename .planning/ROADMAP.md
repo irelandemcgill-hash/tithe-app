@@ -138,7 +138,10 @@ Plans:
   1. User can navigate to a consequence history view (ledger) that lists all triggered tithes with date, type, amount, and outcome
   2. Plaid access tokens are stored in Keychain with kSecAttrAccessibleWhenUnlockedThisDeviceOnly — not in UserDefaults, Firestore, or any unencrypted store
   3. App Store review notes exist that explain the savings transfer mechanism is sandbox-only for v1 and no real money moves
-**Plans:** TBD
+**Plans:** 2 plans
+Plans:
+- [ ] 07-01-PLAN.md — Keychain migration: KeychainService, LinkedAccountStore update, TDD tests (INFRA-03)
+- [ ] 07-02-PLAN.md — Ledger view: LedgerView with date-grouped history, SettingsView nav link, App Store review notes (CONS-06, INFRA-04)
 
 ## Progress
 
@@ -155,4 +158,4 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | 4. Focus Enforcement | 2/3 | In Progress | - |
 | 5. Shield UI Branding | 1/1 | Complete   | 2026-03-24 |
 | 6. Consequence Execution | 3/3 | Complete   | 2026-03-25 |
-| 7. Ledger and Pre-launch Hardening | 0/TBD | Not started | - |
+| 7. Ledger and Pre-launch Hardening | 0/2 | Not started | - |
