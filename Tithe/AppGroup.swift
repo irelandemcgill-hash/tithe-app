@@ -129,5 +129,27 @@ enum AppGroup {
 
         /// String — rotating motivational quote written at session start, read by ShieldConfigExtension.
         static let shieldQuote = "tithe.shield.quote"
+
+        // MARK: Fitness Consequence (Phase 6)
+
+        /// Double — current fitness progress toward goal (steps, calories, minutes).
+        /// Written by FitnessConsequenceService on each poll tick; read by ShieldConfigExtension.
+        static let fitnessGoalCurrent = "tithe.fitness.currentProgress"
+
+        /// Double — fitness goal target value.
+        /// Written by FitnessConsequenceService on polling start; read by ShieldConfigExtension.
+        static let fitnessGoalTarget = "tithe.fitness.targetGoal"
+
+        /// String (FitnessGoalType rawValue) — the type of fitness goal being tracked.
+        /// Written by FitnessConsequenceService on polling start; read by ShieldConfigExtension.
+        static let fitnessGoalType = "tithe.fitness.goalType"
+
+        /// String (TitheMethod rawValue) — the tithe method for the current/last session.
+        /// Written by SessionService on session start; read by ShieldConfigExtension and ShieldActionExtension.
+        static let titheMethod = "tithe.session.titheMMethod"
+
+        /// String (UUID) — the session ID for which a consequence has already been triggered.
+        /// Used as a dedup guard to prevent double-recording on app restart mid-consequence.
+        static let consequenceTriggeredSessionId = "tithe.consequence.triggeredSessionId"
     }
 }

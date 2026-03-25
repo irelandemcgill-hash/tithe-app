@@ -25,6 +25,11 @@ enum PlaidConfiguration {
         URL(string: "https://exchangepublictoken-yxm26wpi7a-uc.a.run.app")!
     }
 
+    // MARK: - Backend Base URL
+
+    /// Base URL for Firebase Cloud Functions backend.
+    static let backendBaseURL = "https://us-central1-tithe-app.cloudfunctions.net"
+
     // MARK: - OAuth Redirect
 
     /// Must match the redirect URI registered in the Plaid Dashboard

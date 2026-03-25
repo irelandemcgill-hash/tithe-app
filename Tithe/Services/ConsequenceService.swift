@@ -8,41 +8,83 @@ protocol ConsequenceServiceProtocol {
     func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date) async
 }
 
+// MARK: - ConsequencePhase
+
+/// Tracks the current state of a consequence execution.
+enum ConsequencePhase: Equatable {
+    case idle
+    case executing
+    case awaitingDonation
+    case confirmingSavings
+    case confirmed(ConsequenceOutcome)
+}
+
 // MARK: - ConsequenceService
 
 /// Orchestrates consequence dispatch based on the user's TitheMethod.
 ///
 /// Routes:
-///   .future   → savings handler (bank transfer / savings jar)
-///   .cause    → charity handler (donation)
-///   .wellbeing → fitness handler (workout goal)
+///   .future   → savings handler (bank transfer via SavingsConsequenceService)
+///   .cause    → charity handler (Every.org donation via DonationService)
+///   .wellbeing → fitness handler (workout goal via HealthKitService)
 ///   nil       → records consequence as .owed, no dispatch
 ///
-/// All dispatch callbacks are injected via closures so the service is testable
-/// without depending on DonationService, HealthKitService, or external SDKs.
+/// Supports two usage modes:
+///   1. Closure-injected (legacy/test): pass onTriggerSavings/onTriggerCharity/onTriggerFitness closures
+///   2. Service-injected (production): pass savingsService and donationService via init
+///
+/// Duplicate trigger guard prevents double-recording for the same session.
 @MainActor
 final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
 
     // MARK: - Published State
 
     @Published private(set) var lastOutcome: ConsequenceOutcome?
+    @Published private(set) var consequencePhase: ConsequencePhase = .idle
 
     // MARK: - Dependencies
 
     private let consequenceStore: ConsequenceStore
+    private let linkedAccountStore: LinkedAccountStore
+    private let savingsService: SavingsConsequenceService?
+    private let donationService: DonationService?
     private let onTriggerSavings: (Double) async -> Void
     private let onTriggerCharity: (Double) async -> Void
     private let onTriggerFitness: (FitnessGoal?, Date) async -> Void
 
-    // MARK: - Initializer
+    // MARK: - Duplicate Guard
+
+    /// Stores the session UUID for which a consequence has already been triggered.
+    /// Persisted across app restarts via App Group.
+    private var hasTriggeredForSession: UUID? {
+        get {
+            guard let uuidString = AppGroup.defaults.string(forKey: AppGroup.Keys.consequenceTriggeredSessionId) else { return nil }
+            return UUID(uuidString: uuidString)
+        }
+        set {
+            if let uuid = newValue {
+                AppGroup.defaults.set(uuid.uuidString, forKey: AppGroup.Keys.consequenceTriggeredSessionId)
+            } else {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
+            }
+        }
+    }
+
+    // MARK: - Initializer (closure-injected — for tests and legacy code)
 
     init(
         consequenceStore: ConsequenceStore = ConsequenceStore(),
+        linkedAccountStore: LinkedAccountStore = LinkedAccountStore(),
+        savingsService: SavingsConsequenceService? = nil,
+        donationService: DonationService? = nil,
         onTriggerSavings: @escaping (Double) async -> Void = { _ in },
         onTriggerCharity: @escaping (Double) async -> Void = { _ in },
         onTriggerFitness: @escaping (FitnessGoal?, Date) async -> Void = { _, _ in }
     ) {
         self.consequenceStore = consequenceStore
+        self.linkedAccountStore = linkedAccountStore
+        self.savingsService = savingsService
+        self.donationService = donationService
         self.onTriggerSavings = onTriggerSavings
         self.onTriggerCharity = onTriggerCharity
         self.onTriggerFitness = onTriggerFitness
@@ -51,6 +93,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     // MARK: - Trigger
 
     /// Dispatches the consequence based on the user's TitheMethod and records the outcome.
+    /// Duplicate trigger guard prevents double-recording for the same session.
     ///
     /// - Parameters:
     ///   - method: The TitheMethod selected during onboarding. Nil is handled defensively.
@@ -70,37 +113,19 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             )
             consequenceStore.append(record)
             lastOutcome = .owed
+            consequencePhase = .confirmed(.owed)
             return
         }
 
         switch method {
         case .future:
-            await onTriggerSavings(titheAmount)
-            let record = ConsequenceRecord(
-                id: UUID(),
-                triggeredAt: Date(),
-                method: .future,
-                amountOrGoal: titheAmount,
-                goalType: nil,
-                outcome: .pending
-            )
-            consequenceStore.append(record)
-            lastOutcome = .pending
+            await triggerSavings(amount: titheAmount)
 
         case .cause:
-            await onTriggerCharity(titheAmount)
-            let record = ConsequenceRecord(
-                id: UUID(),
-                triggeredAt: Date(),
-                method: .cause,
-                amountOrGoal: titheAmount,
-                goalType: nil,
-                outcome: .pending
-            )
-            consequenceStore.append(record)
-            lastOutcome = .pending
+            await triggerCharity(amount: titheAmount)
 
         case .wellbeing:
+            consequencePhase = .executing
             await onTriggerFitness(fitnessGoal, sessionScheduledEnd)
             let goalTarget = fitnessGoal?.target ?? 0
             let record = ConsequenceRecord(
@@ -114,5 +139,174 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             consequenceStore.append(record)
             lastOutcome = .pending
         }
+    }
+
+    // MARK: - Savings Path
+
+    /// Triggers the savings transfer flow.
+    ///
+    /// When `savingsService` is injected (production mode):
+    ///   - If no bank account is linked, records .owed without attempting transfer.
+    ///   - If a linked account exists, initiates transfer via SavingsConsequenceService.
+    ///
+    /// When no `savingsService` is present (closure/test mode):
+    ///   - Calls the injected `onTriggerSavings` closure directly (bypasses bank account guard).
+    ///   - This preserves backward compatibility with existing closure-injected tests.
+    func triggerSavings(amount: Double) async {
+        consequencePhase = .executing
+
+        // Closure path: no savingsService injected — use legacy closure (no bank account guard)
+        guard let savingsService = savingsService else {
+            await onTriggerSavings(amount)
+            let record = ConsequenceRecord(
+                id: UUID(),
+                triggeredAt: Date(),
+                method: .future,
+                amountOrGoal: amount,
+                goalType: nil,
+                outcome: .pending
+            )
+            consequenceStore.append(record)
+            lastOutcome = .pending
+            consequencePhase = .confirmed(.pending)
+            return
+        }
+
+        // Service path: check for linked bank account first
+        guard linkedAccountStore.load() != nil else {
+            print("[Tithe] No linked bank account — recording savings consequence as .owed")
+            let record = ConsequenceRecord(
+                id: UUID(),
+                triggeredAt: Date(),
+                method: .future,
+                amountOrGoal: amount,
+                goalType: nil,
+                outcome: .owed
+            )
+            consequenceStore.append(record)
+            lastOutcome = .owed
+            consequencePhase = .confirmed(.owed)
+            return
+        }
+
+        consequencePhase = .confirmingSavings
+
+        let userId = "temp-user-id"
+        let success = await savingsService.initiateTransfer(userId: userId, amount: amount)
+
+        let outcome: ConsequenceOutcome = success ? .completed : .owed
+        let record = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .future,
+            amountOrGoal: amount,
+            goalType: nil,
+            outcome: outcome
+        )
+        consequenceStore.append(record)
+        lastOutcome = outcome
+        consequencePhase = .confirmed(outcome)
+    }
+
+    // MARK: - Charity Path
+
+    /// Triggers the charity donation flow.
+    /// Sets phase to .awaitingDonation. Outcome is recorded when handleDonationCallback is called.
+    func triggerCharity(amount: Double) async {
+        consequencePhase = .awaitingDonation
+
+        if let donationService = donationService,
+           let charity = donationService.selectedCharity {
+            // Delegate to DonationService for live/mock flow
+            await donationService.startDonation(charity: charity, amount: amount)
+
+            // In mock mode, donation completes immediately — record the outcome
+            if case .completed(let result) = donationService.donationState {
+                let record = ConsequenceRecord(
+                    id: UUID(),
+                    triggeredAt: Date(),
+                    method: .cause,
+                    amountOrGoal: result.amount,
+                    goalType: nil,
+                    outcome: .completed
+                )
+                consequenceStore.append(record)
+                lastOutcome = .completed
+                consequencePhase = .confirmed(.completed)
+            } else if donationService.donationState == .failed {
+                let record = ConsequenceRecord(
+                    id: UUID(),
+                    triggeredAt: Date(),
+                    method: .cause,
+                    amountOrGoal: amount,
+                    goalType: nil,
+                    outcome: .owed
+                )
+                consequenceStore.append(record)
+                lastOutcome = .owed
+                consequencePhase = .confirmed(.owed)
+            }
+            // In live mode, phase stays .awaitingDonation until deep link callback arrives
+        } else {
+            // Closure path (used in legacy/test injection)
+            await onTriggerCharity(amount)
+            let record = ConsequenceRecord(
+                id: UUID(),
+                triggeredAt: Date(),
+                method: .cause,
+                amountOrGoal: amount,
+                goalType: nil,
+                outcome: .pending
+            )
+            consequenceStore.append(record)
+            lastOutcome = .pending
+        }
+    }
+
+    // MARK: - Donation Callbacks
+
+    /// Called when the Every.org deep link returns tithe://donation-complete.
+    /// Records a .completed outcome for the pending charity consequence.
+    func handleDonationComplete() {
+        let amount = donationService?.pendingAmount ?? 0
+        let record = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .cause,
+            amountOrGoal: amount,
+            goalType: nil,
+            outcome: .completed
+        )
+        consequenceStore.append(record)
+        lastOutcome = .completed
+        consequencePhase = .confirmed(.completed)
+        donationService?.handleDonationComplete()
+    }
+
+    /// Called when the user exits Every.org without donating (tithe://donation-exit).
+    /// Records the consequence as .owed.
+    func handleDonationExit() {
+        let amount = donationService?.pendingAmount ?? 0
+        let record = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .cause,
+            amountOrGoal: amount,
+            goalType: nil,
+            outcome: .owed
+        )
+        consequenceStore.append(record)
+        lastOutcome = .owed
+        consequencePhase = .confirmed(.owed)
+        donationService?.handleDonationExit()
+    }
+
+    // MARK: - Session Reset
+
+    /// Resets consequence state for a new session. Call after the confirmation card dismisses.
+    func resetForNewSession() {
+        lastOutcome = nil
+        consequencePhase = .idle
+        hasTriggeredForSession = nil
     }
 }

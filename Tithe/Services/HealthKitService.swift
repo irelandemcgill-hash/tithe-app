@@ -1,12 +1,23 @@
 import Foundation
 import HealthKit
 
+// MARK: - HealthKitServiceProtocol
+
+/// Protocol allowing FitnessConsequenceService to be tested with a mock HealthKitService.
+protocol HealthKitServiceProtocol: AnyObject {
+    var stepsToday: Double { get }
+    var exerciseMinutesToday: Double { get }
+    var activeCaloriesToday: Double { get }
+    func refreshAll() async
+    func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool
+}
+
 // MARK: - HealthKit Service
 // Manages authorization, queries for active energy burned, and workout sessions.
 // Supports the "Wellbeing" tithe method.
 // In DEBUG builds, returns mock data so the app works in Simulator.
 
-final class HealthKitService: ObservableObject {
+final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
 
     // MARK: - Published State
 
