@@ -12,7 +12,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **INFRA-01**: App Group shared state layer supports read/write from main app and both extensions
 - [x] **INFRA-02**: Protected data availability guard prevents UserDefaults writes before device is unlocked after reboot
 - [ ] **INFRA-03**: Plaid access tokens stored in encrypted Keychain (kSecAttrAccessibleWhenUnlockedThisDeviceOnly)
-- [ ] **INFRA-04**: App Store review notes drafted explaining financial consequence mechanism prior to submission
+- [x] **INFRA-04**: App Store review notes drafted explaining financial consequence mechanism prior to submission
 
 ### Session Data
 
@@ -38,7 +38,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CONS-03**: Early exit triggers fitness redirect flow (HealthKit goal prompt)
 - [x] **CONS-04**: Consequence type matches user's selected tithe method from onboarding
 - [x] **CONS-05**: Every triggered consequence is recorded with date, type, amount, and outcome
-- [ ] **CONS-06**: User can view consequence history (ledger of all tithes triggered)
+- [x] **CONS-06**: User can view consequence history (ledger of all tithes triggered)
 
 ### Session Lifecycle
 
@@ -98,7 +98,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INFRA-01 | Phase 1 | Complete (2026-03-22) |
 | INFRA-02 | Phase 1 | Complete (2026-03-22) |
 | INFRA-03 | Phase 7 | Pending |
-| INFRA-04 | Phase 7 | Pending |
+| INFRA-04 | Phase 7 | Complete |
 | SESS-01 | Phase 2 | Complete |
 | SESS-02 | Phase 2 | Complete |
 | SESS-03 | Phase 2 | Complete |
@@ -115,7 +115,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CONS-03 | Phase 6 | Complete |
 | CONS-04 | Phase 6 | Complete |
 | CONS-05 | Phase 6 | Complete |
-| CONS-06 | Phase 7 | Pending |
+| CONS-06 | Phase 7 | Complete |
 | LIFE-01 | Phase 3 | Pending (needs session screens + wiring) |
 | LIFE-02 | Phase 3 | Complete (2026-03-23) |
 | LIFE-03 | Phase 3 | Complete (2026-03-23) |

@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Shield UI branded — Court Green shield with App Group quote rotation, TitheLogo asset in extension bundle
-stopped_at: Completed 06-03-PLAN.md — Fitness Consequence Flow
-last_updated: "2026-03-25T09:47:47.327Z"
+stopped_at: Completed 07-02-PLAN.md — Ledger View and App Store Review Notes
+last_updated: "2026-03-25T14:41:07.824Z"
 last_activity: 2026-03-24 — Plan 05-01 completed (Shield UI Branding)
 progress:
   total_phases: 8
   completed_phases: 5
-  total_plans: 20
-  completed_plans: 17
+  total_plans: 22
+  completed_plans: 18
   percent: 88
 ---
 
@@ -63,6 +63,7 @@ Progress: [█████████░] 88%
 | Phase 06-consequence-execution P06-01 | 8min | 2 tasks | 9 files |
 | Phase 06-consequence-execution P06-02 | 9min | 2 tasks | 11 files |
 | Phase 06-consequence-execution P03 | 11min | 2 tasks | 10 files |
+| Phase 07-ledger-and-pre-launch-hardening P07-02 | 15min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -118,6 +119,9 @@ Recent decisions affecting current work:
 - [Phase 06-03]: HealthKitServiceProtocol extracted for mock injection in tests — FitnessConsequenceService depends on protocol, not concrete class
 - [Phase 06-03]: confirmEarlyExit .wellbeing path does NOT clear shields — FitnessConsequenceService owns shield clearing via goal-met or expiry
 - [Phase 06-03]: fitnessConsequenceActive.isActive returns true — shields still up, session still active from user perspective
+- [Phase 07-02]: captionLarge used in LedgerView — caption token not defined in TitheDesignSystem.swift
+- [Phase 07-02]: groupByDate() is static on LedgerView for unit-testability without SwiftUI instantiation
+- [Phase 07-02]: ledgerLabel/ledgerColor defined as enum extensions in LedgerView.swift, scoped to view-layer
 
 ### Pending Todos
 
@@ -131,6 +135,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-25T09:47:47.325Z
-Stopped at: Completed 06-03-PLAN.md — Fitness Consequence Flow
+Last session: 2026-03-25T14:41:07.820Z
+Stopped at: Completed 07-02-PLAN.md — Ledger View and App Store Review Notes
 Resume file: None
