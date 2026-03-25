@@ -111,6 +111,10 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     ///   - fitnessGoal: The fitness target for the wellbeing path (ignored for other methods).
     ///   - sessionScheduledEnd: The wall-clock end time of the session (used by fitness path).
     func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date) async {
+        // Dedup guard — prevent duplicate consequence for same early exit
+        guard hasTriggeredForSession == nil else { return }
+        hasTriggeredForSession = UUID()
+
         guard let method = method else {
             // Nil method — record as owed and return without crashing
             let record = ConsequenceRecord(
