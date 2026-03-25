@@ -112,7 +112,7 @@ Plans:
   3. An unknown or stale ApplicationToken always returns a valid branded ShieldConfiguration — no blank or system-default shield appears
 **Plans:** 1/1 plans complete
 Plans:
-- [ ] 05-01-PLAN.md — Branded shield: Court Green palette, App Group quote rotation, TitheLogo icon, defensive all-override fallback
+- [x] 05-01-PLAN.md — Branded shield: Court Green palette, App Group quote rotation, TitheLogo icon, defensive all-override fallback
 
 ### Phase 6: Consequence Execution
 **Goal**: Early exit from a focus session triggers the correct consequence flow (savings transfer, charity donation, or fitness goal prompt) matching the user's selected tithe method, and every triggered consequence is recorded
@@ -124,9 +124,11 @@ Plans:
   3. A user who selected "Your Wellbeing" (fitness) and exits early sees the HealthKit fitness goal prompt
   4. Every triggered consequence is recorded with date, type, amount, and outcome — and that record persists across app restarts
   5. Triggering a consequence twice for the same early exit (e.g., by foregrounding the app multiple times) does not create duplicate records
-**Plans:** 1 plan
+**Plans:** 3 plans
 Plans:
-- [ ] 05-01-PLAN.md — Branded shield: Court Green palette, App Group quote rotation, TitheLogo icon, defensive all-override fallback
+- [ ] 06-01-PLAN.md — Data layer: ConsequenceRecord model, ConsequenceStore, ConsequenceService dispatch, HealthKit step/exercise extensions (TDD)
+- [ ] 06-02-PLAN.md — Savings + charity flows: SavingsConsequenceService, charity wiring, ConsequenceConfirmationView, SessionService + TitheApp wiring
+- [ ] 06-03-PLAN.md — Fitness consequence: FitnessConsequenceService polling, SessionPhase fitness states, fitness-aware shield variant
 
 ### Phase 7: Ledger and Pre-launch Hardening
 **Goal**: Users can view their consequence history, Plaid access tokens are stored in encrypted Keychain, and App Store review notes accurately describe the financial consequence mechanism
@@ -136,9 +138,7 @@ Plans:
   1. User can navigate to a consequence history view (ledger) that lists all triggered tithes with date, type, amount, and outcome
   2. Plaid access tokens are stored in Keychain with kSecAttrAccessibleWhenUnlockedThisDeviceOnly — not in UserDefaults, Firestore, or any unencrypted store
   3. App Store review notes exist that explain the savings transfer mechanism is sandbox-only for v1 and no real money moves
-**Plans:** 1 plan
-Plans:
-- [ ] 05-01-PLAN.md — Branded shield: Court Green palette, App Group quote rotation, TitheLogo icon, defensive all-override fallback
+**Plans:** TBD
 
 ## Progress
 
@@ -154,5 +154,5 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | 3.1 UI Design Audit & Polish | 3/4 | In Progress|  |
 | 4. Focus Enforcement | 2/3 | In Progress | - |
 | 5. Shield UI Branding | 1/1 | Complete   | 2026-03-24 |
-| 6. Consequence Execution | 0/TBD | Not started | - |
+| 6. Consequence Execution | 0/3 | Planned | - |
 | 7. Ledger and Pre-launch Hardening | 0/TBD | Not started | - |
