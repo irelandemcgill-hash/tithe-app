@@ -19,7 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 4: Focus Enforcement** - DeviceActivityMonitorExtension applies and removes shields, detects early exit and permission revocation
 - [x] **Phase 5: Shield UI Branding** - ShieldConfigurationExtension renders Tithe brand identity with rotating quotes and defensive unknown-token fallback (completed 2026-03-24)
 - [x] **Phase 6: Consequence Execution** - All three consequence flows (savings, charity, fitness) wired to early exit trigger (completed 2026-03-25)
-- [ ] **Phase 7: Ledger and Pre-launch Hardening** - Consequence history view, Keychain token migration, App Store review notes
+- [x] **Phase 7: Ledger and Pre-launch Hardening** - Consequence history view, Keychain token migration, App Store review notes (completed 2026-03-25)
 
 ## Phase Details
 
@@ -138,7 +138,7 @@ Plans:
   1. User can navigate to a consequence history view (ledger) that lists all triggered tithes with date, type, amount, and outcome
   2. Plaid access tokens are stored in Keychain with kSecAttrAccessibleWhenUnlockedThisDeviceOnly — not in UserDefaults, Firestore, or any unencrypted store
   3. App Store review notes exist that explain the savings transfer mechanism is sandbox-only for v1 and no real money moves
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 Plans:
 - [ ] 07-01-PLAN.md — Keychain migration: KeychainService, LinkedAccountStore update, TDD tests (INFRA-03)
 - [ ] 07-02-PLAN.md — Ledger view: LedgerView with date-grouped history, SettingsView nav link, App Store review notes (CONS-06, INFRA-04)
@@ -158,4 +158,4 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | 4. Focus Enforcement | 2/3 | In Progress | - |
 | 5. Shield UI Branding | 1/1 | Complete   | 2026-03-24 |
 | 6. Consequence Execution | 3/3 | Complete   | 2026-03-25 |
-| 7. Ledger and Pre-launch Hardening | 1/2 | In Progress|  |
+| 7. Ledger and Pre-launch Hardening | 2/2 | Complete   | 2026-03-25 |

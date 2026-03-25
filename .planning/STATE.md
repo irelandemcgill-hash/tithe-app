@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Shield UI branded — Court Green shield with App Group quote rotation, TitheLogo asset in extension bundle
-stopped_at: Completed 07-02-PLAN.md — Ledger View and App Store Review Notes
-last_updated: "2026-03-25T14:41:07.824Z"
+stopped_at: Completed 07-01-PLAN.md — Keychain migration for LinkedAccount
+last_updated: "2026-03-25T15:05:26.948Z"
 last_activity: 2026-03-24 — Plan 05-01 completed (Shield UI Branding)
 progress:
   total_phases: 8
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 22
-  completed_plans: 18
+  completed_plans: 19
   percent: 88
 ---
 
@@ -64,6 +64,7 @@ Progress: [█████████░] 88%
 | Phase 06-consequence-execution P06-02 | 9min | 2 tasks | 11 files |
 | Phase 06-consequence-execution P03 | 11min | 2 tasks | 10 files |
 | Phase 07-ledger-and-pre-launch-hardening P07-02 | 15min | 2 tasks | 5 files |
+| Phase 07-ledger-and-pre-launch-hardening P07-01 | 40min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -122,6 +123,9 @@ Recent decisions affecting current work:
 - [Phase 07-02]: captionLarge used in LedgerView — caption token not defined in TitheDesignSystem.swift
 - [Phase 07-02]: groupByDate() is static on LedgerView for unit-testability without SwiftUI instantiation
 - [Phase 07-02]: ledgerLabel/ledgerColor defined as enum extensions in LedgerView.swift, scoped to view-layer
+- [Phase 07-01]: KeychainService uses delete-before-add upsert pattern — avoids errSecDuplicateItem without SecItemUpdate
+- [Phase 07-01]: LinkedAccountStore migration is 3-tier: Keychain first, App Group prefixed key, legacy bare key
+- [Phase 07-01]: Test isolation for Keychain: always call KeychainService.clear() in setUp and tearDown
 
 ### Pending Todos
 
@@ -135,6 +139,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-25T14:41:07.820Z
-Stopped at: Completed 07-02-PLAN.md — Ledger View and App Store Review Notes
+Last session: 2026-03-25T15:05:26.926Z
+Stopped at: Completed 07-01-PLAN.md — Keychain migration for LinkedAccount
 Resume file: None
