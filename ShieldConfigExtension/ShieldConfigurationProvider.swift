@@ -11,18 +11,63 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
     private static let creamFaded = UIColor(red: 0.961, green: 0.941, blue: 0.910, alpha: 0.75)
     private static let creamDim   = UIColor(red: 0.961, green: 0.941, blue: 0.910, alpha: 0.50)
 
+    // MARK: - App Group Reader
+
+    private var sharedDefaults: UserDefaults? {
+        UserDefaults(suiteName: "group.com.takeyourtithe.tithe")
+    }
+
     // MARK: - Quote (read from App Group — main app writes on session start)
 
     private var activeQuote: String {
         let fallback = "Your attention is your most valuable asset."
-        return UserDefaults(suiteName: "group.com.takeyourtithe.tithe")?
-            .string(forKey: "tithe.shield.quote") ?? fallback
+        return sharedDefaults?.string(forKey: "tithe.shield.quote") ?? fallback
+    }
+
+    // MARK: - Fitness Detection
+
+    /// Returns true if the current session is a .wellbeing (fitness) session.
+    private var isFitness: Bool {
+        let method = sharedDefaults?.string(forKey: "tithe.session.titheMMethod") ?? ""
+        return method == "Your Wellbeing"
+    }
+
+    // MARK: - Fitness Progress Text
+
+    private var fitnessSubtitleText: String {
+        let current = sharedDefaults?.double(forKey: "tithe.fitness.currentProgress") ?? 0
+        let target = sharedDefaults?.double(forKey: "tithe.fitness.targetGoal") ?? 0
+        let goalType = sharedDefaults?.string(forKey: "tithe.fitness.goalType") ?? "steps"
+
+        let unitLabel: String
+        switch goalType {
+        case "activeCalories": unitLabel = "calories"
+        case "exerciseMinutes": unitLabel = "minutes"
+        default: unitLabel = "steps"
+        }
+
+        return "\(Int(current)) / \(Int(target)) \(unitLabel) toward your goal"
     }
 
     // MARK: - Factory
 
     private func makeShieldConfiguration() -> ShieldConfiguration {
-        ShieldConfiguration(
+        if isFitness {
+            // Fitness-variant: show progress text, no secondary button
+            return ShieldConfiguration(
+                backgroundBlurStyle: .systemUltraThinMaterialDark,
+                backgroundColor: Self.courtGreen,
+                icon: UIImage(named: "TitheLogo"),
+                title: ShieldConfiguration.Label(text: "Keep Moving", color: Self.cream),
+                subtitle: ShieldConfiguration.Label(text: fitnessSubtitleText, color: Self.creamFaded),
+                primaryButtonLabel: ShieldConfiguration.Label(text: "Stay Focused", color: Self.courtGreen),
+                primaryButtonBackgroundColor: Self.cream,
+                secondaryButtonLabel: nil  // No "Take My Tithe" for fitness users
+            )
+        }
+
+        // Standard shield: quote + "Take My Tithe" secondary button
+        return ShieldConfiguration(
             backgroundBlurStyle: .systemUltraThinMaterialDark,
             backgroundColor: Self.courtGreen,
             icon: UIImage(named: "TitheLogo"),

@@ -62,9 +62,19 @@ class TitheShieldActionExtension: ShieldActionDelegate {
             completionHandler(.close)
 
         case .secondaryButtonPressed:
+            // Belt-and-suspenders guard: for fitness users, the secondary button should not
+            // exist (ShieldConfigurationProvider returns nil secondaryButtonLabel), but if it
+            // somehow fires, we must NOT write earlyExitRequested and NOT clear shields.
+            let defaults = UserDefaults(suiteName: suiteName)
+            let titheMMethod = defaults?.string(forKey: "tithe.session.titheMMethod") ?? ""
+            if titheMMethod == "Your Wellbeing" {
+                // Fitness session — no-op on secondary button press
+                completionHandler(.none)
+                return
+            }
+
             // "Take My Tithe" — write early exit flag, remove shields
             // NOTE: suiteName must match AppGroup.suiteName in the main app target
-            let defaults = UserDefaults(suiteName: suiteName)
             defaults?.set(true, forKey: "tithe.session.earlyExitRequested")
             defaults?.synchronize()  // Force flush — extension may be terminated immediately after completion handler
             ManagedSettingsStore(named: .titheSession).clearAllSettings()
