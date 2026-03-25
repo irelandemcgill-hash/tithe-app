@@ -1,0 +1,296 @@
+import Foundation
+import HealthKit
+
+// MARK: - HealthKit Service
+// Manages authorization, queries for active energy burned, and workout sessions.
+// Supports the "Wellbeing" tithe method.
+// In DEBUG builds, returns mock data so the app works in Simulator.
+
+final class HealthKitService: ObservableObject {
+
+    // MARK: - Published State
+
+    @Published var isAuthorized: Bool = false
+    @Published var activeCaloriesToday: Double = 0
+    @Published var stepsToday: Double = 0
+    @Published var exerciseMinutesToday: Double = 0
+    @Published var workoutsThisWeek: [WorkoutRecord] = []
+    @Published var isLoading: Bool = false
+    @Published var errorMessage: String?
+
+    // MARK: - Private
+
+    private let healthStore = HKHealthStore()
+
+    private let readTypes: Set<HKObjectType> = [
+        HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)!,
+        HKQuantityType.quantityType(forIdentifier: .stepCount)!,
+        HKQuantityType.quantityType(forIdentifier: .appleExerciseTime)!,
+        HKObjectType.workoutType()
+    ]
+
+    // MARK: - Authorization
+
+    func requestAuthorization() async {
+        #if DEBUG
+        await MainActor.run {
+            self.isAuthorized = true
+            self.loadMockData()
+        }
+        return
+        #else
+        guard HKHealthStore.isHealthDataAvailable() else {
+            await MainActor.run {
+                self.errorMessage = "Health data is not available on this device."
+            }
+            return
+        }
+
+        do {
+            try await healthStore.requestAuthorization(toShare: [], read: readTypes)
+            await MainActor.run {
+                self.isAuthorized = true
+            }
+            await refreshAll()
+        } catch {
+            await MainActor.run {
+                self.errorMessage = "Unable to access health data. You can update this in Settings."
+            }
+        }
+        #endif
+    }
+
+    // MARK: - Refresh All Data
+
+    func refreshAll() async {
+        #if DEBUG
+        await MainActor.run { self.loadMockData() }
+        return
+        #else
+        await MainActor.run { self.isLoading = true }
+        async let calories = fetchActiveCaloriesToday()
+        async let steps = fetchStepsToday()
+        async let exerciseMinutes = fetchExerciseMinutesToday()
+        async let workouts = fetchWorkoutsThisWeek()
+        let (cal, s, em, wk) = await (calories, steps, exerciseMinutes, workouts)
+        await MainActor.run {
+            self.activeCaloriesToday = cal
+            self.stepsToday = s
+            self.exerciseMinutesToday = em
+            self.workoutsThisWeek = wk
+            self.isLoading = false
+        }
+        #endif
+    }
+
+    // MARK: - Active Energy Burned (Today)
+
+    func fetchActiveCaloriesToday() async -> Double {
+        let calorieType = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)!
+        let now = Date()
+        let startOfDay = Calendar.current.startOfDay(for: now)
+        let predicate = HKQuery.predicateForSamples(withStart: startOfDay, end: now, options: .strictStartDate)
+
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: calorieType,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum
+            ) { _, statistics, _ in
+                let total = statistics?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0
+                continuation.resume(returning: total)
+            }
+            healthStore.execute(query)
+        }
+    }
+
+    // MARK: - Step Count (Today)
+
+    func fetchStepsToday() async -> Double {
+        #if DEBUG
+        return 4500
+        #else
+        let stepType = HKQuantityType.quantityType(forIdentifier: .stepCount)!
+        let now = Date()
+        let startOfDay = Calendar.current.startOfDay(for: now)
+        let predicate = HKQuery.predicateForSamples(withStart: startOfDay, end: now, options: .strictStartDate)
+
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: stepType,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum
+            ) { _, statistics, _ in
+                let total = statistics?.sumQuantity()?.doubleValue(for: HKUnit.count()) ?? 0
+                continuation.resume(returning: total)
+            }
+            healthStore.execute(query)
+        }
+        #endif
+    }
+
+    // MARK: - Exercise Minutes (Today)
+
+    func fetchExerciseMinutesToday() async -> Double {
+        #if DEBUG
+        return 22
+        #else
+        let exerciseType = HKQuantityType.quantityType(forIdentifier: .appleExerciseTime)!
+        let now = Date()
+        let startOfDay = Calendar.current.startOfDay(for: now)
+        let predicate = HKQuery.predicateForSamples(withStart: startOfDay, end: now, options: .strictStartDate)
+
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: exerciseType,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum
+            ) { _, statistics, _ in
+                let total = statistics?.sumQuantity()?.doubleValue(for: HKUnit.minute()) ?? 0
+                continuation.resume(returning: total)
+            }
+            healthStore.execute(query)
+        }
+        #endif
+    }
+
+    // MARK: - Workouts (This Week)
+
+    func fetchWorkoutsThisWeek() async -> [WorkoutRecord] {
+        let calendar = Calendar.current
+        let now = Date()
+        guard let startOfWeek = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)) else {
+            return []
+        }
+        let predicate = HKQuery.predicateForSamples(withStart: startOfWeek, end: now, options: .strictStartDate)
+        let sortDescriptor = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
+
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: HKObjectType.workoutType(),
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: [sortDescriptor]
+            ) { _, samples, _ in
+                let workouts = (samples as? [HKWorkout]) ?? []
+                let records = workouts.map { workout in
+                    WorkoutRecord(
+                        activityType: workout.workoutActivityType.displayName,
+                        duration: workout.duration,
+                        calories: workout.totalEnergyBurned?.doubleValue(for: .kilocalorie()) ?? 0,
+                        date: workout.startDate
+                    )
+                }
+                continuation.resume(returning: records)
+            }
+            healthStore.execute(query)
+        }
+    }
+
+    // MARK: - Tithe Fulfillment Check
+
+    /// Returns true if the user has met the calorie target for the current tithe.
+    func hasFulfilledTithe(targetCalories: Double) -> Bool {
+        return activeCaloriesToday >= targetCalories
+    }
+
+    /// Returns true if the user has completed at least one workout today.
+    func hasCompletedWorkoutToday() -> Bool {
+        let startOfDay = Calendar.current.startOfDay(for: Date())
+        return workoutsThisWeek.contains { $0.date >= startOfDay }
+    }
+
+    /// Evaluates whether the user has fulfilled a FitnessGoal based on current HealthKit data.
+    /// - Returns true when the relevant metric meets or exceeds goal.target.
+    func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool {
+        switch goal.type {
+        case .steps:
+            return stepsToday >= goal.target
+        case .activeCalories:
+            return activeCaloriesToday >= goal.target
+        case .exerciseMinutes:
+            return exerciseMinutesToday >= goal.target
+        case .specificWorkout:
+            return hasCompletedWorkoutToday()
+        }
+    }
+
+    // MARK: - Mock Data (DEBUG)
+
+    private func loadMockData() {
+        self.activeCaloriesToday = 347
+        self.stepsToday = 4500
+        self.exerciseMinutesToday = 22
+        self.workoutsThisWeek = [
+            WorkoutRecord(
+                activityType: "Running",
+                duration: 1920,
+                calories: 210,
+                date: Date().addingTimeInterval(-86400)
+            ),
+            WorkoutRecord(
+                activityType: "Strength Training",
+                duration: 2700,
+                calories: 185,
+                date: Date().addingTimeInterval(-172800)
+            ),
+            WorkoutRecord(
+                activityType: "Yoga",
+                duration: 3600,
+                calories: 120,
+                date: Date().addingTimeInterval(-259200)
+            )
+        ]
+    }
+}
+
+// MARK: - Workout Record Model
+
+struct WorkoutRecord: Identifiable {
+    let id = UUID()
+    let activityType: String
+    let duration: TimeInterval
+    let calories: Double
+    let date: Date
+
+    var formattedDuration: String {
+        let minutes = Int(duration / 60)
+        if minutes >= 60 {
+            let hours = minutes / 60
+            let remaining = minutes % 60
+            return remaining > 0 ? "\(hours)h \(remaining)m" : "\(hours)h"
+        }
+        return "\(minutes)m"
+    }
+
+    var formattedCalories: String {
+        return "\(Int(calories)) cal"
+    }
+}
+
+// MARK: - HKWorkoutActivityType Display Name
+
+extension HKWorkoutActivityType {
+    var displayName: String {
+        switch self {
+        case .running:              return "Running"
+        case .cycling:              return "Cycling"
+        case .walking:              return "Walking"
+        case .swimming:             return "Swimming"
+        case .yoga:                 return "Yoga"
+        case .functionalStrengthTraining: return "Strength Training"
+        case .traditionalStrengthTraining: return "Strength Training"
+        case .highIntensityIntervalTraining: return "HIIT"
+        case .pilates:              return "Pilates"
+        case .elliptical:           return "Elliptical"
+        case .rowing:               return "Rowing"
+        case .stairClimbing:        return "Stair Climbing"
+        case .hiking:               return "Hiking"
+        case .dance:                return "Dance"
+        case .cooldown:             return "Cooldown"
+        case .coreTraining:         return "Core Training"
+        case .crossTraining:        return "Cross Training"
+        default:                    return "Workout"
+        }
+    }
+}

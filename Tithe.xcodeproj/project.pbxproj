@@ -86,6 +86,7 @@
 		AAA00094 /* ConsequenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00094 /* ConsequenceService.swift */; };
 		AAA50011 /* ConsequenceStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50011 /* ConsequenceStoreTests.swift */; };
 		AAA50012 /* ConsequenceServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50012 /* ConsequenceServiceTests.swift */; };
+		AAA50013 /* HealthKitServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50013 /* HealthKitServiceTests.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
@@ -224,6 +225,7 @@
 		BBB50010 /* ShieldBrandingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldBrandingTests.swift; sourceTree = "<group>"; };
 		BBB50011 /* ConsequenceStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsequenceStoreTests.swift; sourceTree = "<group>"; };
 		BBB50012 /* ConsequenceServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsequenceServiceTests.swift; sourceTree = "<group>"; };
+		BBB50013 /* HealthKitServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitServiceTests.swift; sourceTree = "<group>"; };
 		C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Tithe/Screens/DashboardView.swift; sourceTree = SOURCE_ROOT; };
 		CCC00001 /* Tithe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tithe.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -483,6 +485,7 @@
 				BBB50010 /* ShieldBrandingTests.swift */,
 				BBB50011 /* ConsequenceStoreTests.swift */,
 				BBB50012 /* ConsequenceServiceTests.swift */,
+				BBB50013 /* HealthKitServiceTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -780,6 +783,7 @@
 				AAA50010 /* ShieldBrandingTests.swift in Sources */,
 				AAA50011 /* ConsequenceStoreTests.swift in Sources */,
 				AAA50012 /* ConsequenceServiceTests.swift in Sources */,
+				AAA50013 /* HealthKitServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
