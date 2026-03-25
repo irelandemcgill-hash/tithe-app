@@ -1,0 +1,55 @@
+import Foundation
+
+// MARK: - ConsequenceStore
+
+/// Append-only persistence layer for ConsequenceRecord objects.
+/// Stores records as a JSON-encoded array in UserDefaults (App Group by default).
+///
+/// Mirrors the SessionStore pattern exactly — init takes an injectable UserDefaults
+/// so unit tests can use an isolated suite without touching the real App Group.
+struct ConsequenceStore {
+
+    // MARK: - Storage Key
+
+    private static let key = "tithe.consequence.records"
+
+    // MARK: - Private
+
+    private let defaults: UserDefaults
+
+    // MARK: - Initializer
+
+    /// - Parameter defaults: Defaults suite to use. Defaults to `AppGroup.defaults`.
+    ///   Pass `UserDefaults(suiteName: "test.consequence.store")` in unit tests.
+    init(defaults: UserDefaults = AppGroup.defaults) {
+        self.defaults = defaults
+    }
+
+    // MARK: - Write
+
+    /// Appends a new consequence record to the persisted array.
+    /// Does not overwrite existing records — strictly additive.
+    func append(_ record: ConsequenceRecord) {
+        var records = loadAll()
+        records.append(record)
+        guard let data = try? JSONEncoder().encode(records) else { return }
+        defaults.set(data, forKey: Self.key)
+    }
+
+    // MARK: - Read
+
+    /// Returns all persisted consequence records, or an empty array if none exist.
+    func loadAll() -> [ConsequenceRecord] {
+        guard let data = defaults.data(forKey: Self.key),
+              let decoded = try? JSONDecoder().decode([ConsequenceRecord].self, from: data)
+        else { return [] }
+        return decoded
+    }
+
+    // MARK: - Clear
+
+    /// Removes all consequence records from the store.
+    func clear() {
+        defaults.removeObject(forKey: Self.key)
+    }
+}

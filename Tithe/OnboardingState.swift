@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum TitheMethod: String, CaseIterable, Identifiable {
+enum TitheMethod: String, CaseIterable, Identifiable, Codable {
     case future = "Your Future"
     case cause = "A Worthy Cause"
     case wellbeing = "Your Wellbeing"

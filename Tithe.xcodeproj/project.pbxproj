@@ -81,6 +81,11 @@
 		AAA50008 /* SessionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50008 /* SessionServiceTests.swift */; };
 		AAA50009 /* FocusEnforcementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50009 /* FocusEnforcementTests.swift */; };
 		AAA50010 /* ShieldBrandingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50010 /* ShieldBrandingTests.swift */; };
+		AAA00092 /* ConsequenceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00092 /* ConsequenceRecord.swift */; };
+		AAA00093 /* ConsequenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00093 /* ConsequenceStore.swift */; };
+		AAA00094 /* ConsequenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00094 /* ConsequenceService.swift */; };
+		AAA50011 /* ConsequenceStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50011 /* ConsequenceStoreTests.swift */; };
+		AAA50012 /* ConsequenceServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50012 /* ConsequenceServiceTests.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
@@ -193,6 +198,9 @@
 		BBB00080 /* TitheDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheDesignSystem.swift; sourceTree = "<group>"; };
 		BBB00090 /* ManagedSettingsStore+Tithe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManagedSettingsStore+Tithe.swift"; sourceTree = "<group>"; };
 		BBB00091 /* FocusAuthorizationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusAuthorizationService.swift; path = Tithe/Services/FocusAuthorizationService.swift; sourceTree = SOURCE_ROOT; };
+		BBB00092 /* ConsequenceRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceRecord.swift; path = Tithe/Models/ConsequenceRecord.swift; sourceTree = SOURCE_ROOT; };
+		BBB00093 /* ConsequenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceStore.swift; path = Tithe/Services/ConsequenceStore.swift; sourceTree = SOURCE_ROOT; };
+		BBB00094 /* ConsequenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceService.swift; path = Tithe/Services/ConsequenceService.swift; sourceTree = SOURCE_ROOT; };
 		BBB10001 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
 		BBB20001 /* ShieldConfigurationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationProvider.swift; sourceTree = "<group>"; };
 		BBB20002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -214,6 +222,8 @@
 		BBB50008 /* SessionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionServiceTests.swift; sourceTree = "<group>"; };
 		BBB50009 /* FocusEnforcementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusEnforcementTests.swift; sourceTree = "<group>"; };
 		BBB50010 /* ShieldBrandingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldBrandingTests.swift; sourceTree = "<group>"; };
+		BBB50011 /* ConsequenceStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsequenceStoreTests.swift; sourceTree = "<group>"; };
+		BBB50012 /* ConsequenceServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsequenceServiceTests.swift; sourceTree = "<group>"; };
 		C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Tithe/Screens/DashboardView.swift; sourceTree = SOURCE_ROOT; };
 		CCC00001 /* Tithe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tithe.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -402,6 +412,7 @@
 				BBB00061 /* SessionPreset.swift */,
 				BBB00070 /* SessionPhase.swift */,
 				BBB00090 /* ManagedSettingsStore+Tithe.swift */,
+				BBB00092 /* ConsequenceRecord.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -421,6 +432,8 @@
 				BBB00064 /* SessionPreferencesStore.swift */,
 				BBB00071 /* SessionService.swift */,
 				BBB00091 /* FocusAuthorizationService.swift */,
+				BBB00093 /* ConsequenceStore.swift */,
+				BBB00094 /* ConsequenceService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -468,6 +481,8 @@
 				BBB50008 /* SessionServiceTests.swift */,
 				BBB50009 /* FocusEnforcementTests.swift */,
 				BBB50010 /* ShieldBrandingTests.swift */,
+				BBB50011 /* ConsequenceStoreTests.swift */,
+				BBB50012 /* ConsequenceServiceTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -724,6 +739,9 @@
 				AAA00074 /* SessionCompleteView.swift in Sources */,
 				AAA00090 /* ManagedSettingsStore+Tithe.swift in Sources */,
 				AAA00091 /* FocusAuthorizationService.swift in Sources */,
+				AAA00092 /* ConsequenceRecord.swift in Sources */,
+				AAA00093 /* ConsequenceStore.swift in Sources */,
+				AAA00094 /* ConsequenceService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -760,6 +778,8 @@
 				AAA50008 /* SessionServiceTests.swift in Sources */,
 				AAA50009 /* FocusEnforcementTests.swift in Sources */,
 				AAA50010 /* ShieldBrandingTests.swift in Sources */,
+				AAA50011 /* ConsequenceStoreTests.swift in Sources */,
+				AAA50012 /* ConsequenceServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
