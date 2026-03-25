@@ -19,10 +19,12 @@ final class MigrationTests: XCTestCase {
     override func setUp() {
         super.setUp()
         cleanAll()
+        KeychainService.clear()
     }
 
     override func tearDown() {
         cleanAll()
+        KeychainService.clear()
         super.tearDown()
     }
 
@@ -171,8 +173,8 @@ final class MigrationTests: XCTestCase {
         // Old key should be removed after migration
         XCTAssertNil(AppGroup.defaults.object(forKey: legacyLinkedAccountKey),
                      "Legacy key should be removed after LinkedAccountStore migration")
-        // New key should have the data
-        XCTAssertNotNil(AppGroup.defaults.data(forKey: AppGroup.Keys.linkedAccount))
+        // Account should now be in Keychain (migrated from App Group legacy key)
+        XCTAssertNotNil(KeychainService.load(), "Account must be in Keychain after migration")
     }
 
     func test_linkedAccountStore_prefersNewKeyOverLegacy() throws {

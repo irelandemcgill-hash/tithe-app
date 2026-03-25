@@ -17,6 +17,8 @@ final class ProtectedDataGuardTests: XCTestCase {
 
         // Clear all App Group state before each test
         clearAllAppGroupKeys()
+        // Clear Keychain so LinkedAccountStore does not pick up stale data
+        KeychainService.clear()
         // Also clear migration sentinel so tests don't trigger migration
         UserDefaults.standard.removeObject(forKey: AppGroup.Keys.didMigrateToAppGroup)
         // Set sentinel so migration doesn't overwrite our test data
@@ -25,6 +27,7 @@ final class ProtectedDataGuardTests: XCTestCase {
 
     override func tearDown() {
         clearAllAppGroupKeys()
+        KeychainService.clear()
         UserDefaults.standard.removeObject(forKey: AppGroup.Keys.didMigrateToAppGroup)
         onboardingStore = nil
         linkedAccountStore = nil
