@@ -73,6 +73,12 @@ struct SettingsView: View {
                         value: charity.name
                     )
                 }
+
+                sectionDivider
+
+                NavigationLink(destination: LedgerView()) {
+                    settingsNavRow(label: "Tithe History")
+                }
             }
         }
     }
