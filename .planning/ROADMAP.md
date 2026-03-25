@@ -124,7 +124,7 @@ Plans:
   3. A user who selected "Your Wellbeing" (fitness) and exits early sees the HealthKit fitness goal prompt
   4. Every triggered consequence is recorded with date, type, amount, and outcome — and that record persists across app restarts
   5. Triggering a consequence twice for the same early exit (e.g., by foregrounding the app multiple times) does not create duplicate records
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 Plans:
 - [ ] 06-01-PLAN.md — Data layer: ConsequenceRecord model, ConsequenceStore, ConsequenceService dispatch, HealthKit step/exercise extensions (TDD)
 - [ ] 06-02-PLAN.md — Savings + charity flows: SavingsConsequenceService, charity wiring, ConsequenceConfirmationView, SessionService + TitheApp wiring
@@ -154,5 +154,5 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | 3.1 UI Design Audit & Polish | 3/4 | In Progress|  |
 | 4. Focus Enforcement | 2/3 | In Progress | - |
 | 5. Shield UI Branding | 1/1 | Complete   | 2026-03-24 |
-| 6. Consequence Execution | 0/3 | Planned | - |
+| 6. Consequence Execution | 1/3 | In Progress|  |
 | 7. Ledger and Pre-launch Hardening | 0/TBD | Not started | - |

@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Shield UI branded — Court Green shield with App Group quote rotation, TitheLogo asset in extension bundle
-stopped_at: Completed 05-01-PLAN.md — Shield UI Branding
-last_updated: "2026-03-24T19:45:21.277Z"
+stopped_at: Completed 06-01-PLAN.md — Consequence Data Layer
+last_updated: "2026-03-25T09:33:45.328Z"
 last_activity: 2026-03-24 — Plan 05-01 completed (Shield UI Branding)
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 17
-  completed_plans: 14
+  total_plans: 20
+  completed_plans: 15
   percent: 88
 ---
 
@@ -60,6 +60,7 @@ Progress: [█████████░] 88%
 | Phase 03.1 P02 | 7min | 2 tasks | 4 files |
 | Phase 04-focus-enforcement P04-02 | 14min | 2 tasks | 5 files |
 | Phase 05-shield-ui-branding P05-01 | 6min | 2 tasks | 7 files |
+| Phase 06-consequence-execution P06-01 | 8min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,8 @@ Recent decisions affecting current work:
 - [Phase 05-shield-ui-branding]: ShieldConfigExtension gets its own Assets.xcassets — extension targets cannot share xcassets from main app bundle
 - [Phase 05-shield-ui-branding]: UIImage(named: TitheLogo) nil-safe — shield renders without icon until actual images added to imageset
 - [Phase 05-shield-ui-branding]: Court Green exact values 0.106/0.227/0.176 confirmed by unit test asserting getRed outputs within +/- 0.001 of #1B3A2D
+- [Phase 06-01]: ConsequenceService dispatches via injected closures — simpler to construct in tests without requiring mock class hierarchies
+- [Phase 06-01]: TitheMethod gained Codable conformance — required for ConsequenceRecord JSON encoding, String raw value makes synthesis automatic
 
 ### Pending Todos
 
@@ -120,6 +123,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-24T19:41:34.454Z
-Stopped at: Completed 05-01-PLAN.md — Shield UI Branding
+Last session: 2026-03-25T09:33:45.325Z
+Stopped at: Completed 06-01-PLAN.md — Consequence Data Layer
 Resume file: None
