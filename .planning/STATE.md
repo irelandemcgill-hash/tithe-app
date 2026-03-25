@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Shield UI branded — Court Green shield with App Group quote rotation, TitheLogo asset in extension bundle
-stopped_at: Completed 06-02-PLAN.md — Consequence Execution Wiring
-last_updated: "2026-03-25T09:46:23.843Z"
+stopped_at: Completed 06-03-PLAN.md — Fitness Consequence Flow
+last_updated: "2026-03-25T09:47:47.327Z"
 last_activity: 2026-03-24 — Plan 05-01 completed (Shield UI Branding)
 progress:
   total_phases: 8
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 20
-  completed_plans: 16
+  completed_plans: 17
   percent: 88
 ---
 
@@ -62,6 +62,7 @@ Progress: [█████████░] 88%
 | Phase 05-shield-ui-branding P05-01 | 6min | 2 tasks | 7 files |
 | Phase 06-consequence-execution P06-01 | 8min | 2 tasks | 9 files |
 | Phase 06-consequence-execution P06-02 | 9min | 2 tasks | 11 files |
+| Phase 06-consequence-execution P03 | 11min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -114,6 +115,9 @@ Recent decisions affecting current work:
 - [Phase 06-02]: [06-02] Closure path in triggerSavings bypasses bank account guard — backward compat for tests
 - [Phase 06-02]: [06-02] NoOpConsequenceService default in SessionService.init() — preserves all existing tests
 - [Phase 06-02]: [06-02] HealthKitServiceProtocol added — FitnessConsequenceService testable with mock injection
+- [Phase 06-03]: HealthKitServiceProtocol extracted for mock injection in tests — FitnessConsequenceService depends on protocol, not concrete class
+- [Phase 06-03]: confirmEarlyExit .wellbeing path does NOT clear shields — FitnessConsequenceService owns shield clearing via goal-met or expiry
+- [Phase 06-03]: fitnessConsequenceActive.isActive returns true — shields still up, session still active from user perspective
 
 ### Pending Todos
 
@@ -127,6 +131,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-25T09:46:23.842Z
-Stopped at: Completed 06-02-PLAN.md — Consequence Execution Wiring
+Last session: 2026-03-25T09:47:47.325Z
+Stopped at: Completed 06-03-PLAN.md — Fitness Consequence Flow
 Resume file: None

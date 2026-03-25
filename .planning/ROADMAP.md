@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 3.1: UI Design Audit & Polish** [INSERTED] - Audit all 13 screens against Tithe Brand World, fix typography/color/spacing drift, remove countdown ring, polish session flow and Dashboard
 - [ ] **Phase 4: Focus Enforcement** - DeviceActivityMonitorExtension applies and removes shields, detects early exit and permission revocation
 - [x] **Phase 5: Shield UI Branding** - ShieldConfigurationExtension renders Tithe brand identity with rotating quotes and defensive unknown-token fallback (completed 2026-03-24)
-- [ ] **Phase 6: Consequence Execution** - All three consequence flows (savings, charity, fitness) wired to early exit trigger
+- [x] **Phase 6: Consequence Execution** - All three consequence flows (savings, charity, fitness) wired to early exit trigger (completed 2026-03-25)
 - [ ] **Phase 7: Ledger and Pre-launch Hardening** - Consequence history view, Keychain token migration, App Store review notes
 
 ## Phase Details
@@ -124,7 +124,7 @@ Plans:
   3. A user who selected "Your Wellbeing" (fitness) and exits early sees the HealthKit fitness goal prompt
   4. Every triggered consequence is recorded with date, type, amount, and outcome — and that record persists across app restarts
   5. Triggering a consequence twice for the same early exit (e.g., by foregrounding the app multiple times) does not create duplicate records
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 Plans:
 - [ ] 06-01-PLAN.md — Data layer: ConsequenceRecord model, ConsequenceStore, ConsequenceService dispatch, HealthKit step/exercise extensions (TDD)
 - [ ] 06-02-PLAN.md — Savings + charity flows: SavingsConsequenceService, charity wiring, ConsequenceConfirmationView, SessionService + TitheApp wiring
@@ -154,5 +154,5 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | 3.1 UI Design Audit & Polish | 3/4 | In Progress|  |
 | 4. Focus Enforcement | 2/3 | In Progress | - |
 | 5. Shield UI Branding | 1/1 | Complete   | 2026-03-24 |
-| 6. Consequence Execution | 2/3 | In Progress|  |
+| 6. Consequence Execution | 3/3 | Complete   | 2026-03-25 |
 | 7. Ledger and Pre-launch Hardening | 0/TBD | Not started | - |
