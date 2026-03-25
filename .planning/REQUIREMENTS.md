@@ -33,8 +33,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Consequences
 
-- [ ] **CONS-01**: Early exit triggers savings redirect flow (Plaid transfer initiation, sandbox for v1)
-- [ ] **CONS-02**: Early exit triggers charity redirect flow (Every.org donation via Safari)
+- [x] **CONS-01**: Early exit triggers savings redirect flow (Plaid transfer initiation, sandbox for v1)
+- [x] **CONS-02**: Early exit triggers charity redirect flow (Every.org donation via Safari)
 - [ ] **CONS-03**: Early exit triggers fitness redirect flow (HealthKit goal prompt)
 - [x] **CONS-04**: Consequence type matches user's selected tithe method from onboarding
 - [x] **CONS-05**: Every triggered consequence is recorded with date, type, amount, and outcome
@@ -110,8 +110,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FOCUS-04 | Phase 4 | Complete |
 | FOCUS-05 | Phase 4 | Pending |
 | FOCUS-06 | Phase 5 | Complete |
-| CONS-01 | Phase 6 | Pending |
-| CONS-02 | Phase 6 | Pending |
+| CONS-01 | Phase 6 | Complete |
+| CONS-02 | Phase 6 | Complete |
 | CONS-03 | Phase 6 | Pending |
 | CONS-04 | Phase 6 | Complete |
 | CONS-05 | Phase 6 | Complete |
