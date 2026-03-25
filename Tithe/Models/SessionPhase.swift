@@ -27,18 +27,31 @@ enum SessionPhase: Equatable {
     /// Session ended naturally (timer reached zero). Terminal state — user must dismiss to return to idle.
     case completed
 
+    /// Fitness consequence active — shields still blocking while user works toward their fitness goal.
+    /// The session clock is in the past but shields remain until goal met or DeviceActivity intervalDidEnd.
+    case fitnessConsequenceActive(scheduledEnd: Date)
+
+    /// Fitness goal met — shields cleared, consequence recorded as .completed.
+    case fitnessConsequenceCompleted
+
+    /// Session timer expired during fitness consequence — shields cleared by intervalDidEnd.
+    case fitnessConsequenceExpired
+
     // MARK: - Computed Properties
 
-    /// Returns true only when the session is actively running.
+    /// Returns true only when the session is actively running OR fitness consequence is active (shields still up).
     var isActive: Bool {
-        if case .active = self { return true }
-        return false
+        switch self {
+        case .active: return true
+        case .fitnessConsequenceActive: return true
+        default: return false
+        }
     }
 
     /// Returns true for terminal states where the session has definitively ended.
     var isTerminal: Bool {
         switch self {
-        case .earlyExit, .completed:
+        case .earlyExit, .completed, .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
             return true
         default:
             return false

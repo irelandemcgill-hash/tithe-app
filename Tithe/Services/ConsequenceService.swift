@@ -8,6 +8,16 @@ protocol ConsequenceServiceProtocol {
     func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date) async
 }
 
+// MARK: - NoOpConsequenceService
+
+/// No-op implementation of ConsequenceServiceProtocol for backward-compatible injection.
+/// Used as the default in SessionService.init() so existing tests don't need to provide a real service.
+final class NoOpConsequenceService: ConsequenceServiceProtocol {
+    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date) async {
+        // No-op — does nothing. Used when no consequence service is injected.
+    }
+}
+
 // MARK: - ConsequencePhase
 
 /// Tracks the current state of a consequence execution.

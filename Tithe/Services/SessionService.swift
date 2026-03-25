@@ -61,15 +61,18 @@ final class SessionService: ObservableObject {
 
     private let store: SessionStoreProtocol
     private let notificationService: NotificationServiceProtocol
+    private let consequenceService: ConsequenceServiceProtocol
 
     // MARK: - Initializer
 
     init(
         store: SessionStoreProtocol = SessionStore(),
-        notificationService: NotificationServiceProtocol = NotificationService.shared
+        notificationService: NotificationServiceProtocol = NotificationService.shared,
+        consequenceService: ConsequenceServiceProtocol = NoOpConsequenceService()
     ) {
         self.store = store
         self.notificationService = notificationService
+        self.consequenceService = consequenceService
     }
 
     // MARK: - Public API
@@ -126,6 +129,11 @@ final class SessionService: ObservableObject {
         let shieldQuote = CopyBank.blockScreenGreetings.randomElement() ?? CopyBank.blockScreenGreetings[0]
         AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
 
+        // 3c. Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
+        if let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
+            AppGroup.defaults.set(method, forKey: AppGroup.Keys.titheMethod)
+        }
+
         // 5. Persist wall-clock session data
         persistActiveSession(scheduledEnd: scheduledEnd, startedAt: now, targetSeconds: targetSeconds, appNames: selectedAppNames)
 
@@ -162,21 +170,25 @@ final class SessionService: ObservableObject {
         let shieldQuote = CopyBank.blockScreenGreetings.randomElement() ?? CopyBank.blockScreenGreetings[0]
         AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
 
+        // Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
+        if let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
+            AppGroup.defaults.set(method, forKey: AppGroup.Keys.titheMethod)
+        }
+
         persistActiveSession(scheduledEnd: scheduledEnd, startedAt: now, targetSeconds: targetSeconds, appNames: selectedAppNames)
 
         phase = .active(scheduledEnd: scheduledEnd)
         startTimer(scheduledEnd: scheduledEnd)
     }
 
-    /// Records an early exit, stops the timer, clears shields, and transitions to .earlyExit.
+    /// Records an early exit and transitions to appropriate phase based on TitheMethod.
+    ///
+    /// - For .wellbeing: shields remain up, transitions to .fitnessConsequenceActive.
+    ///   FitnessConsequenceService (started by ConsequenceService dispatch) owns shield clearing.
+    /// - For all other methods: shields cleared immediately, transitions to .earlyExit.
     func confirmEarlyExit() {
-        // Clear shields and stop monitoring BEFORE recording session
-        ManagedSettingsStore(named: .titheSession).clearAllSettings()
-        DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
-
-        // Write cleanup flags to App Group
-        AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+        let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
+            .flatMap { TitheMethod(rawValue: $0) }
 
         stopTimer()
 
@@ -185,6 +197,8 @@ final class SessionService: ObservableObject {
 
         let startedAt = activeStartedAt ?? Date()
         let endedAt = Date()
+        let scheduledEnd = loadScheduledEnd() ?? (activeStartedAt ?? Date()).addingTimeInterval(Double(activeTargetSeconds ?? 0))
+
         let session = FocusSession(
             id: UUID(),
             startedAt: startedAt,
@@ -195,8 +209,56 @@ final class SessionService: ObservableObject {
             outcome: .earlyExit
         )
         store.record(session)
-        clearActiveSession()
-        phase = .earlyExit
+
+        if method == .wellbeing {
+            // FITNESS PATH: shields stay up — DO NOT clear shields or stop monitoring
+            // FitnessConsequenceService will clear shields when goal met or timer expires.
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+
+            // Build fitness goal from App Group benchmark (steps is default for v1)
+            let stepsBenchmark = AppGroup.defaults.integer(forKey: AppGroup.Keys.stepsBenchmark)
+            let fitnessGoal = FitnessGoal(
+                type: .steps,
+                target: stepsBenchmark > 0 ? Double(stepsBenchmark) : 3000
+            )
+
+            // Dispatch consequence (triggers FitnessConsequenceService polling)
+            let capturedConsequenceService = consequenceService
+            let capturedGoal = fitnessGoal
+            let capturedScheduledEnd = scheduledEnd
+            Task {
+                await capturedConsequenceService.trigger(
+                    method: method,
+                    titheAmount: 0,
+                    fitnessGoal: capturedGoal,
+                    sessionScheduledEnd: capturedScheduledEnd
+                )
+            }
+
+            phase = .fitnessConsequenceActive(scheduledEnd: scheduledEnd)
+
+        } else {
+            // STANDARD PATH: clear shields, stop monitoring, record consequence
+            ManagedSettingsStore(named: .titheSession).clearAllSettings()
+            DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
+            AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+            clearActiveSession()
+
+            let titheAmount = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
+            let capturedConsequenceService = consequenceService
+            let capturedScheduledEnd = scheduledEnd
+            Task {
+                await capturedConsequenceService.trigger(
+                    method: method,
+                    titheAmount: titheAmount,
+                    fitnessGoal: nil,
+                    sessionScheduledEnd: capturedScheduledEnd
+                )
+            }
+
+            phase = .earlyExit
+        }
     }
 
     /// Examines AppGroup.defaults and resumes or auto-completes a session if one was in progress.
@@ -258,6 +320,22 @@ final class SessionService: ObservableObject {
             phase = .active(scheduledEnd: scheduledEnd)
             startTimer(scheduledEnd: scheduledEnd)
         }
+    }
+
+    /// Transitions to .fitnessConsequenceCompleted — called by TitheApp when FitnessConsequenceService
+    /// reports goal met. Shields were already cleared by FitnessConsequenceService.
+    func enterFitnessConsequenceCompleted() {
+        guard case .fitnessConsequenceActive = phase else { return }
+        clearActiveSession()
+        phase = .fitnessConsequenceCompleted
+    }
+
+    /// Transitions to .fitnessConsequenceExpired — called by TitheApp when FitnessConsequenceService
+    /// reports timer expired. Shields cleared by DeviceActivityMonitorExtension.intervalDidEnd.
+    func enterFitnessConsequenceExpired() {
+        guard case .fitnessConsequenceActive = phase else { return }
+        clearActiveSession()
+        phase = .fitnessConsequenceExpired
     }
 
     /// Returns the session to .idle. Call after user dismisses the completion or consequence screen.

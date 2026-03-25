@@ -4,15 +4,57 @@ import SwiftUI
 struct TitheApp: App {
     @StateObject private var onboardingState = OnboardingState()
     @StateObject private var bankService = BankConnectionService()
-    @StateObject private var donationService = DonationService()
     @StateObject private var healthKitService = HealthKitService()
-    @StateObject private var sessionService = SessionService()
     @StateObject private var focusAuthService = FocusAuthorizationService()
     @State private var protectedDataAvailable = UIApplication.shared.isProtectedDataAvailable
     @Environment(\.scenePhase) private var scenePhase
 
+    // ConsequenceService, FitnessConsequenceService, and SessionService are initialized together
+    // so they can be injected and cross-observe each other at construction time.
+    @StateObject private var consequenceService: ConsequenceService
+    @StateObject private var donationService: DonationService
+    @StateObject private var fitnessConsequenceService: FitnessConsequenceService
+    @StateObject private var sessionService: SessionService
+
     /// 0 = System, 1 = Light, 2 = Dark — mirrors SettingsView
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
+
+    init() {
+        let healthKitSvc = HealthKitService()
+        let donationSvc = DonationService()
+        let savingsSvc = SavingsConsequenceService()
+        let fitnessConsequenceSvc = FitnessConsequenceService(
+            healthKitService: healthKitSvc,
+            consequenceStore: ConsequenceStore()
+        )
+
+        // Wire fitness dispatch closure into ConsequenceService
+        let consequenceSvc = ConsequenceService(
+            consequenceStore: ConsequenceStore(),
+            linkedAccountStore: LinkedAccountStore(),
+            savingsService: savingsSvc,
+            donationService: donationSvc,
+            onTriggerFitness: { [weak fitnessConsequenceSvc] goal, scheduledEnd in
+                guard let goal = goal else { return }
+                await fitnessConsequenceSvc?.startGoalPolling(
+                    goal: goal,
+                    scheduledEnd: scheduledEnd,
+                    method: .wellbeing
+                )
+            }
+        )
+        let sessionSvc = SessionService(
+            store: SessionStore(),
+            notificationService: NotificationService.shared,
+            consequenceService: consequenceSvc
+        )
+
+        _healthKitService = StateObject(wrappedValue: healthKitSvc)
+        _donationService = StateObject(wrappedValue: donationSvc)
+        _fitnessConsequenceService = StateObject(wrappedValue: fitnessConsequenceSvc)
+        _consequenceService = StateObject(wrappedValue: consequenceSvc)
+        _sessionService = StateObject(wrappedValue: sessionSvc)
+    }
 
     private var colorSchemeOverride: ColorScheme? {
         switch appearanceMode {
@@ -27,9 +69,18 @@ struct TitheApp: App {
 
         switch url.host {
         case "donation-complete":
-            donationService.handleDonationComplete()
+            // Route to ConsequenceService if awaiting donation, otherwise fall through to DonationService
+            if case .awaitingDonation = consequenceService.consequencePhase {
+                consequenceService.handleDonationComplete()
+            } else {
+                donationService.handleDonationComplete()
+            }
         case "donation-exit":
-            donationService.handleDonationExit()
+            if case .awaitingDonation = consequenceService.consequencePhase {
+                consequenceService.handleDonationExit()
+            } else {
+                donationService.handleDonationExit()
+            }
         case "plaid-oauth":
             // TODO: Handle Plaid OAuth redirect when live SDK is integrated
             // Requires: LinkKit handler reference to call .continue(from: url)
@@ -37,6 +88,11 @@ struct TitheApp: App {
         default:
             break
         }
+    }
+
+    private var isConsequenceConfirmed: Bool {
+        if case .confirmed = consequenceService.consequencePhase { return true }
+        return false
     }
 
     var body: some Scene {
@@ -51,6 +107,8 @@ struct TitheApp: App {
                     .environmentObject(donationService)
                     .environmentObject(sessionService)
                     .environmentObject(focusAuthService)
+                    .environmentObject(consequenceService)
+                    .environmentObject(fitnessConsequenceService)
                     // Re-authorization modal — highest priority, blocks app when unauthorized
                     .fullScreenCover(isPresented: Binding(
                         get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
@@ -69,6 +127,16 @@ struct TitheApp: App {
                             .environmentObject(sessionService)
                             .environmentObject(onboardingState)
                             .environmentObject(focusAuthService)
+                            .interactiveDismissDisabled()
+                    }
+                    // Consequence confirmation — shown after consequence resolves
+                    .fullScreenCover(isPresented: Binding(
+                        get: { isConsequenceConfirmed },
+                        set: { _ in }
+                    )) {
+                        ConsequenceConfirmationView()
+                            .environmentObject(consequenceService)
+                            .environmentObject(sessionService)
                             .interactiveDismissDisabled()
                     }
                 } else {
@@ -99,6 +167,17 @@ struct TitheApp: App {
                     sessionService.reconcile()
                     sessionService.checkEarlyExitFlag()
                     focusAuthService.checkAuthorization()
+                }
+            }
+            // Observe fitness consequence state — update SessionService phase on terminal states
+            .onChange(of: fitnessConsequenceService.fitnessState) { _, newState in
+                switch newState {
+                case .completed:
+                    sessionService.enterFitnessConsequenceCompleted()
+                case .expired:
+                    sessionService.enterFitnessConsequenceExpired()
+                default:
+                    break
                 }
             }
             .preferredColorScheme(colorSchemeOverride)
