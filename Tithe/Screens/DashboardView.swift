@@ -1,7 +1,7 @@
 import SwiftUI
 
 // MARK: - Dashboard View
-// Launch pad for focus sessions. Texture + depth aesthetic.
+// Launch pad for focus sessions. Luxury private-club aesthetic with layered depth.
 // Stats are hidden until earned — appear after first completed session.
 // All session state lives in SessionService (injected via @EnvironmentObject).
 
@@ -21,67 +21,89 @@ struct DashboardView: View {
     @State private var restoredAppNames: [String] = []
     @State private var savedPresets: [SessionPreset] = []
 
+    // Animation states
+    @State private var greetingVisible = false
+    @State private var cardVisible = false
+    @State private var statsVisible = false
+    @State private var quoteVisible = false
+
     @Environment(\.colorScheme) private var colorScheme
 
     // MARK: - Body
 
     var body: some View {
         ZStack {
-            // Layered background with subtle texture
             backgroundLayer
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
-                    // Top breathing room
-                    Spacer().frame(height: 20)
+                    Spacer().frame(height: 12)
 
-                    // Logo + Settings
+                    // Top bar — logo + settings
                     topBar
                         .padding(.horizontal, 28)
 
-                    Spacer().frame(height: 40)
+                    Spacer().frame(height: 44)
 
-                    // Greeting — large, confident
+                    // Greeting — large, confident, staggered entry
                     greetingSection
                         .padding(.horizontal, 28)
+                        .opacity(greetingVisible ? 1 : 0)
+                        .offset(y: greetingVisible ? 0 : 12)
 
-                    Spacer().frame(height: 48)
+                    Spacer().frame(height: 40)
 
-                    // Primary action — Begin Focus
+                    // Primary CTA — Begin Focus card with depth
                     beginFocusCard
                         .padding(.horizontal, 28)
+                        .opacity(cardVisible ? 1 : 0)
+                        .offset(y: cardVisible ? 0 : 16)
 
-                    Spacer().frame(height: 32)
+                    Spacer().frame(height: 28)
+
+                    // Active streak banner (when streak > 0)
+                    if sessionStore.streak > 0 {
+                        streakBanner
+                            .padding(.horizontal, 28)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        Spacer().frame(height: 28)
+                    }
 
                     // Presets — only if they exist
                     if !savedPresets.isEmpty {
                         presetSection
                             .padding(.horizontal, 28)
-                        Spacer().frame(height: 32)
+                        Spacer().frame(height: 28)
                     }
 
-                    // Stats — hidden until earned
+                    // Stats — hidden until earned, reveal with animation
                     if sessionStore.totalSessions > 0 {
                         statsSection
                             .padding(.horizontal, 28)
-                            .transition(.opacity.combined(with: .move(edge: .bottom)))
-                        Spacer().frame(height: 32)
+                            .opacity(statsVisible ? 1 : 0)
+                            .offset(y: statsVisible ? 0 : 12)
+                        Spacer().frame(height: 28)
                     }
+
+                    // Divider line — thin, premium
+                    Rectangle()
+                        .fill(TitheColors.divider)
+                        .frame(height: 0.5)
+                        .padding(.horizontal, 56)
+                        .opacity(quoteVisible ? 1 : 0)
+
+                    Spacer().frame(height: 28)
 
                     // Motivational quote card
                     quoteCard
                         .padding(.horizontal, 28)
+                        .opacity(quoteVisible ? 1 : 0)
 
                     Spacer().frame(height: 60)
                 }
                 .onAppear {
-                    if let savedDuration = SessionPreferencesStore().loadDuration() {
-                        focusDurationMinutes = savedDuration
-                    }
-                    if let savedApps = SessionPreferencesStore().loadSelectedApps() {
-                        restoredAppNames = savedApps
-                    }
-                    savedPresets = PresetStore().load()
+                    loadData()
+                    animateEntrance()
                 }
                 .onChange(of: sessionService.phase) { oldPhase, newPhase in
                     if case .completed = oldPhase, case .idle = newPhase {
@@ -125,6 +147,35 @@ struct DashboardView: View {
         }
     }
 
+    // MARK: - Data Loading
+
+    private func loadData() {
+        if let savedDuration = SessionPreferencesStore().loadDuration() {
+            focusDurationMinutes = savedDuration
+        }
+        if let savedApps = SessionPreferencesStore().loadSelectedApps() {
+            restoredAppNames = savedApps
+        }
+        savedPresets = PresetStore().load()
+    }
+
+    // MARK: - Staggered Entrance Animation
+
+    private func animateEntrance() {
+        withAnimation(.easeOut(duration: 0.6).delay(0.1)) {
+            greetingVisible = true
+        }
+        withAnimation(.easeOut(duration: 0.6).delay(0.3)) {
+            cardVisible = true
+        }
+        withAnimation(.easeOut(duration: 0.5).delay(0.5)) {
+            statsVisible = true
+        }
+        withAnimation(.easeOut(duration: 0.5).delay(0.7)) {
+            quoteVisible = true
+        }
+    }
+
     // MARK: - Background Layer
 
     private var backgroundLayer: some View {
@@ -132,10 +183,10 @@ struct DashboardView: View {
             TitheColors.background
                 .ignoresSafeArea()
 
-            // Subtle radial glow from top-center — adds depth
+            // Soft chartreuse glow — top center, very subtle
             RadialGradient(
                 gradient: Gradient(colors: [
-                    TitheColors.chartreuse.opacity(colorScheme == .dark ? 0.04 : 0.06),
+                    TitheColors.chartreuse.opacity(colorScheme == .dark ? 0.03 : 0.05),
                     Color.clear
                 ]),
                 center: .top,
@@ -144,10 +195,10 @@ struct DashboardView: View {
             )
             .ignoresSafeArea()
 
-            // Second glow from bottom-right — asymmetric for visual interest
+            // Court green glow — bottom right, creates asymmetric depth
             RadialGradient(
                 gradient: Gradient(colors: [
-                    TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.08 : 0.03),
+                    TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.06 : 0.03),
                     Color.clear
                 ]),
                 center: .bottomTrailing,
@@ -155,6 +206,11 @@ struct DashboardView: View {
                 endRadius: 400
             )
             .ignoresSafeArea()
+
+            // Noise texture overlay — adds materiality
+            Rectangle()
+                .fill(.ultraThinMaterial.opacity(colorScheme == .dark ? 0.02 : 0.01))
+                .ignoresSafeArea()
         }
     }
 
@@ -162,25 +218,28 @@ struct DashboardView: View {
 
     private var topBar: some View {
         HStack {
-            TitheLogo(size: 24, color: TitheColors.primaryText)
+            TitheLogo(size: 22, color: TitheColors.primaryText)
 
             Spacer()
 
             NavigationLink(destination: SettingsView().environmentObject(onboardingState)) {
                 Image(systemName: "person.circle")
-                    .font(.system(size: 20, weight: .light))
+                    .font(.system(size: 20, weight: .ultraLight))
                     .foregroundColor(TitheColors.secondaryText)
             }
+            .accessibilityLabel("Settings")
         }
+        .padding(.vertical, 4)
     }
 
     // MARK: - Greeting Section
 
     private var greetingSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(greetingLine)
                 .font(TitheTypography.displayMedium)
                 .foregroundColor(TitheColors.primaryText)
+                .lineSpacing(-2)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(subtitleLine)
@@ -188,6 +247,7 @@ struct DashboardView: View {
                 .foregroundColor(TitheColors.secondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var greetingLine: String {
@@ -199,6 +259,9 @@ struct DashboardView: View {
 
     private var subtitleLine: String {
         if sessionStore.totalSessions == 0 { return "Start your first session." }
+        if sessionStore.streak > 2 {
+            return "\(sessionStore.streak)-day streak. Keep it going."
+        }
         return "Your attention is yours to direct."
     }
 
@@ -211,50 +274,102 @@ struct DashboardView: View {
             showingSetup = true
         }) {
             ZStack {
-                // Frosted glass card
-                RoundedRectangle(cornerRadius: 20)
+                // Layered card with frosted glass + depth shadow
+                RoundedRectangle(cornerRadius: 24)
                     .fill(
                         colorScheme == .dark
-                            ? TitheColors.forest.opacity(0.6)
-                            : Color.white.opacity(0.8)
+                            ? TitheColors.forest.opacity(0.5)
+                            : Color.white.opacity(0.75)
                     )
                     .background(
-                        RoundedRectangle(cornerRadius: 20)
+                        RoundedRectangle(cornerRadius: 24)
                             .fill(.ultraThinMaterial)
                     )
                     .shadow(
-                        color: TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.3 : 0.1),
-                        radius: 20,
+                        color: TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.25 : 0.08),
+                        radius: 24,
                         x: 0,
-                        y: 10
+                        y: 12
                     )
 
-                VStack(spacing: 16) {
-                    // Chartreuse accent line at top
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(TitheColors.chartreuse.opacity(0.6))
-                        .frame(width: 40, height: 2)
+                VStack(spacing: 20) {
+                    // Chartreuse accent dot — minimal, premium
+                    Circle()
+                        .fill(TitheColors.chartreuse.opacity(0.8))
+                        .frame(width: 6, height: 6)
 
                     Text("Begin Focus")
                         .font(TitheTypography.headlineLarge)
                         .foregroundColor(TitheColors.primaryText)
+                        .tracking(0.5)
 
-                    Text("\(focusDurationMinutes) min")
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.secondaryText)
+                    // Duration indicator
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock")
+                            .font(.system(size: 11, weight: .light))
+                        Text("\(focusDurationMinutes) min")
+                            .font(TitheTypography.bodySmall)
+                    }
+                    .foregroundColor(TitheColors.secondaryText)
 
-                    // Chartreuse accent line at bottom
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(TitheColors.chartreuse.opacity(0.6))
-                        .frame(width: 40, height: 2)
+                    // Accent dot
+                    Circle()
+                        .fill(TitheColors.chartreuse.opacity(0.8))
+                        .frame(width: 6, height: 6)
                 }
-                .padding(.vertical, 36)
+                .padding(.vertical, 32)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 160)
-            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .frame(height: 180)
+            .clipShape(RoundedRectangle(cornerRadius: 24))
         }
         .buttonStyle(TithePrimaryButtonStyle())
+        .accessibilityLabel("Begin focus session, \(focusDurationMinutes) minutes")
+        .accessibilityHint("Opens session setup")
+    }
+
+    // MARK: - Streak Banner
+
+    private var streakBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "flame.fill")
+                .font(.system(size: 14))
+                .foregroundColor(TitheColors.chartreuse)
+
+            Text("\(sessionStore.streak)-day streak")
+                .font(TitheTypography.labelMedium)
+                .foregroundColor(TitheColors.primaryText)
+
+            Spacer()
+
+            Text(streakMessage)
+                .font(TitheTypography.bodyXSmall)
+                .foregroundColor(TitheColors.secondaryText)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+        .background(
+            RoundedRectangle(cornerRadius: 14)
+                .fill(
+                    colorScheme == .dark
+                        ? TitheColors.chartreuse.opacity(0.08)
+                        : TitheColors.chartreuse.opacity(0.1)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14)
+                        .strokeBorder(TitheColors.chartreuse.opacity(0.15), lineWidth: 0.5)
+                )
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(sessionStore.streak) day streak, \(streakMessage)")
+    }
+
+    private var streakMessage: String {
+        if sessionStore.streak >= 30 { return "Unstoppable." }
+        if sessionStore.streak >= 14 { return "Building something real." }
+        if sessionStore.streak >= 7 { return "One week strong." }
+        if sessionStore.streak >= 3 { return "Momentum building." }
+        return "Keep showing up."
     }
 
     // MARK: - Preset Section
@@ -268,6 +383,7 @@ struct DashboardView: View {
                 .tracking(1.2)
 
             PresetPillsRow(presets: savedPresets, onSelect: { preset in
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 sessionService.beginSetupWithPreset(preset)
                 var presets = PresetStore().load()
                 if let idx = presets.firstIndex(where: { $0.id == preset.id }) {
@@ -286,12 +402,7 @@ struct DashboardView: View {
     // MARK: - Stats Section (hidden until earned)
 
     private var statsSection: some View {
-        HStack(spacing: 12) {
-            statCard(
-                value: "\(sessionStore.streak)",
-                label: "Day Streak",
-                icon: "flame"
-            )
+        HStack(spacing: 10) {
             statCard(
                 value: "\(sessionStore.totalSessions)",
                 label: "Sessions",
@@ -302,15 +413,25 @@ struct DashboardView: View {
                 label: "Focus",
                 icon: "clock"
             )
+            statCard(
+                value: tithesTriggered,
+                label: "Tithes",
+                icon: "arrow.up.right"
+            )
         }
         .animation(.easeOut(duration: 0.4), value: sessionStore.totalSessions)
     }
 
+    private var tithesTriggered: String {
+        let store = ConsequenceStore()
+        return "\(store.loadAll().count)"
+    }
+
     private func statCard(value: String, label: String, icon: String) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .light))
-                .foregroundColor(TitheColors.chartreuse.opacity(0.7))
+                .font(.system(size: 13, weight: .light))
+                .foregroundColor(TitheColors.chartreuse.opacity(0.6))
 
             Text(value)
                 .font(TitheTypography.headlineMedium)
@@ -320,62 +441,49 @@ struct DashboardView: View {
                 .font(TitheTypography.captionLarge)
                 .foregroundColor(TitheColors.secondaryText)
                 .textCase(.uppercase)
-                .tracking(0.6)
+                .tracking(0.8)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
+        .padding(.vertical, 18)
         .background(
             RoundedRectangle(cornerRadius: 16)
                 .fill(
                     colorScheme == .dark
-                        ? TitheColors.forest.opacity(0.3)
-                        : Color.white.opacity(0.6)
+                        ? TitheColors.forest.opacity(0.25)
+                        : Color.white.opacity(0.5)
                 )
                 .shadow(
-                    color: Color.black.opacity(colorScheme == .dark ? 0.2 : 0.04),
+                    color: Color.black.opacity(colorScheme == .dark ? 0.15 : 0.03),
                     radius: 8,
                     x: 0,
                     y: 4
                 )
         )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(value) \(label)")
     }
 
     // MARK: - Quote Card
 
     private var quoteCard: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 0) {
             Text(currentQuote)
                 .font(TitheTypography.scriptMedium)
-                .foregroundColor(TitheColors.primaryText.opacity(0.7))
+                .foregroundColor(TitheColors.primaryText.opacity(0.6))
                 .multilineTextAlignment(.center)
-                .lineSpacing(4)
-
-            Rectangle()
-                .fill(TitheColors.chartreuse.opacity(0.3))
-                .frame(width: 24, height: 1)
+                .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, 28)
+        .padding(.vertical, 20)
         .padding(.horizontal, 32)
         .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(
-                    colorScheme == .dark
-                        ? TitheColors.forest.opacity(0.15)
-                        : Color.white.opacity(0.4)
-                )
-        )
+        .accessibilityLabel("Daily quote: \(currentQuote)")
     }
 
     private var currentQuote: String {
-        let quotes = [
-            "The cost of a thing is the amount of life you exchange for it.",
-            "Attention is the rarest form of generosity.",
-            "What you pay attention to grows.",
-            "Discipline is choosing between what you want now and what you want most.",
-            "The present moment is the only moment available to us."
-        ]
-        // Rotate daily
+        let quotes = CopyBank.dashboardGreetings.isEmpty
+            ? ["The cost of a thing is the amount of life you exchange for it."]
+            : CopyBank.dashboardGreetings
         let dayOfYear = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
         return quotes[dayOfYear % quotes.count]
     }
@@ -390,9 +498,9 @@ struct DashboardView: View {
 
             TextField("Preset name", text: $presetNameInput)
                 .font(TitheTypography.bodyMedium)
-                .padding(12)
+                .padding(14)
                 .background(TitheColors.surface)
-                .cornerRadius(8)
+                .cornerRadius(12)
 
             HStack(spacing: 16) {
                 Button("Skip") {
@@ -402,6 +510,7 @@ struct DashboardView: View {
                 .foregroundColor(TitheColors.secondaryText)
 
                 Button("Save") {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     let preset = SessionPreset(
                         id: UUID(),
                         name: presetNameInput.trimmingCharacters(in: .whitespaces).isEmpty
@@ -419,10 +528,10 @@ struct DashboardView: View {
                 }
                 .font(TitheTypography.labelMedium)
                 .foregroundColor(TitheColors.accentForeground)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 12)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 14)
                 .background(TitheColors.accent)
-                .cornerRadius(24)
+                .cornerRadius(TitheSpacing.radiusPill)
             }
         }
         .padding(32)
