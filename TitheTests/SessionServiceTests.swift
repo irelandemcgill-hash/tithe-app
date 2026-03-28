@@ -233,4 +233,47 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(service.lastSessionDurationSeconds, 0)
         XCTAssertLessThanOrEqual(service.lastSessionDurationSeconds, elapsed + 2)
     }
+
+    // MARK: - Test 13: reconcile() with future scheduledEnd computes remainingSeconds within ±2s of wall-clock
+
+    func testReconcile_timerAccuracy_withinTwoSeconds() {
+        let targetSeconds = 600 // 10 minutes
+        let futureEnd = Date().addingTimeInterval(Double(targetSeconds))
+        AppGroup.defaults.set(futureEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.set(Date().timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
+        AppGroup.defaults.set(targetSeconds, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        if let data = try? JSONEncoder().encode(["Instagram"]) {
+            AppGroup.defaults.set(data, forKey: AppGroup.Keys.sessionActiveAppNames)
+        }
+
+        service.reconcile()
+
+        // remainingSeconds should be within 2 seconds of targetSeconds (accounting for test execution time)
+        XCTAssertGreaterThanOrEqual(service.remainingSeconds, targetSeconds - 2,
+            "remainingSeconds should be within 2s of target")
+        XCTAssertLessThanOrEqual(service.remainingSeconds, targetSeconds,
+            "remainingSeconds should not exceed target")
+    }
+
+    // MARK: - Test 14: reconcile() auto-complete records session with .completed outcome and correct duration
+
+    func testReconcile_autoComplete_recordsSessionWithCorrectDuration() {
+        let targetSeconds = 1500 // 25 minutes
+        let startedAt = Date().addingTimeInterval(-Double(targetSeconds) - 30) // 30s past end
+        let pastEnd = Date().addingTimeInterval(-30) // ended 30s ago
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.set(startedAt.timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
+        AppGroup.defaults.set(targetSeconds, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        if let data = try? JSONEncoder().encode(["Instagram", "TikTok"]) {
+            AppGroup.defaults.set(data, forKey: AppGroup.Keys.sessionActiveAppNames)
+        }
+
+        service.reconcile()
+
+        XCTAssertEqual(service.phase, .completed, "Should auto-complete when scheduledEnd is in the past")
+        XCTAssertEqual(mockStore.recordedSessions.count, 1, "Should record exactly one session")
+        XCTAssertEqual(mockStore.recordedSessions[0].outcome, .completed, "Should be .completed, not .earlyExit")
+        XCTAssertEqual(mockStore.recordedSessions[0].targetDurationSeconds, targetSeconds,
+            "Should record the original target duration")
+    }
 }
