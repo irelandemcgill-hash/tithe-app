@@ -3,7 +3,7 @@ phase: 1
 slug: app-group-infrastructure
 status: draft
 nyquist_compliant: false
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-03-22
 ---
 
@@ -38,11 +38,11 @@ created: 2026-03-22
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 01-01-01 | 01 | 0 | — | setup | Create TitheTests target | ❌ W0 | ⬜ pending |
-| 01-02-01 | 02 | 1 | INFRA-01 | unit | `xcodebuild test -only-testing:TitheTests/AppGroupStoreTests` | ❌ W0 | ⬜ pending |
-| 01-02-02 | 02 | 1 | INFRA-01 | unit | `xcodebuild test -only-testing:TitheTests/AppGroupKeyTests` | ❌ W0 | ⬜ pending |
-| 01-03-01 | 03 | 1 | INFRA-02 | unit | `xcodebuild test -only-testing:TitheTests/ProtectedDataGuardTests` | ❌ W0 | ⬜ pending |
-| 01-04-01 | 04 | 2 | INFRA-01 | unit | `xcodebuild test -only-testing:TitheTests/MigrationTests` | ❌ W0 | ⬜ pending |
+| 01-01-01 | 01 | 0 | — | setup | Create TitheTests target | ✅ | ✅ green |
+| 01-02-01 | 02 | 1 | INFRA-01 | unit | `xcodebuild test -only-testing:TitheTests/AppGroupTests` | ✅ (10 tests) | ✅ green |
+| 01-02-02 | 02 | 1 | INFRA-01 | unit | (covered by AppGroupTests) | ✅ | ✅ green |
+| 01-03-01 | 03 | 1 | INFRA-02 | unit | `xcodebuild test -only-testing:TitheTests/ProtectedDataGuardTests` | ✅ (7 tests) | ✅ green |
+| 01-04-01 | 04 | 2 | INFRA-01 | unit | `xcodebuild test -only-testing:TitheTests/MigrationTests` | ✅ (15 tests) | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -76,3 +76,13 @@ created: 2026-03-22
 - [ ] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
+
+---
+
+## Validation Audit 2026-03-28
+| Metric | Count |
+|--------|-------|
+| Automated tests | 32 (AppGroupTests 10 + ProtectedDataGuardTests 7 + MigrationTests 15) |
+| Manual-only items | 2 (extension reads App Group, reboot persistence) |
+| Gaps remaining | 0 automatable gaps |
+| Status | PARTIAL (manual device tests outstanding) |

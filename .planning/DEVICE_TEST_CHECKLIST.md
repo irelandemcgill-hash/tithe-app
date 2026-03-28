@@ -1,0 +1,317 @@
+---
+created: 2026-03-28
+purpose: Physical device testing before TestFlight submission
+total_items: 14
+---
+
+# Physical Device Test Checklist
+
+> All items below require a physical iOS device (not Simulator).
+> Run the full automated suite first: `xcodebuild test -scheme Tithe -destination 'platform=iOS Simulator,name=iPhone 16e'`
+> Then deploy to device and work through each item in order.
+
+---
+
+## Phase 1: App Group Infrastructure
+
+### 1.1 Extension Reads App Group Value
+| Field | Value |
+|-------|-------|
+| Phase | 1 |
+| Req ID | INFRA-01 |
+| Why manual | Shield Configuration Extension cannot be unit tested in Simulator |
+
+**Steps:**
+1. Build and deploy Tithe to physical device via Xcode
+2. Grant Screen Time / Family Controls permission when prompted
+3. Navigate to Dashboard and start a session with at least one app blocked
+4. Wait for the session to become active
+5. Attempt to open one of the blocked apps
+
+**Expected result:** The ShieldConfigurationExtension reads session state from the shared App Group container and displays a branded shield over the blocked app.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+### 1.2 Reboot Data Preservation
+| Field | Value |
+|-------|-------|
+| Phase | 1 |
+| Req ID | INFRA-02 |
+| Why manual | Requires actual device reboot cycle |
+
+**Steps:**
+1. Start a session with a duration of at least 10 minutes
+2. Verify the session is active and timer is counting down
+3. Power off the device completely (hold side button + volume, slide to power off)
+4. Wait 10 seconds, then power the device back on
+5. Unlock the device and relaunch Tithe
+
+**Expected result:** The app detects the persisted session, reconciles the elapsed time, and resumes the active session with the correct remaining duration.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+## Phase 2: Session Data Persistence
+
+### 2.1 Preset Pills Appear on Dashboard
+| Field | Value |
+|-------|-------|
+| Phase | 2 |
+| Req ID | SESS-04 |
+| Why manual | UI layout verification |
+
+**Steps:**
+1. Launch the app (fresh install or after onboarding)
+2. Navigate to the Dashboard screen
+3. Look below the timer ring area
+
+**Expected result:** Preset duration pills (e.g., 15m, 30m, 1h) are visible and tappable. Tapping a pill loads that duration into the session setup.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+### 2.2 Stats Update After Session Completes
+| Field | Value |
+|-------|-------|
+| Phase | 2 |
+| Req ID | SESS-02, SESS-03 |
+| Why manual | Requires running an actual timer to completion |
+
+**Steps:**
+1. Note the current session count and total time on the Dashboard stat cards
+2. Start a 1-minute session
+3. Wait for the session to complete naturally (do not cancel)
+4. Return to the Dashboard
+
+**Expected result:** Session count increments by 1. Total time increases by 1 minute. Streak updates if applicable.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+## Phase 3: Session Management Service
+
+### 3.1 Seven-Second Hold-to-Confirm Button
+| Field | Value |
+|-------|-------|
+| Phase | 3 |
+| Req ID | LIFE-01 |
+| Why manual | Gesture timing and haptic feedback require real device |
+
+**Steps:**
+1. From the Dashboard, tap "Take Your Tithe" (or equivalent CTA)
+2. Configure a session (select apps, set duration)
+3. On the confirmation screen, press and hold the confirm button
+4. Observe the progress bar filling over 7 seconds
+5. Release early (before 7 seconds) -- verify it cancels
+6. Press and hold again for the full 7 seconds
+
+**Expected result:** Progress bar fills linearly over 7 seconds. Early release cancels and resets. Completing the full hold starts the session. Haptic feedback fires at completion.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+### 3.2 End-to-End Session Flow
+| Field | Value |
+|-------|-------|
+| Phase | 3 |
+| Req ID | LIFE-01 |
+| Why manual | Full UI navigation flow |
+
+**Steps:**
+1. Launch app to Dashboard
+2. Tap "Take Your Tithe" to enter Setup
+3. Select apps/categories to block, set duration to 1 minute
+4. Hold confirm button for 7 seconds to start
+5. Observe Active Session screen with countdown timer
+6. Wait for timer to reach zero
+
+**Expected result:** Flow proceeds: Dashboard -> Setup -> Active Session -> Success/Complete screen. Each transition is smooth with no crashes.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+### 3.3 Background/Foreground Resume
+| Field | Value |
+|-------|-------|
+| Phase | 3 |
+| Req ID | LIFE-02 |
+| Why manual | Requires real app lifecycle events |
+
+**Steps:**
+1. Start a session with at least 5 minutes duration
+2. Note the current remaining time
+3. Press the home button (or swipe up) to background the app
+4. Wait 30-60 seconds
+5. Reopen Tithe from the app switcher or home screen
+
+**Expected result:** The timer shows the correct remaining time (wall-clock accurate, not paused while backgrounded). Session state is fully intact.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+### 3.4 Force-Kill Resume
+| Field | Value |
+|-------|-------|
+| Phase | 3 |
+| Req ID | LIFE-02 |
+| Why manual | Requires force-terminating the app process |
+
+**Steps:**
+1. Start a session with at least 10 minutes duration
+2. Note the current remaining time
+3. Swipe up to go to the app switcher
+4. Swipe Tithe up to force-kill it
+5. Wait 30-60 seconds
+6. Tap the Tithe icon to relaunch
+
+**Expected result:** The app detects the persisted session on launch, reconciles elapsed time, and resumes with the correct remaining duration. No data loss.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+### 3.5 Timer Reaches Zero Visually
+| Field | Value |
+|-------|-------|
+| Phase | 3 |
+| Req ID | LIFE-04 |
+| Why manual | Visual transition requires real rendering |
+
+**Steps:**
+1. Start a 1-minute session
+2. Watch the timer countdown on the Active Session screen
+3. Observe the moment the timer reaches 0:00
+
+**Expected result:** Timer displays 0:00 (or equivalent), then automatically transitions to the success/completion state. No manual interaction required. Shields are removed. Celebration or completion UI appears.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+## Phase 4: Focus Enforcement
+
+### 4.1 Shields Block Apps During Session
+| Field | Value |
+|-------|-------|
+| Phase | 4 |
+| Req ID | FOCUS-01 |
+| Why manual | ManagedSettings shields only function on physical device |
+
+**Steps:**
+1. Start a session that blocks at least 2 specific apps (e.g., Instagram, Twitter)
+2. Press home to go to the home screen
+3. Tap one of the blocked apps
+
+**Expected result:** A shield overlay appears instead of the app launching. The shield displays branded Tithe content (Court Green background, quote, etc.). The app is not accessible.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+### 4.2 Re-Auth Modal on 3 Strikes
+| Field | Value |
+|-------|-------|
+| Phase | 4 |
+| Req ID | FOCUS-05 |
+| Why manual | Requires triggering membership revocation flow on device |
+
+**Steps:**
+1. Start a session with blocked apps
+2. Trigger 3 membership revocations (the specific mechanism depends on implementation -- e.g., repeated permission check failures, or manually advancing strike count via debug tools)
+3. Observe what happens after the 3rd strike
+
+**Expected result:** After 3 strikes, membership is revoked. On next app launch, a re-authorization modal appears requiring the user to re-grant Screen Time permissions before they can start new sessions.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+## Phase 5: Shield UI Branding
+
+### 5.1 Branded Shield Renders Correctly
+| Field | Value |
+|-------|-------|
+| Phase | 5 |
+| Req ID | FOCUS-02, FOCUS-03 |
+| Why manual | Shield rendering only visible on physical device |
+
+**Steps:**
+1. Start a session with at least one app blocked
+2. Attempt to open the blocked app
+3. Inspect the shield overlay that appears
+
+**Expected result:**
+- Background color is Court Green (#1B3A2D)
+- Typography uses Cormorant Garamond
+- A motivational quote from the CopyBank pool is displayed
+- "Give Up" and "Stay Strong" (or equivalent) buttons are visible and functional
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+### 5.2 Shield Appears for All Token Types
+| Field | Value |
+|-------|-------|
+| Phase | 5 |
+| Req ID | FOCUS-06 |
+| Why manual | Requires testing both app tokens and category tokens on device |
+
+**Steps:**
+1. Start a session blocking individual apps (app tokens)
+2. Try to open a blocked app -- verify shield appears
+3. End the session
+4. Start a new session blocking a category (e.g., "Social Networking")
+5. Try to open an app in that category -- verify shield appears
+
+**Expected result:** Shields appear correctly for both individual app tokens and category-based tokens. The branded overlay is consistent across both types.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+## Phase 7: Ledger and Pre-Launch Hardening
+
+### 7.1 Review Notes Document Exists
+| Field | Value |
+|-------|-------|
+| Phase | 7 |
+| Req ID | INFRA-04 |
+| Why manual | Documentation review, not code behavior |
+
+**Steps:**
+1. Check the project repository for App Store review notes documentation
+2. Verify it contains required sections: Screen Time permission justification, Family Controls usage explanation, data handling description
+
+**Expected result:** A review notes document exists with all required sections filled out and ready for App Store submission.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
+## Summary
+
+| Phase | Automated Tests | Manual Items | Manual Status |
+|-------|----------------|--------------|---------------|
+| 1 | 32 | 2 | [ ] Tested |
+| 2 | 27 | 2 | [ ] Tested |
+| 3 | 14 | 5 | [ ] Tested |
+| 4 | 8 | 2 | [ ] Tested |
+| 5 | 4 | 2 | [ ] Tested |
+| 6 | 33 | 0 | N/A |
+| 7 | 16 | 1 | [ ] Tested |
+| **Total** | **134** | **14** | |
+
+**Testing device:** _______________
+**iOS version:** _______________
+**Tester:** _______________
+**Date completed:** _______________
+**All items pass:** [ ] Yes / [ ] No

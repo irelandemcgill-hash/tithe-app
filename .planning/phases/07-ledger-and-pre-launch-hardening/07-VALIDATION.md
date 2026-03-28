@@ -1,3 +1,11 @@
+---
+phase: 07
+slug: ledger-and-pre-launch-hardening
+status: complete
+nyquist_compliant: true
+created: 2026-03-25
+---
+
 # Phase 07: Ledger and Pre-Launch Hardening - Validation
 
 **Created:** 2026-03-25
@@ -36,3 +44,13 @@
 - [ ] `TitheTests/LedgerViewTests.swift` -- covers CONS-06 grouping logic (groupedRecords computed property), empty state, and row formatting helpers
 
 Note: `ConsequenceStoreTests.swift` already exists and covers `ConsequenceStore` -- `LedgerView` tests only need to cover the grouping/formatting logic, not persistence.
+
+---
+
+## Validation Audit 2026-03-28
+| Metric | Count |
+|--------|-------|
+| Automated tests | 16 (KeychainServiceTests 5 + LinkedAccountStoreTests 5 + LedgerViewTests 6) |
+| Manual-only items | 1 (review notes document exists) |
+| Gaps remaining | 0 automatable gaps |
+| Status | COMPLIANT |

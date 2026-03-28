@@ -2,8 +2,8 @@
 phase: 03
 slug: session-management-service
 status: draft
-nyquist_compliant: false
-wave_0_complete: false
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-03-23
 ---
 
@@ -38,11 +38,11 @@ created: 2026-03-23
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 03-01-01 | 01 | 1 | LIFE-01, LIFE-02 | unit | `xcodebuild test ...` | ❌ W0 | ⬜ pending |
-| 03-01-02 | 01 | 1 | LIFE-01 | manual | Simulator flow test | N/A | ⬜ pending |
-| 03-02-01 | 02 | 1 | LIFE-01 | manual | Simulator visual test | N/A | ⬜ pending |
-| 03-03-01 | 03 | 2 | LIFE-01, LIFE-04 | unit+manual | `xcodebuild test ...` + Simulator | ❌ W0 | ⬜ pending |
-| 03-03-02 | 03 | 2 | LIFE-03 | unit | `xcodebuild test ...` | ❌ W0 | ⬜ pending |
+| 03-01-01 | 01 | 1 | LIFE-01, LIFE-02 | unit | `xcodebuild test -only-testing:TitheTests/SessionServiceTests` | ✅ (14 tests) | ✅ green |
+| 03-01-02 | 01 | 1 | LIFE-01 | manual | Simulator flow test | N/A | ⬜ device test |
+| 03-02-01 | 02 | 1 | LIFE-01 | manual | Simulator visual test | N/A | ⬜ device test |
+| 03-03-01 | 03 | 2 | LIFE-01, LIFE-04 | unit+manual | `xcodebuild test -only-testing:TitheTests/SessionServiceTests` | ✅ | ✅ green |
+| 03-03-02 | 03 | 2 | LIFE-03 | unit | `xcodebuild test -only-testing:TitheTests/SessionServiceTests` | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -79,3 +79,13 @@ created: 2026-03-23
 - [ ] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
+
+---
+
+## Validation Audit 2026-03-28
+| Metric | Count |
+|--------|-------|
+| Automated tests | 14 (SessionServiceTests: reconcile, state transitions, timer accuracy, auto-complete duration) |
+| Manual-only items | 5 (hold gesture, e2e flow, background/foreground, force-kill, timer visual) |
+| Gaps remaining | 0 automatable gaps |
+| Status | COMPLIANT |

@@ -2,8 +2,8 @@
 phase: 2
 slug: session-data-persistence
 status: draft
-nyquist_compliant: false
-wave_0_complete: false
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-03-22
 ---
 
@@ -38,11 +38,11 @@ created: 2026-03-22
 
 | Task ID | Plan | Wave | Requirement | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|-----------|-------------------|-------------|--------|
-| 02-01-01 | 01 | 1 | SESS-01 | unit | `xcodebuild test -only-testing:TitheTests/SessionStoreTests` | ❌ W0 | ⬜ pending |
-| 02-01-02 | 01 | 1 | SESS-02, SESS-03 | unit | `xcodebuild test -only-testing:TitheTests/SessionStoreTests` | ❌ W0 | ⬜ pending |
-| 02-02-01 | 02 | 1 | SESS-05 | unit | `xcodebuild test -only-testing:TitheTests/SessionPreferencesStoreTests` | ❌ W0 | ⬜ pending |
-| 02-03-01 | 03 | 2 | SESS-04 | unit | `xcodebuild test -only-testing:TitheTests/PresetStoreTests` | ❌ W0 | ⬜ pending |
-| 02-04-01 | 04 | 2 | SESS-02, SESS-03 | unit | `xcodebuild test -only-testing:TitheTests/DashboardStatsTests` | ❌ W0 | ⬜ pending |
+| 02-01-01 | 01 | 1 | SESS-01 | unit | `xcodebuild test -only-testing:TitheTests/SessionStoreTests` | ✅ (10 tests) | ✅ green |
+| 02-01-02 | 01 | 1 | SESS-02, SESS-03 | unit | `xcodebuild test -only-testing:TitheTests/SessionStoreTests` | ✅ | ✅ green |
+| 02-02-01 | 02 | 1 | SESS-05 | unit | `xcodebuild test -only-testing:TitheTests/SessionPreferencesStoreTests` | ✅ (5 tests) | ✅ green |
+| 02-03-01 | 03 | 2 | SESS-04 | unit | `xcodebuild test -only-testing:TitheTests/PresetStoreTests` | ✅ (3 tests) | ✅ green |
+| 02-04-01 | 04 | 2 | SESS-02, SESS-03 | unit | `xcodebuild test -only-testing:TitheTests/OnboardingStoreTests` | ✅ (9 tests) | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -76,3 +76,13 @@ created: 2026-03-22
 - [ ] `nyquist_compliant: true` set in frontmatter
 
 **Approval:** pending
+
+---
+
+## Validation Audit 2026-03-28
+| Metric | Count |
+|--------|-------|
+| Automated tests | 27 (SessionStoreTests 10 + PresetStoreTests 3 + SessionPreferencesStoreTests 5 + OnboardingStoreTests 9) |
+| Manual-only items | 2 (preset pills UI, stats update after session) |
+| Gaps remaining | 0 |
+| Status | COMPLIANT |

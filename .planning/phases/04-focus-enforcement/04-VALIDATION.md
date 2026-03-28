@@ -43,3 +43,13 @@ created: 2026-03-24
 - [ ] `TitheTests/FocusEnforcementTests.swift` — unit tests for FOCUS-01, FOCUS-04, FOCUS-05
 - [ ] `FocusAuthorizationService` mock protocol for testability
 - [ ] `AppGroup.Keys` additions for Phase 4 keys
+
+---
+
+## Validation Audit 2026-03-28
+| Metric | Count |
+|--------|-------|
+| Automated tests | 8 (FocusEnforcementTests: selection round-trip, blocked apps write, early exit flag, flag cleared, strike increment, third strike revokes, + 2 supporting) |
+| Manual-only items | 2 (shields block apps on device, re-auth modal on 3 strikes) |
+| Gaps remaining | 0 automatable gaps |
+| Status | COMPLIANT |
