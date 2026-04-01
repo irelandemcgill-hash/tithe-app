@@ -13,10 +13,10 @@ Tithe already has its brand, onboarding, and UI scaffolding. This milestone deli
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: App Group Infrastructure** - Shared state layer and protected data guard that every extension and persistence layer depends on
-- [ ] **Phase 2: Session Data Persistence** - Session recording via App Group UserDefaults, real dashboard stats replacing mock data, session presets (completed 2026-03-22, gap closure in progress)
+- [x] **Phase 2: Session Data Persistence** - Session recording via App Group UserDefaults, real dashboard stats replacing mock data, session presets (completed 2026-04-01)
 - [x] **Phase 3: Session Management Service** - SessionService orchestrator, focus session state machine, and lifecycle wiring (completed 2026-03-23)
-- [ ] **Phase 3.1: UI Design Audit & Polish** [INSERTED] - Audit all 13 screens against Tithe Brand World, fix typography/color/spacing drift, remove countdown ring, polish session flow and Dashboard
-- [ ] **Phase 4: Focus Enforcement** - DeviceActivityMonitorExtension applies and removes shields, detects early exit and permission revocation
+- [x] **Phase 3.1: UI Design Audit & Polish** [INSERTED] - Audit all 13 screens against Tithe Brand World, fix typography/color/spacing drift, remove countdown ring, polish session flow and Dashboard (completed 2026-04-01)
+- [x] **Phase 4: Focus Enforcement** - DeviceActivityMonitorExtension applies and removes shields, detects early exit and permission revocation (completed 2026-04-01)
 - [x] **Phase 5: Shield UI Branding** - ShieldConfigurationExtension renders Tithe brand identity with rotating quotes and defensive unknown-token fallback (completed 2026-03-24)
 - [x] **Phase 6: Consequence Execution** - All three consequence flows (savings, charity, fitness) wired to early exit trigger (completed 2026-03-25)
 - [x] **Phase 7: Ledger and Pre-launch Hardening** - Consequence history view, Keychain token migration, App Store review notes (completed 2026-03-25)
@@ -52,7 +52,7 @@ Plans:
 - [x] 02-01-PLAN.md — Data layer: FocusSession/SessionPreset models, SessionStore, PresetStore, SessionPreferencesStore, AppGroup.Keys, full TDD test coverage
 - [x] 02-02-PLAN.md — Dashboard wiring: replace mocks with real stats, session recording, preference restore, preset pills, save-preset sheet
 - [x] 02-03-PLAN.md — Presets management: PresetsManagementView in Settings with edit/delete
-- [ ] 02-04-PLAN.md — Gap closure: duration stepper, selected apps restore, empty-state preset creation affordance
+- [x] 02-04-PLAN.md — Gap closure: duration stepper, selected apps restore, empty-state preset creation affordance
 
 ### Phase 3: Session Management Service
 **Goal**: A dedicated SessionService orchestrator owns the session state machine and wires the countdown timer and session lifecycle (start, background, foreground, complete, early exit) to live data
@@ -66,8 +66,8 @@ Plans:
 **Plans:** 3/3 plans complete
 Plans:
 - [x] 03-01-PLAN.md — SessionPhase enum, SessionService state machine with wall-clock timer persistence, unit tests
-- [ ] 03-02-PLAN.md — Session flow screens: SessionSetupView, ActiveSessionView, SessionCompleteView
-- [ ] 03-03-PLAN.md — TitheApp wiring, DashboardView refactor, fullScreenCover navigation, scenePhase reconcile
+- [x] 03-02-PLAN.md — Session flow screens: SessionSetupView, ActiveSessionView, SessionCompleteView
+- [x] 03-03-PLAN.md — TitheApp wiring, DashboardView refactor, fullScreenCover navigation, scenePhase reconcile
 
 ### Phase 3.1: UI Design Audit & Polish [INSERTED]
 **Goal**: Every screen in the app faithfully implements the Tithe Brand World — correct typography (Cormorant Garamond headlines, Inter body), correct color tokens (Court Green, Heritage Gold, Cream, Ink), proper spacing rhythm, and on-brand interaction patterns. The countdown ring is removed in favor of large typography-only time display. No screen shows default iOS styling or mismatched fonts.
@@ -79,12 +79,12 @@ Plans:
   3. The active session screen shows time as large typography only — no circular countdown ring or progress indicator
   4. Dashboard, Settings, and all session flow screens pass a visual audit against the Brand World document with no critical deviations
   5. Onboarding screens (1-7) maintain visual consistency with post-onboarding screens
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 Plans:
-- [ ] 03.1-01-PLAN.md — Create TitheDesignSystem.swift (unified token file) + fix Theme.swift fonts and colors
-- [ ] 03.1-02-PLAN.md — Migrate adaptive screens: Dashboard, PresetPillsRow, Settings, PresetsManagement
-- [ ] 03.1-03-PLAN.md — Migrate session flow screens: SessionSetup, ActiveSession, SessionComplete
-- [ ] 03.1-04-PLAN.md — Full visual QA checkpoint (dark + light mode, all 13 screens)
+- [x] 03.1-01-PLAN.md — Create TitheDesignSystem.swift (unified token file) + fix Theme.swift fonts and colors
+- [x] 03.1-02-PLAN.md — Migrate adaptive screens: Dashboard, PresetPillsRow, Settings, PresetsManagement
+- [x] 03.1-03-PLAN.md — Migrate session flow screens: SessionSetup, ActiveSession, SessionComplete
+- [x] 03.1-04-PLAN.md — Full visual QA checkpoint (dark + light mode, all 13 screens)
 
 ### Phase 4: Focus Enforcement
 **Goal**: The DeviceActivityMonitorExtension reliably applies and removes app shields at session boundaries, detects early exit, and handles Family Controls permission revocation as an early exit trigger
@@ -100,7 +100,7 @@ Plans:
 Plans:
 - [x] 04-01-PLAN.md — Foundation: App Group keys, named ManagedSettingsStore, FocusAuthorizationService with 3-strike system, unit tests, ShieldActionExtension target creation
 - [x] 04-02-PLAN.md — Enforcement wiring: DeviceActivityMonitorExtension, ShieldActionExtension, SessionService shield enforcement, FamilyActivityPicker in SessionSetupView
-- [ ] 04-03-PLAN.md — UI: Remove ActiveSessionView exit button, Gate 2 decision screen, re-authorization modal, TitheApp wiring
+- [x] 04-03-PLAN.md — UI: Remove ActiveSessionView exit button, Gate 2 decision screen, re-authorization modal, TitheApp wiring
 
 ### Phase 5: Shield UI Branding
 **Goal**: The system shield overlay displays Tithe brand identity (Cormorant Garamond typography, Court Green palette, rotating on-brand quotes) and always returns a valid branded configuration regardless of token state
@@ -126,9 +126,9 @@ Plans:
   5. Triggering a consequence twice for the same early exit (e.g., by foregrounding the app multiple times) does not create duplicate records
 **Plans:** 3/3 plans complete
 Plans:
-- [ ] 06-01-PLAN.md — Data layer: ConsequenceRecord model, ConsequenceStore, ConsequenceService dispatch, HealthKit step/exercise extensions (TDD)
-- [ ] 06-02-PLAN.md — Savings + charity flows: SavingsConsequenceService, charity wiring, ConsequenceConfirmationView, SessionService + TitheApp wiring
-- [ ] 06-03-PLAN.md — Fitness consequence: FitnessConsequenceService polling, SessionPhase fitness states, fitness-aware shield variant
+- [x] 06-01-PLAN.md — Data layer: ConsequenceRecord model, ConsequenceStore, ConsequenceService dispatch, HealthKit step/exercise extensions (TDD)
+- [x] 06-02-PLAN.md — Savings + charity flows: SavingsConsequenceService, charity wiring, ConsequenceConfirmationView, SessionService + TitheApp wiring
+- [x] 06-03-PLAN.md — Fitness consequence: FitnessConsequenceService polling, SessionPhase fitness states, fitness-aware shield variant
 
 ### Phase 7: Ledger and Pre-launch Hardening
 **Goal**: Users can view their consequence history, Plaid access tokens are stored in encrypted Keychain, and App Store review notes accurately describe the financial consequence mechanism
@@ -140,8 +140,8 @@ Plans:
   3. App Store review notes exist that explain the savings transfer mechanism is sandbox-only for v1 and no real money moves
 **Plans:** 2/2 plans complete
 Plans:
-- [ ] 07-01-PLAN.md — Keychain migration: KeychainService, LinkedAccountStore update, TDD tests (INFRA-03)
-- [ ] 07-02-PLAN.md — Ledger view: LedgerView with date-grouped history, SettingsView nav link, App Store review notes (CONS-06, INFRA-04)
+- [x] 07-01-PLAN.md — Keychain migration: KeychainService, LinkedAccountStore update, TDD tests (INFRA-03)
+- [x] 07-02-PLAN.md — Ledger view: LedgerView with date-grouped history, SettingsView nav link, App Store review notes (CONS-06, INFRA-04)
 
 ## Progress
 
@@ -152,10 +152,10 @@ Note: Phase 5 (Shield UI Branding) depends only on Phase 1 and can run in parall
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. App Group Infrastructure | 2/2 | Complete | 2026-03-22 |
-| 2. Session Data Persistence | 3/4 | Gap closure | - |
+| 2. Session Data Persistence | 4/4 | Complete | 2026-04-01 |
 | 3. Session Management Service | 3/3 | Complete | 2026-03-23 |
-| 3.1 UI Design Audit & Polish | 3/4 | In Progress|  |
-| 4. Focus Enforcement | 2/3 | In Progress | - |
+| 3.1 UI Design Audit & Polish | 4/4 | Complete | 2026-04-01 |
+| 4. Focus Enforcement | 3/3 | Complete | 2026-04-01 |
 | 5. Shield UI Branding | 1/1 | Complete   | 2026-03-24 |
 | 6. Consequence Execution | 3/3 | Complete   | 2026-03-25 |
 | 7. Ledger and Pre-launch Hardening | 2/2 | Complete   | 2026-03-25 |

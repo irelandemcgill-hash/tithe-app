@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Shield UI branded — Court Green shield with App Group quote rotation, TitheLogo asset in extension bundle
-stopped_at: Completed 07-01-PLAN.md — Keychain migration for LinkedAccount
-last_updated: "2026-03-25T15:05:26.948Z"
-last_activity: 2026-03-24 — Plan 05-01 completed (Shield UI Branding)
+status: All phases complete — v1 milestone finished
+stopped_at: Completed 03.1-04-PLAN.md — Visual QA audit (all phases complete)
+last_updated: "2026-04-01T15:14:06Z"
+last_activity: 2026-04-01 — Plan 03.1-04 completed (Visual QA Audit)
 progress:
   total_phases: 8
-  completed_phases: 6
+  completed_phases: 8
   total_plans: 22
-  completed_plans: 19
-  percent: 88
+  completed_plans: 22
+  percent: 100
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Phase 3.1 — UI Design Audit & Polish
+**Current focus:** All phases complete — v1 milestone finished
 
 ## Current Position
 
-Phase: 5 of 7 (Shield UI Branding) — COMPLETE
-Plan: 1 of 1 in phase — 05-01 complete
-Status: Shield UI branded — Court Green shield with App Group quote rotation, TitheLogo asset in extension bundle
-Last activity: 2026-03-24 — Plan 05-01 completed (Shield UI Branding)
+Phase: All 8 phases complete
+Plan: All plans complete
+Status: v1 milestone finished — all 22 plans across 8 phases executed
+Last activity: 2026-04-01 — Plan 03.1-04 completed (Visual QA Audit)
 
-Progress: [█████████░] 88%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
@@ -65,6 +65,8 @@ Progress: [█████████░] 88%
 | Phase 06-consequence-execution P03 | 11min | 2 tasks | 10 files |
 | Phase 07-ledger-and-pre-launch-hardening P07-02 | 15min | 2 tasks | 5 files |
 | Phase 07-ledger-and-pre-launch-hardening P07-01 | 40min | 2 tasks | 7 files |
+| Phase 04-focus-enforcement P04-03 | 5min | 2 tasks | 6 files |
+| Phase 03.1-ui-design-audit-polish P03.1-04 | 4min | 1 task | 1 file |
 
 ## Accumulated Context
 
@@ -126,6 +128,10 @@ Recent decisions affecting current work:
 - [Phase 07-01]: KeychainService uses delete-before-add upsert pattern — avoids errSecDuplicateItem without SecItemUpdate
 - [Phase 07-01]: LinkedAccountStore migration is 3-tier: Keychain first, App Group prefixed key, legacy bare key
 - [Phase 07-01]: Test isolation for Keychain: always call KeychainService.clear() in setUp and tearDown
+- [Phase 04-03]: ActiveSessionView stripped to pure timer + rotating quote — no exit affordance, exit only via shield
+- [Phase 04-03]: EarlyExitDecisionView uses onLongPressGesture(minimumDuration: 7) with pressing callback for smooth hold progress
+- [Phase 04-03]: Re-auth modal takes highest priority in fullScreenCover ordering — appears before Gate 2 or consequence confirmation
+- [Phase 04-03]: Consequence message context-aware based on onboardingState.selectedMethod
 
 ### Pending Todos
 
@@ -139,6 +145,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-25T15:05:26.926Z
-Stopped at: Completed 07-01-PLAN.md — Keychain migration for LinkedAccount
+Last session: 2026-04-01T15:14:06Z
+Stopped at: Completed 03.1-04-PLAN.md — Visual QA audit (all phases complete, v1 milestone finished)
 Resume file: None
