@@ -280,7 +280,7 @@ struct DashboardView: View {
                     .fill(
                         colorScheme == .dark
                             ? TitheColors.forest.opacity(0.5)
-                            : Color.white.opacity(0.75)
+                            : TitheColors.surface.opacity(0.75)
                     )
                     .background(
                         RoundedRectangle(cornerRadius: 24)
@@ -455,7 +455,7 @@ struct DashboardView: View {
                 .fill(
                     colorScheme == .dark
                         ? TitheColors.forest.opacity(0.25)
-                        : Color.white.opacity(0.5)
+                        : TitheColors.surface.opacity(0.5)
                 )
                 .shadow(
                     color: Color.black.opacity(colorScheme == .dark ? 0.15 : 0.03),
