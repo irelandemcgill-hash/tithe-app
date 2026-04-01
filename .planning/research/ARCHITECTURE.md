@@ -1,629 +1,684 @@
-# Architecture Patterns
+# Architecture Patterns — v2.0 Integration
 
-**Domain:** iOS focus/productivity app with financial consequences and Family Controls enforcement
-**Researched:** 2026-03-22
-**Confidence:** MEDIUM-HIGH (official Apple docs + community verification; Screen Time API has documented instability)
+**Domain:** iOS focus/productivity app — adding auth, persistence, monetization, social, and scheduling to an existing ObservableObject architecture
+**Researched:** 2026-04-01
+**Confidence:** HIGH (SwiftData, StoreKit 2, EventKit from official Apple docs + WWDC sessions; Firebase from official docs; Dynamic Links deprecation confirmed)
 
 ---
 
 ## Context: What This Document Addresses
 
-The app already has SwiftUI MVVM with ObservableObject state management. This document covers the three architectural problems that need solving for the next milestone:
+v1.0 architecture is production-grade and must not break. This document covers only how v2.0 features integrate with it. The existing patterns (App Group UserDefaults, ObservableObject injection tree, SessionService state machine, protocol-based services) are unchanged — new features are added alongside, not replacing them.
 
-1. **Session data persistence** — replacing mock stats with real streak/session history
-2. **Family Controls cross-target communication** — three targets sharing state via App Group
-3. **Financial transaction state machines** — consequence flows with Plaid, Every.org, and HealthKit
+Six integration domains:
 
----
-
-## Recommended Architecture
-
-### Three-Target System Overview
-
-```
-┌─────────────────────────────────────────────────────┐
-│                   App Group Container                │
-│   group.com.irelandmcgill.tithe                     │
-│                                                     │
-│   UserDefaults(suiteName:)  ←→  FileManager URL     │
-│   • session config (blocked apps, duration)         │
-│   • session state (active/idle/completed)           │
-│   • transaction state                               │
-│   • consequence pending flag                        │
-└──────────────┬──────────────────────────────────────┘
-               │ read/write
-       ┌───────┴──────────────────────────────────┐
-       │                                          │
-┌──────▼──────┐    ┌──────────────┐    ┌─────────▼──────────┐
-│  Main App   │    │ShieldConfig  │    │DeviceActivityMonitor│
-│  (Tithe)    │    │  Extension   │    │    Extension        │
-│             │    │              │    │                     │
-│ Reads/writes│    │ Reads only:  │    │ Reads: blocked app  │
-│ all state   │    │ quote pool,  │    │   tokens            │
-│ Drives UI   │    │ brand theme  │    │ Writes: session     │
-│ Triggers    │    │              │    │   lifecycle events  │
-│ monitoring  │    │              │    │ Calls: ManagedSettings│
-└─────────────┘    └──────────────┘    └────────────────────┘
-```
+1. SwiftData — new schema for UserProfile, Session history, FocusSchedule, AlgorithmAudit
+2. Firebase Auth — Sign in with Apple + user identity propagated into existing services
+3. StoreKit 2 — subscription entitlement gating features
+4. EventKit — read-only calendar event pulling into FocusSchedule
+5. Firestore real-time listeners — community stats and live session status
+6. Deep links — Firebase Dynamic Links is shut down; replacement approach required
 
 ---
 
-## Component Boundaries
+## Critical Pre-Integration Constraint
 
-### Component 1: Main App Target (`Tithe`)
+**SwiftData must never be loaded in extensions.** Extensions (ShieldConfigExtension, DeviceActivityMonitorExtension, ShieldActionExtension) have a 6 MB memory cap enforced by Jetsam. The Firebase iOS SDK alone would push extensions past this limit. SwiftData with a ModelContainer adds further overhead. The App Group UserDefaults boundary from v1.0 is non-negotiable and must stay.
 
-**Responsibility:**
-- All user-facing UI and navigation
-- Session configuration (picking blocked apps via FamilyActivityPicker, setting duration)
-- Writing session config to App Group before starting monitoring
-- Starting/stopping `DeviceActivityCenter` monitoring
-- Applying/removing `ManagedSettingsStore` restrictions
-- Reading session history from CoreData for dashboard stats
-- Triggering consequence flows (Plaid transfer, Every.org donation, HealthKit check)
-- Writing consequence outcomes back to App Group
-
-**Communicates with:**
-- App Group container (read/write)
-- `DeviceActivityCenter` (start/stop monitoring)
-- `ManagedSettingsStore` (apply/remove shields — also accessible from extension)
-- Firebase Cloud Functions backend
-- Plaid, Every.org, HealthKit
-
-**Does NOT do:**
-- Apply shields from within itself during a session — delegate that to `DeviceActivityMonitorExtension`
-- Read HealthKit or trigger consequence directly from extensions
+This means the architecture has a hard split:
+- **Extensions**: read/write App Group UserDefaults only. No SwiftData, no Firebase, no StoreKit.
+- **Main app target**: owns all SwiftData, Firebase Auth, Firestore, StoreKit 2 operations.
 
 ---
 
-### Component 2: ShieldConfigurationExtension
+## 1. SwiftData Integration
 
-**Responsibility:**
-- Customizing the visual appearance of the shield overlay shown when a blocked app is launched
-- Reading brand copy (rotating quotes) from App Group
-- Rendering Tithe brand identity (Cormorant Garamond, Court Green palette) on the shield
+### What Changes vs. What Stays
 
-**Communicates with:**
-- App Group container (read only — quote pool, session name for display)
+The existing `SessionStore` reads and writes `[FocusSession]` to App Group UserDefaults as JSON. This works and must not break — extensions currently read from it. The v2.0 plan migrates session history to SwiftData for queryability (session history screen, analytics, community stats), while the App Group layer stays intact for extension communication.
 
-**Does NOT do:**
-- Write any state
-- Trigger consequences
-- Open the main app (no supported API for this — confirmed limitation as of 2025)
+**The dual-write pattern:** `SessionService.completeNaturally()` and `confirmEarlyExit()` both call `store.record(session)`. In v2.0, this call also writes to SwiftData. The App Group copy stays as the extension-visible signal.
 
-**Known constraint:** The `ShieldConfigurationDataSource` extension cannot initiate actions or call back into the main app. Shield button actions (if a "Leave Session" button is shown) are handled by a separate `ShieldActionExtension` target if desired. For Tithe's architecture, tapping the shield should show the consequence warning but not allow exit without triggering the consequence.
+### ModelContainer Setup
 
----
-
-### Component 3: DeviceActivityMonitorExtension
-
-**Responsibility:**
-- Responding to session lifecycle callbacks: `intervalDidStart`, `intervalDidEnd`
-- Reading blocked app tokens from App Group at `intervalDidStart`
-- Applying shields via `ManagedSettingsStore(named:)` at session start
-- Removing shields via `ManagedSettingsStore(named:).clearAllSettings()` at session end
-- Writing a session-ended event to App Group so main app can check consequence status on foreground
-- Staying within the 5 MB memory limit (critical hard constraint)
-
-**Communicates with:**
-- App Group container (read blocked app tokens, write lifecycle events)
-- `ManagedSettingsStore` (apply/remove shields)
-
-**Does NOT do:**
-- Trigger Plaid transfers, Every.org donations, or HealthKit queries — these require main app context
-- Maintain complex in-memory state — the extension is short-lived and may be terminated
-
-**Critical constraint:** The monitor extension runs in a separate process with a 5 MB memory limit. Heavy work causes Jetsam termination. Write a small event flag to App Group and let the main app do all heavy lifting on next foreground.
-
----
-
-## Data Flow
-
-### Flow 1: Session Start
-
-```
-User taps "Start Session" in DashboardView
-    │
-    ├── 1. Write to App Group (UserDefaults suiteName):
-    │       blocked_app_tokens: [encoded FamilyActivitySelection]
-    │       session_duration_seconds: Int
-    │       session_start_timestamp: Date
-    │       session_state: "active"
-    │       consequence_triggered: false
-    │
-    ├── 2. Call DeviceActivityCenter.startMonitoring(
-    │       activityName: "tithe.focus.session",
-    │       during: DeviceActivitySchedule(
-    │           intervalStart: now,
-    │           intervalEnd: now + duration,
-    │           repeats: false
-    │       )
-    │   )
-    │
-    └── 3. Update SessionViewModel @Published state → UI shows countdown timer
-```
-
-### Flow 2: Session Active (Extension Side)
-
-```
-DeviceActivityMonitor.intervalDidStart(for:) fires in extension process
-    │
-    ├── 1. Read App Group: blocked_app_tokens
-    ├── 2. Decode FamilyActivitySelection
-    ├── 3. let store = ManagedSettingsStore(named: .titheSession)
-    │       store.shield.applications = selection.applicationTokens
-    │       store.shield.applicationCategories = selection.categoryTokens
-    └── 4. Write App Group: session_blocking_confirmed = true
-```
-
-### Flow 3: Session Complete (Clean Completion)
-
-```
-DeviceActivityMonitor.intervalDidEnd(for:) fires in extension process
-    │
-    ├── 1. let store = ManagedSettingsStore(named: .titheSession)
-    │       store.clearAllSettings()  // lift shields
-    ├── 2. Write App Group:
-    │       session_state: "completed"
-    │       session_end_timestamp: Date
-    │       consequence_triggered: false
-    │
-Main App comes to foreground (or receives local notification)
-    │
-    ├── 3. Read App Group: session_state == "completed"
-    ├── 4. Write completed session to CoreData (SessionRecord)
-    ├── 5. Update streak logic
-    └── 6. Show completion UI
-```
-
-### Flow 4: Early Exit / Consequence Trigger
-
-```
-User force-quits monitored app or taps "End Session Early" in main app
-    │
-    Main App path (user taps "End Early"):
-    ├── 1. Show confirmation modal: "Breaking focus early triggers your tithe"
-    ├── 2. On confirm:
-    │       a. DeviceActivityCenter.stopMonitoring(["tithe.focus.session"])
-    │       b. ManagedSettingsStore(named: .titheSession).clearAllSettings()
-    │       c. Write App Group: session_state = "broken", consequence_triggered = true
-    │       d. Write CoreData: SessionRecord(state: .broken, duration: elapsed)
-    │       e. Route to ConsequenceExecutionFlow
-    │
-    ConsequenceExecutionFlow (runs entirely in main app):
-    ├── 3. Read onboardingState.titheMethod
-    ├── 4a. [Your Future / Plaid]:
-    │        → TransactionStateMachine transitions: .idle → .initiating → .pending → .confirmed/.failed
-    │        → Call Firebase Cloud Function to initiate transfer
-    │        → Persist TitheTransaction to CoreData
-    ├── 4b. [A Worthy Cause / Every.org]:
-    │        → DonationStateMachine: .idle → .initiated → .completed/.failed
-    │        → Open Every.org URL, await deep link callback tithe://donation-complete
-    └── 4c. [Your Wellbeing / HealthKit]:
-             → WellbeingStateMachine: .idle → .checking → .sufficient/.insufficient
-             → Query HealthKit for activity since session start
-             → If insufficient: surface additional fitness goal commitment
-```
-
-### Flow 5: App Group Data Access Pattern
+The `ModelContainer` attaches to the `WindowGroup` in `TitheApp.swift` using the `.modelContainer()` scene modifier. This is not injected as an `@EnvironmentObject` — SwiftUI injects the `modelContext` environment value automatically to all views in the hierarchy.
 
 ```swift
-// Canonical App Group access — shared across all three targets
-enum AppGroupContainer {
-    static let suiteName = "group.com.irelandmcgill.tithe"
+// TitheApp.swift — add to WindowGroup body
+.modelContainer(for: [UserProfile.self, Session.self, FocusSchedule.self, AlgorithmAudit.self])
+```
 
-    // UserDefaults for small scalar state
-    static var defaults: UserDefaults {
-        UserDefaults(suiteName: suiteName)!
-    }
+Services that need to write to SwiftData (SessionService, any audit service) must receive a `ModelContext` at construction time or at write time. Because `SessionService` is an `ObservableObject` constructed in `TitheApp.init()`, pass the `modelContext` via a method call rather than in init — the container is not available until after `init()` completes.
 
-    // FileManager URL for larger serialized objects (FamilyActivitySelection)
-    static var containerURL: URL {
-        FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: suiteName)!
+Preferred pattern: inject `modelContext` lazily via a method after construction:
+
+```swift
+// After WindowGroup body renders, pass context to SessionService
+.onAppear {
+    sessionService.setModelContext(modelContext)
+    sessionService.reconcile()
+}
+```
+
+### SwiftData Models (New Files)
+
+Four new `@Model` classes. None of these go in extension targets.
+
+**UserProfile** — one per device, created at sign-in completion.
+- `id: String` (Firebase UID)
+- `email: String?`
+- `displayName: String?`
+- `createdAt: Date`
+- `subscriptionStatus: String` (raw value of a SubscriptionStatus enum)
+
+**Session** — replaces the existing `FocusSession` struct for durable storage. Keep `FocusSession` as a value type for the App Group JSON layer (extensions read it); `Session` is the SwiftData durable copy.
+- `id: UUID`
+- `startedAt: Date`
+- `endedAt: Date`
+- `durationSeconds: Int`
+- `targetDurationSeconds: Int`
+- `outcome: String` (rawValue)
+- `titheMethod: String?`
+
+**FocusSchedule** — scheduled focus windows.
+- `id: UUID`
+- `title: String`
+- `dayOfWeek: Int` (0 = Sunday)
+- `startHour: Int`
+- `startMinute: Int`
+- `durationMinutes: Int`
+- `isEnabled: Bool`
+- `blockedAppsData: Data?` (encoded FamilyActivitySelection)
+
+**AlgorithmAudit** — per-platform audit responses.
+- `id: UUID`
+- `completedAt: Date`
+- `platform: String`
+- `responses: Data` (JSON-encoded [String: String])
+- `commitmentText: String?`
+
+### Migration from UserDefaults
+
+One-time migration on first launch after v2.0 install. Pattern: read existing `[FocusSession]` JSON from App Group UserDefaults, insert each as a `Session` model into SwiftData, then clear the UserDefaults key. A sentinel in `UserDefaults.standard` prevents re-running:
+
+```swift
+// In TitheApp.onAppear, after modelContext is available
+if !UserDefaults.standard.bool(forKey: "tithe.migration.swiftdata.v1") {
+    migrateSessionsToSwiftData(context: modelContext)
+    UserDefaults.standard.set(true, forKey: "tithe.migration.swiftdata.v1")
+}
+```
+
+**Caution:** `AppGroup.Keys.sessionHistory` must NOT be cleared until the migration is verified complete. If migration fails silently (e.g. container error), re-running on next launch must still work. Check for non-empty results in SwiftData before clearing the source.
+
+### Files Modified
+
+| File | Change |
+|------|--------|
+| `TitheApp.swift` | Add `.modelContainer()` modifier; pass context to SessionService on appear |
+| `SessionService.swift` | Add `setModelContext(_ ctx: ModelContext)` method; dual-write on record |
+| `SessionStore.swift` | Keep intact — still writes to App Group for extension access |
+
+### New Files
+
+| File | Purpose |
+|------|---------|
+| `Models/UserProfile.swift` | SwiftData `@Model` |
+| `Models/Session.swift` | SwiftData `@Model` (durable session record) |
+| `Models/FocusSchedule.swift` | SwiftData `@Model` |
+| `Models/AlgorithmAudit.swift` | SwiftData `@Model` |
+| `Services/SwiftDataMigrationService.swift` | One-time UserDefaults → SwiftData migration |
+
+---
+
+## 2. Firebase Auth Integration
+
+### What Changes vs. What Stays
+
+Auth state is a new concern. No existing service touches user identity — the hardcoded `"temp-user-id"` in `ConsequenceService.triggerSavings()` is the only reference. Auth needs to propagate `userId` into `ConsequenceService` (for Plaid) and into any Firestore write.
+
+### AuthService Design
+
+A new `AuthService: ObservableObject` class, created in `TitheApp.init()` alongside the existing services and injected via `.environmentObject`. It wraps Firebase Auth state changes and the Sign in with Apple credential flow.
+
+```swift
+@MainActor
+final class AuthService: ObservableObject {
+    @Published private(set) var currentUser: User? = nil
+    @Published private(set) var isSignedIn: Bool = false
+    private var stateListenerHandle: AuthStateDidChangeListenerHandle?
+}
+```
+
+`Auth.auth().addStateDidChangeListener` fires on every auth state change. The listener must be started in `AuthService.init()` and removed in `deinit`. Store the handle to remove it.
+
+The Sign in with Apple flow requires:
+- A cryptographic nonce generated by the app (SHA-256 hashed, raw stored for Firebase)
+- `ASAuthorizationAppleIDProvider` request + `ASAuthorizationController` presentation
+- `AuthorizationController` delegate → Firebase `OAuthProvider.credential(withProviderID: "apple.com", IDToken:, rawNonce:)` → `Auth.auth().signIn(with:)`
+- `NSObject` conformance on `AuthService` for the delegate
+
+Because `TitheApp.swift` already uses `UIApplicationDelegateAdaptor` pattern implicitly through SwiftUI lifecycle, no additional `AppDelegate` scaffold is needed unless Firebase requires explicit configuration. Firebase 10+ auto-configures from `GoogleService-Info.plist` without `FirebaseApp.configure()` in the `@main` struct — verify this is already in place.
+
+### UserProfile Creation
+
+After sign-in succeeds, check if a `UserProfile` already exists in SwiftData. If not, insert one. This is the only time a `UserProfile` record is created.
+
+```swift
+// In AuthService, after successful sign-in:
+func createUserProfileIfNeeded(context: ModelContext, user: User) {
+    let uid = user.uid
+    let descriptor = FetchDescriptor<UserProfile>(predicate: #Predicate { $0.id == uid })
+    if (try? context.fetch(descriptor))?.isEmpty == true {
+        context.insert(UserProfile(id: uid, email: user.email, createdAt: .now))
     }
 }
-
-// Keys as typed constants (never raw strings in call sites)
-enum AppGroupKey {
-    static let sessionState = "tithe.session.state"
-    static let sessionStartTimestamp = "tithe.session.start"
-    static let sessionDurationSeconds = "tithe.session.duration"
-    static let blockedAppsData = "tithe.session.blocked_apps"       // JSON encoded
-    static let consequenceTriggered = "tithe.consequence.triggered"
-    static let sessionBlockingConfirmed = "tithe.blocking.confirmed"
-}
 ```
+
+### Propagating userId into ConsequenceService
+
+Replace the hardcoded `"temp-user-id"` string in `ConsequenceService.triggerSavings()` with a property sourced from `AuthService`. Two options:
+
+- **Preferred:** Inject `AuthService` into `ConsequenceService` at construction time (same pattern as `linkedAccountStore` injection). Access `authService.currentUser?.uid` inside `triggerSavings`.
+- **Alternative:** Pass `userId: String` as a parameter to `triggerSavings`. This avoids adding a new dependency to ConsequenceService but requires callers to thread the value.
+
+Prefer the injection approach — it keeps `triggerSavings` internally consistent.
+
+### TitheApp.swift Changes
+
+Add `AuthService` to the initialization block in `TitheApp.init()`. Inject into the view hierarchy via `.environmentObject`. The onboarding gate (`isOnboardingComplete`) coexists with auth — a user can complete onboarding before signing in (the paywall gating is separate from onboarding completion). Auth state lives on `AuthService`, not on `OnboardingState`.
+
+The sign-in UI is either a standalone screen or an onboarding step (screen 1 or 2 in the revised flow). It uses `authService.signIn()` and transitions to the main app on `authService.isSignedIn == true`.
+
+### Files Modified
+
+| File | Change |
+|------|--------|
+| `TitheApp.swift` | Create `@StateObject var authService = AuthService()`; inject `.environmentObject(authService)`; add `FirebaseApp.configure()` if not present |
+| `Services/ConsequenceService.swift` | Replace `"temp-user-id"` with `authService?.currentUser?.uid ?? "anonymous"` |
+| `Tithe/backend/functions/index.js` | Add Firebase Auth token verification to Cloud Functions (reject unauthenticated calls) |
+
+### New Files
+
+| File | Purpose |
+|------|---------|
+| `Services/AuthService.swift` | ObservableObject wrapping Firebase Auth + Sign in with Apple |
 
 ---
 
-## Session Lifecycle State Machine
+## 3. StoreKit 2 Integration
 
-```
-          ┌─────────┐
-          │  .idle  │ ← default, no active session
-          └────┬────┘
-               │ user taps Start Session
-               ▼
-        ┌────────────┐
-        │ .starting  │ ← writing App Group, calling startMonitoring
-        └─────┬──────┘
-              │ DeviceActivityMonitor.intervalDidStart fires
-              ▼
-        ┌───────────┐
-        │  .active  │ ← shields applied, countdown running
-        └──┬────────┘
-           │                          │
-    [timer elapses]            [user taps End Early]
-           │                          │
-           ▼                          ▼
-    ┌───────────────┐        ┌─────────────────┐
-    │  .completing  │        │  .earlyExit     │
-    └───────┬───────┘        └────────┬────────┘
-            │                         │
-            ▼                         ▼
-    ┌───────────────┐        ┌─────────────────┐
-    │  .completed   │        │  .consequence   │ ← consequence flow executes
-    └───────────────┘        └────────┬────────┘
-                                      │
-                              [consequence result]
-                                      │
-                              ┌───────▼────────┐
-                              │  .consequenceDone │
-                              └────────────────┘
-```
+### Architecture Pattern
 
-**State enum (raw String for App Group serialization):**
+A `SubscriptionService: ObservableObject` class manages all entitlement state. It is the only source of truth for "is this user subscribed". Created in `TitheApp.init()` and injected via `.environmentObject`.
+
 ```swift
-enum FocusSessionState: String, Codable {
-    case idle
-    case starting
-    case active
-    case completing
-    case completed
-    case earlyExit
-    case consequence
-    case consequenceDone
+@MainActor
+final class SubscriptionService: ObservableObject {
+    @Published private(set) var isPremium: Bool = false
+    @Published private(set) var purchasedProductIDs: Set<String> = []
+    private var updatesTask: Task<Void, Never>?
 }
 ```
 
----
+On init, start two things:
+1. `Task { await refreshEntitlements() }` — checks `Transaction.currentEntitlements` for current state
+2. A `Task` iterating `Transaction.updates` — handles renewals, refunds, family sharing changes arriving while the app is running
 
-## Financial Transaction State Machine
+Both tasks must be cancelled in `deinit`.
 
-Plaid (Your Future) and Every.org (A Worthy Cause) each need their own consequence state machines because their lifecycles are fundamentally different.
+Use `Transaction.currentEntitlements(for:)` (the 2025 API, not the deprecated `currentEntitlement(for:)`) to handle Family Sharing correctly.
 
-### Plaid Transfer State Machine
+### SubscriptionStoreView Usage
 
-```
-.idle
-  │ consequence triggered
-  ▼
-.initiating          ← Firebase Cloud Function called
-  │ function returns success
-  ▼
-.pending             ← transfer submitted, awaiting Plaid confirmation
-  │                  ← poll or webhook (Firebase handles async)
-  ├── success ──▶ .confirmed    ← persist to CoreData as TitheTransaction(.confirmed)
-  └── failure ──▶ .failed(reason)  ← surface error, offer retry
-```
-
-**Key design decisions:**
-- For v1 sandbox: treat Firebase function success response as `.confirmed` — no need for full pending/posted lifecycle in sandbox
-- For production Plaid (post-launch): implement idempotency key per consequence trigger to prevent double-transfers
-- Store `transactionId` and `itemId` in `TitheTransaction` CoreData record from the moment `.initiating` begins
-- Never initiate a second transfer if `consequenceTriggered == true` and a record already exists for this session
-
-### Every.org Donation State Machine
-
-```
-.idle
-  │ consequence triggered
-  ▼
-.initiated           ← Every.org URL opened in Safari
-  │ user completes donation on Every.org
-  │ deep link tithe://donation-complete received
-  ▼
-.completed           ← DonationResult persisted to CoreData
-  │
-  (or)
-.abandoned           ← app returned via back button without deep link
-                     ← surface retry option
-```
-
-### HealthKit Wellbeing State Machine
-
-```
-.idle
-  │ consequence triggered
-  ▼
-.checking            ← HealthKit query runs for activity since session start
-  │
-  ├── sufficient ──▶ .fulfilled    ← tithe already met through physical activity
-  └── insufficient ──▶ .deficit(amount)  ← show fitness goal to complete
-                          │
-                          └── user completes activity later ──▶ .fulfilled
-```
-
----
-
-## Patterns to Follow
-
-### Pattern 1: Named ManagedSettingsStore
-
-Use a named store to avoid conflicts if multiple restriction contexts exist:
+The paywall is a `SubscriptionStoreView` initialized with the product IDs for the monthly and annual plans. The 14-day trial eligibility is set in App Store Connect, not in code — the `SubscriptionStoreView` renders trial messaging automatically when the user is eligible.
 
 ```swift
-extension ManagedSettingsStore.Name {
-    static let titheSession = Self("tithe.focus.session")
-}
-
-// Apply in DeviceActivityMonitorExtension:
-let store = ManagedSettingsStore(named: .titheSession)
-store.shield.applications = selection.applicationTokens
-
-// Remove in same extension (intervalDidEnd) or from main app on stopMonitoring:
-ManagedSettingsStore(named: .titheSession).clearAllSettings()
-```
-
-**Why named:** Anonymous `ManagedSettingsStore()` can conflict with other stores. Named stores are scoped and clearable independently. (HIGH confidence — Apple WWDC22 pattern.)
-
-### Pattern 2: App Group Write-Before-Start
-
-Always write session configuration to App Group before calling `startMonitoring`. The extension process may start before the main app thread completes writing:
-
-```swift
-// In SessionService (main app):
-func startSession(selection: FamilyActivitySelection, duration: TimeInterval) throws {
-    // 1. Write config first
-    let data = try JSONEncoder().encode(selection)
-    AppGroupContainer.defaults.set(data, forKey: AppGroupKey.blockedAppsData)
-    AppGroupContainer.defaults.set(duration, forKey: AppGroupKey.sessionDurationSeconds)
-    AppGroupContainer.defaults.set(Date(), forKey: AppGroupKey.sessionStartTimestamp)
-    AppGroupContainer.defaults.set(FocusSessionState.starting.rawValue, forKey: AppGroupKey.sessionState)
-
-    // 2. Then start monitoring
-    try DeviceActivityCenter().startMonitoring(...)
-}
-```
-
-### Pattern 3: Lightweight Extension Work
-
-The DeviceActivityMonitorExtension has a 5 MB hard memory limit. Keep all extension logic minimal:
-
-```swift
-// Extension does ONLY this:
-override func intervalDidEnd(for activity: DeviceActivityName) {
-    super.intervalDidEnd(for: activity)
-    ManagedSettingsStore(named: .titheSession).clearAllSettings()
-    // Write a flag — main app does everything else
-    AppGroupContainer.defaults.set(
-        FocusSessionState.completing.rawValue,
-        forKey: AppGroupKey.sessionState
-    )
-}
-```
-
-The main app reads this flag on `scenePhase` change to `.active` and handles CoreData writes, streak updates, and consequence routing.
-
-### Pattern 4: Consequence Idempotency Guard
-
-Before triggering any financial consequence, check that it has not already been triggered for this session:
-
-```swift
-func triggerConsequence(for sessionId: UUID) {
-    // Guard: never double-trigger
-    guard !AppGroupContainer.defaults.bool(forKey: AppGroupKey.consequenceTriggered) else {
-        return
+SubscriptionStoreView(productIDs: ["com.takeyourtithe.tithe.monthly", "com.takeyourtithe.tithe.annual"])
+    .subscriptionStoreButtonLabel(.multiline)
+    .onInAppPurchaseCompletion { _, result in
+        if case .success = result {
+            await subscriptionService.refreshEntitlements()
+        }
     }
-    AppGroupContainer.defaults.set(true, forKey: AppGroupKey.consequenceTriggered)
+```
 
-    // Now proceed with Plaid/Every.org/HealthKit
+The paywall screen dismisses and unlocks the app when `subscriptionService.isPremium` becomes `true`.
+
+### Feature Gating
+
+Features gated behind premium:
+- Community tab (any access)
+- Scheduled focus windows (creation of new schedules)
+- Session history analytics beyond last 7 days
+- Algorithm Audit Tool
+
+Gate using `subscriptionService.isPremium` at the view layer with a consistent `PremiumGateView` wrapper component. Do not gate at the service layer — services should function regardless; only views enforce the paywall.
+
+### StoreKit Testing
+
+Add a StoreKit Configuration file at the project root for local testing. In the scheme Run options, set StoreKit Configuration to the file. This prevents hitting App Store servers during development and enables accelerated subscription renewal testing.
+
+### Files Modified
+
+| File | Change |
+|------|--------|
+| `TitheApp.swift` | Create `@StateObject var subscriptionService = SubscriptionService()`; inject `.environmentObject` |
+
+### New Files
+
+| File | Purpose |
+|------|---------|
+| `Services/SubscriptionService.swift` | ObservableObject wrapping StoreKit 2 Transaction API |
+| `Views/PaywallView.swift` | SubscriptionStoreView wrapper with Tithe brand header |
+| `Views/PremiumGateView.swift` | Reusable gate wrapper that shows paywall when not premium |
+| `Tithe.storekit` | StoreKit Configuration file (at project root) |
+
+---
+
+## 4. EventKit Integration
+
+### Scope
+
+Read-only. EventKit access is an optional Settings toggle (`isCalendarEnabled: Bool`). When disabled, the feature does not exist. When enabled, the app reads upcoming calendar events and surfaces them as suggestions for FocusSchedule creation. It does not write any events.
+
+### Permission
+
+Fetching events requires Full Access (`requestFullAccessToEvents`). There is no read-only permission tier in EventKit — "full access" is the only way to fetch events. The Info.plist must include `NSCalendarsFullAccessUsageDescription`.
+
+On iOS 17+, use `requestFullAccessToEvents(completion:)`. The legacy `requestAccess(to: .event)` still works on iOS 17 but is deprecated.
+
+### CalendarService Design
+
+A new `CalendarService: ObservableObject`. Because calendar access is optional and the authorization request is async, the service starts in an uninitialized state and only activates when the user opts in.
+
+```swift
+@MainActor
+final class CalendarService: ObservableObject {
+    @Published private(set) var authorizationStatus: EKAuthorizationStatus = .notDetermined
+    @Published private(set) var upcomingEvents: [EKEvent] = []
+    private let eventStore = EKEventStore()  // single instance, reuse always
 }
 ```
 
----
+Fetch events for a rolling 7-day window. `EKEvent` objects do not trigger SwiftUI updates — map them to a local `CalendarEvent` value type and store that in `upcomingEvents`.
 
-## Anti-Patterns to Avoid
+EventKit sends a `EKEventStoreChangedNotification` when the calendar changes. Listen for it and re-fetch. This notification is "something changed, refetch everything" — there is no granular diff.
 
-### Anti-Pattern 1: Writing FamilyActivitySelection to Standard UserDefaults
+### Relationship to FocusSchedule
 
-**What:** Saving `FamilyActivitySelection` to `UserDefaults.standard` in the main app.
-**Why bad:** `DeviceActivityMonitorExtension` runs in a separate process with its own sandbox. It cannot read `UserDefaults.standard` from the main app. The extension will silently have no tokens to block.
-**Instead:** Always use `UserDefaults(suiteName: "group.com.irelandmcgill.tithe")` — the shared App Group container.
+`CalendarService` provides suggestions. The user confirms and saves a `FocusSchedule` (SwiftData) from the suggestion. The two are not automatically linked — a saved schedule is independent of the calendar event that inspired it.
 
-### Anti-Pattern 2: Triggering Consequence Inside Extension
+### Files Modified
 
-**What:** Calling Plaid, Every.org, or HealthKit APIs from within `DeviceActivityMonitorExtension`.
-**Why bad:** Extensions have 5 MB memory limit, no persistent network connections, limited lifecycle. Firebase SDK alone likely exceeds available memory. Extension will be Jetsam-killed.
-**Instead:** Write a state flag to App Group. Main app reads flag on foreground, executes consequence logic.
+| File | Change |
+|------|--------|
+| `TitheApp.swift` | Create `@StateObject var calendarService = CalendarService()`; inject `.environmentObject` (conditional on entitlement) |
+| `Info.plist` | Add `NSCalendarsFullAccessUsageDescription` |
 
-### Anti-Pattern 3: Anonymous ManagedSettingsStore Shared Across Targets
+### New Files
 
-**What:** Both main app and extension using `ManagedSettingsStore()` (no name).
-**Why bad:** All writes go to the same anonymous store. Main app clearing settings on stopMonitoring also clears extension-applied shields and vice versa. Ordering becomes unpredictable.
-**Instead:** Use `ManagedSettingsStore(named: .titheSession)` consistently in both targets.
-
-### Anti-Pattern 4: Relying on intervalDidStart as the Sole Blocking Mechanism
-
-**What:** Only applying shields in `intervalDidStart` callback, never verifying state.
-**Why bad:** There is a known iOS bug where `DeviceActivityMonitor` callbacks may not fire reliably. Apps have been rebuilt because shields silently stop working after a few sessions.
-**Instead:** Also apply `ManagedSettingsStore` restrictions from the main app immediately when `startMonitoring` is called. Let the extension confirm — don't let it be the single point of failure.
-
-### Anti-Pattern 5: Opening Main App from Shield
-
-**What:** Trying to open the main app from `ShieldConfigurationExtension` or `ShieldActionExtension` to show the consequence flow.
-**Why bad:** No supported API exists for extensions to open the parent app (confirmed by Apple developer forum thread with open Feedback request FB17261679).
-**Instead:** Use a local notification from the extension to surface a "Your tithe has been triggered" message. Main app handles it when foregrounded.
-
-### Anti-Pattern 6: Storing Consequence State Only in Memory
-
-**What:** Keeping `consequenceTriggered = true` only in a ViewModel @Published property.
-**Why bad:** App can be backgrounded, killed, or crash between consequence trigger and execution. State is lost.
-**Instead:** Write consequence state to both App Group (for cross-target visibility) and CoreData (for durability) before executing any financial operation.
+| File | Purpose |
+|------|---------|
+| `Services/CalendarService.swift` | ObservableObject wrapping EKEventStore |
+| `Models/CalendarEvent.swift` | Value type mapping from EKEvent (no EventKit import at view layer) |
 
 ---
 
-## Persistence Layer Architecture
+## 5. Firestore Real-Time Listeners
 
-### What Goes Where
+### Architecture Pattern
 
-| Data | Store | Rationale |
-|------|-------|-----------|
-| Session config (blocked apps, duration) | App Group UserDefaults | Extension needs it; small data |
-| Active session state enum | App Group UserDefaults | Extension writes it; main app reads it |
-| Consequence triggered flag | App Group UserDefaults | Guard against double-trigger |
-| FamilyActivitySelection (encoded) | App Group UserDefaults (JSON) | Extension reads tokens from here |
-| User preferences (tithe method, amount) | UserDefaults.standard (existing) | Main app only, no extension access needed |
-| Session history (date, duration, outcome) | CoreData (main app only) | Queryable, relational, scales |
-| Streak count + last session date | UserDefaults.standard | Simple scalar, fast read at launch |
-| TitheTransaction records (Plaid) | CoreData | Durable, idempotency check, history |
-| DonationResult records (Every.org) | CoreData | Replaces current DonationStore |
-| Quote pool for shield | App Group UserDefaults | ShieldConfigExtension reads it |
+Firestore listener code belongs in a `CommunityService: ObservableObject`. Never put Firestore listeners directly in views.
 
-### CoreData Schema (Session Layer)
+Use `AsyncThrowingStream` to bridge Firestore's callback-based `addSnapshotListener` into Swift structured concurrency. The stream's `onTermination` handler calls `listener.remove()` — this is the primary lifecycle management mechanism and prevents listener leaks.
 
-```
-SessionRecord
-├── id: UUID
-├── startedAt: Date
-├── endedAt: Date?
-├── plannedDurationSeconds: Int
-├── actualDurationSeconds: Int
-├── state: String  (completed | broken | abandoned)
-├── titheMethod: String  (savings | charity | wellbeing)
-└── titheTriggerred: Bool
-
-TitheTransaction  (Plaid / savings path)
-├── id: UUID
-├── sessionId: UUID  (foreign key → SessionRecord)
-├── initiatedAt: Date
-├── confirmedAt: Date?
-├── amount: Decimal
-├── state: String  (initiating | pending | confirmed | failed)
-└── plaidTransferId: String?
-
-DonationRecord  (Every.org / charity path)
-├── id: UUID
-├── sessionId: UUID
-├── initiatedAt: Date
-├── completedAt: Date?
-├── amount: Decimal
-├── charitySlug: String
-└── state: String  (initiated | completed | abandoned)
+```swift
+func communityStatsStream() -> AsyncThrowingStream<CommunityStats, Error> {
+    AsyncThrowingStream { continuation in
+        let listener = db.collection("stats").document("global")
+            .addSnapshotListener { snapshot, error in
+                if let error { continuation.finish(throwing: error); return }
+                // decode and yield
+                continuation.yield(decoded)
+            }
+        continuation.onTermination = { _ in listener.remove() }
+    }
+}
 ```
 
+A `Task` in `CommunityService.init()` (or `startListening()`) iterates this stream and writes results to `@Published` properties. The task is stored and cancelled in `deinit` or `stopListening()`.
+
+### Firestore Schema
+
+```
+/stats/global
+    totalSessions: Int          (distributed counter — sum of shards)
+    totalFocusMinutes: Int      (distributed counter)
+    activeSessions: Int         (distributed counter — live pulse)
+    lastUpdatedAt: Timestamp
+
+/stats/global/shards/{0..N}     (distributed counter shards)
+    totalSessions: Int
+    totalFocusMinutes: Int
+    activeSessions: Int
+
+/users/{uid}
+    displayName: String
+    isInSession: Bool           (written by Cloud Function only — anti-spoof)
+    lastSessionAt: Timestamp
+    streakCount: Int
+
+/friendConnections/{connectionId}
+    userAId: String
+    userBId: String
+    createdAt: Timestamp
+```
+
+### Distributed Counter Write Pattern
+
+The `activeSessions` counter must be increment-on-start, decrement-on-end. Because it can receive many simultaneous writes (all users starting sessions), use distributed counter shards. **Cloud Functions do all writes to counter shards** — the iOS app never writes counter values directly. This prevents spoofing and contention.
+
+When `SessionService.startSession()` is called, a Cloud Function `onSessionStart` is triggered (callable function). The function increments the active sessions shard and writes `isInSession: true` to the user document. `SessionService.completeNaturally()` and `confirmEarlyExit()` call `onSessionEnd`.
+
+**The `isInSession` field is written by Cloud Function only** — this is a confirmed architectural decision in the project brief. The iOS app reads it but never writes it.
+
+### Community Tab Data Flow
+
+```
+CommunityService (main app)
+    │
+    ├── Aggregate Layer: listens to /stats/global
+    │       → @Published var stats: CommunityStats
+    │       → drives anonymous community view (total sessions, live pulse count)
+    │
+    └── Friends Layer: listens to /users/{uid} for each friend UID
+            → @Published var friendStatuses: [FriendStatus]
+            → drives friend live session indicators
+```
+
+The friends layer only activates when the user has friends (non-empty `friendConnections`). Start listeners lazily, not at app launch.
+
+### isInSession Anti-Spoof
+
+The `isInSession` field is only writable by authenticated Cloud Functions. The Firestore security rule for `/users/{uid}`:
+
+```javascript
+// users document: user can read their own, cannot write isInSession
+match /users/{uid} {
+    allow read: if request.auth.uid == uid || isFriend(uid);
+    allow write: if request.auth.uid == uid
+                 && !request.resource.data.keys().hasAny(['isInSession']);
+}
+```
+
+Cloud Functions run with Admin SDK and bypass security rules. This is intentional.
+
+### Files Modified
+
+| File | Change |
+|------|--------|
+| `TitheApp.swift` | Create `@StateObject var communityService = CommunityService()`; inject `.environmentObject` |
+| `backend/functions/index.js` | Add `onSessionStart`, `onSessionEnd` callable functions; add `updateIsInSession` helper |
+
+### New Files
+
+| File | Purpose |
+|------|---------|
+| `Services/CommunityService.swift` | ObservableObject wrapping all Firestore listeners |
+| `Models/CommunityStats.swift` | Value type for aggregate stats |
+| `Models/FriendStatus.swift` | Value type for friend live session status |
+| `Screens/CommunityView.swift` | Community tab UI |
+
 ---
 
-## Suggested Build Order
+## 6. Deep Links — Firebase Dynamic Links Replacement
 
-The following order respects data dependencies and isolates risk.
+### Critical Status
 
-### Phase 1: App Group Infrastructure
+Firebase Dynamic Links shut down on August 25, 2025. All FDL links return HTTP 404. This affects the community invite link feature (friends layer) and any planned deep link marketing flows.
 
-Build before anything else. Everything else depends on it.
+**The existing `tithe://` URL scheme (for Every.org and Plaid OAuth) is unaffected.** Custom URL schemes do not use FDL. Only HTTPS-based smart links that needed to route to the app (install fallback, deferred deep linking) used FDL.
 
-- Create App Group identifier in both Apple Developer portal and Xcode capabilities for all three targets
-- Implement `AppGroupContainer` enum with `defaults` and `containerURL`
-- Implement `AppGroupKey` constants
-- Implement `FocusSessionState` enum with `rawValue` string serialization
-- Verify App Group reads correctly from both main app and a test extension invocation
+### Replacement Architecture
 
-**Why first:** Extension targets cannot function without App Group. Building this foundation independently allows testing before the full session flow exists.
+For v2.0's friends invite link, the requirement is: user taps a link, link opens Tithe if installed. Deferred deep linking (install detection) is not required for v1 of the friends feature — the invite link model is link + display name, not a tracked install campaign.
 
-### Phase 2: Session Data Persistence (CoreData)
+Recommendation: **iOS Universal Links with a simple redirect server.**
 
-Build before session management — dashboard needs this to show real stats.
+1. Register a domain (e.g. `link.takeyourtithe.com`) or a subdomain of an existing GoDaddy domain.
+2. Host an `apple-app-site-association` (AASA) file at `https://link.takeyourtithe.com/.well-known/apple-app-site-association`. This file maps path patterns to the app's bundle ID and team ID.
+3. Links of the form `https://link.takeyourtithe.com/invite/{code}` open directly in Tithe when installed. When not installed, they go to the App Store or a fallback web page.
+4. Handle the universal link in `TitheApp.onContinueUserActivity` (not `onOpenURL` — Universal Links arrive via `NSUserActivity`).
 
-- Add CoreData stack (persistent container in App Group container URL)
-- Implement `SessionRecord` entity
-- Replace `DashboardView` mock stats with CoreData queries
-- Implement streak calculation from `SessionRecord` history
-- Migrate `DonationStore` plist data into `DonationRecord` CoreData entity
+The redirect server can be a single Firebase Cloud Function or a Cloudflare Worker — it just needs to serve the AASA file and provide a sensible App Store fallback URL.
 
-**Why second:** The dashboard can be unblocked immediately and validates the persistence layer before the more complex session + extension work.
+The existing `tithe://invite/{code}` URL scheme can be added as a fallback path in the AASA file for compatibility during the transition period.
 
-### Phase 3: Session Management Service
+### Existing Deep Link Handler
 
-- Implement `SessionService` as `@MainActor` ObservableObject
-- Wrap `DeviceActivityCenter` start/stop with App Group write-before-start pattern
-- Implement `FocusSessionState` state machine transitions
-- Wire `DashboardView` countdown timer to `SessionService`
-- Handle `scenePhase` transitions to detect when main app returns to foreground after extension writes
+`TitheApp.handleDeepLink(_:)` handles `tithe://` URLs. Add Universal Link handling as a separate handler:
 
-**Why third:** Depends on App Group (Phase 1) and CoreData (Phase 2) being complete. Session service is the orchestrator.
+```swift
+// In TitheApp.body WindowGroup
+.onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+    guard let url = activity.webpageURL else { return }
+    handleUniversalLink(url)
+}
+```
 
-### Phase 4: DeviceActivityMonitorExtension
+### Files Modified
 
-- Implement `intervalDidStart`: read tokens from App Group, apply `ManagedSettingsStore`
-- Implement `intervalDidEnd`: clear `ManagedSettingsStore`, write `completing` state to App Group
-- Test on physical device (Simulator cannot run extensions properly)
-- Verify 5 MB memory budget is not exceeded
-
-**Why fourth:** Depends on App Group structure being finalized in Phase 1. Requires physical device for meaningful testing. Extension work is the highest-risk phase due to API instability.
-
-### Phase 5: ShieldConfigurationExtension
-
-- Implement quote rotation reading from App Group
-- Apply Tithe brand styling (Cormorant display font, Court Green palette, heritage copy)
-- Test shield appearance on physical device
-
-**Why fifth:** Lower risk than the monitor extension. Mostly cosmetic. Depends on App Group structure.
-
-### Phase 6: Consequence Flows
-
-- Implement consequence idempotency guard pattern
-- Wire Plaid transfer state machine (`TransactionStateMachine`) to existing `BankConnectionService`
-- Wire Every.org donation state machine to existing `DonationService`
-- Implement HealthKit consequence check in `WellbeingStateMachine`
-- Implement early-exit modal in `DashboardView` with confirmation before triggering
-- Test full loop: start session → break early → consequence executes → record in CoreData
-
-**Why last:** Depends on session management (Phase 3) being complete and the consequence trigger point being established. Financial consequence execution is the highest-stakes user-facing flow.
+| File | Change |
+|------|--------|
+| `TitheApp.swift` | Add `.onContinueUserActivity` handler for Universal Links |
+| `backend/functions/index.js` | Add `aasa` Cloud Function serving the apple-app-site-association JSON |
 
 ---
 
-## Scalability Considerations
+## Revised TitheApp.swift Initialization Map
 
-| Concern | At v1 Launch | Post-Launch |
-|---------|--------------|-------------|
-| Session history volume | CoreData with no sync cap; fine for local-only | If multi-device added, CloudKit sync via NSPersistentCloudKitContainer |
-| Plaid transfer reliability | Firebase function, sandbox only | Add webhook verification, idempotency keys, production Plaid Transfer API |
-| Extension memory | Minimal work, flag-based | No change needed — keep extensions thin |
-| Token randomization bug | ManagedSettingsStore.clearAllSettings() + re-apply on each start | Monitor Apple bug tracker; consider ShieldActionExtension fallback path |
+The current `TitheApp.init()` constructs 6 services with cross-injection. v2.0 adds 4 more. The init block grows but stays linear — new services do not need cross-injection with existing ones (AuthService, SubscriptionService, CalendarService, CommunityService are all independent at construction time).
+
+```
+TitheApp.init() constructs:
+    Existing (unchanged construction):
+        HealthKitService
+        DonationService
+        SavingsConsequenceService
+        FitnessConsequenceService (← HealthKitService, ConsequenceStore)
+        ConsequenceService (← ConsequenceStore, LinkedAccountStore, savingsService, donationService, onTriggerFitness)
+        SessionService (← SessionStore, NotificationService, ConsequenceService)
+
+    New (independent, no cross-injection at construction):
+        AuthService
+        SubscriptionService
+        CalendarService
+        CommunityService
+
+    Injected via .environmentObject (TitheApp.body):
+        All existing + all new
+```
+
+`AuthService` is the only new service that needs to propagate data into an existing service (`ConsequenceService.userId`). Handle this lazily: `ConsequenceService` reads `AuthService.currentUser?.uid` at call time, not at construction time.
 
 ---
 
-## Known Risks and Open Questions
+## Build Order — Dependency Chain
 
-**Confirmed risks (sourced):**
-- iOS sometimes randomly changes `FamilyActivityToken` values, invalidating stored selections. Sessions may fail to shield correctly after this occurs. Mitigation: prompt user to re-select blocked apps if token mismatch detected. (Source: riedel.wtf Screen Time API issues, 2024)
-- `DeviceActivityMonitor` callbacks only fire at schedule boundaries. A one-time non-repeating schedule (`repeats: false`) from now to session end is the correct pattern for manual focus sessions — not event-driven.
-- `ShieldActionExtension` cannot open the parent app. Consequence flow must run when main app is next foregrounded, not directly from shield button.
-- Extension memory limit is a hard 5 MB Jetsam boundary. No exceptions.
+This order minimizes integration risk and respects the dependency chain between new components.
 
-**Open questions requiring phase-specific investigation:**
-- Can `FamilyActivitySelection` be serialized to JSON reliably, or does it require `NSKeyedArchiver`? The `FamilyActivitySelection` type conforms to `Codable` as of iOS 16, but token stability after serialization round-trips needs verification on device.
-- Does `DeviceActivityCenter.stopMonitoring()` reliably fire `intervalDidEnd` in the extension, or does the extension skip the callback when monitoring is stopped programmatically? This affects early-exit consequence timing.
-- What is the correct behavior when the user is mid-session and the device is restarted? The `DeviceActivitySchedule` should resume on restart — needs verification.
+### Step 1: Firebase Auth + UserProfile (Blocker for everything downstream)
+
+Auth gates Firestore writes, community features, and Plaid user identity. It must exist before any of those can be tested. SwiftData must also exist for UserProfile creation.
+
+**Includes:** AuthService, SwiftData ModelContainer setup, UserProfile model, migration service (sessions).
+
+**What is testable after this step:** Sign in with Apple flow, UserProfile creation, session history in SwiftData (migration), `TODO: real userId` in ConsequenceService resolved.
+
+### Step 2: StoreKit 2 (Blocks Community, Schedule, Audit features)
+
+Paywall gates community tab, scheduled windows, and the audit tool. Build entitlement checking before building any gated feature — otherwise you build UI you cannot test in its locked state.
+
+**Includes:** SubscriptionService, PaywallView, PremiumGateView, StoreKit config file.
+
+**What is testable after this step:** Full purchase flow in local StoreKit sandbox, premium/free state toggling, paywall UI.
+
+### Step 3: SwiftData Models + FocusSchedule (Blocks Scheduled Focus, Calendar)
+
+`FocusSchedule`, `AlgorithmAudit` models must exist before building the UI that creates and reads them.
+
+**Includes:** FocusSchedule model, AlgorithmAudit model, schedule management in SettingsView.
+
+**What is testable after this step:** Creating, editing, and persisting focus schedules; schedule-to-session triggering logic.
+
+### Step 4: EventKit CalendarService (Depends on FocusSchedule existing)
+
+Calendar suggestions feed into FocusSchedule creation. FocusSchedule must exist first.
+
+**Includes:** CalendarService, CalendarEvent value type, Settings toggle, calendar suggestion UI in schedule creation.
+
+**What is testable after this step:** Calendar permission request flow, event fetching, schedule creation from calendar event.
+
+### Step 5: Firestore Community (Depends on Auth, StoreKit gate existing)
+
+Community tab requires Auth (uid for user document), Firestore listeners, and StoreKit gating. Cloud Function additions (`onSessionStart`, `onSessionEnd`, AASA) can be deployed independently.
+
+**Includes:** CommunityService, community Firestore schema, Cloud Functions update, CommunityView, FriendStatus, invite link (Universal Links).
+
+**What is testable after this step:** Community stats aggregation, live pulse, friend invite and connection flow, `isInSession` anti-spoof verification.
+
+### Step 6: Algorithm Audit Tool (Depends on AlgorithmAudit model, Auth for periodic trigger)
+
+Audit data persists to SwiftData (`AlgorithmAudit` model from Step 3) and optionally syncs to Firestore. Auth must be available for any server-side audit tracking.
+
+**Includes:** Onboarding screen 3.5, audit check-in logic, notification triggers, commitment generator.
+
+---
+
+## Component Boundary Summary (v2.0)
+
+| Component | New in v2.0 | Communicates With | Does NOT Touch |
+|-----------|-------------|-------------------|----------------|
+| AuthService | Yes | Firebase Auth, Firestore `/users/{uid}`, SwiftData (UserProfile) | Extensions, App Group |
+| SubscriptionService | Yes | StoreKit 2 Transaction API | Extensions, Firestore, App Group |
+| CalendarService | Yes | EKEventStore, FocusSchedule (SwiftData) | Extensions, Firebase, App Group |
+| CommunityService | Yes | Firestore listeners, Cloud Functions | Extensions, App Group |
+| SessionService | Modified | Existing + SwiftData ModelContext (dual-write) | Firestore (no direct writes), StoreKit |
+| ConsequenceService | Modified | Existing + AuthService.currentUser?.uid | SwiftData directly |
+| TitheApp.swift | Modified | All services (construction + injection) | — |
+| Extensions (all 3) | Unchanged | App Group UserDefaults only | All new services |
+
+---
+
+## Data Flow Changes
+
+### Session Start (v2.0 additions)
+
+```
+User taps Start Session
+    │
+    Existing v1.0 path (unchanged):
+    ├── Write App Group UserDefaults (for extensions)
+    ├── Apply ManagedSettingsStore shields
+    ├── Start DeviceActivityCenter monitoring
+    │
+    New v2.0 additions:
+    └── Call Cloud Function onSessionStart (async, non-blocking)
+            → CF increments activeSessions counter shard
+            → CF sets /users/{uid}.isInSession = true
+```
+
+Session start must not block on the Cloud Function call. Fire-and-forget with `Task { try? await CloudFunctionService.shared.onSessionStart() }`.
+
+### Session End (v2.0 additions)
+
+```
+Session completes (naturally or early exit)
+    │
+    Existing v1.0 path (unchanged):
+    ├── Clear shields, stop monitoring
+    ├── Record FocusSession to SessionStore (App Group JSON)
+    │
+    New v2.0 additions:
+    ├── Dual-write Session to SwiftData ModelContext
+    └── Call Cloud Function onSessionEnd (async, non-blocking)
+            → CF decrements activeSessions shard
+            → CF sets /users/{uid}.isInSession = false
+            → CF updates /users/{uid}.lastSessionAt, streakCount
+```
+
+### Auth State → App Routing (new)
+
+```
+App launch
+    │
+    AuthService.init() starts Auth.auth().addStateDidChangeListener
+    │
+    ├── Listener fires: user == nil → show sign-in screen (or skip if in onboarding)
+    └── Listener fires: user != nil → createUserProfileIfNeeded → proceed to app
+```
+
+The existing `onboardingState.isOnboardingComplete` gate stays. Auth state is a parallel gate — both must be true to reach the main app. Order: onboarding complete AND signed in → DashboardView.
+
+---
+
+## Anti-Patterns to Avoid (v2.0 Specific)
+
+### Anti-Pattern 1: SwiftData in Extensions
+
+**What goes wrong:** Adding `@Model` imports or `ModelContainer` init to any extension target.
+**Why bad:** Hard Jetsam memory kill at 6 MB. SwiftData's persistence stack alone will exceed this.
+**Prevention:** Extensions import only `Foundation` and `AppGroup`. SwiftData code in main app target only.
+
+### Anti-Pattern 2: Writing isInSession from iOS App
+
+**What goes wrong:** Setting `/users/{uid}.isInSession` directly in `SessionService.startSession()`.
+**Why bad:** Spoofable — any client can set it true without actually running a session. Community trust breaks.
+**Prevention:** Only Cloud Functions write `isInSession`. iOS reads it via Firestore listener.
+
+### Anti-Pattern 3: Firestore Listener Leak
+
+**What goes wrong:** `addSnapshotListener` called without storing the returned `ListenerRegistration` and calling `.remove()` on it.
+**Why bad:** Listeners survive service deallocation. Costs money per read; can cause unexpected state updates.
+**Prevention:** Always use the `AsyncThrowingStream` pattern with `onTermination = { _ in listener.remove() }`.
+
+### Anti-Pattern 4: Blocking Session Start on Cloud Function
+
+**What goes wrong:** `await cloudFunction.onSessionStart()` in the session start synchronous path.
+**Why bad:** Network latency (100ms+) stalls the UI. Session start feels sluggish. User taps Start, nothing happens for a beat.
+**Prevention:** Fire all Cloud Function calls in detached `Task` with `try? await` — never in the main flow.
+
+### Anti-Pattern 5: ModelContext Captured in SessionService.init()
+
+**What goes wrong:** Injecting `ModelContext` at `SessionService` construction time in `TitheApp.init()`.
+**Why bad:** `ModelContainer` is not available during `TitheApp.init()`. The `@Environment(\.modelContext)` environment value only exists after the SwiftUI body renders.
+**Prevention:** Use `setModelContext()` method called from `.onAppear`, not in init.
+
+### Anti-Pattern 6: Showing Paywall on Auth
+
+**What goes wrong:** Gating the app on `subscriptionService.isPremium` immediately after sign-in.
+**Why bad:** `Transaction.currentEntitlements` is async. On first launch it may briefly return empty before resolving the purchased state. Users with valid subscriptions see the paywall for a fraction of a second.
+**Prevention:** Show an indeterminate loading state while `SubscriptionService` completes its initial `refreshEntitlements()`. Gate the paywall on `isLoadingEntitlements == false && !isPremium`.
 
 ---
 
 ## Sources
 
-- [Apple Developer Docs: DeviceActivityMonitor](https://developer.apple.com/documentation/deviceactivity/deviceactivitymonitor) — HIGH confidence
-- [Apple Developer Docs: ManagedSettings](https://developer.apple.com/documentation/managedsettings) — HIGH confidence
-- [Apple Developer Docs: ShieldConfigurationDataSource](https://developer.apple.com/documentation/managedsettingsui/shieldconfigurationdatasource) — HIGH confidence
-- [Apple Developer Docs: startMonitoring(_:during:events:)](https://developer.apple.com/documentation/deviceactivity/deviceactivitycenter/startmonitoring(_:during:events:)) — HIGH confidence
-- [Apple Developer Docs: containerURL(forSecurityApplicationGroupIdentifier:)](https://developer.apple.com/documentation/foundation/filemanager/1412643-containerurl) — HIGH confidence
-- [Apple Developer Docs: ShieldAction](https://developer.apple.com/documentation/managedsettings/shieldaction) — HIGH confidence
-- [Apple WWDC22: What's New in Screen Time API](https://developer.apple.com/videos/play/wwdc2022/110336/) — HIGH confidence
-- [Julius Brussee, Medium: Developer's Guide to Screen Time APIs (April 2025)](https://medium.com/@juliusbrussee/a-developers-guide-to-apple-s-screen-time-apis-familycontrols-managedsettings-deviceactivity-e660147367d7) — MEDIUM confidence (community, verified against Apple docs)
-- [Frederik Riedel: State of the Screen Time API (2024)](https://riedel.wtf/state-of-the-screen-time-api-2024/) — MEDIUM confidence (practitioner post-mortem, author builds "one sec" app)
-- [Apple Developer Forums: Open parent app from ShieldAction extension](https://developer.apple.com/forums/thread/719905) — HIGH confidence (confirms API limitation)
-- [SwiftLee: Core Data and App Extensions](https://www.avanderlee.com/swift/core-data-app-extension-data-sharing/) — MEDIUM confidence (well-regarded community source)
-- [Plaid Docs: Transaction states](https://plaid.com/docs/transactions/transactions-data/) — HIGH confidence (official)
-- [Fleksy: App Extensions using App Groups](https://www.fleksy.com/blog/communicating-between-an-ios-app-extensions-using-app-groups/) — MEDIUM confidence
+- [Apple Developer Docs: SwiftData ModelContainer](https://developer.apple.com/documentation/swiftdata/modelcontainer) — HIGH confidence
+- [Apple WWDC23: Migrate to SwiftData](https://developer.apple.com/videos/play/wwdc2023/10189/) — HIGH confidence
+- [AzamSharp: SwiftData Architecture Patterns 2025](https://azamsharp.com/2025/03/28/swiftdata-architecture-patterns-and-practices.html) — MEDIUM confidence
+- [Firebase Docs: Authenticate Using Apple](https://firebase.google.com/docs/auth/ios/apple) — HIGH confidence
+- [Apple Developer Docs: EventKit](https://developer.apple.com/documentation/eventkit) — HIGH confidence
+- [Apple WWDC23: Discover Calendar and EventKit](https://developer.apple.com/videos/play/wwdc2023/10052/) — HIGH confidence
+- [Firebase Docs: Firestore Real-Time Listeners](https://firebase.google.com/docs/firestore/query-data/listen) — HIGH confidence
+- [Firebase Docs: Distributed Counters](https://firebase.google.com/docs/firestore/solutions/counters) — HIGH confidence
+- [Firebase Docs: Dynamic Links Deprecation FAQ](https://firebase.google.com/support/dynamic-links-faq) — HIGH confidence (shutdown confirmed August 25, 2025)
+- [Apple Developer Docs: StoreKit 2](https://developer.apple.com/storekit/) — HIGH confidence
+- [RevenueCat: StoreKit 2 Subscription Tutorial](https://www.revenuecat.com/blog/engineering/ios-in-app-subscription-tutorial-with-storekit-2-and-swift/) — MEDIUM confidence
+- [Swift with Majid: Mastering StoreKit 2](https://swiftwithmajid.com/2023/08/01/mastering-storekit2/) — MEDIUM confidence
+- [WWDC 2025: What's New in StoreKit (currentEntitlements API change)](https://dev.to/arshtechpro/wwdc-2025-whats-new-in-storekit-and-in-app-purchase-31if) — MEDIUM confidence
 
 ---
 
-*Architecture research: 2026-03-22*
+*Architecture research: 2026-04-01 — v2.0 integration patterns for existing Tithe iOS architecture*

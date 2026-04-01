@@ -1,100 +1,194 @@
 # Technology Stack
 
-**Project:** Tithe iOS App — Milestone: Session Persistence, Focus Enforcement, Financial Flows
-**Researched:** 2026-03-22
-**Scope:** Additive research for existing SwiftUI/MVVM app. Does not re-research SwiftUI, Firebase, Plaid, HealthKit, or Every.org — those are settled.
+**Project:** Tithe iOS App — Milestone: v2.0 Full V1 Product
+**Researched:** 2026-04-01
+**Scope:** Additive research for new v2.0 features only. Does NOT re-research SwiftUI, Plaid LinkKit, HealthKit, FamilyControls / ManagedSettings / DeviceActivity, TitheDesignSystem, UserDefaults App Group cross-target communication, or KeychainAccess — those are settled in the prior STACK.md (2026-03-22).
 
 ---
 
-## Recommended Stack
+## Existing Stack (Settled — Do Not Change)
 
-### Session Data Persistence
-
-| Technology | Version | Purpose | Why |
-|------------|---------|---------|-----|
-| UserDefaults (App Group) | Native (iOS 17+) | Session preferences (blocked apps, focus duration, streak, session count, focus hours) | Already used for onboarding state. Sufficient for the data volume Tithe requires — streak integers, session counts, duration totals. No migration headaches. No new dependencies. |
-
-**Verdict: Stay on UserDefaults. Do not adopt SwiftData or CoreData for this milestone.**
-
-Rationale: Tithe's session data is structurally simple — scalar values (streak count, total sessions, total focus hours, last session date) and a serialized `FamilyActivitySelection` blob for blocked apps. SwiftData carries documented production instability in the iOS 17/18 range that is directly relevant here: silent migration breaks on minor OS updates, race conditions when extensions and main app open the same store simultaneously, and crashes in Release builds that don't appear in Debug. The DeviceActivityMonitor extension already touches shared state; adding a SwiftData ModelContainer across the main app and two extensions (ShieldConfigExtension, DeviceActivityMonitorExtension) in the same App Group creates the exact race condition Apple hasn't resolved. CoreData is mature but adds 200+ lines of boilerplate for no meaningful gain over UserDefaults at this data volume.
-
-The existing `UserDefaults(suiteName: "group.com.takeyourtithe.tithe")` shared container is the right call. It already works for onboarding state. Extend it for session stats.
-
-**Confidence: HIGH** — Based on documented SwiftData bugs in Apple Developer Forums and multiple developer post-mortems (2024-2025), plus the specific extension race condition risk confirmed in official Apple forums.
+| Technology | Status | Notes |
+|------------|--------|-------|
+| Plaid LinkKit SDK v5.6.1 | SPM, locked | Only SPM package currently in project |
+| FamilyControls / ManagedSettings / DeviceActivity | Native iOS frameworks | APPROVED entitlement as of 2026-03-31 |
+| HealthKit | Native iOS framework | Queries + mock in DEBUG |
+| KeychainAccess (kishikawakatsumi) | SPM, existing | Plaid token storage |
+| UserDefaults (App Group) | Native | `group.com.takeyourtithe.tithe` shared container |
+| Firebase Cloud Functions (Node.js 20) | Backend, existing | `firebase-admin ^12.0.0`, `firebase-functions ^5.0.0`, `plaid ^26.0.0` |
+| TitheDesignSystem | Internal | Color/typography tokens |
 
 ---
 
-### Focus Enforcement (Screen Time API)
+## New Stack — v2.0 Additions
+
+### 1. Firebase iOS SDK (FirebaseAuth + FirebaseFirestore)
 
 | Technology | Version | Purpose | Why |
 |------------|---------|---------|-----|
-| FamilyControls | Native (iOS 17+) | Authorization to apply Screen Time restrictions | Required entrypoint for all Screen Time API access. Already in the project — entitlement submitted, awaiting Apple approval. |
-| ManagedSettings | Native (iOS 17+) | Applying the app shield (blocking selected apps) | The only Apple-supported mechanism to block apps on a non-MDM device. Use `ManagedSettingsStore` with `.shield.applications`. |
-| DeviceActivity | Native (iOS 17+) | Scheduling a monitoring window for the focus session duration | Triggers `intervalDidStart` and `intervalDidEnd` on the DeviceActivityMonitorExtension to start/stop blocking. |
-| ManagedSettingsUI (ShieldConfigurationDataSource) | Native (iOS 17+) | Custom shield appearance matching Tithe brand | Required for the premium shield UI. Already stubbed as `ShieldConfigExtension` target. |
+| FirebaseAuth | 11.x (pinned to `firebase-ios-sdk` 11.x tag) | Sign in with Apple credential exchange, `Auth.auth().currentUser`, `authStateDidChangeListeners` | Firebase is already in the backend (`firebase-admin`, `firebase-functions`). FirebaseAuth on the iOS client closes the loop: the nonce-based Sign in with Apple flow calls `OAuthProvider.appleCredential(withIDToken:rawNonce:fullName:)` then `Auth.auth().signIn(with:)`. No additional backend auth plumbing needed. |
+| FirebaseFirestore | 11.x (same `firebase-ios-sdk` package) | UserProfile document, community aggregate stats, friends layer, session write confirmation for `isInSession` anti-spoof | Already the project's Firestore (`tithe-app-192e5`, Blaze plan). iOS SDK completes the read path the backend Cloud Functions write to. |
 
-**Architecture for the blocking loop:**
+**Version rationale:** Firebase iOS SDK 12.x requires **Xcode 16.2+ and Swift 6.0 toolchain**. SDK 11.x maintains iOS 13+ minimum (sufficient for this project's iOS 17+ target) and works with Xcode 15/16. Use `upToNextMinor(from: "11.0.0")` to stay on the 11.x line until a controlled Xcode upgrade. If you are already on Xcode 16.2+, pinning to the latest `11.x` tag is still preferred over 12.x until Swift 6 strict concurrency is addressed project-wide.
 
+**Critical constraint — Firestore binary vs source:** The default SPM installation of FirebaseFirestore uses a binary distribution (XCFramework). This is the correct path for Tithe. Do NOT use `FIREBASE_SOURCE_FIRESTORE` unless specifically targeting visionOS. Binary distribution builds faster and avoids the source-build SPM issues documented in Firebase's own docs.
+
+**FirebaseFirestoreSwift note:** In Firebase SDK 11+, `FirebaseFirestoreSwift` (the extension SDK) is deprecated. All Codable/`@DocumentID` APIs are now in `FirebaseFirestore` directly. Import only `FirebaseFirestore` — do not add `FirebaseFirestoreSwift` as a separate product.
+
+**SPM package to add:**
 ```
-User taps "Start Session"
-  → Main app writes FamilyActivitySelection + duration to App Group UserDefaults
-  → Main app calls DeviceActivityCenter.startMonitoring(schedule, events)
-  → DeviceActivityMonitorExtension.intervalDidStart fires
-      → Reads selection from App Group UserDefaults
-      → Calls ManagedSettingsStore().shield.applications = selectedTokens
-  → Apps are blocked, ShieldConfigExtension renders brand shield UI
-  → On session end (timer) OR early exit:
-      → Main app calls DeviceActivityCenter.stopMonitoring
-      → DeviceActivityMonitorExtension.intervalDidEnd fires
-          → Calls ManagedSettingsStore().shield.applications = nil (unblock)
-          → On early exit: writes "broke_session = true" flag to App Group UserDefaults
-      → Main app reads flag, triggers consequence flow (Plaid/Every.org/HealthKit)
+URL: https://github.com/firebase/firebase-ios-sdk.git
+Version: upToNextMinor(from: "11.0.0")
+Products to link (main target only): FirebaseAuth, FirebaseFirestore
 ```
 
-**Critical constraint on extension-to-app communication:**
-
-The DeviceActivityMonitor extension cannot reliably read `UserDefaults` in iOS 17 — reading `@AppStorage` / `UserDefaults(suiteName:)` inside the extension causes crashes ("Couldn't read values in CFPrefsPlistSource"). Writing appears stable. The correct pattern: extension writes minimal flags (booleans, timestamps) to the App Group container; main app reads on foreground. Do not attempt bidirectional UserDefaults communication from inside the extension.
-
-Use Darwin Notification Center as a trigger for the main app to check the flag, not to carry data.
-
-**Confidence: MEDIUM** — FamilyControls/ManagedSettings API shape is HIGH confidence (Apple docs + multiple implementation guides). The extension communication constraints are HIGH confidence (confirmed by Apple DTS). The specific early-exit consequence trigger pattern is MEDIUM — untested in Tithe's exact setup.
+**Linker flag:** Add `-ObjC` to the main target's Other Linker Flags. FirebaseAuth requires this.
 
 ---
 
-### Shield UI
+### 2. Sign in with Apple (Native — No New Package)
 
 | Technology | Version | Purpose | Why |
 |------------|---------|---------|-----|
-| ManagedSettingsUI (ShieldConfiguration) | Native (iOS 17+) | Branded shield overlay when blocked app is opened | Only official mechanism. Supports custom title, subtitle, body, and background color. Cannot render full SwiftUI views — limited to `ShieldConfiguration` properties. |
+| AuthenticationServices | Native (iOS 17+) | `ASAuthorizationAppleIDProvider`, `ASAuthorizationController`, nonce generation | Built into iOS. Provides the identity token that Firebase Auth exchanges for a Firebase credential. |
+| CryptoKit | Native (iOS 13+) | SHA256 nonce hashing | Required by Apple to prevent replay attacks in the SIWA flow. |
 
-**What you can configure:** `title` (AttributedString), `subtitle` (AttributedString), `primaryButtonLabel`, `primaryButtonBackgroundColor`, `backgroundColor`, `icon` (UIImage).
+**No new SPM package.** Both frameworks ship with iOS 17. The implementation pattern is:
+1. Generate a random nonce (hex string).
+2. Hash it with SHA256 (CryptoKit) and set on the `ASAuthorizationAppleIDRequest`.
+3. Store the raw nonce.
+4. In the delegate callback, call `OAuthProvider.appleCredential(withIDToken:rawNonce:fullName:)` and sign into Firebase.
 
-**What you cannot do:** Full custom SwiftUI layout, second navigation button, web links. The shield is a system overlay with Apple-controlled layout.
+**Apple capability:** Add "Sign in with Apple" capability to the main target in Xcode (Signing & Capabilities). This is a project-side configuration, not a package.
 
-**Known token mismatch bug:** `ShieldConfigurationDataSource` intermittently receives tokens that don't match the tokens stored from `FamilyActivityPicker`. This is a documented iOS bug, not a Tithe implementation error. Mitigation: do not attempt to look up app name/metadata from the token in the shield extension. Render a generic branded shield with Tithe copy regardless of which app is being blocked. This avoids the mismatch failure mode entirely.
-
-**Confidence: HIGH** — Limitations are documented in Apple's own developer forums and confirmed by multiple Screen Time API developers.
+**UserProfile creation:** On first sign-in, write the UserProfile document to Firestore using the Firebase UID as the document ID. On subsequent sign-ins, read the existing document.
 
 ---
 
-### Secure Financial Token Storage
+### 3. SwiftData (Main App Only — Extensions Excluded)
 
 | Technology | Version | Purpose | Why |
 |------------|---------|---------|-----|
-| iOS Keychain (native Security framework) | Native (iOS 17+) | Storing Plaid access tokens | Hardware-backed AES-256-GCM encryption. Survives app reinstalls by default (configure `.thisDeviceOnly` to prevent). Cannot be extracted from backups. The only appropriate storage for financial credentials. |
-| KeychainAccess (kishikawakatsumi) | 4.2.2 | Swift wrapper over Security framework C API | More actively maintained than KeychainSwift (evgenyneu/keychain-swift). Supports SPM. Simple API. No known nil-return reliability issues. Works on iOS 13+. |
+| SwiftData | Native (iOS 17+) | `UserProfile`, `Session`, `FocusSchedule`, `AlgorithmAudit` model persistence | Queryable structured data for v2.0 features. Replaces ad-hoc UserDefaults serialization for these four entity types only. |
 
-**What to store in Keychain:**
-- Plaid `access_token` (currently stored where? — verify it is NOT in UserDefaults or Firestore client-side)
-- Any future OAuth tokens
+**Why SwiftData now (despite prior STACK.md caution):** The prior research (2026-03-22) correctly recommended against SwiftData for session stats because the data was scalar (streak integers, totals) and because of extension race conditions. The v2.0 scope changes the calculus: `UserProfile`, `FocusSchedule`, and `AlgorithmAudit` are structured, queryable entities with relationships that do not belong in UserDefaults. The iOS 18 refactor resolved the most critical crash bugs documented in iOS 17. Tithe targets iOS 17+ but real-world usage will be iOS 18+ at launch.
 
-**What NOT to store in Keychain:** Session stats, preferences, blocked app selections — Keychain is for secrets, not app state.
+**Architecture boundary — this is non-negotiable:**
 
-**Accessibility level:** Use `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` for Plaid tokens. This requires the device to be unlocked (appropriate for a financial app), does not sync to iCloud, and cannot be migrated to another device. This is the correct level for financial credentials.
+```
+Main app target → SwiftData (ModelContainer)
+DeviceActivityMonitorExtension → UserDefaults (App Group) only
+ShieldConfigExtension → No persistence needed
+ShieldActionExtension → No persistence needed
+```
 
-**Alternative if no SPM wrapper desired:** Write a 50-line `KeychainService.swift` directly against the Security framework. For the two Keychain operations Tithe needs (store/retrieve Plaid access token), a third-party wrapper is optional — not required.
+Extensions have a 6MB memory cap and a short process lifetime. Never create a `ModelContainer` in any extension. The App Group UserDefaults bridge (already in place) remains the cross-target communication mechanism. SwiftData is the main app's private persistence layer only.
 
-**Confidence: HIGH** — Keychain API is stable, well-documented, and the correct mechanism is unambiguous. KeychainAccess wrapper is verified active on GitHub with recent commits.
+**What goes in SwiftData vs UserDefaults:**
+
+| Entity | Storage | Reason |
+|--------|---------|--------|
+| `UserProfile` (uid, email, name, joinDate, subscriptionTier) | SwiftData | Structured, queried by Auth state |
+| `Session` (duration, startTime, consequence, wasCompleted, source) | SwiftData | Queryable for history screen + community stats |
+| `FocusSchedule` (name, days, startTime, endTime, appList) | SwiftData | Relationship to app lists, queryable by day |
+| `AlgorithmAudit` (platform, responses, completedAt) | SwiftData | Periodic check-in queries |
+| Active session state (isRunning, duration, selectedApps) | UserDefaults (App Group) | Cross-target communication, unchanged |
+| Streak, total sessions, focus hours (display counters) | UserDefaults (App Group) | Low-latency extension read, unchanged |
+| Focus enforcement flags (broke_session, session_ended) | UserDefaults (App Group) | Extension writes only, unchanged |
+
+**iOS 17 known issue:** SwiftData performance on iOS 17 was poor; Apple acknowledged this and advised testing on iOS 18. Given the 4-week timeline and iOS 17+ target, include a release note that session history analytics require iOS 18 for full performance, or use `@available(iOS 18, *)` gating on `@Query`-heavy views if needed.
+
+**No SPM package required.** SwiftData is a native framework.
+
+---
+
+### 4. StoreKit 2 (Native — No RevenueCat)
+
+| Technology | Version | Purpose | Why |
+|------------|---------|---------|-----|
+| StoreKit 2 | Native (iOS 17+) | Subscription paywall ($9.99/mo, $79.99/yr), 14-day trial, entitlement gating | Native framework, no new SPM dependency. StoreKit 2 is fully capable for a two-product subscription model. RevenueCat adds analytics and remote paywall config — valuable at scale, overkill for a solo developer's v1 launch. |
+
+**Implementation pattern:**
+- `Product.products(for:)` to fetch the two SKUs from App Store Connect.
+- `product.purchase()` with async/await for the transaction.
+- `Transaction.updates` async sequence as a long-lived Task in the app's `@main` entry point to catch renewals, revocations, and cross-device purchases.
+- `Transaction.currentEntitlements` on app launch + foreground to verify entitlement status.
+- `subscriptionStatusTask` modifier (iOS 17) for SwiftUI integration.
+
+**Product IDs to configure in App Store Connect:**
+- `com.takeyourtithe.tithe.monthly` ($9.99/mo)
+- `com.takeyourtithe.tithe.annual` ($79.99/yr)
+
+Both products need a 14-day free trial configured in App Store Connect, not in code.
+
+**Testing:** Use Xcode StoreKit Configuration File (`.storekit` file) for local sandbox testing. No TestFlight or App Store review required for basic purchase flow validation.
+
+**No new SPM package required.** StoreKit is a native framework.
+
+---
+
+### 5. EventKit (Native — No New Package)
+
+| Technology | Version | Purpose | Why |
+|------------|---------|---------|-----|
+| EventKit | Native (iOS 17+) | Read-only Google Calendar event fetching for scheduled focus window suggestions | Native framework. Read-only access is sufficient for Tithe's use case (suggesting focus windows that align with calendar gaps). |
+
+**Access level:** Request `requestFullAccessToEvents()` (iOS 17 API). Full access is required for reading existing events — "write-only" access only covers creating new events without prompting. Add `NSCalendarsFullAccessUsageDescription` to `Info.plist`.
+
+**Scope:** Settings-only opt-in. User enables Google Calendar integration in Settings, `EKEventStore.requestFullAccessToEvents()` is called once, authorization state is stored in UserDefaults. Do not request calendar access during onboarding.
+
+**Architecture:** Create a single `EKEventStore` instance and hold it in a service (`CalendarService`). Reuse this instance — creating multiple `EKEventStore` instances per request is documented as a performance problem. Follow the protocol-based mock injection pattern already in the project.
+
+**SwiftUI limitation acknowledged:** `EKEvent` objects do not trigger SwiftUI Observation. Map fetched events to a simple `CalendarEvent` value type and publish those from the `CalendarService` via `@Published` or `Observation`. Do not attempt to pass `EKEvent` objects into view state.
+
+**No new SPM package required.** EventKit ships with iOS.
+
+---
+
+### 6. Community Invite Links — Universal Links (NOT Firebase Dynamic Links)
+
+| Technology | Version | Purpose | Why |
+|------------|---------|---------|-----|
+| Universal Links (iOS native) | iOS 9+ | Community friend invite links (`tithe.app/invite/[token]`) | Firebase Dynamic Links shut down on August 25, 2025. Do not add `FirebaseDynamicLinks` — the SDK is removed from Firebase iOS SDK 12+ and the service no longer functions. Universal Links are Apple's recommended replacement and sufficient for Tithe's use case (invite-only friend connections, no deferred deep linking required). |
+
+**Implementation requirements:**
+1. Host an `apple-app-site-association` (AASA) file at `https://tithe.app/.well-known/apple-app-site-association` (or your production domain). Must be served over HTTPS with `Content-Type: application/json`, no redirect.
+2. Add `Associated Domains` capability in Xcode, add `applinks:tithe.app`.
+3. Handle the universal link in `UIApplicationDelegate.application(_:continue:restorationHandler:)` or SwiftUI's `.onOpenURL` modifier.
+4. Generate invite tokens server-side in a Cloud Function, write to Firestore, decode in-app when the universal link is followed.
+
+**GoDaddy hosting:** The project uses GoDaddy. Ensure the AASA file is served with the correct `Content-Type` header. GoDaddy's default file serving may require a `.htaccess` rule or a custom MIME type configuration. Test with Apple's CDN fetch: `https://app-site-association.cdn-apple.com/a/v1/tithe.app`.
+
+**No new SPM package required.**
+
+---
+
+### 7. Firestore Distributed Counters (Cloud Function pattern)
+
+| Technology | Version | Purpose | Why |
+|------------|---------|---------|-----|
+| Firestore (existing) | — | Community aggregate stats (total focus hours, live active sessions, weekly streak leaders) | Already in the stack. The distributed counter pattern is a Firestore document design choice, not a new dependency. |
+
+**Pattern for community stats:** The `isInSession` field on a user document is written by Cloud Function only (anti-spoof requirement from PROJECT.md). Community aggregate counters (total sessions today, collective focus hours) use the distributed counter shard pattern: a `community/stats` document with a `shards` subcollection. Each shard accepts one write/second; 10 shards supports 10 concurrent session completions/second.
+
+**Read-time aggregation alternative:** Firestore's native `count()`, `sum()`, and `average()` aggregation queries are available. For community stats that don't need real-time updates (e.g., "total focus hours this week" displayed on a Community tab), use `getAggregateFromServer()` with a `sum` aggregation rather than maintaining distributed counters manually. Simpler to implement, no shard management.
+
+**Recommendation:** Use native Firestore aggregation queries for display stats (simple reads). Use the distributed counter shard pattern only for the "live active sessions" counter that updates on every session start/end — this is the high-write case that needs sharding.
+
+**No new SPM package or Cloud Functions runtime upgrade required.** Uses existing `firebase-admin ^12.0.0` on the backend and `FirebaseFirestore` iOS SDK (already being added above).
+
+---
+
+### 8. Backend: Cloud Functions additions for v2.0
+
+The existing Cloud Functions runtime (Node.js 20, `firebase-admin ^12.0.0`, `firebase-functions ^5.0.0`) needs two additions:
+
+| Addition | Type | Purpose |
+|----------|------|---------|
+| `plaid` Transfer API endpoint | New function in `index.js` | Plaid ACH Transfer: `transferCreate` after the existing `exchangePublicToken` flow |
+| `isInSession` writer | New function in `index.js` | Called by the iOS app when a session starts/ends; writes to the user's Firestore document. Client cannot write this field directly (anti-spoof). |
+
+**No new npm packages needed.** The `plaid` package (`^26.0.0`) already in `package.json` includes the Transfer API.
 
 ---
 
@@ -102,25 +196,53 @@ Use Darwin Notification Center as a trigger for the main app to check the flag, 
 
 | Category | Recommended | Alternative | Why Not |
 |----------|-------------|-------------|---------|
-| Session persistence | UserDefaults (App Group) | SwiftData | SwiftData has documented race conditions when multiple extensions share a ModelContainer. iOS minor update breaking changes reported in 2025. Overkill for scalar session stats. |
-| Session persistence | UserDefaults (App Group) | CoreData | Mature but 200+ lines of boilerplate for integer/date storage. No meaningful gain. |
-| Session persistence | UserDefaults (App Group) | GRDB v7.10.0 | GRDB is excellent for relational data. Tithe's session data is not relational. GRDB requires Swift 6.1+ / Xcode 16.3+ per v7 requirements — a toolchain upgrade risk mid-milestone. Revisit if data model grows substantially. |
-| Keychain wrapper | KeychainAccess | KeychainSwift (evgenyneu) | KeychainSwift v24 has a documented intermittent nil-return bug. KeychainAccess is more actively maintained and has no known reliability issues. |
-| Keychain wrapper | KeychainAccess | SwiftKeychainWrapper | Explicitly deprecated by maintainer. Do not use. |
-| App blocking | ManagedSettings | None / third-party | ManagedSettings is the only Apple-supported non-MDM blocking mechanism. No alternative exists on iOS. |
+| Auth provider | FirebaseAuth + Sign in with Apple | Email/Password only | Apple requires SIWA for apps that support social login; email/password alone is permitted but inconsistent with PROJECT.md decision log |
+| Auth provider | FirebaseAuth | Supabase Auth | Firebase is already the backend (Firestore, Cloud Functions). Adding Supabase Auth creates a split auth/database infrastructure with no benefit |
+| Persistence (structured) | SwiftData (main app only) | CoreData | CoreData is mature but requires 200+ lines of boilerplate. SwiftData is the current Apple-recommended path for iOS 17+ apps and integrates directly with `@Observable`. The iOS 17 performance bugs are mitigated by iOS 18 fixes; real-world Tithe users will be on iOS 18+ by launch |
+| Persistence (structured) | SwiftData (main app only) | GRDB | GRDB v7 requires Swift 6.1+ / Xcode 16.3+ — a toolchain risk on a 4-week timeline. Excellent library, revisit for v3 if SwiftData proves unstable |
+| Subscription SDK | Native StoreKit 2 | RevenueCat | RevenueCat adds remote paywall config and analytics — valuable at scale. For a two-SKU paywall on a 4-week timeline, native StoreKit 2 is sufficient and eliminates a third-party dependency with its own update cycle |
+| Invite links | Universal Links | Firebase Dynamic Links | Firebase Dynamic Links shut down August 25, 2025. SDK removed in Firebase iOS SDK 12+. Not viable |
+| Invite links | Universal Links | Branch.io | Branch is enterprise-grade with attribution analytics. Tithe needs invite links only — no install attribution, no deferred deep linking. Branch adds cost and complexity that Universal Links handles for free |
+| Invite links | Universal Links | Custom redirect server | Valid option, but Universal Links achieves the same result with Apple's native verification infrastructure. Custom server adds operational overhead |
+| Community counters | Firestore native aggregation + distributed shards for hot path | Firebase Distributed Counter extension | Extension adds operational complexity (Cloud Function background worker). For Tithe's scale at launch, the in-SDK shard pattern is sufficient |
 
 ---
 
 ## Installation
 
 ```bash
-# KeychainAccess via SPM
 # In Xcode: File > Add Package Dependencies
-# URL: https://github.com/kishikawakatsumi/KeychainAccess
-# Version: 4.2.2 or latest
+# Package URL: https://github.com/firebase/firebase-ios-sdk.git
+# Dependency Rule: Up to Next Minor Version, 11.0.0
+#
+# Products to add to MAIN TARGET ONLY:
+#   - FirebaseAuth
+#   - FirebaseFirestore
+#
+# Do NOT add Firebase products to extension targets.
+# Do NOT add FirebaseFirestoreSwift (deprecated, merged into FirebaseFirestore).
+# Do NOT add FirebaseDynamicLinks (shut down Aug 25, 2025; removed from SDK 12+).
+```
 
-# No other new dependencies needed for this milestone.
-# FamilyControls, ManagedSettings, DeviceActivity are system frameworks — no SPM packages.
+```
+# Build setting — Main target only:
+# Other Linker Flags: -ObjC
+# Required by FirebaseAuth for proper Objective-C category loading.
+```
+
+```bash
+# No changes to backend package.json needed for v2.0 features.
+# Plaid Transfer API is already available via plaid ^26.0.0.
+# Add new function handlers to existing index.js.
+```
+
+```
+# Xcode Capabilities to add (main target):
+# - Sign in with Apple
+# - Associated Domains: applinks:tithe.app (for Universal Links)
+#
+# Info.plist keys to add:
+# - NSCalendarsFullAccessUsageDescription (EventKit)
 ```
 
 ---
@@ -129,26 +251,31 @@ Use Darwin Notification Center as a trigger for the main app to check the flag, 
 
 | Risk | Severity | Mitigation |
 |------|----------|------------|
-| Family Controls entitlement not yet approved | Blocking | Entitlement submitted ~March 5. Continue building extension stubs. Cannot ship blocking without approval. |
-| ShieldConfigurationDataSource token mismatch bug | High | Do not attempt token lookup in shield extension. Render generic branded shield always. |
-| DeviceActivityMonitor extension crashing on UserDefaults reads (iOS 17) | High | Extension writes only. Main app reads only. Never read UserDefaults inside the extension. |
-| TestFlight external build: shields apply but nothing is blocked | Medium | Confirmed Apple bug. Affects external TestFlight only. Internal distribution works correctly. Document this for QA. |
-| iOS 26 Screen Time permission loss bug | Medium | Confirmed iOS 26 regression. Implement re-authorization prompt if `AuthorizationCenter.shared.authorizationStatus != .approved`. |
-| Plaid access token currently stored in Firestore | High | Verify whether the Firebase backend stores the access token server-side (acceptable) or if it's ever written to the iOS client (not acceptable). Move to Keychain if client-side. |
+| SwiftData iOS 17 performance regressions (known Apple-acknowledged issue) | Medium | Target iOS 18 for `@Query`-heavy views if needed. SwiftData in main app only — extensions unaffected. Accept limited history analytics on iOS 17. |
+| Firebase SDK 11.x → 12.x breaking change requires Swift 6 / Xcode 16.2+ | Low | Pin to `upToNextMinor(from: "11.0.0")`. Defer SDK 12 upgrade until Xcode upgrade is planned. |
+| AASA file caching — Universal Links changes take effect only on app install/update | Medium | Set up AASA correctly before first TestFlight build. Changes post-release require App Store update to propagate. Test in developer mode during development. |
+| GoDaddy AASA serving — incorrect Content-Type can silently break Universal Links | High | Verify AASA serving with `swcutil dl -d tithe.app` and Apple's CDN validator before TestFlight submission. Configure MIME type explicitly if needed. |
+| `isInSession` anti-spoof: client must not write directly | High | Firestore security rules must deny client writes to `isInSession` field. Cloud Function is the only writer. Implement Firestore rules before community tab ships. |
+| StoreKit 2 `Transaction.updates` task must start at app launch | Medium | Start `Task { for await update in Transaction.updates { ... } }` in `TitheApp.init()` or `.task` on the root view. Missing this causes missed renewal events. |
+| Apple private relay email — user may not share real email | Low | Store Apple's relay address as-is. Do not attempt to validate or normalize Apple-provisioned relay addresses. |
 
 ---
 
 ## Sources
 
-- [Apple Developer Documentation — FamilyControls](https://developer.apple.com/documentation/familycontrols)
-- [Apple Developer Documentation — Screen Time Frameworks](https://developer.apple.com/documentation/screentimeapidocumentation)
-- [Apple Developer Documentation — ShieldConfigurationDataSource](https://developer.apple.com/documentation/ManagedSettingsUI/ShieldConfigurationDataSource)
-- [Apple Developer Forums — Family Controls](https://developer.apple.com/forums/tags/family-controls)
-- [Apple Developer Forums — UserDefaults in DeviceActivityMonitor crashes (iOS 17)](https://developer.apple.com/forums/thread/728044)
-- [State of the Screen Time API 2024 — riedel.wtf](https://riedel.wtf/state-of-the-screen-time-api-2024/) (HIGH confidence: independent developer audit)
-- [Key Considerations Before Using SwiftData — fatbobman.com](https://fatbobman.com/en/posts/key-considerations-before-using-swiftdata/) (HIGH confidence: detailed technical analysis)
-- [Returning to Core Data — Michael Tsai](https://mjtsai.com/blog/2024/10/16/returning-to-core-data/) (MEDIUM confidence: aggregated developer reports)
-- [GRDB.swift GitHub — v7.10.0 release, iOS 13+ requirement](https://github.com/groue/GRDB.swift)
-- [KeychainAccess GitHub — kishikawakatsumi](https://github.com/kishikawakatsumi/KeychainAccess)
-- [Keychain Best Practices — iOS Development (Medium)](https://medium.com/@ios-interview/keychain-best-practices-for-storing-sensitive-data-ios-development-a27d2d3ed34b)
-- [SwiftData Issues in macOS 14 and iOS 17 — Michael Tsai](https://mjtsai.com/blog/2024/06/04/swiftdata-issues-in-macos-14-and-ios-17/)
+- [Firebase Apple SDK Release Notes](https://firebase.google.com/support/release-notes/ios) — confirmed 11.x / 12.x minimum requirements (HIGH confidence)
+- [firebase/firebase-ios-sdk GitHub Releases](https://github.com/firebase/firebase-ios-sdk/releases) — latest stable 12.11.0, March 2025 (HIGH confidence)
+- [Firebase — Authenticate Using Apple](https://firebase.google.com/docs/auth/ios/apple) — nonce flow, `OAuthProvider.appleCredential` (HIGH confidence)
+- [Firebase — SwiftPackageManager.md](https://github.com/firebase/firebase-ios-sdk/blob/main/SwiftPackageManager.md) — binary vs source Firestore (HIGH confidence)
+- [Apple — EventKit documentation](https://developer.apple.com/documentation/eventkit) — `requestFullAccessToEvents`, `NSCalendarsFullAccessUsageDescription` (HIGH confidence)
+- [Apple — Accessing Calendar using EventKit and EventKitUI](https://developer.apple.com/documentation/EventKit/accessing-calendar-using-eventkit-and-eventkitui) (HIGH confidence)
+- [Apple — Configuring an associated domain](https://developer.apple.com/documentation/xcode/configuring-an-associated-domain) — AASA, `applinks:` prefix (HIGH confidence)
+- [Apple — StoreKit Transaction.updates](https://developer.apple.com/documentation/storekit/transaction/updates) (HIGH confidence)
+- [Firebase Dynamic Links Deprecation FAQ](https://firebase.google.com/support/dynamic-links-faq) — confirmed shutdown August 25, 2025 (HIGH confidence)
+- [Firestore Distributed Counters](https://firebase.google.com/docs/firestore/solutions/counters) — shard pattern (HIGH confidence)
+- [Firestore Aggregation Queries](https://firebase.google.com/docs/firestore/query-data/aggregation-queries) — `count()`, `sum()`, `average()` (HIGH confidence)
+- [SwiftData Updates — Apple Developer Documentation](https://developer.apple.com/documentation/updates/swiftdata) — iOS 17/18 known issues (HIGH confidence)
+- [fatbobman.com — SwiftData 2025](https://fatbobman.com/en/weekly/issue-116/) — stability assessment (MEDIUM confidence)
+- [Michael Tsai — SwiftData and Core Data at WWDC25](https://mjtsai.com/blog/2025/06/19/swiftdata-and-core-data-at-wwdc25/) — ongoing stability concerns (MEDIUM confidence)
+- [RevenueeCat — iOS In-App Subscription Tutorial with StoreKit 2](https://www.revenuecat.com/blog/engineering/ios-in-app-subscription-tutorial-with-storekit-2-and-swift/) — native StoreKit 2 sufficiency assessment (MEDIUM confidence)
+- [iOS Universal Links Implementation Guide 2026](https://www.reversebits.tech/blog/ios-universal-links/) — AASA setup, GoDaddy considerations (MEDIUM confidence)

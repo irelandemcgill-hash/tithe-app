@@ -1,185 +1,210 @@
 # Project Research Summary
 
-**Project:** Tithe iOS App — Session Persistence, Focus Enforcement, Financial Flows
-**Domain:** iOS focus/productivity app with financial consequences (Family Controls + Plaid + HealthKit)
-**Researched:** 2026-03-22
-**Confidence:** MEDIUM-HIGH
+**Project:** Tithe iOS App — v2.0 Full V1 Product
+**Domain:** iOS focus/productivity app with financial consequences (Family Controls + Plaid + Firebase)
+**Researched:** 2026-04-01
+**Confidence:** HIGH
 
 ## Executive Summary
 
-Tithe is a native SwiftUI/MVVM app that uses Apple's Screen Time API (FamilyControls, ManagedSettings, DeviceActivity) to enforce focus sessions with genuine financial or physical consequences on early exit. The architectural challenge is not building a focus timer — it's coordinating three separate OS extension processes (main app, ShieldConfigurationExtension, DeviceActivityMonitorExtension) through a shared App Group container while keeping consequence logic (Plaid transfers, Every.org donations, HealthKit checks) entirely in the main app. Research confirms the existing technology choices are sound; the milestone work is wiring those components into a functional end-to-end loop.
+Tithe v2.0 transforms a working proof-of-concept (focus enforcement, consequence triggering, basic session tracking) into a shippable product with authentication, monetization, social proof, and a richer onboarding experience. The recommended approach follows a strict dependency chain: Auth first, because it unlocks everything downstream — Plaid production transfers, community features, and Firestore user identity. SwiftData is added in parallel with Auth because the `UserProfile` model requires a Firebase UID as its primary key. StoreKit 2 comes next because it gates the premium features being built afterward, and it is operationally independent of the backend. The remaining features (scheduled sessions, EventKit, Algorithm Audit, Community, Plaid ACH Cloud Function) layer on top in a sequence that mirrors their dependency graph.
 
-The recommended approach is to build from the infrastructure outward: App Group container and typed key constants first, then CoreData session history, then the main app's session management service, then the extension targets, and finally the consequence execution flows. This ordering respects hard data dependencies — the extensions cannot function without App Group, and consequence flows cannot fire without a session state machine to define what constitutes an early exit. The architecture document provides an explicit six-phase build order that the roadmap should follow closely.
+The recommended stack is almost entirely native iOS frameworks: SwiftData for structured persistence, StoreKit 2 for subscriptions, EventKit for calendar integration, AuthenticationServices for Sign in with Apple, and Firebase iOS SDK 11.x (pinned, not 12.x — avoid Swift 6 requirement) for Auth and Firestore. No RevenueCat, no Firebase Dynamic Links (shut down August 25, 2025), no Google Calendar API, no GRDB. The strategy is minimum external dependencies with native-first patterns. The sole third-party SDK additions are Firebase iOS SDK 11.x (`FirebaseAuth` + `FirebaseFirestore`) added to the main target only — never to extension targets.
 
-The key risks are not product risks but API risks. Apple's Screen Time API has documented production instability: ApplicationTokens invalidate silently after iOS updates, DeviceActivityMonitor callbacks have delivery delays, UserDefaults reads crash inside extensions on iOS 17, and the entire Family Controls authorization can be revoked by users in Settings with a Face ID prompt. These are not theoretical concerns — they are confirmed in production apps (ScreenZen, Opal, one sec, Jomo). Each has a known mitigation, and those mitigations must be built in from the start, not added as hotfixes. The biggest strategic risk is the Family Controls entitlement (submitted ~March 5) which is still awaiting Apple approval and blocks shipping the core feature.
+The top risk is the hard architectural boundary between the main app and extensions. Extensions have a 6 MB Jetsam memory cap; SwiftData, Firebase, and StoreKit must never touch extension targets. Any violation produces a silent OOM kill with no crash log, which is nearly impossible to diagnose in the field. The second major risk is the UserDefaults-to-SwiftData migration: there is no automatic rollback, and corrupting user data (streaks, session history) on update is a trust-destroying failure for an app built around commitment tracking. Both risks have concrete prevention strategies documented in the pitfalls research.
+
+---
 
 ## Key Findings
 
 ### Recommended Stack
 
-The app's existing stack (SwiftUI, MVVM with ObservableObject, Firebase, Plaid, HealthKit, Every.org) is settled and not revisited here. The additive stack for this milestone is minimal: UserDefaults in a shared App Group container for cross-target session state, CoreData for durable session history and transaction records, native iOS Keychain (via KeychainAccess 4.2.2 or a custom 50-line wrapper) for Plaid access tokens, and the three Screen Time frameworks already in the project.
+The v2.0 stack adds exactly one SPM package (Firebase iOS SDK 11.x, providing `FirebaseAuth` and `FirebaseFirestore`) to the main target. All other additions — SwiftData, StoreKit 2, EventKit, AuthenticationServices, CryptoKit — are native iOS 17+ frameworks with no package overhead. Firebase SDK 11.x is pinned with `upToNextMinor(from: "11.0.0")` to avoid SDK 12.x, which requires Swift 6 strict concurrency — a toolchain risk on a 4-week timeline. Firebase Dynamic Links is explicitly dead (shut down August 25, 2025; removed from SDK 12+); Universal Links with an AASA file hosted on the existing GoDaddy domain is the replacement. The existing backend (Node.js 20, `firebase-admin ^12.0.0`, `plaid ^26.0.0`) needs no new npm packages — only two new Cloud Functions added to `index.js`.
 
-SwiftData was explicitly evaluated and rejected for this milestone. It has documented production race conditions when multiple extension targets share a ModelContainer in the same App Group — the exact configuration Tithe requires. UserDefaults (App Group) handles Tithe's session data (scalar values and one encoded selection blob) without the migration risk or extension complexity.
-
-**Core technologies:**
-- UserDefaults (App Group): cross-target session state and blocking configuration — already in use for onboarding; extend, don't replace
-- CoreData: session history, TitheTransaction records, DonationRecord records — queryable, durable, scales; not SwiftData due to extension race conditions
-- FamilyControls / ManagedSettings / DeviceActivity: system frameworks, no SPM packages; the only Apple-supported blocking mechanism on non-MDM devices
-- iOS Keychain (KeychainAccess 4.2.2): Plaid access token storage — hardware-backed AES-256-GCM; verify that Plaid tokens are not currently stored client-side in Firestore
-- ManagedSettingsUI (ShieldConfigurationDataSource): branded shield overlay — limited to ShieldConfiguration properties, no full SwiftUI layout
+**Core technologies (v2.0 additions):**
+- `FirebaseAuth 11.x`: Sign in with Apple credential exchange and auth state persistence — Firebase is already the backend; this closes the iOS client loop without adding infrastructure
+- `FirebaseFirestore 11.x`: `UserProfile` documents, community aggregate stats, friends layer, `isInSession` anti-spoof reads — binary distribution only, not source-build; `FirebaseFirestoreSwift` is deprecated (merged into `FirebaseFirestore` in SDK 11+)
+- `SwiftData` (native, iOS 17+): `UserProfile`, `Session`, `FocusSchedule`, `AlgorithmAudit` models — main app target only; iOS 17 performance issues acknowledged by Apple, real-world launch users will be iOS 18+
+- `StoreKit 2` (native, iOS 17+): Two-SKU subscription paywall ($9.99/mo, $79.99/yr, 14-day trial) — `SubscriptionStoreView` makes UI trivial; `Transaction.updates` listener is the critical non-trivial piece
+- `EventKit` (native, iOS 17+): Read-only calendar event fetching for focus window suggestions — single `EKEventStore` instance, mapped to value types for SwiftUI, Settings opt-in only
+- Universal Links: Community invite links (`tithe.app/invite/[token]`) — AASA file at `/.well-known/apple-app-site-association`, `Associated Domains` capability in Xcode, `onContinueUserActivity` handler in SwiftUI
 
 ### Expected Features
 
-Research surveyed Forest, Opal, One Sec, ScreenZen, Freedom, Focus Lock, FocusBubble, FocuTime, BUSY, and Lock In. The project scope in PROJECT.md is validated as correct for this milestone.
+**Must have (table stakes for v2.0 launch):**
+- Sign in with Apple + Firebase Auth — App Store requires SIWA when any third-party auth is present; community tab is hard-gated on verified UID
+- StoreKit 2 paywall with 14-day trial — required for App Store submission; `SubscriptionStoreView` reduces UI work dramatically
+- `Transaction.updates` listener registered at app launch — handles renewals and revocations arriving outside the app; missing it causes silent entitlement failures
+- SwiftData migration with no data loss — streaks and session history are the product's core retention signal; corrupting them on update is trust-destroying
+- Versioned SwiftData schema from day one — `VersionedSchema` + `SchemaMigrationPlan` must be set up before any data is written, not retrofitted
+- Scheduled focus windows with per-day recurrence — `FocusSchedule` SwiftData model with `FamilyActivitySelection` serialized to Data
+- Algorithm Audit at onboarding Screen 3.5 — behavioral framing before first session; shifts blame to platform design, not user willpower
+- Community tab with aggregate stats + binary friend status — social proof without privacy compromise; `isInSession` written by Cloud Function only
+- Plaid ACH transfer Cloud Function with NACHA Proof of Authorization — the Cloud Function code is ~100 lines; the compliance requirement (POA stored in Firestore, 2-year retention) is the non-trivial piece
 
-**Must have (table stakes):**
-- Real app blocking via Family Controls — the core promise; absence is fatal to the product
-- Session timer with visual indicator — countdown ring exists, needs live session data wired in
-- Saved session preferences (blocked apps, duration) — absence breaks every repeat use
-- Session history (streaks, totals) — currently mock data; users need real persistence for retention
-- Consequence enforcement on early exit — the product's entire thesis; must fire reliably
-- Shield UI with Tithe brand styling — users see Tithe identity during blocked state, not generic system screen
+**Should have (differentiators shipping with v2.0):**
+- Quick Focus scroll-wheel duration picker — ad-hoc sessions without preset selection; fast and brand-consistent
+- EventKit calendar integration (Settings opt-in) — auto-suggest sessions from free calendar blocks; no Google API needed
+- Algorithm Audit summary card on dashboard — "Your relationship with TikTok: Compulsive scroll pattern detected"; retention signal
+- Community live pulse visualization — ambient animation keyed to active session count; collective effort framing, not leaderboard
+- Invite link mutual connection flow — `tithe://connect?inviter=UID` via Universal Links; pending/accepted state machine in Firestore
 
-**Should have (competitive):**
-- Session presets (named configurations) — low complexity, meaningful daily-use friction reduction; Forest and FocusBubble do this well
-- Tithe history ledger (consequence log) — unique to Tithe; "You've donated $47 to clean water" compounds emotional investment
-- Live Activity / Dynamic Island — session progress on Lock Screen; signals app quality; all serious competitors have it
-
-**Defer (v2+):**
-- Apple Watch target — high effort, not blocking, clear v2 feature
-- Ambient focus sounds — nice but not core to the consequence model
-- Scheduled / recurring sessions — significant UX and data modelling; wait for post-launch feedback
-- Website blocking — out of scope for the app-blocking approach
-- Social / leaderboard / gamification features — contradict Tithe's private-club brand ethos
+**Defer to v2+:**
+- Friends activity feed — requires content moderation architecture
+- Audit response history / before-after tracking — explicit v2 per PROJECT.md
+- Leaderboard / rankings — contradicts brand voice
+- Siri Shortcuts / App Intents — explicit v2 per PROJECT.md
+- Group sessions, Apple Watch, Live Activities — explicit v2 per PROJECT.md
+- Anonymous auth with later upgrade — adds state machine complexity with no benefit
 
 ### Architecture Approach
 
-The app is a three-target system coordinated through a shared App Group container. The main app owns all UI, session orchestration, and consequence execution. The DeviceActivityMonitorExtension applies and removes shields at session boundaries and writes minimal state flags back to App Group. The ShieldConfigurationExtension renders Tithe brand identity on the system shield overlay. Data flow is strictly one-directional from extension perspective: main app writes configuration into App Group before starting monitoring; extension reads configuration and writes only small lifecycle flags; main app reads those flags on foreground and handles all heavy processing. No financial logic runs in extension context.
+The v2.0 architecture preserves the existing ObservableObject service injection tree and adds four new services (`AuthService`, `SubscriptionService`, `CalendarService`, `CommunityService`) that are independent at construction time in `TitheApp.init()`. The hard architectural constraint from v1.0 is strengthened and non-negotiable: extensions interact with App Group UserDefaults only — no SwiftData, no Firebase, no StoreKit. SwiftData is the main app's private persistence layer only. Firestore listener code belongs in `CommunityService` using `AsyncThrowingStream` to bridge callbacks into structured concurrency, with `onTermination` calling `listener.remove()` to prevent leaks. Cloud Functions perform all writes to `isInSession` and all counter shard updates; the iOS app fires these as detached `Task` blocks and never blocks session start on network latency.
 
 **Major components:**
-1. Main App (Tithe) — session UI, SessionService orchestrator, DeviceActivityCenter start/stop, consequence execution flows, CoreData writes
-2. DeviceActivityMonitorExtension — reads blocked app tokens from App Group, applies ManagedSettingsStore shields at intervalDidStart, clears shields at intervalDidEnd, writes session state flag
-3. ShieldConfigurationExtension — reads quote pool and brand config from App Group, renders ShieldConfiguration with Tithe styling (Cormorant Garamond, Court Green palette)
-4. App Group Container (UserDefaults + FileManager) — shared state bus; typed via AppGroupContainer enum and AppGroupKey constants
-5. CoreData Stack — SessionRecord, TitheTransaction, DonationRecord entities; persistent container in App Group container URL for potential future extension access
+1. `AuthService` — Firebase Auth state, Sign in with Apple credential flow, `UserProfile` creation in SwiftData on first sign-in; propagates `uid` into `ConsequenceService` lazily at call time (replaces hardcoded `"temp-user-id"`)
+2. `SubscriptionService` — StoreKit 2 entitlement state; writes `isSubscribed` to App Group UserDefaults so extensions can read subscription status without touching StoreKit directly
+3. `SessionService` (modified) — dual-writes completed sessions to both App Group UserDefaults (extension access) and SwiftData `ModelContext`; fires Cloud Function `onSessionStart`/`onSessionEnd` as non-blocking detached Tasks
+4. `CommunityService` — all Firestore listeners for aggregate stats and friend session status; `AsyncThrowingStream` pattern with `onTermination` listener cleanup; disconnects on `ScenePhase.background`
+5. `CalendarService` — single `EKEventStore` instance, maps `EKEvent` to `CalendarEvent` value types for SwiftUI, re-fetches on `EKEventStoreChangedNotification`
+6. `SwiftDataMigrationService` — one-time migration from App Group UserDefaults JSON to SwiftData on first launch post-update; guarded by sentinel flag, validates before clearing source
 
 ### Critical Pitfalls
 
-1. **ApplicationToken invalidation (silent blocking failure)** — iOS periodically regenerates ApplicationToken values after OS updates or reboots. Stored tokens become stale; shields show wrong UI or fail silently. Prevention: never assert token identity in ShieldConfigurationExtension. Always return a valid branded ShieldConfiguration for unknown tokens. Implement a re-authorize flow that prompts the user to re-open FamilyActivityPicker when mismatch is detected.
+1. **SwiftData in extension targets causes silent OOM kill** — Extensions have a 6 MB Jetsam cap; `ModelContainer` initialization alone can exceed it. Simulator does not enforce the limit, so this only surfaces on device. Prevention: enforce a code review rule — no `@Model`, `ModelContainer`, or `ModelContext` in any extension target file. Extensions import only `Foundation` and App Group utilities.
 
-2. **Family Controls authorization is user-revocable** — any user can disable Tithe's Screen Time permission in Settings with Face ID, dropping all shields immediately and bypassing the consequence. Prevention: observe AuthorizationCenter.shared.authorizationStatus via Combine; treat authorization revocation during an active session as an early exit and trigger the consequence. Set clear user expectations in onboarding: "Disabling Tithe during a session activates your tithe immediately."
+2. **UserDefaults-to-SwiftData migration has no rollback** — If migration crashes, user streak and session data is lost permanently. Prevention: guard with `swiftDataMigrationV1Complete` boolean in standard `UserDefaults`; only set it after every model is successfully inserted and context saved; maintain dual-read fallback for one app release cycle; run migration in a background `@ModelActor` Task so failure leaves `UserDefaults` intact.
 
-3. **DeviceActivityMonitor extension cannot reliably read UserDefaults (iOS 17)** — reading @AppStorage or UserDefaults(suiteName:) inside the extension crashes with a CFPrefsPlistSource error. Writes are stable; reads are not. Prevention: design data flow so extension only reads App Group values written by the main app before the session starts. Extension never reads values it wrote itself. Never use @AppStorage inside extension targets.
+3. **Sign in with Apple user data (name, email) is nil on every sign-in after the first** — On reinstall or re-authentication, `ASAuthorizationAppleIDCredential.fullName` and `.email` are nil. Prevention: write display name and email to both Firebase Auth profile and Firestore on the very first sign-in; read from Firestore on all subsequent sign-ins, never from the Apple credential.
 
-4. **UserDefaults prewarming data loss** — iOS prelaunches apps after reboot before first unlock, returning default values (zeros, nils) from encrypted UserDefaults. If the app writes these defaults back as authoritative data, user streaks and session counts are permanently destroyed. Prevention: guard all UserDefaults reads at launch with UIApplication.shared.isProtectedDataAvailable. Defer reads until UIApplicationProtectedDataDidBecomeAvailable fires.
+4. **`isInSession` Firestore field is spoofable if written by the client** — Direct client writes break community trust and stats integrity. Prevention: Firestore security rule denies client writes to `isInSession` via `request.resource.data.diff()` field-level rule; Cloud Functions (Admin SDK) are the only writer, bypassing security rules by design.
 
-5. **OnboardingState god object cascade failures** — OnboardingState currently manages screen navigation and tithe configuration. Adding session data, streak counts, and Family Controls auth state to this object creates unbounded blast radius. Prevention: extract a dedicated SessionStore ObservableObject before writing any new session persistence in this milestone.
+5. **Firestore real-time listener leaks in ObservableObjects** — `addSnapshotListener` without `listener.remove()` in `deinit` creates retain cycles; memory grows monotonically with community tab visits, Firestore read costs increase, eventual OOM crash. Prevention: always use `AsyncThrowingStream` with `onTermination = { _ in listener.remove() }`; disconnect all listeners on `ScenePhase.background`.
+
+---
 
 ## Implications for Roadmap
 
-Architecture research provides a clear six-phase build order with explicit dependency rationale. The roadmap should follow this structure.
+Based on cross-research dependency analysis, the build sequence is non-negotiable at the top and flexible toward the bottom. Auth + SwiftData is the hardest blocker; community is the most complex and should be built last.
 
-### Phase 1: App Group Infrastructure
+### Phase 1: Firebase Auth + SwiftData Foundation
 
-**Rationale:** Every subsequent phase depends on cross-target shared state. This is a zero-risk infrastructure phase with no API instability — just entitlements and Swift enums. Building it first allows extension targets to be tested in isolation.
-**Delivers:** AppGroupContainer enum, AppGroupKey typed constants, FocusSessionState enum with rawValue serialization, verified App Group reads from main app and extension
-**Addresses:** Prerequisite for all blocking and persistence work
-**Avoids:** Anti-pattern of writing FamilyActivitySelection to UserDefaults.standard (which extensions cannot read)
+**Rationale:** Auth resolves the `TODO: real user ID` placeholder in `ConsequenceService`, enables Plaid production transfers, and is a hard prerequisite for community. SwiftData is added here because `UserProfile` requires the Firebase UID as its primary key — the schema must be versioned and correct from day one. The migration service must be built in this phase before any other SwiftData writes occur.
+**Delivers:** Sign in with Apple flow, `UserProfile` in SwiftData, session history migrated from UserDefaults to SwiftData, `TODO: real userId` resolved, `TitheApp.swift` model container setup with all four `@Model` types registered.
+**Addresses:** Auth + SwiftData migration (FEATURES.md MVP Steps 1 and 3)
+**Avoids:** Pitfall 13 (extensions OOM — boundary established before any model code), Pitfall 14 (migration data loss — guard flag + dual-read pattern), Pitfall 15 (ModelContext concurrency — inject `ModelContainer` not `ModelContext`), Pitfall 17 (Apple nil user data on second sign-in), Pitfall 8 (OnboardingState god object — AuthService owns auth, not OnboardingState)
 
-### Phase 2: Session Data Persistence
+### Phase 2: StoreKit 2 Paywall
 
-**Rationale:** Dashboard stats currently show mock data. Replacing mocks with real CoreData queries can be done entirely in the main app, unblocked by Family Controls entitlement approval. This phase also forces the architectural refactor (SessionStore extraction from OnboardingState) before new data is written to the god object.
-**Delivers:** CoreData stack with SessionRecord entity, real streak calculation, dashboard unblocked from mock stats, DonationRecord migration, isProtectedDataAvailable guard on launch
-**Addresses:** Session history, streaks/totals (table stakes), tithe history ledger (differentiator)
-**Avoids:** Pitfall 4 (prewarming data loss), Pitfall 8 (god object cascade failures)
-**Uses:** CoreData in App Group container URL; UserDefaults.standard for scalar streak values
+**Rationale:** Entitlement gating must exist before building the features it gates. Build the paywall now so all subsequent features can be tested in both free and premium states. `SubscriptionStoreView` keeps the UI fast to build. The `Transaction.updates` listener architecture is the only non-trivial piece.
+**Delivers:** `$9.99/mo` and `$79.99/yr` subscriptions with 14-day trial, `SubscriptionService`, `PaywallView`, `PremiumGateView` wrapper component, App Group `isSubscribed` flag for extension reads, StoreKit configuration file for local testing, `showManageSubscriptions` entry in Settings.
+**Uses:** StoreKit 2 (native), `SubscriptionStoreView` (iOS 17+)
+**Avoids:** Pitfall 18 (SK2 purchases don't update legacy receipt — use App Store Server API, never `verifyReceipt`), Pitfall 19 (entitlement invisible to extensions — App Group boolean flag), Pitfall 30 (Simulator testing insufficient — 3 sandbox accounts, all flows on physical device)
 
-### Phase 3: Session Management Service
+### Phase 3: Scheduled Focus Windows + Quick Focus + EventKit
 
-**Rationale:** With App Group infrastructure and CoreData in place, the SessionService orchestrator can be built and tested without requiring the extensions to be functional. The main app can write session configuration, start monitoring, and handle scenePhase transitions.
-**Delivers:** SessionService @MainActor ObservableObject, DeviceActivityCenter start/stop with write-before-start pattern, FocusSessionState machine transitions, DashboardView countdown timer wired to live session data
-**Addresses:** Session timer with visual indicator (table stakes), quick session start (table stakes)
-**Avoids:** Pitfall 7 (schedule precision); use in-app timer as UI, not DeviceActivitySchedule delivery timing
+**Rationale:** `FocusSchedule` SwiftData model is the foundation for both scheduled sessions and calendar suggestions. `NotificationService` full implementation belongs here. EventKit is additive once `FocusSchedule` exists. The `SessionSource` enum needed for priority logic goes into the session state machine here.
+**Delivers:** Per-day-of-week recurring focus schedules, Quick Focus duration picker, `UNCalendarNotificationTrigger` schedule reminders, EventKit permission flow (Settings opt-in only), calendar free-block suggestion cards, `SessionSource` enum (`.manual`, `.preset`, `.scheduled`, `.calendar`).
+**Uses:** SwiftData `FocusSchedule` model (from Phase 1), EventKit (native), UserNotifications (native)
+**Avoids:** Pitfall 22 (calendar permission shown at wrong time — lazy request in Settings, never onboarding), Pitfall 27 (scheduled session conflicts with active manual session — `SessionSource` priority check in extension), Pitfall 29 (deprecated `requestAccess` API — use `requestFullAccessToEvents()`)
 
-### Phase 4: Focus Enforcement (DeviceActivityMonitorExtension)
+### Phase 4: Algorithm Audit Tool + Onboarding Revision
 
-**Rationale:** Highest-risk phase due to Screen Time API instability. Isolated to Phase 4 so it doesn't destabilize Phase 2/3 work. Requires physical device for all meaningful testing — Simulator cannot run extensions.
-**Delivers:** intervalDidStart applies ManagedSettingsStore shields, intervalDidEnd clears shields and writes session state flag, extension verified within 5 MB memory budget, named ManagedSettingsStore pattern implemented
-**Addresses:** Real app blocking (table stakes — core product feature)
-**Avoids:** Pitfall 1 (token invalidation — defensive unknown-token fallback), Pitfall 3 (extension data sandboxing — write-only in extension), Pitfall 9 (@AppStorage crash — use raw UserDefaults(suiteName:) in extension), Pitfall 6 (foreground app not shielded — force home screen on session start)
+**Rationale:** Algorithm Audit depends on the `AlgorithmAudit` SwiftData model (schema registered in Phase 1, UI built here). The onboarding screen renumbering cascade (inserting Screen 3.5) must be done in a single coordinated pass — doing it incrementally causes navigation reference drift. Build after Phase 3 so the notification service already has `UNCalendarNotificationTrigger` patterns established.
+**Delivers:** Per-platform audit questionnaire at onboarding Screen 3.5, template-based commitment generator, 30-day periodic check-in notification (`.auditReminder` type), behavioral trigger detection (3 consecutive early exits), audit summary card on dashboard, renumbered onboarding screens 4-8 (all navigation references updated in one pass).
+**Uses:** SwiftData `AlgorithmAudit` model, UserNotifications
+**Avoids:** Pitfall 31 (audit check-in requires Background App Refresh — use local notifications + foreground date check, not `BGAppRefreshTask`)
 
-### Phase 5: Shield UI Branding (ShieldConfigurationExtension)
+### Phase 5: Plaid ACH Transfer Cloud Function
 
-**Rationale:** Lower risk than the monitor extension. Mostly cosmetic but important for brand coherence. Depends on App Group structure from Phase 1. Can be developed in parallel with Phase 4 by a separate workstream if available.
-**Delivers:** Cormorant Garamond typography, Court Green palette on shield, rotating on-brand quote pool, valid branded ShieldConfiguration returned for all token values including unknown tokens
-**Addresses:** Shield UI with Tithe brand styling (table stakes)
-**Avoids:** Pitfall 1 (always return valid ShieldConfiguration regardless of token identity)
+**Rationale:** Sandbox mode works without auth and can be verified early, but production mode requires Auth (Phase 1) to look up stored Plaid access tokens by UID. Plaid production access approval is an external parallel process — start the application as early as possible. NACHA compliance (POA storage in Firestore) must be designed before the function ships, not after.
+**Delivers:** `transferCreate` Cloud Function, ACH transfer on confirmed early exit, explicit POA acknowledgment UI ("By tapping Confirm, you authorize a transfer of $X to [destination]"), POA records in Firestore (user UID, session ID, amount, timestamp, authorization text), `.achTransfer` ledger entry type with status tracking (pending/completed/failed), sandbox mode verified for App Store review.
+**Uses:** Existing `plaid ^26.0.0` in Cloud Functions `package.json`, Firestore (POA records)
+**Avoids:** Pitfall 26 (missing NACHA Proof of Authorization — POA stored 2yr minimum), Pitfall 5 (App Store financial mechanism scrutiny — sandbox credentials for reviewers)
 
-### Phase 6: Consequence Execution Flows
+### Phase 6: Community Tab
 
-**Rationale:** Highest-stakes user-facing flow. Built last because it requires a functioning session state machine (Phase 3) and the early-exit trigger point to be established. Financial consequence logic runs entirely in the main app — no extension dependency.
-**Delivers:** Consequence idempotency guard, Plaid TransactionStateMachine wired to BankConnectionService, Every.org DonationStateMachine wired to DonationService, HealthKit WellbeingStateMachine, early-exit confirmation modal in DashboardView, full loop test (start → break early → consequence executes → CoreData record)
-**Addresses:** Consequence enforcement on early exit (table stakes), tithe history ledger (differentiator)
-**Avoids:** Pitfall 2 (authorization revocation — observe auth status, trigger consequence on revoke), Pitfall 6 (consequence idempotency guard prevents double-triggers)
+**Rationale:** Highest number of moving parts. Requires Auth (Phase 1), StoreKit gating (Phase 2), and Cloud Functions infrastructure. Build last to avoid blocking other features. Firestore schema design and security rules must be written before any iOS client code — the schema is the contract for both the Cloud Functions and the iOS listeners.
+**Delivers:** `CommunityService` with `AsyncThrowingStream` Firestore listeners, aggregate stats (10-shard distributed counters + 5-minute scheduled rollup Cloud Function), live pulse visualization keyed to `activeSessions`, friend invite via Universal Links, mutual connection state machine (pending/accepted in Firestore `friendConnections` subcollection), binary friend session status, `isInSession` anti-spoof enforcement via Firestore field-level security rule, pre-seeded App Review account for App Store submission.
+**Uses:** `FirebaseFirestore` iOS SDK 11.x, Cloud Functions (`onSessionStart`, `onSessionEnd`, AASA serving), Universal Links with AASA on GoDaddy domain
+**Avoids:** Pitfall 20 (Firestore listener leaks — `AsyncThrowingStream` with `onTermination`), Pitfall 21 (distributed counter reads too expensive — 10 shards + rollup doc, clients listen to rollup only), Pitfall 23 (isInSession client write spoof — Firestore field-level rule), Pitfall 28 (community tab blank for App Store reviewers — pre-seeded review account with active subscription + friend connections)
 
 ### Phase Ordering Rationale
 
-- App Group infrastructure must precede all extension work — this is a hard dependency.
-- CoreData persistence is deliberately separated from and precedes extension work — it can be built, tested, and merged while awaiting Family Controls entitlement approval, maintaining development momentum.
-- SessionService precedes extension implementation because the service defines the data contracts that extensions read.
-- Shield branding (Phase 5) could technically run in parallel with Phase 4 since both depend only on Phase 1. Treat Phase 5 as concurrent if team capacity allows.
-- Consequence flows are last because they depend on knowing what constitutes an "early exit" (established in Phase 3) and on having a reliable blocking mechanism to break (Phase 4).
+- Auth is the dependency root: Plaid production, Community, and correct `UserProfile` creation all require a verified Firebase UID before they can be built or tested end-to-end
+- SwiftData schema is established once in Phase 1, versioned from day one, and never retrofitted — all four `@Model` types are registered in the `ModelContainer` at this point even if their UIs come in later phases
+- StoreKit before any gated feature: every subsequent phase builds UI that must be testable in both premium and free states; `PremiumGateView` must exist first
+- EventKit after `FocusSchedule` exists: calendar suggestions feed into `FocusSchedule` creation; building `CalendarService` before the model exists creates a headless service with no consumer
+- Algorithm Audit's onboarding insertion is a cascade — all navigation references update in one pass; doing this while other onboarding changes are in flight causes double-rework
+- Community last: it has the highest coordination cost (Firestore schema + security rules + Cloud Functions + iOS listeners + Universal Links + mutual connection state machine) and zero standalone value — it needs Auth, subscriptions, and at least minimal usage data to demonstrate anything meaningful
 
 ### Research Flags
 
 Phases likely needing deeper research during planning:
-- **Phase 4 (Focus Enforcement):** DeviceActivityMonitor API has documented instability and three open questions from architecture research: (1) whether DeviceActivityCenter.stopMonitoring() reliably fires intervalDidEnd in the extension; (2) correct behavior when device is restarted mid-session; (3) FamilyActivitySelection JSON serialization reliability vs. NSKeyedArchiver round-trips. Run a spike on physical device before committing to the session start/stop implementation.
-- **Phase 6 (Consequence Flows):** Plaid token storage location needs verification before this phase. If the Plaid access token is currently stored client-side in Firestore, it must be migrated to Keychain before consequence flows are wired. This is flagged as a HIGH severity known risk in STACK.md.
+- **Phase 6 (Community):** Firestore security rules for field-level `isInSession` write restriction (the `request.resource.data.diff()` pattern requires careful rule construction); distributed counter rollup Cloud Function scheduling; mutual connection state machine edge cases (simultaneous accepts, race conditions on disconnection)
+- **Phase 5 (Plaid ACH):** Plaid production access application requirements and timeline (external dependency); OAuth redirect handling for Chase/Wells Fargo (known non-trivial complexity); App Store Server Notification webhook setup for keeping Firestore `subscriptionStatus` in sync
 
 Phases with standard patterns (skip research-phase):
-- **Phase 1 (App Group Infrastructure):** Well-documented Apple pattern. AppGroupContainer enum is canonical and stable across iOS versions.
-- **Phase 2 (Session Data Persistence):** CoreData with App Group container URL is a mature, documented pattern. Streak calculation logic is straightforward.
-- **Phase 3 (Session Management Service):** ObservableObject + @MainActor is standard SwiftUI architecture. No novel API surface.
-- **Phase 5 (Shield UI Branding):** ShieldConfiguration API is well-documented. Constraints (no full SwiftUI layout) are known.
+- **Phase 1 (Auth + SwiftData):** Firebase SIWA flow is thoroughly documented with official guides; SwiftData migration pattern is well-established by real-world case studies (Dimillian, AzamSharp 2025)
+- **Phase 2 (StoreKit 2):** `SubscriptionStoreView` is trivial to implement; `Transaction.updates` listener is a two-dozen-line pattern; StoreKit config file setup is documented
+- **Phase 3 (Scheduled Sessions + EventKit):** `UNCalendarNotificationTrigger` with `repeats: true` is well-documented; `requestFullAccessToEvents` pattern is straightforward; `FamilyActivitySelection` serialization to Data already proven in the project
+- **Phase 4 (Algorithm Audit):** Form mechanics are low-complexity; template-based commitment generator is string interpolation; notification scheduling follows Phase 3 patterns
+
+---
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Additive choices (UserDefaults, CoreData, Keychain) are settled iOS patterns. SwiftData rejection is backed by documented production bugs. KeychainAccess wrapper verified active on GitHub. |
-| Features | HIGH | Competitor survey covers the major category players. Table stakes validated against App Store reviews and multiple 2025 roundups. Anti-features rationale is grounded in Tithe's documented brand constraints. |
-| Architecture | MEDIUM-HIGH | Official Apple docs for all core patterns. Three-target system design is confirmed by WWDC22 content and practitioner post-mortems. Extension data sandboxing limitations confirmed by Apple DTS. Three open questions remain for Phase 4. |
-| Pitfalls | HIGH | Critical pitfalls 1-4 are all confirmed by Apple Developer Forum threads and/or Apple DTS responses. Pitfall 5 (App Store review risk) is MEDIUM — based on guideline interpretation, not confirmed rejections. |
+| Stack | HIGH | All new additions are either official Apple native frameworks or Firebase iOS SDK (official docs, verified behavior). Medium-confidence note: SwiftData iOS 17 performance regressions are Apple-acknowledged but real-world impact on Tithe's flat model set is unverified until profiled with large session counts. |
+| Features | HIGH | Auth, StoreKit 2, EventKit, notifications — all well-documented patterns with multiple verified guides. Algorithm Audit UX patterns rated MEDIUM (no direct competitor does this exact format). Community Firestore architecture rated MEDIUM (scale estimates at Tithe's launch volume are assumptions). |
+| Architecture | HIGH | Component boundaries, injection patterns, and the extension memory constraint are from official Apple documentation. `AsyncThrowingStream` Firestore bridging pattern is confirmed as the correct approach by Firebase docs and community consensus. |
+| Pitfalls | HIGH | All critical pitfalls verified from official docs, Apple acknowledged issues, or real-world case studies. NACHA compliance requirement is from Plaid's own documentation. GoDaddy AASA serving risk confirmed by Universal Links implementation reports. |
 
-**Overall confidence:** MEDIUM-HIGH
+**Overall confidence:** HIGH
 
 ### Gaps to Address
 
-- **FamilyActivitySelection serialization:** Architecture research notes uncertainty about whether JSON encoding or NSKeyedArchiver is the correct serialization path. Needs a spike on physical device in Phase 4 planning.
-- **stopMonitoring + intervalDidEnd timing:** Whether stopping monitoring programmatically (early exit path) reliably fires the extension callback needs physical device verification before the consequence trigger is finalized.
-- **Plaid access token storage location:** Architecture research flags this as HIGH severity but it is currently unresolved. Verify in codebase (BankConnectionService, Firebase Cloud Functions) before Phase 6 begins. If tokens are stored client-side, migrate to Keychain as a prerequisite.
-- **Family Controls entitlement coverage for extensions:** Entitlement was submitted ~March 5. Upon approval, immediately verify that ShieldConfigurationExtension and DeviceActivityMonitorExtension bundle IDs are also listed — do not wait for a TestFlight rejection to discover gaps.
-- **iOS 26 Screen Time permission loss bug:** Confirmed regression. Implement AuthorizationCenter.shared.authorizationStatus re-authorization prompt. Needs attention before any external distribution.
+- **SwiftData iOS 17 performance under load:** Research acknowledges Apple-documented regressions (Pitfall 24 — memory regression when calling `.count` on relationship arrays). The actual impact on Tithe's flat model set (no deep relationships) is theoretical until profiled with 500+ sessions on device. Mitigation is in place (use `FetchDescriptor` count, never relationship `.count`), but should be validated early in Phase 1 testing.
+- **Plaid production access approval timeline:** This is an external process running in parallel with development. Phase 5 production path depends on approval status. The sandbox path is complete without approval. Start the application immediately — do not wait until Phase 5 begins.
+- **AASA file serving on GoDaddy:** GoDaddy's default static file serving may not serve AASA with the correct `Content-Type: application/json`. Must be verified before first TestFlight submission via `swcutil dl -d tithe.app` and Apple's CDN validator (`https://app-site-association.cdn-apple.com/a/v1/tithe.app`). If GoDaddy cannot be configured, the AASA Cloud Function (serving the file from Firebase Hosting) is the fallback.
+- **App Store reviewer account for Community tab:** Pitfall 28 — the reviewer needs a pre-seeded Firebase Auth account with active StoreKit sandbox subscription, friend connections, and a Cloud Function keeping `isInSession: true` on a 5-minute schedule. This infrastructure must be created as part of Phase 6, not as an afterthought during submission.
+- **Firebase Auth token verification in Cloud Functions emulator:** The emulator has a known bug where `FIREBASE_AUTH_EMULATOR_HOST` is not auto-detected; `verifyIdToken` throws "Invalid signature" locally. Set the environment variable explicitly before initializing the admin SDK in the emulator shell.
+
+---
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- Apple Developer Documentation — FamilyControls, ManagedSettings, DeviceActivity, ShieldConfigurationDataSource, startMonitoring, containerURL, ShieldAction
-- Apple WWDC22 — What's New in Screen Time API
-- Apple Developer Forums — UserDefaults in DeviceActivityMonitor crashes (thread/728044), Open parent app from ShieldAction extension (thread/719905), Screen time API revocation (thread/727291), @AppStorage crashes (thread/743175), Extension data sandboxing (thread/805859)
-- Plaid Documentation — Transaction states, Link iOS SDK
+- [Firebase Apple SDK Release Notes](https://firebase.google.com/support/release-notes/ios) — SDK 11.x/12.x version requirements
+- [Firebase — Authenticate Using Apple](https://firebase.google.com/docs/auth/ios/apple) — SIWA nonce flow, `OAuthProvider.appleCredential`
+- [Firebase — SwiftPackageManager.md](https://github.com/firebase/firebase-ios-sdk/blob/main/SwiftPackageManager.md) — binary vs source Firestore distribution
+- [Firebase Dynamic Links Deprecation FAQ](https://firebase.google.com/support/dynamic-links-faq) — shutdown August 25, 2025 confirmed
+- [Firebase Docs: Firestore Real-Time Listeners](https://firebase.google.com/docs/firestore/query-data/listen)
+- [Firebase Docs: Distributed Counters](https://firebase.google.com/docs/firestore/solutions/counters)
+- [Apple Developer — EventKit](https://developer.apple.com/documentation/eventkit) — `requestFullAccessToEvents`, `NSCalendarsFullAccessUsageDescription`
+- [Apple Developer — Configuring an associated domain](https://developer.apple.com/documentation/xcode/configuring-an-associated-domain) — AASA, `applinks:` prefix
+- [Apple Developer — StoreKit Transaction.updates](https://developer.apple.com/documentation/storekit/transaction/updates)
+- [Apple Developer Docs: SwiftData ModelContainer](https://developer.apple.com/documentation/swiftdata/modelcontainer)
+- [Apple WWDC23: Migrate to SwiftData](https://developer.apple.com/videos/play/wwdc2023/10189/)
+- [SwiftData Updates — Apple Developer Documentation](https://developer.apple.com/documentation/updates/swiftdata) — iOS 17/18 known issues
 
 ### Secondary (MEDIUM confidence)
-- Frederik Riedel: State of the Screen Time API 2024 (riedel.wtf) — practitioner post-mortem from "one sec" app developer; token invalidation, callback reliability
-- Julius Brussee, Medium: Developer's Guide to Apple's Screen Time APIs (April 2025) — implementation guide verified against Apple docs
-- fatbobman.com: Key Considerations Before Using SwiftData — SwiftData production instability analysis
-- Michael Tsai: Returning to Core Data (2024) — aggregated developer reports on SwiftData regression
-- Christian Selig: Beware UserDefaults (2024) — prewarming data loss documentation
-- SwiftLee: Core Data and App Extensions — App Group CoreData pattern
+- [AzamSharp — SwiftData Architecture Patterns 2025](https://azamsharp.com/2025/03/28/swiftdata-architecture-patterns-and-practices.html)
+- [Dimillian — Migrating UserDefaults to SwiftData](https://dimillian.medium.com/migrating-a-simple-structure-from-userdefault-to-swiftdata-6e6973b44bf9)
+- [fatbobman.com — Key Considerations Before Using SwiftData](https://fatbobman.com/en/posts/key-considerations-before-using-swiftdata/)
+- [fatbobman.com — Concurrent Programming in SwiftData](https://fatbobman.com/en/posts/concurret-programming-in-swiftdata/)
+- [RevenueCat — iOS In-App Subscription Tutorial with StoreKit 2](https://www.revenuecat.com/blog/engineering/ios-in-app-subscription-tutorial-with-storekit-2-and-swift/)
+- [Swift with Majid — Mastering StoreKit2 SubscriptionStoreView](https://swiftwithmajid.com/2023/08/23/mastering-storekit2-subscriptionstoreview-in-swiftui/)
+- [iOS Universal Links Implementation Guide 2026](https://www.reversebits.tech/blog/ios-universal-links/)
+- [WWDC 2025: What's New in StoreKit](https://dev.to/arshtechpro/wwdc-2025-whats-new-in-storekit-and-in-app-purchase-31if)
+- [firebase/firebase-ios-sdk GitHub Releases](https://github.com/firebase/firebase-ios-sdk/releases) — confirmed latest stable 12.11.0, March 2025
 
-### Tertiary (LOW confidence)
-- App Store review rejection threads — financial services guideline interpretation; outcome varies by reviewer and is not deterministic
+### Tertiary (contextual)
+- [Designing for Digital Wellbeing — Bentley UX Center](https://www.bentley.edu/centers/user-experience-center/designing-digital-wellbeing) — Algorithm Audit UX framing rationale
+- [FintegrationFS — Plaid Integration Technical Guide 2026](https://www.fintegrationfs.com/post/how-to-integrate-plaid-with-your-fintech-app-a-complete-technical-guide-2026) — NACHA compliance context
+- [Michael Tsai — SwiftData and Core Data at WWDC25](https://mjtsai.com/blog/2025/06/19/swiftdata-and-core-data-at-wwdc25/) — ongoing stability concerns
 
 ---
-*Research completed: 2026-03-22*
+*Research completed: 2026-04-01*
 *Ready for roadmap: yes*
