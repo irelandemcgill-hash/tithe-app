@@ -1,36 +1,36 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: All phases complete — v1 milestone finished
-stopped_at: Completed 03.1-04-PLAN.md — Visual QA audit (all phases complete)
-last_updated: "2026-04-01T15:14:06Z"
-last_activity: 2026-04-01 — Plan 03.1-04 completed (Visual QA Audit)
+milestone: v2.0
+milestone_name: Full V1 Product
+status: Defining requirements
+stopped_at: Milestone v2.0 started — defining requirements
+last_updated: "2026-04-01T16:00:00Z"
+last_activity: 2026-04-01 — Milestone v2.0 started
 progress:
-  total_phases: 8
-  completed_phases: 8
-  total_plans: 22
-  completed_plans: 22
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-03-22)
+See: .planning/PROJECT.md (updated 2026-04-01)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** All phases complete — v1 milestone finished
+**Current focus:** Defining requirements for v2.0 — Full V1 Product
 
 ## Current Position
 
-Phase: All 8 phases complete
-Plan: All plans complete
-Status: v1 milestone finished — all 22 plans across 8 phases executed
-Last activity: 2026-04-01 — Plan 03.1-04 completed (Visual QA Audit)
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-01 — Milestone v2.0 started
 
-Progress: [██████████] 100%
+Progress: [░░░░░░░░░░] 0%
 
 ## Performance Metrics
 
