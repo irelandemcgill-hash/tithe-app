@@ -1,135 +1,167 @@
 # Requirements: Tithe
 
-**Defined:** 2026-03-22
+**Defined:** 2026-03-22 (v1.0), updated 2026-04-01 (v2.0)
 **Core Value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
 
-## v1 Requirements
+## v1.0 Requirements (COMPLETE)
 
-Requirements for initial release. Each maps to roadmap phases.
+All 29 v1.0 requirements shipped. See MILESTONES.md for details.
 
-### Infrastructure
+- [x] **INFRA-01**: App Group shared state layer — v1.0
+- [x] **INFRA-02**: Protected data availability guard — v1.0
+- [x] **INFRA-03**: Keychain storage for Plaid tokens — v1.0
+- [x] **INFRA-04**: App Store review notes — v1.0
+- [x] **SESS-01** through **SESS-05**: Session persistence, dashboard stats, presets — v1.0
+- [x] **FOCUS-01** through **FOCUS-06**: Focus enforcement, shields, early exit detection — v1.0
+- [x] **CONS-01** through **CONS-06**: Consequence execution + ledger — v1.0
+- [x] **LIFE-01** through **LIFE-04**: Session lifecycle state machine — v1.0
+- [x] **POLISH-01** through **POLISH-04**: UI design audit — v1.0
 
-- [x] **INFRA-01**: App Group shared state layer supports read/write from main app and both extensions
-- [x] **INFRA-02**: Protected data availability guard prevents UserDefaults writes before device is unlocked after reboot
-- [x] **INFRA-03**: Plaid access tokens stored in encrypted Keychain (kSecAttrAccessibleWhenUnlockedThisDeviceOnly)
-- [x] **INFRA-04**: App Store review notes drafted explaining financial consequence mechanism prior to submission
+## v2.0 Requirements
 
-### Session Data
+Requirements for Full V1 Product release. Each maps to roadmap phases.
 
-- [x] **SESS-01**: Every focus session is recorded with start time, end time, duration, selected apps, and outcome (completed/early-exit)
-- [x] **SESS-02**: Dashboard displays real streak count (consecutive days with at least one completed session)
-- [x] **SESS-03**: Dashboard displays real total sessions and total focus hours (replacing mock data)
-- [x] **SESS-04**: User can save a session preset (blocked apps + duration) for one-tap repeat
-- [x] **SESS-05**: Session preferences from Screen6 (blocked apps, duration) persist across app launches
+### Authentication
 
-### Focus Enforcement
+- [ ] **AUTH-01**: User can sign in with Apple and a UserProfile is created in SwiftData + mirrored to Firestore
+- [ ] **AUTH-02**: User can sign in with email and password as secondary auth method
+- [ ] **AUTH-03**: Auth state persists across app launches — authenticated users skip sign-in
+- [ ] **AUTH-04**: Unauthenticated users are routed to sign-in screen before accessing the app
 
-- [x] **FOCUS-01**: Selected apps are blocked for the session duration via ManagedSettingsStore
-- [x] **FOCUS-02**: Branded Tithe shield screen appears when user opens a blocked app during a session
-- [x] **FOCUS-03**: Shield displays brand-appropriate content (rotating quotes from existing CopyBank pool)
-- [x] **FOCUS-04**: App detects when user ends a focus session before the timer completes (early exit)
-- [ ] **FOCUS-05**: App detects revoked Screen Time / Family Controls permission and prompts re-authorization before session start
-- [x] **FOCUS-06**: Shield uses defensive unknown-token fallback (generic branded shield when token mismatch occurs)
+### Data Layer
 
-### Consequences
+- [ ] **DATA-01**: SwiftData schema defines UserProfile, FocusSchedule, AlgorithmAudit, PlatformAudit, AuditResponse, and AuditCommitment models
+- [ ] **DATA-02**: Existing session/preset/consequence data migrates from App Group UserDefaults to SwiftData with dual-read fallback
+- [ ] **DATA-03**: Extensions continue using App Group UserDefaults only (no SwiftData in extensions)
+- [ ] **DATA-04**: User can view paginated session history with per-session details (date, duration, completed/redirected, method, amount)
 
-- [x] **CONS-01**: Early exit triggers savings redirect flow (Plaid transfer initiation, sandbox for v1)
-- [x] **CONS-02**: Early exit triggers charity redirect flow (Every.org donation via Safari)
-- [x] **CONS-03**: Early exit triggers fitness redirect flow (HealthKit goal prompt)
-- [x] **CONS-04**: Consequence type matches user's selected tithe method from onboarding
-- [x] **CONS-05**: Every triggered consequence is recorded with date, type, amount, and outcome
-- [x] **CONS-06**: User can view consequence history (ledger of all tithes triggered)
+### Scheduled Sessions
 
-### Session Lifecycle
+- [ ] **SCHED-01**: User can create a focus schedule with day of week, start time, end time, and app list
+- [ ] **SCHED-02**: Each schedule can have its own redirect method and amount
+- [ ] **SCHED-03**: Scheduled sessions auto-activate via DeviceActivitySchedule at the configured time
+- [ ] **SCHED-04**: User can start a Quick Focus (ad-hoc session with scroll wheel duration picker)
 
-- [x] **LIFE-01**: End-to-end session flow: select apps → set duration → start → block apps → timer → complete or early exit → consequence if early
-- [x] **LIFE-02**: Session state survives app backgrounding and foregrounding
-- [x] **LIFE-03**: Session completion triggers existing notification (NotificationService.fireSessionComplete)
-- [x] **LIFE-04**: Natural session completion (timer reaches zero) removes shields and shows success state
+### Calendar Integration
 
-### UI Design & Polish
+- [ ] **CAL-01**: User can opt in to calendar integration via Settings toggle (EventKit permission requested on toggle)
+- [ ] **CAL-02**: Confirmed calendar events auto-trigger focus sessions using CalendarEventProxy via App Group
+- [ ] **CAL-03**: Calendar-triggered sessions defer to active sessions (never override a running session)
+- [ ] **CAL-04**: BGAppRefreshTask rescans calendar every 15 minutes with foreground rescan fallback
 
-- [x] **POLISH-01**: Every screen uses only Tithe Brand World color tokens (Court Green, Heritage Gold, Cream, Ink, Sage, Cognac, Parchment Border) — no system blue, no unthemed defaults
-- [x] **POLISH-02**: All headlines use Cormorant Garamond, all body/interface text uses Inter — no SF Pro or system font leakage across any screen
-- [x] **POLISH-03**: Active session screen displays time as large Cormorant Garamond typography — no circular countdown ring or circular progress indicator
-- [x] **POLISH-04**: All 13 screens (7 onboarding + Dashboard + Settings + PresetsManagement + SessionSetup + ActiveSession + SessionComplete) pass visual audit against Brand World with consistent spacing, card styling, and interaction patterns
+### Algorithm Audit
 
-## v2 Requirements
+- [ ] **AUDIT-01**: Onboarding screen 3.5 presents 4 audit questions per platform (skippable)
+- [ ] **AUDIT-02**: Audit responses generate AuditCommitment records with platform-specific actions
+- [ ] **AUDIT-03**: Periodic check-in triggers at 30-day intervals and on behaviour triggers (new platform, redirect rate increase)
+- [ ] **AUDIT-04**: Prior commitments shown at start of each check-in for mark-complete or skip
+- [ ] **AUDIT-05**: Audit data mirrors to Firestore (survives reinstall)
 
-Deferred to future release. Tracked but not in current roadmap.
+### Monetization
 
-### Session Enhancements
+- [ ] **PAY-01**: StoreKit 2 paywall with 14-day free trial, monthly ($9.99) and annual ($79.99) plans
+- [ ] **PAY-02**: Annual plan highlighted as recommended with "4 months free" framing
+- [ ] **PAY-03**: Post-trial hard wall prevents new sessions (history remains viewable)
+- [ ] **PAY-04**: Day 12-13 upsell surfaces push notification + in-app modal with dynamic trial stats
 
-- **SESS-V2-01**: Live Activity / Dynamic Island showing remaining session time
-- **SESS-V2-02**: Session scheduling (start a session at a future time)
-- **SESS-V2-03**: Recurring session schedules (e.g., weekdays 9am-12pm)
+### Community
 
-### Consequence Enhancements
+- [ ] **COMM-01**: Aggregate layer shows collective stats (total hours focused, total redirected, active streaks, live member count)
+- [ ] **COMM-02**: Friends layer shows opted-in connections by display name with live session status
+- [ ] **COMM-03**: Invite link (Universal Links + AASA) generates mutual connection request
+- [ ] **COMM-04**: isInSession written by Cloud Function only (Firestore security rules deny client writes)
+- [ ] **COMM-05**: Firestore real-time listener active only while Community tab visible
 
-- **CONS-V2-01**: Plaid production transfers (Auth + Transfer products, requires separate Plaid application)
-- **CONS-V2-02**: Configurable consequence escalation (amount increases with consecutive early exits)
-- **CONS-V2-03**: Weekly/monthly tithe summary with totals
+### Onboarding Revision
 
-### Platform
+- [ ] **ONBD-01**: Onboarding revised to 6 screens + screen 3.5 with locked copy
+- [ ] **ONBD-02**: Screen 1 has two beats: animated logo reveal, then tagline + "Tithe makes sure you do too."
+- [ ] **ONBD-03**: All onboarding state persisted to SwiftData UserProfile on completion
 
-- **PLAT-V2-01**: User authentication (server-side identity, multi-device sync)
-- **PLAT-V2-02**: Widget showing current streak and next scheduled session
-- **PLAT-V2-03**: Siri Shortcuts integration ("Start my focus session")
+### Settings + Notifications + Plaid
+
+- [ ] **SETT-01**: Settings includes schedule management (CRUD), calendar toggle, accent color picker, appearance mode
+- [ ] **SETT-02**: Full notification implementation including audit triggers, day 12-13 upsell, and all session types
+- [ ] **SETT-03**: Plaid ACH Transfer Cloud Function fires on savings redirect confirmation
+
+## Future Requirements (v3.0+)
+
+- **SOCL-01**: Full social graph with activity feed — V2 social feature
+- **SOCL-02**: Username search / contacts import for friends
+- **SOCL-03**: Friends activity feed / session history visible to others
+- **AUDIT-V3-01**: Audit response history / before-after change tracking
+- **PLAT-01**: iPad / landscape support
+- **PLAT-02**: Android version
+- **PLAT-03**: Apple Watch companion
+- **PLAT-04**: Home Screen widget
+- **PLAT-05**: Siri Shortcuts integration
+- **AI-01**: AI-powered session recommendations
+- **MULTI-01**: Multiplayer / group focus sessions
+- **FIT-01**: Fitbit / Garmin / third-party wearable support
+- **INV-01**: Investment account integration (securities regulation)
 
 ## Out of Scope
 
 | Feature | Reason |
 |---------|--------|
-| iPad / landscape support | iPhone-only for v1, portrait lock |
+| iPad / landscape support | iPhone-only, portrait lock |
 | Android version | Native iOS first |
-| Social features / leaderboards | Conflicts with private club brand aesthetic |
-| Gamification badges | Anti-pattern for Tithe's brand (research confirmed) |
-| In-app purchases / paywall | Free for v1, monetization TBD |
-| Real-time chat / multiplayer | Solo focus tool |
-| One Sec-style delay friction | Soft friction dilutes Tithe's hard consequence differentiator |
-| SwiftData persistence | Documented bugs with extensions on iOS 17-26 (research confirmed) |
+| Investment account integration | Securities regulation, indefinitely deferred |
+| Real-time chat / multiplayer | Solo focus tool, V2 |
+| Gamification badges | Anti-pattern for private club brand |
+| SwiftData in extensions | 6MB extension memory cap — OOM kills with no crash log |
+| Firebase Dynamic Links | Shut down August 25, 2025 — using Universal Links instead |
+| RevenueCat | Overkill for 2 SKUs; StoreKit 2 native is sufficient |
+| Firebase SDK 12.x | Requires Swift 6 / Xcode 16.2+ — pin to 11.x |
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INFRA-01 | Phase 1 | Complete (2026-03-22) |
-| INFRA-02 | Phase 1 | Complete (2026-03-22) |
-| INFRA-03 | Phase 7 | Complete |
-| INFRA-04 | Phase 7 | Complete |
-| SESS-01 | Phase 2 | Complete |
-| SESS-02 | Phase 2 | Complete |
-| SESS-03 | Phase 2 | Complete |
-| SESS-04 | Phase 2 | Complete |
-| SESS-05 | Phase 2 | Complete |
-| FOCUS-01 | Phase 4 | Complete |
-| FOCUS-02 | Phase 5 | Complete |
-| FOCUS-03 | Phase 5 | Complete |
-| FOCUS-04 | Phase 4 | Complete |
-| FOCUS-05 | Phase 4 | Pending |
-| FOCUS-06 | Phase 5 | Complete |
-| CONS-01 | Phase 6 | Complete |
-| CONS-02 | Phase 6 | Complete |
-| CONS-03 | Phase 6 | Complete |
-| CONS-04 | Phase 6 | Complete |
-| CONS-05 | Phase 6 | Complete |
-| CONS-06 | Phase 7 | Complete |
-| LIFE-01 | Phase 3 | Pending (needs session screens + wiring) |
-| LIFE-02 | Phase 3 | Complete (2026-03-23) |
-| LIFE-03 | Phase 3 | Complete (2026-03-23) |
-| LIFE-04 | Phase 3 | Pending (needs session screens + wiring) |
-| POLISH-01 | Phase 3.1 | Complete |
-| POLISH-02 | Phase 3.1 | Complete |
-| POLISH-03 | Phase 3.1 | Complete |
-| POLISH-04 | Phase 3.1 | Complete |
+| AUTH-01 | TBD | Pending |
+| AUTH-02 | TBD | Pending |
+| AUTH-03 | TBD | Pending |
+| AUTH-04 | TBD | Pending |
+| DATA-01 | TBD | Pending |
+| DATA-02 | TBD | Pending |
+| DATA-03 | TBD | Pending |
+| DATA-04 | TBD | Pending |
+| SCHED-01 | TBD | Pending |
+| SCHED-02 | TBD | Pending |
+| SCHED-03 | TBD | Pending |
+| SCHED-04 | TBD | Pending |
+| CAL-01 | TBD | Pending |
+| CAL-02 | TBD | Pending |
+| CAL-03 | TBD | Pending |
+| CAL-04 | TBD | Pending |
+| AUDIT-01 | TBD | Pending |
+| AUDIT-02 | TBD | Pending |
+| AUDIT-03 | TBD | Pending |
+| AUDIT-04 | TBD | Pending |
+| AUDIT-05 | TBD | Pending |
+| PAY-01 | TBD | Pending |
+| PAY-02 | TBD | Pending |
+| PAY-03 | TBD | Pending |
+| PAY-04 | TBD | Pending |
+| COMM-01 | TBD | Pending |
+| COMM-02 | TBD | Pending |
+| COMM-03 | TBD | Pending |
+| COMM-04 | TBD | Pending |
+| COMM-05 | TBD | Pending |
+| ONBD-01 | TBD | Pending |
+| ONBD-02 | TBD | Pending |
+| ONBD-03 | TBD | Pending |
+| SETT-01 | TBD | Pending |
+| SETT-02 | TBD | Pending |
+| SETT-03 | TBD | Pending |
 
 **Coverage:**
-- v1 requirements: 29 total
-- Mapped to phases: 29
-- Unmapped: 0
+- v2.0 requirements: 36 total
+- Mapped to phases: 0 (pending roadmap creation)
+- Unmapped: 36
 
 ---
-*Requirements defined: 2026-03-22*
-*Last updated: 2026-03-23 after 03-01 completion (LIFE-02, LIFE-03 satisfied at service layer)*
+*Requirements defined: 2026-03-22 (v1.0)*
+*Last updated: 2026-04-01 after v2.0 milestone start*
