@@ -116,52 +116,52 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 
 ## Traceability
 
-Updated during roadmap creation.
+Updated 2026-04-01 during v2.0 roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | TBD | Pending |
-| AUTH-02 | TBD | Pending |
-| AUTH-03 | TBD | Pending |
-| AUTH-04 | TBD | Pending |
-| DATA-01 | TBD | Pending |
-| DATA-02 | TBD | Pending |
-| DATA-03 | TBD | Pending |
-| DATA-04 | TBD | Pending |
-| SCHED-01 | TBD | Pending |
-| SCHED-02 | TBD | Pending |
-| SCHED-03 | TBD | Pending |
-| SCHED-04 | TBD | Pending |
-| CAL-01 | TBD | Pending |
-| CAL-02 | TBD | Pending |
-| CAL-03 | TBD | Pending |
-| CAL-04 | TBD | Pending |
-| AUDIT-01 | TBD | Pending |
-| AUDIT-02 | TBD | Pending |
-| AUDIT-03 | TBD | Pending |
-| AUDIT-04 | TBD | Pending |
-| AUDIT-05 | TBD | Pending |
-| PAY-01 | TBD | Pending |
-| PAY-02 | TBD | Pending |
-| PAY-03 | TBD | Pending |
-| PAY-04 | TBD | Pending |
-| COMM-01 | TBD | Pending |
-| COMM-02 | TBD | Pending |
-| COMM-03 | TBD | Pending |
-| COMM-04 | TBD | Pending |
-| COMM-05 | TBD | Pending |
-| ONBD-01 | TBD | Pending |
-| ONBD-02 | TBD | Pending |
-| ONBD-03 | TBD | Pending |
-| SETT-01 | TBD | Pending |
-| SETT-02 | TBD | Pending |
-| SETT-03 | TBD | Pending |
+| AUTH-01 | Phase 8 | Pending |
+| AUTH-02 | Phase 8 | Pending |
+| AUTH-03 | Phase 8 | Pending |
+| AUTH-04 | Phase 8 | Pending |
+| DATA-01 | Phase 8 | Pending |
+| DATA-02 | Phase 8 | Pending |
+| DATA-03 | Phase 8 | Pending |
+| DATA-04 | Phase 12 | Pending |
+| SCHED-01 | Phase 10 | Pending |
+| SCHED-02 | Phase 10 | Pending |
+| SCHED-03 | Phase 10 | Pending |
+| SCHED-04 | Phase 10 | Pending |
+| CAL-01 | Phase 10 | Pending |
+| CAL-02 | Phase 10 | Pending |
+| CAL-03 | Phase 10 | Pending |
+| CAL-04 | Phase 10 | Pending |
+| AUDIT-01 | Phase 11 | Pending |
+| AUDIT-02 | Phase 11 | Pending |
+| AUDIT-03 | Phase 11 | Pending |
+| AUDIT-04 | Phase 11 | Pending |
+| AUDIT-05 | Phase 11 | Pending |
+| PAY-01 | Phase 9 | Pending |
+| PAY-02 | Phase 9 | Pending |
+| PAY-03 | Phase 9 | Pending |
+| PAY-04 | Phase 9 | Pending |
+| COMM-01 | Phase 13 | Pending |
+| COMM-02 | Phase 13 | Pending |
+| COMM-03 | Phase 13 | Pending |
+| COMM-04 | Phase 13 | Pending |
+| COMM-05 | Phase 13 | Pending |
+| ONBD-01 | Phase 11 | Pending |
+| ONBD-02 | Phase 11 | Pending |
+| ONBD-03 | Phase 11 | Pending |
+| SETT-01 | Phase 12 | Pending |
+| SETT-02 | Phase 12 | Pending |
+| SETT-03 | Phase 12 | Pending |
 
 **Coverage:**
 - v2.0 requirements: 36 total
-- Mapped to phases: 0 (pending roadmap creation)
-- Unmapped: 36
+- Mapped to phases: 36
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-22 (v1.0)*
-*Last updated: 2026-04-01 after v2.0 milestone start*
+*Last updated: 2026-04-01 — v2.0 traceability complete (phases 8-13)*
