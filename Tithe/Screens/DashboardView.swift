@@ -69,12 +69,10 @@ struct DashboardView: View {
                         Spacer().frame(height: 28)
                     }
 
-                    // Presets — only if they exist
-                    if !savedPresets.isEmpty {
-                        presetSection
-                            .padding(.horizontal, 28)
-                        Spacer().frame(height: 28)
-                    }
+                    // Presets — show always (empty state renders "New Preset" pill)
+                    presetSection
+                        .padding(.horizontal, 28)
+                    Spacer().frame(height: 28)
 
                     // Stats — hidden until earned, reveal with animation
                     if sessionStore.totalSessions > 0 {
@@ -104,6 +102,9 @@ struct DashboardView: View {
                 .onAppear {
                     loadData()
                     animateEntrance()
+                }
+                .onChange(of: focusDurationMinutes) { _, newValue in
+                    SessionPreferencesStore().saveDuration(newValue)
                 }
                 .onChange(of: sessionService.phase) { oldPhase, newPhase in
                     if case .completed = oldPhase, case .idle = newPhase {
@@ -303,14 +304,18 @@ struct DashboardView: View {
                         .foregroundColor(TitheColors.primaryText)
                         .tracking(0.5)
 
-                    // Duration indicator
-                    HStack(spacing: 6) {
-                        Image(systemName: "clock")
-                            .font(.system(size: 11, weight: .light))
-                        Text("\(focusDurationMinutes) min")
-                            .font(TitheTypography.bodySmall)
+                    // Duration stepper — allows 5-120 min in 5-min steps
+                    Stepper(value: $focusDurationMinutes, in: 5...120, step: 5) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "clock")
+                                .font(.system(size: 11, weight: .light))
+                            Text("\(focusDurationMinutes) min")
+                                .font(TitheTypography.bodySmall)
+                        }
+                        .foregroundColor(TitheColors.secondaryText)
                     }
-                    .foregroundColor(TitheColors.secondaryText)
+                    .frame(width: 180)
+                    .tint(TitheColors.accent)
 
                     // Accent dot
                     Circle()
