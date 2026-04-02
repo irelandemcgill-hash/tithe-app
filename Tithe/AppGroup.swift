@@ -151,5 +151,22 @@ enum AppGroup {
         /// String (UUID) — the session ID for which a consequence has already been triggered.
         /// Used as a dedup guard to prevent double-recording on app restart mid-consequence.
         static let consequenceTriggeredSessionId = "tithe.consequence.triggeredSessionId"
+
+        // MARK: Subscription
+
+        /// Bool — whether the user has an active subscription. Written by SubscriptionService after every refresh; read by extension targets.
+        static let isSubscribed = "tithe.subscription.isSubscribed"
+
+        /// Double (TimeInterval) — the date when the user's free trial started (sentinel: trial was ever started).
+        /// Used to distinguish new users from post-trial users when Transaction.currentEntitlements is empty.
+        static let trialStartDate = "tithe.subscription.trialStartDate"
+
+        /// Double (TimeInterval) — the subscription or trial expiration date from the current transaction.
+        /// Written by SubscriptionService after every refresh.
+        static let subscriptionExpiryDate = "tithe.subscription.expiryDate"
+
+        /// Bool — whether day 11–14 upsell notifications have already been scheduled.
+        /// Guards against duplicate scheduling on every app launch.
+        static let upsellNotificationsScheduled = "tithe.subscription.upsellNotificationsScheduled"
     }
 }

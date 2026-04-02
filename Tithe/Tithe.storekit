@@ -1,0 +1,129 @@
+{
+  "identifier" : "tithe_storekit_config",
+  "nonConsumableProducts" : [
+
+  ],
+  "nonRenewingSubscriptionProducts" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_applicationInternalID" : "TITHE_APP_001",
+    "_developerTeamID" : "",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Fetch Offers"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "tithe_premium",
+      "localizations" : [
+
+      ],
+      "name" : "Tithe Premium",
+      "products" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "9.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "TITHE_MONTHLY_001",
+          "introductoryOffer" : {
+            "display" : "14-Day Free Trial",
+            "duration" : 2,
+            "durationUnit" : "WEEK",
+            "numberOfPeriods" : 1,
+            "offerID" : "",
+            "paymentMode" : "FREE_TRIAL",
+            "price" : "0.00"
+          },
+          "locale" : "en_US",
+          "localizations" : [
+            {
+              "description" : "Monthly subscription to Tithe Premium with focus tracking and consequences.",
+              "displayName" : "Tithe Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.takeyourtithe.tithe.subscription.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Tithe Monthly",
+          "subscriptionGroupID" : "tithe_premium",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "79.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "TITHE_ANNUAL_001",
+          "introductoryOffer" : {
+            "display" : "14-Day Free Trial",
+            "duration" : 2,
+            "durationUnit" : "WEEK",
+            "numberOfPeriods" : 1,
+            "offerID" : "",
+            "paymentMode" : "FREE_TRIAL",
+            "price" : "0.00"
+          },
+          "locale" : "en_US",
+          "localizations" : [
+            {
+              "description" : "Annual subscription to Tithe Premium — best value at ~$6.67/month.",
+              "displayName" : "Tithe Annual",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.takeyourtithe.tithe.subscription.annual",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Tithe Annual",
+          "subscriptionGroupID" : "tithe_premium",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

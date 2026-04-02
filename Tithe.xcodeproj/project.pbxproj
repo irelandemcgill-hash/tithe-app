@@ -73,6 +73,8 @@
 		AAA00110 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00110 /* SignInView.swift */; };
 		AAA00104 /* SwiftDataMigrationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00104 /* SwiftDataMigrationService.swift */; };
 		AAA00103 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BBB00103 /* GoogleService-Info.plist */; };
+		AAA00120 /* SubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00120 /* SubscriptionService.swift */; };
+		AAA00121 /* Tithe.storekit in Resources */ = {isa = PBXBuildFile; fileRef = BBB00121 /* Tithe.storekit */; };
 		FIRE0003 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FIRE0002 /* FirebaseAuth */; };
 		FIRE0005 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = FIRE0004 /* FirebaseFirestore */; };
 		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001 /* FamilyControls.framework */; };
@@ -226,6 +228,8 @@
 		BBB00102 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuthService.swift; path = Tithe/Services/AuthService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00110 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInView.swift; path = Tithe/Screens/Auth/SignInView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00104 /* SwiftDataMigrationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SwiftDataMigrationService.swift; path = Tithe/Services/SwiftDataMigrationService.swift; sourceTree = SOURCE_ROOT; };
+		BBB00120 /* SubscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SubscriptionService.swift; path = Tithe/Services/SubscriptionService.swift; sourceTree = SOURCE_ROOT; };
+		BBB00121 /* Tithe.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.storekit; name = "Tithe.storekit"; path = "Tithe/Tithe.storekit"; sourceTree = SOURCE_ROOT; };
 		BBB00103 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Tithe/GoogleService-Info.plist"; sourceTree = SOURCE_ROOT; };
 		BBB00093 /* ConsequenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceStore.swift; path = Tithe/Services/ConsequenceStore.swift; sourceTree = SOURCE_ROOT; };
 		BBB00094 /* ConsequenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceService.swift; path = Tithe/Services/ConsequenceService.swift; sourceTree = SOURCE_ROOT; };
@@ -357,6 +361,7 @@
 				BBB00013 /* Tithe.entitlements */,
 				BBB00014 /* Info.plist */,
 				BBB00103 /* GoogleService-Info.plist */,
+				BBB00121 /* Tithe.storekit */,
 				BBB00001 /* TitheApp.swift */,
 				BBB00002 /* OnboardingState.swift */,
 				BBB00050 /* AppGroup.swift */,
@@ -490,6 +495,7 @@
 				BBB00098 /* KeychainService.swift */,
 				BBB00102 /* AuthService.swift */,
 				BBB00104 /* SwiftDataMigrationService.swift */,
+				BBB00120 /* SubscriptionService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -725,6 +731,7 @@
 				69CE675910A54C848C52E76F /* LuxuriousScript-Regular.ttf in Resources */,
 				84BBB032F09737925781C66E /* Royale Couture Serif.otf in Resources */,
 				AAA00103 /* GoogleService-Info.plist in Resources */,
+				AAA00121 /* Tithe.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -818,6 +825,7 @@
 				AAA00102 /* AuthService.swift in Sources */,
 				AAA00104 /* SwiftDataMigrationService.swift in Sources */,
 				AAA00110 /* SignInView.swift in Sources */,
+				AAA00120 /* SubscriptionService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

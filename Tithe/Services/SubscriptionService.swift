@@ -1,0 +1,295 @@
+import Foundation
+import StoreKit
+
+// MARK: - TrialStats
+
+/// Snapshot of a user's trial activity used to project forward how much focus time they'll
+/// accumulate if they subscribe.
+///
+/// Usage:
+/// ```swift
+/// let stats = TrialStats(trialDays: 12, totalHours: 6.0, totalSessions: 8)
+/// let (hours, sessions) = stats.projected(months: 3)  // → ~45.66 hrs, ~60 sessions
+/// ```
+struct TrialStats {
+    let trialDays: Int
+    let totalHours: Double
+    let totalSessions: Int
+
+    /// Projects the user's trial-period daily rate forward to the requested number of months.
+    ///
+    /// - Parameter months: Number of calendar months to project (typically 3, 6, 9, or 12).
+    /// - Returns: Projected total hours and session count. Returns (0, 0) when `trialDays` is 0
+    ///   to guard against division by zero.
+    func projected(months: Int) -> (hours: Double, sessions: Int) {
+        guard trialDays > 0 else { return (0, 0) }
+        let dailyHours = totalHours / Double(trialDays)
+        let dailySessions = Double(totalSessions) / Double(trialDays)
+        let days = Double(months) * 30.44
+        return (hours: dailyHours * days, sessions: Int(dailySessions * days))
+    }
+}
+
+// MARK: - SubscriptionService
+
+/// Single source of truth for all StoreKit 2 subscription logic.
+///
+/// Responsibilities:
+/// - Fetches monthly and annual product objects from the App Store (or local StoreKit config).
+/// - Owns the purchase flow, verifying JWS transactions and finishing them.
+/// - Maintains `isSubscribed`, `isInTrial`, `trialExpired`, and related state as `@Published` properties.
+/// - Writes `AppGroup.Keys.isSubscribed` after every state refresh so extension targets stay current.
+/// - Checks `isEligibleForIntroOffer` when products load to guard upsell copy for returning users.
+/// - Listens to `Transaction.updates` for the app's entire lifetime so renewals/cancellations
+///   are handled without requiring an app restart.
+///
+/// Injection:
+/// ```swift
+/// // TitheApp.swift
+/// @StateObject private var subscriptionService = SubscriptionService()
+/// // ...
+/// .environmentObject(subscriptionService)
+/// ```
+///
+/// - Note: `StoreKit.framework` is linked automatically on iOS; no additional setup required.
+@MainActor
+final class SubscriptionService: ObservableObject {
+
+    // MARK: - Product IDs
+
+    static let monthlyProductID = "com.takeyourtithe.tithe.subscription.monthly"
+    static let annualProductID  = "com.takeyourtithe.tithe.subscription.annual"
+
+    // MARK: - Published State
+
+    /// All subscription products fetched from the App Store / local StoreKit config.
+    @Published private(set) var products: [Product] = []
+
+    /// `true` when the user has a verified, non-revoked active subscription entitlement.
+    @Published private(set) var isSubscribed: Bool = false
+
+    /// `true` when the user is subscribed AND their current entitlement is in a free-trial period.
+    /// Derived from `transaction.offer?.paymentMode == .freeTrial` (iOS 17.2+).
+    @Published private(set) var isInTrial: Bool = false
+
+    /// `true` when the user has no active subscription AND `trialStartDate` exists in App Group,
+    /// indicating the trial has ended. `false` for brand-new users who have never started a trial.
+    @Published private(set) var trialExpired: Bool = false
+
+    /// The expiration date of the user's current subscription or trial period.
+    /// Derived from `transaction.expirationDate`; `nil` if not subscribed.
+    @Published private(set) var trialExpirationDate: Date? = nil
+
+    /// `true` when at least one subscription product is eligible for a free intro offer.
+    /// Used to swap paywall CTA sub-copy for returning users who have already used the trial.
+    @Published private(set) var isEligibleForTrial: Bool = false
+
+    /// Last error string from a purchase attempt. `nil` when no error.
+    @Published private(set) var purchaseError: String? = nil
+
+    // MARK: - Private
+
+    /// Long-running task that listens for `Transaction.updates` for the app's lifetime.
+    /// Stored so it can be cancelled on `deinit`.
+    private var updatesTask: Task<Void, Never>?
+
+    // MARK: - Init / Deinit
+
+    init() {
+        // Start the Transaction.updates listener immediately so the service never misses
+        // a renewal, cancellation, or billing-retry event.
+        updatesTask = Task { [weak self] in
+            await self?.listenForTransactionUpdates()
+        }
+    }
+
+    deinit {
+        updatesTask?.cancel()
+    }
+
+    // MARK: - Launch Setup
+
+    /// Fetches products, checks subscription status, and evaluates intro-offer eligibility.
+    ///
+    /// Call once at app launch from `TitheApp` (e.g., `.task { await subscriptionService.setup() }`).
+    func setup() async {
+        await fetchProducts()
+        await refreshSubscriptionStatus()
+        await checkTrialEligibility()
+    }
+
+    // MARK: - Product Fetch
+
+    /// Fetches the monthly and annual `Product` objects from the App Store or local StoreKit config.
+    ///
+    /// Products are used by `PaywallView` to display prices via `product.displayPrice`.
+    func fetchProducts() async {
+        do {
+            products = try await Product.products(for: [
+                Self.monthlyProductID,
+                Self.annualProductID
+            ])
+        } catch {
+            products = []
+        }
+    }
+
+    // MARK: - Intro Offer Eligibility
+
+    /// Checks whether any subscription product is still eligible for the intro (free-trial) offer.
+    ///
+    /// Result is stored in `isEligibleForTrial`. Paywall CTA sub-copy should reflect this: show
+    /// "Start your 14-day free trial" only when `isEligibleForTrial` is `true`.
+    func checkTrialEligibility() async {
+        var eligible = false
+        for product in products {
+            if let subscription = product.subscription {
+                let isEligible = await subscription.isEligibleForIntroOffer
+                if isEligible {
+                    eligible = true
+                    break
+                }
+            }
+        }
+        isEligibleForTrial = eligible
+    }
+
+    // MARK: - Purchase
+
+    /// Initiates a purchase flow for the provided product.
+    ///
+    /// On success:
+    /// - Verifies the transaction via StoreKit 2 JWS.
+    /// - Calls `transaction.finish()` to prevent re-delivery.
+    /// - Writes `trialStartDate` to App Group if this is the user's first trial purchase.
+    /// - Calls `refreshSubscriptionStatus()` to update all published state.
+    ///
+    /// - Parameter product: The `Product` to purchase (monthly or annual).
+    /// - Throws: `VerificationResult.VerificationError` if the transaction fails JWS verification.
+    func purchase(_ product: Product) async throws {
+        purchaseError = nil
+        let result = try await product.purchase()
+        switch result {
+        case .success(let verification):
+            let transaction = try verification.payloadValue
+            await transaction.finish()
+
+            // Store trialStartDate sentinel the first time a trial starts.
+            // This is only a "trial was ever started" marker — NOT the source of truth for gating.
+            // On iOS 17.0/17.1 we cannot inspect offer.paymentMode, so we write the sentinel
+            // conservatively whenever a first-time purchase completes and no sentinel exists yet.
+            if AppGroup.defaults.object(forKey: AppGroup.Keys.trialStartDate) == nil {
+                var isTrialPurchase = true  // assume trial on first purchase
+                if #available(iOS 17.2, *) {
+                    isTrialPurchase = (transaction.offer?.paymentMode == .freeTrial)
+                }
+                if isTrialPurchase {
+                    AppGroup.defaults.set(
+                        Date().timeIntervalSince1970,
+                        forKey: AppGroup.Keys.trialStartDate
+                    )
+                }
+            }
+
+            await refreshSubscriptionStatus()
+
+        case .userCancelled:
+            break
+
+        case .pending:
+            break
+
+        @unknown default:
+            break
+        }
+    }
+
+    // MARK: - Restore
+
+    /// Triggers App Store sync to re-deliver all current entitlements, then refreshes state.
+    ///
+    /// Required by App Store Review Guideline 3.1.1 — always expose a Restore Purchases button
+    /// in `PaywallView`.
+    func restore() async {
+        try? await AppStore.sync()
+        await refreshSubscriptionStatus()
+    }
+
+    // MARK: - Subscription Status Refresh
+
+    /// Iterates `Transaction.currentEntitlements` to compute the canonical subscription state.
+    ///
+    /// This is the ONLY place subscription booleans are written. All other code reads
+    /// `@Published` properties from this service.
+    ///
+    /// After computing state, writes `AppGroup.Keys.isSubscribed` and
+    /// `AppGroup.Keys.subscriptionExpiryDate` so extension targets stay current.
+    func refreshSubscriptionStatus() async {
+        var subscribed = false
+        var inTrial = false
+        var expirationDate: Date? = nil
+
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result else { continue }
+            guard transaction.revocationDate == nil else { continue }
+            guard transaction.productID == Self.monthlyProductID
+                    || transaction.productID == Self.annualProductID else { continue }
+
+            subscribed = true
+            expirationDate = transaction.expirationDate
+
+            // iOS 17.2+: `transaction.offer` is non-nil only when an offer was redeemed.
+            // On iOS 17.0/17.1, we cannot inspect the offer payment mode; inTrial stays false
+            // and the App Group sentinel is used to derive trialExpired instead.
+            if #available(iOS 17.2, *) {
+                if transaction.offer?.paymentMode == .freeTrial {
+                    inTrial = true
+                }
+            }
+        }
+
+        self.isSubscribed = subscribed
+        self.isInTrial = subscribed && inTrial
+
+        // trialExpired: no active entitlement AND App Group sentinel confirms trial was started.
+        // This distinguishes post-trial users (show expired paywall) from brand-new users
+        // (show new-user paywall with trial offer).
+        let trialEverStarted = AppGroup.defaults.object(forKey: AppGroup.Keys.trialStartDate) != nil
+        self.trialExpired = !subscribed && trialEverStarted
+        self.trialExpirationDate = expirationDate
+
+        // Write App Group booleans for extension targets.
+        AppGroup.defaults.set(subscribed, forKey: AppGroup.Keys.isSubscribed)
+        if let expiry = expirationDate {
+            AppGroup.defaults.set(
+                expiry.timeIntervalSince1970,
+                forKey: AppGroup.Keys.subscriptionExpiryDate
+            )
+        }
+    }
+
+    // MARK: - Trial Days Remaining
+
+    /// Number of calendar days remaining until the trial or subscription expires.
+    ///
+    /// Returns `0` when not in trial or when `trialExpirationDate` is `nil`.
+    var trialDaysRemaining: Int {
+        guard let expiry = trialExpirationDate, isInTrial else { return 0 }
+        return max(
+            0,
+            Calendar.current.dateComponents([.day], from: Date(), to: expiry).day ?? 0
+        )
+    }
+
+    // MARK: - Transaction.updates Listener
+
+    /// Long-running async loop that processes all incoming transaction updates.
+    ///
+    /// Called once from `init()` and kept alive for the app's entire lifetime.
+    /// Handles: renewals, cancellations, billing-retry resolutions, and refunds.
+    private func listenForTransactionUpdates() async {
+        for await _ in Transaction.updates {
+            await refreshSubscriptionStatus()
+        }
+    }
+}
