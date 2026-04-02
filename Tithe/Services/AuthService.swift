@@ -1,0 +1,281 @@
+import Foundation
+import AuthenticationServices
+import CryptoKit
+import FirebaseAuth
+import FirebaseFirestore
+import SwiftData
+
+// MARK: - AuthService
+
+/// Manages Firebase Auth sign-in flows, auth state persistence, and UserProfile creation.
+///
+/// Sign in with Apple uses a 3-step nonce flow required by Firebase:
+///   1. Generate random nonce → store raw nonce in `currentNonce`
+///   2. Apple receives the SHA256 hash of the nonce in the request
+///   3. Firebase receives the raw nonce (and verifies it matches the hash Apple used)
+///
+/// Apple credentials are single-use: displayName and email are ONLY populated on the first sign-in.
+/// Both are captured and stored to Firestore and SwiftData before the session ends.
+///
+/// Auth state persists automatically via Firebase's Keychain-backed session storage.
+/// The `addStateDidChangeListener` fires immediately on app launch with the persisted user.
+///
+/// Target membership: Tithe ONLY. Do not add to extension targets.
+@MainActor
+class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+
+    // MARK: - Published State
+
+    @Published var currentUser: FirebaseAuth.User?
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+
+    // MARK: - Private State
+
+    private var currentNonce: String?
+    private var authStateHandle: AuthStateDidChangeListenerHandle?
+    private var modelContext: ModelContext?
+
+    // MARK: - Init / Deinit
+
+    override init() {
+        super.init()
+        // Auth state persists in Keychain automatically.
+        // Listener fires immediately on launch if a user session exists.
+        authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
+            self?.currentUser = user
+        }
+    }
+
+    deinit {
+        if let handle = authStateHandle {
+            Auth.auth().removeStateDidChangeListener(handle)
+        }
+    }
+
+    // MARK: - Configuration
+
+    /// Called from TitheApp.init() after the ModelContainer is ready.
+    /// Provides the main context used to create/update UserProfile records.
+    func configure(modelContext: ModelContext) {
+        self.modelContext = modelContext
+    }
+
+    // MARK: - Sign in with Apple
+
+    /// Starts the Sign in with Apple authorization flow.
+    ///
+    /// Generates a cryptographically secure nonce, stores the raw value for Firebase,
+    /// and sends the SHA256 hash to Apple per the nonce protocol.
+    func startSignInWithApple() {
+        let nonce = randomNonceString()
+        currentNonce = nonce
+        let request = ASAuthorizationAppleIDProvider().createRequest()
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = sha256(nonce) // Apple receives the HASH; Firebase receives the raw nonce
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        controller.performRequests()
+    }
+
+    // ASAuthorizationControllerDelegate — success
+    func authorizationController(
+        controller: ASAuthorizationController,
+        didCompleteWithAuthorization authorization: ASAuthorization
+    ) {
+        guard let appleCredential = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let nonce = currentNonce,
+              let tokenData = appleCredential.identityToken,
+              let tokenString = String(data: tokenData, encoding: .utf8) else {
+            errorMessage = "Sign in with Apple: invalid credential received"
+            return
+        }
+
+        // OAuthProvider.appleCredential passes fullName here.
+        // fullName is ONLY populated on the first sign-in — capture it now.
+        let firebaseCredential = OAuthProvider.appleCredential(
+            withIDToken: tokenString,
+            rawNonce: nonce,
+            fullName: appleCredential.fullName
+        )
+
+        let capturedFullName = appleCredential.fullName
+        let capturedEmail = appleCredential.email
+
+        Task {
+            await signInToFirebase(
+                with: firebaseCredential,
+                appleFullName: capturedFullName,
+                appleEmail: capturedEmail
+            )
+        }
+    }
+
+    // ASAuthorizationControllerDelegate — failure
+    func authorizationController(
+        controller: ASAuthorizationController,
+        didCompleteWithError error: Error
+    ) {
+        errorMessage = error.localizedDescription
+    }
+
+    // ASAuthorizationControllerPresentationContextProviding
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first ?? UIWindow()
+    }
+
+    // MARK: - Firebase Sign-In (Apple)
+
+    private func signInToFirebase(
+        with credential: OAuthCredential,
+        appleFullName: PersonNameComponents?,
+        appleEmail: String?
+    ) async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let result = try await Auth.auth().signIn(with: credential)
+            let isNewUser = result.additionalUserInfo?.isNewUser ?? false
+
+            if isNewUser {
+                // Apple credential is single-use — displayName and email will be nil on subsequent sign-ins.
+                // Format the name from PersonNameComponents while we still have it.
+                let displayName: String
+                if let components = appleFullName {
+                    let formatted = PersonNameComponentsFormatter().string(from: components)
+                    displayName = formatted.isEmpty ? (result.user.displayName ?? "Tithe Member") : formatted
+                } else {
+                    displayName = result.user.displayName ?? "Tithe Member"
+                }
+                let email = appleEmail ?? result.user.email ?? ""
+
+                await createUserProfile(uid: result.user.uid, displayName: displayName, email: email)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - Email / Password
+
+    /// Creates a new Firebase Auth user and a corresponding UserProfile.
+    func signUp(email: String, password: String, displayName: String) async throws {
+        let result = try await Auth.auth().createUser(withEmail: email, password: password)
+        await createUserProfile(uid: result.user.uid, displayName: displayName, email: email)
+    }
+
+    /// Signs in an existing Firebase Auth user with email and password.
+    /// Auth state listener handles updating `currentUser`.
+    func signIn(email: String, password: String) async throws {
+        try await Auth.auth().signIn(withEmail: email, password: password)
+    }
+
+    /// Signs out the current user. Auth state listener sets `currentUser` to nil.
+    func signOut() throws {
+        try Auth.auth().signOut()
+    }
+
+    // MARK: - UserProfile Creation
+
+    /// Creates or updates UserProfile in SwiftData AND mirrors to Firestore (non-fatal).
+    ///
+    /// SwiftData logic:
+    /// - If a UserProfile with firebaseUID == "pending-auth" exists (migration sentinel),
+    ///   update it with the real UID, displayName, and email.
+    /// - If a UserProfile with the real UID already exists, leave it untouched.
+    /// - Otherwise, insert a new UserProfile.
+    ///
+    /// Firestore logic:
+    /// - Write only if the document does not exist (first sign-in guard).
+    /// - Failure is non-fatal: local SwiftData is the authoritative source.
+    private func createUserProfile(uid: String, displayName: String, email: String) async {
+        guard let context = modelContext else {
+            print("AuthService: modelContext not configured — UserProfile not created")
+            return
+        }
+
+        // SwiftData: check for pending-auth sentinel or existing real-UID profile
+        do {
+            let pendingDescriptor = FetchDescriptor<SchemaV1.UserProfile>(
+                predicate: #Predicate { $0.firebaseUID == "pending-auth" }
+            )
+            let existingDescriptor = FetchDescriptor<SchemaV1.UserProfile>(
+                predicate: #Predicate { $0.firebaseUID == uid }
+            )
+
+            let pendingProfiles = try context.fetch(pendingDescriptor)
+            let existingProfiles = try context.fetch(existingDescriptor)
+
+            if let pending = pendingProfiles.first {
+                // Upgrade migration sentinel profile to real auth
+                pending.firebaseUID = uid
+                pending.displayName = displayName
+                pending.email = email
+            } else if existingProfiles.isEmpty {
+                // First sign-in — insert fresh UserProfile
+                let profile = SchemaV1.UserProfile(
+                    firebaseUID: uid,
+                    displayName: displayName,
+                    email: email
+                )
+                context.insert(profile)
+            }
+            // If existingProfiles is non-empty: profile already exists, no action needed
+
+            try context.save()
+        } catch {
+            print("AuthService: SwiftData UserProfile upsert failed — \(error)")
+        }
+
+        // Firestore: mirror profile on first sign-in only (doc-exists guard)
+        let ref = Firestore.firestore().collection("users").document(uid)
+        do {
+            let doc = try await ref.getDocument()
+            guard doc.exists == false else { return }
+            try await ref.setData([
+                "displayName": displayName,
+                "email": email,
+                "createdAt": FieldValue.serverTimestamp()
+            ])
+        } catch {
+            // Non-fatal — local SwiftData UserProfile is still valid
+            print("AuthService: Firestore profile write failed — \(error)")
+        }
+    }
+
+    // MARK: - Nonce Helpers
+
+    /// Generates a cryptographically secure random nonce string.
+    /// Length defaults to 32 characters, using a URL-safe character set.
+    private func randomNonceString(length: Int = 32) -> String {
+        precondition(length > 0)
+        let charset = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
+        var result = ""
+        var remaining = length
+        while remaining > 0 {
+            let randoms: [UInt8] = (0..<16).map { _ in
+                var r: UInt8 = 0
+                SecRandomCopyBytes(kSecRandomDefault, 1, &r)
+                return r
+            }
+            randoms.forEach { r in
+                guard remaining > 0 else { return }
+                if r < charset.count {
+                    result.append(charset[Int(r)])
+                    remaining -= 1
+                }
+            }
+        }
+        return result
+    }
+
+    /// Returns the lowercase hex-encoded SHA256 hash of the input string.
+    private func sha256(_ input: String) -> String {
+        let data = Data(input.utf8)
+        let hash = SHA256.hash(data: data)
+        return hash.compactMap { String(format: "%02x", $0) }.joined()
+    }
+}
