@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
 status: executing
-stopped_at: Completed 08-02-PLAN.md — SwiftDataMigrationService created and wired into TitheApp, migration runs once on first launch
-last_updated: "2026-04-02T10:13:29.207Z"
+stopped_at: Completed 08-03-PLAN.md — Firebase SDK integrated, AuthService created with Sign in with Apple nonce flow and email/password auth, builds pass
+last_updated: "2026-04-02T10:14:26.990Z"
 last_activity: "2026-04-01 — 08-01 complete: SwiftData VersionedSchema V1 with 6 @Model classes and ModelContainer wired into TitheApp"
 progress:
   total_phases: 14
   completed_phases: 7
   total_plans: 26
-  completed_plans: 23
+  completed_plans: 24
   percent: 25
 ---
 
@@ -26,9 +26,9 @@ See: .planning/PROJECT.md (updated 2026-04-01)
 ## Current Position
 
 Phase: 8 of 13 (Auth + SwiftData Foundation)
-Plan: 1 of 4
+Plan: 4 of 4
 Status: In progress
-Last activity: 2026-04-01 — 08-01 complete: SwiftData VersionedSchema V1 with 6 @Model classes and ModelContainer wired into TitheApp
+Last activity: 2026-04-02 — 08-03 complete: Firebase SDK 11.0.0 integrated via SPM, AuthService with Sign in with Apple nonce flow and email/password auth, UserProfile creation in SwiftData + Firestore, TitheApp wired
 
 Progress: [█░░░░░░░░░] 25% (v2.0 milestone)
 
@@ -57,6 +57,7 @@ Progress: [█░░░░░░░░░] 25% (v2.0 milestone)
 - Last 5 plans (v1.0): 40 min, 15 min, 5 min, 4 min, 4 min
 - Trend: Stable
 | Phase 08-auth-swiftdata-foundation P02 | 14 | 2 tasks | 3 files |
+| Phase 08-auth-swiftdata-foundation P03 | 35 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -74,6 +75,8 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Phase 08-02]: Sentinel for SwiftData migration stored in UserDefaults.standard (tithe.migration.v2_swiftdata), matching v1 App Group migration pattern
 - [Phase 08-02]: SwiftDataMigration uses mainContext directly — trivial operation (5 reads + 1 insert), no benefit from background actor
 - [Phase 08-02]: firebaseUID set to pending-auth placeholder in migrated UserProfile — AuthService (08-03) updates on first sign-in
+- [Phase 08-auth-swiftdata-foundation]: ASAuthorizationControllerDelegate methods are not nonisolated — @MainActor class annotation covers all delegate methods, removing nonisolated required
+- [Phase 08-auth-swiftdata-foundation]: Firebase SDK 11.0.0 resolved via SPM; GoogleService-Info.plist is a placeholder pending user download from Firebase Console project tithe-app-192e5
 
 ### Pending Todos
 
@@ -87,6 +90,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-02T10:13:29.204Z
-Stopped at: Completed 08-02-PLAN.md — SwiftDataMigrationService created and wired into TitheApp, migration runs once on first launch
+Last session: 2026-04-02T10:14:26.988Z
+Stopped at: Completed 08-03-PLAN.md — Firebase SDK integrated, AuthService created with Sign in with Apple nonce flow and email/password auth, builds pass
 Resume file: None
