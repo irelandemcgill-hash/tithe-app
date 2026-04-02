@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
 
     @EnvironmentObject var onboardingState: OnboardingState
+    @EnvironmentObject var authService: AuthService
     @ObservedObject var notifications = NotificationService.shared
     @Environment(\.dismiss) var dismiss
 
@@ -14,6 +15,7 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
+                accountSection
                 titheSection
                 sessionSection
                 appearanceSection
@@ -27,6 +29,34 @@ struct SettingsView: View {
         .background(TitheColors.background.ignoresSafeArea())
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: - Account
+
+    private var accountSection: some View {
+        settingsGroup(title: "ACCOUNT") {
+            VStack(spacing: 0) {
+                settingsRow(
+                    label: "Account",
+                    value: authService.currentUser?.displayName ?? authService.currentUser?.email ?? ""
+                )
+
+                sectionDivider
+
+                Button(action: {
+                    try? authService.signOut()
+                }) {
+                    HStack {
+                        Text("Sign Out")
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(.red.opacity(0.8))
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
+            }
+        }
     }
 
     // MARK: - Your Tithe
@@ -234,6 +264,7 @@ struct SettingsView: View {
     NavigationStack {
         SettingsView()
             .environmentObject(OnboardingState())
+            .environmentObject(AuthService())
             .preferredColorScheme(.dark)
     }
 }

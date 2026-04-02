@@ -122,7 +122,21 @@ struct TitheApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if onboardingState.isOnboardingComplete {
+                if !onboardingState.isOnboardingComplete {
+                    // Gate 1: Onboarding
+                    OnboardingContainerView()
+                        .environmentObject(onboardingState)
+                        .environmentObject(authService)
+                        .environmentObject(bankService)
+                        .environmentObject(donationService)
+                        .environmentObject(sessionService)
+                        .environmentObject(focusAuthService)
+                } else if authService.currentUser == nil {
+                    // Gate 2: Auth (after onboarding, before dashboard)
+                    SignInView()
+                        .environmentObject(authService)
+                } else {
+                    // Gate 3: Authenticated — show dashboard
                     NavigationStack {
                         DashboardView(healthKit: healthKitService)
                     }
@@ -164,14 +178,6 @@ struct TitheApp: App {
                             .environmentObject(sessionService)
                             .interactiveDismissDisabled()
                     }
-                } else {
-                    OnboardingContainerView()
-                        .environmentObject(onboardingState)
-                        .environmentObject(authService)
-                        .environmentObject(bankService)
-                        .environmentObject(donationService)
-                        .environmentObject(sessionService)
-                        .environmentObject(focusAuthService)
                 }
             }
             .onAppear {
