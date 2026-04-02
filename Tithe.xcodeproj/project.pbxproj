@@ -855,6 +855,10 @@
 				AAA00104 /* SwiftDataMigrationService.swift in Sources */,
 				AAA00110 /* SignInView.swift in Sources */,
 				AAA00120 /* SubscriptionService.swift in Sources */,
+				AAA00130 /* PaywallView.swift in Sources */,
+				AAA00131 /* PlanCardView.swift in Sources */,
+				AAA00132 /* UpsellModalView.swift in Sources */,
+				AAA00133 /* TrialBannerCardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,0 +1,107 @@
+import SwiftUI
+
+// MARK: - TrialBannerCardView
+
+/// Soft dismissible Dashboard card shown when the trial is ending (trialDaysRemaining <= 4).
+///
+/// Presents a gentle nudge with a "View plans" link to PaywallView.
+/// Dismissed with the X button — dismissal persists in @AppStorage to avoid re-showing
+/// on subsequent app launches within the same trial-ending window.
+struct TrialBannerCardView: View {
+
+    @EnvironmentObject var subscriptionService: SubscriptionService
+
+    @AppStorage("tithe.trialBannerDismissedForDays")
+    private var dismissedForDays: Int = -1
+
+    @State private var showPaywall = false
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var isDismissed: Bool {
+        dismissedForDays == subscriptionService.trialDaysRemaining
+    }
+
+    private var bannerCopy: String {
+        switch subscriptionService.trialDaysRemaining {
+        case 0: return "Your trial ends today."
+        case 1: return "Your trial ends tomorrow."
+        default: return "Your trial ends in \(subscriptionService.trialDaysRemaining) days."
+        }
+    }
+
+    var body: some View {
+        if !isDismissed {
+            HStack(spacing: 12) {
+                // Indicator dot
+                Circle()
+                    .fill(TitheColors.chartreuse.opacity(0.8))
+                    .frame(width: 6, height: 6)
+
+                // Copy
+                Text(bannerCopy)
+                    .font(TitheTypography.bodyXSmall)
+                    .foregroundColor(TitheColors.primaryText)
+
+                Spacer()
+
+                // View plans link
+                Button(action: { showPaywall = true }) {
+                    Text("View plans")
+                        .font(TitheTypography.bodyXSmall)
+                        .foregroundColor(TitheColors.chartreuse)
+                        .underline()
+                }
+                .buttonStyle(.plain)
+
+                // Dismiss X
+                Button(action: {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        dismissedForDays = subscriptionService.trialDaysRemaining
+                    }
+                }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(TitheColors.secondaryText)
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss trial ending banner")
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(
+                        colorScheme == .dark
+                            ? TitheColors.forest.opacity(0.5)
+                            : TitheColors.surface.opacity(0.85)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .strokeBorder(TitheColors.chartreuse.opacity(0.2), lineWidth: 0.75)
+                    )
+            )
+            .sheet(isPresented: $showPaywall) {
+                PaywallView()
+                    .environmentObject(subscriptionService)
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(bannerCopy) View plans or dismiss.")
+        }
+    }
+}
+
+// MARK: - Preview
+
+#Preview {
+    VStack {
+        TrialBannerCardView()
+            .environmentObject(SubscriptionService())
+            .padding(.horizontal, 28)
+    }
+    .frame(maxHeight: .infinity)
+    .background(TitheColors.background)
+    .preferredColorScheme(.dark)
+}
