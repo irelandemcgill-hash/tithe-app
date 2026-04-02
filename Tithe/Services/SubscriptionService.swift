@@ -93,6 +93,11 @@ final class SubscriptionService: ObservableObject {
     /// Stored so it can be cancelled on `deinit`.
     private var updatesTask: Task<Void, Never>?
 
+    /// Tracks whether `trialExpired` was true on the last `refreshSubscriptionStatus()` call.
+    /// Used to detect the first moment the trial expires so post-trial notifications are
+    /// scheduled exactly once.
+    private var previousTrialExpired: Bool = false
+
     // MARK: - Init / Deinit
 
     init() {
@@ -193,6 +198,20 @@ final class SubscriptionService: ObservableObject {
 
             await refreshSubscriptionStatus()
 
+            // Schedule upsell notifications on first trial purchase.
+            // After refreshSubscriptionStatus(), isInTrial reflects the new state.
+            if isInTrial, let expiry = trialExpirationDate {
+                NotificationService.shared.scheduleTrialUpsellNotifications(
+                    trialExpirationDate: expiry
+                )
+            }
+
+            // Cancel all subscription notifications when user becomes a paid subscriber
+            // (i.e., subscribed but no longer in the trial free period).
+            if isSubscribed && !isInTrial {
+                NotificationService.shared.cancelAllSubscriptionNotifications()
+            }
+
         case .userCancelled:
             break
 
@@ -248,15 +267,34 @@ final class SubscriptionService: ObservableObject {
             }
         }
 
+        let trialEverStarted = AppGroup.defaults.object(forKey: AppGroup.Keys.trialStartDate) != nil
+        let newlyExpired = !subscribed && trialEverStarted
+
         self.isSubscribed = subscribed
         self.isInTrial = subscribed && inTrial
 
         // trialExpired: no active entitlement AND App Group sentinel confirms trial was started.
         // This distinguishes post-trial users (show expired paywall) from brand-new users
         // (show new-user paywall with trial offer).
-        let trialEverStarted = AppGroup.defaults.object(forKey: AppGroup.Keys.trialStartDate) != nil
-        self.trialExpired = !subscribed && trialEverStarted
+        self.trialExpired = newlyExpired
         self.trialExpirationDate = expirationDate
+
+        // Schedule post-trial notifications on the first status refresh where trial has expired.
+        // previousTrialExpired ensures this only fires once (not on every subsequent launch).
+        if newlyExpired && !previousTrialExpired {
+            if let startInterval = AppGroup.defaults.object(forKey: AppGroup.Keys.trialStartDate) as? Double {
+                let startDate = Date(timeIntervalSince1970: startInterval)
+                let expiry = Calendar.current.date(byAdding: .day, value: 14, to: startDate) ?? Date()
+                NotificationService.shared.schedulePostTrialNotifications(trialExpirationDate: expiry)
+            }
+        }
+        previousTrialExpired = newlyExpired
+
+        // Cancel all subscription notifications when user has an active paid subscription
+        // (handles auto-renewals, restores, and entitlement recovery detected via updates listener).
+        if subscribed && !inTrial {
+            NotificationService.shared.cancelAllSubscriptionNotifications()
+        }
 
         // Write App Group booleans for extension targets.
         AppGroup.defaults.set(subscribed, forKey: AppGroup.Keys.isSubscribed)
