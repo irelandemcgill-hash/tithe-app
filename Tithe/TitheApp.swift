@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 @main
 struct TitheApp: App {
@@ -19,7 +20,19 @@ struct TitheApp: App {
     /// 0 = System, 1 = Light, 2 = Dark — mirrors SettingsView
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
 
+    let container: ModelContainer
+
     init() {
+        do {
+            let schema = Schema(versionedSchema: SchemaV1.self)
+            container = try ModelContainer(
+                for: schema,
+                migrationPlan: TitheMigrationPlan.self
+            )
+        } catch {
+            fatalError("SwiftData: Failed to initialize ModelContainer — \(error)")
+        }
+
         let healthKitSvc = HealthKitService()
         let donationSvc = DonationService()
         let savingsSvc = SavingsConsequenceService()
@@ -182,5 +195,6 @@ struct TitheApp: App {
             }
             .preferredColorScheme(colorSchemeOverride)
         }
+        .modelContainer(container)
     }
 }
