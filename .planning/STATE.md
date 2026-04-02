@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
-status: planning
-stopped_at: v2.0 roadmap created — ROADMAP.md phases 8-13 written, STATE.md updated, REQUIREMENTS.md traceability updated
-last_updated: "2026-04-02T09:56:09.629Z"
-last_activity: 2026-04-01 — v2.0 roadmap created, phases 8-13 defined
+status: executing
+stopped_at: Completed 08-02-PLAN.md — SwiftDataMigrationService created and wired into TitheApp, migration runs once on first launch
+last_updated: "2026-04-02T10:13:29.207Z"
+last_activity: "2026-04-01 — 08-01 complete: SwiftData VersionedSchema V1 with 6 @Model classes and ModelContainer wired into TitheApp"
 progress:
   total_phases: 14
   completed_phases: 7
   total_plans: 26
-  completed_plans: 22
-  percent: 0
+  completed_plans: 23
+  percent: 25
 ---
 
 # Project State
@@ -56,6 +56,7 @@ Progress: [█░░░░░░░░░] 25% (v2.0 milestone)
 **Recent Trend:**
 - Last 5 plans (v1.0): 40 min, 15 min, 5 min, 4 min, 4 min
 - Trend: Stable
+| Phase 08-auth-swiftdata-foundation P02 | 14 | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -70,6 +71,9 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Roadmap v2.0]: UserDefaults-to-SwiftData migration requires sentinel guard + dual-read fallback — no rollback possible
 - [08-01]: VersionedSchema V1 established as SwiftData baseline — ModelContainer uses explicit Schema(versionedSchema:) + migrationPlan init, not convenience .modelContainer(for:)
 - [08-01]: All 6 @Model classes defined as extensions on SchemaV1 enum — UserProfile has full auth fields, others are stubs for Phase 10-11
+- [Phase 08-02]: Sentinel for SwiftData migration stored in UserDefaults.standard (tithe.migration.v2_swiftdata), matching v1 App Group migration pattern
+- [Phase 08-02]: SwiftDataMigration uses mainContext directly — trivial operation (5 reads + 1 insert), no benefit from background actor
+- [Phase 08-02]: firebaseUID set to pending-auth placeholder in migrated UserProfile — AuthService (08-03) updates on first sign-in
 
 ### Pending Todos
 
@@ -83,6 +87,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-01T16:47:00Z
-Stopped at: Completed 08-01-PLAN.md — SwiftData VersionedSchema V1, ModelContainer in TitheApp, both builds pass
+Last session: 2026-04-02T10:13:29.204Z
+Stopped at: Completed 08-02-PLAN.md — SwiftDataMigrationService created and wired into TitheApp, migration runs once on first launch
 Resume file: None
