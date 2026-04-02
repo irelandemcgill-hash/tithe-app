@@ -69,6 +69,11 @@
 		AAA00096 /* SavingsConsequenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00096 /* SavingsConsequenceService.swift */; };
 		AAA00097 /* ConsequenceConfirmationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00097 /* ConsequenceConfirmationView.swift */; };
 		AAA00098 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00098 /* KeychainService.swift */; };
+		AAA00102 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00102 /* AuthService.swift */; };
+		AAA00104 /* SwiftDataMigrationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00104 /* SwiftDataMigrationService.swift */; };
+		AAA00103 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BBB00103 /* GoogleService-Info.plist */; };
+		FIRE0003 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FIRE0002 /* FirebaseAuth */; };
+		FIRE0005 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = FIRE0004 /* FirebaseFirestore */; };
 		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001 /* FamilyControls.framework */; };
 		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001 /* ShieldConfigurationProvider.swift */; };
 		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
@@ -217,6 +222,9 @@
 		BBB00092 /* ConsequenceRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceRecord.swift; path = Tithe/Models/ConsequenceRecord.swift; sourceTree = SOURCE_ROOT; };
 		BBB00100 /* SchemaV1.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SchemaV1.swift; path = Tithe/Models/SchemaV1.swift; sourceTree = SOURCE_ROOT; };
 		BBB00101 /* TitheMigrationPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheMigrationPlan.swift; path = Tithe/Models/TitheMigrationPlan.swift; sourceTree = SOURCE_ROOT; };
+		BBB00102 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuthService.swift; path = Tithe/Services/AuthService.swift; sourceTree = SOURCE_ROOT; };
+		BBB00104 /* SwiftDataMigrationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SwiftDataMigrationService.swift; path = Tithe/Services/SwiftDataMigrationService.swift; sourceTree = SOURCE_ROOT; };
+		BBB00103 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Tithe/GoogleService-Info.plist"; sourceTree = SOURCE_ROOT; };
 		BBB00093 /* ConsequenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceStore.swift; path = Tithe/Services/ConsequenceStore.swift; sourceTree = SOURCE_ROOT; };
 		BBB00094 /* ConsequenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceService.swift; path = Tithe/Services/ConsequenceService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00095 /* FitnessConsequenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FitnessConsequenceService.swift; path = Tithe/Services/FitnessConsequenceService.swift; sourceTree = SOURCE_ROOT; };
@@ -281,6 +289,8 @@
 				PLAID0003 /* LinkKit in Frameworks */,
 				EFA779B80B02B64F64578298 /* HealthKit.framework in Frameworks */,
 				33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */,
+				FIRE0003 /* FirebaseAuth in Frameworks */,
+				FIRE0005 /* FirebaseFirestore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -344,6 +354,7 @@
 			children = (
 				BBB00013 /* Tithe.entitlements */,
 				BBB00014 /* Info.plist */,
+				BBB00103 /* GoogleService-Info.plist */,
 				BBB00001 /* TitheApp.swift */,
 				BBB00002 /* OnboardingState.swift */,
 				BBB00050 /* AppGroup.swift */,
@@ -466,6 +477,8 @@
 				BBB00095 /* FitnessConsequenceService.swift */,
 				BBB00096 /* SavingsConsequenceService.swift */,
 				BBB00098 /* KeychainService.swift */,
+				BBB00102 /* AuthService.swift */,
+				BBB00104 /* SwiftDataMigrationService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -574,6 +587,8 @@
 			name = Tithe;
 			packageProductDependencies = (
 				PLAID0002 /* LinkKit */,
+				FIRE0002 /* FirebaseAuth */,
+				FIRE0004 /* FirebaseFirestore */,
 			);
 			productName = Tithe;
 			productReference = CCC00001 /* Tithe.app */;
@@ -665,6 +680,7 @@
 			mainGroup = EEE00001;
 			packageReferences = (
 				PLAID0001 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */,
+				FIRE0001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			productRefGroup = EEE00004 /* Products */;
 			projectDirPath = "";
@@ -697,6 +713,7 @@
 				36E1B0BED0CAF61FF1FDCD03 /* Royale Couture Script.otf in Resources */,
 				69CE675910A54C848C52E76F /* LuxuriousScript-Regular.ttf in Resources */,
 				84BBB032F09737925781C66E /* Royale Couture Serif.otf in Resources */,
+				AAA00103 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -787,6 +804,8 @@
 				AAA00097 /* ConsequenceConfirmationView.swift in Sources */,
 				8E602D82ADEAA5826D2D76A1 /* LedgerView.swift in Sources */,
 				AAA00098 /* KeychainService.swift in Sources */,
+				AAA00102 /* AuthService.swift in Sources */,
+				AAA00104 /* SwiftDataMigrationService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1053,6 +1072,10 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1085,6 +1108,10 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1307,6 +1334,14 @@
 				minimumVersion = 5.0.0;
 			};
 		};
+		FIRE0001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 11.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1314,6 +1349,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = PLAID0001 /* XCRemoteSwiftPackageReference "plaid-link-ios-spm" */;
 			productName = LinkKit;
+		};
+		FIRE0002 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FIRE0001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		FIRE0004 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FIRE0001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
