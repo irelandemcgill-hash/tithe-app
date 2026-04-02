@@ -26,7 +26,7 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 - [x] **AUTH-01**: User can sign in with Apple and a UserProfile is created in SwiftData + mirrored to Firestore
 - [x] **AUTH-02**: User can sign in with email and password as secondary auth method
 - [x] **AUTH-03**: Auth state persists across app launches — authenticated users skip sign-in
-- [ ] **AUTH-04**: Unauthenticated users are routed to sign-in screen before accessing the app
+- [x] **AUTH-04**: Unauthenticated users are routed to sign-in screen before accessing the app
 
 ### Data Layer
 
@@ -123,7 +123,7 @@ Updated 2026-04-01 during v2.0 roadmap creation.
 | AUTH-01 | Phase 8 | Complete |
 | AUTH-02 | Phase 8 | Complete |
 | AUTH-03 | Phase 8 | Complete |
-| AUTH-04 | Phase 8 | Pending |
+| AUTH-04 | Phase 8 | Complete |
 | DATA-01 | Phase 8 | Complete |
 | DATA-02 | Phase 8 | Complete |
 | DATA-03 | Phase 8 | Complete |

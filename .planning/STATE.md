@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
 status: executing
-stopped_at: Completed 08-03-PLAN.md — Firebase SDK integrated, AuthService created with Sign in with Apple nonce flow and email/password auth, builds pass
-last_updated: "2026-04-02T10:14:26.990Z"
-last_activity: "2026-04-01 — 08-01 complete: SwiftData VersionedSchema V1 with 6 @Model classes and ModelContainer wired into TitheApp"
+stopped_at: "Completed 08-04 Tasks 1-2 — SignInView, three-gate routing, Settings sign-out. Checkpoint:human-verify pending."
+last_updated: "2026-04-02T10:22:00.385Z"
+last_activity: "2026-04-02 — 08-03 complete: Firebase SDK 11.0.0 integrated via SPM, AuthService with Sign in with Apple nonce flow and email/password auth, UserProfile creation in SwiftData + Firestore, TitheApp wired"
 progress:
   total_phases: 14
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 26
-  completed_plans: 24
+  completed_plans: 25
   percent: 25
 ---
 
@@ -58,6 +58,7 @@ Progress: [█░░░░░░░░░] 25% (v2.0 milestone)
 - Trend: Stable
 | Phase 08-auth-swiftdata-foundation P02 | 14 | 2 tasks | 3 files |
 | Phase 08-auth-swiftdata-foundation P03 | 35 | 2 tasks | 5 files |
+| Phase 08-auth-swiftdata-foundation P04 | 10 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,8 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Phase 08-02]: firebaseUID set to pending-auth placeholder in migrated UserProfile — AuthService (08-03) updates on first sign-in
 - [Phase 08-auth-swiftdata-foundation]: ASAuthorizationControllerDelegate methods are not nonisolated — @MainActor class annotation covers all delegate methods, removing nonisolated required
 - [Phase 08-auth-swiftdata-foundation]: Firebase SDK 11.0.0 resolved via SPM; GoogleService-Info.plist is a placeholder pending user download from Firebase Console project tithe-app-192e5
+- [Phase 08-auth-swiftdata-foundation]: Custom Button (not SwiftUI SignInWithAppleButton) for Apple sign-in — preserves Firebase nonce flow via ASAuthorizationControllerDelegate
+- [Phase 08-auth-swiftdata-foundation]: Three-gate routing uses negated booleans (!onboardingComplete, currentUser == nil) in TitheApp WindowGroup — unauthenticated users always reach SignInView
 
 ### Pending Todos
 
@@ -90,6 +93,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-02T10:14:26.988Z
-Stopped at: Completed 08-03-PLAN.md — Firebase SDK integrated, AuthService created with Sign in with Apple nonce flow and email/password auth, builds pass
+Last session: 2026-04-02T10:22:00.382Z
+Stopped at: Completed 08-04 Tasks 1-2 — SignInView, three-gate routing, Settings sign-out. Checkpoint:human-verify pending.
 Resume file: None

@@ -155,7 +155,7 @@ Plans:
 
 **Build order is dependency-constrained:** Auth + SwiftData (8) → StoreKit 2 paywall (9) → Scheduled sessions + Calendar (10) → Algorithm Audit + Onboarding (11) → Plaid ACH + Settings + History (12) → Community (13)
 
-- [ ] **Phase 8: Auth + SwiftData Foundation** - Sign in with Apple, Firebase Auth, SwiftData schema, and UserDefaults migration — the dependency root for everything downstream
+- [x] **Phase 8: Auth + SwiftData Foundation** - Sign in with Apple, Firebase Auth, SwiftData schema, and UserDefaults migration — the dependency root for everything downstream (completed 2026-04-02)
 - [ ] **Phase 9: StoreKit 2 Paywall** - Two-SKU subscription paywall with 14-day trial; entitlement gating must exist before features it gates are built
 - [ ] **Phase 10: Scheduled Sessions + Calendar** - Per-day-of-week focus schedules, Quick Focus duration picker, and EventKit calendar integration
 - [ ] **Phase 11: Algorithm Audit + Onboarding Revision** - Per-platform audit questionnaire, commitment generator, periodic check-in, and renumbered onboarding screens
@@ -175,7 +175,7 @@ Plans:
   4. A user who has never signed in (or has signed out) is routed to the sign-in screen before any app content is visible
   5. After updating to the SwiftData version, all existing sessions, presets, and consequences from UserDefaults appear correctly in the app — no data is lost
   6. Extension targets (DeviceActivityMonitorExtension, ShieldConfigurationExtension, ShieldActionExtension) continue functioning normally — they never import SwiftData or Firebase
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 - [ ] 08-01-PLAN.md — SwiftData schema — ModelContainer setup with VersionedSchema, UserProfile/FocusSchedule/AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment models, main app target only
@@ -289,7 +289,7 @@ Phases execute in dependency order: 8 → 9 → 10 → 11 → 12 → 13
 | 5. Shield UI Branding | v1.0 | 1/1 | Complete | 2026-03-24 |
 | 6. Consequence Execution | v1.0 | 3/3 | Complete | 2026-03-25 |
 | 7. Ledger and Pre-launch Hardening | v1.0 | 2/2 | Complete | 2026-03-25 |
-| 8. Auth + SwiftData Foundation | 3/4 | In Progress|  | - |
+| 8. Auth + SwiftData Foundation | 4/4 | Complete   | 2026-04-02 | - |
 | 9. StoreKit 2 Paywall | v2.0 | 0/3 | Not started | - |
 | 10. Scheduled Sessions + Calendar | v2.0 | 0/4 | Not started | - |
 | 11. Algorithm Audit + Onboarding Revision | v2.0 | 0/4 | Not started | - |
