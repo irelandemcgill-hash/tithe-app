@@ -1,0 +1,69 @@
+import SwiftData
+import Foundation
+
+// MARK: - SwiftDataMigrationService
+
+/// One-time migration service that creates a UserProfile in SwiftData from existing
+/// onboarding data stored in the App Group UserDefaults.
+///
+/// Designed for TestFlight users who already have onboarding preferences in UserDefaults.
+/// The sentinel guard pattern (matching the v1 App Group migration) ensures idempotency.
+/// UserDefaults data is never deleted — dual-read means both sources remain valid.
+struct SwiftDataMigrationService {
+
+    private static let sentinelKey = "tithe.migration.v2_swiftdata"
+
+    /// Runs one-time migration of onboarding data from App Group UserDefaults to SwiftData UserProfile.
+    /// Guarded by sentinel in UserDefaults.standard (not App Group — matches v1 migration pattern).
+    /// Safe to call multiple times — sentinel prevents re-execution.
+    static func migrateIfNeeded(context: ModelContext) {
+        guard !UserDefaults.standard.bool(forKey: sentinelKey) else { return }
+
+        let store = OnboardingStore()
+
+        // Only migrate if onboarding has been completed (user has data worth migrating)
+        guard store.loadIsOnboardingComplete() else { return }
+
+        // Check if a UserProfile already exists (idempotency guard)
+        let descriptor = FetchDescriptor<SchemaV1.UserProfile>()
+        let existingCount = (try? context.fetchCount(descriptor)) ?? 0
+        guard existingCount == 0 else {
+            // Profile already exists (created by auth flow) — set sentinel and return
+            UserDefaults.standard.set(true, forKey: sentinelKey)
+            return
+        }
+
+        // Create UserProfile from onboarding data.
+        // firebaseUID is "pending-auth" until the user signs in (plan 08-03 will update it).
+        let profile = SchemaV1.UserProfile(
+            firebaseUID: "pending-auth",
+            displayName: "",
+            email: ""
+        )
+        profile.titheMethod = store.loadSelectedMethod()?.rawValue
+        profile.titheAmount = store.loadTitheAmount() ?? 5.0
+        profile.stepsBenchmark = store.loadStepsBenchmark() ?? 5000
+        profile.caloriesBenchmark = store.loadCaloriesBenchmark() ?? 200
+        profile.isOnboardingComplete = true
+
+        // Read session stats from App Group UserDefaults for aggregate fields
+        if let historyData = AppGroup.defaults.data(forKey: AppGroup.Keys.sessionHistory),
+           let sessions = try? JSONDecoder().decode([FocusSession].self, from: historyData) {
+            profile.totalSessions = sessions.count
+            let totalSeconds = sessions.reduce(0) { $0 + $1.durationSeconds }
+            profile.totalFocusMinutes = totalSeconds / 60
+        }
+
+        context.insert(profile)
+
+        do {
+            try context.save()
+            // Set sentinel ONLY after successful save
+            UserDefaults.standard.set(true, forKey: sentinelKey)
+        } catch {
+            // Do NOT set sentinel on failure — migration will retry next launch.
+            // UserDefaults data remains untouched.
+            print("SwiftDataMigrationService: Migration failed, will retry — \(error)")
+        }
+    }
+}
