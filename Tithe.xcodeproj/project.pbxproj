@@ -75,6 +75,10 @@
 		AAA00103 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BBB00103 /* GoogleService-Info.plist */; };
 		AAA00120 /* SubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00120 /* SubscriptionService.swift */; };
 		AAA00121 /* Tithe.storekit in Resources */ = {isa = PBXBuildFile; fileRef = BBB00121 /* Tithe.storekit */; };
+		AAA00130 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00130 /* PaywallView.swift */; };
+		AAA00131 /* PlanCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00131 /* PlanCardView.swift */; };
+		AAA00132 /* UpsellModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00132 /* UpsellModalView.swift */; };
+		AAA00133 /* TrialBannerCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00133 /* TrialBannerCardView.swift */; };
 		FIRE0003 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FIRE0002 /* FirebaseAuth */; };
 		FIRE0005 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = FIRE0004 /* FirebaseFirestore */; };
 		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001 /* FamilyControls.framework */; };
@@ -108,6 +112,7 @@
 		AAA50016 /* LinkedAccountStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50016 /* LinkedAccountStoreTests.swift */; };
 		AAA50017 /* TrialStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50017 /* TrialStatsTests.swift */; };
 		AAA50018 /* SubscriptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50018 /* SubscriptionServiceTests.swift */; };
+		AAA50019 /* NotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50019 /* NotificationServiceTests.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
@@ -232,6 +237,10 @@
 		BBB00104 /* SwiftDataMigrationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SwiftDataMigrationService.swift; path = Tithe/Services/SwiftDataMigrationService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00120 /* SubscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SubscriptionService.swift; path = Tithe/Services/SubscriptionService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00121 /* Tithe.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.storekit; name = "Tithe.storekit"; path = "Tithe/Tithe.storekit"; sourceTree = SOURCE_ROOT; };
+		BBB00130 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallView.swift; path = Tithe/Screens/Paywall/PaywallView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00131 /* PlanCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlanCardView.swift; path = Tithe/Screens/Paywall/PlanCardView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00132 /* UpsellModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UpsellModalView.swift; path = Tithe/Screens/Paywall/UpsellModalView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00133 /* TrialBannerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrialBannerCardView.swift; path = Tithe/Views/TrialBannerCardView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00103 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Tithe/GoogleService-Info.plist"; sourceTree = SOURCE_ROOT; };
 		BBB00093 /* ConsequenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceStore.swift; path = Tithe/Services/ConsequenceStore.swift; sourceTree = SOURCE_ROOT; };
 		BBB00094 /* ConsequenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceService.swift; path = Tithe/Services/ConsequenceService.swift; sourceTree = SOURCE_ROOT; };
@@ -268,6 +277,7 @@
 		BBB50016 /* LinkedAccountStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccountStoreTests.swift; sourceTree = "<group>"; };
 		BBB50017 /* TrialStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialStatsTests.swift; sourceTree = "<group>"; };
 		BBB50018 /* SubscriptionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionServiceTests.swift; sourceTree = "<group>"; };
+		BBB50019 /* NotificationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationServiceTests.swift; sourceTree = "<group>"; };
 		C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Tithe/Screens/DashboardView.swift; sourceTree = SOURCE_ROOT; };
 		CCC00001 /* Tithe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tithe.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -387,6 +397,7 @@
 			isa = PBXGroup;
 			children = (
 				EEE00008 /* Auth */,
+				EEE00012 /* Paywall */,
 				BBB00006 /* Screen1_Opening.swift */,
 				BBB00007 /* Screen2_Problem.swift */,
 				BBB00008 /* Screen3_Promise.swift */,
@@ -411,6 +422,16 @@
 				BBB00110 /* SignInView.swift */,
 			);
 			path = Auth;
+			sourceTree = "<group>";
+		};
+		EEE00012 /* Paywall */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00130 /* PaywallView.swift */,
+				BBB00131 /* PlanCardView.swift */,
+				BBB00132 /* UpsellModalView.swift */,
+			);
+			path = Paywall;
 			sourceTree = "<group>";
 		};
 		EEE00004 /* Products */ = {
@@ -523,6 +544,7 @@
 				97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */,
 				E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */,
 				BBB00097 /* ConsequenceConfirmationView.swift */,
+				BBB00133 /* TrialBannerCardView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -557,6 +579,7 @@
 				BBB50016 /* LinkedAccountStoreTests.swift */,
 				BBB50017 /* TrialStatsTests.swift */,
 				BBB50018 /* SubscriptionServiceTests.swift */,
+				BBB50019 /* NotificationServiceTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -877,6 +900,7 @@
 				AAA50016 /* LinkedAccountStoreTests.swift in Sources */,
 				AAA50017 /* TrialStatsTests.swift in Sources */,
 				AAA50018 /* SubscriptionServiceTests.swift in Sources */,
+				AAA50019 /* NotificationServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

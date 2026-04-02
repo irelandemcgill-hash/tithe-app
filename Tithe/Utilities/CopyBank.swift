@@ -165,4 +165,40 @@ enum CopyBank {
     static func randomCharityRedirectPrompt() -> String {
         charityRedirectPrompts.randomElement() ?? charityRedirectPrompts[0]
     }
+
+    // MARK: - Subscription Notifications
+
+    /// All subscription notification copy, centralized per project convention.
+    /// Voice: Higher Self — composed, unhurried, direct. Identity-framed, never price-based.
+    enum SubscriptionCopy {
+
+        // MARK: Day 11-14 Trial Upsell — identity-framed, never price or feature based
+
+        /// Day 11 of the trial.
+        static let upsellDay11 = "You showed up. That is not something most people do."
+
+        /// Day 12 of the trial. Uses {sessionCount} placeholder — replace at scheduling time
+        /// with actual session count if available, or schedule with static variant.
+        static let upsellDay12 = "You showed up. That is not a trial. That is a habit."
+
+        /// Day 13 of the trial.
+        static let upsellDay13 = "Three days left. The version of you that started this is still here."
+
+        /// Day 14 of the trial — last day.
+        static let upsellDay14 = "Today is the last day. You already know what you want to do."
+
+        // MARK: Post-Trial — streak/progress based, 1 per week for 30 days
+
+        /// Week 1 after trial ends.
+        static let postTrialWeek1 = "Your streak is fading. The commitment is still yours."
+
+        /// Week 2 after trial ends.
+        static let postTrialWeek2 = "The hours you reclaimed are still on the record."
+
+        /// Week 3 after trial ends.
+        static let postTrialWeek3 = "Nothing has changed about what you are capable of."
+
+        /// Week 4 / 30-day final message.
+        static let postTrialFinal = "Your data is still here."
+    }
 }
