@@ -59,9 +59,9 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 
 ### Monetization
 
-- [ ] **PAY-01**: StoreKit 2 paywall with 14-day free trial, monthly ($9.99) and annual ($79.99) plans
+- [x] **PAY-01**: StoreKit 2 paywall with 14-day free trial, monthly ($9.99) and annual ($79.99) plans
 - [ ] **PAY-02**: Annual plan highlighted as recommended with "4 months free" framing
-- [ ] **PAY-03**: Post-trial hard wall prevents new sessions (history remains viewable)
+- [x] **PAY-03**: Post-trial hard wall prevents new sessions (history remains viewable)
 - [ ] **PAY-04**: Day 12-13 upsell surfaces push notification + in-app modal with dynamic trial stats
 
 ### Community
@@ -141,9 +141,9 @@ Updated 2026-04-01 during v2.0 roadmap creation.
 | AUDIT-03 | Phase 11 | Pending |
 | AUDIT-04 | Phase 11 | Pending |
 | AUDIT-05 | Phase 11 | Pending |
-| PAY-01 | Phase 9 | Pending |
+| PAY-01 | Phase 9 | Complete |
 | PAY-02 | Phase 9 | Pending |
-| PAY-03 | Phase 9 | Pending |
+| PAY-03 | Phase 9 | Complete |
 | PAY-04 | Phase 9 | Pending |
 | COMM-01 | Phase 13 | Pending |
 | COMM-02 | Phase 13 | Pending |

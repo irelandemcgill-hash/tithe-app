@@ -193,7 +193,7 @@ Plans:
   3. After the trial ends, attempting to start a new session shows a hard paywall — existing session history remains fully viewable
   4. On day 12 or 13 of the trial, the user receives a push notification and sees an in-app modal with personalized trial stats (sessions completed, hours focused) prompting subscription
   5. Subscription status is readable by extension targets via App Group UserDefaults boolean — extensions never call StoreKit directly
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 
 Plans:
 - [ ] 09-01-PLAN.md — SubscriptionService + StoreKit config + App Group keys + TrialStats + tests (PAY-01, PAY-03)
@@ -290,7 +290,7 @@ Phases execute in dependency order: 8 → 9 → 10 → 11 → 12 → 13
 | 6. Consequence Execution | v1.0 | 3/3 | Complete | 2026-03-25 |
 | 7. Ledger and Pre-launch Hardening | v1.0 | 2/2 | Complete | 2026-03-25 |
 | 8. Auth + SwiftData Foundation | v2.0 | 4/4 | Complete | 2026-04-02 |
-| 9. StoreKit 2 Paywall | v2.0 | 0/3 | Planned | - |
+| 9. StoreKit 2 Paywall | 1/3 | In Progress|  | - |
 | 10. Scheduled Sessions + Calendar | v2.0 | 0/4 | Not started | - |
 | 11. Algorithm Audit + Onboarding Revision | v2.0 | 0/4 | Not started | - |
 | 12. Plaid ACH + Settings + Notifications + Session History | v2.0 | 0/4 | Not started | - |
