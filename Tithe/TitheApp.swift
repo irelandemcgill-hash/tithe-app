@@ -14,6 +14,7 @@ struct TitheApp: App {
 
     // ConsequenceService, FitnessConsequenceService, and SessionService are initialized together
     // so they can be injected and cross-observe each other at construction time.
+    @StateObject private var subscriptionService = SubscriptionService()
     @StateObject private var consequenceService: ConsequenceService
     @StateObject private var donationService: DonationService
     @StateObject private var fitnessConsequenceService: FitnessConsequenceService
@@ -131,12 +132,17 @@ struct TitheApp: App {
                         .environmentObject(donationService)
                         .environmentObject(sessionService)
                         .environmentObject(focusAuthService)
+                        .environmentObject(subscriptionService)
                 } else if authService.currentUser == nil {
                     // Gate 2: Auth (after onboarding, before dashboard)
                     SignInView()
                         .environmentObject(authService)
+                } else if subscriptionService.trialExpired && !subscriptionService.isSubscribed {
+                    // Gate 3: Trial expired — hard paywall gate
+                    PaywallView()
+                        .environmentObject(subscriptionService)
                 } else {
-                    // Gate 3: Authenticated — show dashboard
+                    // Gate 4: Authenticated + entitled — show dashboard
                     NavigationStack {
                         DashboardView(healthKit: healthKitService)
                     }
@@ -148,6 +154,7 @@ struct TitheApp: App {
                     .environmentObject(focusAuthService)
                     .environmentObject(consequenceService)
                     .environmentObject(fitnessConsequenceService)
+                    .environmentObject(subscriptionService)
                     // Re-authorization modal — highest priority, blocks app when unauthorized
                     .fullScreenCover(isPresented: Binding(
                         get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
@@ -157,7 +164,7 @@ struct TitheApp: App {
                             .environmentObject(focusAuthService)
                             .interactiveDismissDisabled()
                     }
-                    // Gate 2 — early exit decision screen
+                    // Early exit decision screen
                     .fullScreenCover(isPresented: Binding(
                         get: { sessionService.phase == .earlyExitPending },
                         set: { _ in }
@@ -179,6 +186,9 @@ struct TitheApp: App {
                             .interactiveDismissDisabled()
                     }
                 }
+            }
+            .task {
+                await subscriptionService.setup()
             }
             .onAppear {
                 sessionService.reconcile()

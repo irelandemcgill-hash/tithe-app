@@ -4,6 +4,7 @@ struct SettingsView: View {
 
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var authService: AuthService
+    @EnvironmentObject var subscriptionService: SubscriptionService
     @ObservedObject var notifications = NotificationService.shared
     @Environment(\.dismiss) var dismiss
 
@@ -16,6 +17,7 @@ struct SettingsView: View {
         ScrollView {
             VStack(spacing: 28) {
                 accountSection
+                subscriptionSection
                 titheSection
                 sessionSection
                 appearanceSection
@@ -56,6 +58,55 @@ struct SettingsView: View {
                     .padding(.vertical, 14)
                 }
             }
+        }
+    }
+
+    // MARK: - Subscription
+
+    private var subscriptionSection: some View {
+        settingsGroup(title: "SUBSCRIPTION") {
+            VStack(spacing: 0) {
+                settingsRow(
+                    label: "Status",
+                    value: subscriptionStatusText
+                )
+
+                sectionDivider
+
+                Button(action: manageSubscription) {
+                    HStack {
+                        Text("Manage Subscription")
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.primaryText)
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(TitheColors.secondaryText)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var subscriptionStatusText: String {
+        if subscriptionService.isSubscribed && subscriptionService.isInTrial {
+            let days = subscriptionService.trialDaysRemaining
+            return "Trial (\(days) day\(days == 1 ? "" : "s") left)"
+        } else if subscriptionService.isSubscribed {
+            return "Active"
+        } else if subscriptionService.trialExpired {
+            return "Expired"
+        } else {
+            return "Free trial available"
+        }
+    }
+
+    private func manageSubscription() {
+        if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
+            UIApplication.shared.open(url)
         }
     }
 
@@ -265,6 +316,7 @@ struct SettingsView: View {
         SettingsView()
             .environmentObject(OnboardingState())
             .environmentObject(AuthService())
+            .environmentObject(SubscriptionService())
             .preferredColorScheme(.dark)
     }
 }

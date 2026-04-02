@@ -51,12 +51,12 @@ struct UpsellModalView: View {
         let projected12 = trialStats.projected(months: 12)
 
         switch method {
-        case "savings":
+        case "future", "your future":
             let amount = Double(projected12.sessions) * titheAmount
             return "That's $\(String(format: "%.0f", amount)) invested in your future."
-        case "wellbeing":
+        case "wellbeing", "your wellbeing":
             return "That's \(projected12.sessions) workouts you showed up for."
-        case "charity":
+        case "cause", "a worthy cause":
             let amount = Double(projected12.sessions) * titheAmount
             return "That's $\(String(format: "%.0f", amount)) given to causes you believe in."
         default:
@@ -348,7 +348,7 @@ struct UpsellModalView: View {
     UpsellModalView(
         trialDaysRemaining: 2,
         trialStats: TrialStats(trialDays: 12, totalHours: 8.5, totalSessions: 10),
-        selectedMethod: "savings",
+        selectedMethod: "future",
         titheAmount: 25
     )
     .environmentObject(SubscriptionService())

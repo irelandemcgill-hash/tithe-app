@@ -8,8 +8,10 @@ import SwiftUI
 struct DashboardView: View {
 
     @EnvironmentObject var onboardingState: OnboardingState
+    @EnvironmentObject var authService: AuthService
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
+    @EnvironmentObject var subscriptionService: SubscriptionService
     @ObservedObject var healthKit: HealthKitService
 
     @StateObject private var sessionStore = SessionStore()
@@ -20,6 +22,7 @@ struct DashboardView: View {
     @State private var presetNameInput: String = ""
     @State private var restoredAppNames: [String] = []
     @State private var savedPresets: [SessionPreset] = []
+    @State private var showUpsellModal = false
 
     // Animation states
     @State private var greetingVisible = false
@@ -52,6 +55,15 @@ struct DashboardView: View {
                         .offset(y: greetingVisible ? 0 : 12)
 
                     Spacer().frame(height: 40)
+
+                    // Trial banner — shown on day 10 (trialDaysRemaining <= 4) while still in trial
+                    if subscriptionService.isInTrial && subscriptionService.trialDaysRemaining <= 4 {
+                        TrialBannerCardView()
+                            .environmentObject(subscriptionService)
+                            .padding(.horizontal, 28)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        Spacer().frame(height: 16)
+                    }
 
                     // Primary CTA — Begin Focus card with depth
                     beginFocusCard
@@ -115,6 +127,24 @@ struct DashboardView: View {
                     }
                 }
             }
+        }
+        .task {
+            if subscriptionService.isInTrial && subscriptionService.trialDaysRemaining <= 3 {
+                showUpsellModal = true
+            }
+        }
+        .fullScreenCover(isPresented: $showUpsellModal) {
+            UpsellModalView(
+                trialDaysRemaining: subscriptionService.trialDaysRemaining,
+                trialStats: TrialStats(
+                    trialDays: 14 - subscriptionService.trialDaysRemaining,
+                    totalHours: Double(sessionStore.totalFocusMinutes) / 60.0,
+                    totalSessions: sessionStore.totalSessions
+                ),
+                selectedMethod: onboardingState.selectedMethod?.rawValue ?? "",
+                titheAmount: onboardingState.titheAmount
+            )
+            .environmentObject(subscriptionService)
         }
         .sheet(isPresented: $showSavePresetSheet) {
             savePresetSheet
@@ -223,7 +253,11 @@ struct DashboardView: View {
 
             Spacer()
 
-            NavigationLink(destination: SettingsView().environmentObject(onboardingState)) {
+            NavigationLink(destination: SettingsView()
+                .environmentObject(onboardingState)
+                .environmentObject(authService)
+                .environmentObject(subscriptionService)
+            ) {
                 Image(systemName: "person.circle")
                     .font(.system(size: 20, weight: .ultraLight))
                     .foregroundColor(TitheColors.secondaryText)
@@ -552,8 +586,10 @@ struct DashboardView: View {
     NavigationStack {
         DashboardView(healthKit: HealthKitService())
             .environmentObject(OnboardingState())
+            .environmentObject(AuthService())
             .environmentObject(SessionService())
             .environmentObject(FocusAuthorizationService())
+            .environmentObject(SubscriptionService())
     }
     .preferredColorScheme(.dark)
 }
