@@ -30,9 +30,9 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 
 ### Data Layer
 
-- [ ] **DATA-01**: SwiftData schema defines UserProfile, FocusSchedule, AlgorithmAudit, PlatformAudit, AuditResponse, and AuditCommitment models
-- [ ] **DATA-02**: Existing session/preset/consequence data migrates from App Group UserDefaults to SwiftData with dual-read fallback
-- [ ] **DATA-03**: Extensions continue using App Group UserDefaults only (no SwiftData in extensions)
+- [x] **DATA-01**: SwiftData schema defines UserProfile, FocusSchedule, AlgorithmAudit, PlatformAudit, AuditResponse, and AuditCommitment models
+- [ ] **DATA-02**: UserProfile onboarding data migrates from App Group UserDefaults to SwiftData in Phase 8 (sentinel guard + dual-read fallback); FocusSession/preset/consequence migration deferred to Phase 12
+- [x] **DATA-03**: Extensions continue using App Group UserDefaults only (no SwiftData in extensions)
 - [ ] **DATA-04**: User can view paginated session history with per-session details (date, duration, completed/redirected, method, amount)
 
 ### Scheduled Sessions
@@ -124,9 +124,9 @@ Updated 2026-04-01 during v2.0 roadmap creation.
 | AUTH-02 | Phase 8 | Pending |
 | AUTH-03 | Phase 8 | Pending |
 | AUTH-04 | Phase 8 | Pending |
-| DATA-01 | Phase 8 | Pending |
+| DATA-01 | Phase 8 | Complete |
 | DATA-02 | Phase 8 | Pending |
-| DATA-03 | Phase 8 | Pending |
+| DATA-03 | Phase 8 | Complete |
 | DATA-04 | Phase 12 | Pending |
 | SCHED-01 | Phase 10 | Pending |
 | SCHED-02 | Phase 10 | Pending |

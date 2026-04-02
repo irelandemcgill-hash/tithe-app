@@ -1,16 +1,16 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Full V1 Product
-status: Ready to plan
-stopped_at: Roadmap created — Phase 8 ready to plan
-last_updated: "2026-04-01T16:30:00Z"
-last_activity: 2026-04-01 — v2.0 roadmap created, 6 phases defined (8-13), 36 requirements mapped
+milestone_name: — Full V1 Product
+status: planning
+stopped_at: v2.0 roadmap created — ROADMAP.md phases 8-13 written, STATE.md updated, REQUIREMENTS.md traceability updated
+last_updated: "2026-04-02T09:56:09.629Z"
+last_activity: 2026-04-01 — v2.0 roadmap created, phases 8-13 defined
 progress:
-  total_phases: 6
-  completed_phases: 0
-  total_plans: 24
-  completed_plans: 0
+  total_phases: 14
+  completed_phases: 7
+  total_plans: 26
+  completed_plans: 22
   percent: 0
 ---
 
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-04-01)
 ## Current Position
 
 Phase: 8 of 13 (Auth + SwiftData Foundation)
-Plan: 0 of 4
-Status: Ready to plan
-Last activity: 2026-04-01 — v2.0 roadmap created, phases 8-13 defined
+Plan: 1 of 4
+Status: In progress
+Last activity: 2026-04-01 — 08-01 complete: SwiftData VersionedSchema V1 with 6 @Model classes and ModelContainer wired into TitheApp
 
-Progress: [░░░░░░░░░░] 0% (v2.0 milestone)
+Progress: [█░░░░░░░░░] 25% (v2.0 milestone)
 
 ## Performance Metrics
 
@@ -51,6 +51,7 @@ Progress: [░░░░░░░░░░] 0% (v2.0 milestone)
 | 05-shield-ui-branding | 1 | 6 min | 6 min |
 | 06-consequence-execution | 3 | ~28 min | 9 min |
 | 07-ledger-pre-launch-hardening | 2 | ~55 min | 28 min |
+| 08-auth-swiftdata-foundation | 1/4 complete | 12 min (08-01) | 12 min |
 
 **Recent Trend:**
 - Last 5 plans (v1.0): 40 min, 15 min, 5 min, 4 min, 4 min
@@ -67,6 +68,8 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Roadmap v2.0]: isInSession written by Cloud Function only — Firestore field-level security rule denies client writes
 - [Roadmap v2.0]: Universal Links + AASA for invite links — Firebase Dynamic Links shut down August 25 2025
 - [Roadmap v2.0]: UserDefaults-to-SwiftData migration requires sentinel guard + dual-read fallback — no rollback possible
+- [08-01]: VersionedSchema V1 established as SwiftData baseline — ModelContainer uses explicit Schema(versionedSchema:) + migrationPlan init, not convenience .modelContainer(for:)
+- [08-01]: All 6 @Model classes defined as extensions on SchemaV1 enum — UserProfile has full auth fields, others are stubs for Phase 10-11
 
 ### Pending Todos
 
@@ -80,6 +83,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-01T16:30:00Z
-Stopped at: v2.0 roadmap created — ROADMAP.md phases 8-13 written, STATE.md updated, REQUIREMENTS.md traceability updated
+Last session: 2026-04-01T16:47:00Z
+Stopped at: Completed 08-01-PLAN.md — SwiftData VersionedSchema V1, ModelContainer in TitheApp, both builds pass
 Resume file: None

@@ -175,13 +175,13 @@ Plans:
   4. A user who has never signed in (or has signed out) is routed to the sign-in screen before any app content is visible
   5. After updating to the SwiftData version, all existing sessions, presets, and consequences from UserDefaults appear correctly in the app — no data is lost
   6. Extension targets (DeviceActivityMonitorExtension, ShieldConfigurationExtension, ShieldActionExtension) continue functioning normally — they never import SwiftData or Firebase
-**Plans**: TBD
+**Plans:** 1/4 plans executed
 
 Plans:
-- [ ] 08-01: SwiftData schema — ModelContainer setup with VersionedSchema, UserProfile/FocusSchedule/AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment models, main app target only
-- [ ] 08-02: UserDefaults-to-SwiftData migration — SwiftDataMigrationService with sentinel guard, dual-read fallback, background ModelActor migration, validate-before-clear
-- [ ] 08-03: AuthService — Sign in with Apple + Firebase Auth nonce flow, UserProfile creation on first sign-in (display name + email stored to Firestore on first sign-in only), auth state persistence
-- [ ] 08-04: Auth UI + routing — SignInView (Apple button + email/password form), TitheApp root routing based on auth state, sign-out action in Settings
+- [ ] 08-01-PLAN.md — SwiftData schema — ModelContainer setup with VersionedSchema, UserProfile/FocusSchedule/AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment models, main app target only
+- [ ] 08-02-PLAN.md — UserDefaults-to-SwiftData migration — SwiftDataMigrationService with sentinel guard, dual-read fallback, background ModelActor migration, validate-before-clear
+- [ ] 08-03-PLAN.md — AuthService — Sign in with Apple + Firebase Auth nonce flow, UserProfile creation on first sign-in (display name + email stored to Firestore on first sign-in only), auth state persistence
+- [ ] 08-04-PLAN.md — Auth UI + routing — SignInView (Apple button + email/password form), TitheApp root routing based on auth state, sign-out action in Settings
 
 ### Phase 9: StoreKit 2 Paywall
 **Goal**: Users can subscribe to Tithe with a 14-day free trial; the app enforces the paywall after trial expiry; all premium features can be tested in both free and subscribed states
@@ -193,7 +193,7 @@ Plans:
   3. After the trial ends, attempting to start a new session shows a hard paywall — existing session history remains fully viewable
   4. On day 12 or 13 of the trial, the user receives a push notification and sees an in-app modal with personalized trial stats (sessions completed, hours focused) prompting subscription
   5. Subscription status is readable by extension targets via App Group UserDefaults boolean — extensions never call StoreKit directly
-**Plans**: TBD
+**Plans:** 3 plans
 
 Plans:
 - [ ] 09-01: SubscriptionService — StoreKit 2 product loading, purchase flow, Transaction.updates listener registered at app launch, App Group isSubscribed boolean write
@@ -210,7 +210,7 @@ Plans:
   3. User can opt in to calendar integration via a Settings toggle; on toggle, EventKit permission is requested; confirmed calendar events within the next 15 minutes auto-trigger a focus session
   4. A calendar-triggered session never overrides a running session — SessionSource priority is enforced (manual/preset/scheduled > calendar)
   5. Calendar data is rescanned every 15 minutes via BGAppRefreshTask, with an immediate foreground rescan fallback when the app becomes active
-**Plans**: TBD
+**Plans:** 4 plans
 
 Plans:
 - [ ] 10-01: FocusSchedule SwiftData model + ScheduleService — per-day-of-week recurrence, per-schedule app list and redirect method, DeviceActivitySchedule registration, SessionSource enum
@@ -228,7 +228,7 @@ Plans:
   3. A periodic check-in notification fires at 30-day intervals and when behaviour triggers occur (new platform blocked, redirect rate increases); the check-in shows prior commitments for mark-complete or skip
   4. Audit data survives app reinstall — it is mirrored to Firestore under the user's UID
   5. Onboarding runs as 6 screens plus Screen 3.5; Screen 1 has two beats (animated logo reveal, then tagline + "Tithe makes sure you do too."); all onboarding state is written to SwiftData UserProfile on completion
-**Plans**: TBD
+**Plans:** 4 plans
 
 Plans:
 - [ ] 11-01: AlgorithmAudit SwiftData models — AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment, Firestore mirror writes, AuditService
@@ -245,7 +245,7 @@ Plans:
   2. Settings includes schedule management (create/edit/delete schedules), calendar integration toggle, accent color picker, and appearance mode selector
   3. All notification types are implemented and fire at the correct times: focus reminders, session complete, streak nudges, re-engagement, audit check-in triggers, and day 12-13 subscription upsell
   4. User can navigate to a Session History screen showing paginated sessions with date, duration, completed/redirected outcome, method, and amount; history is loaded from SwiftData
-**Plans**: TBD
+**Plans:** 4 plans
 
 Plans:
 - [ ] 12-01: Plaid ACH Cloud Function — transferCreate Cloud Function (Node.js), POA acknowledgment UI in consequence confirmation, POA records in Firestore, ledger entry with ACH status tracking, sandbox verification
@@ -263,7 +263,7 @@ Plans:
   3. User can generate an invite link (tithe.app/invite/[token] via Universal Links); the recipient tapping the link creates a mutual pending connection request; both users see the accepted connection in the friends layer
   4. The Firestore real-time listener disconnects when the Community tab is backgrounded or left; no listener leak occurs across tab visits
   5. App Store review account has an active subscription, pre-seeded friend connections, and a Cloud Function keeping isInSession: true on a schedule — the community tab shows live data for reviewers
-**Plans**: TBD
+**Plans:** 5 plans
 
 Plans:
 - [ ] 13-01: Firestore schema + security rules — users/{uid} document, friendConnections subcollection, distributed counter shards (10 shards), rollup doc, field-level rule denying client writes to isInSession
@@ -289,7 +289,7 @@ Phases execute in dependency order: 8 → 9 → 10 → 11 → 12 → 13
 | 5. Shield UI Branding | v1.0 | 1/1 | Complete | 2026-03-24 |
 | 6. Consequence Execution | v1.0 | 3/3 | Complete | 2026-03-25 |
 | 7. Ledger and Pre-launch Hardening | v1.0 | 2/2 | Complete | 2026-03-25 |
-| 8. Auth + SwiftData Foundation | v2.0 | 0/4 | Not started | - |
+| 8. Auth + SwiftData Foundation | 1/4 | In Progress|  | - |
 | 9. StoreKit 2 Paywall | v2.0 | 0/3 | Not started | - |
 | 10. Scheduled Sessions + Calendar | v2.0 | 0/4 | Not started | - |
 | 11. Algorithm Audit + Onboarding Revision | v2.0 | 0/4 | Not started | - |
