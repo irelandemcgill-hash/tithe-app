@@ -106,6 +106,8 @@
 		AAA50014 /* FitnessConsequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50014 /* FitnessConsequenceTests.swift */; };
 		AAA50015 /* KeychainServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50015 /* KeychainServiceTests.swift */; };
 		AAA50016 /* LinkedAccountStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50016 /* LinkedAccountStoreTests.swift */; };
+		AAA50017 /* TrialStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50017 /* TrialStatsTests.swift */; };
+		AAA50018 /* SubscriptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50018 /* SubscriptionServiceTests.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
@@ -264,6 +266,8 @@
 		BBB50014 /* FitnessConsequenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessConsequenceTests.swift; sourceTree = "<group>"; };
 		BBB50015 /* KeychainServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainServiceTests.swift; sourceTree = "<group>"; };
 		BBB50016 /* LinkedAccountStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccountStoreTests.swift; sourceTree = "<group>"; };
+		BBB50017 /* TrialStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialStatsTests.swift; sourceTree = "<group>"; };
+		BBB50018 /* SubscriptionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionServiceTests.swift; sourceTree = "<group>"; };
 		C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Tithe/Screens/DashboardView.swift; sourceTree = SOURCE_ROOT; };
 		CCC00001 /* Tithe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tithe.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -551,6 +555,8 @@
 				6F71224736125510F7AD342C /* LedgerViewTests.swift */,
 				BBB50015 /* KeychainServiceTests.swift */,
 				BBB50016 /* LinkedAccountStoreTests.swift */,
+				BBB50017 /* TrialStatsTests.swift */,
+				BBB50018 /* SubscriptionServiceTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -869,6 +875,8 @@
 				FBE0669A3744D0B7721014ED /* LedgerViewTests.swift in Sources */,
 				AAA50015 /* KeychainServiceTests.swift in Sources */,
 				AAA50016 /* LinkedAccountStoreTests.swift in Sources */,
+				AAA50017 /* TrialStatsTests.swift in Sources */,
+				AAA50018 /* SubscriptionServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
