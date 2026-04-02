@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
 status: completed
-stopped_at: Phase 9 Plan 1 complete — SubscriptionService, Tithe.storekit, App Group keys, TrialStatsTests all done
-last_updated: "2026-04-02T17:08:38.645Z"
+stopped_at: Phase 9 Plan 3 complete — trial upsell and post-trial notifications implemented
+last_updated: "2026-04-02T17:18:34.228Z"
 last_activity: "2026-04-02 — Phase 8 complete: Auth + SwiftData Foundation shipped"
 progress:
   total_phases: 14
   completed_phases: 8
   total_plans: 29
-  completed_plans: 26
+  completed_plans: 27
   percent: 25
 ---
 
@@ -60,6 +60,7 @@ Progress: [█░░░░░░░░░] 25% (v2.0 milestone)
 | Phase 08-auth-swiftdata-foundation P03 | 35 | 2 tasks | 5 files |
 | Phase 08-auth-swiftdata-foundation P04 | 10 | 2 tasks | 4 files |
 | Phase 09-storekit-2-paywall P01 | 10 | 2 tasks | 6 files |
+| Phase 09-storekit-2-paywall P03 | 7 | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -83,6 +84,9 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Phase 08-auth-swiftdata-foundation]: Three-gate routing uses negated booleans (!onboardingComplete, currentUser == nil) in TitheApp WindowGroup — unauthenticated users always reach SignInView
 - [Phase 09-01]: transaction.offer?.paymentMode guarded with #available(iOS 17.2, *) — deployment target is iOS 17.0; falls back to trialStartDate sentinel for trialExpired on older iOS
 - [Phase 09-01]: TrialStats struct lives in SubscriptionService.swift — per plan guidance, minimises import surface for test target
+- [Phase 09-03]: Day 12 upsell copy uses static variant — avoids SessionStore dependency in NotificationService
+- [Phase 09-03]: previousTrialExpired instance var ensures post-trial notifications schedule exactly once per trial expiry
+- [Phase 09-03]: cancelAllSubscriptionNotifications called in both purchase() and refreshSubscriptionStatus() — handles out-of-app subscription events via Transaction.updates
 
 ### Pending Todos
 
@@ -96,6 +100,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-02T17:08:38.643Z
-Stopped at: Phase 9 Plan 1 complete — SubscriptionService, Tithe.storekit, App Group keys, TrialStatsTests all done
+Last session: 2026-04-02T17:18:34.226Z
+Stopped at: Phase 9 Plan 3 complete — trial upsell and post-trial notifications implemented
 Resume file: None
