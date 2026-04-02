@@ -178,10 +178,10 @@ Plans:
 **Plans:** 4/4 plans complete
 
 Plans:
-- [ ] 08-01-PLAN.md — SwiftData schema — ModelContainer setup with VersionedSchema, UserProfile/FocusSchedule/AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment models, main app target only
-- [ ] 08-02-PLAN.md — UserDefaults-to-SwiftData migration — SwiftDataMigrationService with sentinel guard, dual-read fallback, background ModelActor migration, validate-before-clear
-- [ ] 08-03-PLAN.md — AuthService — Sign in with Apple + Firebase Auth nonce flow, UserProfile creation on first sign-in (display name + email stored to Firestore on first sign-in only), auth state persistence
-- [ ] 08-04-PLAN.md — Auth UI + routing — SignInView (Apple button + email/password form), TitheApp root routing based on auth state, sign-out action in Settings
+- [x] 08-01-PLAN.md — SwiftData schema — ModelContainer setup with VersionedSchema, UserProfile/FocusSchedule/AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment models, main app target only
+- [x] 08-02-PLAN.md — UserDefaults-to-SwiftData migration — SwiftDataMigrationService with sentinel guard, dual-read fallback, background ModelActor migration, validate-before-clear
+- [x] 08-03-PLAN.md — AuthService — Sign in with Apple + Firebase Auth nonce flow, UserProfile creation on first sign-in (display name + email stored to Firestore on first sign-in only), auth state persistence
+- [x] 08-04-PLAN.md — Auth UI + routing — SignInView (Apple button + email/password form), TitheApp root routing based on auth state, sign-out action in Settings
 
 ### Phase 9: StoreKit 2 Paywall
 **Goal**: Users can subscribe to Tithe with a 14-day free trial; the app enforces the paywall after trial expiry; all premium features can be tested in both free and subscribed states
@@ -196,9 +196,9 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 09-01: SubscriptionService — StoreKit 2 product loading, purchase flow, Transaction.updates listener registered at app launch, App Group isSubscribed boolean write
-- [ ] 09-02: PaywallView + PremiumGateView — SubscriptionStoreView with annual highlighted, StoreKit configuration file for local testing, showManageSubscriptions in Settings
-- [ ] 09-03: Paywall enforcement + day 12-13 upsell — PremiumGateView wrapper for session start, trial expiry hard wall, day 12-13 notification + in-app modal with dynamic trial stats
+- [ ] 09-01-PLAN.md — SubscriptionService + StoreKit config + App Group keys + TrialStats + tests (PAY-01, PAY-03)
+- [ ] 09-02-PLAN.md — PaywallView + PlanCardView + UpsellModalView + TrialBannerCardView + 4-gate routing + Settings manage subscription (PAY-02, PAY-03)
+- [ ] 09-03-PLAN.md — Day 11-14 upsell notifications + post-trial notifications + SubscriptionService trigger wiring (PAY-04)
 
 ### Phase 10: Scheduled Sessions + Calendar
 **Goal**: Users can create recurring focus schedules that auto-activate at configured times, start ad-hoc Quick Focus sessions, and optionally let confirmed calendar events trigger sessions
@@ -289,8 +289,8 @@ Phases execute in dependency order: 8 → 9 → 10 → 11 → 12 → 13
 | 5. Shield UI Branding | v1.0 | 1/1 | Complete | 2026-03-24 |
 | 6. Consequence Execution | v1.0 | 3/3 | Complete | 2026-03-25 |
 | 7. Ledger and Pre-launch Hardening | v1.0 | 2/2 | Complete | 2026-03-25 |
-| 8. Auth + SwiftData Foundation | 4/4 | Complete   | 2026-04-02 | - |
-| 9. StoreKit 2 Paywall | v2.0 | 0/3 | Not started | - |
+| 8. Auth + SwiftData Foundation | v2.0 | 4/4 | Complete | 2026-04-02 |
+| 9. StoreKit 2 Paywall | v2.0 | 0/3 | Planned | - |
 | 10. Scheduled Sessions + Calendar | v2.0 | 0/4 | Not started | - |
 | 11. Algorithm Audit + Onboarding Revision | v2.0 | 0/4 | Not started | - |
 | 12. Plaid ACH + Settings + Notifications + Session History | v2.0 | 0/4 | Not started | - |
