@@ -1,9 +1,11 @@
 import SwiftUI
 import SwiftData
+import FirebaseCore
 
 @main
 struct TitheApp: App {
     @StateObject private var onboardingState = OnboardingState()
+    @StateObject private var authService: AuthService
     @StateObject private var bankService = BankConnectionService()
     @StateObject private var healthKitService = HealthKitService()
     @StateObject private var focusAuthService = FocusAuthorizationService()
@@ -23,6 +25,10 @@ struct TitheApp: App {
     let container: ModelContainer
 
     init() {
+        // Firebase must be configured before any Firebase usage.
+        // Called here — before ModelContainer, before any service init.
+        FirebaseApp.configure()
+
         do {
             let schema = Schema(versionedSchema: SchemaV1.self)
             container = try ModelContainer(
@@ -32,6 +38,11 @@ struct TitheApp: App {
         } catch {
             fatalError("SwiftData: Failed to initialize ModelContainer — \(error)")
         }
+
+        // Wire AuthService with the SwiftData main context so it can create UserProfiles.
+        let authSvc = AuthService()
+        authSvc.configure(modelContext: container.mainContext)
+        _authService = StateObject(wrappedValue: authSvc)
 
         let healthKitSvc = HealthKitService()
         let donationSvc = DonationService()
@@ -116,6 +127,7 @@ struct TitheApp: App {
                         DashboardView(healthKit: healthKitService)
                     }
                     .environmentObject(onboardingState)
+                    .environmentObject(authService)
                     .environmentObject(bankService)
                     .environmentObject(donationService)
                     .environmentObject(sessionService)
@@ -155,6 +167,7 @@ struct TitheApp: App {
                 } else {
                     OnboardingContainerView()
                         .environmentObject(onboardingState)
+                        .environmentObject(authService)
                         .environmentObject(bankService)
                         .environmentObject(donationService)
                         .environmentObject(sessionService)
@@ -163,6 +176,9 @@ struct TitheApp: App {
             }
             .onAppear {
                 sessionService.reconcile()
+                SwiftDataMigrationService.migrateIfNeeded(
+                    context: container.mainContext
+                )
             }
             .onOpenURL { url in
                 handleDeepLink(url)
