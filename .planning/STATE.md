@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-01)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Phase 8 complete — next: Phase 9 (StoreKit 2 Paywall)
+**Current focus:** Phase 9 complete — next: Phase 10 (Scheduled Sessions + Calendar)
 
 ## Current Position
 
-Phase: 8 of 13 (Auth + SwiftData Foundation) — COMPLETE
-Plan: 4 of 4 — all complete
+Phase: 9 of 13 (StoreKit 2 Paywall) — COMPLETE
+Plan: 3 of 3 — all complete (09-02 visual QA checkpoint deferred)
 Status: Phase complete
-Last activity: 2026-04-02 — Phase 8 complete: Auth + SwiftData Foundation shipped
+Last activity: 2026-04-03 — Phase 9 complete: StoreKit 2 Paywall shipped
 
 Progress: [█░░░░░░░░░] 25% (v2.0 milestone)
 

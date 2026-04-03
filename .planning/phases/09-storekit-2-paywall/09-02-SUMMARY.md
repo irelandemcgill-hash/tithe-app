@@ -45,7 +45,7 @@ Full custom paywall experience — PaywallView with annual/monthly plan cards, U
 |------|-------------|--------|
 | 1 | Create PaywallView, PlanCardView, UpsellModalView, TrialBannerCardView, wire into project | ede4ac2 |
 | 2 | Wire 4-gate routing in TitheApp, Dashboard trial banner + upsell modal trigger, Settings manage subscription | 4a00c8a |
-| 3 | Human verify — visual fidelity checkpoint | (awaiting) |
+| 3 | Human verify — visual fidelity checkpoint | DEFERRED |
 
 ## What Was Built
 

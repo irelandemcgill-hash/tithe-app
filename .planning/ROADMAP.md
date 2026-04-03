@@ -196,9 +196,9 @@ Plans:
 **Plans:** 3/3 plans complete
 
 Plans:
-- [ ] 09-01-PLAN.md — SubscriptionService + StoreKit config + App Group keys + TrialStats + tests (PAY-01, PAY-03)
-- [ ] 09-02-PLAN.md — PaywallView + PlanCardView + UpsellModalView + TrialBannerCardView + 4-gate routing + Settings manage subscription (PAY-02, PAY-03)
-- [ ] 09-03-PLAN.md — Day 11-14 upsell notifications + post-trial notifications + SubscriptionService trigger wiring (PAY-04)
+- [x] 09-01-PLAN.md — SubscriptionService + StoreKit config + App Group keys + TrialStats + tests (PAY-01, PAY-03)
+- [x] 09-02-PLAN.md — PaywallView + PlanCardView + UpsellModalView + TrialBannerCardView + 4-gate routing + Settings manage subscription (PAY-02, PAY-03) — visual QA checkpoint deferred
+- [x] 09-03-PLAN.md — Day 11-14 upsell notifications + post-trial notifications + SubscriptionService trigger wiring (PAY-04)
 
 ### Phase 10: Scheduled Sessions + Calendar
 **Goal**: Users can create recurring focus schedules that auto-activate at configured times, start ad-hoc Quick Focus sessions, and optionally let confirmed calendar events trigger sessions
