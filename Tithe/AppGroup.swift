@@ -168,5 +168,26 @@ enum AppGroup {
         /// Bool — whether day 11–14 upsell notifications have already been scheduled.
         /// Guards against duplicate scheduling on every app launch.
         static let upsellNotificationsScheduled = "tithe.subscription.upsellNotificationsScheduled"
+
+        // MARK: Schedules (Phase 10)
+
+        /// Prefix for per-schedule keys. Per-schedule keys use UUID as suffix:
+        /// "tithe.schedule.{uuid}.appsData", "tithe.schedule.{uuid}.redirectMethod", "tithe.schedule.{uuid}.redirectAmount"
+        /// Build these dynamically in ScheduleService — no static constants needed for per-UUID keys.
+        static let schedulePrefix = "tithe.schedule."
+
+        /// String (UUID) — set by extension when a scheduled session is active, so the app can identify which schedule triggered it.
+        static let scheduleDeferredID = "tithe.schedule.deferredScheduleID"
+
+        // MARK: Calendar (Phase 10)
+
+        /// Bool — whether calendar sync is enabled by the user.
+        static let calendarSyncEnabled = "tithe.calendar.syncEnabled"
+
+        /// Data (JSON-encoded CalendarEventProxy) — pending calendar event to start a session for.
+        static let calendarPendingEvent = "tithe.calendar.pendingEvent"
+
+        /// Data (JSON-encoded [String]) — user-selected calendar IDs for sync.
+        static let calendarSelectedIDs = "tithe.calendar.selectedCalendarIDs"
     }
 }
