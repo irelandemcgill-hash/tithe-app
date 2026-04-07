@@ -213,10 +213,10 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
-- [ ] 10-01: FocusSchedule SwiftData model + ScheduleService — per-day-of-week recurrence, per-schedule app list and redirect method, DeviceActivitySchedule registration, SessionSource enum
-- [ ] 10-02: Quick Focus UI — scroll-wheel duration picker on Dashboard, SessionSource.adHoc path through SessionService, no preset required
-- [ ] 10-03: Schedule CRUD UI — ScheduleEditorView, schedule list in Settings, per-schedule FamilyActivityPicker
-- [ ] 10-04: CalendarService + EventKit integration — single EKEventStore instance, requestFullAccessToEvents (Settings opt-in only), CalendarEventProxy via App Group, BGAppRefreshTask rescan, active session priority guard
+- [ ] 10-01-PLAN.md — ScheduleService + SessionSource enum + AppGroup.Keys + TDD (SCHED-01, SCHED-02, SCHED-03, SCHED-04)
+- [ ] 10-02-PLAN.md — Quick Focus scroll wheel on Dashboard, preset pill fills wheel, direct startSession (SCHED-04)
+- [ ] 10-03-PLAN.md — ScheduleListView + ScheduleEditorView in Settings, TitheApp foreground reRegisterAll (SCHED-01, SCHED-02, SCHED-03)
+- [ ] 10-04-PLAN.md — CalendarService + CalendarEventProxy + BGAppRefreshTask + Settings toggle + EKCalendarChooser (CAL-01, CAL-02, CAL-03, CAL-04)
 
 ### Phase 11: Algorithm Audit + Onboarding Revision
 **Goal**: New users encounter a platform-specific algorithm audit during onboarding that generates behavioral commitments; existing users receive periodic check-in prompts; onboarding screens are renumbered and copy-locked
