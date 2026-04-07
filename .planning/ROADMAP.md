@@ -210,7 +210,7 @@ Plans:
   3. User can opt in to calendar integration via a Settings toggle; on toggle, EventKit permission is requested; confirmed calendar events within the next 15 minutes auto-trigger a focus session
   4. A calendar-triggered session never overrides a running session — SessionSource priority is enforced (manual/preset/scheduled > calendar)
   5. Calendar data is rescanned every 15 minutes via BGAppRefreshTask, with an immediate foreground rescan fallback when the app becomes active
-**Plans:** 1/4 plans executed
+**Plans:** 2/4 plans executed
 
 Plans:
 - [ ] 10-01-PLAN.md — ScheduleService + SessionSource enum + AppGroup.Keys + TDD (SCHED-01, SCHED-02, SCHED-03, SCHED-04)
@@ -291,7 +291,7 @@ Phases execute in dependency order: 8 → 9 → 10 → 11 → 12 → 13
 | 7. Ledger and Pre-launch Hardening | v1.0 | 2/2 | Complete | 2026-03-25 |
 | 8. Auth + SwiftData Foundation | v2.0 | 4/4 | Complete | 2026-04-02 |
 | 9. StoreKit 2 Paywall | 3/3 | Complete   | 2026-04-02 | - |
-| 10. Scheduled Sessions + Calendar | 1/4 | In Progress|  | - |
+| 10. Scheduled Sessions + Calendar | 2/4 | In Progress|  | - |
 | 11. Algorithm Audit + Onboarding Revision | v2.0 | 0/4 | Not started | - |
 | 12. Plaid ACH + Settings + Notifications + Session History | v2.0 | 0/4 | Not started | - |
 | 13. Community Tab | v2.0 | 0/5 | Not started | - |
