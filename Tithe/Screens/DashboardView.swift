@@ -1,4 +1,5 @@
 import SwiftUI
+import FamilyControls
 
 // MARK: - Dashboard View
 // Launch pad for focus sessions. Luxury private-club aesthetic with layered depth.
@@ -303,68 +304,106 @@ struct DashboardView: View {
     // MARK: - Begin Focus Card
 
     private var beginFocusCard: some View {
-        Button(action: {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            sessionService.beginSetup()
-            showingSetup = true
-        }) {
-            ZStack {
-                // Layered card with frosted glass + depth shadow
-                RoundedRectangle(cornerRadius: 24)
-                    .fill(
-                        colorScheme == .dark
-                            ? TitheColors.forest.opacity(0.5)
-                            : TitheColors.surface.opacity(0.75)
-                    )
-                    .background(
-                        RoundedRectangle(cornerRadius: 24)
-                            .fill(.ultraThinMaterial)
-                    )
-                    .shadow(
-                        color: TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.25 : 0.08),
-                        radius: 24,
-                        x: 0,
-                        y: 12
-                    )
-
-                VStack(spacing: 20) {
-                    // Chartreuse accent dot — minimal, premium
-                    Circle()
-                        .fill(TitheColors.chartreuse.opacity(0.8))
-                        .frame(width: 6, height: 6)
-
-                    Text("Begin Focus")
-                        .font(TitheTypography.headlineLarge)
-                        .foregroundColor(TitheColors.primaryText)
-                        .tracking(0.5)
-
-                    // Duration stepper — allows 5-120 min in 5-min steps
-                    Stepper(value: $focusDurationMinutes, in: 5...120, step: 5) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "clock")
-                                .font(.system(size: 11, weight: .light))
-                            Text("\(focusDurationMinutes) min")
-                                .font(TitheTypography.bodySmall)
-                        }
-                        .foregroundColor(TitheColors.secondaryText)
-                    }
-                    .frame(width: 180)
-                    .tint(TitheColors.accent)
-
-                    // Accent dot
-                    Circle()
-                        .fill(TitheColors.chartreuse.opacity(0.8))
-                        .frame(width: 6, height: 6)
-                }
-                .padding(.vertical, 32)
+        let durationOptions = stride(from: 5, through: 120, by: 5).map { Int($0) }
+        let loadedAppNames = SessionPreferencesStore().loadSelectedApps() ?? []
+        let methodLabel: String = {
+            switch AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
+            case "future":    return "savings"
+            case "cause":     return "charity"
+            case "wellbeing": return "fitness"
+            default:          return "savings"
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 180)
-            .clipShape(RoundedRectangle(cornerRadius: 24))
+        }()
+        let amount = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
+
+        return ZStack {
+            // Layered card with frosted glass + depth shadow
+            RoundedRectangle(cornerRadius: 24)
+                .fill(
+                    colorScheme == .dark
+                        ? TitheColors.forest.opacity(0.5)
+                        : TitheColors.surface.opacity(0.75)
+                )
+                .background(
+                    RoundedRectangle(cornerRadius: 24)
+                        .fill(.ultraThinMaterial)
+                )
+                .shadow(
+                    color: TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.25 : 0.08),
+                    radius: 24,
+                    x: 0,
+                    y: 12
+                )
+
+            VStack(spacing: 12) {
+                // Chartreuse accent dot — minimal, premium
+                Circle()
+                    .fill(TitheColors.chartreuse.opacity(0.8))
+                    .frame(width: 6, height: 6)
+
+                Text("Quick Focus")
+                    .font(TitheTypography.headlineLarge)
+                    .foregroundColor(TitheColors.primaryText)
+                    .tracking(0.5)
+
+                // Scroll wheel duration picker — replaces Stepper
+                Picker("Focus Duration", selection: $focusDurationMinutes) {
+                    ForEach(durationOptions, id: \.self) { mins in
+                        Text("\(mins) min").tag(mins)
+                    }
+                }
+                .pickerStyle(.wheel)
+                .frame(height: 120)
+                .background(Color.clear)
+                .onChange(of: focusDurationMinutes) { _, _ in
+                    UISelectionFeedbackGenerator().selectionChanged()
+                }
+
+                // Compact summary: "25 min · $10 to savings · 6 apps blocked"
+                Text("\(focusDurationMinutes) min \u{00B7} $\(Int(amount)) to \(methodLabel) \u{00B7} \(loadedAppNames.count) apps blocked")
+                    .font(TitheTypography.bodyXSmall)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .padding(.bottom, 2)
+
+                // "Change apps" link
+                Button("Change apps") { showingSetup = true }
+                    .font(TitheTypography.bodyXSmall)
+                    .foregroundColor(TitheColors.secondaryText.opacity(0.6))
+                    .padding(.bottom, 4)
+
+                // Start button — launches session directly when app selection exists
+                Button {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+                       let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+                        sessionService.startSession(durationMinutes: focusDurationMinutes, activitySelection: selection)
+                    } else if !loadedAppNames.isEmpty {
+                        sessionService.startSession(durationMinutes: focusDurationMinutes, selectedAppNames: loadedAppNames)
+                    } else {
+                        sessionService.beginSetup()
+                        showingSetup = true
+                    }
+                } label: {
+                    Text("Start Focus")
+                        .font(TitheTypography.labelMedium)
+                        .foregroundColor(TitheColors.accentForeground)
+                        .padding(.horizontal, 32)
+                        .padding(.vertical, 12)
+                        .background(TitheColors.accent)
+                        .cornerRadius(TitheSpacing.radiusPill)
+                }
+
+                // Accent dot
+                Circle()
+                    .fill(TitheColors.chartreuse.opacity(0.8))
+                    .frame(width: 6, height: 6)
+            }
+            .padding(.vertical, 20)
         }
-        .buttonStyle(TithePrimaryButtonStyle())
-        .accessibilityLabel("Begin focus session, \(focusDurationMinutes) minutes")
-        .accessibilityHint("Opens session setup")
+        .frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .accessibilityLabel("Quick focus session, \(focusDurationMinutes) minutes")
+        .accessibilityHint("Scroll to set duration, then tap Start Focus")
     }
 
     // MARK: - Streak Banner
@@ -423,14 +462,16 @@ struct DashboardView: View {
 
             PresetPillsRow(presets: savedPresets, onSelect: { preset in
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                sessionService.beginSetupWithPreset(preset)
+                // Fill scroll wheel with preset duration — no setup modal
+                focusDurationMinutes = preset.durationMinutes
+                // Persist preset's app names so compact summary reflects them
+                SessionPreferencesStore().saveSelectedApps(preset.selectedAppNames)
                 var presets = PresetStore().load()
                 if let idx = presets.firstIndex(where: { $0.id == preset.id }) {
                     presets[idx].lastUsedAt = Date()
                     PresetStore().save(presets)
                     savedPresets = presets
                 }
-                showingSetup = true
             }, onCreate: {
                 presetNameInput = ""
                 showSavePresetSheet = true
