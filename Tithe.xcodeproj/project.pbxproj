@@ -113,6 +113,7 @@
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
+		BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */; };
 		C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */; };
 		CDB92BF85FF613BF82D0EDEC /* ScheduleServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B825FBEC994C76CE9646D657 /* ScheduleServiceTests.swift */; };
 		D20DE2612F82EE4000681790 /* Tithe.storekit in Resources */ = {isa = PBXBuildFile; fileRef = D20DE2602F82EE3F00681790 /* Tithe.storekit */; };
@@ -182,6 +183,7 @@
 		536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Royale Couture Sans.otf"; sourceTree = "<group>"; };
 		6F71224736125510F7AD342C /* LedgerViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerViewTests.swift; sourceTree = "<group>"; };
+		7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleService.swift; sourceTree = "<group>"; };
 		78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = ManagedSettings.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerView.swift; sourceTree = "<group>"; };
 		97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PrivacyPolicyView.swift; path = Tithe/Views/PrivacyPolicyView.swift; sourceTree = SOURCE_ROOT; };
@@ -517,6 +519,7 @@
 				BBB00102 /* AuthService.swift */,
 				BBB00104 /* SwiftDataMigrationService.swift */,
 				BBB00120 /* SubscriptionService.swift */,
+				7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -856,6 +859,7 @@
 				AAA00131 /* PlanCardView.swift in Sources */,
 				AAA00132 /* UpsellModalView.swift in Sources */,
 				AAA00133 /* TrialBannerCardView.swift in Sources */,
+				BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
