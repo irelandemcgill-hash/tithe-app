@@ -157,7 +157,7 @@ Plans:
 
 - [x] **Phase 8: Auth + SwiftData Foundation** - Sign in with Apple, Firebase Auth, SwiftData schema, and UserDefaults migration — the dependency root for everything downstream (completed 2026-04-02)
 - [x] **Phase 9: StoreKit 2 Paywall** - Two-SKU subscription paywall with 14-day trial; entitlement gating must exist before features it gates are built (completed 2026-04-02)
-- [ ] **Phase 10: Scheduled Sessions + Calendar** - Per-day-of-week focus schedules, Quick Focus duration picker, and EventKit calendar integration
+- [x] **Phase 10: Scheduled Sessions + Calendar** - Per-day-of-week focus schedules, Quick Focus duration picker, and EventKit calendar integration (completed 2026-04-08)
 - [ ] **Phase 11: Algorithm Audit + Onboarding Revision** - Per-platform audit questionnaire, commitment generator, periodic check-in, and renumbered onboarding screens
 - [ ] **Phase 12: Plaid ACH + Settings + Notifications + Session History** - ACH Cloud Function, full settings screen, complete notification implementation, and paginated session history
 - [ ] **Phase 13: Community Tab** - Aggregate stats, friends layer, invite links via Universal Links, and isInSession anti-spoof enforcement
@@ -210,7 +210,7 @@ Plans:
   3. User can opt in to calendar integration via a Settings toggle; on toggle, EventKit permission is requested; confirmed calendar events within the next 15 minutes auto-trigger a focus session
   4. A calendar-triggered session never overrides a running session — SessionSource priority is enforced (manual/preset/scheduled > calendar)
   5. Calendar data is rescanned every 15 minutes via BGAppRefreshTask, with an immediate foreground rescan fallback when the app becomes active
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 - [ ] 10-01-PLAN.md — ScheduleService + SessionSource enum + AppGroup.Keys + TDD (SCHED-01, SCHED-02, SCHED-03, SCHED-04)
@@ -291,7 +291,7 @@ Phases execute in dependency order: 8 → 9 → 10 → 11 → 12 → 13
 | 7. Ledger and Pre-launch Hardening | v1.0 | 2/2 | Complete | 2026-03-25 |
 | 8. Auth + SwiftData Foundation | v2.0 | 4/4 | Complete | 2026-04-02 |
 | 9. StoreKit 2 Paywall | 3/3 | Complete   | 2026-04-02 | - |
-| 10. Scheduled Sessions + Calendar | 3/4 | In Progress|  | - |
+| 10. Scheduled Sessions + Calendar | 4/4 | Complete   | 2026-04-08 | - |
 | 11. Algorithm Audit + Onboarding Revision | v2.0 | 0/4 | Not started | - |
 | 12. Plaid ACH + Settings + Notifications + Session History | v2.0 | 0/4 | Not started | - |
 | 13. Community Tab | v2.0 | 0/5 | Not started | - |
