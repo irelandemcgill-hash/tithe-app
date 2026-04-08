@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
-status: completed
-stopped_at: Phase 9 Plan 2 complete (re-executed) — PaywallView, PlanCardView, UpsellModalView, TrialBannerCardView, 4-gate routing, Dashboard trial banner + upsell modal, Settings manage subscription
-last_updated: "2026-04-02T17:25:00.000Z"
-last_activity: "2026-04-02 — Phase 8 complete: Auth + SwiftData Foundation shipped"
+status: in_progress
+stopped_at: Phase 10 Wave 1 complete (Plans 10-01 + 10-02), Wave 2 next (Plans 10-03 + 10-04)
+last_updated: "2026-04-07T21:30:00.000Z"
+last_activity: "2026-04-07 — Phase 10 Wave 1 complete: ScheduleService + Quick Focus wheel"
 progress:
   total_phases: 14
-  completed_phases: 8
-  total_plans: 29
-  completed_plans: 27
-  percent: 25
+  completed_phases: 9
+  total_plans: 31
+  completed_plans: 29
+  percent: 30
 ---
 
 # Project State
@@ -21,14 +21,15 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-01)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Phase 9 complete — next: Phase 10 (Scheduled Sessions + Calendar)
+**Current focus:** Phase 10 Wave 2 — Schedule CRUD UI + CalendarService
 
 ## Current Position
 
-Phase: 9 of 13 (StoreKit 2 Paywall) — COMPLETE
-Plan: 3 of 3 — all complete (09-02 visual QA checkpoint deferred)
-Status: Phase complete
-Last activity: 2026-04-03 — Phase 9 complete: StoreKit 2 Paywall shipped
+Phase: 10 of 13 (Scheduled Sessions + Calendar) — IN PROGRESS
+Plan: 2 of 4 complete (10-01 ScheduleService, 10-02 Quick Focus wheel)
+Wave: 1 of 2 complete — Wave 2 ready (10-03 + 10-04)
+Status: Executing Wave 2
+Last activity: 2026-04-07 — Phase 10 Wave 1 complete: ScheduleService + Quick Focus scroll wheel
 
 Progress: [█░░░░░░░░░] 25% (v2.0 milestone)
 
@@ -91,10 +92,19 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Phase 09-03]: Day 12 upsell copy uses static variant — avoids SessionStore dependency in NotificationService
 - [Phase 09-03]: previousTrialExpired instance var ensures post-trial notifications schedule exactly once per trial expiry
 - [Phase 09-03]: cancelAllSubscriptionNotifications called in both purchase() and refreshSubscriptionStatus() — handles out-of-app subscription events via Transaction.updates
+- [Phase 10-01]: DeviceActivityCenter wrapped in DeviceActivityCenterProtocol with explicit startMonitoring bridge — events: default param not visible through protocol
+- [Phase 10-01]: Per-schedule AppGroup keys use dynamic prefix: "tithe.schedule.{uuid}.{field}" — no static constants for per-UUID keys
+- [Phase 10-01]: makeWeeklySchedule uses DateComponents(hour:, minute:, weekday:) with repeats: true — NO year/month/day (ensures weekly recurrence, not one-shot)
+- [Phase 10-01]: extendActiveSessionIfNeeded compares timestamps via timeIntervalSince1970 double max()
+- [Phase 10-02]: Dashboard beginFocusCard restructured from single Button to ZStack — Picker(.wheel) needs independent scrolling from Start button
+- [Phase 10-02]: Uses SessionPreferencesStore().loadSelectedApps() for app count — JSON-encoded Data in AppGroup defaults
+- [Phase 10-02]: Fallback path: if blockedAppsData (FamilyActivitySelection) unavailable but selectedAppNames exist, uses legacy startSession overload
 
 ### Pending Todos
 
-None yet.
+- Phase 10 Wave 2: Execute plans 10-03 (Schedule CRUD UI) and 10-04 (CalendarService + EventKit)
+- Phase 10-02 visual checkpoint: verify Quick Focus wheel on Dashboard (deferred)
+- Phase 9 UAT Tests 6-8: pre-TestFlight (purchase flow, trial banner, upsell modal)
 
 ### Blockers/Concerns
 
@@ -104,6 +114,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-02T17:18:34.226Z
-Stopped at: Phase 9 Plan 3 complete — trial upsell and post-trial notifications implemented
+Last session: 2026-04-07T21:30:00.000Z
+Stopped at: Phase 10 Wave 1 complete — ScheduleService + Quick Focus wheel shipped, Wave 2 (10-03 + 10-04) ready to spawn
 Resume file: None
