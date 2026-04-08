@@ -80,6 +80,10 @@
 		AAA00133 /* TrialBannerCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00133 /* TrialBannerCardView.swift */; };
 		AAA00140 /* ScheduleListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00140 /* ScheduleListView.swift */; };
 		AAA00141 /* ScheduleEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00141 /* ScheduleEditorView.swift */; };
+		AAA00150 /* CalendarEventProxy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00150 /* CalendarEventProxy.swift */; };
+		AAA00151 /* CalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00151 /* CalendarService.swift */; };
+		AAA00152 /* CalendarChooserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00152 /* CalendarChooserView.swift */; };
+		AAA00153 /* CalendarServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00153 /* CalendarServiceTests.swift */; };
 		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001 /* FamilyControls.framework */; };
 		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001 /* ShieldConfigurationProvider.swift */; };
 		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
@@ -254,6 +258,10 @@
 		BBB00133 /* TrialBannerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrialBannerCardView.swift; path = Tithe/Views/TrialBannerCardView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00140 /* ScheduleListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleListView.swift; path = Tithe/Screens/Schedules/ScheduleListView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00141 /* ScheduleEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleEditorView.swift; path = Tithe/Screens/Schedules/ScheduleEditorView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00150 /* CalendarEventProxy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarEventProxy.swift; path = Tithe/Models/CalendarEventProxy.swift; sourceTree = SOURCE_ROOT; };
+		BBB00151 /* CalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarService.swift; path = Tithe/Services/CalendarService.swift; sourceTree = SOURCE_ROOT; };
+		BBB00152 /* CalendarChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarChooserView.swift; path = Tithe/Views/CalendarChooserView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00153 /* CalendarServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarServiceTests.swift; path = TitheTests/CalendarServiceTests.swift; sourceTree = SOURCE_ROOT; };
 		BBB10001 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
 		BBB20001 /* ShieldConfigurationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationProvider.swift; sourceTree = "<group>"; };
 		BBB20002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -498,6 +506,7 @@
 				BBB00092 /* ConsequenceRecord.swift */,
 				BBB00100 /* SchemaV1.swift */,
 				BBB00101 /* TitheMigrationPlan.swift */,
+				BBB00150 /* CalendarEventProxy.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -526,6 +535,7 @@
 				BBB00104 /* SwiftDataMigrationService.swift */,
 				BBB00120 /* SubscriptionService.swift */,
 				7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */,
+				BBB00151 /* CalendarService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -550,6 +560,7 @@
 				E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */,
 				BBB00097 /* ConsequenceConfirmationView.swift */,
 				BBB00133 /* TrialBannerCardView.swift */,
+				BBB00152 /* CalendarChooserView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -586,6 +597,7 @@
 				BBB50018 /* SubscriptionServiceTests.swift */,
 				BBB50019 /* NotificationServiceTests.swift */,
 				B825FBEC994C76CE9646D657 /* ScheduleServiceTests.swift */,
+				BBB00153 /* CalendarServiceTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -867,6 +879,9 @@
 				AAA00133 /* TrialBannerCardView.swift in Sources */,
 				AAA00140 /* ScheduleListView.swift in Sources */,
 				AAA00141 /* ScheduleEditorView.swift in Sources */,
+				AAA00150 /* CalendarEventProxy.swift in Sources */,
+				AAA00151 /* CalendarService.swift in Sources */,
+				AAA00152 /* CalendarChooserView.swift in Sources */,
 				BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -915,6 +930,7 @@
 				AAA50018 /* SubscriptionServiceTests.swift in Sources */,
 				AAA50019 /* NotificationServiceTests.swift in Sources */,
 				CDB92BF85FF613BF82D0EDEC /* ScheduleServiceTests.swift in Sources */,
+				AAA00153 /* CalendarServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
