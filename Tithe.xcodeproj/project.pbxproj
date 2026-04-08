@@ -78,6 +78,8 @@
 		AAA00131 /* PlanCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00131 /* PlanCardView.swift */; };
 		AAA00132 /* UpsellModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00132 /* UpsellModalView.swift */; };
 		AAA00133 /* TrialBannerCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00133 /* TrialBannerCardView.swift */; };
+		AAA00140 /* ScheduleListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00140 /* ScheduleListView.swift */; };
+		AAA00141 /* ScheduleEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00141 /* ScheduleEditorView.swift */; };
 		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001 /* FamilyControls.framework */; };
 		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001 /* ShieldConfigurationProvider.swift */; };
 		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
@@ -250,6 +252,8 @@
 		BBB00131 /* PlanCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlanCardView.swift; path = Tithe/Screens/Paywall/PlanCardView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00132 /* UpsellModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UpsellModalView.swift; path = Tithe/Screens/Paywall/UpsellModalView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00133 /* TrialBannerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrialBannerCardView.swift; path = Tithe/Views/TrialBannerCardView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00140 /* ScheduleListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleListView.swift; path = Tithe/Screens/Schedules/ScheduleListView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00141 /* ScheduleEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleEditorView.swift; path = Tithe/Screens/Schedules/ScheduleEditorView.swift; sourceTree = SOURCE_ROOT; };
 		BBB10001 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
 		BBB20001 /* ShieldConfigurationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationProvider.swift; sourceTree = "<group>"; };
 		BBB20002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -428,6 +432,8 @@
 				BBB00073 /* ActiveSessionView.swift */,
 				BBB00074 /* SessionCompleteView.swift */,
 				939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */,
+				BBB00140 /* ScheduleListView.swift */,
+				BBB00141 /* ScheduleEditorView.swift */,
 			);
 			path = Screens;
 			sourceTree = "<group>";
@@ -859,6 +865,8 @@
 				AAA00131 /* PlanCardView.swift in Sources */,
 				AAA00132 /* UpsellModalView.swift in Sources */,
 				AAA00133 /* TrialBannerCardView.swift in Sources */,
+				AAA00140 /* ScheduleListView.swift in Sources */,
+				AAA00141 /* ScheduleEditorView.swift in Sources */,
 				BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

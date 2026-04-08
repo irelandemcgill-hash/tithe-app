@@ -1,0 +1,245 @@
+import SwiftUI
+import FamilyControls
+
+struct ScheduleEditorView: View {
+
+    let schedule: SchemaV1.FocusSchedule?
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var scheduleService: ScheduleService
+
+    @State private var dayOfWeek: Int = 2
+    @State private var startTime: Date = Calendar.current.date(from: DateComponents(hour: 9, minute: 0)) ?? Date()
+    @State private var endTime: Date = Calendar.current.date(from: DateComponents(hour: 10, minute: 0)) ?? Date()
+    @State private var redirectMethod: String = "future"
+    @State private var redirectAmount: Double = 10.0
+    @State private var activitySelection = FamilyActivitySelection()
+    @State private var showingActivityPicker = false
+    @State private var showTimeError = false
+
+    private var isEditing: Bool { schedule != nil }
+    private static let weekdaySymbols = Calendar.current.weekdaySymbols
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                daySection
+                timeSection
+                appSection
+                redirectSection
+                saveButton
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 12)
+            .padding(.bottom, 40)
+        }
+        .background(TitheColors.background.ignoresSafeArea())
+        .navigationTitle(isEditing ? "Edit Schedule" : "New Schedule")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button("Cancel") { dismiss() }
+                    .foregroundColor(TitheColors.secondaryText)
+            }
+        }
+        .familyActivityPicker(
+            isPresented: $showingActivityPicker,
+            selection: $activitySelection
+        )
+        .onAppear { prefillIfEditing() }
+    }
+
+    // MARK: - Day Section
+
+    private var daySection: some View {
+        sectionGroup(title: "DAY") {
+            Picker("Day of week", selection: $dayOfWeek) {
+                ForEach(1...7, id: \.self) { weekday in
+                    Text(Self.weekdaySymbols[weekday - 1]).tag(weekday)
+                }
+            }
+            .pickerStyle(.menu)
+            .tint(TitheColors.accent)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+        }
+    }
+
+    // MARK: - Time Section
+
+    private var timeSection: some View {
+        sectionGroup(title: "TIME") {
+            VStack(spacing: 0) {
+                DatePicker("Start", selection: $startTime, displayedComponents: .hourAndMinute)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.primaryText)
+                    .tint(TitheColors.accent)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+
+                Divider().background(TitheColors.divider).padding(.horizontal, 16)
+
+                DatePicker("End", selection: $endTime, displayedComponents: .hourAndMinute)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.primaryText)
+                    .tint(TitheColors.accent)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+
+                if showTimeError {
+                    Text("End time must be after start time.")
+                        .font(TitheTypography.captionLarge)
+                        .foregroundColor(.red.opacity(0.8))
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 10)
+                }
+            }
+        }
+    }
+
+    // MARK: - App Section
+
+    private var appSection: some View {
+        let count = activitySelection.applicationTokens.count + activitySelection.categoryTokens.count
+        return sectionGroup(title: "APPS") {
+            Button(action: { showingActivityPicker = true }) {
+                HStack {
+                    Text("Choose Apps")
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.primaryText)
+                    Spacer()
+                    Text("\(count) selected")
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.secondaryText)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(TitheColors.secondaryText)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    // MARK: - Redirect Section
+
+    private var redirectSection: some View {
+        sectionGroup(title: "REDIRECT") {
+            VStack(spacing: 0) {
+                Picker("Method", selection: $redirectMethod) {
+                    Text("Savings").tag("future")
+                    Text("Charity").tag("cause")
+                    Text("Fitness").tag("wellbeing")
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+
+                if redirectMethod != "wellbeing" {
+                    Divider().background(TitheColors.divider).padding(.horizontal, 16)
+
+                    HStack {
+                        Text("Amount")
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.primaryText)
+                        Spacer()
+                        TextField("Amount", value: $redirectAmount, format: .currency(code: "USD"))
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.primaryText)
+                            .multilineTextAlignment(.trailing)
+                            .keyboardType(.decimalPad)
+                            .frame(width: 100)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                }
+            }
+        }
+    }
+
+    // MARK: - Save
+
+    private var saveButton: some View {
+        Button(action: save) {
+            Text(isEditing ? "Save Changes" : "Create Schedule")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.accentForeground)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(TitheColors.accent)
+                .cornerRadius(12)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Actions
+
+    private func save() {
+        let cal = Calendar.current
+        let startComps = cal.dateComponents([.hour, .minute], from: startTime)
+        let endComps = cal.dateComponents([.hour, .minute], from: endTime)
+        let startMinutes = (startComps.hour ?? 0) * 60 + (startComps.minute ?? 0)
+        let endMinutes = (endComps.hour ?? 0) * 60 + (endComps.minute ?? 0)
+
+        guard endMinutes > startMinutes else {
+            showTimeError = true
+            return
+        }
+        showTimeError = false
+
+        let appData = try? JSONEncoder().encode(activitySelection)
+
+        if let existing = schedule {
+            existing.dayOfWeek = dayOfWeek
+            existing.startTime = startTime
+            existing.endTime = endTime
+            existing.redirectMethod = redirectMethod
+            existing.redirectAmount = redirectAmount
+            existing.appSelectionData = appData
+            scheduleService.register(existing)
+        } else {
+            let newSchedule = SchemaV1.FocusSchedule(
+                dayOfWeek: dayOfWeek,
+                startTime: startTime,
+                endTime: endTime
+            )
+            newSchedule.redirectMethod = redirectMethod
+            newSchedule.redirectAmount = redirectAmount
+            newSchedule.appSelectionData = appData
+            modelContext.insert(newSchedule)
+            scheduleService.register(newSchedule)
+        }
+
+        dismiss()
+    }
+
+    private func prefillIfEditing() {
+        guard let schedule else { return }
+        dayOfWeek = schedule.dayOfWeek
+        startTime = schedule.startTime
+        endTime = schedule.endTime
+        redirectMethod = schedule.redirectMethod ?? "future"
+        redirectAmount = schedule.redirectAmount
+        if let data = schedule.appSelectionData,
+           let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+            activitySelection = selection
+        }
+    }
+
+    // MARK: - Reusable
+
+    private func sectionGroup<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(TitheTypography.captionLarge)
+                .foregroundColor(TitheColors.secondaryText)
+                .tracking(1.0)
+
+            content()
+                .background(TitheColors.surface)
+                .cornerRadius(12)
+        }
+    }
+}
