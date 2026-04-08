@@ -15,6 +15,7 @@ struct TitheApp: App {
     // ConsequenceService, FitnessConsequenceService, and SessionService are initialized together
     // so they can be injected and cross-observe each other at construction time.
     @StateObject private var subscriptionService = SubscriptionService()
+    @StateObject private var scheduleService = ScheduleService()
     @StateObject private var consequenceService: ConsequenceService
     @StateObject private var donationService: DonationService
     @StateObject private var fitnessConsequenceService: FitnessConsequenceService
@@ -155,6 +156,7 @@ struct TitheApp: App {
                     .environmentObject(consequenceService)
                     .environmentObject(fitnessConsequenceService)
                     .environmentObject(subscriptionService)
+                    .environmentObject(scheduleService)
                     // Re-authorization modal — highest priority, blocks app when unauthorized
                     .fullScreenCover(isPresented: Binding(
                         get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
@@ -212,6 +214,8 @@ struct TitheApp: App {
                     sessionService.reconcile()
                     sessionService.checkEarlyExitFlag()
                     focusAuthService.checkAuthorization()
+                    let schedules = (try? container.mainContext.fetch(FetchDescriptor<SchemaV1.FocusSchedule>())) ?? []
+                    scheduleService.reRegisterAll(schedules: schedules)
                 }
             }
             // Observe fitness consequence state — update SessionService phase on terminal states
