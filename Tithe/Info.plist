@@ -7,8 +7,14 @@
 		<string>Romelu Vomelu.otf</string>
 		<string>Romelu Vomelu Italic.otf</string>
 		<string>Royale Couture Sans.otf</string>
-		<string>Royale Couture Script.otf</string>
+		<string>LuxuriousScript-Regular.ttf</string>
 		<string>Royale Couture Serif.otf</string>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Tithe uses your calendar to automatically start focus sessions when confirmed meetings begin.</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>tithe.calendar.rescan</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>

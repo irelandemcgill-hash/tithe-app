@@ -6,8 +6,11 @@ struct SettingsView: View {
     @EnvironmentObject var authService: AuthService
     @EnvironmentObject var subscriptionService: SubscriptionService
     @EnvironmentObject var scheduleService: ScheduleService
+    @EnvironmentObject var calendarService: CalendarService
     @ObservedObject var notifications = NotificationService.shared
     @Environment(\.dismiss) var dismiss
+
+    @State private var calendarSyncEnabled: Bool = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
 
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
@@ -18,6 +21,7 @@ struct SettingsView: View {
         ScrollView {
             VStack(spacing: 28) {
                 schedulesSection
+                calendarSection
                 accountSection
                 subscriptionSection
                 titheSection
@@ -41,6 +45,40 @@ struct SettingsView: View {
         settingsGroup(title: "FOCUS SCHEDULES") {
             NavigationLink(destination: ScheduleListView().environmentObject(scheduleService)) {
                 settingsNavRow(label: "My Schedules")
+            }
+        }
+    }
+
+    // MARK: - Calendar
+
+    private var calendarSection: some View {
+        settingsGroup(title: "CALENDAR") {
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Sync with Calendar")
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.primaryText)
+                    Spacer()
+                    Toggle("", isOn: $calendarSyncEnabled)
+                        .tint(TitheColors.accent)
+                        .labelsHidden()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .onChange(of: calendarSyncEnabled) { _, enabled in
+                    AppGroup.defaults.set(enabled, forKey: AppGroup.Keys.calendarSyncEnabled)
+                    if enabled {
+                        Task { _ = await calendarService.requestCalendarAccess() }
+                    }
+                }
+
+                if calendarSyncEnabled {
+                    sectionDivider
+
+                    NavigationLink(destination: CalendarChooserView()) {
+                        settingsNavRow(label: "Choose Calendars")
+                    }
+                }
             }
         }
     }
@@ -330,6 +368,7 @@ struct SettingsView: View {
             .environmentObject(AuthService())
             .environmentObject(SubscriptionService())
             .environmentObject(ScheduleService())
+            .environmentObject(CalendarService())
             .preferredColorScheme(.dark)
     }
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import FirebaseCore
+import BackgroundTasks
 
 @main
 struct TitheApp: App {
@@ -16,6 +17,7 @@ struct TitheApp: App {
     // so they can be injected and cross-observe each other at construction time.
     @StateObject private var subscriptionService = SubscriptionService()
     @StateObject private var scheduleService = ScheduleService()
+    @StateObject private var calendarService: CalendarService
     @StateObject private var consequenceService: ConsequenceService
     @StateObject private var donationService: DonationService
     @StateObject private var fitnessConsequenceService: FitnessConsequenceService
@@ -80,6 +82,22 @@ struct TitheApp: App {
         _fitnessConsequenceService = StateObject(wrappedValue: fitnessConsequenceSvc)
         _consequenceService = StateObject(wrappedValue: consequenceSvc)
         _sessionService = StateObject(wrappedValue: sessionSvc)
+
+        let calSvc = CalendarService()
+        calSvc.configure(sessionService: sessionSvc)
+        _calendarService = StateObject(wrappedValue: calSvc)
+
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: CalendarService.rescanTaskIdentifier,
+            using: nil
+        ) { task in
+            Task { @MainActor in
+                await calSvc.rescanIfEnabled()
+                task.setTaskCompleted(success: true)
+                calSvc.scheduleNextRescan()
+            }
+            task.expirationHandler = { task.setTaskCompleted(success: false) }
+        }
     }
 
     private var colorSchemeOverride: ColorScheme? {
@@ -157,6 +175,7 @@ struct TitheApp: App {
                     .environmentObject(fitnessConsequenceService)
                     .environmentObject(subscriptionService)
                     .environmentObject(scheduleService)
+                    .environmentObject(calendarService)
                     // Re-authorization modal — highest priority, blocks app when unauthorized
                     .fullScreenCover(isPresented: Binding(
                         get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
@@ -216,6 +235,10 @@ struct TitheApp: App {
                     focusAuthService.checkAuthorization()
                     let schedules = (try? container.mainContext.fetch(FetchDescriptor<SchemaV1.FocusSchedule>())) ?? []
                     scheduleService.reRegisterAll(schedules: schedules)
+                    Task { await calendarService.rescanIfEnabled() }
+                }
+                if newPhase == .background {
+                    calendarService.scheduleNextRescan()
                 }
             }
             // Observe fitness consequence state — update SessionService phase on terminal states
