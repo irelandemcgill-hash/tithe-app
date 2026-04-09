@@ -66,10 +66,10 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 
 ### Community
 
-- [ ] **COMM-01**: Aggregate layer shows collective stats (total hours focused, total redirected, active streaks, live member count)
+- [x] **COMM-01**: Aggregate layer shows collective stats (total hours focused, total redirected, active streaks, live member count)
 - [ ] **COMM-02**: Friends layer shows opted-in connections by display name with live session status
 - [ ] **COMM-03**: Invite link (Universal Links + AASA) generates mutual connection request
-- [ ] **COMM-04**: isInSession written by Cloud Function only (Firestore security rules deny client writes)
+- [x] **COMM-04**: isInSession written by Cloud Function only (Firestore security rules deny client writes)
 - [ ] **COMM-05**: Firestore real-time listener active only while Community tab visible
 
 ### Onboarding Revision [DEFERRED — post-launch]
@@ -145,10 +145,10 @@ Updated 2026-04-01 during v2.0 roadmap creation.
 | PAY-02 | Phase 9 | Complete |
 | PAY-03 | Phase 9 | Complete |
 | PAY-04 | Phase 9 | Complete |
-| COMM-01 | Phase 13 | Pending |
+| COMM-01 | Phase 13 | Complete |
 | COMM-02 | Phase 13 | Pending |
 | COMM-03 | Phase 13 | Pending |
-| COMM-04 | Phase 13 | Pending |
+| COMM-04 | Phase 13 | Complete |
 | COMM-05 | Phase 13 | Pending |
 | ONBD-01 | Phase 11 | Pending |
 | ONBD-02 | Phase 11 | Pending |

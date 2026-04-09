@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
 status: Ready to discuss/plan Phase 12
-stopped_at: Phase 13 context gathered
-last_updated: "2026-04-09T17:41:43.306Z"
+stopped_at: Completed 13-01-PLAN.md
+last_updated: "2026-04-09T18:35:19.901Z"
 last_activity: 2026-04-09 — Phase 11 deferred to post-launch; v2.0 path is now 10 → 12 → 13
 progress:
   total_phases: 14
   completed_phases: 11
-  total_plans: 37
-  completed_plans: 36
+  total_plans: 43
+  completed_plans: 37
   percent: 80
 ---
 
@@ -66,6 +66,7 @@ Progress: [████████░░] 80% (v2.0 milestone — 2 phases rema
 | Phase 12-plaid-ach-settings-notifications-session-history P01 | 55 | 2 tasks | 8 files |
 | Phase 12-plaid-ach-settings-notifications-session-history P02 | 19 | 2 tasks | 8 files |
 | Phase 12-plaid-ach-settings-notifications-session-history P03 | 5 | 2 tasks | 4 files |
+| Phase 13-community-tab P01 | 14 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -114,6 +115,9 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Phase 12-03]: NotificationPreferenceKeys uses UserDefaults.standard (not App Group) — extensions don't need category prefs
 - [Phase 12-03]: scheduleScheduleReminder uses per-UUID identifier prefix tithe.schedule.reminder.{uuid} — one notification per schedule per weekday
 - [Phase 12-03]: fireSessionComplete and fireRedirectComplete NOT gated by category prefs — immediate feedback during active use
+- [Phase 13-community-tab]: isInSession set exclusively via admin SDK in onSessionEvent — field-level Firestore rule denies all client writes to isInSession (COMM-04 anti-spoof enforcement)
+- [Phase 13-community-tab]: Distributed counter pattern with 10 shards (shard_0..shard_9) for redirectDelta and hoursDelta — avoids write contention on single stats doc; rollupStats uses atomic batch to prevent double-counting
+- [Phase 13-community-tab]: AASA appID uses Team ID L3H8JK34PA sourced from Xcode project.pbxproj; firebase.json appAssociation: NONE prevents Firebase from auto-generating empty AASA override
 
 ### Pending Todos
 
@@ -129,6 +133,6 @@ Key decisions for v2.0 (from PROJECT.md and research):
 
 ## Session Continuity
 
-Last session: 2026-04-09T17:41:43.299Z
-Stopped at: Phase 13 context gathered
-Resume file: .planning/phases/13-community-tab/13-CONTEXT.md
+Last session: 2026-04-09T18:35:19.899Z
+Stopped at: Completed 13-01-PLAN.md
+Resume file: None
