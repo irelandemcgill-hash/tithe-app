@@ -248,7 +248,7 @@ Plans:
   3. User can generate an invite link (tithe.app/invite/[token] via Universal Links); the recipient tapping the link creates a mutual pending connection request; both users see the accepted connection in the friends layer
   4. The Firestore real-time listener disconnects when the Community tab is backgrounded or left; no listener leak occurs across tab visits
   5. App Store review account has an active subscription, pre-seeded friend connections, and a Cloud Function keeping isInSession: true on a schedule — the community tab shows live data for reviewers
-**Plans:** 4/6 plans executed
+**Plans:** 5/6 plans executed
 
 Plans:
 - [ ] 13-00-PLAN.md — Wave 0: test stubs for CommunityModelsTests + CommunityServiceTests
@@ -296,5 +296,5 @@ Phases execute in dependency order: 8 → 9 → 10 → 12 → 13
 | 9. StoreKit 2 Paywall | 3/3 | Complete   | 2026-04-02 | - |
 | 10. Scheduled Sessions + Calendar | 4/4 | Complete    | 2026-04-09 | - |
 | 12. Plaid ACH + Settings + Notifications + Session History | 4/4 | Complete    | 2026-04-09 | - |
-| 13. Community Tab | 4/6 | In Progress|  | - |
+| 13. Community Tab | 5/6 | In Progress|  | - |
 | 11. Algorithm Audit + Onboarding Revision | post-launch | 0/4 | Deferred | - |
