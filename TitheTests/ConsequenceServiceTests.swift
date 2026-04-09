@@ -26,6 +26,8 @@ final class ConsequenceServiceTests: XCTestCase {
         try await super.setUp()
         testDefaults = UserDefaults(suiteName: "test.consequence.service")
         testDefaults.removePersistentDomain(forName: "test.consequence.service")
+        // Clear dedup guard from AppGroup so each test starts with a clean slate
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
         consequenceStore = ConsequenceStore(defaults: testDefaults)
         dispatcher = MockConsequenceDispatcher()
 

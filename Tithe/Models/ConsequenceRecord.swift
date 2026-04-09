@@ -43,4 +43,57 @@ struct ConsequenceRecord: Codable, Identifiable {
     let amountOrGoal: Double
     let goalType: FitnessGoalType?
     let outcome: ConsequenceOutcome
+    /// ACH transfer ID from Plaid/backend — nil for non-savings consequences or pre-Phase 12 records.
+    let transferId: String?
+    /// ACH transfer status — "pending", "completed", "failed". Nil for non-savings or pre-Phase 12.
+    let transferStatus: String?
+
+    // MARK: - CodingKeys (backward-compatible — new fields use decodeIfPresent)
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case triggeredAt
+        case method
+        case amountOrGoal
+        case goalType
+        case outcome
+        case transferId
+        case transferStatus
+    }
+
+    // MARK: - Decodable (backward compatible)
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        triggeredAt = try container.decode(Date.self, forKey: .triggeredAt)
+        method = try container.decode(TitheMethod.self, forKey: .method)
+        amountOrGoal = try container.decode(Double.self, forKey: .amountOrGoal)
+        goalType = try container.decodeIfPresent(FitnessGoalType.self, forKey: .goalType)
+        outcome = try container.decode(ConsequenceOutcome.self, forKey: .outcome)
+        transferId = try container.decodeIfPresent(String.self, forKey: .transferId)
+        transferStatus = try container.decodeIfPresent(String.self, forKey: .transferStatus)
+    }
+
+    // MARK: - Memberwise init
+
+    init(
+        id: UUID,
+        triggeredAt: Date,
+        method: TitheMethod,
+        amountOrGoal: Double,
+        goalType: FitnessGoalType?,
+        outcome: ConsequenceOutcome,
+        transferId: String? = nil,
+        transferStatus: String? = nil
+    ) {
+        self.id = id
+        self.triggeredAt = triggeredAt
+        self.method = method
+        self.amountOrGoal = amountOrGoal
+        self.goalType = goalType
+        self.outcome = outcome
+        self.transferId = transferId
+        self.transferStatus = transferStatus
+    }
 }

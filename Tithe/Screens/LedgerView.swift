@@ -140,6 +140,17 @@ private struct LedgerRowView: View {
                         .font(TitheTypography.captionLarge)
                         .foregroundColor(record.outcome.ledgerColor)
 
+                    // ACH transfer status badge — only shown for savings consequences with status
+                    if record.method == .future, let transferStatus = record.transferStatus {
+                        Text("ACH: \(transferStatus.capitalized)")
+                            .font(TitheTypography.captionLarge)
+                            .foregroundColor(transferStatus.achStatusColor)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(transferStatus.achStatusColor.opacity(0.15))
+                            .cornerRadius(4)
+                    }
+
                     Text(record.triggeredAt.formatted(date: .omitted, time: .shortened))
                         .font(TitheTypography.captionLarge)
                         .foregroundColor(TitheColors.secondaryText)
@@ -172,6 +183,19 @@ private struct LedgerRowView: View {
             return "\(Int(amount)) min workout"
         case nil:
             return "\(Int(amount)) goal"
+        }
+    }
+}
+
+// MARK: - ACH Status Color Extension
+
+private extension String {
+    /// Returns the appropriate color for an ACH transfer status string.
+    var achStatusColor: Color {
+        switch self.lowercased() {
+        case "completed": return TitheColors.chartreuse
+        case "failed":    return TitheColors.cognac
+        default:          return TitheColors.secondaryText  // "pending" and unknown values
         }
     }
 }

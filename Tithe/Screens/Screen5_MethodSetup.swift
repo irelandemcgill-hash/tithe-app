@@ -1,6 +1,8 @@
 import SwiftUI
 import SafariServices
 import LinkKit
+import FirebaseFirestore
+import FirebaseAuth
 
 struct Screen5_MethodSetup: View {
     @EnvironmentObject var state: OnboardingState
@@ -16,6 +18,8 @@ struct Screen5_MethodSetup: View {
     @State private var showDonationBrowser = false
     @State private var showPlaidLink = false
     @State private var isDonating = false
+    @State private var showPOAAcknowledgment = false
+    @State private var poaAccepted = false
 
     private let amounts: [Double] = [1, 5, 10]
     private let stepOptions: [Int] = [2000, 5000, 10000]
@@ -56,6 +60,9 @@ struct Screen5_MethodSetup: View {
                 SafariView(url: donationService.donateURL(charity: charity, amount: selectedAmount))
                     .ignoresSafeArea()
             }
+        }
+        .sheet(isPresented: $showPOAAcknowledgment) {
+            poaAcknowledgmentSheet
         }
         .fullScreenCover(isPresented: $showPlaidLink) {
             if let token = bankService.currentLinkToken {
@@ -251,12 +258,10 @@ struct Screen5_MethodSetup: View {
                 }
             }
 
-            // Connect Your Bank button
+            // Connect Your Bank button — shows POA acknowledgment before starting Plaid Link
             Button(action: {
                 showBankError = false
-                Task {
-                    await bankService.fetchLinkToken()
-                }
+                showPOAAcknowledgment = true
             }) {
                 HStack(spacing: 10) {
                     if isConnecting {
@@ -305,6 +310,95 @@ struct Screen5_MethodSetup: View {
             }
         }
         .padding(.horizontal, 24)
+    }
+
+    // MARK: - POA Acknowledgment Sheet
+
+    @ViewBuilder
+    private var poaAcknowledgmentSheet: some View {
+        ZStack {
+            Color.titheGreen.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                Spacer()
+                    .frame(height: 48)
+
+                VStack(spacing: 24) {
+                    Text("Authorization")
+                        .font(TitheFont.serif(24))
+                        .foregroundColor(.titheCream)
+
+                    VStack(spacing: 12) {
+                        Text("I authorize Tithe to transfer up to $\(Int(selectedAmount)) per session from my linked account to my savings.")
+                            .font(TitheFont.light(16))
+                            .foregroundColor(.titheCream)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(3)
+
+                        Text("This authorization covers all future focus session consequences. You can revoke it by unlinking your account.")
+                            .font(TitheFont.light(13))
+                            .foregroundColor(.titheCreamMuted)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(3)
+                    }
+                    .padding(.horizontal, 32)
+                }
+
+                Spacer()
+
+                VStack(spacing: 16) {
+                    // Accept button
+                    Button(action: {
+                        showPOAAcknowledgment = false
+                        poaAccepted = true
+                        storePOAAuthorization(amount: selectedAmount)
+                        Task {
+                            await bankService.fetchLinkToken()
+                        }
+                    }) {
+                        Text("Accept")
+                            .font(TitheFont.medium(16))
+                            .foregroundColor(.titheGreen)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.titheChartreuse)
+                    }
+                    .padding(.horizontal, 32)
+
+                    // Cancel link
+                    Button(action: {
+                        showPOAAcknowledgment = false
+                    }) {
+                        Text("Cancel")
+                            .font(TitheFont.light(14))
+                            .foregroundColor(.titheCreamMuted)
+                            .underline()
+                    }
+                }
+                .padding(.bottom, 60)
+            }
+        }
+    }
+
+    private func storePOAAuthorization(amount: Double) {
+        let authText = "I authorize Tithe to transfer up to $\(Int(amount)) per session from my linked account to my savings."
+
+        // Store locally for use during transfer calls
+        UserDefaults.standard.set(authText, forKey: "tithe.poa.authorizationText")
+
+        // Store to Firestore for audit trail
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        let db = Firestore.firestore()
+        db.collection("users").document(uid).collection("poaAuthorization").document("current").setData([
+            "authorizedAt": FieldValue.serverTimestamp(),
+            "authorizationText": authText,
+            "userId": uid,
+            "maxAmount": amount
+        ]) { error in
+            if let error = error {
+                print("[Tithe] POA Firestore write failed: \(error.localizedDescription)")
+            }
+        }
     }
 
     // MARK: - Cause (Charity) Setup
