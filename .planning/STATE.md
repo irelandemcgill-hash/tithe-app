@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
-status: executing
-stopped_at: Phase 10 Wave 1 complete — ScheduleService + Quick Focus wheel shipped, Wave 2 (10-03 + 10-04) ready to spawn
-last_updated: "2026-04-09T12:06:51.740Z"
-last_activity: "2026-04-07 — Phase 10 Wave 1 complete: ScheduleService + Quick Focus scroll wheel"
+status: Ready to discuss/plan Phase 12
+stopped_at: Phase 12 context gathered
+last_updated: "2026-04-09T14:04:25.935Z"
+last_activity: 2026-04-09 — Phase 11 deferred to post-launch; v2.0 path is now 10 → 12 → 13
 progress:
   total_phases: 14
   completed_phases: 10
   total_plans: 33
   completed_plans: 32
-  percent: 25
+  percent: 80
 ---
 
 # Project State
@@ -21,17 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-01)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Phase 10 Wave 2 — Schedule CRUD UI + CalendarService
+**Current focus:** Phase 12 — Plaid ACH + Settings + Notifications + Session History
 
 ## Current Position
 
-Phase: 10 of 13 (Scheduled Sessions + Calendar) — IN PROGRESS
-Plan: 2 of 4 complete (10-01 ScheduleService, 10-02 Quick Focus wheel)
-Wave: 1 of 2 complete — Wave 2 ready (10-03 + 10-04)
-Status: Executing Wave 2
-Last activity: 2026-04-07 — Phase 10 Wave 1 complete: ScheduleService + Quick Focus scroll wheel
+Phase: 10 of 13 complete (Phase 11 deferred to post-launch)
+Next: Phase 12 (Plaid ACH + Settings + Notifications + Session History)
+Status: Ready to discuss/plan Phase 12
+Last activity: 2026-04-09 — Phase 11 deferred to post-launch; v2.0 path is now 10 → 12 → 13
 
-Progress: [█░░░░░░░░░] 25% (v2.0 milestone)
+Progress: [████████░░] 80% (v2.0 milestone — 2 phases remaining: 12, 13)
 
 ## Performance Metrics
 
@@ -99,12 +98,13 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Phase 10-02]: Dashboard beginFocusCard restructured from single Button to ZStack — Picker(.wheel) needs independent scrolling from Start button
 - [Phase 10-02]: Uses SessionPreferencesStore().loadSelectedApps() for app count — JSON-encoded Data in AppGroup defaults
 - [Phase 10-02]: Fallback path: if blockedAppsData (FamilyActivitySelection) unavailable but selectedAppNames exist, uses legacy startSession overload
+- [Roadmap v2.0]: Phase 11 (Algorithm Audit + Onboarding Revision) deferred to post-launch — v2.0 critical path is now 10 → 12 → 13. SwiftData model stubs for AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment remain in SchemaV1 but are unused until post-launch
 
 ### Pending Todos
 
-- Phase 10 Wave 2: Execute plans 10-03 (Schedule CRUD UI) and 10-04 (CalendarService + EventKit)
-- Phase 10-02 visual checkpoint: verify Quick Focus wheel on Dashboard (deferred)
+- Phase 12: Discuss → Research → Plan → Execute
 - Phase 9 UAT Tests 6-8: pre-TestFlight (purchase flow, trial banner, upsell modal)
+- Small UI tweaks noted during Phase 10 visual checkpoint review
 
 ### Blockers/Concerns
 
@@ -114,6 +114,6 @@ Key decisions for v2.0 (from PROJECT.md and research):
 
 ## Session Continuity
 
-Last session: 2026-04-07T21:30:00.000Z
-Stopped at: Phase 10 Wave 1 complete — ScheduleService + Quick Focus wheel shipped, Wave 2 (10-03 + 10-04) ready to spawn
-Resume file: None
+Last session: 2026-04-09T14:04:25.928Z
+Stopped at: Phase 12 context gathered
+Resume file: .planning/phases/12-plaid-ach-settings-notifications-session-history/12-CONTEXT.md
