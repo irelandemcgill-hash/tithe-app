@@ -5,7 +5,7 @@ import Foundation
 /// Abstraction for triggering consequences — allows SessionService to depend on this
 /// interface without coupling to the concrete ConsequenceService.
 protocol ConsequenceServiceProtocol {
-    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date) async
+    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date, userId: String) async
 }
 
 // MARK: - NoOpConsequenceService
@@ -13,7 +13,7 @@ protocol ConsequenceServiceProtocol {
 /// No-op implementation of ConsequenceServiceProtocol for backward-compatible injection.
 /// Used as the default in SessionService.init() so existing tests don't need to provide a real service.
 final class NoOpConsequenceService: ConsequenceServiceProtocol {
-    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date) async {
+    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date, userId: String) async {
         // No-op — does nothing. Used when no consequence service is injected.
     }
 }
@@ -110,7 +110,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     ///   - titheAmount: The dollar amount configured for savings/charity paths.
     ///   - fitnessGoal: The fitness target for the wellbeing path (ignored for other methods).
     ///   - sessionScheduledEnd: The wall-clock end time of the session (used by fitness path).
-    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date) async {
+    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date, userId: String) async {
         // Dedup guard — prevent duplicate consequence for same early exit
         guard hasTriggeredForSession == nil else { return }
         hasTriggeredForSession = UUID()
@@ -133,7 +133,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
 
         switch method {
         case .future:
-            await triggerSavings(amount: titheAmount)
+            await triggerSavings(amount: titheAmount, userId: userId)
 
         case .cause:
             await triggerCharity(amount: titheAmount)
@@ -166,7 +166,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     /// When no `savingsService` is present (closure/test mode):
     ///   - Calls the injected `onTriggerSavings` closure directly (bypasses bank account guard).
     ///   - This preserves backward compatibility with existing closure-injected tests.
-    func triggerSavings(amount: Double) async {
+    func triggerSavings(amount: Double, userId: String) async {
         consequencePhase = .executing
 
         // Closure path: no savingsService injected — use legacy closure (no bank account guard)
@@ -205,8 +205,19 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
 
         consequencePhase = .confirmingSavings
 
-        let userId = "temp-user-id"
-        let success = await savingsService.initiateTransfer(userId: userId, amount: amount)
+        // Use the session dedup UUID as sessionId; fall back to a fresh UUID if not set
+        let sessionId = AppGroup.defaults.string(forKey: AppGroup.Keys.consequenceTriggeredSessionId) ?? UUID().uuidString
+
+        // Use POA text stored during account linking; fall back to static NACHA text if missing
+        let authorizationText = UserDefaults.standard.string(forKey: "tithe.poa.authorizationText")
+            ?? "I authorize Tithe to transfer funds from my linked account for focus session consequences."
+
+        let success = await savingsService.initiateTransfer(
+            userId: userId,
+            amount: amount,
+            sessionId: sessionId,
+            authorizationText: authorizationText
+        )
 
         let outcome: ConsequenceOutcome = success ? .completed : .owed
         let record = ConsequenceRecord(
@@ -215,7 +226,8 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             method: .future,
             amountOrGoal: amount,
             goalType: nil,
-            outcome: outcome
+            outcome: outcome,
+            transferStatus: success ? "pending" : "failed"
         )
         consequenceStore.append(record)
         lastOutcome = outcome

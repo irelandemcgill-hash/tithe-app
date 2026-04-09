@@ -3,6 +3,7 @@ import Combine
 import FamilyControls
 import DeviceActivity
 import ManagedSettings
+import FirebaseAuth
 
 // MARK: - Protocols for testability
 
@@ -226,12 +227,14 @@ final class SessionService: ObservableObject {
             let capturedConsequenceService = consequenceService
             let capturedGoal = fitnessGoal
             let capturedScheduledEnd = scheduledEnd
+            let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
             Task {
                 await capturedConsequenceService.trigger(
                     method: method,
                     titheAmount: 0,
                     fitnessGoal: capturedGoal,
-                    sessionScheduledEnd: capturedScheduledEnd
+                    sessionScheduledEnd: capturedScheduledEnd,
+                    userId: capturedUserId
                 )
             }
 
@@ -248,12 +251,14 @@ final class SessionService: ObservableObject {
             let titheAmount = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
             let capturedConsequenceService = consequenceService
             let capturedScheduledEnd = scheduledEnd
+            let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
             Task {
                 await capturedConsequenceService.trigger(
                     method: method,
                     titheAmount: titheAmount,
                     fitnessGoal: nil,
-                    sessionScheduledEnd: capturedScheduledEnd
+                    sessionScheduledEnd: capturedScheduledEnd,
+                    userId: capturedUserId
                 )
             }
 

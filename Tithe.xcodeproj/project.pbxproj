@@ -68,6 +68,7 @@
 		AAA00097 /* ConsequenceConfirmationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00097 /* ConsequenceConfirmationView.swift */; };
 		AAA00098 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00098 /* KeychainService.swift */; };
 		AAA00100 /* SchemaV1.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00100 /* SchemaV1.swift */; };
+		AAA00105 /* SchemaV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00105 /* SchemaV2.swift */; };
 		AAA00101 /* TitheMigrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00101 /* TitheMigrationPlan.swift */; };
 		AAA00102 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00102 /* AuthService.swift */; };
 		AAA00103 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BBB00103 /* GoogleService-Info.plist */; };
@@ -84,6 +85,7 @@
 		AAA00151 /* CalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00151 /* CalendarService.swift */; };
 		AAA00152 /* CalendarChooserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00152 /* CalendarChooserView.swift */; };
 		AAA00153 /* CalendarServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00153 /* CalendarServiceTests.swift */; };
+		AAA00160 /* SessionHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00160 /* SessionHistoryView.swift */; };
 		AAA10001 /* FamilyControls.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB10001 /* FamilyControls.framework */; };
 		AAA20001 /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB20001 /* ShieldConfigurationProvider.swift */; };
 		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
@@ -116,6 +118,9 @@
 		AAA50017 /* TrialStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50017 /* TrialStatsTests.swift */; };
 		AAA50018 /* SubscriptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50018 /* SubscriptionServiceTests.swift */; };
 		AAA50019 /* NotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50019 /* NotificationServiceTests.swift */; };
+		AAA50020 /* SavingsConsequenceServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50020 /* SavingsConsequenceServiceTests.swift */; };
+		AAA50021 /* SettingsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50021 /* SettingsViewTests.swift */; };
+		AAA50022 /* SessionHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50022 /* SessionHistoryTests.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
@@ -250,6 +255,7 @@
 		BBB00102 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuthService.swift; path = Tithe/Services/AuthService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00103 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "Tithe/GoogleService-Info.plist"; sourceTree = SOURCE_ROOT; };
 		BBB00104 /* SwiftDataMigrationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SwiftDataMigrationService.swift; path = Tithe/Services/SwiftDataMigrationService.swift; sourceTree = SOURCE_ROOT; };
+		BBB00105 /* SchemaV2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SchemaV2.swift; path = Tithe/Models/SchemaV2.swift; sourceTree = SOURCE_ROOT; };
 		BBB00110 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInView.swift; path = Tithe/Screens/Auth/SignInView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00120 /* SubscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SubscriptionService.swift; path = Tithe/Services/SubscriptionService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00130 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallView.swift; path = Tithe/Screens/Paywall/PaywallView.swift; sourceTree = SOURCE_ROOT; };
@@ -262,6 +268,7 @@
 		BBB00151 /* CalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarService.swift; path = Tithe/Services/CalendarService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00152 /* CalendarChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarChooserView.swift; path = Tithe/Views/CalendarChooserView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00153 /* CalendarServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarServiceTests.swift; path = TitheTests/CalendarServiceTests.swift; sourceTree = SOURCE_ROOT; };
+		BBB00160 /* SessionHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionHistoryView.swift; path = Tithe/Screens/SessionHistoryView.swift; sourceTree = SOURCE_ROOT; };
 		BBB10001 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
 		BBB20001 /* ShieldConfigurationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationProvider.swift; sourceTree = "<group>"; };
 		BBB20002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -442,6 +449,7 @@
 				939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */,
 				BBB00140 /* ScheduleListView.swift */,
 				BBB00141 /* ScheduleEditorView.swift */,
+				BBB00160 /* SessionHistoryView.swift */,
 			);
 			path = Screens;
 			sourceTree = "<group>";
@@ -506,6 +514,7 @@
 				BBB00092 /* ConsequenceRecord.swift */,
 				BBB00100 /* SchemaV1.swift */,
 				BBB00101 /* TitheMigrationPlan.swift */,
+				BBB00105 /* SchemaV2.swift */,
 				BBB00150 /* CalendarEventProxy.swift */,
 			);
 			path = Models;
@@ -861,6 +870,7 @@
 				AAA00091 /* FocusAuthorizationService.swift in Sources */,
 				AAA00092 /* ConsequenceRecord.swift in Sources */,
 				AAA00100 /* SchemaV1.swift in Sources */,
+				AAA00105 /* SchemaV2.swift in Sources */,
 				AAA00101 /* TitheMigrationPlan.swift in Sources */,
 				AAA00093 /* ConsequenceStore.swift in Sources */,
 				AAA00094 /* ConsequenceService.swift in Sources */,
@@ -882,6 +892,7 @@
 				AAA00150 /* CalendarEventProxy.swift in Sources */,
 				AAA00151 /* CalendarService.swift in Sources */,
 				AAA00152 /* CalendarChooserView.swift in Sources */,
+				AAA00160 /* SessionHistoryView.swift in Sources */,
 				BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -931,6 +942,9 @@
 				AAA50019 /* NotificationServiceTests.swift in Sources */,
 				CDB92BF85FF613BF82D0EDEC /* ScheduleServiceTests.swift in Sources */,
 				AAA00153 /* CalendarServiceTests.swift in Sources */,
+				AAA50020 /* SavingsConsequenceServiceTests.swift in Sources */,
+				AAA50021 /* SettingsViewTests.swift in Sources */,
+				AAA50022 /* SessionHistoryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

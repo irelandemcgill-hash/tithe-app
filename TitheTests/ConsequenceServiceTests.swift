@@ -66,7 +66,8 @@ final class ConsequenceServiceTests: XCTestCase {
             method: .future,
             titheAmount: 5.0,
             fitnessGoal: nil,
-            sessionScheduledEnd: Date()
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
         )
         XCTAssertEqual(dispatcher.savingsCallCount, 1, ".future should call savings handler once")
         XCTAssertEqual(dispatcher.charityCallCount, 0)
@@ -79,7 +80,8 @@ final class ConsequenceServiceTests: XCTestCase {
             method: .cause,
             titheAmount: 10.0,
             fitnessGoal: nil,
-            sessionScheduledEnd: Date()
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
         )
         XCTAssertEqual(dispatcher.charityCallCount, 1, ".cause should call charity handler once")
         XCTAssertEqual(dispatcher.savingsCallCount, 0)
@@ -93,7 +95,8 @@ final class ConsequenceServiceTests: XCTestCase {
             method: .wellbeing,
             titheAmount: 0,
             fitnessGoal: goal,
-            sessionScheduledEnd: Date()
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
         )
         XCTAssertEqual(dispatcher.fitnessCallCount, 1, ".wellbeing should call fitness handler once")
         XCTAssertEqual(dispatcher.savingsCallCount, 0)
@@ -108,7 +111,8 @@ final class ConsequenceServiceTests: XCTestCase {
             method: nil,
             titheAmount: 5.0,
             fitnessGoal: nil,
-            sessionScheduledEnd: Date()
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
         )
         XCTAssertEqual(dispatcher.savingsCallCount, 0)
         XCTAssertEqual(dispatcher.charityCallCount, 0)
@@ -122,7 +126,8 @@ final class ConsequenceServiceTests: XCTestCase {
             method: .future,
             titheAmount: 5.0,
             fitnessGoal: nil,
-            sessionScheduledEnd: Date()
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
         )
         let records = consequenceStore.loadAll()
         XCTAssertFalse(records.isEmpty, "trigger() should write a record to the store")
@@ -133,7 +138,8 @@ final class ConsequenceServiceTests: XCTestCase {
             method: nil,
             titheAmount: 5.0,
             fitnessGoal: nil,
-            sessionScheduledEnd: Date()
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
         )
         let records = consequenceStore.loadAll()
         XCTAssertEqual(records.count, 1)
@@ -145,7 +151,8 @@ final class ConsequenceServiceTests: XCTestCase {
             method: .cause,
             titheAmount: 12.0,
             fitnessGoal: nil,
-            sessionScheduledEnd: Date()
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
         )
         let records = consequenceStore.loadAll()
         XCTAssertEqual(records.count, 1)
@@ -160,7 +167,8 @@ final class ConsequenceServiceTests: XCTestCase {
             method: .future,
             titheAmount: 5.0,
             fitnessGoal: nil,
-            sessionScheduledEnd: Date()
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
         )
         let outcome = await service.lastOutcome
         XCTAssertNotNil(outcome)
@@ -171,7 +179,8 @@ final class ConsequenceServiceTests: XCTestCase {
             method: nil,
             titheAmount: 5.0,
             fitnessGoal: nil,
-            sessionScheduledEnd: Date()
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
         )
         let outcome = await service.lastOutcome
         XCTAssertEqual(outcome, .owed)

@@ -1,0 +1,24 @@
+import XCTest
+@testable import Tithe
+
+// MARK: - SettingsViewTests
+//
+// Tests for SettingsView UI structure, covering:
+//   - Session History NavigationLink presence (SETT-01)
+//   - Category notification toggles (SETT-01)
+//
+// Run with:
+//   xcodebuild test -scheme Tithe -only-testing TitheTests/SettingsViewTests
+
+final class SettingsViewTests: XCTestCase {
+
+    // SETT-01: Session History NavigationLink appears in Settings sessionSection
+    func testSessionHistoryRowExistsInSettings() throws {
+        // Stub — will be filled by Plan 02 executor
+    }
+
+    // SETT-01: Category toggles replace master notification toggle
+    func testCategoryTogglesReplacesMasterToggle() throws {
+        // Stub — will be filled by Plan 03 executor
+    }
+}
