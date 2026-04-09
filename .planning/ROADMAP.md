@@ -251,11 +251,11 @@ Plans:
 **Plans:** 5 plans
 
 Plans:
-- [ ] 13-01: Firestore schema + security rules — users/{uid} document, friendConnections subcollection, distributed counter shards (10 shards), rollup doc, field-level rule denying client writes to isInSession
-- [ ] 13-02: Cloud Functions — onSessionStart/onSessionEnd (counter shard increment + isInSession write), 5-minute scheduled rollup aggregation, AASA file serving at /.well-known/apple-app-site-association
-- [ ] 13-03: CommunityService — AsyncThrowingStream Firestore listeners for aggregate stats + friends, onTermination listener cleanup, ScenePhase.background disconnect
-- [ ] 13-04: Community tab UI — aggregate stats view with live pulse visualization, friends layer list with binary status, invite link generation, mutual connection pending/accepted state machine
-- [ ] 13-05: Universal Links + AASA — Associated Domains capability in Xcode, onContinueUserActivity handler, AASA validation via swcutil and Apple CDN validator, App Store review account setup
+- [ ] 13-01-PLAN.md — Backend: Cloud Functions (onSessionEvent, rollupStats, generateInviteToken, resolveInviteToken, keepAliveReviewer) + Firestore security rules + AASA file + Firebase Hosting config
+- [ ] 13-02-PLAN.md — iOS data layer: CommunityModels + CommunityService (Firestore listener lifecycle) + CopyBank community copy + SessionService integration
+- [ ] 13-03-PLAN.md — TitheApp TabView refactor (Gate 4 → 2-tab bar) + CommunityView + AggregateStatsView (breathing glow, animated counters) + FriendsListView (status dots, empty state CTA)
+- [ ] 13-04-PLAN.md — Universal Links: Associated Domains entitlement, onContinueUserActivity handler, InviteLinkView + share sheet, deferred deep link token persistence
+- [ ] 13-05-PLAN.md — App Store review account setup + AASA validation + visual QA checkpoint
 
 ---
 
