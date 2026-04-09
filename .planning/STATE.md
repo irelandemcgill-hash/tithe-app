@@ -4,7 +4,7 @@ milestone: v2.0
 milestone_name: — Full V1 Product
 status: Ready to discuss/plan Phase 12
 stopped_at: Completed 12-03-PLAN.md (Notifications + Settings Category Toggles)
-last_updated: "2026-04-09T16:36:03.797Z"
+last_updated: "2026-04-09T16:41:14.609Z"
 last_activity: 2026-04-09 — Phase 11 deferred to post-launch; v2.0 path is now 10 → 12 → 13
 progress:
   total_phases: 14

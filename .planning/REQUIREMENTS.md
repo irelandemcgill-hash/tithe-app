@@ -81,7 +81,7 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 ### Settings + Notifications + Plaid
 
 - [x] **SETT-01**: Settings includes schedule management (CRUD), calendar toggle, accent color picker, appearance mode
-- [ ] **SETT-02**: Full notification implementation including audit triggers, day 12-13 upsell, and all session types
+- [x] **SETT-02**: Full notification implementation including audit triggers, day 12-13 upsell, and all session types
 - [x] **SETT-03**: Plaid ACH Transfer Cloud Function fires on savings redirect confirmation
 
 ## Future Requirements (v3.0+)
@@ -154,7 +154,7 @@ Updated 2026-04-01 during v2.0 roadmap creation.
 | ONBD-02 | Phase 11 | Pending |
 | ONBD-03 | Phase 11 | Pending |
 | SETT-01 | Phase 12 | Complete |
-| SETT-02 | Phase 12 | Pending |
+| SETT-02 | Phase 12 | Complete |
 | SETT-03 | Phase 12 | Complete |
 
 **Coverage:**
