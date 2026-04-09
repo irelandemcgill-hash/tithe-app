@@ -22,6 +22,9 @@ struct TitheApp: App {
     @StateObject private var donationService: DonationService
     @StateObject private var fitnessConsequenceService: FitnessConsequenceService
     @StateObject private var sessionService: SessionService
+    @StateObject private var communityService: CommunityService
+
+    @State private var selectedTab: Int = 0
 
     /// 0 = System, 1 = Light, 2 = Dark — mirrors SettingsView
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
@@ -86,6 +89,12 @@ struct TitheApp: App {
         let calSvc = CalendarService()
         calSvc.configure(sessionService: sessionSvc)
         _calendarService = StateObject(wrappedValue: calSvc)
+
+        // Wire CommunityService into SessionService so session events
+        // can trigger Firestore writes for community stats (matching CalendarService pattern).
+        let communitySvc = CommunityService()
+        sessionSvc.communityService = communitySvc
+        _communityService = StateObject(wrappedValue: communitySvc)
 
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: CalendarService.rescanTaskIdentifier,
@@ -161,10 +170,21 @@ struct TitheApp: App {
                     PaywallView()
                         .environmentObject(subscriptionService)
                 } else {
-                    // Gate 4: Authenticated + entitled — show dashboard
-                    NavigationStack {
-                        DashboardView(healthKit: healthKitService)
+                    // Gate 4: Authenticated + entitled — TabView with Dashboard + Community
+                    TabView(selection: $selectedTab) {
+                        NavigationStack {
+                            DashboardView(healthKit: healthKitService)
+                        }
+                        .tabItem { Image(systemName: "house") }
+                        .tag(0)
+
+                        NavigationStack {
+                            CommunityView()
+                        }
+                        .tabItem { Image(systemName: "person.2") }
+                        .tag(1)
                     }
+                    .tint(TitheColors.courtGreen)
                     .environmentObject(onboardingState)
                     .environmentObject(authService)
                     .environmentObject(bankService)
@@ -176,6 +196,7 @@ struct TitheApp: App {
                     .environmentObject(subscriptionService)
                     .environmentObject(scheduleService)
                     .environmentObject(calendarService)
+                    .environmentObject(communityService)
                     // Re-authorization modal — highest priority, blocks app when unauthorized
                     .fullScreenCover(isPresented: Binding(
                         get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
