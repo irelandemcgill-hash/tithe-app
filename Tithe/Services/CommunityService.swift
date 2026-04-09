@@ -1,0 +1,242 @@
+import Foundation
+import FirebaseFirestore
+import FirebaseFunctions
+
+// MARK: - CommunityService
+
+/// Manages Firestore real-time listener lifecycle for the Community tab.
+///
+/// Listener lifecycle (COMM-05):
+///   - startListening(uid:) opens snapshot listeners on `stats/global` and
+///     `users/{uid}/connections`, plus per-friend `users/{friendUid}` listeners
+///     for `isInSession` updates. Guards against double-subscription.
+///   - stopListening() removes all listeners and sets registrations to nil.
+///     Called from CommunityView.onDisappear and scenePhase .background.
+///
+/// All Firestore errors are non-fatal (logged, not thrown) — matching AuthService pattern.
+///
+/// Target membership: Tithe main app only.
+@MainActor
+final class CommunityService: ObservableObject {
+
+    // MARK: - Published State
+
+    @Published var stats: CommunityStats = .empty
+    @Published var friends: [FriendStatus] = []
+    @Published var hasActiveFriends: Bool = false
+    @Published var inviteURL: URL? = nil
+    @Published var connectionToast: String? = nil
+
+    // MARK: - Private State
+
+    private var statsListener: ListenerRegistration?
+    private var friendsListener: ListenerRegistration?
+    private var friendStatusListeners: [String: ListenerRegistration] = [:]
+    private let db = Firestore.firestore()
+
+    // MARK: - Init
+
+    init() {}
+
+    // MARK: - Listener Lifecycle (COMM-05)
+
+    /// Opens Firestore listeners for community stats and the current user's friend list.
+    ///
+    /// Idempotent: calling this more than once before `stopListening()` is a no-op.
+    /// The `statsListener == nil` guard prevents duplicate listener registrations
+    /// that would cause doubled state updates and inflated Firestore read charges.
+    func startListening(uid: String) {
+        guard statsListener == nil else {
+            // Already listening — guard against double-subscription (Research pitfall 2)
+            return
+        }
+
+        // 1. Global community stats listener
+        statsListener = db.document("stats/global").addSnapshotListener { [weak self] snapshot, error in
+            if let error = error {
+                print("[CommunityService] stats/global listener error: \(error)")
+                return
+            }
+            if let data = snapshot?.data() {
+                self?.stats = CommunityStats(from: data)
+            }
+        }
+
+        // 2. Friends (connections) collection listener
+        friendsListener = db.collection("users/\(uid)/connections").addSnapshotListener { [weak self] snapshot, error in
+            guard let self = self else { return }
+            if let error = error {
+                print("[CommunityService] connections listener error: \(error)")
+                return
+            }
+            guard let documents = snapshot?.documents else { return }
+
+            // Build FriendStatus list from connection documents.
+            // isInSession will be updated by individual per-friend listeners below.
+            var updatedFriends: [FriendStatus] = documents.compactMap { doc in
+                let data = doc.data()
+                guard let displayName = data["displayName"] as? String else { return nil }
+                let connectedAtTimestamp = data["connectedAt"] as? Timestamp
+                let connectedAt = connectedAtTimestamp?.dateValue() ?? Date()
+                return FriendStatus(
+                    id: doc.documentID,
+                    displayName: displayName,
+                    isInSession: false,
+                    connectedAt: connectedAt
+                )
+            }
+
+            // Preserve current isInSession values from existing per-friend listeners
+            for i in updatedFriends.indices {
+                if let existing = self.friends.first(where: { $0.id == updatedFriends[i].id }) {
+                    updatedFriends[i].isInSession = existing.isInSession
+                }
+            }
+
+            self.friends = Self.sortFriends(updatedFriends)
+            self.hasActiveFriends = self.friends.contains { $0.isInSession }
+
+            // 3. Per-friend isInSession listeners
+            // Remove listeners for friends no longer in the connections list
+            let currentFriendIds = Set(updatedFriends.map(\.id))
+            let removedIds = Set(self.friendStatusListeners.keys).subtracting(currentFriendIds)
+            for id in removedIds {
+                self.friendStatusListeners[id]?.remove()
+                self.friendStatusListeners.removeValue(forKey: id)
+            }
+
+            // Add listeners for new friends
+            for friend in updatedFriends where self.friendStatusListeners[friend.id] == nil {
+                let friendId = friend.id
+                let listener = self.db.document("users/\(friendId)").addSnapshotListener { [weak self] snapshot, error in
+                    guard let self = self else { return }
+                    if let error = error {
+                        print("[CommunityService] friend status listener error for \(friendId): \(error)")
+                        return
+                    }
+                    let isInSession = snapshot?.data()?["isInSession"] as? Bool ?? false
+                    if let idx = self.friends.firstIndex(where: { $0.id == friendId }) {
+                        self.friends[idx].isInSession = isInSession
+                        self.friends = Self.sortFriends(self.friends)
+                        self.hasActiveFriends = self.friends.contains { $0.isInSession }
+                    }
+                }
+                self.friendStatusListeners[friendId] = listener
+            }
+        }
+    }
+
+    /// Removes all Firestore listeners and sets all registrations to nil.
+    ///
+    /// Call from CommunityView.onDisappear and scenePhase .background.
+    func stopListening() {
+        statsListener?.remove()
+        statsListener = nil
+
+        friendsListener?.remove()
+        friendsListener = nil
+
+        for (_, listener) in friendStatusListeners {
+            listener.remove()
+        }
+        friendStatusListeners.removeAll()
+    }
+
+    // MARK: - Sorting (static for testability)
+
+    /// Sorts friends: active (isInSession == true) first, then alphabetical by displayName
+    /// within each group.
+    static func sortFriends(_ friends: [FriendStatus]) -> [FriendStatus] {
+        friends.sorted {
+            if $0.isInSession != $1.isInSession {
+                return $0.isInSession  // active first
+            }
+            return $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
+        }
+    }
+
+    // MARK: - Invite Flow
+
+    /// Calls the `generateInviteToken` Cloud Function and sets `inviteURL` on success.
+    func generateInviteLink() {
+        let callable = Functions.functions().httpsCallable("generateInviteToken")
+        callable.call([:]) { [weak self] result, error in
+            if let error = error {
+                print("[CommunityService] generateInviteToken error: \(error)")
+                return
+            }
+            if let urlString = (result?.data as? [String: Any])?["url"] as? String,
+               let url = URL(string: urlString) {
+                Task { @MainActor in
+                    self?.inviteURL = url
+                }
+            }
+        }
+    }
+
+    /// Calls the `resolveInviteToken` Cloud Function.
+    /// On success, sets `connectionToast` to "Connected with {friendName}".
+    /// On failure (expired, already used), logs error silently — non-fatal.
+    func resolveInviteToken(_ token: String) {
+        let callable = Functions.functions().httpsCallable("resolveInviteToken")
+        callable.call(["token": token]) { [weak self] result, error in
+            if let error = error {
+                print("[CommunityService] resolveInviteToken error: \(error)")
+                return
+            }
+            if let friendName = (result?.data as? [String: Any])?["friendName"] as? String {
+                Task { @MainActor in
+                    // CopyBank.Community.connectionToastPrefix added in Task 2
+                    self?.connectionToast = "Connected with \(friendName)"
+                }
+            }
+        }
+    }
+
+    // MARK: - Session Event Writes
+
+    /// Writes a session event to `users/{uid}/sessionEvents/{UUID}`.
+    ///
+    /// This triggers the Cloud Function that updates the `isInSession` field on the user document.
+    /// Called by SessionService on session start (type: "start") and session end (type: "end").
+    func writeSessionEvent(uid: String, type: String) {
+        let ref = db.collection("users/\(uid)/sessionEvents").document(UUID().uuidString)
+        ref.setData([
+            "type": type,
+            "timestamp": FieldValue.serverTimestamp()
+        ]) { error in
+            if let error = error {
+                print("[CommunityService] writeSessionEvent error: \(error)")
+            }
+        }
+    }
+
+    // MARK: - Username Search
+
+    /// Searches users by displayName prefix. Returns up to 10 results excluding the current user.
+    func searchUsers(query: String, currentUID: String) async -> [FriendStatus] {
+        let upperBound = query + "\u{f8ff}" // Unicode max char for Firestore range query
+        do {
+            let snapshot = try await db.collection("users")
+                .whereField("displayName", isGreaterThanOrEqualTo: query)
+                .whereField("displayName", isLessThanOrEqualTo: upperBound)
+                .limit(to: 10)
+                .getDocuments()
+
+            return snapshot.documents.compactMap { doc -> FriendStatus? in
+                guard doc.documentID != currentUID,
+                      let displayName = doc.data()["displayName"] as? String else { return nil }
+                let isInSession = doc.data()["isInSession"] as? Bool ?? false
+                return FriendStatus(
+                    id: doc.documentID,
+                    displayName: displayName,
+                    isInSession: isInSession,
+                    connectedAt: Date()
+                )
+            }
+        } catch {
+            print("[CommunityService] searchUsers error: \(error)")
+            return []
+        }
+    }
+}
