@@ -248,10 +248,11 @@ Plans:
   3. User can generate an invite link (tithe.app/invite/[token] via Universal Links); the recipient tapping the link creates a mutual pending connection request; both users see the accepted connection in the friends layer
   4. The Firestore real-time listener disconnects when the Community tab is backgrounded or left; no listener leak occurs across tab visits
   5. App Store review account has an active subscription, pre-seeded friend connections, and a Cloud Function keeping isInSession: true on a schedule — the community tab shows live data for reviewers
-**Plans:** 5 plans
+**Plans:** 6 plans
 
 Plans:
-- [ ] 13-01-PLAN.md — Backend: Cloud Functions (onSessionEvent, rollupStats, generateInviteToken, resolveInviteToken, keepAliveReviewer) + Firestore security rules + AASA file + Firebase Hosting config
+- [ ] 13-00-PLAN.md — Wave 0: test stubs for CommunityModelsTests + CommunityServiceTests
+- [ ] 13-01-PLAN.md — Backend: Cloud Functions (onSessionEvent, onConsequenceRecord, rollupStats, generateInviteToken, resolveInviteToken, keepAliveReviewer) + Firestore security rules + AASA file + Firebase Hosting config
 - [ ] 13-02-PLAN.md — iOS data layer: CommunityModels + CommunityService (Firestore listener lifecycle) + CopyBank community copy + SessionService integration
 - [ ] 13-03-PLAN.md — TitheApp TabView refactor (Gate 4 → 2-tab bar) + CommunityView + AggregateStatsView (breathing glow, animated counters) + FriendsListView (status dots, empty state CTA)
 - [ ] 13-04-PLAN.md — Universal Links: Associated Domains entitlement, onContinueUserActivity handler, InviteLinkView + share sheet, deferred deep link token persistence
@@ -295,5 +296,5 @@ Phases execute in dependency order: 8 → 9 → 10 → 12 → 13
 | 9. StoreKit 2 Paywall | 3/3 | Complete   | 2026-04-02 | - |
 | 10. Scheduled Sessions + Calendar | 4/4 | Complete    | 2026-04-09 | - |
 | 12. Plaid ACH + Settings + Notifications + Session History | 4/4 | Complete    | 2026-04-09 | - |
-| 13. Community Tab | v2.0 | 0/5 | Not started | - |
+| 13. Community Tab | v2.0 | 0/6 | Not started | - |
 | 11. Algorithm Audit + Onboarding Revision | post-launch | 0/4 | Deferred | - |
