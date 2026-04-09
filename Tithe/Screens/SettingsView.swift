@@ -236,6 +236,12 @@ struct SettingsView: View {
                 NavigationLink(destination: PresetsManagementView()) {
                     settingsNavRow(label: "Presets")
                 }
+
+                sectionDivider
+
+                NavigationLink(destination: SessionHistoryView()) {
+                    settingsNavRow(label: "Session History")
+                }
             }
         }
     }
