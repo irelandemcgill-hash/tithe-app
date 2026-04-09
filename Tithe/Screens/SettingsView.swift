@@ -15,6 +15,12 @@ struct SettingsView: View {
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
 
+    // MARK: - Notification Category Preferences
+    @AppStorage("tithe.notif.remindersEnabled")    private var notifReminders: Bool    = true
+    @AppStorage("tithe.notif.streaksEnabled")      private var notifStreaks: Bool      = true
+    @AppStorage("tithe.notif.summariesEnabled")    private var notifSummaries: Bool    = true
+    @AppStorage("tithe.notif.subscriptionEnabled") private var notifSubscription: Bool = true
+
     // MARK: - Body
 
     var body: some View {
@@ -219,17 +225,47 @@ struct SettingsView: View {
     private var sessionSection: some View {
         settingsGroup(title: "SESSION") {
             VStack(spacing: 0) {
-                HStack {
-                    Text("Notifications")
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.primaryText)
-                    Spacer()
-                    Toggle("", isOn: $notifications.isAuthorized)
-                        .tint(TitheColors.accent)
-                        .labelsHidden()
+
+                // NOTIFICATIONS sub-header
+                Text("NOTIFICATIONS")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .tracking(1.0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 14)
+                    .padding(.bottom, 8)
+
+                // OS permission note shown when notifications are denied
+                if !notifications.isAuthorized {
+                    Text("Enable notifications in Settings to use these options.")
+                        .font(TitheTypography.labelSmall)
+                        .foregroundColor(TitheColors.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+
+                notifToggleRow(label: "Reminders", isOn: $notifReminders)
+                    .disabled(!notifications.isAuthorized)
+
+                sectionDivider
+
+                notifToggleRow(label: "Streaks", isOn: $notifStreaks)
+                    .disabled(!notifications.isAuthorized)
+
+                sectionDivider
+
+                notifToggleRow(label: "Summaries", isOn: $notifSummaries)
+                    .disabled(!notifications.isAuthorized)
+                    .onChange(of: notifSummaries) { _, _ in
+                        NotificationService.shared.refreshScheduledNotifications()
+                    }
+
+                sectionDivider
+
+                notifToggleRow(label: "Subscription", isOn: $notifSubscription)
+                    .disabled(!notifications.isAuthorized)
 
                 sectionDivider
 
@@ -244,6 +280,20 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private func notifToggleRow(label: String, isOn: Binding<Bool>) -> some View {
+        HStack {
+            Text(label)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.primaryText)
+            Spacer()
+            Toggle("", isOn: isOn)
+                .tint(TitheColors.accent)
+                .labelsHidden()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
     }
 
     // MARK: - Appearance

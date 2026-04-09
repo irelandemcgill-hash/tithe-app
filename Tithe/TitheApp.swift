@@ -238,6 +238,7 @@ struct TitheApp: App {
                     focusAuthService.checkAuthorization()
                     let schedules = (try? container.mainContext.fetch(FetchDescriptor<SchemaV1.FocusSchedule>())) ?? []
                     scheduleService.reRegisterAll(schedules: schedules)
+                    NotificationService.shared.refreshScheduledNotifications()
                     Task { await calendarService.rescanIfEnabled() }
                 }
                 if newPhase == .background {

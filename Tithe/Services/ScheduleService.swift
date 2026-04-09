@@ -62,6 +62,7 @@ final class ScheduleService: ObservableObject {
 
     /// Registers a single FocusSchedule for DeviceActivity monitoring.
     /// Builds the DeviceActivitySchedule, starts monitoring, and writes per-schedule AppGroup keys.
+    /// Also schedules a 5-minute reminder notification for each weekday the schedule is active.
     func register(_ schedule: SchemaV1.FocusSchedule) {
         let activityName = DeviceActivityName(rawValue: "\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)")
         let deviceSchedule = makeWeeklySchedule(for: schedule)
@@ -80,9 +81,22 @@ final class ScheduleService: ObservableObject {
         defaults.set(schedule.appSelectionData, forKey: "\(prefix)\(uuid).appsData")
         defaults.set(schedule.redirectMethod, forKey: "\(prefix)\(uuid).redirectMethod")
         defaults.set(schedule.redirectAmount, forKey: "\(prefix)\(uuid).redirectAmount")
+
+        // Schedule a 5-minute pre-session reminder notification for this schedule's weekday.
+        let cal = Calendar.current
+        let startHour   = cal.component(.hour,   from: schedule.startTime)
+        let startMinute = cal.component(.minute, from: schedule.startTime)
+        NotificationService.shared.scheduleScheduleReminder(
+            scheduleId:   schedule.id,
+            scheduleName: "",
+            startHour:    startHour,
+            startMinute:  startMinute,
+            weekday:      schedule.dayOfWeek
+        )
     }
 
-    /// Unregisters a schedule: stops monitoring and removes per-schedule AppGroup keys.
+    /// Unregisters a schedule: stops monitoring, removes per-schedule AppGroup keys,
+    /// and cancels the associated reminder notification.
     func unregister(_ schedule: SchemaV1.FocusSchedule) {
         let activityName = DeviceActivityName(rawValue: "\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)")
         center.stopMonitoring([activityName])
@@ -95,6 +109,9 @@ final class ScheduleService: ObservableObject {
         defaults.removeObject(forKey: "\(prefix)\(uuid).appsData")
         defaults.removeObject(forKey: "\(prefix)\(uuid).redirectMethod")
         defaults.removeObject(forKey: "\(prefix)\(uuid).redirectAmount")
+
+        // Cancel the associated reminder notification.
+        NotificationService.shared.cancelScheduleReminder(scheduleId: schedule.id)
     }
 
     /// Builds a recurring DeviceActivitySchedule using only weekday + hour + minute DateComponents.
