@@ -117,6 +117,22 @@ struct TitheApp: App {
         }
     }
 
+    private func handleUniversalLink(_ url: URL) {
+        let components = url.pathComponents
+        guard components.count >= 3,
+              components[1] == "invite" else { return }
+        let token = components[2]
+
+        if authService.currentUser != nil {
+            // Existing user: auto-resolve and navigate to Community tab
+            selectedTab = 1
+            communityService.resolveInviteToken(token)
+        } else {
+            // New/unauthenticated user: store token for deferred resolution
+            UserDefaults.standard.set(token, forKey: "tithe.pendingInviteToken")
+        }
+    }
+
     private func handleDeepLink(_ url: URL) {
         guard url.scheme == "tithe" else { return }
 
@@ -184,6 +200,13 @@ struct TitheApp: App {
                         .tabItem { Image(systemName: "person.2") }
                         .tag(1)
                     }
+                    .task {
+                        if let pendingToken = UserDefaults.standard.string(forKey: "tithe.pendingInviteToken") {
+                            UserDefaults.standard.removeObject(forKey: "tithe.pendingInviteToken")
+                            selectedTab = 1
+                            communityService.resolveInviteToken(pendingToken)
+                        }
+                    }
                     .tint(TitheColors.courtGreen)
                     .environmentObject(onboardingState)
                     .environmentObject(authService)
@@ -243,6 +266,10 @@ struct TitheApp: App {
             }
             .onOpenURL { url in
                 handleDeepLink(url)
+            }
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                guard let url = activity.webpageURL else { return }
+                handleUniversalLink(url)
             }
             .onReceive(
                 NotificationCenter.default.publisher(
