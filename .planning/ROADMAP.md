@@ -153,14 +153,18 @@ Plans:
 
 **Milestone Goal:** Transform Tithe from a working prototype into a complete, shippable product with authentication, monetization, social features, and App Store submission.
 
-**Build order is dependency-constrained:** Auth + SwiftData (8) → StoreKit 2 paywall (9) → Scheduled sessions + Calendar (10) → Algorithm Audit + Onboarding (11) → Plaid ACH + Settings + History (12) → Community (13)
+**Build order is dependency-constrained:** Auth + SwiftData (8) → StoreKit 2 paywall (9) → Scheduled sessions + Calendar (10) → Plaid ACH + Settings + History (12) → Community (13)
+
+> **Deferred to post-launch:** Phase 11 (Algorithm Audit + Onboarding Revision) — moved out of v2.0 critical path
 
 - [x] **Phase 8: Auth + SwiftData Foundation** - Sign in with Apple, Firebase Auth, SwiftData schema, and UserDefaults migration — the dependency root for everything downstream (completed 2026-04-02)
 - [x] **Phase 9: StoreKit 2 Paywall** - Two-SKU subscription paywall with 14-day trial; entitlement gating must exist before features it gates are built (completed 2026-04-02)
 - [x] **Phase 10: Scheduled Sessions + Calendar** - Per-day-of-week focus schedules, Quick Focus duration picker, and EventKit calendar integration (completed 2026-04-08)
-- [ ] **Phase 11: Algorithm Audit + Onboarding Revision** - Per-platform audit questionnaire, commitment generator, periodic check-in, and renumbered onboarding screens
 - [ ] **Phase 12: Plaid ACH + Settings + Notifications + Session History** - ACH Cloud Function, full settings screen, complete notification implementation, and paginated session history
 - [ ] **Phase 13: Community Tab** - Aggregate stats, friends layer, invite links via Universal Links, and isInSession anti-spoof enforcement
+
+> **Deferred to post-launch:**
+> - [ ] **Phase 11: Algorithm Audit + Onboarding Revision** - Per-platform audit questionnaire, commitment generator, periodic check-in, and renumbered onboarding screens
 
 ## Phase Details
 
@@ -218,40 +222,21 @@ Plans:
 - [ ] 10-03-PLAN.md — ScheduleListView + ScheduleEditorView in Settings, TitheApp foreground reRegisterAll (SCHED-01, SCHED-02, SCHED-03)
 - [ ] 10-04-PLAN.md — CalendarService + CalendarEventProxy + BGAppRefreshTask + Settings toggle + EKCalendarChooser (CAL-01, CAL-02, CAL-03, CAL-04)
 
-### Phase 11: Algorithm Audit + Onboarding Revision
-**Goal**: New users encounter a platform-specific algorithm audit during onboarding that generates behavioral commitments; existing users receive periodic check-in prompts; onboarding screens are renumbered and copy-locked
-**Depends on**: Phase 10
-**Requirements**: AUDIT-01, AUDIT-02, AUDIT-03, AUDIT-04, AUDIT-05, ONBD-01, ONBD-02, ONBD-03
-**Success Criteria** (what must be TRUE):
-  1. During onboarding, after the app selection screen, users see Screen 3.5 presenting 4 audit questions per blocked platform; screen is skippable and results are persisted to SwiftData
-  2. Completing the audit generates AuditCommitment records with platform-specific recommended actions; prior commitments are shown at the start of each subsequent check-in
-  3. A periodic check-in notification fires at 30-day intervals and when behaviour triggers occur (new platform blocked, redirect rate increases); the check-in shows prior commitments for mark-complete or skip
-  4. Audit data survives app reinstall — it is mirrored to Firestore under the user's UID
-  5. Onboarding runs as 6 screens plus Screen 3.5; Screen 1 has two beats (animated logo reveal, then tagline + "Tithe makes sure you do too."); all onboarding state is written to SwiftData UserProfile on completion
-**Plans:** 4 plans
-
-Plans:
-- [ ] 11-01: AlgorithmAudit SwiftData models — AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment, Firestore mirror writes, AuditService
-- [ ] 11-02: Onboarding revision — 6 screens renumbered (all navigation references updated in one pass), Screen 1 two-beat animation, copy locked, Screen5_MethodSetup.swift decomposed, legacy Color.tithe* aliases removed
-- [ ] 11-03: Screen 3.5 audit UI + commitment generator — per-platform question flow, template-based commitment generator, skippable, results persisted on completion
-- [ ] 11-04: Periodic check-in — 30-day UNCalendarNotificationTrigger, behaviour trigger detection (3 consecutive early exits, new platform), check-in view with prior commitments mark-complete/skip
-
 ### Phase 12: Plaid ACH + Settings + Notifications + Session History
 **Goal**: Savings redirects trigger a real ACH transfer via Cloud Function with NACHA-compliant authorization; the Settings screen is complete; all notification types are implemented; users can view paginated session history
-**Depends on**: Phase 11
+**Depends on**: Phase 10
 **Requirements**: SETT-01, SETT-02, SETT-03, DATA-04
 **Success Criteria** (what must be TRUE):
   1. When a user with the savings redirect method confirms an early exit, a Plaid ACH transfer Cloud Function fires and records the transfer in Firestore with NACHA Proof of Authorization (user UID, session ID, amount, timestamp, authorization text); the app shows a pending/completed/failed status in the ledger
   2. Settings includes schedule management (create/edit/delete schedules), calendar integration toggle, accent color picker, and appearance mode selector
   3. All notification types are implemented and fire at the correct times: focus reminders, session complete, streak nudges, re-engagement, audit check-in triggers, and day 12-13 subscription upsell
   4. User can navigate to a Session History screen showing paginated sessions with date, duration, completed/redirected outcome, method, and amount; history is loaded from SwiftData
-**Plans:** 4 plans
+**Plans:** 3 plans
 
 Plans:
-- [ ] 12-01: Plaid ACH Cloud Function — transferCreate Cloud Function (Node.js), POA acknowledgment UI in consequence confirmation, POA records in Firestore, ledger entry with ACH status tracking, sandbox verification
-- [ ] 12-02: Full Settings screen — schedule CRUD nav, calendar toggle, accent color picker, appearance mode, manage subscription entry point, sign-out
-- [ ] 12-03: Full notification implementation — all notification types wired (audit triggers, day 12-13 upsell, all session types), NotificationService completion
-- [ ] 12-04: Session History screen — DATA-04 paginated history view, SwiftData FetchDescriptor with pagination, per-session detail (date, duration, outcome, method, amount)
+- [ ] 12-01-PLAN.md — ACH Cloud Function with Firestore transfer records + NACHA POA fields, SavingsConsequenceService wiring, real userId injection (SETT-03)
+- [ ] 12-02-PLAN.md — SwiftData SchemaV2 FocusSession model, App Group migration, SessionHistoryView with pagination + date grouping + summary banner, Settings nav link (DATA-04, SETT-01)
+- [ ] 12-03-PLAN.md — Schedule reminders, calendar alerts, weekly summary notifications, per-category Settings toggles replacing master toggle (SETT-02, SETT-01)
 
 ### Phase 13: Community Tab
 **Goal**: Users can see collective focus stats, view the live session status of opted-in friends, and invite friends via Universal Links; isInSession is written only by Cloud Function and never spoofable by client
@@ -274,10 +259,27 @@ Plans:
 
 ---
 
+## Deferred Phases (Post-Launch)
+
+### Phase 11: Algorithm Audit + Onboarding Revision [DEFERRED]
+**Goal**: New users encounter a platform-specific algorithm audit during onboarding that generates behavioral commitments; existing users receive periodic check-in prompts; onboarding screens are renumbered and copy-locked
+**Depends on**: Phase 10
+**Requirements**: AUDIT-01, AUDIT-02, AUDIT-03, AUDIT-04, AUDIT-05, ONBD-01, ONBD-02, ONBD-03
+**Deferred reason**: Moved out of v2.0 critical path — will revisit post-launch
+**Plans:** 4 plans (not started)
+
+Plans:
+- [ ] 11-01: AlgorithmAudit SwiftData models — AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment, Firestore mirror writes, AuditService
+- [ ] 11-02: Onboarding revision — 6 screens renumbered, Screen 1 two-beat animation, copy locked, Screen5_MethodSetup.swift decomposed, legacy Color.tithe* aliases removed
+- [ ] 11-03: Screen 3.5 audit UI + commitment generator — per-platform question flow, template-based commitment generator, skippable, results persisted on completion
+- [ ] 11-04: Periodic check-in — 30-day UNCalendarNotificationTrigger, behaviour trigger detection, check-in view with prior commitments mark-complete/skip
+
+---
+
 ## Progress
 
 **Execution Order (v2.0):**
-Phases execute in dependency order: 8 → 9 → 10 → 11 → 12 → 13
+Phases execute in dependency order: 8 → 9 → 10 → 12 → 13
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -292,6 +294,6 @@ Phases execute in dependency order: 8 → 9 → 10 → 11 → 12 → 13
 | 8. Auth + SwiftData Foundation | v2.0 | 4/4 | Complete | 2026-04-02 |
 | 9. StoreKit 2 Paywall | 3/3 | Complete   | 2026-04-02 | - |
 | 10. Scheduled Sessions + Calendar | 4/4 | Complete    | 2026-04-09 | - |
-| 11. Algorithm Audit + Onboarding Revision | v2.0 | 0/4 | Not started | - |
-| 12. Plaid ACH + Settings + Notifications + Session History | v2.0 | 0/4 | Not started | - |
+| 12. Plaid ACH + Settings + Notifications + Session History | v2.0 | 0/3 | Not started | - |
 | 13. Community Tab | v2.0 | 0/5 | Not started | - |
+| 11. Algorithm Audit + Onboarding Revision | post-launch | 0/4 | Deferred | - |
