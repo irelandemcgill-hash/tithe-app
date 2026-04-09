@@ -1,6 +1,18 @@
 import Foundation
 import UserNotifications
 
+// MARK: - Notification Category Preference Keys
+
+/// UserDefaults.standard keys for per-category notification preferences.
+/// Default value for all keys is true (registered in NotificationService.init).
+/// Extensions do not read these — standard UserDefaults only.
+enum NotificationPreferenceKeys {
+    static let notifRemindersEnabled    = "tithe.notif.remindersEnabled"
+    static let notifStreaksEnabled      = "tithe.notif.streaksEnabled"
+    static let notifSummariesEnabled    = "tithe.notif.summariesEnabled"
+    static let notifSubscriptionEnabled = "tithe.notif.subscriptionEnabled"
+}
+
 // MARK: - Notification Service
 // Handles all local notification scheduling for Tithe.
 // Categories: focus reminders, streak nudges, session summaries, redirect encouragement.
@@ -16,7 +28,15 @@ final class NotificationService: ObservableObject {
     static let shared = NotificationService()
     private let center = UNUserNotificationCenter.current()
 
-    private init() {}
+    private init() {
+        // Register default values so bool(forKey:) returns true before user has set preferences.
+        UserDefaults.standard.register(defaults: [
+            NotificationPreferenceKeys.notifRemindersEnabled:    true,
+            NotificationPreferenceKeys.notifStreaksEnabled:       true,
+            NotificationPreferenceKeys.notifSummariesEnabled:     true,
+            NotificationPreferenceKeys.notifSubscriptionEnabled:  true
+        ])
+    }
 
     // MARK: - Authorization
 
@@ -26,11 +46,20 @@ final class NotificationService: ObservableObject {
             await MainActor.run {
                 self.isAuthorized = granted
             }
+            if granted {
+                scheduleWeeklySummary()
+            }
         } catch {
             await MainActor.run {
                 self.isAuthorized = false
             }
         }
+    }
+
+    /// Re-schedules persistent notifications (weekly summary, etc.) on app foreground.
+    /// Call from TitheApp's onChange(of: scenePhase) when phase becomes .active.
+    func refreshScheduledNotifications() {
+        scheduleWeeklySummary()
     }
 
     // MARK: - Copy Bank (Notification Lines)
@@ -72,11 +101,16 @@ final class NotificationService: ObservableObject {
     // MARK: - Notification Identifiers
 
     private enum Identifier {
-        static let focusReminder = "tithe.focus.reminder"
-        static let streakNudge = "tithe.streak.nudge"
-        static let sessionSummary = "tithe.session.summary"
+        static let focusReminder    = "tithe.focus.reminder"
+        static let streakNudge      = "tithe.streak.nudge"
+        static let sessionSummary   = "tithe.session.summary"
         static let redirectComplete = "tithe.redirect.complete"
-        static let reengagement = "tithe.reengagement"
+        static let reengagement     = "tithe.reengagement"
+        /// Prefix — full ID is "tithe.schedule.reminder.{uuid}"
+        static let scheduleReminder = "tithe.schedule.reminder"
+        /// Prefix — full ID is "tithe.calendar.alert.{eventId}"
+        static let calendarAlert    = "tithe.calendar.alert"
+        static let weeklySummary    = "tithe.summary.weekly"
     }
 
     // MARK: - Schedule Focus Reminder
@@ -84,6 +118,8 @@ final class NotificationService: ObservableObject {
     /// Schedules a daily focus reminder at the user's preferred hour.
     /// Defaults to 9:00 AM if no preference is set.
     func scheduleDailyFocusReminder(hour: Int = 9, minute: Int = 0) {
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else { return }
+
         let content = UNMutableNotificationContent()
         content.title = "Tithe"
         content.body = Copy.focusReminders.randomElement() ?? Copy.focusReminders[0]
@@ -108,6 +144,7 @@ final class NotificationService: ObservableObject {
     /// Schedules a streak nudge for the afternoon if the user has an active streak
     /// but hasn't completed today's session.
     func scheduleStreakNudge(currentStreak: Int) {
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifStreaksEnabled) else { return }
         guard currentStreak > 0 else { return }
 
         let content = UNMutableNotificationContent()
@@ -171,6 +208,8 @@ final class NotificationService: ObservableObject {
 
     /// Schedules a notification for 3 days from now. Should be reset every time the app opens.
     func scheduleReengagement() {
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifStreaksEnabled) else { return }
+
         // Cancel any existing re-engagement notification first
         center.removePendingNotificationRequests(withIdentifiers: [Identifier.reengagement])
 
@@ -229,6 +268,8 @@ final class NotificationService: ObservableObject {
     ///
     /// All copy is sourced from `CopyBank.SubscriptionCopy` — identity-framed, never price-based.
     func scheduleTrialUpsellNotifications(trialExpirationDate: Date) {
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifSubscriptionEnabled) else { return }
+
         // Guard — only schedule once.
         guard let defaults = UserDefaults(suiteName: AppGroup.suiteName),
               !defaults.bool(forKey: AppGroup.Keys.upsellNotificationsScheduled) else { return }
@@ -280,6 +321,8 @@ final class NotificationService: ObservableObject {
     ///
     /// All copy is sourced from `CopyBank.SubscriptionCopy` — progress-based, never price-based.
     func schedulePostTrialNotifications(trialExpirationDate: Date) {
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifSubscriptionEnabled) else { return }
+
         let calendar = Calendar.current
         let schedule: [(identifier: String, daysAfterExpiry: Int, copy: String)] = [
             (SubscriptionIdentifier.postTrialWeek1, 7,  CopyBank.SubscriptionCopy.postTrialWeek1),
@@ -331,6 +374,105 @@ final class NotificationService: ObservableObject {
     func cancelAllSubscriptionNotifications() {
         cancelUpsellNotifications()
         cancelPostTrialNotifications()
+    }
+
+    // MARK: - Schedule Reminder (fires 5 min before a recurring focus schedule)
+
+    /// Schedules a weekly repeating reminder 5 minutes before a scheduled focus session.
+    /// One notification per schedule per weekday. Gated by the Reminders category preference.
+    func scheduleScheduleReminder(scheduleId: UUID, scheduleName: String, startHour: Int, startMinute: Int, weekday: Int) {
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else { return }
+
+        let identifier = "\(Identifier.scheduleReminder).\(scheduleId.uuidString)"
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+
+        let content = UNMutableNotificationContent()
+        content.title = "Tithe"
+
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        var timeComponents = DateComponents()
+        timeComponents.hour = startHour
+        timeComponents.minute = startMinute
+        let timeString = formatter.string(from: Calendar.current.date(from: timeComponents) ?? Date())
+        content.body = "Your \(timeString) focus session starts in 5 minutes. Time to show up."
+        content.sound = .default
+
+        // Compute 5-minute-before time
+        var reminderMinute = startMinute - 5
+        var reminderHour = startHour
+        if reminderMinute < 0 {
+            reminderMinute += 60
+            reminderHour -= 1
+            if reminderHour < 0 { reminderHour = 23 }
+        }
+
+        var triggerComponents = DateComponents()
+        triggerComponents.weekday = weekday
+        triggerComponents.hour = reminderHour
+        triggerComponents.minute = reminderMinute
+        let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComponents, repeats: true)
+
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+
+    /// Cancels the scheduled reminder for a specific schedule.
+    func cancelScheduleReminder(scheduleId: UUID) {
+        let identifier = "\(Identifier.scheduleReminder).\(scheduleId.uuidString)"
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+    }
+
+    // MARK: - Calendar Session Alert (fires 5 min before a calendar-triggered session)
+
+    /// Schedules a one-shot alert 5 minutes before a calendar-triggered focus session.
+    /// Only fires if the alert date is in the future. Gated by the Reminders category preference.
+    func scheduleCalendarAlert(eventId: String, eventTitle: String, sessionStartDate: Date) {
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else { return }
+
+        let identifier = "\(Identifier.calendarAlert).\(eventId)"
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+
+        let content = UNMutableNotificationContent()
+        content.title = "Tithe"
+        content.body = "Focus session starting for '\(eventTitle)' in 5 minutes. You chose this."
+        content.sound = .default
+
+        guard let alertDate = Calendar.current.date(byAdding: .minute, value: -5, to: sessionStartDate) else { return }
+        guard alertDate > Date() else { return }
+
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: alertDate.timeIntervalSinceNow, repeats: false)
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+
+    // MARK: - Weekly Summary (fires every Sunday at 7pm)
+
+    /// Schedules the recurring weekly summary notification for Sunday at 7:00 PM.
+    /// Gated by the Summaries category preference. Safe to call multiple times — cancels before re-scheduling.
+    func scheduleWeeklySummary() {
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifSummariesEnabled) else {
+            center.removePendingNotificationRequests(withIdentifiers: [Identifier.weeklySummary])
+            return
+        }
+
+        center.removePendingNotificationRequests(withIdentifiers: [Identifier.weeklySummary])
+
+        let content = UNMutableNotificationContent()
+        content.title = "Your Week in Focus"
+        content.body = "Another week of showing up. Check your session history to see how far you've come."
+        content.sound = .default
+
+        var components = DateComponents()
+        components.weekday = 1  // Sunday
+        components.hour = 19    // 7:00 PM
+        components.minute = 0
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+
+        center.add(UNNotificationRequest(identifier: Identifier.weeklySummary, content: content, trigger: trigger))
+    }
+
+    /// Cancels the weekly summary notification.
+    func cancelWeeklySummary() {
+        center.removePendingNotificationRequests(withIdentifiers: [Identifier.weeklySummary])
     }
 
     // MARK: - Cancel All
