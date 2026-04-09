@@ -15,6 +15,7 @@
 		36E1B0BED0CAF61FF1FDCD03 /* Royale Couture Script.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0C014BA8AC216A36D70A9ADD /* Royale Couture Script.otf */; };
 		440D8BEEE2F795B1660CB140 /* CommunityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 132AA72E5AEC335DBFD95266 /* CommunityService.swift */; };
 		BBB00170 /* CommunityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00171 /* CommunityView.swift */; };
+		E713040001000002 /* InviteLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E713040001000001 /* InviteLinkView.swift */; };
 		BBB00172 /* AggregateStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00173 /* AggregateStatsView.swift */; };
 		BBB00174 /* FriendsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00175 /* FriendsListView.swift */; };
 		46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
@@ -103,7 +104,8 @@
 		AAA30003 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
 		AAA30050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
 		AAA30090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
-		AAA40001 /* ShieldConfigExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CCC00002 /* ShieldConfigExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AAA40001 /* ShieldConfigExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CCC00002 /* ShieldConfigExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, 				E713040001000002 /* InviteLinkView.swift in Sources */,
+); }; };
 		AAA40002 /* DeviceActivityMonitorExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CCC00003 /* DeviceActivityMonitorExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAA50001 /* AppGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50001 /* AppGroupTests.swift */; };
 		AAA50002 /* OnboardingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50002 /* OnboardingStoreTests.swift */; };
@@ -326,6 +328,7 @@
 		F6A7580782515667682DC684 /* Royale Couture Serif.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Royale Couture Serif.otf"; sourceTree = "<group>"; };
 		F73143907BA0FECB912480FF /* UserNotifications.framework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
 		BBB00171 /* CommunityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommunityView.swift; path = Tithe/Screens/Community/CommunityView.swift; sourceTree = SOURCE_ROOT; };
+		E713040001000001 /* InviteLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteLinkView.swift; sourceTree = "<group>"; };
 		BBB00173 /* AggregateStatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AggregateStatsView.swift; path = Tithe/Screens/Community/AggregateStatsView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00175 /* FriendsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FriendsListView.swift; path = Tithe/Screens/Community/FriendsListView.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -475,6 +478,7 @@
 			isa = PBXGroup;
 			children = (
 				BBB00171 /* CommunityView.swift */,
+				E713040001000001 /* InviteLinkView.swift */,
 				BBB00173 /* AggregateStatsView.swift */,
 				BBB00175 /* FriendsListView.swift */,
 			);

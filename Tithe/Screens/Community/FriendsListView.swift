@@ -24,6 +24,7 @@ struct FriendsListView: View {
     @State private var searchQuery: String = ""
     @State private var searchResults: [FriendStatus] = []
     @State private var isSearching: Bool = false
+    @State private var showInviteSheet: Bool = false
 
     // MARK: - Body
 
@@ -96,12 +97,9 @@ struct FriendsListView: View {
                 inviteFloatingButton
             }
         }
-        // Share sheet when invite URL is generated
-        .sheet(item: Binding(
-            get: { communityService.inviteURL.map { IdentifiableURL(url: $0) } },
-            set: { _ in communityService.inviteURL = nil }
-        )) { identifiable in
-            ShareSheet(url: identifiable.url)
+        // Invite link sheet — branded generation + share flow
+        .sheet(isPresented: $showInviteSheet) {
+            InviteLinkView()
         }
     }
 
@@ -204,7 +202,7 @@ struct FriendsListView: View {
 
     private var inviteFloatingButton: some View {
         Button {
-            communityService.generateInviteLink()
+            showInviteSheet = true
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: "plus")
@@ -243,7 +241,7 @@ struct FriendsListView: View {
             Spacer().frame(height: 8)
 
             Button {
-                communityService.generateInviteLink()
+                showInviteSheet = true
             } label: {
                 Text(CopyBank.Community.inviteButtonTitle)
                     .font(TitheTypography.labelMedium)
