@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import FirebaseAuth
 
 /// Manages the Plaid Link bank connection flow.
 /// In DEBUG builds, uses a mock that simulates the flow without real credentials.
@@ -137,8 +138,8 @@ class BankConnectionService: ObservableObject {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
-            // TODO: Replace with real user ID from auth system
-            let body: [String: Any] = ["userId": "temp-user-id"]
+            let userId = Auth.auth().currentUser?.uid ?? "unknown"
+            let body: [String: Any] = ["userId": userId]
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
             let (data, response) = try await URLSession.shared.data(for: request)
@@ -168,9 +169,10 @@ class BankConnectionService: ObservableObject {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
+            let userId = Auth.auth().currentUser?.uid ?? "unknown"
             let body: [String: Any] = [
                 "publicToken": publicToken,
-                "userId": "temp-user-id" // TODO: Replace with real user ID
+                "userId": userId
             ]
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
