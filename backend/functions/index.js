@@ -1,6 +1,11 @@
 require("dotenv").config();
-const { onRequest } = require("firebase-functions/v2/https");
+const { onRequest, onCall } = require("firebase-functions/v2/https");
+const { onDocumentWritten, onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
+
+// App Store reviewer UID — kept perpetually in-session for demo purposes
+const REVIEWER_UID = "APP_STORE_REVIEWER_UID";
 const { Configuration, PlaidApi, PlaidEnvironments } = require("plaid");
 
 admin.initializeApp();
@@ -196,5 +201,238 @@ exports.exchangePublicToken = onRequest(
       console.error("Error exchanging public token:", error.message);
       res.status(500).json({ error: "Failed to exchange token" });
     }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Community Tab Cloud Functions
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * onSessionEvent — Firestore trigger on users/{uid}/sessionEvents/{eventId}
+ * Sets isInSession on the user doc via admin SDK (bypasses security rules).
+ * Increments session/hours shards on start/end events.
+ */
+exports.onSessionEvent = onDocumentWritten(
+  { document: "users/{uid}/sessionEvents/{eventId}", region: "us-central1" },
+  async (event) => {
+    const uid = event.params.uid;
+    const data = event.data.after ? event.data.after.data() : null;
+    if (!data) return; // deletion — ignore
+
+    const type = data.type; // "start" or "end"
+    const userRef = db.collection("users").doc(uid);
+
+    if (type === "start") {
+      await userRef.update({ isInSession: true });
+
+      // Increment sessionDelta on a random shard
+      const shardIdx = Math.floor(Math.random() * 10);
+      const shardRef = db.collection("stats").doc("shards").collection("shards").doc(`shard_${shardIdx}`);
+      await shardRef.set({ sessionDelta: admin.firestore.FieldValue.increment(1) }, { merge: true });
+    } else if (type === "end") {
+      await userRef.update({ isInSession: false });
+
+      // Compute duration in hours if timestamps provided
+      const startTimestamp = data.sessionStartTimestamp;
+      const endTimestamp = data.timestamp;
+      if (startTimestamp && endTimestamp) {
+        const startMs = startTimestamp.toMillis ? startTimestamp.toMillis() : startTimestamp;
+        const endMs = endTimestamp.toMillis ? endTimestamp.toMillis() : endTimestamp;
+        const durationHours = Math.max(0, (endMs - startMs) / (1000 * 60 * 60));
+
+        const shardIdx = Math.floor(Math.random() * 10);
+        const shardRef = db.collection("stats").doc("shards").collection("shards").doc(`shard_${shardIdx}`);
+        await shardRef.set({ hoursDelta: admin.firestore.FieldValue.increment(durationHours) }, { merge: true });
+      }
+    }
+  }
+);
+
+/**
+ * onConsequenceRecord — Firestore trigger on users/{uid}/consequences/{consequenceId}
+ * Increments redirectDelta on a random stats shard by the consequence amount.
+ */
+exports.onConsequenceRecord = onDocumentCreated(
+  { document: "users/{uid}/consequences/{consequenceId}", region: "us-central1" },
+  async (event) => {
+    const data = event.data.data();
+    if (!data || data.amount == null) return;
+
+    const amount = Number(data.amount);
+    if (isNaN(amount) || amount <= 0) return;
+
+    const shardIdx = Math.floor(Math.random() * 10);
+    const shardRef = db.collection("stats").doc("shards").collection("shards").doc(`shard_${shardIdx}`);
+    await shardRef.set({ redirectDelta: admin.firestore.FieldValue.increment(amount) }, { merge: true });
+  }
+);
+
+/**
+ * rollupStats — Scheduled function every 5 minutes.
+ * Aggregates shard deltas into stats/global, resets shards, and snapshots live/active member counts.
+ */
+exports.rollupStats = onSchedule(
+  { schedule: "every 5 minutes", region: "us-central1" },
+  async (_event) => {
+    const shardsSnap = await db.collection("stats").doc("shards").collection("shards").get();
+
+    let totalHoursDelta = 0;
+    let totalRedirectedDelta = 0;
+    let totalSessionsDelta = 0;
+
+    for (const doc of shardsSnap.docs) {
+      const d = doc.data();
+      totalHoursDelta += d.hoursDelta || 0;
+      totalRedirectedDelta += d.redirectDelta || 0;
+      totalSessionsDelta += d.sessionDelta || 0;
+    }
+
+    // Compute live and active member counts
+    const liveSnap = await db.collection("users").where("isInSession", "==", true).get();
+    const liveMemberCount = liveSnap.size;
+
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const activeSnap = await db.collection("users")
+      .where("lastSessionAt", ">=", admin.firestore.Timestamp.fromDate(sevenDaysAgo))
+      .get();
+    const activeMemberCount = activeSnap.size;
+
+    // Atomic batch: increment global stats, reset shard deltas
+    const batch = db.batch();
+
+    const globalRef = db.collection("stats").doc("global");
+    batch.set(globalRef, {
+      totalHoursFocused: admin.firestore.FieldValue.increment(totalHoursDelta),
+      totalRedirected: admin.firestore.FieldValue.increment(totalRedirectedDelta),
+      totalSessions: admin.firestore.FieldValue.increment(totalSessionsDelta),
+      liveMemberCount: liveMemberCount,
+      activeMemberCount: activeMemberCount,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+
+    for (const doc of shardsSnap.docs) {
+      batch.update(doc.ref, { hoursDelta: 0, redirectDelta: 0, sessionDelta: 0 });
+    }
+
+    await batch.commit();
+  }
+);
+
+/**
+ * generateInviteToken — HTTPS callable.
+ * Generates a 12-char alphanumeric token, writes to inviteTokens/{token}.
+ */
+exports.generateInviteToken = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
+    }
+
+    const uid = request.auth.uid;
+    const userDoc = await db.collection("users").doc(uid).get();
+    const fromDisplayName = userDoc.exists ? (userDoc.data().displayName || "Tithe User") : "Tithe User";
+
+    // Generate 12-char alphanumeric token
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let token = "";
+    for (let i = 0; i < 12; i++) {
+      token += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+
+    const now = Date.now();
+    const expiresAt = new Date(now + 48 * 60 * 60 * 1000);
+
+    await db.collection("inviteTokens").doc(token).set({
+      fromUid: uid,
+      fromDisplayName: fromDisplayName,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      expiresAt: admin.firestore.Timestamp.fromDate(expiresAt),
+      status: "pending",
+    });
+
+    return { token, url: `https://tithe.app/invite/${token}` };
+  }
+);
+
+/**
+ * resolveInviteToken — HTTPS callable.
+ * Validates invite token and creates mutual connection docs.
+ */
+exports.resolveInviteToken = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
+    }
+
+    const toUid = request.auth.uid;
+    const { token } = request.data;
+    if (!token) {
+      throw new Error("token is required");
+    }
+
+    const tokenRef = db.collection("inviteTokens").doc(token);
+    const tokenDoc = await tokenRef.get();
+
+    if (!tokenDoc.exists) {
+      throw new Error("invalid-token");
+    }
+
+    const tokenData = tokenDoc.data();
+    if (tokenData.status !== "pending") {
+      throw new Error("token-already-used");
+    }
+
+    const now = admin.firestore.Timestamp.now();
+    if (tokenData.expiresAt.toMillis() < now.toMillis()) {
+      throw new Error("token-expired");
+    }
+
+    const fromUid = tokenData.fromUid;
+    if (fromUid === toUid) {
+      throw new Error("cannot-connect-to-self");
+    }
+
+    // Fetch both user profiles for display names
+    const [fromUserDoc, toUserDoc] = await Promise.all([
+      db.collection("users").doc(fromUid).get(),
+      db.collection("users").doc(toUid).get(),
+    ]);
+
+    const fromDisplayName = fromUserDoc.exists ? (fromUserDoc.data().displayName || "Tithe User") : "Tithe User";
+    const toDisplayName = toUserDoc.exists ? (toUserDoc.data().displayName || "Tithe User") : "Tithe User";
+
+    // Atomic batch: create mutual connections + mark token accepted
+    const batch = db.batch();
+
+    batch.set(
+      db.collection("users").doc(fromUid).collection("connections").doc(toUid),
+      { displayName: toDisplayName, connectedAt: admin.firestore.FieldValue.serverTimestamp(), uid: toUid }
+    );
+    batch.set(
+      db.collection("users").doc(toUid).collection("connections").doc(fromUid),
+      { displayName: fromDisplayName, connectedAt: admin.firestore.FieldValue.serverTimestamp(), uid: fromUid }
+    );
+    batch.update(tokenRef, { status: "accepted" });
+
+    await batch.commit();
+
+    return { success: true, friendName: fromDisplayName };
+  }
+);
+
+/**
+ * keepAliveReviewer — Scheduled function every 3 minutes.
+ * Keeps the App Store reviewer account perpetually in-session for demo purposes.
+ */
+exports.keepAliveReviewer = onSchedule(
+  { schedule: "every 3 minutes", region: "us-central1" },
+  async (_event) => {
+    await db.collection("users").doc(REVIEWER_UID).set(
+      { isInSession: true },
+      { merge: true }
+    );
   }
 );
