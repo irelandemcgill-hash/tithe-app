@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "L3H8JK34PA.com.takeyourtithe.tithe",
+        "paths": ["/invite/*"]
+      }
+    ]
+  }
+}
