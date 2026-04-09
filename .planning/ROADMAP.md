@@ -291,7 +291,7 @@ Phases execute in dependency order: 8 → 9 → 10 → 11 → 12 → 13
 | 7. Ledger and Pre-launch Hardening | v1.0 | 2/2 | Complete | 2026-03-25 |
 | 8. Auth + SwiftData Foundation | v2.0 | 4/4 | Complete | 2026-04-02 |
 | 9. StoreKit 2 Paywall | 3/3 | Complete   | 2026-04-02 | - |
-| 10. Scheduled Sessions + Calendar | 4/4 | Complete   | 2026-04-08 | - |
+| 10. Scheduled Sessions + Calendar | 4/4 | Complete    | 2026-04-09 | - |
 | 11. Algorithm Audit + Onboarding Revision | v2.0 | 0/4 | Not started | - |
 | 12. Plaid ACH + Settings + Notifications + Session History | v2.0 | 0/4 | Not started | - |
 | 13. Community Tab | v2.0 | 0/5 | Not started | - |
