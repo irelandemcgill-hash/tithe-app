@@ -186,8 +186,7 @@ final class CommunityService: ObservableObject {
             }
             if let friendName = (result?.data as? [String: Any])?["friendName"] as? String {
                 Task { @MainActor in
-                    // CopyBank.Community.connectionToastPrefix added in Task 2
-                    self?.connectionToast = "Connected with \(friendName)"
+                    self?.connectionToast = "\(CopyBank.Community.connectionToastPrefix) \(friendName)"
                 }
             }
         }

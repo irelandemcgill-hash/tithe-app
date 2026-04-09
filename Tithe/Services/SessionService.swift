@@ -64,6 +64,10 @@ final class SessionService: ObservableObject {
     private let notificationService: NotificationServiceProtocol
     private let consequenceService: ConsequenceServiceProtocol
 
+    /// Optional reference to CommunityService for writing session events to Firestore.
+    /// Wired in TitheApp.init() in Plan 03. Guards at call sites prevent crashes when nil.
+    var communityService: CommunityService?
+
     // MARK: - Initializer
 
     init(
@@ -153,6 +157,13 @@ final class SessionService: ObservableObject {
 
         phase = .active(scheduledEnd: scheduledEnd)
         startTimer(scheduledEnd: scheduledEnd)
+
+        // Notify CommunityService so Cloud Function can set isInSession: true
+        if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
+            Task { @MainActor in
+                communityService.writeSessionEvent(uid: uid, type: "start")
+            }
+        }
     }
 
     /// Backward-compatible overload that accepts app names instead of FamilyActivitySelection.
@@ -180,6 +191,13 @@ final class SessionService: ObservableObject {
 
         phase = .active(scheduledEnd: scheduledEnd)
         startTimer(scheduledEnd: scheduledEnd)
+
+        // Notify CommunityService so Cloud Function can set isInSession: true
+        if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
+            Task { @MainActor in
+                communityService.writeSessionEvent(uid: uid, type: "start")
+            }
+        }
     }
 
     /// Records an early exit and transitions to appropriate phase based on TitheMethod.
@@ -260,6 +278,13 @@ final class SessionService: ObservableObject {
                     sessionScheduledEnd: capturedScheduledEnd,
                     userId: capturedUserId
                 )
+            }
+
+            // Notify CommunityService so Cloud Function can set isInSession: false
+            if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
+                Task { @MainActor in
+                    communityService.writeSessionEvent(uid: uid, type: "end")
+                }
             }
 
             phase = .earlyExit
@@ -425,6 +450,14 @@ final class SessionService: ObservableObject {
         store.record(session)
         clearActiveSession()
         notificationService.fireSessionComplete()
+
+        // Notify CommunityService so Cloud Function can set isInSession: false
+        if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
+            Task { @MainActor in
+                communityService.writeSessionEvent(uid: uid, type: "end")
+            }
+        }
+
         remainingSeconds = 0
         phase = .completed
     }

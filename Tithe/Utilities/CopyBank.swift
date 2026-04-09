@@ -166,6 +166,46 @@ enum CopyBank {
         charityRedirectPrompts.randomElement() ?? charityRedirectPrompts[0]
     }
 
+    // MARK: - Community Tab
+
+    /// All copy for the Community tab.
+    /// Voice: Higher Self — composed, unhurried, direct. Never algorithmic, always relational.
+    enum Community {
+
+        /// Empty state headline shown when user has no friends connected.
+        static let emptyStateHeadline = "This is a members' table."
+
+        /// Empty state subheadline — invite prompt.
+        static let emptyStateSubheadline = "Invite someone worth sitting with."
+
+        /// Label for the generate invite link button.
+        static let inviteButtonTitle = "Generate Invite Link"
+
+        /// Prefix for the connection toast: "Connected with {name}".
+        static let connectionToastPrefix = "Connected with"
+
+        /// Placeholder text for the username search field.
+        static let searchPlaceholder = "Search by name"
+
+        /// Header label for the global stats section.
+        static let statsHeaderTitle = "The Collective"
+
+        /// Header label for the friends list section.
+        static let friendsHeaderTitle = "Your Circle"
+
+        /// Label for total hours focused stat.
+        static let hoursLabel = "Hours Focused"
+
+        /// Label for total redirected stat.
+        static let redirectedLabel = "Redirected"
+
+        /// Label for active streaks stat.
+        static let streaksLabel = "Active Streaks"
+
+        /// Label for live members stat.
+        static let liveLabel = "Members Active"
+    }
+
     // MARK: - Subscription Notifications
 
     /// All subscription notification copy, centralized per project convention.
