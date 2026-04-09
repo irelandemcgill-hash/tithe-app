@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
 status: Ready to discuss/plan Phase 12
-stopped_at: Completed 12-02-PLAN.md (Session History + SchemaV2)
-last_updated: "2026-04-09T16:28:56.199Z"
+stopped_at: Completed 12-03-PLAN.md (Notifications + Settings Category Toggles)
+last_updated: "2026-04-09T16:36:03.797Z"
 last_activity: 2026-04-09 — Phase 11 deferred to post-launch; v2.0 path is now 10 → 12 → 13
 progress:
   total_phases: 14
-  completed_phases: 10
+  completed_phases: 11
   total_plans: 37
-  completed_plans: 35
+  completed_plans: 36
   percent: 80
 ---
 
@@ -65,6 +65,7 @@ Progress: [████████░░] 80% (v2.0 milestone — 2 phases rema
 | Phase 12-plaid-ach-settings-notifications-session-history P00 | 18 | 1 tasks | 7 files |
 | Phase 12-plaid-ach-settings-notifications-session-history P01 | 55 | 2 tasks | 8 files |
 | Phase 12-plaid-ach-settings-notifications-session-history P02 | 19 | 2 tasks | 8 files |
+| Phase 12-plaid-ach-settings-notifications-session-history P03 | 5 | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -110,6 +111,9 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Phase 12-plaid-ach-settings-notifications-session-history]: ConsequenceRecord.transferStatus stores 'pending' on successful transfer initiation — completion requires webhook/polling in later Phase 12 plans
 - [Phase 12-plaid-ach-settings-notifications-session-history]: [12-02] SchemaV2.FocusSession uses String for outcome — SwiftData cannot store custom enums; sessionOutcome computed var provides typed access
 - [Phase 12-plaid-ach-settings-notifications-session-history]: [12-02] Dual-write via onChange(of: sessionService.phase) in TitheApp — avoids passing ModelContext into SessionService
+- [Phase 12-03]: NotificationPreferenceKeys uses UserDefaults.standard (not App Group) — extensions don't need category prefs
+- [Phase 12-03]: scheduleScheduleReminder uses per-UUID identifier prefix tithe.schedule.reminder.{uuid} — one notification per schedule per weekday
+- [Phase 12-03]: fireSessionComplete and fireRedirectComplete NOT gated by category prefs — immediate feedback during active use
 
 ### Pending Todos
 
@@ -125,6 +129,6 @@ Key decisions for v2.0 (from PROJECT.md and research):
 
 ## Session Continuity
 
-Last session: 2026-04-09T16:28:56.197Z
-Stopped at: Completed 12-02-PLAN.md (Session History + SchemaV2)
+Last session: 2026-04-09T16:36:03.795Z
+Stopped at: Completed 12-03-PLAN.md (Notifications + Settings Category Toggles)
 Resume file: None
