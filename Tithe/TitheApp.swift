@@ -34,7 +34,7 @@ struct TitheApp: App {
         FirebaseApp.configure()
 
         do {
-            let schema = Schema(versionedSchema: SchemaV1.self)
+            let schema = Schema(versionedSchema: SchemaV2.self)
             container = try ModelContainer(
                 for: schema,
                 migrationPlan: TitheMigrationPlan.self
@@ -216,6 +216,9 @@ struct TitheApp: App {
                 SwiftDataMigrationService.migrateIfNeeded(
                     context: container.mainContext
                 )
+                SwiftDataMigrationService.migrateFocusSessionsIfNeeded(
+                    context: container.mainContext
+                )
             }
             .onOpenURL { url in
                 handleDeepLink(url)
@@ -250,6 +253,17 @@ struct TitheApp: App {
                     sessionService.enterFitnessConsequenceExpired()
                 default:
                     break
+                }
+            }
+            // Dual-write: when a session completes or early-exits, mirror latest session to SwiftData
+            .onChange(of: sessionService.phase) { _, newPhase in
+                if newPhase == .completed || newPhase == .earlyExit {
+                    let store = SessionStore()
+                    if let latestSession = store.sessions.last {
+                        let model = SchemaV2.FocusSession(from: latestSession)
+                        container.mainContext.insert(model)
+                        try? container.mainContext.save()
+                    }
                 }
             }
             .preferredColorScheme(colorSchemeOverride)

@@ -4,7 +4,8 @@ import Foundation
 // MARK: - SwiftDataMigrationService
 
 /// One-time migration service that creates a UserProfile in SwiftData from existing
-/// onboarding data stored in the App Group UserDefaults.
+/// onboarding data stored in the App Group UserDefaults, and migrates FocusSession
+/// history from App Group to SwiftData.
 ///
 /// Designed for TestFlight users who already have onboarding preferences in UserDefaults.
 /// The sentinel guard pattern (matching the v1 App Group migration) ensures idempotency.
@@ -12,6 +13,7 @@ import Foundation
 struct SwiftDataMigrationService {
 
     private static let sentinelKey = "tithe.migration.v2_swiftdata"
+    private static let focusSessionSentinelKey = "tithe.migration.v2_focussessions"
 
     /// Runs one-time migration of onboarding data from App Group UserDefaults to SwiftData UserProfile.
     /// Guarded by sentinel in UserDefaults.standard (not App Group — matches v1 migration pattern).
@@ -64,6 +66,41 @@ struct SwiftDataMigrationService {
             // Do NOT set sentinel on failure — migration will retry next launch.
             // UserDefaults data remains untouched.
             print("SwiftDataMigrationService: Migration failed, will retry — \(error)")
+        }
+    }
+
+    // MARK: - FocusSession Migration (App Group → SwiftData)
+
+    /// One-time migration of FocusSession history from App Group UserDefaults to SwiftData.
+    /// Guarded by sentinel — safe to call on every app launch.
+    ///
+    /// Existing App Group data is never deleted so the widget and extension can still read it.
+    static func migrateFocusSessionsIfNeeded(context: ModelContext) {
+        guard !UserDefaults.standard.bool(forKey: focusSessionSentinelKey) else { return }
+
+        let sessionStore = SessionStore()
+        let sessions = sessionStore.sessions
+
+        guard !sessions.isEmpty else {
+            // Nothing to migrate — set sentinel so we don't check again on every launch
+            UserDefaults.standard.set(true, forKey: focusSessionSentinelKey)
+            return
+        }
+
+        var migratedCount = 0
+        for session in sessions {
+            let model = SchemaV2.FocusSession(from: session)
+            context.insert(model)
+            migratedCount += 1
+        }
+
+        do {
+            try context.save()
+            UserDefaults.standard.set(true, forKey: focusSessionSentinelKey)
+            print("[Tithe] Migrated \(migratedCount) focus sessions to SwiftData")
+        } catch {
+            // Do NOT set sentinel — will retry next launch
+            print("SwiftDataMigrationService: FocusSession migration failed, will retry — \(error)")
         }
     }
 }
