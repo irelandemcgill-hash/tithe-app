@@ -87,7 +87,7 @@ exports.initiateTransfer = onRequest(
       return;
     }
 
-    const { userId, amount } = req.body;
+    const { userId, amount, sessionId, authorizationText } = req.body;
     if (!userId || !amount) {
       res.status(400).json({ success: false, error: "Missing userId or amount" });
       return;
@@ -111,6 +111,7 @@ exports.initiateTransfer = onRequest(
       const accessToken = itemsSnap.docs[0].data().accessToken;
       const accountId = itemsSnap.docs[0].data().accountId || "default";
 
+      let transferId;
       try {
         // Plaid sandbox transfer
         const transferResponse = await plaidClient.transferCreate({
@@ -123,21 +124,37 @@ exports.initiateTransfer = onRequest(
           ach_class: "ppd",
           user: { legal_name: "Tithe User" },
         });
-        res.json({
-          success: true,
-          transferId: transferResponse.data.transfer.id,
-        });
+        transferId = transferResponse.data.transfer.id;
       } catch (transferError) {
-        // transferCreate not available in sandbox tier — return mock transfer ID
+        // transferCreate not available in sandbox tier — use mock transfer ID
         console.warn(
           "[Tithe] transferCreate unavailable, using sandbox mock:",
           transferError.message
         );
-        res.json({
-          success: true,
-          transferId: `sandbox-mock-${Date.now()}`,
-        });
+        transferId = `sandbox-mock-${Date.now()}`;
       }
+
+      // Write Firestore transfer record for NACHA audit trail
+      try {
+        await db
+          .collection("users")
+          .doc(userId)
+          .collection("transfers")
+          .doc(transferId)
+          .set({
+            sessionId: sessionId || "unknown",
+            amount: Number(amount),
+            status: "pending",
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            authorizationText: authorizationText || "",
+            userId: userId,
+          });
+      } catch (firestoreError) {
+        // Firestore write failed — log but don't fail the transfer response
+        console.error("[Tithe] Firestore transfer record write failed:", firestoreError.message);
+      }
+
+      res.json({ success: true, transferId });
     } catch (error) {
       console.error("[Tithe] Transfer error:", error.message);
       res.json({ success: false, error: error.message });

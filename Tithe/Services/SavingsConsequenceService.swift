@@ -48,31 +48,33 @@ class SavingsConsequenceService: ObservableObject {
     /// - Parameters:
     ///   - userId: The user's identifier for the backend transfer request.
     ///   - amount: The tithe amount in dollars to transfer.
+    ///   - sessionId: The session UUID string for NACHA audit trail.
+    ///   - authorizationText: The POA authorization text accepted by the user.
     /// - Returns: `true` if the transfer succeeded, `false` otherwise.
-    func initiateTransfer(userId: String, amount: Double) async -> Bool {
+    func initiateTransfer(userId: String, amount: Double, sessionId: String, authorizationText: String) async -> Bool {
         transferState = .initiating
 
         switch mode {
         case .mock:
-            return await mockTransfer(amount: amount)
+            return await mockTransfer(amount: amount, sessionId: sessionId, authorizationText: authorizationText)
         case .live:
-            return await liveTransfer(userId: userId, amount: amount)
+            return await liveTransfer(userId: userId, amount: amount, sessionId: sessionId, authorizationText: authorizationText)
         }
     }
 
     // MARK: - Mock Implementation
 
-    private func mockTransfer(amount: Double) async -> Bool {
+    private func mockTransfer(amount: Double, sessionId: String, authorizationText: String) async -> Bool {
         // Simulate 1-second transfer delay
         try? await Task.sleep(for: .seconds(1))
-        print("[Tithe] Mock savings transfer: $\(amount)")
+        print("[Tithe] Mock savings transfer: $\(amount) sessionId=\(sessionId)")
         transferState = .completed(amount: amount)
         return true
     }
 
     // MARK: - Live Implementation
 
-    private func liveTransfer(userId: String, amount: Double) async -> Bool {
+    private func liveTransfer(userId: String, amount: Double, sessionId: String, authorizationText: String) async -> Bool {
         guard let url = URL(string: PlaidConfiguration.backendBaseURL + "/initiateTransfer") else {
             transferState = .failed(error: "Invalid transfer URL")
             return false
@@ -83,7 +85,12 @@ class SavingsConsequenceService: ObservableObject {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
-            let body: [String: Any] = ["userId": userId, "amount": amount]
+            let body: [String: Any] = [
+                "userId": userId,
+                "amount": amount,
+                "sessionId": sessionId,
+                "authorizationText": authorizationText
+            ]
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
             let (data, response) = try await URLSession.shared.data(for: request)
