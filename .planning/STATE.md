@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
 status: Ready to discuss/plan Phase 12
-stopped_at: Phase 12 context gathered
-last_updated: "2026-04-09T14:04:25.935Z"
+stopped_at: Completed 12-00-PLAN.md
+last_updated: "2026-04-09T16:19:07.650Z"
 last_activity: 2026-04-09 — Phase 11 deferred to post-launch; v2.0 path is now 10 → 12 → 13
 progress:
   total_phases: 14
   completed_phases: 10
-  total_plans: 33
-  completed_plans: 32
+  total_plans: 37
+  completed_plans: 33
   percent: 80
 ---
 
@@ -62,6 +62,7 @@ Progress: [████████░░] 80% (v2.0 milestone — 2 phases rema
 | Phase 09-storekit-2-paywall P01 | 10 | 2 tasks | 6 files |
 | Phase 09-storekit-2-paywall P02 | 8 | 2 tasks | 8 files |
 | Phase 09-storekit-2-paywall P03 | 7 | 2 tasks | 5 files |
+| Phase 12-plaid-ach-settings-notifications-session-history P00 | 18 | 1 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -99,6 +100,8 @@ Key decisions for v2.0 (from PROJECT.md and research):
 - [Phase 10-02]: Uses SessionPreferencesStore().loadSelectedApps() for app count — JSON-encoded Data in AppGroup defaults
 - [Phase 10-02]: Fallback path: if blockedAppsData (FamilyActivitySelection) unavailable but selectedAppNames exist, uses legacy startSession overload
 - [Roadmap v2.0]: Phase 11 (Algorithm Audit + Onboarding Revision) deferred to post-launch — v2.0 critical path is now 10 → 12 → 13. SwiftData model stubs for AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment remain in SchemaV1 but are unused until post-launch
+- [Phase 12-00]: SchemaV2.swift was on disk but not in Xcode project — registered in main target Sources to fix TitheMigrationPlan compile error
+- [Phase 12-00]: ConsequenceServiceProtocol.trigger gained userId: String param — all call sites updated to use Auth.auth().currentUser?.uid or test placeholder
 
 ### Pending Todos
 
@@ -114,6 +117,6 @@ Key decisions for v2.0 (from PROJECT.md and research):
 
 ## Session Continuity
 
-Last session: 2026-04-09T14:04:25.928Z
-Stopped at: Phase 12 context gathered
-Resume file: .planning/phases/12-plaid-ach-settings-notifications-session-history/12-CONTEXT.md
+Last session: 2026-04-09T16:19:07.648Z
+Stopped at: Completed 12-00-PLAN.md
+Resume file: None

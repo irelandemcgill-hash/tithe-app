@@ -231,7 +231,7 @@ Plans:
   2. Settings includes schedule management (create/edit/delete schedules), calendar integration toggle, accent color picker, and appearance mode selector
   3. All notification types are implemented and fire at the correct times: focus reminders, session complete, streak nudges, re-engagement, audit check-in triggers, and day 12-13 subscription upsell
   4. User can navigate to a Session History screen showing paginated sessions with date, duration, completed/redirected outcome, method, and amount; history is loaded from SwiftData
-**Plans:** 3 plans
+**Plans:** 1/4 plans executed
 
 Plans:
 - [ ] 12-01-PLAN.md — ACH Cloud Function with Firestore transfer records + NACHA POA fields, SavingsConsequenceService wiring, real userId injection (SETT-03)
@@ -294,6 +294,6 @@ Phases execute in dependency order: 8 → 9 → 10 → 12 → 13
 | 8. Auth + SwiftData Foundation | v2.0 | 4/4 | Complete | 2026-04-02 |
 | 9. StoreKit 2 Paywall | 3/3 | Complete   | 2026-04-02 | - |
 | 10. Scheduled Sessions + Calendar | 4/4 | Complete    | 2026-04-09 | - |
-| 12. Plaid ACH + Settings + Notifications + Session History | v2.0 | 0/3 | Not started | - |
+| 12. Plaid ACH + Settings + Notifications + Session History | 1/4 | In Progress|  | - |
 | 13. Community Tab | v2.0 | 0/5 | Not started | - |
 | 11. Algorithm Audit + Onboarding Revision | post-launch | 0/4 | Deferred | - |

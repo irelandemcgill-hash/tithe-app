@@ -33,7 +33,7 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 - [x] **DATA-01**: SwiftData schema defines UserProfile, FocusSchedule, AlgorithmAudit, PlatformAudit, AuditResponse, and AuditCommitment models
 - [x] **DATA-02**: UserProfile onboarding data migrates from App Group UserDefaults to SwiftData in Phase 8 (sentinel guard + dual-read fallback); FocusSession/preset/consequence migration deferred to Phase 12
 - [x] **DATA-03**: Extensions continue using App Group UserDefaults only (no SwiftData in extensions)
-- [ ] **DATA-04**: User can view paginated session history with per-session details (date, duration, completed/redirected, method, amount)
+- [x] **DATA-04**: User can view paginated session history with per-session details (date, duration, completed/redirected, method, amount)
 
 ### Scheduled Sessions
 
@@ -49,7 +49,7 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 - [ ] **CAL-03**: Calendar-triggered sessions defer to active sessions (never override a running session)
 - [ ] **CAL-04**: BGAppRefreshTask rescans calendar every 15 minutes with foreground rescan fallback
 
-### Algorithm Audit
+### Algorithm Audit [DEFERRED — post-launch]
 
 - [ ] **AUDIT-01**: Onboarding screen 3.5 presents 4 audit questions per platform (skippable)
 - [ ] **AUDIT-02**: Audit responses generate AuditCommitment records with platform-specific actions
@@ -72,7 +72,7 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 - [ ] **COMM-04**: isInSession written by Cloud Function only (Firestore security rules deny client writes)
 - [ ] **COMM-05**: Firestore real-time listener active only while Community tab visible
 
-### Onboarding Revision
+### Onboarding Revision [DEFERRED — post-launch]
 
 - [ ] **ONBD-01**: Onboarding revised to 6 screens + screen 3.5 with locked copy
 - [ ] **ONBD-02**: Screen 1 has two beats: animated logo reveal, then tagline + "Tithe makes sure you do too."
@@ -80,9 +80,9 @@ Requirements for Full V1 Product release. Each maps to roadmap phases.
 
 ### Settings + Notifications + Plaid
 
-- [ ] **SETT-01**: Settings includes schedule management (CRUD), calendar toggle, accent color picker, appearance mode
+- [x] **SETT-01**: Settings includes schedule management (CRUD), calendar toggle, accent color picker, appearance mode
 - [ ] **SETT-02**: Full notification implementation including audit triggers, day 12-13 upsell, and all session types
-- [ ] **SETT-03**: Plaid ACH Transfer Cloud Function fires on savings redirect confirmation
+- [x] **SETT-03**: Plaid ACH Transfer Cloud Function fires on savings redirect confirmation
 
 ## Future Requirements (v3.0+)
 
@@ -127,7 +127,7 @@ Updated 2026-04-01 during v2.0 roadmap creation.
 | DATA-01 | Phase 8 | Complete |
 | DATA-02 | Phase 8 | Complete |
 | DATA-03 | Phase 8 | Complete |
-| DATA-04 | Phase 12 | Pending |
+| DATA-04 | Phase 12 | Complete |
 | SCHED-01 | Phase 10 | Pending |
 | SCHED-02 | Phase 10 | Pending |
 | SCHED-03 | Phase 10 | Pending |
@@ -153,9 +153,9 @@ Updated 2026-04-01 during v2.0 roadmap creation.
 | ONBD-01 | Phase 11 | Pending |
 | ONBD-02 | Phase 11 | Pending |
 | ONBD-03 | Phase 11 | Pending |
-| SETT-01 | Phase 12 | Pending |
+| SETT-01 | Phase 12 | Complete |
 | SETT-02 | Phase 12 | Pending |
-| SETT-03 | Phase 12 | Pending |
+| SETT-03 | Phase 12 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 36 total
