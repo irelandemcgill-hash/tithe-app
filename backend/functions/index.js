@@ -4,7 +4,24 @@ const { onDocumentWritten, onDocumentCreated } = require("firebase-functions/v2/
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
 
-// App Store reviewer UID — kept perpetually in-session for demo purposes
+// App Store reviewer UID — kept perpetually in-session for demo purposes.
+//
+// SETUP STEPS:
+// 1. Create a Firebase Auth account for the reviewer in Firebase Console > Authentication
+//    (e.g., reviewer@takeyourtithe.tithe with a known password)
+// 2. Copy the UID from the Firebase Console
+// 3. Replace "APP_STORE_REVIEWER_UID" below with the actual UID
+// 4. Pre-seed reviewer data in Firestore Console:
+//    - Create doc: users/{REVIEWER_UID} → { displayName: "App Review", isInSession: true }
+//    - Create 2-3 docs in: users/{REVIEWER_UID}/connections/{friendId} → { displayName: "...", connectedAt: Timestamp.now() }
+//    - Ensure stats/global has non-zero values (totalHours, totalSessions, etc.)
+// 5. Deploy: cd backend && firebase deploy --only functions,hosting,firestore:rules
+//
+// AASA VALIDATION (after deploy):
+//   curl -I https://tithe.app/.well-known/apple-app-site-association
+//   → Should return Content-Type: application/json
+//   curl "https://app-site-association.cdn-apple.com/a/v1/tithe.app"
+//   → Verify Apple CDN has cached the AASA file
 const REVIEWER_UID = "APP_STORE_REVIEWER_UID";
 const { Configuration, PlaidApi, PlaidEnvironments } = require("plaid");
 
