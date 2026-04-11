@@ -104,8 +104,7 @@
 		AAA30003 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
 		AAA30050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
 		AAA30090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
-		AAA40001 /* ShieldConfigExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CCC00002 /* ShieldConfigExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, 				E713040001000002 /* InviteLinkView.swift in Sources */,
-); }; };
+		AAA40001 /* ShieldConfigExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CCC00002 /* ShieldConfigExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAA40002 /* DeviceActivityMonitorExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CCC00003 /* DeviceActivityMonitorExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAA50001 /* AppGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50001 /* AppGroupTests.swift */; };
 		AAA50002 /* OnboardingStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50002 /* OnboardingStoreTests.swift */; };
@@ -935,6 +934,7 @@
 				BBB00170 /* CommunityView.swift in Sources */,
 				BBB00172 /* AggregateStatsView.swift in Sources */,
 				BBB00174 /* FriendsListView.swift in Sources */,
+				E713040001000002 /* InviteLinkView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
