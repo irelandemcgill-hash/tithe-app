@@ -78,6 +78,7 @@
 		AAA00101 /* TitheMigrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00101 /* TitheMigrationPlan.swift */; };
 		AAA00102 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00102 /* AuthService.swift */; };
 		AAA00103 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BBB00103 /* GoogleService-Info.plist */; };
+		E713050001000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E713050001000001 /* PrivacyInfo.xcprivacy */; };
 		AAA00104 /* SwiftDataMigrationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00104 /* SwiftDataMigrationService.swift */; };
 		AAA00105 /* SchemaV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00105 /* SchemaV2.swift */; };
 		AAA00110 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00110 /* SignInView.swift */; };
@@ -210,6 +211,7 @@
 		97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PrivacyPolicyView.swift; path = Tithe/Views/PrivacyPolicyView.swift; sourceTree = SOURCE_ROOT; };
 		AB6294A07D518CADFC361285 /* CommunityModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityModels.swift; path = Tithe/Models/CommunityModels.swift; sourceTree = SOURCE_ROOT; };
 		AC9249788542742218521ABA /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E713050001000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HealthKitService.swift; path = Tithe/Services/HealthKitService.swift; sourceTree = SOURCE_ROOT; };
 		B825FBEC994C76CE9646D657 /* ScheduleServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleServiceTests.swift; sourceTree = "<group>"; };
 		BBB00001 /* TitheApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheApp.swift; sourceTree = "<group>"; };
@@ -430,6 +432,7 @@
 				D20DE2602F82EE3F00681790 /* Tithe.storekit */,
 				BBB00013 /* Tithe.entitlements */,
 				BBB00014 /* Info.plist */,
+				E713050001000001 /* PrivacyInfo.xcprivacy */,
 				BBB00103 /* GoogleService-Info.plist */,
 				BBB00001 /* TitheApp.swift */,
 				BBB00002 /* OnboardingState.swift */,
@@ -808,6 +811,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E713050001000002 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
