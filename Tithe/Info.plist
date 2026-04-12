@@ -12,6 +12,8 @@
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Tithe uses your calendar to automatically start focus sessions when confirmed meetings begin.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Tithe reads your activity data to verify fitness goals when you redirect focus toward your wellbeing.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>tithe.calendar.rescan</string>
