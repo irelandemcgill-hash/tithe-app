@@ -22,7 +22,7 @@ const admin = require("firebase-admin");
 //   → Should return Content-Type: application/json
 //   curl "https://app-site-association.cdn-apple.com/a/v1/app.takeyourtithe.com"
 //   → Verify Apple CDN has cached the AASA file
-const REVIEWER_UID = "APP_STORE_REVIEWER_UID";
+const REVIEWER_UID = "reviewerAppStore001";
 const { Configuration, PlaidApi, PlaidEnvironments } = require("plaid");
 
 admin.initializeApp();
@@ -453,3 +453,6 @@ exports.keepAliveReviewer = onSchedule(
     );
   }
 );
+
+// seedReviewerData — REMOVED after one-time use (2026-04-13)
+// Reviewer data seeded: reviewerAppStore001 + 3 friends + stats/global + 10 shards
