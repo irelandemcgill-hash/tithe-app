@@ -18,9 +18,9 @@ const admin = require("firebase-admin");
 // 5. Deploy: cd backend && firebase deploy --only functions,hosting,firestore:rules
 //
 // AASA VALIDATION (after deploy):
-//   curl -I https://tithe.app/.well-known/apple-app-site-association
+//   curl -I https://app.takeyourtithe.com/.well-known/apple-app-site-association
 //   → Should return Content-Type: application/json
-//   curl "https://app-site-association.cdn-apple.com/a/v1/tithe.app"
+//   curl "https://app-site-association.cdn-apple.com/a/v1/app.takeyourtithe.com"
 //   → Verify Apple CDN has cached the AASA file
 const REVIEWER_UID = "APP_STORE_REVIEWER_UID";
 const { Configuration, PlaidApi, PlaidEnvironments } = require("plaid");
@@ -369,7 +369,7 @@ exports.generateInviteToken = onCall(
       status: "pending",
     });
 
-    return { token, url: `https://tithe.app/invite/${token}` };
+    return { token, url: `https://app.takeyourtithe.com/invite/${token}` };
   }
 );
 

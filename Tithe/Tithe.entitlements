@@ -10,7 +10,7 @@
 	</array>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:tithe.app</string>
+		<string>applinks:app.takeyourtithe.com</string>
 	</array>
 </dict>
 </plist>
