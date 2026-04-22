@@ -1,0 +1,82 @@
+import SwiftUI
+
+// MARK: - Screen 1 — Thesis
+// Philosophy beat one. Worldview declared.
+// Full-bleed dark olive with suede noise texture.
+// Monogram mark centered at ~40% from top.
+// Slow fade-in: mark → headline → subtext → CTA.
+// No progress bar. No back button. CTA: "Begin" (ceremonial, used only here).
+
+struct Screen1_Thesis: View {
+    @EnvironmentObject var state: OnboardingState
+
+    @State private var markVisible = false
+    @State private var headlineVisible = false
+    @State private var subtextVisible = false
+    @State private var ctaVisible = false
+
+    var body: some View {
+        ZStack {
+            Color(hex: "1e2517").ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                Spacer()
+                    .frame(maxHeight: .infinity)
+
+                // Monogram mark (using TitheLogo as placeholder until monogram is designed)
+                TitheLogo(size: 40, color: TitheColors.cream)
+                    .opacity(markVisible ? 1 : 0)
+
+                Spacer().frame(height: 48)
+
+                // Headline
+                Text("Your attention is always\ngoing somewhere.")
+                    .font(TitheFont.serif(28))
+                    .foregroundColor(TitheColors.cream)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(6)
+                    .opacity(headlineVisible ? 1 : 0)
+
+                Spacer().frame(height: 20)
+
+                // Subtext
+                Text("Tithe makes sure it goes\nsomewhere worthy.")
+                    .font(TitheFont.light(17))
+                    .foregroundColor(TitheColors.cream.opacity(0.7))
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .opacity(subtextVisible ? 1 : 0)
+
+                Spacer()
+                    .frame(maxHeight: .infinity)
+
+                // CTA
+                TitheContinueButton(title: "Begin") {
+                    state.advance()
+                }
+                .padding(.horizontal, 32)
+                .padding(.bottom, 60)
+                .opacity(ctaVisible ? 1 : 0)
+            }
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: 1.0).delay(0.3)) {
+                markVisible = true
+            }
+            withAnimation(.easeOut(duration: 1.0).delay(1.0)) {
+                headlineVisible = true
+            }
+            withAnimation(.easeOut(duration: 0.8).delay(1.8)) {
+                subtextVisible = true
+            }
+            withAnimation(.easeOut(duration: 0.6).delay(2.6)) {
+                ctaVisible = true
+            }
+        }
+    }
+}
+
+#Preview {
+    Screen1_Thesis()
+        .environmentObject(OnboardingState())
+}

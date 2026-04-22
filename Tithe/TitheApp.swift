@@ -168,7 +168,7 @@ struct TitheApp: App {
         WindowGroup {
             Group {
                 if !onboardingState.isOnboardingComplete {
-                    // Gate 1: Onboarding
+                    // Gate 1: Onboarding (15-screen flow including auth at Screen 3 and trial at Screen 13)
                     OnboardingContainerView()
                         .environmentObject(onboardingState)
                         .environmentObject(authService)
@@ -177,12 +177,13 @@ struct TitheApp: App {
                         .environmentObject(sessionService)
                         .environmentObject(focusAuthService)
                         .environmentObject(subscriptionService)
+                        .environmentObject(healthKitService)
                 } else if authService.currentUser == nil {
-                    // Gate 2: Auth (after onboarding, before dashboard)
+                    // Gate 2: Auth safety net — catches returning users who signed out post-onboarding
                     SignInView()
                         .environmentObject(authService)
                 } else if subscriptionService.trialExpired && !subscriptionService.isSubscribed {
-                    // Gate 3: Trial expired — hard paywall gate
+                    // Gate 3: Trial expired — hard paywall for returning users whose trial ended
                     PaywallView()
                         .environmentObject(subscriptionService)
                 } else {
@@ -229,7 +230,7 @@ struct TitheApp: App {
                             .environmentObject(focusAuthService)
                             .interactiveDismissDisabled()
                     }
-                    // Early exit decision screen
+                    // Early exit decision screen (Gate 2 — hold-to-confirm)
                     .fullScreenCover(isPresented: Binding(
                         get: { sessionService.phase == .earlyExitPending },
                         set: { _ in }
@@ -238,6 +239,17 @@ struct TitheApp: App {
                             .environmentObject(sessionService)
                             .environmentObject(onboardingState)
                             .environmentObject(focusAuthService)
+                            .interactiveDismissDisabled()
+                    }
+                    // Fitness exit decision screen (charity or 3-day carry-forward)
+                    .fullScreenCover(isPresented: Binding(
+                        get: { sessionService.phase == .fitnessExitDecision },
+                        set: { _ in }
+                    )) {
+                        FitnessExitDecisionView()
+                            .environmentObject(sessionService)
+                            .environmentObject(consequenceService)
+                            .environmentObject(onboardingState)
                             .interactiveDismissDisabled()
                     }
                     // Consequence confirmation — shown after consequence resolves

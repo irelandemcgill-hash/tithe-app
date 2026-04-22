@@ -162,15 +162,27 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     // MARK: - Email / Password
 
     /// Creates a new Firebase Auth user and a corresponding UserProfile.
-    func signUp(email: String, password: String, displayName: String) async throws {
-        let result = try await Auth.auth().createUser(withEmail: email, password: password)
-        await createUserProfile(uid: result.user.uid, displayName: displayName, email: email)
+    func signUp(email: String, password: String, displayName: String) async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let result = try await Auth.auth().createUser(withEmail: email, password: password)
+            await createUserProfile(uid: result.user.uid, displayName: displayName, email: email)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     /// Signs in an existing Firebase Auth user with email and password.
     /// Auth state listener handles updating `currentUser`.
-    func signIn(email: String, password: String) async throws {
-        try await Auth.auth().signIn(withEmail: email, password: password)
+    func signIn(email: String, password: String) async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            try await Auth.auth().signIn(withEmail: email, password: password)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     /// Signs out the current user. Auth state listener sets `currentUser` to nil.

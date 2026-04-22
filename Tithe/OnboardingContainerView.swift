@@ -8,39 +8,92 @@ struct OnboardingContainerView: View {
             // Screen content
             Group {
                 switch state.currentScreen {
-                case .opening:
-                    Screen1_Opening()
+                case .thesis:
+                    Screen1_Thesis()
                 case .problem:
                     Screen2_Problem()
-                case .promise:
-                    Screen3_Promise()
-                case .chooseTithe:
-                    Screen4_ChooseTithe()
-                case .methodSetup:
-                    Screen5_MethodSetup()
-                case .firstSession:
-                    Screen6_FirstSession()
-                case .welcome:
-                    Screen7_Welcome()
+                case .signIn:
+                    Screen3_SignIn()
+                case .tagline:
+                    Screen4_Tagline()
+                case .intent:
+                    Screen5_Intent()
+                case .redirect:
+                    Screen6_Redirect()
+                case .familyControls:
+                    Screen7_FamilyControlsPriming()
+                case .appSelection:
+                    Screen8_AppSelection()
+                case .amount:
+                    Screen9_Amount()
+                case .healthKitPriming:
+                    Screen10_HealthKitPriming()
+                case .fitnessConfig:
+                    Screen11_FitnessConfig()
+                case .notifications:
+                    Screen12_NotificationsPriming()
+                case .paywall:
+                    Screen13_Paywall()
+                case .celebration:
+                    Screen14_Celebration()
                 }
             }
-            .transition(.asymmetric(
-                insertion: .opacity.combined(with: .offset(x: 30)),
-                removal: .opacity.combined(with: .offset(x: -30))
-            ))
+            .transition(.opacity)
             .id(state.currentScreen)
 
-            // Progress dots — hidden on first and last screen
-            if state.currentScreen != .opening && state.currentScreen != .welcome {
-                ProgressDots(
-                    total: OnboardingScreen.allCases.count,
-                    current: state.currentScreen.rawValue
-                )
-                .padding(.top, 60)
+            // Top bar: back button + progress bar
+            HStack(spacing: 0) {
+                // Back button
+                if state.currentScreen.showsBackButton {
+                    Button {
+                        state.goBack()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(TitheColors.cream.opacity(0.6))
+                            .frame(width: 44, height: 44)
+                    }
+                } else {
+                    Spacer().frame(width: 44)
+                }
+
+                Spacer()
+            }
+            .padding(.top, 56)
+            .padding(.horizontal, 16)
+
+            // Progress bar (config screens only)
+            if state.currentScreen.showsProgressBar {
+                OnboardingProgressBar(progress: state.configProgress)
+                    .padding(.top, 52)
+                    .padding(.horizontal, 60)
+                    .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.5), value: state.currentScreen)
+        .animation(.easeInOut(duration: 0.4), value: state.currentScreen)
         .statusBarHidden(true)
+    }
+}
+
+// MARK: - Progress Bar
+
+struct OnboardingProgressBar: View {
+    let progress: Double
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(TitheColors.cream.opacity(0.15))
+                    .frame(height: 3)
+
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(TitheColors.chartreuse)
+                    .frame(width: geometry.size.width * max(0.02, progress), height: 3)
+                    .animation(.easeInOut(duration: 0.3), value: progress)
+            }
+        }
+        .frame(height: 3)
     }
 }
 

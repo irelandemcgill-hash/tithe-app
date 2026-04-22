@@ -14,10 +14,6 @@
 		3422CB2C67DA9B44E6AF33B0 /* Royale Couture Sans.otf in Resources */ = {isa = PBXBuildFile; fileRef = 62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */; };
 		36E1B0BED0CAF61FF1FDCD03 /* Royale Couture Script.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0C014BA8AC216A36D70A9ADD /* Royale Couture Script.otf */; };
 		440D8BEEE2F795B1660CB140 /* CommunityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 132AA72E5AEC335DBFD95266 /* CommunityService.swift */; };
-		BBB00170 /* CommunityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00171 /* CommunityView.swift */; };
-		E713040001000002 /* InviteLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E713040001000001 /* InviteLinkView.swift */; };
-		BBB00172 /* AggregateStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00173 /* AggregateStatsView.swift */; };
-		BBB00174 /* FriendsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00175 /* FriendsListView.swift */; };
 		46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
 		5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */; };
@@ -32,13 +28,10 @@
 		AAA00003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00003 /* Theme.swift */; };
 		AAA00004 /* OnboardingContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00004 /* OnboardingContainerView.swift */; };
 		AAA00005 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00005 /* HomeView.swift */; };
-		AAA00006 /* Screen1_Opening.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00006 /* Screen1_Opening.swift */; };
+
 		AAA00007 /* Screen2_Problem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00007 /* Screen2_Problem.swift */; };
-		AAA00008 /* Screen3_Promise.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00008 /* Screen3_Promise.swift */; };
-		AAA00009 /* Screen4_ChooseTithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00009 /* Screen4_ChooseTithe.swift */; };
-		AAA00010 /* Screen5_MethodSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00010 /* Screen5_MethodSetup.swift */; };
-		AAA00011 /* Screen6_FirstSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00011 /* Screen6_FirstSession.swift */; };
-		AAA00012 /* Screen7_Welcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00012 /* Screen7_Welcome.swift */; };
+
+
 		AAA00020 /* LinkedAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00020 /* LinkedAccount.swift */; };
 		AAA00021 /* LinkedAccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00021 /* LinkedAccountStore.swift */; };
 		AAA00022 /* BankConnectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00022 /* BankConnectionService.swift */; };
@@ -50,6 +43,21 @@
 		AAA00028 /* PlaidLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00028 /* PlaidLinkView.swift */; };
 		AAA00029 /* PresetPillsRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00029 /* PresetPillsRow.swift */; };
 		AAA00030 /* EarlyExitDecisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00030 /* EarlyExitDecisionView.swift */; };
+		AAA00200 /* FitnessExitDecisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00200 /* FitnessExitDecisionView.swift */; };
+		AAA00201 /* FitnessDebt.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00201 /* FitnessDebt.swift */; };
+		AAA00202 /* Screen1_Thesis.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00202 /* Screen1_Thesis.swift */; };
+		AAA00203 /* Screen3_SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00203 /* Screen3_SignIn.swift */; };
+		AAA00204 /* Screen4_Tagline.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00204 /* Screen4_Tagline.swift */; };
+		AAA00205 /* Screen5_Intent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00205 /* Screen5_Intent.swift */; };
+		AAA00206 /* Screen6_Redirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00206 /* Screen6_Redirect.swift */; };
+		AAA00207 /* Screen7_FamilyControlsPriming.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00207 /* Screen7_FamilyControlsPriming.swift */; };
+		AAA00208 /* Screen8_AppSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00208 /* Screen8_AppSelection.swift */; };
+		AAA00209 /* Screen9_Amount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00209 /* Screen9_Amount.swift */; };
+		AAA00210 /* Screen10_HealthKitPriming.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00210 /* Screen10_HealthKitPriming.swift */; };
+		AAA00211 /* Screen11_FitnessConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00211 /* Screen11_FitnessConfig.swift */; };
+		AAA00212 /* Screen12_NotificationsPriming.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00212 /* Screen12_NotificationsPriming.swift */; };
+		AAA00213 /* Screen13_Paywall.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00213 /* Screen13_Paywall.swift */; };
+		AAA00214 /* Screen14_Celebration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00214 /* Screen14_Celebration.swift */; };
 		AAA00031 /* ReAuthorizationModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00031 /* ReAuthorizationModalView.swift */; };
 		AAA00050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
 		AAA00051 /* OnboardingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00051 /* OnboardingStore.swift */; };
@@ -78,7 +86,6 @@
 		AAA00101 /* TitheMigrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00101 /* TitheMigrationPlan.swift */; };
 		AAA00102 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00102 /* AuthService.swift */; };
 		AAA00103 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BBB00103 /* GoogleService-Info.plist */; };
-		E713050001000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E713050001000001 /* PrivacyInfo.xcprivacy */; };
 		AAA00104 /* SwiftDataMigrationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00104 /* SwiftDataMigrationService.swift */; };
 		AAA00105 /* SchemaV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00105 /* SchemaV2.swift */; };
 		AAA00110 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00110 /* SignInView.swift */; };
@@ -126,19 +133,24 @@
 		AAA50017 /* TrialStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50017 /* TrialStatsTests.swift */; };
 		AAA50018 /* SubscriptionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50018 /* SubscriptionServiceTests.swift */; };
 		AAA50019 /* NotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50019 /* NotificationServiceTests.swift */; };
-		AAA50020 /* BuildFile in Sources */ = {isa = PBXBuildFile; };
-		AAA50021 /* BuildFile in Sources */ = {isa = PBXBuildFile; };
-		AAA50022 /* BuildFile in Sources */ = {isa = PBXBuildFile; };
+		AAA50020 /* (null) in Sources */ = {isa = PBXBuildFile; };
+		AAA50021 /* (null) in Sources */ = {isa = PBXBuildFile; };
+		AAA50022 /* (null) in Sources */ = {isa = PBXBuildFile; };
 		AAA50023 /* CommunityModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50023 /* CommunityModelsTests.swift */; };
 		AAA50024 /* CommunityServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50024 /* CommunityServiceTests.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
+		BBB00170 /* CommunityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00171 /* CommunityView.swift */; };
+		BBB00172 /* AggregateStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00173 /* AggregateStatsView.swift */; };
+		BBB00174 /* FriendsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00175 /* FriendsListView.swift */; };
 		BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */; };
 		C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */; };
 		CDB92BF85FF613BF82D0EDEC /* ScheduleServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B825FBEC994C76CE9646D657 /* ScheduleServiceTests.swift */; };
 		D20DE2612F82EE4000681790 /* Tithe.storekit in Resources */ = {isa = PBXBuildFile; fileRef = D20DE2602F82EE3F00681790 /* Tithe.storekit */; };
 		D6A5BE18AC04EEB5686B5938 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */; };
+		E713040001000002 /* InviteLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E713040001000001 /* InviteLinkView.swift */; };
+		E713050001000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E713050001000001 /* PrivacyInfo.xcprivacy */; };
 		EFA779B80B02B64F64578298 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4D1B691302A0D34786BCB38 /* HealthKit.framework */; };
 		FBE0669A3744D0B7721014ED /* LedgerViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F71224736125510F7AD342C /* LedgerViewTests.swift */; };
 		FE367FC02DA9F63E075E7DB4 /* Romelu Vomelu.otf in Resources */ = {isa = PBXBuildFile; fileRef = 33C8ACD1F739120F4CC98CAD /* Romelu Vomelu.otf */; };
@@ -211,7 +223,6 @@
 		97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PrivacyPolicyView.swift; path = Tithe/Views/PrivacyPolicyView.swift; sourceTree = SOURCE_ROOT; };
 		AB6294A07D518CADFC361285 /* CommunityModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityModels.swift; path = Tithe/Models/CommunityModels.swift; sourceTree = SOURCE_ROOT; };
 		AC9249788542742218521ABA /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		E713050001000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HealthKitService.swift; path = Tithe/Services/HealthKitService.swift; sourceTree = SOURCE_ROOT; };
 		B825FBEC994C76CE9646D657 /* ScheduleServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleServiceTests.swift; sourceTree = "<group>"; };
 		BBB00001 /* TitheApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheApp.swift; sourceTree = "<group>"; };
@@ -219,13 +230,11 @@
 		BBB00003 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		BBB00004 /* OnboardingContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingContainerView.swift; sourceTree = "<group>"; };
 		BBB00005 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
-		BBB00006 /* Screen1_Opening.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen1_Opening.swift; sourceTree = "<group>"; };
+
+
 		BBB00007 /* Screen2_Problem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen2_Problem.swift; sourceTree = "<group>"; };
-		BBB00008 /* Screen3_Promise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_Promise.swift; sourceTree = "<group>"; };
-		BBB00009 /* Screen4_ChooseTithe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen4_ChooseTithe.swift; sourceTree = "<group>"; };
-		BBB00010 /* Screen5_MethodSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen5_MethodSetup.swift; sourceTree = "<group>"; };
-		BBB00011 /* Screen6_FirstSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen6_FirstSession.swift; sourceTree = "<group>"; };
-		BBB00012 /* Screen7_Welcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen7_Welcome.swift; sourceTree = "<group>"; };
+
+
 		BBB00013 /* Tithe.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tithe.entitlements; sourceTree = "<group>"; };
 		BBB00014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BBB00020 /* LinkedAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccount.swift; sourceTree = "<group>"; };
@@ -239,6 +248,21 @@
 		BBB00028 /* PlaidLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidLinkView.swift; sourceTree = "<group>"; };
 		BBB00029 /* PresetPillsRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetPillsRow.swift; sourceTree = "<group>"; };
 		BBB00030 /* EarlyExitDecisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarlyExitDecisionView.swift; sourceTree = "<group>"; };
+		BBB00200 /* FitnessExitDecisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionView.swift; sourceTree = "<group>"; };
+		BBB00201 /* FitnessDebt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FitnessDebt.swift; path = Tithe/Models/FitnessDebt.swift; sourceTree = SOURCE_ROOT; };
+		BBB00202 /* Screen1_Thesis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen1_Thesis.swift; sourceTree = "<group>"; };
+		BBB00203 /* Screen3_SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_SignIn.swift; sourceTree = "<group>"; };
+		BBB00204 /* Screen4_Tagline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen4_Tagline.swift; sourceTree = "<group>"; };
+		BBB00205 /* Screen5_Intent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen5_Intent.swift; sourceTree = "<group>"; };
+		BBB00206 /* Screen6_Redirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen6_Redirect.swift; sourceTree = "<group>"; };
+		BBB00207 /* Screen7_FamilyControlsPriming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen7_FamilyControlsPriming.swift; sourceTree = "<group>"; };
+		BBB00208 /* Screen8_AppSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen8_AppSelection.swift; sourceTree = "<group>"; };
+		BBB00209 /* Screen9_Amount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen9_Amount.swift; sourceTree = "<group>"; };
+		BBB00210 /* Screen10_HealthKitPriming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen10_HealthKitPriming.swift; sourceTree = "<group>"; };
+		BBB00211 /* Screen11_FitnessConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen11_FitnessConfig.swift; sourceTree = "<group>"; };
+		BBB00212 /* Screen12_NotificationsPriming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen12_NotificationsPriming.swift; sourceTree = "<group>"; };
+		BBB00213 /* Screen13_Paywall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen13_Paywall.swift; sourceTree = "<group>"; };
+		BBB00214 /* Screen14_Celebration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen14_Celebration.swift; sourceTree = "<group>"; };
 		BBB00031 /* ReAuthorizationModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReAuthorizationModalView.swift; sourceTree = "<group>"; };
 		BBB00050 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		BBB00051 /* OnboardingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStore.swift; sourceTree = "<group>"; };
@@ -282,6 +306,9 @@
 		BBB00152 /* CalendarChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarChooserView.swift; path = Tithe/Views/CalendarChooserView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00153 /* CalendarServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarServiceTests.swift; path = TitheTests/CalendarServiceTests.swift; sourceTree = SOURCE_ROOT; };
 		BBB00160 /* SessionHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionHistoryView.swift; path = Tithe/Screens/SessionHistoryView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00171 /* CommunityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommunityView.swift; path = Tithe/Screens/Community/CommunityView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00173 /* AggregateStatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AggregateStatsView.swift; path = Tithe/Screens/Community/AggregateStatsView.swift; sourceTree = SOURCE_ROOT; };
+		BBB00175 /* FriendsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FriendsListView.swift; path = Tithe/Screens/Community/FriendsListView.swift; sourceTree = SOURCE_ROOT; };
 		BBB10001 /* FamilyControls.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = FamilyControls.framework; path = System/Library/Frameworks/FamilyControls.framework; sourceTree = SDKROOT; };
 		BBB20001 /* ShieldConfigurationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationProvider.swift; sourceTree = "<group>"; };
 		BBB20002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -325,13 +352,11 @@
 		D20DE2622F82EFF500681790 /* Tithe-SK.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Tithe-SK.storekit"; sourceTree = "<group>"; };
 		D4D1B691302A0D34786BCB38 /* HealthKit.framework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
 		E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TermsOfServiceView.swift; path = Tithe/Views/TermsOfServiceView.swift; sourceTree = SOURCE_ROOT; };
+		E713040001000001 /* InviteLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteLinkView.swift; sourceTree = "<group>"; };
+		E713050001000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F371F1276E865D95B3B2887C /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		F6A7580782515667682DC684 /* Royale Couture Serif.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Royale Couture Serif.otf"; sourceTree = "<group>"; };
 		F73143907BA0FECB912480FF /* UserNotifications.framework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
-		BBB00171 /* CommunityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommunityView.swift; path = Tithe/Screens/Community/CommunityView.swift; sourceTree = SOURCE_ROOT; };
-		E713040001000001 /* InviteLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteLinkView.swift; sourceTree = "<group>"; };
-		BBB00173 /* AggregateStatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AggregateStatsView.swift; path = Tithe/Screens/Community/AggregateStatsView.swift; sourceTree = SOURCE_ROOT; };
-		BBB00175 /* FriendsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FriendsListView.swift; path = Tithe/Screens/Community/FriendsListView.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -454,13 +479,20 @@
 		EEE00003 /* Screens */ = {
 			isa = PBXGroup;
 			children = (
-				BBB00006 /* Screen1_Opening.swift */,
+				BBB00202 /* Screen1_Thesis.swift */,
 				BBB00007 /* Screen2_Problem.swift */,
-				BBB00008 /* Screen3_Promise.swift */,
-				BBB00009 /* Screen4_ChooseTithe.swift */,
-				BBB00010 /* Screen5_MethodSetup.swift */,
-				BBB00011 /* Screen6_FirstSession.swift */,
-				BBB00012 /* Screen7_Welcome.swift */,
+				BBB00203 /* Screen3_SignIn.swift */,
+				BBB00204 /* Screen4_Tagline.swift */,
+				BBB00205 /* Screen5_Intent.swift */,
+				BBB00206 /* Screen6_Redirect.swift */,
+				BBB00207 /* Screen7_FamilyControlsPriming.swift */,
+				BBB00208 /* Screen8_AppSelection.swift */,
+				BBB00209 /* Screen9_Amount.swift */,
+				BBB00210 /* Screen10_HealthKitPriming.swift */,
+				BBB00211 /* Screen11_FitnessConfig.swift */,
+				BBB00212 /* Screen12_NotificationsPriming.swift */,
+				BBB00213 /* Screen13_Paywall.swift */,
+				BBB00214 /* Screen14_Celebration.swift */,
 				CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */,
 				536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */,
 				BBB00065 /* PresetsManagementView.swift */,
@@ -474,17 +506,6 @@
 				EEE00013 /* Community */,
 			);
 			path = Screens;
-			sourceTree = "<group>";
-		};
-		EEE00013 /* Community */ = {
-			isa = PBXGroup;
-			children = (
-				BBB00171 /* CommunityView.swift */,
-				E713040001000001 /* InviteLinkView.swift */,
-				BBB00173 /* AggregateStatsView.swift */,
-				BBB00175 /* FriendsListView.swift */,
-			);
-			path = Community;
 			sourceTree = "<group>";
 		};
 		EEE00004 /* Products */ = {
@@ -545,6 +566,7 @@
 				BBB00070 /* SessionPhase.swift */,
 				BBB00090 /* ManagedSettingsStore+Tithe.swift */,
 				BBB00092 /* ConsequenceRecord.swift */,
+				BBB00201 /* FitnessDebt.swift */,
 				BBB00100 /* SchemaV1.swift */,
 				BBB00101 /* TitheMigrationPlan.swift */,
 				BBB00105 /* SchemaV2.swift */,
@@ -599,6 +621,7 @@
 				BBB00028 /* PlaidLinkView.swift */,
 				BBB00029 /* PresetPillsRow.swift */,
 				BBB00030 /* EarlyExitDecisionView.swift */,
+				BBB00200 /* FitnessExitDecisionView.swift */,
 				BBB00031 /* ReAuthorizationModalView.swift */,
 				97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */,
 				E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */,
@@ -615,6 +638,17 @@
 				BBB00080 /* TitheDesignSystem.swift */,
 			);
 			path = Design;
+			sourceTree = "<group>";
+		};
+		EEE00013 /* Community */ = {
+			isa = PBXGroup;
+			children = (
+				BBB00171 /* CommunityView.swift */,
+				E713040001000001 /* InviteLinkView.swift */,
+				BBB00173 /* AggregateStatsView.swift */,
+				BBB00175 /* FriendsListView.swift */,
+			);
+			path = Community;
 			sourceTree = "<group>";
 		};
 		EEE50001 /* TitheTests */ = {
@@ -869,13 +903,20 @@
 				AAA00080 /* TitheDesignSystem.swift in Sources */,
 				AAA00004 /* OnboardingContainerView.swift in Sources */,
 				AAA00005 /* HomeView.swift in Sources */,
-				AAA00006 /* Screen1_Opening.swift in Sources */,
+				AAA00202 /* Screen1_Thesis.swift in Sources */,
 				AAA00007 /* Screen2_Problem.swift in Sources */,
-				AAA00008 /* Screen3_Promise.swift in Sources */,
-				AAA00009 /* Screen4_ChooseTithe.swift in Sources */,
-				AAA00010 /* Screen5_MethodSetup.swift in Sources */,
-				AAA00011 /* Screen6_FirstSession.swift in Sources */,
-				AAA00012 /* Screen7_Welcome.swift in Sources */,
+				AAA00203 /* Screen3_SignIn.swift in Sources */,
+				AAA00204 /* Screen4_Tagline.swift in Sources */,
+				AAA00205 /* Screen5_Intent.swift in Sources */,
+				AAA00206 /* Screen6_Redirect.swift in Sources */,
+				AAA00207 /* Screen7_FamilyControlsPriming.swift in Sources */,
+				AAA00208 /* Screen8_AppSelection.swift in Sources */,
+				AAA00209 /* Screen9_Amount.swift in Sources */,
+				AAA00210 /* Screen10_HealthKitPriming.swift in Sources */,
+				AAA00211 /* Screen11_FitnessConfig.swift in Sources */,
+				AAA00212 /* Screen12_NotificationsPriming.swift in Sources */,
+				AAA00213 /* Screen13_Paywall.swift in Sources */,
+				AAA00214 /* Screen14_Celebration.swift in Sources */,
 				AAA00020 /* LinkedAccount.swift in Sources */,
 				AAA00021 /* LinkedAccountStore.swift in Sources */,
 				AAA00022 /* BankConnectionService.swift in Sources */,
@@ -887,6 +928,8 @@
 				AAA00028 /* PlaidLinkView.swift in Sources */,
 				AAA00029 /* PresetPillsRow.swift in Sources */,
 				AAA00030 /* EarlyExitDecisionView.swift in Sources */,
+				AAA00200 /* FitnessExitDecisionView.swift in Sources */,
+				AAA00201 /* FitnessDebt.swift in Sources */,
 				AAA00031 /* ReAuthorizationModalView.swift in Sources */,
 				4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */,
 				C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */,
@@ -987,9 +1030,9 @@
 				AAA50019 /* NotificationServiceTests.swift in Sources */,
 				CDB92BF85FF613BF82D0EDEC /* ScheduleServiceTests.swift in Sources */,
 				AAA00153 /* CalendarServiceTests.swift in Sources */,
-				AAA50020 /* BuildFile in Sources */,
-				AAA50021 /* BuildFile in Sources */,
-				AAA50022 /* BuildFile in Sources */,
+				AAA50020 /* (null) in Sources */,
+				AAA50021 /* (null) in Sources */,
+				AAA50022 /* (null) in Sources */,
 				AAA50023 /* CommunityModelsTests.swift in Sources */,
 				AAA50024 /* CommunityServiceTests.swift in Sources */,
 			);
@@ -1026,6 +1069,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ShieldActionExtension/ShieldActionExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
@@ -1039,6 +1083,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.shieldaction;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1052,6 +1097,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ShieldActionExtension/ShieldActionExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
@@ -1065,6 +1111,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.shieldaction;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1199,6 +1246,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Tithe/Tithe.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
@@ -1221,6 +1269,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1235,6 +1284,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Tithe/Tithe.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
@@ -1257,6 +1307,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1269,6 +1320,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ShieldConfigExtension/ShieldConfigExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
@@ -1282,6 +1334,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.shieldconfig;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1295,6 +1348,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ShieldConfigExtension/ShieldConfigExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
@@ -1308,6 +1362,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.shieldconfig;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1321,6 +1376,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = DeviceActivityMonitorExtension/DeviceActivityMonitorExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
@@ -1334,6 +1390,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.deviceactivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -1347,6 +1404,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = DeviceActivityMonitorExtension/DeviceActivityMonitorExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
@@ -1360,6 +1418,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.deviceactivity;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;

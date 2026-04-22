@@ -1,0 +1,302 @@
+import SwiftUI
+
+// MARK: - FitnessExitDecisionView
+
+/// Presented when a fitness (wellbeing) user confirms early exit via Gate 2.
+/// Two paths forward:
+///   A. Donate to charity — redirects the break into a charitable contribution.
+///   B. Carry forward 3 days — spreads remaining fitness deficit over the next 3 days
+///      as an elevated daily goal.
+///
+/// If the user has broken a fitness session before this week, shows repeat-break messaging.
+
+struct FitnessExitDecisionView: View {
+
+    @EnvironmentObject var sessionService: SessionService
+    @EnvironmentObject var consequenceService: ConsequenceService
+    @EnvironmentObject var onboardingState: OnboardingState
+
+    // MARK: - Local State
+
+    @State private var selectedOption: FitnessExitOption?
+
+    // MARK: - Computed
+
+    private var isRepeatBreak: Bool {
+        sessionService.activeFitnessDebt != nil || weeklyBreakCount > 0
+    }
+
+    private var weeklyBreakCount: Int {
+        FitnessDebtManager.currentWeeklyBreakCount()
+    }
+
+    private var remainingDeficit: Double {
+        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
+        let current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
+        return max(0, target - current)
+    }
+
+    private var goalTypeLabel: String {
+        let goalType = AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "steps"
+        switch goalType {
+        case "activeCalories": return "calories"
+        case "exerciseMinutes": return "minutes"
+        default: return "steps"
+        }
+    }
+
+    private var elevatedDailyGoal: Double {
+        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
+        return target + (remainingDeficit / 3.0)
+    }
+
+    // MARK: - Body
+
+    var body: some View {
+        ZStack {
+            TitheColors.immersiveBackground.ignoresSafeArea()
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 60)
+
+                    headerSection
+
+                    Spacer().frame(height: 40)
+
+                    optionCards
+
+                    Spacer().frame(height: 40)
+
+                    confirmButton
+
+                    Spacer().frame(height: 24)
+
+                    goBackButton
+
+                    Spacer().frame(height: 60)
+                }
+                .padding(.horizontal, TitheSpacing.xxxl)
+            }
+        }
+    }
+
+    // MARK: - Header
+
+    private var headerSection: some View {
+        VStack(spacing: 16) {
+            Text("A promise was made.")
+                .font(TitheTypography.headlineLarge)
+                .foregroundColor(TitheColors.immersiveText)
+                .multilineTextAlignment(.center)
+
+            if isRepeatBreak {
+                Text("You have already broken your promise to yourself once this week. What you choose next defines the pattern.")
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundColor(TitheColors.cognac)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+            } else {
+                Text("Your body was meant to finish what your mind started. You are choosing a different path. Both paths forward are worthy.")
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundColor(TitheColors.immersiveSubtle)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+            }
+        }
+    }
+
+    // MARK: - Option Cards
+
+    private var optionCards: some View {
+        VStack(spacing: 16) {
+            optionCard(
+                option: .charity,
+                title: "Redirect to a worthy cause",
+                subtitle: charitySubtitle,
+                icon: "heart"
+            )
+
+            optionCard(
+                option: .carryForward,
+                title: "Carry the weight forward",
+                subtitle: carryForwardSubtitle,
+                icon: "arrow.forward.circle"
+            )
+        }
+    }
+
+    private var charitySubtitle: String {
+        let amount = String(format: "$%.0f", onboardingState.titheAmount)
+        return "\(amount) goes to charity. Your attention still serves something greater."
+    }
+
+    private var carryForwardSubtitle: String {
+        let formatted = Int(elevatedDailyGoal)
+        return "\(formatted) \(goalTypeLabel) per day for the next 3 days. Your body finishes what it started."
+    }
+
+    private func optionCard(option: FitnessExitOption, title: String, subtitle: String, icon: String) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                selectedOption = option
+            }
+        } label: {
+            HStack(alignment: .top, spacing: 16) {
+                Image(systemName: icon)
+                    .font(.system(size: 22))
+                    .foregroundColor(selectedOption == option ? TitheColors.chartreuse : TitheColors.sage)
+                    .frame(width: 28)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title)
+                        .font(TitheTypography.labelLarge)
+                        .foregroundColor(TitheColors.immersiveText)
+
+                    Text(subtitle)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.immersiveSubtle)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer()
+            }
+            .padding(20)
+            .background(
+                RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
+                    .fill(TitheColors.immersiveSurface)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
+                            .stroke(
+                                selectedOption == option ? TitheColors.chartreuse : Color.clear,
+                                lineWidth: 1.5
+                            )
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Confirm Button
+
+    private var confirmButton: some View {
+        Button {
+            guard let option = selectedOption else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            switch option {
+            case .charity:
+                sessionService.chooseFitnessCharity()
+            case .carryForward:
+                sessionService.chooseFitnessDebt()
+            }
+        } label: {
+            Text(confirmButtonLabel)
+                .font(TitheTypography.ctaMedium)
+                .foregroundColor(selectedOption != nil ? TitheColors.courtGreen : TitheColors.sage)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(
+                    RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
+                        .fill(selectedOption != nil ? TitheColors.cream : TitheColors.immersiveSurface)
+                )
+        }
+        .disabled(selectedOption == nil)
+    }
+
+    private var confirmButtonLabel: String {
+        guard let option = selectedOption else { return "Choose your path" }
+        switch option {
+        case .charity: return "Redirect to charity"
+        case .carryForward: return "Carry it forward"
+        }
+    }
+
+    // MARK: - Go Back
+
+    private var goBackButton: some View {
+        Button {
+            sessionService.reapplyShields()
+        } label: {
+            Text("Stay Focused")
+                .font(TitheTypography.labelMedium)
+                .foregroundColor(TitheColors.immersiveSubtle)
+        }
+    }
+}
+
+// MARK: - FitnessExitOption
+
+enum FitnessExitOption: Equatable {
+    case charity
+    case carryForward
+}
+
+// MARK: - FitnessDebtManager
+
+/// Manages weekly break count tracking for fitness debt repeat-break detection.
+enum FitnessDebtManager {
+
+    /// Returns the current week's break count, resetting if the week has rolled over.
+    static func currentWeeklyBreakCount() -> Int {
+        let defaults = AppGroup.defaults
+        let calendar = Calendar.current
+
+        // Check if we need to reset (new week)
+        let resetInterval = defaults.double(forKey: AppGroup.Keys.weeklyBreakCountResetDate)
+        if resetInterval > 0 {
+            let resetDate = Date(timeIntervalSince1970: resetInterval)
+            let currentWeekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start ?? Date()
+            let resetWeekStart = calendar.dateInterval(of: .weekOfYear, for: resetDate)?.start ?? Date()
+            if currentWeekStart > resetWeekStart {
+                // New week — reset
+                defaults.set(0, forKey: AppGroup.Keys.weeklyFitnessBreakCount)
+                defaults.set(currentWeekStart.timeIntervalSince1970, forKey: AppGroup.Keys.weeklyBreakCountResetDate)
+                return 0
+            }
+        } else {
+            // First time — set the sentinel
+            let currentWeekStart = calendar.dateInterval(of: .weekOfYear, for: Date())?.start ?? Date()
+            defaults.set(currentWeekStart.timeIntervalSince1970, forKey: AppGroup.Keys.weeklyBreakCountResetDate)
+        }
+
+        return defaults.integer(forKey: AppGroup.Keys.weeklyFitnessBreakCount)
+    }
+
+    /// Increments the weekly break count by 1.
+    static func incrementBreakCount() {
+        let defaults = AppGroup.defaults
+        let current = currentWeeklyBreakCount()
+        defaults.set(current + 1, forKey: AppGroup.Keys.weeklyFitnessBreakCount)
+    }
+
+    /// Loads the active FitnessDebt from App Group, if one exists and is still active.
+    static func loadActiveDebt() -> FitnessDebt? {
+        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.activeFitnessDebt),
+              let debt = try? JSONDecoder().decode(FitnessDebt.self, from: data) else {
+            return nil
+        }
+        return debt.isActive ? debt : nil
+    }
+
+    /// Saves a FitnessDebt to App Group.
+    static func saveDebt(_ debt: FitnessDebt) {
+        if let data = try? JSONEncoder().encode(debt) {
+            AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+        }
+    }
+
+    /// Clears the active fitness debt.
+    static func clearDebt() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+    }
+}
+
+// MARK: - Preview
+
+#Preview {
+    FitnessExitDecisionView()
+        .environmentObject(SessionService())
+        .environmentObject(ConsequenceService())
+        .environmentObject(OnboardingState())
+        .preferredColorScheme(.dark)
+}

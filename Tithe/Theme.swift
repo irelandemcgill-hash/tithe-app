@@ -75,9 +75,9 @@ struct TitheFont {
         Font.custom("RoyaleCouture-Sans", size: size)
     }
 
-    /// Script for quotes and celebrations — Royale Couture Script
+    /// Script for quotes and celebrations — Luxurious Script
     static func script(_ size: CGFloat) -> Font {
-        Font.custom("RoyaleCouture-Script", size: size)
+        Font.custom("LuxuriousScript-Regular", size: size)
     }
 
     /// Serif accent — Royale Couture Serif

@@ -1,0 +1,53 @@
+import SwiftUI
+
+// MARK: - Screen 4 — Tagline
+// Philosophy beat two. Threshold crossed.
+// The locked welcome-screen tagline from the decision log,
+// repositioned as its own beat after auth.
+// No progress bar. Back button available.
+
+struct Screen4_Tagline: View {
+    @EnvironmentObject var state: OnboardingState
+
+    @State private var headlineVisible = false
+    @State private var ctaVisible = false
+
+    var body: some View {
+        ZStack {
+            Color(hex: "1e2517").ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                Spacer()
+
+                Text("For those who know what\ntheir attention is worth.")
+                    .font(TitheFont.serif(28))
+                    .foregroundColor(TitheColors.cream)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(6)
+                    .opacity(headlineVisible ? 1 : 0)
+
+                Spacer()
+
+                TitheContinueButton(title: "Continue") {
+                    state.advance()
+                }
+                .padding(.horizontal, 32)
+                .padding(.bottom, 60)
+                .opacity(ctaVisible ? 1 : 0)
+            }
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: 1.0).delay(0.4)) {
+                headlineVisible = true
+            }
+            withAnimation(.easeOut(duration: 0.6).delay(1.2)) {
+                ctaVisible = true
+            }
+        }
+    }
+}
+
+#Preview {
+    Screen4_Tagline()
+        .environmentObject(OnboardingState())
+}

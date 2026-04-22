@@ -113,10 +113,10 @@ struct TitheTypography {
     static let ctaLarge = Font.custom("RomeluVomelu-Regular", size: 22)
     static let ctaMedium = Font.custom("RomeluVomelu-Regular", size: 20)
 
-    // Script — Royale Couture Script (quotes, celebrations, sparingly)
-    static let scriptLarge = Font.custom("RoyaleCouture-Script", size: 28)
-    static let scriptMedium = Font.custom("RoyaleCouture-Script", size: 22)
-    static let scriptSmall = Font.custom("RoyaleCouture-Script", size: 18)
+    // Script — Luxurious Script (quotes, celebrations, sparingly)
+    static let scriptLarge = Font.custom("LuxuriousScript-Regular", size: 28)
+    static let scriptMedium = Font.custom("LuxuriousScript-Regular", size: 22)
+    static let scriptSmall = Font.custom("LuxuriousScript-Regular", size: 18)
 
     // Serif accent — Royale Couture Serif (available for special labels)
     static let serifAccentLarge = Font.custom("RoyaleCouture-Serif", size: 20)

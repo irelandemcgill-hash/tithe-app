@@ -53,29 +53,31 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
     private func makeShieldConfiguration() -> ShieldConfiguration {
         if isFitness {
-            // Fitness-variant: show progress text, no secondary button
+            // Fitness-variant: progress text + close button.
+            // Shield is informational only — early exit is handled in the main app.
             return ShieldConfiguration(
                 backgroundBlurStyle: .systemUltraThinMaterialDark,
                 backgroundColor: Self.courtGreen,
                 icon: UIImage(named: "TitheLogo"),
                 title: ShieldConfiguration.Label(text: "Keep Moving", color: Self.cream),
                 subtitle: ShieldConfiguration.Label(text: fitnessSubtitleText, color: Self.creamFaded),
-                primaryButtonLabel: ShieldConfiguration.Label(text: "Stay Focused", color: Self.courtGreen),
+                primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: Self.courtGreen),
                 primaryButtonBackgroundColor: Self.cream,
-                secondaryButtonLabel: nil  // No "Take My Tithe" for fitness users
+                secondaryButtonLabel: nil
             )
         }
 
-        // Standard shield: quote + "Take My Tithe" secondary button
+        // Standard shield: branded quote + close button.
+        // Shield is informational only — early exit is handled in the main app.
         return ShieldConfiguration(
             backgroundBlurStyle: .systemUltraThinMaterialDark,
             backgroundColor: Self.courtGreen,
             icon: UIImage(named: "TitheLogo"),
             title: ShieldConfiguration.Label(text: "Stay Focused", color: Self.cream),
             subtitle: ShieldConfiguration.Label(text: activeQuote, color: Self.creamFaded),
-            primaryButtonLabel: ShieldConfiguration.Label(text: "Stay Focused", color: Self.courtGreen),
+            primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: Self.courtGreen),
             primaryButtonBackgroundColor: Self.cream,
-            secondaryButtonLabel: ShieldConfiguration.Label(text: "Take My Tithe", color: Self.creamDim)
+            secondaryButtonLabel: nil
         )
     }
 

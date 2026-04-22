@@ -25,20 +25,47 @@ enum TitheMethod: String, CaseIterable, Identifiable, Codable {
 }
 
 enum OnboardingScreen: Int, CaseIterable {
-    case opening = 0
+    case thesis = 0
     case problem
-    case promise
-    case chooseTithe
-    case methodSetup
-    case firstSession
-    case welcome
+    case signIn
+    case tagline
+    case intent
+    case redirect
+    case familyControls
+    case appSelection
+    case amount            // conditional: savings/charity only
+    case healthKitPriming  // conditional: fitness only
+    case fitnessConfig     // conditional: fitness only
+    case notifications
+    case paywall
+    case celebration
+
+    /// Screens that show the progress bar (configuration screens only).
+    var showsProgressBar: Bool {
+        switch self {
+        case .intent, .redirect, .appSelection, .amount, .fitnessConfig:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Screens that allow back navigation.
+    var showsBackButton: Bool {
+        self != .thesis
+    }
+
+    /// The configuration-only screens used for progress bar calculation.
+    static let configScreens: [OnboardingScreen] = [
+        .intent, .redirect, .appSelection, .amount, .fitnessConfig
+    ]
 }
 
 class OnboardingState: ObservableObject {
 
     // MARK: - Published State
 
-    @Published var currentScreen: OnboardingScreen = .opening
+    @Published var currentScreen: OnboardingScreen = .thesis
 
     @Published var selectedMethod: TitheMethod? {
         didSet { OnboardingStore().saveSelectedMethod(selectedMethod) }
@@ -102,6 +129,12 @@ class OnboardingState: ObservableObject {
 
         // linkedAccount from App Group via LinkedAccountStore
         self.linkedAccount = LinkedAccountStore().load()
+
+        // declaredIntents from App Group
+        if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.declaredIntents),
+           let intents = try? JSONDecoder().decode([String].self, from: data) {
+            self.declaredIntents = intents
+        }
     }
 
     // MARK: - Migration
@@ -173,35 +206,97 @@ class OnboardingState: ObservableObject {
         self.caloriesBenchmark = store.loadCaloriesBenchmark() ?? 200
         self.linkedAccount = LinkedAccountStore().load()
         self.selectedCharity = DonationStore().loadSelectedCharity()
+        if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.declaredIntents),
+           let intents = try? JSONDecoder().decode([String].self, from: data) {
+            self.declaredIntents = intents
+        }
+    }
+
+    // MARK: - Intent Declarations (Screen 5)
+
+    @Published var declaredIntents: [String] = [] {
+        didSet {
+            if let data = try? JSONEncoder().encode(declaredIntents) {
+                AppGroup.defaults.set(data, forKey: AppGroup.Keys.declaredIntents)
+            }
+        }
     }
 
     // MARK: - Navigation
 
-    var totalScreens: Int { OnboardingScreen.allCases.count }
-
-    var progress: Double {
-        Double(currentScreen.rawValue) / Double(totalScreens - 1)
+    /// Progress through config-only screens (for the progress bar).
+    var configProgress: Double {
+        let configs = OnboardingScreen.configScreens
+        guard let idx = configs.firstIndex(of: currentScreen) else { return 0 }
+        return Double(idx) / Double(configs.count - 1)
     }
 
     func advance() {
-        guard let next = OnboardingScreen(rawValue: currentScreen.rawValue + 1) else {
+        guard let next = nextScreen(after: currentScreen) else {
             isOnboardingComplete = true
             return
         }
-        withAnimation(.easeInOut(duration: 0.5)) {
+        withAnimation(.easeInOut(duration: 0.4)) {
             currentScreen = next
         }
     }
 
-    func skipToWelcome() {
-        withAnimation(.easeInOut(duration: 0.5)) {
-            currentScreen = .welcome
+    func goBack() {
+        guard let prev = previousScreen(before: currentScreen) else { return }
+        withAnimation(.easeInOut(duration: 0.4)) {
+            currentScreen = prev
         }
     }
 
     func completeOnboarding() {
         withAnimation(.easeInOut(duration: 0.5)) {
             isOnboardingComplete = true
+        }
+    }
+
+    // MARK: - Conditional Routing
+
+    /// Determines the next screen, skipping conditional screens that don't apply.
+    private func nextScreen(after screen: OnboardingScreen) -> OnboardingScreen? {
+        switch screen {
+        case .appSelection:
+            // After app selection: savings/charity → amount, fitness → healthKit priming
+            if selectedMethod == .wellbeing {
+                return .healthKitPriming
+            } else {
+                return .amount
+            }
+        case .amount:
+            // After amount (savings/charity path): skip healthKit + fitness → notifications
+            return .notifications
+        case .fitnessConfig:
+            // After fitness config: skip to notifications
+            return .notifications
+        default:
+            // Linear advance
+            guard let next = OnboardingScreen(rawValue: screen.rawValue + 1) else { return nil }
+            return next
+        }
+    }
+
+    /// Determines the previous screen, skipping conditional screens that don't apply.
+    private func previousScreen(before screen: OnboardingScreen) -> OnboardingScreen? {
+        switch screen {
+        case .thesis:
+            return nil
+        case .notifications:
+            // Going back from notifications: fitness → fitnessConfig, else → amount
+            if selectedMethod == .wellbeing {
+                return .fitnessConfig
+            } else {
+                return .amount
+            }
+        case .healthKitPriming:
+            // Going back from healthKit priming: skip amount → appSelection
+            return .appSelection
+        default:
+            guard let prev = OnboardingScreen(rawValue: screen.rawValue - 1) else { return nil }
+            return prev
         }
     }
 }

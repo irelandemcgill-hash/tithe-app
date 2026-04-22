@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - EarlyExitDecisionView (Gate 2)
 // Full-screen decision screen shown when SessionService.phase == .earlyExitPending.
-// The user tapped "Take My Tithe" on the shield — now they must confirm via 7-second hold
+// The user tapped "Take My Tithe" in ActiveSessionView — now they must slide to confirm
 // or choose "Stay Focused" to re-apply shields and continue the session.
 
 struct EarlyExitDecisionView: View {
@@ -13,7 +13,8 @@ struct EarlyExitDecisionView: View {
 
     // MARK: - Local State
 
-    @State private var holdProgress: Double = 0.0
+    @State private var slideOffset: CGFloat = 0
+    @State private var slideCompleted: Bool = false
 
     // MARK: - Body
 
@@ -50,8 +51,8 @@ struct EarlyExitDecisionView: View {
 
                 Spacer().frame(height: 48)
 
-                // Hold-to-confirm area ("Pay My Tithe")
-                holdToConfirmArea
+                // Slide-to-confirm ("Pay My Tithe")
+                slideToConfirmTrack
 
                 Spacer().frame(height: 32)
 
@@ -77,61 +78,83 @@ struct EarlyExitDecisionView: View {
         case .cause:
             return "\(amount) goes to charity."
         case .wellbeing:
-            return "Your apps unlock only when your body does the work."
+            return "You will choose what comes next. Both paths forward are worthy."
         }
     }
 
-    // MARK: - Hold to Confirm
+    // MARK: - Slide to Confirm
 
-    private var holdToConfirmArea: some View {
+    private let trackHeight: CGFloat = 60
+    private let thumbSize: CGFloat = 52
+    private let trackPadding: CGFloat = 4
+
+    private var slideToConfirmTrack: some View {
         VStack(spacing: 20) {
-            Text("Hold to confirm your exit")
+            Text("Slide to confirm your exit")
                 .font(TitheTypography.labelSmall)
                 .foregroundColor(TitheColors.immersiveSubtle)
 
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(TitheColors.immersiveSurface)
-                    .frame(height: 8)
+            GeometryReader { geometry in
+                let trackWidth = geometry.size.width
+                let maxOffset = trackWidth - thumbSize - (trackPadding * 2)
+                let progress = maxOffset > 0 ? min(slideOffset / maxOffset, 1.0) : 0
 
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(TitheColors.holdProgress)
-                    .frame(width: holdProgress * 240, height: 8)
-                    .animation(.linear(duration: 0.1), value: holdProgress)
-            }
-            .frame(width: 240)
+                ZStack(alignment: .leading) {
+                    // Track background
+                    RoundedRectangle(cornerRadius: trackHeight / 2)
+                        .fill(TitheColors.immersiveSurface)
 
-            holdButton
-        }
-    }
+                    // Progress fill
+                    RoundedRectangle(cornerRadius: trackHeight / 2)
+                        .fill(TitheColors.holdProgress.opacity(0.12))
+                        .frame(width: slideOffset + thumbSize + (trackPadding * 2))
 
-    private var holdButton: some View {
-        Text("Pay My Tithe")
-            .font(TitheTypography.labelMedium)
-            .foregroundColor(TitheColors.immersiveText)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 14)
-            .background(TitheColors.immersiveSurface)
-            .cornerRadius(TitheSpacing.radiusMd)
-            .onLongPressGesture(
-                minimumDuration: 7,
-                pressing: { isPressing in
-                    if isPressing {
-                        withAnimation(.linear(duration: 7)) {
-                            holdProgress = 1.0
-                        }
-                    } else {
-                        withAnimation(.easeOut(duration: 0.3)) {
-                            holdProgress = 0.0
-                        }
-                    }
-                },
-                perform: {
-                    UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-                    sessionService.confirmEarlyExit()
-                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    // Label — fades as thumb slides
+                    Text("Pay My Tithe")
+                        .font(TitheTypography.labelMedium)
+                        .foregroundColor(TitheColors.immersiveSubtle)
+                        .frame(maxWidth: .infinity)
+                        .opacity(max(0, 1.0 - progress * 1.8))
+
+                    // Draggable thumb
+                    Circle()
+                        .fill(TitheColors.holdProgress)
+                        .frame(width: thumbSize, height: thumbSize)
+                        .overlay(
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundColor(TitheColors.immersiveBackground)
+                        )
+                        .offset(x: trackPadding + slideOffset)
+                        .gesture(
+                            DragGesture()
+                                .onChanged { value in
+                                    guard !slideCompleted else { return }
+                                    slideOffset = max(0, min(value.translation.width, maxOffset))
+                                }
+                                .onEnded { _ in
+                                    guard !slideCompleted else { return }
+                                    if slideOffset >= maxOffset * 0.85 {
+                                        // Threshold reached — confirm exit
+                                        slideCompleted = true
+                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                            slideOffset = maxOffset
+                                        }
+                                        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                                        sessionService.confirmEarlyExit()
+                                        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                                    } else {
+                                        // Snap back
+                                        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+                                            slideOffset = 0
+                                        }
+                                    }
+                                }
+                        )
                 }
-            )
+            }
+            .frame(height: trackHeight)
+        }
     }
 
     // MARK: - Stay Focused Button

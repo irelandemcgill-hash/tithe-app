@@ -68,6 +68,12 @@ final class SessionService: ObservableObject {
     /// Wired in TitheApp.init() in Plan 03. Guards at call sites prevent crashes when nil.
     var communityService: CommunityService?
 
+    /// Active fitness debt from a previous broken wellbeing session (3-day carry-forward).
+    /// Loaded from App Group on access; nil if no debt or debt period expired.
+    var activeFitnessDebt: FitnessDebt? {
+        FitnessDebtManager.loadActiveDebt()
+    }
+
     // MARK: - Initializer
 
     init(
@@ -230,33 +236,24 @@ final class SessionService: ObservableObject {
         store.record(session)
 
         if method == .wellbeing {
-            // FITNESS PATH: shields stay up — DO NOT clear shields or stop monitoring
-            // FitnessConsequenceService will clear shields when goal met or timer expires.
+            // FITNESS PATH: clear shields and stop monitoring — user is choosing their consequence.
+            ManagedSettingsStore(named: .titheSession).clearAllSettings()
+            DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
+            AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
             AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
 
-            // Build fitness goal from App Group benchmark (steps is default for v1)
-            let stepsBenchmark = AppGroup.defaults.integer(forKey: AppGroup.Keys.stepsBenchmark)
-            let fitnessGoal = FitnessGoal(
-                type: .steps,
-                target: stepsBenchmark > 0 ? Double(stepsBenchmark) : 3000
-            )
+            // Increment weekly break count for repeat-break detection
+            FitnessDebtManager.incrementBreakCount()
 
-            // Dispatch consequence (triggers FitnessConsequenceService polling)
-            let capturedConsequenceService = consequenceService
-            let capturedGoal = fitnessGoal
-            let capturedScheduledEnd = scheduledEnd
-            let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
-            Task {
-                await capturedConsequenceService.trigger(
-                    method: method,
-                    titheAmount: 0,
-                    fitnessGoal: capturedGoal,
-                    sessionScheduledEnd: capturedScheduledEnd,
-                    userId: capturedUserId
-                )
+            // Notify CommunityService
+            if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
+                Task { @MainActor in
+                    communityService.writeSessionEvent(uid: uid, type: "end")
+                }
             }
 
-            phase = .fitnessConsequenceActive(scheduledEnd: scheduledEnd)
+            // Route to decision screen — user chooses charity or 3-day carry-forward
+            phase = .fitnessExitDecision
 
         } else {
             // STANDARD PATH: clear shields, stop monitoring, record consequence
@@ -323,13 +320,18 @@ final class SessionService: ObservableObject {
         }
     }
 
-    /// Checks if ShieldActionExtension wrote an earlyExitRequested flag.
-    /// If so, transitions to .earlyExitPending for Gate 2 UI.
+    /// In-app early exit request — called directly from ActiveSessionView's "Take My Tithe" button.
+    /// No extension communication needed. Transitions to .earlyExitPending for Gate 2 UI.
+    func requestEarlyExit() {
+        guard phase.isActive else { return }
+        phase = .earlyExitPending
+    }
+
+    /// Legacy: checks if ShieldActionExtension wrote an earlyExitRequested flag via UserDefaults.
+    /// Retained as a fallback — primary exit flow is now in-app via requestEarlyExit().
     func checkEarlyExitFlag() {
         guard phase.isActive else { return }
         guard AppGroup.defaults.bool(forKey: AppGroup.Keys.earlyExitRequested) else { return }
-        // Flag was set by ShieldActionExtension — transition to earlyExitPending
-        // The UI layer (Plan 03) will show Gate 2 decision screen
         phase = .earlyExitPending
     }
 
@@ -350,6 +352,66 @@ final class SessionService: ObservableObject {
             phase = .active(scheduledEnd: scheduledEnd)
             startTimer(scheduledEnd: scheduledEnd)
         }
+    }
+
+    // MARK: - Fitness Exit Decision Actions
+
+    /// User chose charity from the fitness exit decision screen.
+    /// Triggers the charity consequence flow and transitions to earlyExit.
+    func chooseFitnessCharity() {
+        guard phase == .fitnessExitDecision else { return }
+
+        clearActiveSession()
+
+        let titheAmount = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
+        let capturedConsequenceService = consequenceService
+        let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
+        Task {
+            await capturedConsequenceService.trigger(
+                method: .cause,
+                titheAmount: titheAmount,
+                fitnessGoal: nil,
+                sessionScheduledEnd: Date(),
+                userId: capturedUserId
+            )
+        }
+
+        phase = .earlyExit
+    }
+
+    /// User chose to carry the fitness deficit forward over 3 days.
+    /// Creates a FitnessDebt record and persists it to App Group.
+    func chooseFitnessDebt() {
+        guard phase == .fitnessExitDecision else { return }
+
+        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
+        let current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
+        let goalTypeRaw = AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "steps"
+        let goalType = FitnessGoalType(rawValue: goalTypeRaw) ?? .steps
+
+        let debt = FitnessDebt(
+            goalType: goalType,
+            originalGoal: target,
+            completedProgress: current,
+            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(86400)),
+            weeklyBreakCount: FitnessDebtManager.currentWeeklyBreakCount()
+        )
+        FitnessDebtManager.saveDebt(debt)
+
+        // Record consequence as pending — the debt is the consequence
+        let record = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .wellbeing,
+            amountOrGoal: debt.elevatedDailyGoal,
+            goalType: goalType,
+            outcome: .pending
+        )
+        let store = ConsequenceStore()
+        store.append(record)
+
+        clearActiveSession()
+        phase = .earlyExit
     }
 
     /// Transitions to .fitnessConsequenceCompleted — called by TitheApp when FitnessConsequenceService

@@ -55,6 +55,9 @@ enum AppGroup {
         /// Int — the user's calories-per-session benchmark.
         static let caloriesBenchmark = "tithe.onboarding.caloriesBenchmark"
 
+        /// Data (JSON-encoded [String]) — the user's declared intent statements from onboarding.
+        static let declaredIntents = "tithe.onboarding.declaredIntents"
+
         // MARK: Account
 
         /// Data (JSON-encoded LinkedAccount) — the linked bank account.
@@ -151,6 +154,20 @@ enum AppGroup {
         /// String (UUID) — the session ID for which a consequence has already been triggered.
         /// Used as a dedup guard to prevent double-recording on app restart mid-consequence.
         static let consequenceTriggeredSessionId = "tithe.consequence.triggeredSessionId"
+
+        // MARK: Fitness Debt (3-day carry-forward after fitness early exit)
+
+        /// Data (JSON-encoded FitnessDebt) — active fitness debt from a broken wellbeing session.
+        /// Written by SessionService when user chooses "Carry Forward"; read by extensions and session start.
+        static let activeFitnessDebt = "tithe.fitness.activeDebt"
+
+        /// Int — number of fitness session breaks in the current calendar week.
+        /// Reset weekly; used for repeat-break messaging.
+        static let weeklyFitnessBreakCount = "tithe.fitness.weeklyBreakCount"
+
+        /// Double (TimeInterval) — the Monday of the week when weeklyFitnessBreakCount was last reset.
+        /// Used to detect week rollover and reset the counter.
+        static let weeklyBreakCountResetDate = "tithe.fitness.weeklyBreakCountResetDate"
 
         // MARK: Subscription
 

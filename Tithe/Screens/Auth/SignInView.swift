@@ -127,18 +127,14 @@ struct SignInView: View {
             // Submit button
             Button(action: {
                 Task {
-                    do {
-                        if isSignUp {
-                            try await authService.signUp(
-                                email: email,
-                                password: password,
-                                displayName: displayName
-                            )
-                        } else {
-                            try await authService.signIn(email: email, password: password)
-                        }
-                    } catch {
-                        // authService.errorMessage is set internally
+                    if isSignUp {
+                        await authService.signUp(
+                            email: email,
+                            password: password,
+                            displayName: displayName
+                        )
+                    } else {
+                        await authService.signIn(email: email, password: password)
                     }
                 }
             }) {

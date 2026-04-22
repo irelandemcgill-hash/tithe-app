@@ -1,8 +1,9 @@
 import SwiftUI
 
 // MARK: - ActiveSessionView
-// Dark immersive timer screen. No exit controls — locked experience.
-// Exit is only possible via the shield (ShieldActionExtension sets earlyExitRequested flag).
+// Dark immersive timer screen with subtle exit option.
+// "Take My Tithe" at the bottom triggers the in-app early exit flow (Gate 2).
+// Shield extensions are informational only — all exit logic lives here.
 // Presented via fullScreenCover with .interactiveDismissDisabled() from DashboardView.
 
 struct ActiveSessionView: View {
@@ -13,6 +14,7 @@ struct ActiveSessionView: View {
     // MARK: - Local State
 
     @State private var quoteIndex: Int = 0
+    @State private var showTitheConfirm: Bool = false
 
     private let quoteTimer = Timer.publish(every: 45, on: .main, in: .common).autoconnect()
 
@@ -28,6 +30,8 @@ struct ActiveSessionView: View {
                 Spacer().frame(height: 40)
                 rotatingQuote
                 Spacer()
+                takeTitheButton
+                Spacer().frame(height: TitheSpacing.safeBottom)
             }
             .padding(.horizontal, TitheSpacing.xxxl)
         }
@@ -61,6 +65,19 @@ struct ActiveSessionView: View {
             .frame(maxWidth: 280)
             .id(quoteIndex)
             .transition(.opacity)
+    }
+
+    // MARK: - Take My Tithe Button
+
+    private var takeTitheButton: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            sessionService.requestEarlyExit()
+        } label: {
+            Text("Take My Tithe")
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(TitheColors.immersiveSubtle)
+        }
     }
 }
 

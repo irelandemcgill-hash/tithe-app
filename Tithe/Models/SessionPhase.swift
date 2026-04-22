@@ -24,6 +24,9 @@ enum SessionPhase: Equatable {
     /// User confirmed early exit via Gate 2 hold-to-confirm.
     case earlyExit
 
+    /// Fitness user confirmed early exit — now choosing between charity donation or 3-day carry-forward.
+    case fitnessExitDecision
+
     /// Session ended naturally (timer reached zero). Terminal state — user must dismiss to return to idle.
     case completed
 
