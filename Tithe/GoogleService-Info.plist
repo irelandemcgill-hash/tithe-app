@@ -1,32 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!--
-  PLACEHOLDER — Replace this file with the real GoogleService-Info.plist from Firebase Console.
-
-  Steps:
-  1. Go to: https://console.firebase.google.com/project/tithe-app-192e5/settings/general
-  2. Under "Your apps" find the iOS app with bundle ID com.takeyourtithe.tithe
-  3. Click "GoogleService-Info.plist" to download
-  4. Replace this file with the downloaded file (keep it at Tithe/GoogleService-Info.plist)
-  5. Verify target membership is "Tithe" ONLY — NOT ShieldConfigExtension, DeviceActivityMonitorExtension, or ShieldActionExtension
-
-  Required Firebase services:
-  - Authentication (Sign in with Apple + Email/Password)
-  - Firestore (user profile mirroring)
-
-  Firebase project: tithe-app-192e5
-  Bundle ID: com.takeyourtithe.tithe
--->
 <dict>
-	<key>CLIENT_ID</key>
-	<string>REPLACE_WITH_REAL_VALUE</string>
-	<key>REVERSED_CLIENT_ID</key>
-	<string>REPLACE_WITH_REAL_VALUE</string>
 	<key>API_KEY</key>
-	<string>REPLACE_WITH_REAL_VALUE</string>
+	<string>AIzaSyAyUZZFJrKD1WQTRQ-cDjO6Av_00czemtQ</string>
 	<key>GCM_SENDER_ID</key>
-	<string>REPLACE_WITH_REAL_VALUE</string>
+	<string>912601660098</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
@@ -34,7 +13,7 @@
 	<key>PROJECT_ID</key>
 	<string>tithe-app-192e5</string>
 	<key>STORAGE_BUCKET</key>
-	<string>tithe-app-192e5.appspot.com</string>
+	<string>tithe-app-192e5.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false/>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -46,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true/>
 	<key>GOOGLE_APP_ID</key>
-	<string>REPLACE_WITH_REAL_VALUE</string>
+	<string>1:912601660098:ios:adff2ebfb5f9db54ba195b</string>
 </dict>
 </plist>
