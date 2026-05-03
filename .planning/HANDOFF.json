@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-05-03T18:34:29.940Z",
+  "phase": "pre-launch",
+  "phase_name": "Pre-Launch Backend/Infrastructure Hardening",
+  "phase_dir": "N/A — cross-cutting pre-launch task list, not a single phase",
+  "plan": null,
+  "task": 7,
+  "total_tasks": 12,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "name": "Apply for Plaid Production Access", "status": "done", "commit": null, "note": "User initiated application via Plaid Dashboard"},
+    {"id": 2, "name": "Connect tithe.app to Firebase Hosting + Verify AASA", "status": "done", "commit": null, "note": "User completed DNS/Firebase Console setup"},
+    {"id": 3, "name": "Plaid OAuth Redirect Handler", "status": "done", "commit": "4216ab3"},
+    {"id": 4, "name": "Add Firebase Crashlytics", "status": "done", "commit": "4216ab3"},
+    {"id": 5, "name": "Seed App Store Reviewer Account", "status": "done", "commit": "0ba0883", "note": "Firebase Auth + Firestore seeded + Cloud Functions deployed with REVIEWER_UID 2B6YWlf387Wxif7CaCBzKYTlsxq1"},
+    {"id": 6, "name": "Phase 9 UAT Tests 6-8 (StoreKit purchase flow)", "status": "done", "commit": "556f8ff", "note": "All 8/8 UAT tests pass. Found and fixed upsell modal timing race bug."},
+    {"id": 7, "name": "Required Reasons API Audit (PrivacyInfo.xcprivacy)", "status": "done", "commit": "4216ab3"},
+    {"id": 8, "name": "Trial-expiry mid-session edge case", "status": "done", "commit": "4216ab3", "note": "Gate 3 condition updated: sessionService.phase == .idle guard"},
+    {"id": 9, "name": "Session reconciliation edge cases", "status": "done", "commit": "4216ab3"},
+    {"id": 10, "name": "Test coverage on SessionService", "status": "done", "commit": "d33b91b", "note": "Tests 15-19 added for reconciliation guard regression"},
+    {"id": 11, "name": "Memory leak audit on Community listeners", "status": "done", "commit": "0bf1457", "note": "deinit cleanup + empty UID guard + [weak self] patterns"},
+    {"id": 12, "name": "Plaid re-link flow", "status": "done", "commit": "0bf1457", "note": "Backend createRelinkToken + iOS needsRelink detection + BankConnectionService re-link flow"}
+  ],
+  "remaining_tasks": [],
+  "blockers": [
+    {"description": "Plaid production access approval — external process", "type": "external", "workaround": "Sandbox path complete; production approval runs in parallel"},
+    {"description": "AASA file Content-Type verification needed before TestFlight", "type": "human_action", "workaround": "Can serve AASA from Firebase Hosting as fallback"},
+    {"description": "Node.js 20 runtime deprecated 2026-04-30, decommissioned 2026-10-30 — upgrade to Node.js 22 needed", "type": "technical", "workaround": "Functions still deploy and work, just shows warning"}
+  ],
+  "human_actions_pending": [
+    {"action": "Verify AASA serving: curl -I https://app.takeyourtithe.com/.well-known/apple-app-site-association", "context": "Universal Links for invite flow won't work without proper AASA", "blocking": false},
+    {"action": "Check Plaid production access application status in Plaid Dashboard → Developers → Launch Center", "context": "Required before real ACH transfers can happen", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Upsell modal needs .onChange(of: isInTrial) fallback in addition to .task", "rationale": "Race condition: .task fires before SubscriptionService.setup() completes, so isInTrial is still false", "phase": "09"},
+    {"decision": "Gate 3 includes sessionService.phase == .idle guard", "rationale": "Prevents trial-expiry from yanking users to paywall during active sessions", "phase": "09"},
+    {"decision": "Session reconciliation guards against earlyExitPending/earlyExit/completed/fitnessExitDecision phases", "rationale": "Prevents auto-completion from overriding exit flow states", "phase": "pre-launch"}
+  ],
+  "uncommitted_files": [],
+  "next_action": "All 12 pre-launch items complete. Next: determine what remains before TestFlight submission — likely UI polish (Phase 3.1 deferred to branding agency), branding asset integration, and final TestFlight build.",
+  "context_notes": "All 12 pre-launch backend/infrastructure items are complete. Phase 9 UAT is 8/8 pass. Branding agency deliverables expected in ~2 weeks. Firebase CLI now installed globally on the user's machine. StoreKit configuration (Tithe-SK.storekit) is set up for sandbox testing."
+}
