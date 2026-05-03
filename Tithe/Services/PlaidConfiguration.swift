@@ -25,6 +25,10 @@ enum PlaidConfiguration {
         URL(string: "https://exchangepublictoken-yxm26wpi7a-uc.a.run.app")!
     }
 
+    static var relinkTokenURL: URL {
+        URL(string: "https://createrelinktoken-yxm26wpi7a-uc.a.run.app")!
+    }
+
     // MARK: - Backend Base URL
 
     /// Base URL for Firebase Cloud Functions backend.

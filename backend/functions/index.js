@@ -221,6 +221,65 @@ exports.exchangePublicToken = onRequest(
   }
 );
 
+/**
+ * Create a Plaid Link token in "update mode" for re-authenticating a stale bank connection.
+ * Called when ITEM_LOGIN_REQUIRED error is received (bank revoked access, password changed, etc.).
+ *
+ * Request body: { userId: string }
+ * Response: { linkToken: string } or { error: string }
+ */
+exports.createRelinkToken = onRequest(
+  { cors: true, region: "us-central1", invoker: "public" },
+  async (req, res) => {
+    if (req.method !== "POST") {
+      res.status(405).json({ error: "Method not allowed" });
+      return;
+    }
+
+    const { userId } = req.body;
+    if (!userId) {
+      res.status(400).json({ error: "userId is required" });
+      return;
+    }
+
+    try {
+      // Load existing access_token from Firestore
+      const itemsSnap = await db
+        .collection("users")
+        .doc(userId)
+        .collection("plaidItems")
+        .limit(1)
+        .get();
+
+      if (itemsSnap.empty) {
+        res.status(404).json({ error: "No linked account found for user" });
+        return;
+      }
+
+      const accessToken = itemsSnap.docs[0].data().accessToken;
+
+      // Create link token in update mode — user re-authenticates with their bank
+      const tokenRequest = {
+        user: { client_user_id: userId },
+        client_name: "Tithe",
+        country_codes: ["US"],
+        language: "en",
+        access_token: accessToken,
+      };
+
+      if (process.env.PLAID_REDIRECT_URI) {
+        tokenRequest.redirect_uri = process.env.PLAID_REDIRECT_URI;
+      }
+
+      const response = await plaidClient.linkTokenCreate(tokenRequest);
+      res.json({ linkToken: response.data.link_token });
+    } catch (error) {
+      console.error("[Tithe] createRelinkToken error:", error.message);
+      res.status(500).json({ error: "Failed to create relink token" });
+    }
+  }
+);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Community Tab Cloud Functions
 // ─────────────────────────────────────────────────────────────────────────────

@@ -34,9 +34,17 @@ final class CommunityService: ObservableObject {
     private var friendStatusListeners: [String: ListenerRegistration] = [:]
     private let db = Firestore.firestore()
 
-    // MARK: - Init
+    // MARK: - Init / Deinit
 
     init() {}
+
+    deinit {
+        // Defensive: ensure Firestore listeners are removed if service is deallocated
+        // without stopListening() being called (e.g., future architecture changes).
+        statsListener?.remove()
+        friendsListener?.remove()
+        for (_, listener) in friendStatusListeners { listener.remove() }
+    }
 
     // MARK: - Listener Lifecycle (COMM-05)
 
@@ -46,6 +54,10 @@ final class CommunityService: ObservableObject {
     /// The `statsListener == nil` guard prevents duplicate listener registrations
     /// that would cause doubled state updates and inflated Firestore read charges.
     func startListening(uid: String) {
+        guard !uid.isEmpty else {
+            // No authenticated user — don't open listeners on invalid paths
+            return
+        }
         guard statsListener == nil else {
             // Already listening — guard against double-subscription (Research pitfall 2)
             return

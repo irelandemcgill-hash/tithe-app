@@ -109,6 +109,37 @@ class BankConnectionService: ObservableObject {
         handler.resumeAfterTermination(from: url)
     }
 
+    // MARK: - Re-link Flow
+
+    /// Fetches a link token in "update mode" for re-authenticating a stale bank connection.
+    /// Called when ITEM_LOGIN_REQUIRED is returned from a transfer or the user taps "Re-authenticate".
+    /// On success, sets linkState to .ready with the update-mode link token.
+    func fetchRelinkToken() async {
+        linkState = .loading
+
+        switch mode {
+        case .mock:
+            // In mock mode, simulate re-link by going straight to ready
+            try? await Task.sleep(for: .seconds(1))
+            linkState = .ready("mock-relink-token")
+        case .live:
+            await liveFetchRelinkToken()
+        }
+    }
+
+    /// Whether the linked account needs re-authentication (bank connection went stale).
+    @Published var needsRelink: Bool = false
+
+    /// Called when a transfer fails with ITEM_LOGIN_REQUIRED — prompts user to re-authenticate.
+    func markNeedsRelink() {
+        needsRelink = true
+    }
+
+    /// Called after successful re-authentication to clear the re-link prompt.
+    func clearRelinkNeeded() {
+        needsRelink = false
+    }
+
     /// Reset to initial state.
     func reset() {
         linkState = .idle
@@ -152,6 +183,37 @@ class BankConnectionService: ObservableObject {
     private func liveFetchLinkToken() async {
         do {
             var request = URLRequest(url: PlaidConfiguration.linkTokenURL)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+            let userId = Auth.auth().currentUser?.uid ?? "unknown"
+            let body: [String: Any] = ["userId": userId]
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+            let (data, response) = try await URLSession.shared.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse,
+                  httpResponse.statusCode == 200 else {
+                linkState = .error(.tokenFetchFailed)
+                return
+            }
+
+            let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+            guard let linkToken = json?["linkToken"] as? String else {
+                linkState = .error(.tokenFetchFailed)
+                return
+            }
+
+            linkState = .ready(linkToken)
+
+        } catch {
+            linkState = .error(.tokenFetchFailed)
+        }
+    }
+
+    private func liveFetchRelinkToken() async {
+        do {
+            var request = URLRequest(url: PlaidConfiguration.relinkTokenURL)
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 

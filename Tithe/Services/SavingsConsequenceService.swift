@@ -18,6 +18,8 @@ class SavingsConsequenceService: ObservableObject {
         case initiating
         case completed(amount: Double)
         case failed(error: String)
+        /// Bank connection stale — user needs to re-authenticate via Plaid Link update mode.
+        case needsRelink
     }
 
     // MARK: - Published State
@@ -108,7 +110,12 @@ class SavingsConsequenceService: ObservableObject {
                 transferState = .completed(amount: amount)
             } else {
                 let errorMessage = json?["error"] as? String ?? "Transfer failed"
-                transferState = .failed(error: errorMessage)
+                // Detect stale bank connection — user needs to re-authenticate
+                if errorMessage == "accessTokenNotFound" || errorMessage.contains("ITEM_LOGIN_REQUIRED") {
+                    transferState = .needsRelink
+                } else {
+                    transferState = .failed(error: errorMessage)
+                }
             }
 
             return success
