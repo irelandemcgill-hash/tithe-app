@@ -38,24 +38,23 @@ result: PASS — Annual $79.99 (~$6.67/mo, "4 MONTHS FREE", "RECOMMENDED") and M
 
 ### 6. Purchase flow completes (StoreKit sandbox)
 expected: Tap "Accept my invitation." on the PaywallView with the annual plan selected. The StoreKit sandbox payment sheet appears. Complete the purchase. After purchase, you should be routed to the Dashboard (no longer gated by paywall).
-result: DEFERRED — requires StoreKit sandbox purchase flow. Test before TestFlight.
+result: PASS — StoreKit sandbox confirms active annual subscription ($79.99, Introductory offer, $0.00). After reverting Gate 3 force, app routes to Dashboard correctly.
 
 ### 7. Dashboard shows trial banner card
 expected: During an active trial (after purchasing with the StoreKit config's 14-day trial), when trialDaysRemaining <= 4, the Dashboard shows a card saying "Your trial ends in X days" with a "View plans" link. You can dismiss it with the X button.
-result: DEFERRED — requires active trial state via StoreKit Transaction Manager. Test before TestFlight.
+result: PASS — Banner displays "YOUR TRIAL ENDS IN 3 DAYS." with VIEW PLANS link and ✕ dismiss. Found and fixed timing bug: added .onChange(of: isInTrial) fallback for upsell modal trigger.
 
 ### 8. UpsellModalView appears on days 11-14
 expected: When trialDaysRemaining <= 3 (days 11-14 of trial), opening the app presents a full-screen modal showing: a day counter ("Day N of 14"), your actual trial stats projected to 3/6/9/12 months, a method-personalized tagline, "Accept my invitation." CTA, and a "Not now" dismiss button. Dismissing it via "Not now" closes the modal.
-result: DEFERRED — requires trial day manipulation via StoreKit debug tools. Test before TestFlight.
+result: PASS — UpsellModalView displays: "DAY 11 OF 14" pill, "Your trial ends in 3 days." headline, actual stats + 3/6/9/12 month projections table, method-personalized tagline ("That's $165 invested in your future."), CTA, and "NOT NOW" dismiss.
 
 ## Summary
 
 total: 8
-passed: 5
+passed: 8
 issues: 0
 pending: 0
-deferred: 3
-skipped: 0
+deferred: 0
 skipped: 0
 
 ## Gaps

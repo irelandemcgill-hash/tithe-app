@@ -134,6 +134,12 @@ struct DashboardView: View {
                 showUpsellModal = true
             }
         }
+        .onChange(of: subscriptionService.isInTrial) { _, inTrial in
+            // Fallback: if .task fired before setup() completed, trigger upsell once isInTrial updates
+            if inTrial && subscriptionService.trialDaysRemaining <= 3 && !showUpsellModal {
+                showUpsellModal = true
+            }
+        }
         .fullScreenCover(isPresented: $showUpsellModal) {
             UpsellModalView(
                 trialDaysRemaining: subscriptionService.trialDaysRemaining,
