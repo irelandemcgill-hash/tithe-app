@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import FirebaseCore
+import FirebaseCrashlytics
 import BackgroundTasks
 
 @main
@@ -35,6 +36,11 @@ struct TitheApp: App {
         // Firebase must be configured before any Firebase usage.
         // Called here — before ModelContainer, before any service init.
         FirebaseApp.configure()
+
+        // Crashlytics — disabled in DEBUG to avoid polluting reports during development.
+        #if DEBUG
+        Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(false)
+        #endif
 
         do {
             let schema = Schema(versionedSchema: SchemaV2.self)
@@ -151,9 +157,7 @@ struct TitheApp: App {
                 donationService.handleDonationExit()
             }
         case "plaid-oauth":
-            // TODO: Handle Plaid OAuth redirect when live SDK is integrated
-            // Requires: LinkKit handler reference to call .continue(from: url)
-            break
+            bankService.continueFromOAuth(url: url)
         default:
             break
         }
@@ -182,8 +186,9 @@ struct TitheApp: App {
                     // Gate 2: Auth safety net — catches returning users who signed out post-onboarding
                     SignInView()
                         .environmentObject(authService)
-                } else if subscriptionService.trialExpired && !subscriptionService.isSubscribed {
-                    // Gate 3: Trial expired — hard paywall for returning users whose trial ended
+                } else if subscriptionService.trialExpired && !subscriptionService.isSubscribed && sessionService.phase == .idle {
+                    // Gate 3: Trial expired — hard paywall for returning users whose trial ended.
+                    // Deferred while a session is in progress to avoid yanking user mid-focus.
                     PaywallView()
                         .environmentObject(subscriptionService)
                 } else {

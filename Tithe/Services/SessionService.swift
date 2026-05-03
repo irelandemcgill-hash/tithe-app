@@ -290,7 +290,13 @@ final class SessionService: ObservableObject {
 
     /// Examines AppGroup.defaults and resumes or auto-completes a session if one was in progress.
     /// Call this from the app's scene phase handler (.active) and on cold launch.
+    ///
+    /// Only runs from `.idle` (cold launch) or `.active` (app resumed mid-session).
+    /// Any other phase means the state machine is already handling exit/consequence/completion —
+    /// reconciliation would disrupt those flows (e.g., overriding earlyExitPending with .completed).
     func reconcile() {
+        guard phase == .idle || phase.isActive else { return }
+
         guard let scheduledEnd = loadScheduledEnd() else {
             // No active session was persisted — stay idle
             return

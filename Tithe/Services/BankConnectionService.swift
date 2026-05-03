@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import FirebaseAuth
+import LinkKit
 
 /// Manages the Plaid Link bank connection flow.
 /// In DEBUG builds, uses a mock that simulates the flow without real credentials.
@@ -25,6 +26,10 @@ class BankConnectionService: ObservableObject {
 
     /// For testing: set to true to simulate a failure in mock mode
     var shouldFailMock = false
+
+    /// Active Plaid Link handler — stored so we can call `resumeAfterTermination(from:)` on OAuth redirect.
+    /// Set by PlaidLinkView when the handler is created, cleared on success/exit.
+    var activeHandler: (any Handler)?
 
     /// The current link token (when state is .ready)
     var currentLinkToken: String? {
@@ -78,6 +83,7 @@ class BankConnectionService: ObservableObject {
         store.save(account)
         linkedAccount = account
         linkState = .success(account)
+        activeHandler = nil
 
         // In live mode, exchange the public token on the backend
         if mode == .live {
@@ -90,6 +96,17 @@ class BankConnectionService: ObservableObject {
     /// Called when the user exits Plaid Link without connecting.
     func handleExit() {
         linkState = .idle
+        activeHandler = nil
+    }
+
+    /// Called when the app receives the `tithe://plaid-oauth` deep link after OAuth redirect.
+    /// Passes the redirect URL back to the active Plaid Link handler to resume the flow.
+    func continueFromOAuth(url: URL) {
+        guard let handler = activeHandler else {
+            print("[Tithe] Plaid OAuth redirect received but no active handler — ignoring")
+            return
+        }
+        handler.resumeAfterTermination(from: url)
     }
 
     /// Reset to initial state.

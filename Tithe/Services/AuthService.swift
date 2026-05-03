@@ -2,6 +2,7 @@ import Foundation
 import AuthenticationServices
 import CryptoKit
 import FirebaseAuth
+import FirebaseCrashlytics
 import FirebaseFirestore
 import SwiftData
 
@@ -44,6 +45,8 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         // Listener fires immediately on launch if a user session exists.
         authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             self?.currentUser = user
+            // Tag Crashlytics with user ID for attributable crash reports
+            Crashlytics.crashlytics().setUserID(user?.uid ?? "")
         }
     }
 

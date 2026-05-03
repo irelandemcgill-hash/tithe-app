@@ -4,9 +4,13 @@ import LinkKit
 /// A SwiftUI wrapper that presents Plaid Link using a real link token.
 /// On success, extracts institution/account info and calls the completion handler.
 /// On exit, calls the exit handler.
+///
+/// Stores the active `Handler` reference on `BankConnectionService` so the app can
+/// call `continue(from:)` when an OAuth redirect arrives via `tithe://plaid-oauth`.
 struct PlaidLinkView: UIViewControllerRepresentable {
 
     let linkToken: String
+    let bankService: BankConnectionService
     let onSuccess: (String, String, String, String, String) -> Void  // publicToken, institution, accountName, mask, type
     let onExit: () -> Void
 
@@ -14,7 +18,7 @@ struct PlaidLinkView: UIViewControllerRepresentable {
         let vc = UIViewController()
         vc.view.backgroundColor = .clear
 
-        // Build the Plaid Link configuration
+        // Build the Plaid Link configuration with OAuth redirect URI
         var linkConfiguration = LinkTokenConfiguration(
             token: linkToken
         ) { success in
@@ -39,6 +43,8 @@ struct PlaidLinkView: UIViewControllerRepresentable {
         let result = Plaid.create(linkConfiguration)
         switch result {
         case .success(let handler):
+            // Store reference so TitheApp can call handler.continue(from:) on OAuth redirect
+            bankService.activeHandler = handler
             // Present Plaid Link on the next run loop so the VC is in the hierarchy
             DispatchQueue.main.async {
                 handler.open(presentUsing: PresentationMethod.viewController(vc))
