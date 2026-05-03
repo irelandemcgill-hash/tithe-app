@@ -22,7 +22,7 @@ const admin = require("firebase-admin");
 //   → Should return Content-Type: application/json
 //   curl "https://app-site-association.cdn-apple.com/a/v1/app.takeyourtithe.com"
 //   → Verify Apple CDN has cached the AASA file
-const REVIEWER_UID = "reviewerAppStore001";
+const REVIEWER_UID = "2B6YWlf387Wxif7CaCBzKYTlsxq1";
 const { Configuration, PlaidApi, PlaidEnvironments } = require("plaid");
 
 admin.initializeApp();
