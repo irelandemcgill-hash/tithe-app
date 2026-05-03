@@ -276,4 +276,110 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(mockStore.recordedSessions[0].targetDurationSeconds, targetSeconds,
             "Should record the original target duration")
     }
+
+    // MARK: - Reconciliation Guard Regression Tests (Item 9 fix)
+
+    // MARK: - Test 15: reconcile() does NOT run when phase is .earlyExitPending
+
+    /// Regression: reconcile() used to auto-complete sessions when the user was on the
+    /// exit confirmation screen and the session timer expired in the background.
+    func testReconcile_duringEarlyExitPending_doesNotOverridePhase() {
+        // Start a session then request early exit
+        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
+        XCTAssertEqual(service.phase, .earlyExitPending)
+
+        // Simulate session timer expiring in background (scheduledEnd already in AppGroup from startSession)
+        let pastEnd = Date().addingTimeInterval(-10)
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+
+        // reconcile() should NOT override the earlyExitPending state
+        service.reconcile()
+
+        XCTAssertEqual(service.phase, .earlyExitPending,
+            "reconcile() must not override earlyExitPending — user is on exit confirmation screen")
+        XCTAssertEqual(mockStore.recordedSessions.count, 0,
+            "reconcile() must not record a duplicate session during earlyExitPending")
+    }
+
+    // MARK: - Test 16: reconcile() does NOT run when phase is .earlyExit
+
+    func testReconcile_duringEarlyExit_doesNotAutoComplete() {
+        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .earlyExit)
+
+        // Set a stale scheduledEnd in AppGroup (shouldn't happen in practice since
+        // confirmEarlyExit clears it, but validates the guard works)
+        let pastEnd = Date().addingTimeInterval(-10)
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+
+        service.reconcile()
+
+        XCTAssertEqual(service.phase, .earlyExit,
+            "reconcile() must not override earlyExit — consequence is already executing")
+    }
+
+    // MARK: - Test 17: reconcile() does NOT run when phase is .completed
+
+    func testReconcile_duringCompleted_doesNotDoubleRecord() {
+        // Auto-complete a session first
+        let pastEnd = Date().addingTimeInterval(-30)
+        let startedAt = Date().addingTimeInterval(-1830)
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.set(startedAt.timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
+        AppGroup.defaults.set(1800, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        if let data = try? JSONEncoder().encode(["Instagram"]) {
+            AppGroup.defaults.set(data, forKey: AppGroup.Keys.sessionActiveAppNames)
+        }
+        service.reconcile()
+        XCTAssertEqual(service.phase, .completed)
+        XCTAssertEqual(mockStore.recordedSessions.count, 1)
+
+        // Re-plant stale keys (simulating AppGroup corruption or race)
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.set(startedAt.timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
+        AppGroup.defaults.set(1800, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+
+        // Second reconcile should NOT record another session
+        service.reconcile()
+
+        XCTAssertEqual(service.phase, .completed,
+            "reconcile() must not modify state when already .completed")
+        XCTAssertEqual(mockStore.recordedSessions.count, 1,
+            "reconcile() must not double-record sessions")
+    }
+
+    // MARK: - Test 18: reconcile() still works correctly from .active (session in progress, scheduledEnd passed while backgrounded)
+
+    func testReconcile_duringActive_withExpiredEnd_autoCompletes() {
+        // Start a session
+        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        guard case .active = service.phase else {
+            XCTFail("Expected .active phase after startSession")
+            return
+        }
+
+        // Simulate background: timer stopped, scheduledEnd passed while suspended
+        let pastEnd = Date().addingTimeInterval(-5)
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+
+        // reconcile() from .active should auto-complete since scheduledEnd is in the past
+        service.reconcile()
+
+        XCTAssertEqual(service.phase, .completed,
+            "reconcile() from .active with expired scheduledEnd should auto-complete")
+        XCTAssertEqual(mockStore.recordedSessions.count, 1,
+            "Should record exactly one completed session")
+        XCTAssertEqual(mockStore.recordedSessions[0].outcome, .completed)
+    }
+
+    // MARK: - Test 19: reconcile() from .idle with no keys stays idle (no crash)
+
+    func testReconcile_fromIdle_noKeys_staysIdle() {
+        XCTAssertEqual(service.phase, .idle)
+        service.reconcile()
+        XCTAssertEqual(service.phase, .idle, "Should remain idle when no session keys exist")
+        XCTAssertEqual(mockStore.recordedSessions.count, 0, "Should not record any sessions")
+    }
 }
