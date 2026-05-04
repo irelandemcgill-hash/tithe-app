@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
-status: Ready to discuss/plan Phase 12
-stopped_at: Completed 13-02-PLAN.md
-last_updated: "2026-04-09T18:44:20.714Z"
-last_activity: 2026-04-09 — Phase 11 deferred to post-launch; v2.0 path is now 10 → 12 → 13
+status: All phases complete + pre-launch hardening done. Awaiting branding deliverables.
+stopped_at: Pre-launch hardening 12/12 complete, Phase 9 UAT 8/8 pass
+last_updated: "2026-05-04T00:00:00.000Z"
+last_activity: 2026-05-03 — Pre-launch hardening complete (12/12), Phase 9 UAT 8/8 pass, upsell modal timing fix
 progress:
   total_phases: 14
-  completed_phases: 11
+  completed_phases: 13
   total_plans: 43
-  completed_plans: 39
-  percent: 80
+  completed_plans: 43
+  percent: 100
 ---
 
 # Project State
@@ -21,16 +21,17 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-01)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Phase 12 — Plaid ACH + Settings + Notifications + Session History
+**Current focus:** Awaiting branding agency deliverables (~2 weeks from 2026-05-03). All code phases and pre-launch hardening complete.
 
 ## Current Position
 
-Phase: 10 of 13 complete (Phase 11 deferred to post-launch)
-Next: Phase 12 (Plaid ACH + Settings + Notifications + Session History)
-Status: Ready to discuss/plan Phase 12
-Last activity: 2026-04-09 — Phase 11 deferred to post-launch; v2.0 path is now 10 → 12 → 13
+Phase: 13 of 13 complete (Phase 11 deferred to post-launch)
+Pre-launch hardening: 12/12 items complete
+Phase 9 UAT: 8/8 tests pass
+Status: Awaiting branding agency deliverables for UI polish pass, then TestFlight
+Last activity: 2026-05-03 — Pre-launch hardening complete, Phase 9 UAT 8/8, upsell modal timing fix
 
-Progress: [████████░░] 80% (v2.0 milestone — 2 phases remaining: 12, 13)
+Progress: [██████████] 100% (v2.0 milestone — all code phases complete)
 
 ## Performance Metrics
 
@@ -125,18 +126,24 @@ Key decisions for v2.0 (from PROJECT.md and research):
 
 ### Pending Todos
 
-- Phase 12: Discuss → Research → Plan → Execute
-- Phase 9 UAT Tests 6-8: pre-TestFlight (purchase flow, trial banner, upsell modal)
+- ~~Phase 12: Discuss → Research → Plan → Execute~~ DONE
+- ~~Phase 9 UAT Tests 6-8~~ DONE (8/8 pass, 2026-05-03)
 - Small UI tweaks noted during Phase 10 visual checkpoint review
+- Integrate branding agency deliverables (expected ~mid May 2026)
+- Version bump to 2.0
+- App Store screenshots
+- TestFlight upload
 
 ### Blockers/Concerns
 
-- **Plaid production access approval**: External process running in parallel — start application immediately, do not wait for Phase 12. Sandbox path is complete without approval.
-- **AASA file serving on GoDaddy**: Must verify Content-Type: application/json before first TestFlight. Fallback: serve AASA from Firebase Hosting Cloud Function.
-- **App Store reviewer account for Community tab**: Pre-seeded Firebase Auth account with active subscription + friend connections + Cloud Function keeping isInSession: true required before Phase 13 ships.
+- **Plaid production access approval**: External process — sandbox path complete, production approval running in parallel
+- **AASA file Content-Type**: Verify `curl -I https://app.takeyourtithe.com/.well-known/apple-app-site-association` before TestFlight
+- ~~App Store reviewer account~~ DONE (2026-05-03): UID 2B6YWlf387Wxif7CaCBzKYTlsxq1, Firestore seeded, keepAliveReviewer deployed
+- **Node.js 20 deprecation**: Upgrade Cloud Functions to Node.js 22 before 2026-10-30
+- **Branding agency deliverables**: Blocks UI polish pass (Phase 3.1). Expected ~2 weeks from 2026-05-03.
 
 ## Session Continuity
 
-Last session: 2026-04-09T18:44:20.712Z
-Stopped at: Completed 13-02-PLAN.md
-Resume file: None
+Last session: 2026-05-03
+Stopped at: Pre-launch hardening 12/12 complete. Phase 9 UAT 8/8 pass.
+Resume file: .planning/HANDOFF.json + .planning/.continue-here.md
