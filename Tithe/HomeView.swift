@@ -5,7 +5,7 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            Color.titheGreen.ignoresSafeArea()
+            TitheColors.courtGreen.ignoresSafeArea()
 
             VStack(spacing: 24) {
                 Spacer()
@@ -13,20 +13,20 @@ struct HomeView: View {
                 TitheLogo(size: 36, color: TitheColors.cream)
 
                 Text("Onboarding complete.")
-                    .font(TitheFont.serif(24))
-                    .foregroundColor(.titheCream)
+                    .font(TitheTypography.headlineSmall)
+                    .foregroundColor(TitheColors.cream)
 
                 if let method = state.selectedMethod {
                     Text("Your tithe: \(method.rawValue)")
-                        .font(TitheFont.light(16))
-                        .foregroundColor(.titheCreamMuted)
+                        .font(TitheTypography.subtitleMedium)
+                        .foregroundColor(TitheColors.cream.opacity(0.6))
                 }
 
                 Spacer()
 
                 Text("This is a placeholder for the main app experience.")
-                    .font(TitheFont.light(14))
-                    .foregroundColor(.titheCreamMuted)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundColor(TitheColors.cream.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 40)
                     .padding(.bottom, 60)

@@ -14,13 +14,13 @@ struct Screen4_Tagline: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
 
                 Text("For those who know what\ntheir attention is worth.")
-                    .font(TitheFont.serif(28))
+                    .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)

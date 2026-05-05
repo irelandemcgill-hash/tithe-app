@@ -13,7 +13,7 @@ struct Screen12_NotificationsPriming: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer().frame(height: 140)
@@ -25,7 +25,7 @@ struct Screen12_NotificationsPriming: View {
 
                 // Headline
                 Text("Tithe speaks quietly, and\nonly when it matters.")
-                    .font(TitheFont.serif(26))
+                    .font(TitheTypography.titleLarge)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -34,7 +34,7 @@ struct Screen12_NotificationsPriming: View {
 
                 // Body
                 Text("A note when a session starts. A note when it ends. A line when your attention redirects somewhere worthy. Nothing more.")
-                    .font(TitheFont.body(15))
+                    .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.cream.opacity(0.7))
                     .multilineTextAlignment(.center)
                     .lineSpacing(5)
@@ -52,10 +52,10 @@ struct Screen12_NotificationsPriming: View {
                         }
                     } label: {
                         Text("Allow notifications")
-                            .font(TitheFont.body(16))
+                            .font(TitheTypography.bodyMedium)
                             .tracking(1.5)
                             .textCase(.uppercase)
-                            .foregroundColor(Color(hex: "1e2517"))
+                            .foregroundColor(TitheColors.onboardingDark)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 18)
                             .background(TitheColors.chartreuse)
@@ -65,7 +65,7 @@ struct Screen12_NotificationsPriming: View {
                     // Link
                     Button(action: { showWhatModal = true }) {
                         Text("What Tithe sends")
-                            .font(TitheFont.body(14))
+                            .font(TitheTypography.bodyXSmall)
                             .foregroundColor(TitheColors.chartreuse.opacity(0.8))
                     }
                 }
@@ -88,13 +88,13 @@ struct Screen12_NotificationsPriming: View {
 
     private var whatTitheSendsModal: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 24) {
                 Spacer().frame(height: 40)
 
                 Text("What Tithe sends")
-                    .font(TitheFont.serif(24))
+                    .font(TitheTypography.headlineSmall)
                     .foregroundColor(TitheColors.cream)
 
                 VStack(alignment: .leading, spacing: 16) {
@@ -109,7 +109,7 @@ struct Screen12_NotificationsPriming: View {
 
                 Button(action: { showWhatModal = false }) {
                     Text("Close")
-                        .font(TitheFont.body(15))
+                        .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.cream.opacity(0.6))
                 }
                 .padding(.bottom, 40)
@@ -126,7 +126,7 @@ struct Screen12_NotificationsPriming: View {
                 .padding(.top, 7)
 
             Text(text)
-                .font(TitheFont.body(15))
+                .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(0.8))
                 .lineSpacing(4)
         }

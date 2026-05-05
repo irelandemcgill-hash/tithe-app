@@ -10,19 +10,19 @@ struct PrivacyPolicyView: View {
     @Environment(\.dismiss) var dismiss
 
     private var backgroundColor: Color {
-        colorScheme == .dark ? Color(hex: "1C261A") : Color(hex: "F5F0E8")
+        colorScheme == .dark ? TitheColors.deepOlive : TitheColors.cream
     }
 
     private var primaryText: Color {
-        colorScheme == .dark ? Color(hex: "FAF8F4") : Color(hex: "0F0F0E")
+        colorScheme == .dark ? TitheColors.warmWhite : TitheColors.ink
     }
 
     private var secondaryText: Color {
-        Color(hex: "7A8F7A")
+        TitheColors.sage
     }
 
     private var headingColor: Color {
-        Color(hex: "1B3A2D")
+        TitheColors.courtGreen
     }
 
     var body: some View {
@@ -95,8 +95,8 @@ struct PrivacyPolicyView: View {
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title)
-                .font(.custom("RomeluVomelu-Regular", size: 20))
-                .foregroundColor(colorScheme == .dark ? Color(hex: "FAF8F4") : headingColor)
+                .font(TitheTypography.ctaMedium)
+                .foregroundColor(colorScheme == .dark ? TitheColors.warmWhite : headingColor)
             content()
         }
     }

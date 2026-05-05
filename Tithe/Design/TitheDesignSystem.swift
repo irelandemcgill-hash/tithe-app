@@ -18,6 +18,10 @@ enum TitheColors {
     static let parchmentBorder = Color(hex: "D4CFC4")
     static let cognac = Color(hex: "8B5E3C")
 
+    /// Dark green used across all onboarding screens — background fills and accent text.
+    /// Single token to swap on brand integration day.
+    static let onboardingDark = Color(hex: "1E2517")
+
     // MARK: Semantic Tokens (adaptive, mode-aware)
 
     static var background: Color {
@@ -88,13 +92,24 @@ enum TitheColors {
 // MARK: - Typography Tokens
 
 struct TitheTypography {
-    // Headlines — Romelu Vomelu (display serif)
+    // Display — Romelu Vomelu (hero numbers, feature titles)
     static let displayLarge = Font.custom("RomeluVomelu-Regular", size: 72)
     static let displayMedium = Font.custom("RomeluVomelu-Regular", size: 48)
+    static let displaySmall = Font.custom("RomeluVomelu-Regular", size: 56)
+
+    // Headlines — Romelu Vomelu (section titles, screen headers)
     static let headlineLarge = Font.custom("RomeluVomelu-Regular", size: 32)
     static let headlineMedium = Font.custom("RomeluVomelu-Regular", size: 28)
     static let headlineSmall = Font.custom("RomeluVomelu-Regular", size: 24)
     static let headlineItalic = Font.custom("RomeluVomelu-Italic", size: 32)
+
+    // Titles — Romelu Vomelu (priming screens, sub-section headers)
+    static let titleLarge = Font.custom("RomeluVomelu-Regular", size: 26)
+
+    // Subtitles — Romelu Vomelu Italic (descriptive, secondary emphasis)
+    static let subtitleLarge = Font.custom("RomeluVomelu-Italic", size: 17)
+    static let subtitleMedium = Font.custom("RomeluVomelu-Italic", size: 16)
+    static let subtitleSmall = Font.custom("RomeluVomelu-Italic", size: 14)
 
     // Body — Royale Couture Sans
     static let bodyLarge = Font.custom("RoyaleCouture-Sans", size: 18)
@@ -108,6 +123,7 @@ struct TitheTypography {
     static let labelSmall = Font.custom("RoyaleCouture-Sans", size: 14)
     static let labelXSmall = Font.custom("RoyaleCouture-Sans", size: 13)
     static let captionLarge = Font.custom("RoyaleCouture-Sans", size: 12)
+    static let captionSmall = Font.custom("RoyaleCouture-Sans", size: 11)
 
     // CTA — Romelu Vomelu (for buttons and calls to action)
     static let ctaLarge = Font.custom("RomeluVomelu-Regular", size: 22)

@@ -23,7 +23,7 @@ struct Screen8_AppSelection: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             if hasSelected {
                 postPickerView
@@ -77,7 +77,7 @@ struct Screen8_AppSelection: View {
             Spacer()
 
             Text("Name what's been taking\nmore than it gives.")
-                .font(TitheFont.serif(28))
+                .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
@@ -85,7 +85,7 @@ struct Screen8_AppSelection: View {
             Spacer().frame(height: 20)
 
             Text("Whatever you name here, Tithe\nwill hold at the door.")
-                .font(TitheFont.body(15))
+                .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(0.6))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
@@ -109,14 +109,14 @@ struct Screen8_AppSelection: View {
             Spacer().frame(height: 120)
 
             Text("Named.")
-                .font(TitheFont.serif(32))
+                .font(TitheTypography.headlineLarge)
                 .foregroundColor(TitheColors.cream)
 
             Spacer().frame(height: 32)
 
             // Count summary
             Text("You named \(appCount).")
-                .font(TitheFont.body(15))
+                .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(0.6))
 
             Spacer()
@@ -131,7 +131,7 @@ struct Screen8_AppSelection: View {
                     showPicker = true
                 } label: {
                     Text("Edit selection")
-                        .font(TitheFont.body(14))
+                        .font(TitheTypography.bodyXSmall)
                         .foregroundColor(TitheColors.chartreuse.opacity(0.8))
                 }
             }

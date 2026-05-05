@@ -16,14 +16,14 @@ struct Screen3_SignIn: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
 
                 // Headline
                 Text("Who's redirecting\ntheir attention?")
-                    .font(TitheFont.serif(28))
+                    .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -33,7 +33,7 @@ struct Screen3_SignIn: View {
 
                 // Subtext
                 Text("Tithe uses Sign in with Apple. Your name\nand email stay on your device unless\nyou say otherwise.")
-                    .font(TitheFont.body(15))
+                    .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.cream.opacity(0.7))
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
@@ -48,9 +48,9 @@ struct Screen3_SignIn: View {
                             Image(systemName: "apple.logo")
                                 .font(.system(size: 18, weight: .medium))
                             Text("Sign in with Apple")
-                                .font(TitheFont.body(16))
+                                .font(TitheTypography.bodyMedium)
                         }
-                        .foregroundColor(Color(hex: "1e2517"))
+                        .foregroundColor(TitheColors.onboardingDark)
                         .frame(maxWidth: .infinity)
                         .frame(height: 54)
                         .background(TitheColors.cream)
@@ -60,14 +60,14 @@ struct Screen3_SignIn: View {
                     // "Why Sign in with Apple?" link
                     Button(action: { showWhyModal = true }) {
                         Text("Why Sign in with Apple?")
-                            .font(TitheFont.body(14))
+                            .font(TitheTypography.bodyXSmall)
                             .foregroundColor(TitheColors.chartreuse.opacity(0.8))
                     }
 
                     // Error message
                     if let errorMsg = authService.errorMessage {
                         Text(errorMsg)
-                            .font(TitheFont.body(13))
+                            .font(TitheTypography.labelXSmall)
                             .foregroundColor(TitheColors.cognac)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 20)
@@ -117,13 +117,13 @@ struct Screen3_SignIn: View {
 
     private var whyAppleModal: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 24) {
                 Spacer().frame(height: 40)
 
                 Text("Why Sign in with Apple?")
-                    .font(TitheFont.serif(24))
+                    .font(TitheTypography.headlineSmall)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
 
@@ -139,7 +139,7 @@ struct Screen3_SignIn: View {
 
                 Button(action: { showWhyModal = false }) {
                     Text("Close")
-                        .font(TitheFont.body(15))
+                        .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.cream.opacity(0.6))
                 }
                 .padding(.bottom, 40)
@@ -156,7 +156,7 @@ struct Screen3_SignIn: View {
                 .padding(.top, 7)
 
             Text(text)
-                .font(TitheFont.body(15))
+                .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(0.8))
                 .lineSpacing(4)
         }

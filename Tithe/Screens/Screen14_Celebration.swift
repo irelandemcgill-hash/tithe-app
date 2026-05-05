@@ -34,7 +34,7 @@ struct Screen14_Celebration: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
@@ -47,7 +47,7 @@ struct Screen14_Celebration: View {
 
                 // Headline
                 Text(headlineText)
-                    .font(TitheFont.serif(28))
+                    .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -57,7 +57,7 @@ struct Screen14_Celebration: View {
 
                 // Subtext
                 Text("Every session starts here.\nEvery redirect goes somewhere worthy.")
-                    .font(TitheFont.body(15))
+                    .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.cream.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .lineSpacing(5)
@@ -71,10 +71,10 @@ struct Screen14_Celebration: View {
                     state.completeOnboarding()
                 } label: {
                     Text("Lock in")
-                        .font(TitheFont.body(16))
+                        .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
-                        .foregroundColor(Color(hex: "1e2517"))
+                        .foregroundColor(TitheColors.onboardingDark)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.chartreuse)

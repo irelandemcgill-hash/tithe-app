@@ -14,14 +14,14 @@ struct Screen9_Amount: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer().frame(height: 120)
 
                 // Headline
                 Text("Make it count.")
-                    .font(TitheFont.serif(28))
+                    .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
 
@@ -29,7 +29,7 @@ struct Screen9_Amount: View {
 
                 // Subtext (em-dash-free per brand rules)
                 Text("The amount that would sting to lose.\nNot so much it breaks you.\nEnough that it matters.")
-                    .font(TitheFont.body(15))
+                    .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.cream.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .lineSpacing(5)
@@ -38,7 +38,7 @@ struct Screen9_Amount: View {
 
                 // Amount display
                 Text("$\(Int(sliderValue))")
-                    .font(TitheFont.serif(56))
+                    .font(TitheTypography.displaySmall)
                     .foregroundColor(TitheColors.cream)
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -63,11 +63,11 @@ struct Screen9_Amount: View {
                     // Range labels
                     HStack {
                         Text("$1")
-                            .font(TitheFont.body(13))
+                            .font(TitheTypography.labelXSmall)
                             .foregroundColor(TitheColors.cream.opacity(0.4))
                         Spacer()
                         Text("$100")
-                            .font(TitheFont.body(13))
+                            .font(TitheTypography.labelXSmall)
                             .foregroundColor(TitheColors.cream.opacity(0.4))
                     }
                     .padding(.horizontal, 44)
@@ -77,7 +77,7 @@ struct Screen9_Amount: View {
 
                 // Changeable note
                 Text("Changeable in Settings")
-                    .font(TitheFont.body(12))
+                    .font(TitheTypography.captionLarge)
                     .foregroundColor(TitheColors.cream.opacity(0.35))
 
                 Spacer()

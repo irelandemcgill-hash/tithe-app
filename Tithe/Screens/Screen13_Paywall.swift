@@ -32,14 +32,14 @@ struct Screen13_Paywall: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer().frame(height: 100)
 
                 // Headline
                 Text("14 days. Full access.\nNo commitment.")
-                    .font(TitheFont.serif(26))
+                    .font(TitheTypography.titleLarge)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -61,15 +61,15 @@ struct Screen13_Paywall: View {
                     } label: {
                         ZStack {
                             Text("Start my free trial")
-                                .font(TitheFont.body(16))
+                                .font(TitheTypography.bodyMedium)
                                 .tracking(1.5)
                                 .textCase(.uppercase)
-                                .foregroundColor(Color(hex: "1e2517"))
+                                .foregroundColor(TitheColors.onboardingDark)
                                 .opacity(isLoading ? 0 : 1)
 
                             if isLoading {
                                 ProgressView()
-                                    .tint(Color(hex: "1e2517"))
+                                    .tint(TitheColors.onboardingDark)
                             }
                         }
                         .frame(maxWidth: .infinity)
@@ -81,7 +81,7 @@ struct Screen13_Paywall: View {
 
                     // Fine print
                     Text(finePrintText)
-                        .font(TitheFont.body(11))
+                        .font(TitheTypography.captionSmall)
                         .foregroundColor(TitheColors.cream.opacity(0.35))
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
@@ -90,7 +90,7 @@ struct Screen13_Paywall: View {
                     // See all plans link
                     Button(action: { showPlansModal = true }) {
                         Text("See all plans")
-                            .font(TitheFont.body(14))
+                            .font(TitheTypography.bodyXSmall)
                             .foregroundColor(TitheColors.chartreuse.opacity(0.8))
                     }
 
@@ -107,7 +107,7 @@ struct Screen13_Paywall: View {
                         }
                     } label: {
                         Text("Restore purchases")
-                            .font(TitheFont.body(12))
+                            .font(TitheTypography.captionLarge)
                             .foregroundColor(TitheColors.cream.opacity(0.3))
                     }
                 }
@@ -203,12 +203,12 @@ struct Screen13_Paywall: View {
 
             // Title
             Text(title)
-                .font(TitheFont.body(13))
+                .font(TitheTypography.labelXSmall)
                 .foregroundColor(isFirst ? TitheColors.cream : TitheColors.cream.opacity(0.6))
 
             // Subtitle
             Text(subtitle)
-                .font(TitheFont.body(11))
+                .font(TitheTypography.captionSmall)
                 .foregroundColor(TitheColors.cream.opacity(0.35))
         }
         .frame(maxWidth: .infinity)
@@ -225,17 +225,17 @@ struct Screen13_Paywall: View {
 
     private var allPlansModal: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 24) {
                 Spacer().frame(height: 40)
 
                 Text("Choose your plan")
-                    .font(TitheFont.serif(24))
+                    .font(TitheTypography.headlineSmall)
                     .foregroundColor(TitheColors.cream)
 
                 Text("Both plans include a 14-day free trial.")
-                    .font(TitheFont.body(14))
+                    .font(TitheTypography.bodyXSmall)
                     .foregroundColor(TitheColors.cream.opacity(0.5))
 
                 Spacer().frame(height: 8)
@@ -267,10 +267,10 @@ struct Screen13_Paywall: View {
                     showPlansModal = false
                 } label: {
                     Text("Select plan")
-                        .font(TitheFont.body(16))
+                        .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
-                        .foregroundColor(Color(hex: "1e2517"))
+                        .foregroundColor(TitheColors.onboardingDark)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.chartreuse)
@@ -280,7 +280,7 @@ struct Screen13_Paywall: View {
 
                 Button(action: { showPlansModal = false }) {
                     Text("Close")
-                        .font(TitheFont.body(15))
+                        .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.cream.opacity(0.6))
                 }
                 .padding(.bottom, 40)
@@ -304,12 +304,12 @@ struct Screen13_Paywall: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(TitheFont.body(16))
+                        .font(TitheTypography.bodyMedium)
                         .foregroundColor(isSelected ? TitheColors.cream : TitheColors.cream.opacity(0.6))
 
                     if let detail = detail {
                         Text(detail)
-                            .font(TitheFont.body(12))
+                            .font(TitheTypography.captionLarge)
                             .foregroundColor(TitheColors.chartreuse.opacity(0.8))
                     }
                 }
@@ -318,11 +318,11 @@ struct Screen13_Paywall: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(price)
-                        .font(TitheFont.serif(22))
+                        .font(TitheTypography.ctaLarge)
                         .foregroundColor(isSelected ? TitheColors.cream : TitheColors.cream.opacity(0.6))
 
                     Text(period)
-                        .font(TitheFont.body(12))
+                        .font(TitheTypography.captionLarge)
                         .foregroundColor(TitheColors.cream.opacity(0.4))
                 }
             }

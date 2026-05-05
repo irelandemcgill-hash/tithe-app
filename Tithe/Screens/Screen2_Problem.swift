@@ -9,29 +9,29 @@ struct Screen2_Problem: View {
 
     var body: some View {
         ZStack {
-            Color.titheGreen.ignoresSafeArea()
+            TitheColors.courtGreen.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
 
                 VStack(alignment: .leading, spacing: 28) {
                     Text("The average person picks up their phone 96 times a day.")
-                        .font(TitheFont.serif(24))
-                        .foregroundColor(.titheCream)
+                        .font(TitheTypography.headlineSmall)
+                        .foregroundColor(TitheColors.cream)
                         .lineSpacing(4)
                         .opacity(line1Visible ? 1 : 0)
                         .offset(y: line1Visible ? 0 : 16)
 
                     Text("That's 96 moments your focus could have gone somewhere that matters.")
-                        .font(TitheFont.serif(24))
-                        .foregroundColor(.titheCream)
+                        .font(TitheTypography.headlineSmall)
+                        .foregroundColor(TitheColors.cream)
                         .lineSpacing(4)
                         .opacity(line2Visible ? 1 : 0)
                         .offset(y: line2Visible ? 0 : 16)
 
                     Text("What if every one of them did?")
-                        .font(TitheFont.serif(28))
-                        .foregroundColor(.titheChartreuse)
+                        .font(TitheTypography.headlineMedium)
+                        .foregroundColor(TitheColors.chartreuse)
                         .lineSpacing(4)
                         .opacity(line3Visible ? 1 : 0)
                         .offset(y: line3Visible ? 0 : 16)

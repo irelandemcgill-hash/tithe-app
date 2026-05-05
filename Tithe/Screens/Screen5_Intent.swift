@@ -26,14 +26,14 @@ struct Screen5_Intent: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer().frame(height: 100)
 
                 // Headline
                 Text("What are you reclaiming?")
-                    .font(TitheFont.serif(28))
+                    .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -42,7 +42,7 @@ struct Screen5_Intent: View {
 
                 // Instruction
                 Text("Select all that apply.")
-                    .font(TitheFont.body(15))
+                    .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.cream.opacity(0.5))
 
                 Spacer().frame(height: 32)
@@ -93,8 +93,8 @@ struct Screen5_Intent: View {
             }
         } label: {
             Text(intent)
-                .font(TitheFont.body(15))
-                .foregroundColor(isSelected ? Color(hex: "1e2517") : TitheColors.cream.opacity(0.7))
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(isSelected ? TitheColors.onboardingDark : TitheColors.cream.opacity(0.7))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)

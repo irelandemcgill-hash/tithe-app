@@ -14,7 +14,7 @@ struct Screen10_HealthKitPriming: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer().frame(height: 140)
@@ -26,7 +26,7 @@ struct Screen10_HealthKitPriming: View {
 
                 // Headline
                 Text("Your body keeps\nits own record.")
-                    .font(TitheFont.serif(26))
+                    .font(TitheTypography.titleLarge)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -35,7 +35,7 @@ struct Screen10_HealthKitPriming: View {
 
                 // Body (em-dash-free per brand rules)
                 Text("Tithe reads only what it needs. The metric you chose, during the hours you chose. Nothing is stored off your device. Nothing is shared.")
-                    .font(TitheFont.body(15))
+                    .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.cream.opacity(0.7))
                     .multilineTextAlignment(.center)
                     .lineSpacing(5)
@@ -53,10 +53,10 @@ struct Screen10_HealthKitPriming: View {
                         }
                     } label: {
                         Text("Connect Apple Health")
-                            .font(TitheFont.body(16))
+                            .font(TitheTypography.bodyMedium)
                             .tracking(1.5)
                             .textCase(.uppercase)
-                            .foregroundColor(Color(hex: "1e2517"))
+                            .foregroundColor(TitheColors.onboardingDark)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 18)
                             .background(TitheColors.chartreuse)
@@ -66,7 +66,7 @@ struct Screen10_HealthKitPriming: View {
                     // Link
                     Button(action: { showWhatModal = true }) {
                         Text("What Tithe reads")
-                            .font(TitheFont.body(14))
+                            .font(TitheTypography.bodyXSmall)
                             .foregroundColor(TitheColors.chartreuse.opacity(0.8))
                     }
                 }
@@ -89,13 +89,13 @@ struct Screen10_HealthKitPriming: View {
 
     private var whatTitheReadsModal: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 24) {
                 Spacer().frame(height: 40)
 
                 Text("What Tithe reads")
-                    .font(TitheFont.serif(24))
+                    .font(TitheTypography.headlineSmall)
                     .foregroundColor(TitheColors.cream)
 
                 VStack(alignment: .leading, spacing: 16) {
@@ -110,7 +110,7 @@ struct Screen10_HealthKitPriming: View {
 
                 Button(action: { showWhatModal = false }) {
                     Text("Close")
-                        .font(TitheFont.body(15))
+                        .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.cream.opacity(0.6))
                 }
                 .padding(.bottom, 40)
@@ -127,7 +127,7 @@ struct Screen10_HealthKitPriming: View {
                 .padding(.top, 7)
 
             Text(text)
-                .font(TitheFont.body(15))
+                .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(0.8))
                 .lineSpacing(4)
         }

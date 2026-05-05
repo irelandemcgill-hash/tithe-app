@@ -17,7 +17,7 @@ struct Screen1_Thesis: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
@@ -31,7 +31,7 @@ struct Screen1_Thesis: View {
 
                 // Headline
                 Text("Your attention is always\ngoing somewhere.")
-                    .font(TitheFont.serif(28))
+                    .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -41,7 +41,7 @@ struct Screen1_Thesis: View {
 
                 // Subtext
                 Text("Tithe makes sure it goes\nsomewhere worthy.")
-                    .font(TitheFont.light(17))
+                    .font(TitheTypography.subtitleLarge)
                     .foregroundColor(TitheColors.cream.opacity(0.7))
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)

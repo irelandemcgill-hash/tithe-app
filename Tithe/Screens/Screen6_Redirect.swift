@@ -37,14 +37,14 @@ struct Screen6_Redirect: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer().frame(height: 100)
 
                 // Headline
                 Text("Your attention redirects.")
-                    .font(TitheFont.serif(28))
+                    .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
 
@@ -52,7 +52,7 @@ struct Screen6_Redirect: View {
 
                 // Subtext
                 Text("When focus breaks, your attention goes to\none of three worthy places. Choose where\nyours goes.")
-                    .font(TitheFont.body(15))
+                    .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.cream.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
@@ -100,18 +100,18 @@ struct Screen6_Redirect: View {
             VStack(alignment: .leading, spacing: 8) {
                 // Title
                 Text(card.title)
-                    .font(TitheFont.serif(20))
+                    .font(TitheTypography.ctaMedium)
                     .foregroundColor(TitheColors.cream)
 
                 // Subtitle
                 Text(card.subtitle)
-                    .font(TitheFont.body(14))
+                    .font(TitheTypography.bodyXSmall)
                     .foregroundColor(TitheColors.cream.opacity(0.6))
                     .lineSpacing(3)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
-            .background(Color(hex: "1e2517"))
+            .background(TitheColors.onboardingDark)
             .overlay(
                 RoundedRectangle(cornerRadius: 0)
                     .strokeBorder(

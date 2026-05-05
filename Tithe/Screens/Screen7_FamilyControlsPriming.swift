@@ -18,7 +18,7 @@ struct Screen7_FamilyControlsPriming: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             if showDeniedRecovery {
                 deniedRecoveryView
@@ -49,7 +49,7 @@ struct Screen7_FamilyControlsPriming: View {
 
             // Headline
             Text("Tithe needs your permission\nto hold the door.")
-                .font(TitheFont.serif(26))
+                .font(TitheTypography.titleLarge)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
@@ -58,7 +58,7 @@ struct Screen7_FamilyControlsPriming: View {
 
             // Body
             Text("Apple requires your consent before any app can block other apps. This permission is what makes Tithe possible. Nothing is sent anywhere. No data leaves your device.")
-                .font(TitheFont.body(15))
+                .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(0.7))
                 .multilineTextAlignment(.center)
                 .lineSpacing(5)
@@ -81,10 +81,10 @@ struct Screen7_FamilyControlsPriming: View {
                     }
                 } label: {
                     Text("Grant access")
-                        .font(TitheFont.body(16))
+                        .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
-                        .foregroundColor(Color(hex: "1e2517"))
+                        .foregroundColor(TitheColors.onboardingDark)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.chartreuse)
@@ -94,7 +94,7 @@ struct Screen7_FamilyControlsPriming: View {
                 // Link
                 Button(action: { showWhyModal = true }) {
                     Text("Why this matters")
-                        .font(TitheFont.body(14))
+                        .font(TitheTypography.bodyXSmall)
                         .foregroundColor(TitheColors.chartreuse.opacity(0.8))
                 }
             }
@@ -111,7 +111,7 @@ struct Screen7_FamilyControlsPriming: View {
             Spacer()
 
             Text("Tithe needs this permission\nto work.")
-                .font(TitheFont.serif(26))
+                .font(TitheTypography.titleLarge)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
@@ -119,7 +119,7 @@ struct Screen7_FamilyControlsPriming: View {
             Spacer().frame(height: 20)
 
             Text("You can grant it in Settings\nwhenever you're ready.")
-                .font(TitheFont.body(15))
+                .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(0.6))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
@@ -133,10 +133,10 @@ struct Screen7_FamilyControlsPriming: View {
                     }
                 } label: {
                     Text("Open Settings")
-                        .font(TitheFont.body(16))
+                        .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
-                        .foregroundColor(Color(hex: "1e2517"))
+                        .foregroundColor(TitheColors.onboardingDark)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.cream)
@@ -148,7 +148,7 @@ struct Screen7_FamilyControlsPriming: View {
                     showDeniedRecovery = false
                 } label: {
                     Text("Try again")
-                        .font(TitheFont.body(14))
+                        .font(TitheTypography.bodyXSmall)
                         .foregroundColor(TitheColors.cream.opacity(0.6))
                 }
             }
@@ -161,13 +161,13 @@ struct Screen7_FamilyControlsPriming: View {
 
     private var whyModal: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 24) {
                 Spacer().frame(height: 40)
 
                 Text("Why this matters")
-                    .font(TitheFont.serif(24))
+                    .font(TitheTypography.headlineSmall)
                     .foregroundColor(TitheColors.cream)
 
                 VStack(alignment: .leading, spacing: 16) {
@@ -181,7 +181,7 @@ struct Screen7_FamilyControlsPriming: View {
 
                 Button(action: { showWhyModal = false }) {
                     Text("Close")
-                        .font(TitheFont.body(15))
+                        .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.cream.opacity(0.6))
                 }
                 .padding(.bottom, 40)
@@ -198,7 +198,7 @@ struct Screen7_FamilyControlsPriming: View {
                 .padding(.top, 7)
 
             Text(text)
-                .font(TitheFont.body(15))
+                .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(0.8))
                 .lineSpacing(4)
         }

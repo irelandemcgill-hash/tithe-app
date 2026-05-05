@@ -28,14 +28,14 @@ struct Screen11_FitnessConfig: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1e2517").ignoresSafeArea()
+            TitheColors.onboardingDark.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer().frame(height: 120)
 
                 // Headline
                 Text("Let your body unlock what\nyour mind wants.")
-                    .font(TitheFont.serif(26))
+                    .font(TitheTypography.titleLarge)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
@@ -44,7 +44,7 @@ struct Screen11_FitnessConfig: View {
 
                 // Subtext
                 Text("Pick a metric. Set the threshold.\nYour focus returns when your body earns it.")
-                    .font(TitheFont.body(15))
+                    .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.cream.opacity(0.6))
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
@@ -74,7 +74,7 @@ struct Screen11_FitnessConfig: View {
 
                 // Changeable note
                 Text("Changeable in Settings")
-                    .font(TitheFont.body(12))
+                    .font(TitheTypography.captionLarge)
                     .foregroundColor(TitheColors.cream.opacity(0.35))
 
                 Spacer()
@@ -117,8 +117,8 @@ struct Screen11_FitnessConfig: View {
             selectedMetric = metric
         } label: {
             Text(metric.rawValue)
-                .font(TitheFont.body(13))
-                .foregroundColor(isSelected ? Color(hex: "1e2517") : TitheColors.cream.opacity(0.6))
+                .font(TitheTypography.labelXSmall)
+                .foregroundColor(isSelected ? TitheColors.onboardingDark : TitheColors.cream.opacity(0.6))
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
@@ -151,8 +151,8 @@ struct Screen11_FitnessConfig: View {
             selectedThreshold = value
         } label: {
             Text(label)
-                .font(TitheFont.body(15))
-                .foregroundColor(isSelected ? Color(hex: "1e2517") : TitheColors.cream.opacity(0.6))
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(isSelected ? TitheColors.onboardingDark : TitheColors.cream.opacity(0.6))
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity)
