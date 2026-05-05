@@ -125,6 +125,14 @@ struct TitheApp: App {
 
     private func handleUniversalLink(_ url: URL) {
         let components = url.pathComponents
+
+        // Plaid OAuth redirect: https://app.takeyourtithe.com/oauth?oauth_state_id=...
+        if components.count >= 2, components[1] == "oauth" {
+            bankService.continueFromOAuth(url: url)
+            return
+        }
+
+        // Invite link: https://app.takeyourtithe.com/invite/{token}
         guard components.count >= 3,
               components[1] == "invite" else { return }
         let token = components[2]
