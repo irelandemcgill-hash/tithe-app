@@ -1,43 +1,47 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-03T18:34:29.940Z",
-  "phase": "pre-launch",
-  "phase_name": "Pre-Launch Backend/Infrastructure Hardening",
-  "phase_dir": "N/A — cross-cutting pre-launch task list, not a single phase",
+  "timestamp": "2026-05-05T18:33:47.024Z",
+  "phase": "post-launch-prep",
+  "phase_name": "Brand Integration Prep & Pre-Launch",
+  "phase_dir": "N/A — all 13 dev phases complete",
   "plan": null,
-  "task": 7,
-  "total_tasks": 12,
+  "task": null,
+  "total_tasks": null,
   "status": "paused",
   "completed_tasks": [
-    {"id": 1, "name": "Apply for Plaid Production Access", "status": "done", "commit": null, "note": "User initiated application via Plaid Dashboard"},
-    {"id": 2, "name": "Connect tithe.app to Firebase Hosting + Verify AASA", "status": "done", "commit": null, "note": "User completed DNS/Firebase Console setup"},
-    {"id": 3, "name": "Plaid OAuth Redirect Handler", "status": "done", "commit": "4216ab3"},
-    {"id": 4, "name": "Add Firebase Crashlytics", "status": "done", "commit": "4216ab3"},
-    {"id": 5, "name": "Seed App Store Reviewer Account", "status": "done", "commit": "0ba0883", "note": "Firebase Auth + Firestore seeded + Cloud Functions deployed with REVIEWER_UID 2B6YWlf387Wxif7CaCBzKYTlsxq1"},
-    {"id": 6, "name": "Phase 9 UAT Tests 6-8 (StoreKit purchase flow)", "status": "done", "commit": "556f8ff", "note": "All 8/8 UAT tests pass. Found and fixed upsell modal timing race bug."},
-    {"id": 7, "name": "Required Reasons API Audit (PrivacyInfo.xcprivacy)", "status": "done", "commit": "4216ab3"},
-    {"id": 8, "name": "Trial-expiry mid-session edge case", "status": "done", "commit": "4216ab3", "note": "Gate 3 condition updated: sessionService.phase == .idle guard"},
-    {"id": 9, "name": "Session reconciliation edge cases", "status": "done", "commit": "4216ab3"},
-    {"id": 10, "name": "Test coverage on SessionService", "status": "done", "commit": "d33b91b", "note": "Tests 15-19 added for reconciliation guard regression"},
-    {"id": 11, "name": "Memory leak audit on Community listeners", "status": "done", "commit": "0bf1457", "note": "deinit cleanup + empty UID guard + [weak self] patterns"},
-    {"id": 12, "name": "Plaid re-link flow", "status": "done", "commit": "0bf1457", "note": "Backend createRelinkToken + iOS needsRelink detection + BankConnectionService re-link flow"}
+    {"id": 1, "name": "Security hardening (8 items)", "status": "done", "commit": "ffbc343"},
+    {"id": 2, "name": "Account deletion flow (Cloud Function + iOS UI)", "status": "done", "commit": "ffbc343"},
+    {"id": 3, "name": "Plaid OAuth Universal Link routing", "status": "done", "commit": "1dd1287"},
+    {"id": 4, "name": "Design token centralization (colors + fonts)", "status": "done", "commit": "58b1eb7"},
+    {"id": 5, "name": "Brand pivot code audit (color + typography)", "status": "done", "commit": null}
   ],
-  "remaining_tasks": [],
+  "remaining_tasks": [
+    {"id": 6, "name": "Remove unused Royale Couture Script.otf font file", "status": "not_started"},
+    {"id": 7, "name": "Integrate branding deliverables from Non-Verbal Agency", "status": "blocked"},
+    {"id": 8, "name": "End-to-end Plaid integration test (.live mode)", "status": "not_started"},
+    {"id": 9, "name": "Physical device QA (Community Tab, Paywall)", "status": "not_started"},
+    {"id": 10, "name": "Draft policy documents (Access Control, Data Retention, Info Security)", "status": "not_started"},
+    {"id": 11, "name": "Version bump to 2.0", "status": "not_started"},
+    {"id": 12, "name": "App Store screenshots + metadata", "status": "not_started"},
+    {"id": 13, "name": "TestFlight upload", "status": "not_started"},
+    {"id": 14, "name": "Decide on email/password MFA vs Apple-only auth", "status": "not_started"}
+  ],
   "blockers": [
-    {"description": "Plaid production access approval — external process", "type": "external", "workaround": "Sandbox path complete; production approval runs in parallel"},
-    {"description": "AASA file Content-Type verification needed before TestFlight", "type": "human_action", "workaround": "Can serve AASA from Firebase Hosting as fallback"},
-    {"description": "Node.js 20 runtime deprecated 2026-04-30, decommissioned 2026-10-30 — upgrade to Node.js 22 needed", "type": "technical", "workaround": "Functions still deploy and work, just shows warning"}
+    {"description": "Branding agency deliverables (Non-Verbal Agency) — expected ~mid May 2026", "type": "external", "workaround": "Token architecture ready for single-file swap"},
+    {"description": "Plaid production approval — submitted, awaiting review", "type": "external", "workaround": "Sandbox path fully working"},
+    {"description": "11 moderate/low npm vulnerabilities in upstream Firebase deps", "type": "external", "workaround": "None possible — awaiting Firebase team fix"}
   ],
   "human_actions_pending": [
-    {"action": "Verify AASA serving: curl -I https://app.takeyourtithe.com/.well-known/apple-app-site-association", "context": "Universal Links for invite flow won't work without proper AASA", "blocking": false},
-    {"action": "Check Plaid production access application status in Plaid Dashboard → Developers → Launch Center", "context": "Required before real ACH transfers can happen", "blocking": false}
+    {"action": "Receive brand deliverables from Non-Verbal Agency", "context": "App icon, color palette, typography, onboarding visuals, shield quote screen", "blocking": true},
+    {"action": "Monitor Plaid production approval status", "context": "Application submitted with MSA + security questionnaire", "blocking": false}
   ],
   "decisions": [
-    {"decision": "Upsell modal needs .onChange(of: isInTrial) fallback in addition to .task", "rationale": "Race condition: .task fires before SubscriptionService.setup() completes, so isInTrial is still false", "phase": "09"},
-    {"decision": "Gate 3 includes sessionService.phase == .idle guard", "rationale": "Prevents trial-expiry from yanking users to paywall during active sessions", "phase": "09"},
-    {"decision": "Session reconciliation guards against earlyExitPending/earlyExit/completed/fitnessExitDecision phases", "rationale": "Prevents auto-completion from overriding exit flow states", "phase": "pre-launch"}
+    {"decision": "Created TitheColors.onboardingDark token instead of mapping to deepOlive", "rationale": "Preserves exact #1E2517 visual, clear semantic name for brand day", "phase": "post"},
+    {"decision": "Font.system() calls left as-is on SF Symbol icons", "rationale": "Font.system() is the correct SwiftUI pattern for SF Symbol sizing — custom fonts would break icons", "phase": "post"},
+    {"decision": "Added 6 new TitheTypography tokens (displaySmall, titleLarge, subtitle*, captionSmall)", "rationale": "TitheFont calls used sizes not in existing token set — added tokens at exact sizes to avoid visual change", "phase": "post"},
+    {"decision": "TitheFont helpers kept in Theme.swift", "rationale": "Zero remaining callers outside Theme.swift — can be removed when Theme.swift is deprecated", "phase": "post"}
   ],
   "uncommitted_files": [],
-  "next_action": "All 12 pre-launch items complete. Next: determine what remains before TestFlight submission — likely UI polish (Phase 3.1 deferred to branding agency), branding asset integration, and final TestFlight build.",
-  "context_notes": "All 12 pre-launch backend/infrastructure items are complete. Phase 9 UAT is 8/8 pass. Branding agency deliverables expected in ~2 weeks. Firebase CLI now installed globally on the user's machine. StoreKit configuration (Tithe-SK.storekit) is set up for sandbox testing."
+  "next_action": "Remove unused Royale Couture Script.otf from bundle and Xcode project, or begin Plaid e2e integration test, or draft policy documents — depending on priority",
+  "context_notes": "All code is centralized through TitheDesignSystem.swift. Brand day is now a single-file edit (colors + font names). The app builds clean (0 errors) on iPhone 17 Pro simulator. Working tree is clean. The placeholder summaries flagged in .planning/phases are from completed v1.0 phases — not blocking."
 }
