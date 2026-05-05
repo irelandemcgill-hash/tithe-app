@@ -254,6 +254,19 @@ class OnboardingState: ObservableObject {
         }
     }
 
+    /// Resets all onboarding state to defaults for account deletion.
+    /// Each property's didSet persists the cleared value to App Group automatically.
+    func reset() {
+        currentScreen = .thesis
+        selectedMethod = nil
+        titheAmount = 5.0
+        stepsBenchmark = 5000
+        caloriesBenchmark = 200
+        linkedAccount = nil        // didSet clears LinkedAccountStore
+        selectedCharity = nil      // didSet clears DonationStore
+        isOnboardingComplete = false
+    }
+
     // MARK: - Conditional Routing
 
     /// Determines the next screen, skipping conditional screens that don't apply.

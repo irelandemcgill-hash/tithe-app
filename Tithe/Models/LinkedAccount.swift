@@ -7,7 +7,6 @@ struct LinkedAccount: Codable, Equatable {
     let accountName: String
     let accountMask: String // Last 4 digits
     let accountType: String // e.g. "checking", "savings"
-    let publicToken: String
 
     /// Display string for completion views: "Chase Checking ···4289"
     var displayName: String {

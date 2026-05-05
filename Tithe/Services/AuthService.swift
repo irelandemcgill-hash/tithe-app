@@ -4,6 +4,7 @@ import CryptoKit
 import FirebaseAuth
 import FirebaseCrashlytics
 import FirebaseFirestore
+import FirebaseFunctions
 import SwiftData
 
 // MARK: - AuthService
@@ -191,6 +192,49 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     /// Signs out the current user. Auth state listener sets `currentUser` to nil.
     func signOut() throws {
         try Auth.auth().signOut()
+    }
+
+    // MARK: - Account Deletion
+
+    /// Permanently deletes the user's account and all associated data.
+    ///
+    /// Server-side (deleteAccount Cloud Function):
+    ///   1. Revokes Plaid access tokens via itemRemove
+    ///   2. Deletes all Firestore subcollections (plaidItems, transfers, sessionEvents, connections, consequences)
+    ///   3. Deletes the Firestore user document
+    ///   4. Deletes the Firebase Auth account
+    ///
+    /// Client-side (after server succeeds):
+    ///   - Deletes local SwiftData UserProfile
+    ///   - Clears Keychain (linked account credentials)
+    ///   - Clears onboarding state so re-registration starts fresh
+    ///
+    /// Required by Apple App Store Review Guidelines (5.1.1) and Plaid production requirements.
+    func deleteAccount() async throws {
+        isLoading = true
+        defer { isLoading = false }
+
+        // Call server to delete Plaid items, Firestore data, and Auth account
+        let callable = Functions.functions().httpsCallable("deleteAccount")
+        let _ = try await callable.call([:])
+
+        // Clear local SwiftData UserProfile
+        if let context = modelContext {
+            do {
+                let allProfiles = try context.fetch(FetchDescriptor<SchemaV1.UserProfile>())
+                for profile in allProfiles {
+                    context.delete(profile)
+                }
+                try context.save()
+            } catch {
+                print("AuthService: SwiftData cleanup failed — \(error)")
+            }
+        }
+
+        // Clear Keychain (linked bank account)
+        KeychainService.clear()
+
+        // Auth state listener will set currentUser = nil when Firebase detects the deletion
     }
 
     // MARK: - UserProfile Creation

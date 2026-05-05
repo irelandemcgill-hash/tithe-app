@@ -11,6 +11,8 @@ struct SettingsView: View {
     @Environment(\.dismiss) var dismiss
 
     @State private var calendarSyncEnabled: Bool = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
+    @State private var showDeleteConfirmation = false
+    @State private var isDeletingAccount = false
 
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
@@ -112,6 +114,52 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
+                }
+
+                sectionDivider
+
+                Button(action: {
+                    showDeleteConfirmation = true
+                }) {
+                    HStack {
+                        if isDeletingAccount {
+                            ProgressView()
+                                .tint(.red.opacity(0.8))
+                            Text("Deleting...")
+                                .font(TitheTypography.bodySmall)
+                                .foregroundColor(.red.opacity(0.8))
+                                .padding(.leading, 8)
+                        } else {
+                            Text("Delete Account")
+                                .font(TitheTypography.bodySmall)
+                                .foregroundColor(.red.opacity(0.8))
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
+                .disabled(isDeletingAccount)
+                .confirmationDialog(
+                    "Delete your account?",
+                    isPresented: $showDeleteConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button("Delete Account", role: .destructive) {
+                        Task {
+                            isDeletingAccount = true
+                            do {
+                                try await authService.deleteAccount()
+                                onboardingState.reset()
+                            } catch {
+                                print("[Tithe] Account deletion failed: \(error.localizedDescription)")
+                            }
+                            isDeletingAccount = false
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("This will permanently delete your account, bank connections, session history, and all associated data. This cannot be undone.")
                 }
             }
         }

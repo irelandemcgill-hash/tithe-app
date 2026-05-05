@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { onRequest, onCall } = require("firebase-functions/v2/https");
+const { onCall } = require("firebase-functions/v2/https");
 const { onDocumentWritten, onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
@@ -47,22 +47,17 @@ const plaidClient = new PlaidApi(plaidConfig);
 /**
  * Create a Plaid Link token for the iOS app.
  *
- * Request body: { userId: string }
+ * Callable — Firebase Auth verified automatically.
  * Response: { linkToken: string }
  */
-exports.createLinkToken = onRequest(
-  { cors: true, region: "us-central1", invoker: "public" },
-  async (req, res) => {
-    if (req.method !== "POST") {
-      res.status(405).json({ error: "Method not allowed" });
-      return;
+exports.createLinkToken = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
     }
 
-    const { userId } = req.body;
-    if (!userId) {
-      res.status(400).json({ error: "userId is required" });
-      return;
-    }
+    const userId = request.auth.uid;
 
     try {
       const tokenRequest = {
@@ -80,39 +75,32 @@ exports.createLinkToken = onRequest(
 
       const response = await plaidClient.linkTokenCreate(tokenRequest);
 
-      res.json({ linkToken: response.data.link_token });
+      return { linkToken: response.data.link_token };
     } catch (error) {
       console.error("Error creating link token:", error.message);
-      res.status(500).json({ error: "Failed to create link token" });
+      throw new Error("Failed to create link token");
     }
   }
 );
 
 /**
- * Exchange a public token for an access token and store it securely.
- * The access_token NEVER leaves the server.
- *
- * Request body: { publicToken: string, userId: string }
- * Response: { success: true }
- */
-/**
  * Initiate a Plaid ACH transfer (debit) for a user's tithe consequence.
  *
- * Request body: { userId: string, amount: number }
+ * Callable — Firebase Auth verified automatically.
+ * Data: { amount: number, sessionId?: string, authorizationText?: string }
  * Response: { success: boolean, transferId?: string, error?: string }
  */
-exports.initiateTransfer = onRequest(
-  { cors: true, region: "us-central1", invoker: "public" },
-  async (req, res) => {
-    if (req.method !== "POST") {
-      res.status(405).json({ success: false, error: "Method not allowed" });
-      return;
+exports.initiateTransfer = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
     }
 
-    const { userId, amount, sessionId, authorizationText } = req.body;
-    if (!userId || !amount) {
-      res.status(400).json({ success: false, error: "Missing userId or amount" });
-      return;
+    const userId = request.auth.uid;
+    const { amount, sessionId, authorizationText } = request.data;
+    if (!amount) {
+      throw new Error("Missing amount");
     }
 
     try {
@@ -126,8 +114,7 @@ exports.initiateTransfer = onRequest(
         .get();
 
       if (itemsSnap.empty) {
-        res.json({ success: false, error: "accessTokenNotFound" });
-        return;
+        return { success: false, error: "accessTokenNotFound" };
       }
 
       const accessToken = itemsSnap.docs[0].data().accessToken;
@@ -176,26 +163,33 @@ exports.initiateTransfer = onRequest(
         console.error("[Tithe] Firestore transfer record write failed:", firestoreError.message);
       }
 
-      res.json({ success: true, transferId });
+      return { success: true, transferId };
     } catch (error) {
       console.error("[Tithe] Transfer error:", error.message);
-      res.json({ success: false, error: error.message });
+      return { success: false, error: error.message };
     }
   }
 );
 
-exports.exchangePublicToken = onRequest(
-  { cors: true, region: "us-central1", invoker: "public" },
-  async (req, res) => {
-    if (req.method !== "POST") {
-      res.status(405).json({ error: "Method not allowed" });
-      return;
+/**
+ * Exchange a public token for an access token and store it securely.
+ * The access_token NEVER leaves the server.
+ *
+ * Callable — Firebase Auth verified automatically.
+ * Data: { publicToken: string }
+ * Response: { success: true }
+ */
+exports.exchangePublicToken = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
     }
 
-    const { publicToken, userId } = req.body;
-    if (!publicToken || !userId) {
-      res.status(400).json({ error: "publicToken and userId are required" });
-      return;
+    const userId = request.auth.uid;
+    const { publicToken } = request.data;
+    if (!publicToken) {
+      throw new Error("publicToken is required");
     }
 
     try {
@@ -213,10 +207,10 @@ exports.exchangePublicToken = onRequest(
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
-      res.json({ success: true });
+      return { success: true };
     } catch (error) {
       console.error("Error exchanging public token:", error.message);
-      res.status(500).json({ error: "Failed to exchange token" });
+      throw new Error("Failed to exchange token");
     }
   }
 );
@@ -225,22 +219,17 @@ exports.exchangePublicToken = onRequest(
  * Create a Plaid Link token in "update mode" for re-authenticating a stale bank connection.
  * Called when ITEM_LOGIN_REQUIRED error is received (bank revoked access, password changed, etc.).
  *
- * Request body: { userId: string }
- * Response: { linkToken: string } or { error: string }
+ * Callable — Firebase Auth verified automatically.
+ * Response: { linkToken: string }
  */
-exports.createRelinkToken = onRequest(
-  { cors: true, region: "us-central1", invoker: "public" },
-  async (req, res) => {
-    if (req.method !== "POST") {
-      res.status(405).json({ error: "Method not allowed" });
-      return;
+exports.createRelinkToken = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
     }
 
-    const { userId } = req.body;
-    if (!userId) {
-      res.status(400).json({ error: "userId is required" });
-      return;
-    }
+    const userId = request.auth.uid;
 
     try {
       // Load existing access_token from Firestore
@@ -252,8 +241,7 @@ exports.createRelinkToken = onRequest(
         .get();
 
       if (itemsSnap.empty) {
-        res.status(404).json({ error: "No linked account found for user" });
-        return;
+        throw new Error("No linked account found for user");
       }
 
       const accessToken = itemsSnap.docs[0].data().accessToken;
@@ -272,10 +260,10 @@ exports.createRelinkToken = onRequest(
       }
 
       const response = await plaidClient.linkTokenCreate(tokenRequest);
-      res.json({ linkToken: response.data.link_token });
+      return { linkToken: response.data.link_token };
     } catch (error) {
       console.error("[Tithe] createRelinkToken error:", error.message);
-      res.status(500).json({ error: "Failed to create relink token" });
+      throw new Error("Failed to create relink token");
     }
   }
 );
@@ -510,6 +498,70 @@ exports.keepAliveReviewer = onSchedule(
       { isInSession: true },
       { merge: true }
     );
+  }
+);
+
+/**
+ * deleteAccount — HTTPS callable.
+ * Full account deletion: Plaid itemRemove, Firestore subcollections + user doc, Firebase Auth.
+ * Required by Apple App Store Review Guidelines (5.1.1) and Plaid production requirements.
+ */
+exports.deleteAccount = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
+    }
+
+    const uid = request.auth.uid;
+    const userRef = db.collection("users").doc(uid);
+
+    // 1. Revoke Plaid access tokens via itemRemove
+    try {
+      const plaidItemsSnap = await userRef.collection("plaidItems").get();
+      for (const doc of plaidItemsSnap.docs) {
+        const accessToken = doc.data().accessToken;
+        if (accessToken) {
+          try {
+            await plaidClient.itemRemove({ access_token: accessToken });
+          } catch (plaidErr) {
+            // Log but continue — don't block deletion if Plaid call fails
+            console.warn(`[deleteAccount] itemRemove failed for ${doc.id}:`, plaidErr.message);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("[deleteAccount] Error reading plaidItems:", err.message);
+    }
+
+    // 2. Delete all Firestore subcollections
+    const subcollections = ["plaidItems", "transfers", "sessionEvents", "connections", "consequences"];
+    for (const sub of subcollections) {
+      try {
+        const snap = await userRef.collection(sub).get();
+        const batch = db.batch();
+        snap.docs.forEach((doc) => batch.delete(doc.ref));
+        if (!snap.empty) await batch.commit();
+      } catch (err) {
+        console.warn(`[deleteAccount] Error deleting ${sub}:`, err.message);
+      }
+    }
+
+    // 3. Delete user document
+    try {
+      await userRef.delete();
+    } catch (err) {
+      console.warn("[deleteAccount] Error deleting user doc:", err.message);
+    }
+
+    // 4. Delete Firebase Auth account
+    try {
+      await admin.auth().deleteUser(uid);
+    } catch (err) {
+      console.warn("[deleteAccount] Error deleting auth user:", err.message);
+    }
+
+    return { success: true };
   }
 );
 

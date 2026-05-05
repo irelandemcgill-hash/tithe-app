@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import FirebaseAuth
+import FirebaseFunctions
 import LinkKit
 
 /// Manages the Plaid Link bank connection flow.
@@ -71,13 +72,13 @@ class BankConnectionService: ObservableObject {
     }
 
     /// Called when the user successfully connects a bank account through Plaid Link.
+    /// The publicToken is exchanged on the backend immediately and never persisted locally.
     func handleSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String) {
         let account = LinkedAccount(
             institutionName: institutionName,
             accountName: accountName,
             accountMask: accountMask,
-            accountType: accountType,
-            publicToken: publicToken
+            accountType: accountType
         )
 
         store.save(account)
@@ -169,8 +170,7 @@ class BankConnectionService: ObservableObject {
             institutionName: "Chase",
             accountName: "Checking",
             accountMask: "4289",
-            accountType: "checking",
-            publicToken: "mock-public-token-sandbox"
+            accountType: "checking"
         )
 
         store.save(mockAccount)
@@ -182,24 +182,11 @@ class BankConnectionService: ObservableObject {
 
     private func liveFetchLinkToken() async {
         do {
-            var request = URLRequest(url: PlaidConfiguration.linkTokenURL)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            let callable = Functions.functions().httpsCallable("createLinkToken")
+            let result = try await callable.call([:])
 
-            let userId = Auth.auth().currentUser?.uid ?? "unknown"
-            let body: [String: Any] = ["userId": userId]
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-            let (data, response) = try await URLSession.shared.data(for: request)
-
-            guard let httpResponse = response as? HTTPURLResponse,
-                  httpResponse.statusCode == 200 else {
-                linkState = .error(.tokenFetchFailed)
-                return
-            }
-
-            let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-            guard let linkToken = json?["linkToken"] as? String else {
+            guard let data = result.data as? [String: Any],
+                  let linkToken = data["linkToken"] as? String else {
                 linkState = .error(.tokenFetchFailed)
                 return
             }
@@ -207,30 +194,18 @@ class BankConnectionService: ObservableObject {
             linkState = .ready(linkToken)
 
         } catch {
+            print("[Tithe] createLinkToken error: \(error.localizedDescription)")
             linkState = .error(.tokenFetchFailed)
         }
     }
 
     private func liveFetchRelinkToken() async {
         do {
-            var request = URLRequest(url: PlaidConfiguration.relinkTokenURL)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            let callable = Functions.functions().httpsCallable("createRelinkToken")
+            let result = try await callable.call([:])
 
-            let userId = Auth.auth().currentUser?.uid ?? "unknown"
-            let body: [String: Any] = ["userId": userId]
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-            let (data, response) = try await URLSession.shared.data(for: request)
-
-            guard let httpResponse = response as? HTTPURLResponse,
-                  httpResponse.statusCode == 200 else {
-                linkState = .error(.tokenFetchFailed)
-                return
-            }
-
-            let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-            guard let linkToken = json?["linkToken"] as? String else {
+            guard let data = result.data as? [String: Any],
+                  let linkToken = data["linkToken"] as? String else {
                 linkState = .error(.tokenFetchFailed)
                 return
             }
@@ -238,36 +213,21 @@ class BankConnectionService: ObservableObject {
             linkState = .ready(linkToken)
 
         } catch {
+            print("[Tithe] createRelinkToken error: \(error.localizedDescription)")
             linkState = .error(.tokenFetchFailed)
         }
     }
 
     private func exchangePublicToken(_ publicToken: String) async {
         do {
-            var request = URLRequest(url: PlaidConfiguration.tokenExchangeURL)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-
-            let userId = Auth.auth().currentUser?.uid ?? "unknown"
-            let body: [String: Any] = [
-                "publicToken": publicToken,
-                "userId": userId
-            ]
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-            let (_, response) = try await URLSession.shared.data(for: request)
-
-            guard let httpResponse = response as? HTTPURLResponse,
-                  httpResponse.statusCode == 200 else {
-                // Exchange failed, but account is already saved locally.
-                // Log error but don't disrupt the user experience.
-                print("[Tithe] Warning: Public token exchange failed")
-                return
-            }
+            let callable = Functions.functions().httpsCallable("exchangePublicToken")
+            let _ = try await callable.call(["publicToken": publicToken])
 
             print("[Tithe] Public token exchanged successfully")
 
         } catch {
+            // Exchange failed, but account is already saved locally.
+            // Log error but don't disrupt the user experience.
             print("[Tithe] Warning: Public token exchange error: \(error.localizedDescription)")
         }
     }

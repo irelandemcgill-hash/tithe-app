@@ -1,4 +1,5 @@
 import Foundation
+import FirebaseFunctions
 
 /// Manages the savings transfer flow when a user exits a session early with the .future method.
 /// In DEBUG builds, uses a mock that simulates the transfer without real Plaid credentials.
@@ -77,39 +78,25 @@ class SavingsConsequenceService: ObservableObject {
     // MARK: - Live Implementation
 
     private func liveTransfer(userId: String, amount: Double, sessionId: String, authorizationText: String) async -> Bool {
-        guard let url = URL(string: PlaidConfiguration.backendBaseURL + "/initiateTransfer") else {
-            transferState = .failed(error: "Invalid transfer URL")
-            return false
-        }
-
         do {
-            var request = URLRequest(url: url)
-            request.httpMethod = "POST"
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-
-            let body: [String: Any] = [
-                "userId": userId,
+            let callable = Functions.functions().httpsCallable("initiateTransfer")
+            let result = try await callable.call([
                 "amount": amount,
                 "sessionId": sessionId,
                 "authorizationText": authorizationText
-            ]
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            ])
 
-            let (data, response) = try await URLSession.shared.data(for: request)
-
-            guard let httpResponse = response as? HTTPURLResponse,
-                  httpResponse.statusCode == 200 else {
-                transferState = .failed(error: "Transfer server error")
+            guard let data = result.data as? [String: Any] else {
+                transferState = .failed(error: "Invalid response")
                 return false
             }
 
-            let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-            let success = json?["success"] as? Bool ?? false
+            let success = data["success"] as? Bool ?? false
 
             if success {
                 transferState = .completed(amount: amount)
             } else {
-                let errorMessage = json?["error"] as? String ?? "Transfer failed"
+                let errorMessage = data["error"] as? String ?? "Transfer failed"
                 // Detect stale bank connection — user needs to re-authenticate
                 if errorMessage == "accessTokenNotFound" || errorMessage.contains("ITEM_LOGIN_REQUIRED") {
                     transferState = .needsRelink
