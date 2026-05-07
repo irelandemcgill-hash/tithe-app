@@ -6,10 +6,10 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
     // MARK: - Brand Colors (UIKit — matches TitheDesignSystem hex values exactly)
 
-    private static let courtGreen = UIColor(red: 0.106, green: 0.227, blue: 0.176, alpha: 1.0)  // #1B3A2D
-    private static let cream      = UIColor(red: 0.961, green: 0.941, blue: 0.910, alpha: 1.0)  // #F5F0E8
-    private static let creamFaded = UIColor(red: 0.961, green: 0.941, blue: 0.910, alpha: 0.75)
-    private static let creamDim   = UIColor(red: 0.961, green: 0.941, blue: 0.910, alpha: 0.50)
+    private static let espressoDeep = UIColor(red: 0.118, green: 0.102, blue: 0.090, alpha: 1.0) // #1E1A17
+    private static let cream        = UIColor(red: 0.980, green: 0.965, blue: 0.933, alpha: 1.0) // #FAF6EE
+    private static let creamFaded   = UIColor(red: 0.980, green: 0.965, blue: 0.933, alpha: 0.75)
+    private static let creamDim     = UIColor(red: 0.980, green: 0.965, blue: 0.933, alpha: 0.50)
 
     // MARK: - App Group Reader
 
@@ -57,11 +57,11 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
             // Shield is informational only — early exit is handled in the main app.
             return ShieldConfiguration(
                 backgroundBlurStyle: .systemUltraThinMaterialDark,
-                backgroundColor: Self.courtGreen,
+                backgroundColor: Self.espressoDeep,
                 icon: UIImage(named: "TitheLogo"),
                 title: ShieldConfiguration.Label(text: "Keep Moving", color: Self.cream),
                 subtitle: ShieldConfiguration.Label(text: fitnessSubtitleText, color: Self.creamFaded),
-                primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: Self.courtGreen),
+                primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: Self.espressoDeep),
                 primaryButtonBackgroundColor: Self.cream,
                 secondaryButtonLabel: nil
             )
@@ -71,11 +71,11 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         // Shield is informational only — early exit is handled in the main app.
         return ShieldConfiguration(
             backgroundBlurStyle: .systemUltraThinMaterialDark,
-            backgroundColor: Self.courtGreen,
+            backgroundColor: Self.espressoDeep,
             icon: UIImage(named: "TitheLogo"),
             title: ShieldConfiguration.Label(text: "Stay Focused", color: Self.cream),
             subtitle: ShieldConfiguration.Label(text: activeQuote, color: Self.creamFaded),
-            primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: Self.courtGreen),
+            primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: Self.espressoDeep),
             primaryButtonBackgroundColor: Self.cream,
             secondaryButtonLabel: nil
         )

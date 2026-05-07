@@ -37,12 +37,12 @@ extension Color {
 // New code should use TitheColors directly.
 
 extension Color {
-    static let titheGreen = TitheColors.courtGreen
-    static let titheBrown = TitheColors.cognac
+    static let titheGreen = TitheColors.skyeDeep     // legacy → deep blue
+    static let titheBrown = TitheColors.rouge         // legacy → rouge red
     static let titheCream = TitheColors.cream
     static let titheWarmCream = TitheColors.warmWhite
-    static let titheChartreuse = TitheColors.chartreuse
-    static let titheGold = TitheColors.chartreuse  // Gold replaced with chartreuse
+    static let titheChartreuse = TitheColors.skye     // legacy → Skye blue
+    static let titheGold = TitheColors.skye           // legacy → Skye blue
     static let titheCreamMuted = TitheColors.cream.opacity(0.6)
 }
 

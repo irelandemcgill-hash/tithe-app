@@ -65,24 +65,24 @@ final class ShieldBrandingTests: XCTestCase {
         XCTAssertNil(value, "When shieldQuote is not written, reading it back should return nil — the extension must handle its own fallback")
     }
 
-    // MARK: - Test 4: Court Green color accuracy
+    // MARK: - Test 4: Espresso Deep color accuracy
 
-    /// Validates that the Court Green UIColor values match the exact brand hex #1B3A2D.
-    /// #1B3A2D = R:27 G:58 B:45 → R:27/255 ≈ 0.1059, G:58/255 ≈ 0.2275, B:45/255 ≈ 0.1765
-    func testCourtGreenColorValue() {
-        let courtGreen = UIColor(red: 0.106, green: 0.227, blue: 0.176, alpha: 1.0)
+    /// Validates that the Espresso Deep UIColor values match the exact brand hex #1E1A17.
+    /// #1E1A17 = R:30 G:26 B:23 → R:30/255 ≈ 0.1176, G:26/255 ≈ 0.1020, B:23/255 ≈ 0.0902
+    func testEspressoDeepColorValue() {
+        let espressoDeep = UIColor(red: 0.118, green: 0.102, blue: 0.090, alpha: 1.0)
 
         var red: CGFloat = 0
         var green: CGFloat = 0
         var blue: CGFloat = 0
         var alpha: CGFloat = 0
 
-        let success = courtGreen.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        let success = espressoDeep.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         XCTAssertTrue(success, "getRed(_:green:blue:alpha:) should succeed for a valid UIColor")
 
-        XCTAssertEqual(red, 0.106, accuracy: 0.001, "Court Green red channel should be ~0.106 (#1B = 27/255)")
-        XCTAssertEqual(green, 0.227, accuracy: 0.001, "Court Green green channel should be ~0.227 (#3A = 58/255)")
-        XCTAssertEqual(blue, 0.176, accuracy: 0.001, "Court Green blue channel should be ~0.176 (#2D = 45/255)")
-        XCTAssertEqual(alpha, 1.0, accuracy: 0.001, "Court Green alpha should be 1.0")
+        XCTAssertEqual(red, 0.118, accuracy: 0.001, "Espresso Deep red channel should be ~0.118 (#1E = 30/255)")
+        XCTAssertEqual(green, 0.102, accuracy: 0.001, "Espresso Deep green channel should be ~0.102 (#1A = 26/255)")
+        XCTAssertEqual(blue, 0.090, accuracy: 0.001, "Espresso Deep blue channel should be ~0.090 (#17 = 23/255)")
+        XCTAssertEqual(alpha, 1.0, accuracy: 0.001, "Espresso Deep alpha should be 1.0")
     }
 }

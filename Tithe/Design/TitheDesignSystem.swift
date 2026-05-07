@@ -4,38 +4,62 @@ import SwiftUI
 
 enum TitheColors {
 
-    // MARK: Raw Palette (mode-invariant primitives)
+    // MARK: Raw Palette — NVA Brand Identity (May 2026)
+    //
+    // Four-color system: Skye (blue), Rouge (red), Cream, Espresso (dark).
+    // Replaces the previous green/chartreuse palette.
 
-    static let courtGreen = Color(hex: "1B3A2D")
-    static let forest = Color(hex: "2D5A3F")
-    static let deepOlive = Color(hex: "1C261A")
-    static let chartreuse = Color(hex: "B3BE54")
-    static let ink = Color(hex: "0F0F0E")
-    static let charcoal = Color(hex: "2A2A28")
-    static let warmWhite = Color(hex: "FAF8F4")
-    static let cream = Color(hex: "F5F0E8")
-    static let sage = Color(hex: "7A8F7A")
-    static let parchmentBorder = Color(hex: "D4CFC4")
-    static let cognac = Color(hex: "8B5E3C")
+    // Skye — calm, confident blue. Primary brand color.
+    static let skye = Color(hex: "C8D4E5")          // light — accent on dark, highlights
+    static let skyeMid = Color(hex: "6F94B4")        // mid — tints, decorative
+    static let skyeDeep = Color(hex: "3D5A73")       // deep — accent in light mode
 
-    /// Dark green used across all onboarding screens — background fills and accent text.
-    /// Single token to swap on brand integration day.
-    static let onboardingDark = Color(hex: "1E2517")
+    // Rouge — consequence, weight, action.
+    static let rouge = Color(hex: "9B332A")          // mid — primary red
+    static let rougeDark = Color(hex: "69161D")      // deep — dark contexts
+
+    // Cream — warmth, light backgrounds, body.
+    static let cream = Color(hex: "FAF6EE")
+    static let warmWhite = Color(hex: "FFFAF5")      // lightest — dark mode text
+
+    // Espresso — dark backgrounds, light mode text.
+    static let espresso = Color(hex: "2A2025")
+    static let espressoDeep = Color(hex: "1E1A17")   // deepest dark bg
+
+    // Neutrals
+    static let stone = Color(hex: "8E8B87")          // warm gray — secondary text
+    static let parchment = Color(hex: "D8D0C4")      // light borders
+
+    /// Dark background used across all onboarding screens.
+    static let onboardingDark = Color(hex: "1E1A17")
+
+    // MARK: Legacy Aliases (map old names → new palette)
+    // Preserves compatibility with screens that reference the old token names.
+
+    static let courtGreen = skyeDeep
+    static let forest = skyeMid
+    static let deepOlive = espressoDeep
+    static let chartreuse = skye
+    static let ink = espresso
+    static let charcoal = Color(hex: "332D30")
+    static let sage = stone
+    static let parchmentBorder = parchment
+    static let cognac = rouge
 
     // MARK: Semantic Tokens (adaptive, mode-aware)
 
     static var background: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "1C261A"))
-                : UIColor(Color(hex: "F5F0E8"))
+                ? UIColor(Color(hex: "1E1A17"))
+                : UIColor(Color(hex: "FAF6EE"))
         })
     }
 
     static var surface: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "2D5A3F"))
+                ? UIColor(Color(hex: "2D2824"))
                 : UIColor(Color(hex: "F0EDE7"))
         })
     }
@@ -43,50 +67,54 @@ enum TitheColors {
     static var primaryText: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "FAF8F4"))
-                : UIColor(Color(hex: "0F0F0E"))
+                ? UIColor(Color(hex: "FFFAF5"))
+                : UIColor(Color(hex: "2A2025"))
         })
     }
 
     static var secondaryText: Color {
-        Color(hex: "7A8F7A")
+        Color(hex: "8E8B87")
     }
 
     static var accent: Color {
-        Color(hex: "1B3A2D")
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "C8D4E5"))
+                : UIColor(Color(hex: "2A2025"))
+        })
     }
 
     static var accentForeground: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "FAF8F4"))
-                : UIColor(Color(hex: "F5F0E8"))
+                ? UIColor(Color(hex: "2A2025"))
+                : UIColor(Color(hex: "FAF6EE"))
         })
     }
 
     static var border: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "B3BE54").opacity(0.25))
-                : UIColor(Color(hex: "D4CFC4"))
+                ? UIColor(Color(hex: "C8D4E5").opacity(0.20))
+                : UIColor(Color(hex: "D8D0C4"))
         })
     }
 
     static var divider: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "7A8F7A").opacity(0.20))
-                : UIColor(Color(hex: "0F0F0E").opacity(0.08))
+                ? UIColor(Color(hex: "8E8B87").opacity(0.20))
+                : UIColor(Color(hex: "2A2025").opacity(0.08))
         })
     }
 
     // MARK: Immersive (active session, always dark)
 
-    static let immersiveBackground = Color(hex: "0D1A14")
-    static let immersiveSurface = Color(hex: "142419")
-    static let immersiveText = Color(hex: "FAF8F4")
-    static let immersiveSubtle = Color(hex: "7A8F7A").opacity(0.60)
-    static let holdProgress = Color(hex: "B3BE54")  // chartreuse for progress
+    static let immersiveBackground = Color(hex: "151210")
+    static let immersiveSurface = Color(hex: "1E1A17")
+    static let immersiveText = Color(hex: "FFFAF5")
+    static let immersiveSubtle = Color(hex: "8E8B87").opacity(0.60)
+    static let holdProgress = Color(hex: "C8D4E5")  // Skye for progress
 }
 
 // MARK: - Typography Tokens
