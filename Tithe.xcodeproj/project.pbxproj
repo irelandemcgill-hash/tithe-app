@@ -15,7 +15,6 @@
 		2A68C79C5F073FBB619AD719 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F371F1276E865D95B3B2887C /* Foundation.framework */; };
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
 		3422CB2C67DA9B44E6AF33B0 /* Royale Couture Sans.otf in Resources */ = {isa = PBXBuildFile; fileRef = 62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */; };
-		36E1B0BED0CAF61FF1FDCD03 /* Royale Couture Script.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0C014BA8AC216A36D70A9ADD /* Royale Couture Script.otf */; };
 		440D8BEEE2F795B1660CB140 /* CommunityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 132AA72E5AEC335DBFD95266 /* CommunityService.swift */; };
 		46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
@@ -213,7 +212,6 @@
 /* Begin PBXFileReference section */
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
 		0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Romelu Vomelu Italic.otf"; sourceTree = "<group>"; };
-		0C014BA8AC216A36D70A9ADD /* Royale Couture Script.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Royale Couture Script.otf"; sourceTree = "<group>"; };
 		132AA72E5AEC335DBFD95266 /* CommunityService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityService.swift; path = Tithe/Services/CommunityService.swift; sourceTree = SOURCE_ROOT; };
 		2012C52E78B4006C8D3B04C4 /* ShieldActionExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ShieldActionExtension.entitlements; sourceTree = "<group>"; };
 		33C8ACD1F739120F4CC98CAD /* Romelu Vomelu.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Romelu Vomelu.otf"; sourceTree = "<group>"; };
@@ -426,7 +424,6 @@
 				33C8ACD1F739120F4CC98CAD /* Romelu Vomelu.otf */,
 				0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */,
 				62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */,
-				0C014BA8AC216A36D70A9ADD /* Royale Couture Script.otf */,
 				C56C0F7A884849848EFA86F8 /* LuxuriousScript-Regular.ttf */,
 				F6A7580782515667682DC684 /* Royale Couture Serif.otf */,
 			);
@@ -869,7 +866,6 @@
 				FE367FC02DA9F63E075E7DB4 /* Romelu Vomelu.otf in Resources */,
 				B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */,
 				3422CB2C67DA9B44E6AF33B0 /* Royale Couture Sans.otf in Resources */,
-				36E1B0BED0CAF61FF1FDCD03 /* Royale Couture Script.otf in Resources */,
 				69CE675910A54C848C52E76F /* LuxuriousScript-Regular.ttf in Resources */,
 				84BBB032F09737925781C66E /* Royale Couture Serif.otf in Resources */,
 				AAA00103 /* GoogleService-Info.plist in Resources */,
