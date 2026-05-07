@@ -187,7 +187,11 @@ struct Screen9B_LinkAccounts: View {
                 }
                 .onChange(of: bankService.linkState) { _, newState in
                     if case .ready = newState {
-                        showingPlaidLink = true
+                        if bankService.mode == .mock {
+                            mockLinkSuccess()
+                        } else {
+                            showingPlaidLink = true
+                        }
                     }
                 }
             }
@@ -223,7 +227,11 @@ struct Screen9B_LinkAccounts: View {
                 }
                 .onChange(of: bankService.linkState) { _, newState in
                     if case .ready = newState {
-                        showingPlaidLink = true
+                        if bankService.mode == .mock {
+                            mockLinkSuccess()
+                        } else {
+                            showingPlaidLink = true
+                        }
                     }
                 }
             }
@@ -398,6 +406,20 @@ struct Screen9B_LinkAccounts: View {
                 .font(TitheTypography.labelSmall)
                 .foregroundColor(TitheColors.cream.opacity(0.4))
         }
+    }
+
+    // MARK: - Mock Link (DEBUG)
+
+    /// Simulates a successful Plaid Link in mock mode without presenting the SDK.
+    private func mockLinkSuccess() {
+        let mock = bankService.mockLinkedAccount
+        handleLinkSuccess(
+            publicToken: mock.publicToken,
+            institutionName: mock.institutionName,
+            accountName: mock.accountName,
+            accountMask: mock.accountMask,
+            accountType: mock.accountType
+        )
     }
 
     // MARK: - Plaid Link Handling

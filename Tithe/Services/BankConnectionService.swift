@@ -175,18 +175,22 @@ class BankConnectionService: ObservableObject {
             return
         }
 
-        // In mock mode, skip the link token step and go straight to success
-        // (no actual Plaid UI to show)
-        let mockAccount = LinkedAccount(
-            institutionName: "Chase",
-            accountName: "Checking",
-            accountMask: "4289",
-            accountType: "checking"
-        )
+        // Transition to .ready with a mock token.
+        // Screen9B (and future screens) watch for .ready to trigger linking.
+        // In mock mode the screen should detect `mode == .mock` and simulate
+        // success without presenting the real Plaid SDK.
+        linkState = .ready("mock-link-token")
+    }
 
-        store.save(mockAccount)
-        linkedAccount = mockAccount
-        linkState = .success(mockAccount)
+    /// Returns mock account data appropriate for the current `linkingPurpose`.
+    /// Called by screens to simulate Plaid Link success in mock/debug mode.
+    var mockLinkedAccount: (publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String) {
+        switch linkingPurpose {
+        case .source:
+            return ("mock-public-token", "Chase", "Checking", "4289", "checking")
+        case .destination:
+            return ("mock-public-token", "Ally Bank", "Savings", "7731", "savings")
+        }
     }
 
     // MARK: - Live Implementation
