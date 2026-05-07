@@ -69,14 +69,27 @@ struct OnboardingStore {
         return AppGroup.defaults.integer(forKey: AppGroup.Keys.caloriesBenchmark)
     }
 
+    // MARK: - destinationType
+
+    func saveDestinationType(_ type: DestinationType) {
+        AppGroup.defaults.set(type.rawValue, forKey: AppGroup.Keys.destinationType)
+    }
+
+    /// Returns nil if never set — callers should supply a default (e.g. .savings).
+    func loadDestinationType() -> DestinationType? {
+        guard let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.destinationType) else { return nil }
+        return DestinationType(rawValue: raw)
+    }
+
     // MARK: - clear
 
-    /// Removes all five onboarding fields from the App Group container.
+    /// Removes all onboarding fields from the App Group container.
     func clear() {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.isOnboardingComplete)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedMethod)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.titheAmount)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.stepsBenchmark)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.caloriesBenchmark)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.destinationType)
     }
 }

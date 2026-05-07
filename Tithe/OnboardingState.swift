@@ -1,5 +1,39 @@
 import SwiftUI
 
+// MARK: - Destination Type
+
+/// Where the user's "Your Future" tithe redirects.
+/// Purely cosmetic — drives UI copy (consequence confirmation, early exit preview, settings).
+/// Does NOT change the transfer flow: Plaid Link + Dwolla me-to-me is identical regardless.
+enum DestinationType: String, CaseIterable, Codable {
+    case savings     // "Build your safety net."
+    case investments // "Grow your future."
+
+    var label: String {
+        switch self {
+        case .savings: return "savings"
+        case .investments: return "investments"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .savings: return "Build your safety net."
+        case .investments: return "Grow your future."
+        }
+    }
+
+    /// Label for the linked destination account in Settings and confirmation views.
+    var accountLabel: String {
+        switch self {
+        case .savings: return "Savings account"
+        case .investments: return "Investment account"
+        }
+    }
+}
+
+// MARK: - Tithe Method
+
 enum TitheMethod: String, CaseIterable, Identifiable, Codable {
     case future = "Your Future"
     case cause = "A Worthy Cause"
@@ -87,6 +121,10 @@ class OnboardingState: ObservableObject {
         didSet { OnboardingStore().saveCaloriesBenchmark(caloriesBenchmark) }
     }
 
+    @Published var destinationType: DestinationType {
+        didSet { OnboardingStore().saveDestinationType(destinationType) }
+    }
+
     @Published var linkedAccount: LinkedAccount? {
         didSet {
             let store = LinkedAccountStore()
@@ -94,6 +132,19 @@ class OnboardingState: ObservableObject {
                 store.save(account)
             } else {
                 store.clear()
+            }
+        }
+    }
+
+    /// The user's savings or investment account (destination for tithe credits).
+    /// Separate from linkedAccount (source/checking) — both are needed for the savings redirect flow.
+    @Published var linkedDestinationAccount: LinkedAccount? {
+        didSet {
+            let store = LinkedAccountStore()
+            if let account = linkedDestinationAccount {
+                store.save(account, role: .destination)
+            } else {
+                store.clear(role: .destination)
             }
         }
     }
@@ -116,6 +167,7 @@ class OnboardingState: ObservableObject {
         OnboardingState.migrateLegacyDataIfNeeded()
 
         let onboardingStore = OnboardingStore()
+        let linkedAccountStore = LinkedAccountStore()
 
         // Restore from App Group
         self.isOnboardingComplete = onboardingStore.loadIsOnboardingComplete()
@@ -123,12 +175,16 @@ class OnboardingState: ObservableObject {
         self.titheAmount = onboardingStore.loadTitheAmount() ?? 5.0
         self.stepsBenchmark = onboardingStore.loadStepsBenchmark() ?? 5000
         self.caloriesBenchmark = onboardingStore.loadCaloriesBenchmark() ?? 200
+        self.destinationType = onboardingStore.loadDestinationType() ?? .savings
 
         // selectedCharity from App Group via DonationStore
         self.selectedCharity = DonationStore().loadSelectedCharity()
 
-        // linkedAccount from App Group via LinkedAccountStore
-        self.linkedAccount = LinkedAccountStore().load()
+        // linkedAccount (source/checking) from Keychain via LinkedAccountStore
+        self.linkedAccount = linkedAccountStore.load()
+
+        // linkedDestinationAccount (savings/investment) from Keychain via LinkedAccountStore
+        self.linkedDestinationAccount = linkedAccountStore.loadDestination()
 
         // declaredIntents from App Group
         if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.declaredIntents),
@@ -199,12 +255,15 @@ class OnboardingState: ObservableObject {
     /// didSet write-back is a no-op overwrite of the same value already in the store.
     func handleProtectedDataAvailable() {
         let store = OnboardingStore()
+        let linkedAccountStore = LinkedAccountStore()
         self.isOnboardingComplete = store.loadIsOnboardingComplete()
         if let method = store.loadSelectedMethod() { self.selectedMethod = method }
         self.titheAmount = store.loadTitheAmount() ?? 5.0
         self.stepsBenchmark = store.loadStepsBenchmark() ?? 5000
         self.caloriesBenchmark = store.loadCaloriesBenchmark() ?? 200
-        self.linkedAccount = LinkedAccountStore().load()
+        self.destinationType = store.loadDestinationType() ?? .savings
+        self.linkedAccount = linkedAccountStore.load()
+        self.linkedDestinationAccount = linkedAccountStore.loadDestination()
         self.selectedCharity = DonationStore().loadSelectedCharity()
         if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.declaredIntents),
            let intents = try? JSONDecoder().decode([String].self, from: data) {
@@ -262,8 +321,10 @@ class OnboardingState: ObservableObject {
         titheAmount = 5.0
         stepsBenchmark = 5000
         caloriesBenchmark = 200
-        linkedAccount = nil        // didSet clears LinkedAccountStore
-        selectedCharity = nil      // didSet clears DonationStore
+        destinationType = .savings
+        linkedAccount = nil               // didSet clears LinkedAccountStore (source)
+        linkedDestinationAccount = nil    // didSet clears LinkedAccountStore (destination)
+        selectedCharity = nil             // didSet clears DonationStore
         isOnboardingComplete = false
     }
 

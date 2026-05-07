@@ -63,6 +63,10 @@ enum AppGroup {
         /// Data (JSON-encoded LinkedAccount) — the linked bank account.
         static let linkedAccount = "tithe.account.linkedAccount"
 
+        /// String (DestinationType rawValue) — where the user's tithe redirects: "savings" or "investments".
+        /// Drives UI copy throughout the app (consequence confirmation, early exit preview, settings).
+        static let destinationType = "tithe.account.destinationType"
+
         // MARK: Donation
 
         /// Data (JSON-encoded DonationResult) — the most recent donation result.
