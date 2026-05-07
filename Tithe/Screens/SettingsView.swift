@@ -4,6 +4,7 @@ struct SettingsView: View {
 
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var authService: AuthService
+    @EnvironmentObject var bankService: BankConnectionService
     @EnvironmentObject var subscriptionService: SubscriptionService
     @EnvironmentObject var scheduleService: ScheduleService
     @EnvironmentObject var calendarService: CalendarService
@@ -13,6 +14,7 @@ struct SettingsView: View {
     @State private var calendarSyncEnabled: Bool = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
     @State private var showDeleteConfirmation = false
     @State private var isDeletingAccount = false
+    @State private var showingPlaidLink = false
 
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
@@ -243,20 +245,33 @@ struct SettingsView: View {
                     )
                 }
 
+                // Checking account (source)
+                sectionDivider
                 if let account = onboardingState.linkedAccount {
-                    sectionDivider
-                    settingsRow(
+                    accountRow(
                         label: "Checking account",
-                        value: account.displayName
+                        account: account,
+                        purpose: .source
                     )
+                } else if onboardingState.selectedMethod == .future {
+                    linkAccountRow(label: "Link checking account", purpose: .source)
                 }
 
-                if let destAccount = onboardingState.linkedDestinationAccount {
+                // Destination account (savings/investment) — only for .future method
+                if onboardingState.selectedMethod == .future {
                     sectionDivider
-                    settingsRow(
-                        label: onboardingState.destinationType.accountLabel,
-                        value: destAccount.displayName
-                    )
+                    if let destAccount = onboardingState.linkedDestinationAccount {
+                        accountRow(
+                            label: onboardingState.destinationType.accountLabel,
+                            account: destAccount,
+                            purpose: .destination
+                        )
+                    } else {
+                        linkAccountRow(
+                            label: "Link \(onboardingState.destinationType.label) account",
+                            purpose: .destination
+                        )
+                    }
                 }
 
                 if let charity = onboardingState.selectedCharity {
@@ -274,6 +289,143 @@ struct SettingsView: View {
                 }
             }
         }
+        .onChange(of: bankService.linkState) { _, newState in
+            if case .ready = newState {
+                if bankService.mode == .mock {
+                    settingsMockLinkSuccess()
+                } else {
+                    showingPlaidLink = true
+                }
+            }
+        }
+        .sheet(isPresented: $showingPlaidLink) {
+            if let token = bankService.currentLinkToken {
+                PlaidLinkView(
+                    linkToken: token,
+                    bankService: bankService,
+                    onSuccess: { publicToken, institution, accountName, mask, type in
+                        handleSettingsLinkSuccess(
+                            publicToken: publicToken,
+                            institutionName: institution,
+                            accountName: accountName,
+                            accountMask: mask,
+                            accountType: type
+                        )
+                        showingPlaidLink = false
+                    },
+                    onExit: {
+                        bankService.handleExit()
+                        showingPlaidLink = false
+                    }
+                )
+            }
+        }
+    }
+
+    // MARK: - Account Rows
+
+    /// Displays a linked account with a "Change" action to re-link via Plaid.
+    private func accountRow(label: String, account: LinkedAccount, purpose: BankConnectionService.LinkingPurpose) -> some View {
+        Button {
+            bankService.linkingPurpose = purpose
+            Task { await bankService.fetchLinkToken() }
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.primaryText)
+                    Text(account.displayName)
+                        .font(TitheTypography.captionLarge)
+                        .foregroundColor(TitheColors.secondaryText)
+                }
+
+                Spacer()
+
+                if case .loading = bankService.linkState, bankService.linkingPurpose == purpose {
+                    ProgressView()
+                        .tint(TitheColors.secondaryText)
+                } else {
+                    Text("Change")
+                        .font(TitheTypography.captionLarge)
+                        .foregroundColor(TitheColors.accent)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+        }
+        .buttonStyle(.plain)
+        .disabled(bankService.linkState == .loading)
+    }
+
+    /// Displays a "Link account" button for accounts not yet connected.
+    private func linkAccountRow(label: String, purpose: BankConnectionService.LinkingPurpose) -> some View {
+        Button {
+            bankService.linkingPurpose = purpose
+            Task { await bankService.fetchLinkToken() }
+        } label: {
+            HStack {
+                Text(label)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.accent)
+
+                Spacer()
+
+                if case .loading = bankService.linkState, bankService.linkingPurpose == purpose {
+                    ProgressView()
+                        .tint(TitheColors.accent)
+                } else {
+                    Image(systemName: "link")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(TitheColors.accent)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+        }
+        .buttonStyle(.plain)
+        .disabled(bankService.linkState == .loading)
+    }
+
+    // MARK: - Settings Link Handling
+
+    private func handleSettingsLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String) {
+        let account = LinkedAccount(
+            institutionName: institutionName,
+            accountName: accountName,
+            accountMask: accountMask,
+            accountType: accountType
+        )
+
+        switch bankService.linkingPurpose {
+        case .source:
+            onboardingState.linkedAccount = account
+            bankService.handleSuccess(
+                publicToken: publicToken,
+                institutionName: institutionName,
+                accountName: accountName,
+                accountMask: accountMask,
+                accountType: accountType
+            )
+        case .destination:
+            onboardingState.linkedDestinationAccount = account
+            if bankService.mode == .live {
+                Task { await bankService.exchangePublicToken(publicToken) }
+            }
+            bankService.activeHandler = nil
+        }
+        bankService.reset()
+    }
+
+    private func settingsMockLinkSuccess() {
+        let mock = bankService.mockLinkedAccount
+        handleSettingsLinkSuccess(
+            publicToken: mock.publicToken,
+            institutionName: mock.institutionName,
+            accountName: mock.accountName,
+            accountMask: mock.accountMask,
+            accountType: mock.accountType
+        )
     }
 
     // MARK: - Session
@@ -478,6 +630,7 @@ struct SettingsView: View {
         SettingsView()
             .environmentObject(OnboardingState())
             .environmentObject(AuthService())
+            .environmentObject(BankConnectionService())
             .environmentObject(SubscriptionService())
             .environmentObject(ScheduleService())
             .environmentObject(CalendarService())
