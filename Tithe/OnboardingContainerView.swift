@@ -26,6 +26,8 @@ struct OnboardingContainerView: View {
                     Screen8_AppSelection()
                 case .amount:
                     Screen9_Amount()
+                case .linkAccounts:
+                    Screen9B_LinkAccounts()
                 case .healthKitPriming:
                     Screen10_HealthKitPriming()
                 case .fitnessConfig:

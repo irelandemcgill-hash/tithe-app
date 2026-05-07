@@ -1,0 +1,455 @@
+import SwiftUI
+
+// MARK: - Screen 9B — Link Accounts
+// Conditional: shown only when selectedMethod == .future (savings/investments path).
+// Three-part screen:
+//   1. Destination type choice (Savings vs Investments) — cosmetic, drives copy throughout app
+//   2. Link checking account (source) — Plaid Link
+//   3. Link destination account (savings/investment) — Plaid Link
+// "Skip for now" allowed — consequences recorded as .owed until accounts linked.
+
+struct Screen9B_LinkAccounts: View {
+    @EnvironmentObject var state: OnboardingState
+    @EnvironmentObject var bankService: BankConnectionService
+
+    @State private var contentVisible = false
+
+    /// Tracks which linking step we're on within this screen.
+    enum LinkStep {
+        case chooseDestination // Step 1: pick Savings vs Investments
+        case linkChecking     // Step 2: Plaid Link for checking
+        case linkDestination  // Step 3: Plaid Link for savings/investment
+        case complete         // Both linked — ready to advance
+    }
+
+    @State private var linkStep: LinkStep = .chooseDestination
+
+    /// Whether a Plaid Link sheet is actively presented.
+    @State private var showingPlaidLink = false
+
+    var body: some View {
+        ZStack {
+            TitheColors.onboardingDark.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                Spacer().frame(height: 100)
+
+                // Dynamic content based on step
+                switch linkStep {
+                case .chooseDestination:
+                    destinationChoiceContent
+                case .linkChecking:
+                    linkCheckingContent
+                case .linkDestination:
+                    linkDestinationContent
+                case .complete:
+                    completeContent
+                }
+
+                Spacer()
+
+                // Bottom actions
+                bottomActions
+
+                Spacer().frame(height: 60)
+            }
+            .opacity(contentVisible ? 1 : 0)
+        }
+        .onAppear {
+            // If user already chose and linked accounts (came back from later screen), restore state
+            if state.linkedAccount != nil && state.linkedDestinationAccount != nil {
+                linkStep = .complete
+            } else if state.linkedAccount != nil {
+                linkStep = .linkDestination
+            }
+
+            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
+                contentVisible = true
+            }
+        }
+        .sheet(isPresented: $showingPlaidLink) {
+            if let token = bankService.currentLinkToken {
+                PlaidLinkView(
+                    linkToken: token,
+                    bankService: bankService,
+                    onSuccess: { publicToken, institution, accountName, mask, type in
+                        handleLinkSuccess(
+                            publicToken: publicToken,
+                            institutionName: institution,
+                            accountName: accountName,
+                            accountMask: mask,
+                            accountType: type
+                        )
+                        showingPlaidLink = false
+                    },
+                    onExit: {
+                        bankService.handleExit()
+                        showingPlaidLink = false
+                    }
+                )
+            }
+        }
+    }
+
+    // MARK: - Step 1: Destination Choice
+
+    private var destinationChoiceContent: some View {
+        VStack(spacing: 0) {
+            Text("Where does your\ntithe go?")
+                .font(TitheTypography.headlineMedium)
+                .foregroundColor(TitheColors.cream)
+                .multilineTextAlignment(.center)
+
+            Spacer().frame(height: 12)
+
+            Text("Choose where your money redirects\nwhen focus breaks.")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+
+            Spacer().frame(height: 32)
+
+            VStack(spacing: 16) {
+                destinationCard(.savings)
+                destinationCard(.investments)
+            }
+            .padding(.horizontal, 32)
+        }
+    }
+
+    private func destinationCard(_ type: DestinationType) -> some View {
+        let isSelected = state.destinationType == type
+
+        return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            state.destinationType = type
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(type == .savings ? "Savings" : "Investments")
+                    .font(TitheTypography.ctaMedium)
+                    .foregroundColor(TitheColors.cream)
+
+                Text(type.subtitle)
+                    .font(TitheTypography.bodyXSmall)
+                    .foregroundColor(TitheColors.cream.opacity(0.6))
+                    .lineSpacing(3)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+            .background(TitheColors.onboardingDark)
+            .overlay(
+                RoundedRectangle(cornerRadius: 0)
+                    .strokeBorder(
+                        isSelected ? TitheColors.chartreuse : TitheColors.cream.opacity(0.15),
+                        lineWidth: isSelected ? 1.5 : 1
+                    )
+            )
+            .overlay(alignment: .topTrailing) {
+                if isSelected {
+                    Circle()
+                        .fill(TitheColors.chartreuse)
+                        .frame(width: 8, height: 8)
+                        .padding(12)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: isSelected)
+    }
+
+    // MARK: - Step 2: Link Checking
+
+    private var linkCheckingContent: some View {
+        VStack(spacing: 0) {
+            Text("Link your\nchecking account.")
+                .font(TitheTypography.headlineMedium)
+                .foregroundColor(TitheColors.cream)
+                .multilineTextAlignment(.center)
+
+            Spacer().frame(height: 12)
+
+            Text("This is where your tithe is drawn from\nwhen you break focus early.")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+
+            Spacer().frame(height: 40)
+
+            if let account = state.linkedAccount {
+                // Already linked — show confirmation
+                linkedAccountBadge(account)
+            } else {
+                linkAccountButton(label: "Connect Checking") {
+                    bankService.linkingPurpose = .source
+                    Task { await bankService.fetchLinkToken() }
+                }
+                .onChange(of: bankService.linkState) { _, newState in
+                    if case .ready = newState {
+                        showingPlaidLink = true
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Step 3: Link Destination
+
+    private var linkDestinationContent: some View {
+        VStack(spacing: 0) {
+            let label = state.destinationType.label
+            Text("Link your\n\(label) account.")
+                .font(TitheTypography.headlineMedium)
+                .foregroundColor(TitheColors.cream)
+                .multilineTextAlignment(.center)
+
+            Spacer().frame(height: 12)
+
+            Text("This is where your tithe lands\nwhen you break focus early.")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+
+            Spacer().frame(height: 40)
+
+            if let account = state.linkedDestinationAccount {
+                linkedAccountBadge(account)
+            } else {
+                linkAccountButton(label: "Connect \(state.destinationType == .savings ? "Savings" : "Investment") Account") {
+                    bankService.linkingPurpose = .destination
+                    Task { await bankService.fetchLinkToken() }
+                }
+                .onChange(of: bankService.linkState) { _, newState in
+                    if case .ready = newState {
+                        showingPlaidLink = true
+                    }
+                }
+            }
+
+            // Show checking confirmation above
+            if let source = state.linkedAccount {
+                Spacer().frame(height: 24)
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 14))
+                        .foregroundColor(TitheColors.chartreuse)
+                    Text(source.displayName)
+                        .font(TitheTypography.labelSmall)
+                        .foregroundColor(TitheColors.cream.opacity(0.5))
+                }
+            }
+        }
+    }
+
+    // MARK: - Complete
+
+    private var completeContent: some View {
+        VStack(spacing: 0) {
+            Text("You're all set.")
+                .font(TitheTypography.headlineMedium)
+                .foregroundColor(TitheColors.cream)
+                .multilineTextAlignment(.center)
+
+            Spacer().frame(height: 20)
+
+            if let source = state.linkedAccount {
+                accountRow(label: "From", account: source)
+            }
+
+            Spacer().frame(height: 12)
+
+            Image(systemName: "arrow.down")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundColor(TitheColors.chartreuse)
+
+            Spacer().frame(height: 12)
+
+            if let dest = state.linkedDestinationAccount {
+                accountRow(label: "To", account: dest)
+            }
+
+            Spacer().frame(height: 24)
+
+            Text("When focus breaks, $\(Int(state.titheAmount)) moves\nfrom checking to \(state.destinationType.label).")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+        }
+    }
+
+    private func accountRow(label: String, account: LinkedAccount) -> some View {
+        HStack(spacing: 12) {
+            Text(label)
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(TitheColors.cream.opacity(0.5))
+                .frame(width: 36, alignment: .trailing)
+
+            Text(account.displayName)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.cream)
+        }
+    }
+
+    // MARK: - Reusable Components
+
+    private func linkedAccountBadge(_ account: LinkedAccount) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 20))
+                .foregroundColor(TitheColors.chartreuse)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(account.displayName)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.cream)
+                Text("Connected")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.cream.opacity(0.5))
+            }
+
+            Spacer()
+        }
+        .padding(20)
+        .background(TitheColors.cream.opacity(0.06))
+        .overlay(
+            RoundedRectangle(cornerRadius: 0)
+                .strokeBorder(TitheColors.chartreuse.opacity(0.3), lineWidth: 1)
+        )
+        .padding(.horizontal, 32)
+    }
+
+    private func linkAccountButton(label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                if case .loading = bankService.linkState {
+                    ProgressView()
+                        .tint(TitheColors.onboardingDark)
+                } else {
+                    Image(systemName: "link")
+                        .font(.system(size: 14, weight: .medium))
+                }
+                Text(label)
+                    .font(TitheTypography.labelMedium)
+            }
+            .foregroundColor(TitheColors.onboardingDark)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(TitheColors.chartreuse)
+        }
+        .padding(.horizontal, 32)
+        .disabled(bankService.linkState == .loading)
+    }
+
+    // MARK: - Bottom Actions
+
+    private var bottomActions: some View {
+        VStack(spacing: 16) {
+            switch linkStep {
+            case .chooseDestination:
+                TitheContinueButton(title: "Continue") {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        linkStep = .linkChecking
+                    }
+                }
+                .padding(.horizontal, 32)
+
+            case .linkChecking:
+                if state.linkedAccount != nil {
+                    TitheContinueButton(title: "Continue") {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            linkStep = .linkDestination
+                        }
+                        bankService.reset()
+                    }
+                    .padding(.horizontal, 32)
+                }
+
+                skipButton
+
+            case .linkDestination:
+                if state.linkedDestinationAccount != nil {
+                    TitheContinueButton(title: "Continue") {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            linkStep = .complete
+                        }
+                    }
+                    .padding(.horizontal, 32)
+                }
+
+                skipButton
+
+            case .complete:
+                TitheContinueButton(title: "Continue") {
+                    state.advance()
+                }
+                .padding(.horizontal, 32)
+            }
+        }
+    }
+
+    private var skipButton: some View {
+        Button {
+            state.advance()
+        } label: {
+            Text("I'll do this later")
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(TitheColors.cream.opacity(0.4))
+        }
+    }
+
+    // MARK: - Plaid Link Handling
+
+    private func handleLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String) {
+        let account = LinkedAccount(
+            institutionName: institutionName,
+            accountName: accountName,
+            accountMask: accountMask,
+            accountType: accountType
+        )
+
+        switch bankService.linkingPurpose {
+        case .source:
+            // Use existing BankConnectionService flow — saves account, exchanges token
+            state.linkedAccount = account
+            bankService.handleSuccess(
+                publicToken: publicToken,
+                institutionName: institutionName,
+                accountName: accountName,
+                accountMask: accountMask,
+                accountType: accountType
+            )
+            // Auto-advance to destination step after brief delay
+            Task {
+                try? await Task.sleep(for: .seconds(0.8))
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    linkStep = .linkDestination
+                }
+                bankService.reset()
+            }
+
+        case .destination:
+            // Save destination account and exchange its token on the backend
+            state.linkedDestinationAccount = account
+            if bankService.mode == .live {
+                Task { await bankService.exchangePublicToken(publicToken) }
+            }
+            bankService.activeHandler = nil
+            // Auto-advance to complete step after brief delay
+            Task {
+                try? await Task.sleep(for: .seconds(0.8))
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    linkStep = .complete
+                }
+            }
+        }
+    }
+}
+
+#Preview {
+    Screen9B_LinkAccounts()
+        .environmentObject(OnboardingState())
+        .environmentObject(BankConnectionService())
+}

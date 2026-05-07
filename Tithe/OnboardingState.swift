@@ -68,6 +68,7 @@ enum OnboardingScreen: Int, CaseIterable {
     case familyControls
     case appSelection
     case amount            // conditional: savings/charity only
+    case linkAccounts      // conditional: savings (.future) only
     case healthKitPriming  // conditional: fitness only
     case fitnessConfig     // conditional: fitness only
     case notifications
@@ -77,7 +78,7 @@ enum OnboardingScreen: Int, CaseIterable {
     /// Screens that show the progress bar (configuration screens only).
     var showsProgressBar: Bool {
         switch self {
-        case .intent, .redirect, .appSelection, .amount, .fitnessConfig:
+        case .intent, .redirect, .appSelection, .amount, .linkAccounts, .fitnessConfig:
             return true
         default:
             return false
@@ -91,7 +92,7 @@ enum OnboardingScreen: Int, CaseIterable {
 
     /// The configuration-only screens used for progress bar calculation.
     static let configScreens: [OnboardingScreen] = [
-        .intent, .redirect, .appSelection, .amount, .fitnessConfig
+        .intent, .redirect, .appSelection, .amount, .linkAccounts, .fitnessConfig
     ]
 }
 
@@ -341,7 +342,13 @@ class OnboardingState: ObservableObject {
                 return .amount
             }
         case .amount:
-            // After amount (savings/charity path): skip healthKit + fitness → notifications
+            // After amount: savings (.future) → linkAccounts, charity (.cause) → notifications
+            if selectedMethod == .future {
+                return .linkAccounts
+            }
+            return .notifications
+        case .linkAccounts:
+            // After account linking: skip healthKit + fitness → notifications
             return .notifications
         case .fitnessConfig:
             // After fitness config: skip to notifications
@@ -358,15 +365,20 @@ class OnboardingState: ObservableObject {
         switch screen {
         case .thesis:
             return nil
+        case .linkAccounts:
+            // Going back from account linking → amount
+            return .amount
         case .notifications:
-            // Going back from notifications: fitness → fitnessConfig, else → amount
-            if selectedMethod == .wellbeing {
+            // Going back from notifications: future → linkAccounts, fitness → fitnessConfig, cause → amount
+            if selectedMethod == .future {
+                return .linkAccounts
+            } else if selectedMethod == .wellbeing {
                 return .fitnessConfig
             } else {
                 return .amount
             }
         case .healthKitPriming:
-            // Going back from healthKit priming: skip amount → appSelection
+            // Going back from healthKit priming: skip amount + linkAccounts → appSelection
             return .appSelection
         default:
             guard let prev = OnboardingScreen(rawValue: screen.rawValue - 1) else { return nil }

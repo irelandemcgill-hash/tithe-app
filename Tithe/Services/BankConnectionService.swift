@@ -15,10 +15,21 @@ class BankConnectionService: ObservableObject {
         case mock
     }
 
+    /// Tracks which account the current Plaid Link session is linking.
+    /// Set before launching Plaid Link so handleSuccess knows where to store the result.
+    enum LinkingPurpose {
+        case source      // checking — where money is debited
+        case destination // savings/investment — where money is credited
+    }
+
     // MARK: - Published State
 
     @Published var linkState: PlaidLinkState = .idle
     @Published var linkedAccount: LinkedAccount?
+
+    /// Which account role is being linked in the current Plaid Link session.
+    /// Defaults to .source for backward compatibility with existing flows.
+    @Published var linkingPurpose: LinkingPurpose = .source
 
     // MARK: - Internal
 
@@ -218,7 +229,9 @@ class BankConnectionService: ObservableObject {
         }
     }
 
-    private func exchangePublicToken(_ publicToken: String) async {
+    /// Exchanges a Plaid public token for an access token on the backend.
+    /// Internal visibility so Screen9B_LinkAccounts can call it for the destination account.
+    func exchangePublicToken(_ publicToken: String) async {
         do {
             let callable = Functions.functions().httpsCallable("exchangePublicToken")
             let _ = try await callable.call(["publicToken": publicToken])
