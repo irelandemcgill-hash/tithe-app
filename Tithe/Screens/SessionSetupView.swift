@@ -234,7 +234,8 @@ struct SessionSetupView: View {
         switch method {
         case .future:
             let amount = onboardingState.titheAmount
-            let destination = amount > 0 ? String(format: "$%.0f to savings", amount) : "to savings"
+            let destLabel = onboardingState.destinationType.label
+            let destination = amount > 0 ? String(format: "$%.0f to \(destLabel)", amount) : "to \(destLabel)"
             consequenceText = "If you leave early: \(destination)"
         case .cause:
             let charityName = onboardingState.selectedCharity?.name ?? "charity"

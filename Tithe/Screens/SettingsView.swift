@@ -246,8 +246,16 @@ struct SettingsView: View {
                 if let account = onboardingState.linkedAccount {
                     sectionDivider
                     settingsRow(
-                        label: "Linked account",
+                        label: "Checking account",
                         value: account.displayName
+                    )
+                }
+
+                if let destAccount = onboardingState.linkedDestinationAccount {
+                    sectionDivider
+                    settingsRow(
+                        label: onboardingState.destinationType.accountLabel,
+                        value: destAccount.displayName
                     )
                 }
 

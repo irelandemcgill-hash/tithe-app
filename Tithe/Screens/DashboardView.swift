@@ -314,7 +314,13 @@ struct DashboardView: View {
         let loadedAppNames = SessionPreferencesStore().loadSelectedApps() ?? []
         let methodLabel: String = {
             switch AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
-            case "future":    return "savings"
+            case "future":
+                // Use the user's chosen destination type (savings vs investments)
+                if let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.destinationType),
+                   let dest = DestinationType(rawValue: raw) {
+                    return dest.label
+                }
+                return "savings"
             case "cause":     return "charity"
             case "wellbeing": return "fitness"
             default:          return "savings"

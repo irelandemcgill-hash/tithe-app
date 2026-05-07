@@ -92,7 +92,7 @@ struct SessionCompleteView: View {
         }
         switch method {
         case .future:
-            return "You still showed up. Your \(amount) goes to savings."
+            return "You still showed up. Your \(amount) goes to \(onboardingState.destinationType.label)."
         case .cause:
             return "You still showed up. Your \(amount) goes to charity."
         case .wellbeing:

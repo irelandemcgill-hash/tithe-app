@@ -206,7 +206,13 @@ extension TitheMethod {
     /// Human-readable label for display in the consequence ledger.
     var ledgerLabel: String {
         switch self {
-        case .future:    return "Savings"
+        case .future:
+            // Use the user's chosen destination type (Savings vs Investments)
+            if let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.destinationType),
+               let dest = DestinationType(rawValue: raw) {
+                return dest.label.capitalized
+            }
+            return "Savings"
         case .cause:     return "Charity"
         case .wellbeing: return "Fitness"
         }
