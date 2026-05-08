@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Screen 1 — Thesis
 // Philosophy beat one. Worldview declared.
-// Full-bleed dark olive with suede noise texture.
+// Skye blue background — the brand's signature first impression.
 // Monogram mark centered at ~40% from top.
 // Slow fade-in: mark → headline → subtext → CTA.
 // No progress bar. No back button. CTA: "Begin" (ceremonial, used only here).
@@ -17,14 +17,14 @@ struct Screen1_Thesis: View {
 
     var body: some View {
         ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
+            TitheColors.skyeMid.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
                     .frame(maxHeight: .infinity)
 
                 // Monogram mark (using TitheLogo as placeholder until monogram is designed)
-                TitheLogo(size: 40, color: TitheColors.cream)
+                TitheLogo(size: 40, color: TitheColors.warmWhite)
                     .opacity(markVisible ? 1 : 0)
 
                 Spacer().frame(height: 48)
@@ -32,7 +32,7 @@ struct Screen1_Thesis: View {
                 // Headline
                 Text("Your attention is always\ngoing somewhere.")
                     .font(TitheTypography.headlineMedium)
-                    .foregroundColor(TitheColors.cream)
+                    .foregroundColor(TitheColors.rouge)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
                     .opacity(headlineVisible ? 1 : 0)
@@ -42,7 +42,7 @@ struct Screen1_Thesis: View {
                 // Subtext
                 Text("Tithe makes sure it goes\nsomewhere worthy.")
                     .font(TitheTypography.subtitleLarge)
-                    .foregroundColor(TitheColors.cream.opacity(0.7))
+                    .foregroundColor(TitheColors.warmWhite)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
                     .opacity(subtextVisible ? 1 : 0)

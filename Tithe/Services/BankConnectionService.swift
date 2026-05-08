@@ -234,18 +234,86 @@ class BankConnectionService: ObservableObject {
     }
 
     /// Exchanges a Plaid public token for an access token on the backend.
+    /// Passes the current `linkingPurpose` so the backend knows which account role this is.
     /// Internal visibility so Screen9B_LinkAccounts can call it for the destination account.
     func exchangePublicToken(_ publicToken: String) async {
+        let purposeString: String
+        switch linkingPurpose {
+        case .source: purposeString = "source"
+        case .destination: purposeString = "destination"
+        }
+
         do {
             let callable = Functions.functions().httpsCallable("exchangePublicToken")
-            let _ = try await callable.call(["publicToken": publicToken])
+            let _ = try await callable.call([
+                "publicToken": publicToken,
+                "purpose": purposeString
+            ])
 
-            print("[Tithe] Public token exchanged successfully")
+            print("[Tithe] Public token exchanged successfully (purpose: \(purposeString))")
 
         } catch {
             // Exchange failed, but account is already saved locally.
             // Log error but don't disrupt the user experience.
             print("[Tithe] Warning: Public token exchange error: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Dwolla Integration
+
+    /// Creates a Dwolla customer for the authenticated user.
+    /// Called once during onboarding after account creation.
+    func createDwollaCustomer(firstName: String, lastName: String, email: String) async -> Bool {
+        do {
+            let callable = Functions.functions().httpsCallable("createDwollaCustomer")
+            let result = try await callable.call([
+                "firstName": firstName,
+                "lastName": lastName,
+                "email": email
+            ])
+
+            guard let data = result.data as? [String: Any],
+                  let success = data["success"] as? Bool, success else {
+                print("[Tithe] createDwollaCustomer returned failure")
+                return false
+            }
+
+            print("[Tithe] Dwolla customer created successfully")
+            return true
+        } catch {
+            print("[Tithe] createDwollaCustomer error: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    /// Creates a Dwolla funding source from the linked Plaid account for the given purpose.
+    /// Called after each successful Plaid Link + token exchange.
+    func createDwollaFundingSource(purpose: LinkingPurpose, accountName: String? = nil) async -> Bool {
+        let purposeString: String
+        switch purpose {
+        case .source: purposeString = "source"
+        case .destination: purposeString = "destination"
+        }
+
+        var params: [String: Any] = ["purpose": purposeString]
+        if let name = accountName { params["accountName"] = name }
+
+        do {
+            let callable = Functions.functions().httpsCallable("createDwollaFundingSource")
+            let result = try await callable.call(params)
+
+            guard let data = result.data as? [String: Any],
+                  let success = data["success"] as? Bool, success else {
+                let errorMsg = (result.data as? [String: Any])?["error"] as? String ?? "unknown"
+                print("[Tithe] createDwollaFundingSource failed: \(errorMsg)")
+                return false
+            }
+
+            print("[Tithe] Dwolla \(purposeString) funding source created")
+            return true
+        } catch {
+            print("[Tithe] createDwollaFundingSource error: \(error.localizedDescription)")
+            return false
         }
     }
 }

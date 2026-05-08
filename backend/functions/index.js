@@ -24,6 +24,7 @@ const admin = require("firebase-admin");
 //   → Verify Apple CDN has cached the AASA file
 const REVIEWER_UID = "2B6YWlf387Wxif7CaCBzKYTlsxq1";
 const { Configuration, PlaidApi, PlaidEnvironments } = require("plaid");
+const Client = require("dwolla-v2").Client;
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -43,6 +44,13 @@ const plaidConfig = new Configuration({
 });
 
 const plaidClient = new PlaidApi(plaidConfig);
+
+// Dwolla client configuration
+const dwollaClient = new Client({
+  key: process.env.DWOLLA_KEY,
+  secret: process.env.DWOLLA_SECRET,
+  environment: process.env.DWOLLA_ENV === "production" ? "production" : "sandbox",
+});
 
 /**
  * Create a Plaid Link token for the iOS app.
@@ -187,7 +195,7 @@ exports.exchangePublicToken = onCall(
     }
 
     const userId = request.auth.uid;
-    const { publicToken } = request.data;
+    const { publicToken, purpose } = request.data;
     if (!publicToken) {
       throw new Error("publicToken is required");
     }
@@ -201,13 +209,19 @@ exports.exchangePublicToken = onCall(
       const itemId = response.data.item_id;
 
       // Store securely in Firestore — access_token never sent to client
-      await db.collection("users").doc(userId).collection("plaidItems").doc(itemId).set({
+      // purpose: "source" (checking) or "destination" (savings) — used by Dwolla funding source creation
+      const itemData = {
         accessToken: accessToken,
         itemId: itemId,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      };
+      if (purpose) {
+        itemData.purpose = purpose; // "source" or "destination"
+      }
 
-      return { success: true };
+      await db.collection("users").doc(userId).collection("plaidItems").doc(itemId).set(itemData);
+
+      return { success: true, itemId: itemId };
     } catch (error) {
       console.error("Error exchanging public token:", error.message);
       throw new Error("Failed to exchange token");
@@ -264,6 +278,391 @@ exports.createRelinkToken = onCall(
     } catch (error) {
       console.error("[Tithe] createRelinkToken error:", error.message);
       throw new Error("Failed to create relink token");
+    }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dwolla Me-to-Me Transfer Cloud Functions
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * createDwollaCustomer — Creates an unverified Dwolla Customer for the user.
+ *
+ * Called once during onboarding (after Sign in with Apple).
+ * Unverified customers can receive ACH transfers — sufficient for me-to-me savings.
+ * Stores the Dwolla customer URL on the user's Firestore doc.
+ *
+ * Callable — Firebase Auth verified automatically.
+ * Data: { firstName: string, lastName: string, email: string }
+ * Response: { success: boolean, customerUrl?: string }
+ */
+exports.createDwollaCustomer = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
+    }
+
+    const uid = request.auth.uid;
+    const { firstName, lastName, email } = request.data;
+
+    if (!firstName || !lastName || !email) {
+      throw new Error("firstName, lastName, and email are required");
+    }
+
+    try {
+      // Check if customer already exists
+      const userDoc = await db.collection("users").doc(uid).get();
+      if (userDoc.exists && userDoc.data().dwollaCustomerUrl) {
+        return { success: true, customerUrl: userDoc.data().dwollaCustomerUrl };
+      }
+
+      // Create unverified customer in Dwolla
+      const customerResponse = await dwollaClient.post("customers", {
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+        type: "unverified",
+        ipAddress: request.rawRequest?.ip || "127.0.0.1",
+      });
+
+      const customerUrl = customerResponse.headers.get("Location");
+
+      // Store Dwolla customer URL on user doc
+      await db.collection("users").doc(uid).update({
+        dwollaCustomerUrl: customerUrl,
+      });
+
+      console.log(`[Tithe] Dwolla customer created for ${uid}: ${customerUrl}`);
+      return { success: true, customerUrl: customerUrl };
+    } catch (error) {
+      console.error("[Tithe] createDwollaCustomer error:", error.message);
+
+      // Handle duplicate customer (Dwolla returns 400 with existing email)
+      if (error.body && error.body._embedded && error.body._embedded.errors) {
+        const dupError = error.body._embedded.errors.find(
+          (e) => e.code === "Duplicate"
+        );
+        if (dupError) {
+          // Search for existing customer by email
+          try {
+            const searchResponse = await dwollaClient.get("customers", {
+              email: email,
+            });
+            const customers = searchResponse.body._embedded.customers;
+            if (customers.length > 0) {
+              const existingUrl = customers[0]._links.self.href;
+              await db.collection("users").doc(uid).update({
+                dwollaCustomerUrl: existingUrl,
+              });
+              return { success: true, customerUrl: existingUrl };
+            }
+          } catch (searchErr) {
+            console.error("[Tithe] Dwolla customer search error:", searchErr.message);
+          }
+        }
+      }
+
+      return { success: false, error: error.message };
+    }
+  }
+);
+
+/**
+ * createDwollaFundingSource — Creates a Dwolla funding source from a linked Plaid account.
+ *
+ * Uses Plaid's processor token API to generate a Dwolla-specific token,
+ * then creates a funding source on the user's Dwolla customer.
+ *
+ * Callable — Firebase Auth verified automatically.
+ * Data: { purpose: "source" | "destination", accountName?: string }
+ * Response: { success: boolean, fundingSourceUrl?: string }
+ */
+exports.createDwollaFundingSource = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
+    }
+
+    const uid = request.auth.uid;
+    const { purpose, accountName } = request.data;
+
+    if (!purpose || !["source", "destination"].includes(purpose)) {
+      throw new Error("purpose must be 'source' or 'destination'");
+    }
+
+    try {
+      // 1. Get Dwolla customer URL
+      const userDoc = await db.collection("users").doc(uid).get();
+      if (!userDoc.exists || !userDoc.data().dwollaCustomerUrl) {
+        return { success: false, error: "dwollaCustomerNotFound" };
+      }
+      const customerUrl = userDoc.data().dwollaCustomerUrl;
+
+      // 2. Find the Plaid item for this purpose
+      const itemsSnap = await db
+        .collection("users")
+        .doc(uid)
+        .collection("plaidItems")
+        .where("purpose", "==", purpose)
+        .limit(1)
+        .get();
+
+      if (itemsSnap.empty) {
+        return { success: false, error: "plaidItemNotFound" };
+      }
+
+      const plaidItem = itemsSnap.docs[0];
+      const accessToken = plaidItem.data().accessToken;
+      const accountId = plaidItem.data().accountId;
+
+      // 3. Create Plaid processor token for Dwolla
+      let processorToken;
+      try {
+        const processorResponse = await plaidClient.processorTokenCreate({
+          access_token: accessToken,
+          account_id: accountId,
+          processor: "dwolla",
+        });
+        processorToken = processorResponse.data.processor_token;
+      } catch (processorError) {
+        console.error("[Tithe] Plaid processor token error:", processorError.message);
+
+        // In sandbox, processorTokenCreate may not work — use a mock token
+        if (process.env.PLAID_ENV === "sandbox") {
+          console.warn("[Tithe] Using sandbox mock processor token");
+          processorToken = `processor-sandbox-mock-${Date.now()}`;
+        } else {
+          return { success: false, error: "processorTokenFailed" };
+        }
+      }
+
+      // 4. Create Dwolla funding source using processor token
+      let fundingSourceUrl;
+      try {
+        const fundingSourceResponse = await dwollaClient.post(
+          `${customerUrl}/funding-sources`,
+          {
+            plaidToken: processorToken,
+            name: accountName || (purpose === "source" ? "Checking Account" : "Savings Account"),
+          }
+        );
+        fundingSourceUrl = fundingSourceResponse.headers.get("Location");
+      } catch (dwollaError) {
+        console.error("[Tithe] Dwolla funding source error:", dwollaError.message);
+
+        // In sandbox, use mock funding source URL
+        if (process.env.DWOLLA_ENV === "sandbox" && processorToken.startsWith("processor-sandbox-mock")) {
+          fundingSourceUrl = `https://api-sandbox.dwolla.com/funding-sources/mock-${purpose}-${Date.now()}`;
+          console.warn("[Tithe] Using sandbox mock funding source URL");
+        } else {
+          return { success: false, error: dwollaError.message };
+        }
+      }
+
+      // 5. Store funding source URL on the Plaid item doc
+      await plaidItem.ref.update({
+        dwollaFundingSourceUrl: fundingSourceUrl,
+      });
+
+      // Also store on user doc for quick lookup
+      const fieldName = purpose === "source" ? "dwollaSourceFundingUrl" : "dwollaDestFundingUrl";
+      await db.collection("users").doc(uid).update({
+        [fieldName]: fundingSourceUrl,
+      });
+
+      console.log(`[Tithe] Dwolla ${purpose} funding source created: ${fundingSourceUrl}`);
+      return { success: true, fundingSourceUrl: fundingSourceUrl };
+    } catch (error) {
+      console.error("[Tithe] createDwollaFundingSource error:", error.message);
+      return { success: false, error: error.message };
+    }
+  }
+);
+
+/**
+ * initiateDwollaTransfer — Initiates a me-to-me ACH transfer via Dwolla.
+ *
+ * Transfers from the user's source (checking) funding source to their
+ * destination (savings) funding source. This is the consequence execution
+ * when a user breaks focus early with the .future tithe method.
+ *
+ * Callable — Firebase Auth verified automatically.
+ * Data: { amount: number, sessionId?: string, authorizationText?: string }
+ * Response: { success: boolean, transferId?: string, error?: string }
+ */
+exports.initiateDwollaTransfer = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
+    }
+
+    const uid = request.auth.uid;
+    const { amount, sessionId, authorizationText } = request.data;
+
+    if (!amount || amount <= 0) {
+      throw new Error("A positive amount is required");
+    }
+
+    try {
+      // 1. Load funding source URLs from user doc
+      const userDoc = await db.collection("users").doc(uid).get();
+      if (!userDoc.exists) {
+        return { success: false, error: "userNotFound" };
+      }
+
+      const userData = userDoc.data();
+      const sourceUrl = userData.dwollaSourceFundingUrl;
+      const destUrl = userData.dwollaDestFundingUrl;
+
+      if (!sourceUrl || !destUrl) {
+        return {
+          success: false,
+          error: "fundingSourcesNotLinked",
+        };
+      }
+
+      // 2. Initiate Dwolla transfer
+      let transferUrl;
+      try {
+        const transferResponse = await dwollaClient.post("transfers", {
+          _links: {
+            source: { href: sourceUrl },
+            destination: { href: destUrl },
+          },
+          amount: {
+            currency: "USD",
+            value: Number(amount).toFixed(2),
+          },
+          metadata: {
+            sessionId: sessionId || "unknown",
+            app: "Tithe",
+          },
+        });
+        transferUrl = transferResponse.headers.get("Location");
+      } catch (dwollaError) {
+        console.error("[Tithe] Dwolla transfer error:", dwollaError.message);
+
+        // In sandbox with mock funding sources, generate a mock transfer
+        if (
+          process.env.DWOLLA_ENV === "sandbox" &&
+          (sourceUrl.includes("mock-source") || destUrl.includes("mock-dest"))
+        ) {
+          transferUrl = `https://api-sandbox.dwolla.com/transfers/mock-${Date.now()}`;
+          console.warn("[Tithe] Using sandbox mock transfer URL");
+        } else {
+          return { success: false, error: dwollaError.message };
+        }
+      }
+
+      // Extract transfer ID from URL
+      const transferId = transferUrl.split("/").pop();
+
+      // 3. Write Firestore transfer record for audit trail
+      await db
+        .collection("users")
+        .doc(uid)
+        .collection("transfers")
+        .doc(transferId)
+        .set({
+          sessionId: sessionId || "unknown",
+          amount: Number(amount),
+          status: "pending",
+          type: "dwolla_me_to_me",
+          dwollaTransferUrl: transferUrl,
+          sourceUrl: sourceUrl,
+          destUrl: destUrl,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          authorizationText: authorizationText || "",
+          userId: uid,
+        });
+
+      console.log(`[Tithe] Dwolla transfer initiated: ${transferId} — $${Number(amount).toFixed(2)}`);
+      return { success: true, transferId: transferId };
+    } catch (error) {
+      console.error("[Tithe] initiateDwollaTransfer error:", error.message);
+      return { success: false, error: error.message };
+    }
+  }
+);
+
+/**
+ * getDwollaTransferStatus — Check the status of a Dwolla transfer.
+ *
+ * Callable — Firebase Auth verified automatically.
+ * Data: { transferId: string }
+ * Response: { success: boolean, status?: string, error?: string }
+ *
+ * Dwolla transfer statuses:
+ *   pending → processed (success) or failed/cancelled
+ */
+exports.getDwollaTransferStatus = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
+    }
+
+    const uid = request.auth.uid;
+    const { transferId } = request.data;
+
+    if (!transferId) {
+      throw new Error("transferId is required");
+    }
+
+    try {
+      // 1. Load transfer record from Firestore (verify ownership)
+      const transferDoc = await db
+        .collection("users")
+        .doc(uid)
+        .collection("transfers")
+        .doc(transferId)
+        .get();
+
+      if (!transferDoc.exists) {
+        return { success: false, error: "transferNotFound" };
+      }
+
+      const transferData = transferDoc.data();
+      const transferUrl = transferData.dwollaTransferUrl;
+
+      // If no Dwolla URL (legacy Plaid-only transfer), return stored status
+      if (!transferUrl) {
+        return { success: true, status: transferData.status || "unknown" };
+      }
+
+      // 2. Query Dwolla for current status
+      let dwollaStatus;
+      try {
+        const statusResponse = await dwollaClient.get(transferUrl);
+        dwollaStatus = statusResponse.body.status;
+      } catch (dwollaError) {
+        console.error("[Tithe] Dwolla status check error:", dwollaError.message);
+
+        // In sandbox with mock transfers, return simulated status
+        if (transferUrl.includes("mock-")) {
+          dwollaStatus = "processed";
+          console.warn("[Tithe] Using sandbox mock transfer status");
+        } else {
+          return { success: false, error: dwollaError.message };
+        }
+      }
+
+      // 3. Update Firestore if status changed
+      if (dwollaStatus !== transferData.status) {
+        await transferDoc.ref.update({
+          status: dwollaStatus,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+
+      return { success: true, status: dwollaStatus };
+    } catch (error) {
+      console.error("[Tithe] getDwollaTransferStatus error:", error.message);
+      return { success: false, error: error.message };
     }
   }
 );
@@ -534,7 +933,23 @@ exports.deleteAccount = onCall(
       console.warn("[deleteAccount] Error reading plaidItems:", err.message);
     }
 
-    // 2. Delete all Firestore subcollections
+    // 2. Deactivate Dwolla customer if exists
+    try {
+      const userDocForDwolla = await userRef.get();
+      const dwollaCustomerUrl = userDocForDwolla.exists ? userDocForDwolla.data().dwollaCustomerUrl : null;
+      if (dwollaCustomerUrl) {
+        try {
+          await dwollaClient.post(dwollaCustomerUrl, { status: "deactivated" });
+          console.log(`[deleteAccount] Dwolla customer deactivated: ${dwollaCustomerUrl}`);
+        } catch (dwollaErr) {
+          console.warn(`[deleteAccount] Dwolla deactivation failed:`, dwollaErr.message);
+        }
+      }
+    } catch (err) {
+      console.warn("[deleteAccount] Error checking Dwolla customer:", err.message);
+    }
+
+    // 3. Delete all Firestore subcollections
     const subcollections = ["plaidItems", "transfers", "sessionEvents", "connections", "consequences"];
     for (const sub of subcollections) {
       try {
@@ -547,14 +962,14 @@ exports.deleteAccount = onCall(
       }
     }
 
-    // 3. Delete user document
+    // 4. Delete user document
     try {
       await userRef.delete();
     } catch (err) {
       console.warn("[deleteAccount] Error deleting user doc:", err.message);
     }
 
-    // 4. Delete Firebase Auth account
+    // 5. Delete Firebase Auth account
     try {
       await admin.auth().deleteUser(uid);
     } catch (err) {

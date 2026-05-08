@@ -79,7 +79,8 @@ class SavingsConsequenceService: ObservableObject {
 
     private func liveTransfer(userId: String, amount: Double, sessionId: String, authorizationText: String) async -> Bool {
         do {
-            let callable = Functions.functions().httpsCallable("initiateTransfer")
+            // Use Dwolla me-to-me transfer (checking → savings)
+            let callable = Functions.functions().httpsCallable("initiateDwollaTransfer")
             let result = try await callable.call([
                 "amount": amount,
                 "sessionId": sessionId,
@@ -94,11 +95,15 @@ class SavingsConsequenceService: ObservableObject {
             let success = data["success"] as? Bool ?? false
 
             if success {
+                let transferId = data["transferId"] as? String
                 transferState = .completed(amount: amount)
+                print("[Tithe] Dwolla transfer initiated: \(transferId ?? "unknown")")
             } else {
                 let errorMessage = data["error"] as? String ?? "Transfer failed"
-                // Detect stale bank connection — user needs to re-authenticate
-                if errorMessage == "accessTokenNotFound" || errorMessage.contains("ITEM_LOGIN_REQUIRED") {
+                // Detect missing funding sources — user needs to link accounts
+                if errorMessage == "fundingSourcesNotLinked" || errorMessage == "userNotFound" {
+                    transferState = .needsRelink
+                } else if errorMessage.contains("ITEM_LOGIN_REQUIRED") || errorMessage == "accessTokenNotFound" {
                     transferState = .needsRelink
                 } else {
                     transferState = .failed(error: errorMessage)
@@ -110,6 +115,28 @@ class SavingsConsequenceService: ObservableObject {
         } catch {
             transferState = .failed(error: error.localizedDescription)
             return false
+        }
+    }
+
+    // MARK: - Transfer Status
+
+    /// Checks the status of a Dwolla transfer.
+    /// Returns the current status string: "pending", "processed", "failed", "cancelled"
+    func checkTransferStatus(transferId: String) async -> String? {
+        do {
+            let callable = Functions.functions().httpsCallable("getDwollaTransferStatus")
+            let result = try await callable.call(["transferId": transferId])
+
+            guard let data = result.data as? [String: Any],
+                  let success = data["success"] as? Bool, success,
+                  let status = data["status"] as? String else {
+                return nil
+            }
+
+            return status
+        } catch {
+            print("[Tithe] getDwollaTransferStatus error: \(error.localizedDescription)")
+            return nil
         }
     }
 }
