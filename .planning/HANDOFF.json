@@ -1,47 +1,46 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-05T18:33:47.024Z",
-  "phase": "post-launch-prep",
-  "phase_name": "Brand Integration Prep & Pre-Launch",
-  "phase_dir": "N/A — all 13 dev phases complete",
-  "plan": null,
-  "task": null,
-  "total_tasks": null,
+  "timestamp": "2026-05-08T00:06:50.986Z",
+  "phase": "14",
+  "phase_name": "nva-brand-palette-and-savings",
+  "phase_dir": ".planning/phases/14-nva-brand-palette-and-savings",
+  "plan": 1,
+  "task": 7,
+  "total_tasks": 10,
   "status": "paused",
   "completed_tasks": [
-    {"id": 1, "name": "Security hardening (8 items)", "status": "done", "commit": "ffbc343"},
-    {"id": 2, "name": "Account deletion flow (Cloud Function + iOS UI)", "status": "done", "commit": "ffbc343"},
-    {"id": 3, "name": "Plaid OAuth Universal Link routing", "status": "done", "commit": "1dd1287"},
-    {"id": 4, "name": "Design token centralization (colors + fonts)", "status": "done", "commit": "58b1eb7"},
-    {"id": 5, "name": "Brand pivot code audit (color + typography)", "status": "done", "commit": null}
+    {"id": 1, "name": "Screen9B_LinkAccounts added to Xcode project and build verified", "status": "done", "commit": "c556c79"},
+    {"id": 2, "name": "Mock mode for Screen9B dual-account linking flow", "status": "done", "commit": "f3d7ba1"},
+    {"id": 3, "name": "Destination-aware copy (savings vs investments) across all screens", "status": "done", "commit": "b28f6a8"},
+    {"id": 4, "name": "Account linking/re-linking in SettingsView", "status": "done", "commit": "76aaa77"},
+    {"id": 5, "name": "Remove unused Royale Couture Script font", "status": "done", "commit": "a9e0940"},
+    {"id": 6, "name": "NVA brand palette overhaul — Skye, Rouge, Cream, Espresso token system", "status": "done", "commit": "a626670"},
+    {"id": 7, "name": "Per-screen visual review and palette refinements", "status": "in_progress", "progress": "Screen1_Thesis updated (Skye bg, Rouge headline, warmWhite body) — built and visually verified in simulator. File modified but not committed."}
   ],
   "remaining_tasks": [
-    {"id": 6, "name": "Remove unused Royale Couture Script.otf font file", "status": "not_started"},
-    {"id": 7, "name": "Integrate branding deliverables from Non-Verbal Agency", "status": "blocked"},
-    {"id": 8, "name": "End-to-end Plaid integration test (.live mode)", "status": "not_started"},
-    {"id": 9, "name": "Physical device QA (Community Tab, Paywall)", "status": "not_started"},
-    {"id": 10, "name": "Draft policy documents (Access Control, Data Retention, Info Security)", "status": "not_started"},
-    {"id": 11, "name": "Version bump to 2.0", "status": "not_started"},
-    {"id": 12, "name": "App Store screenshots + metadata", "status": "not_started"},
-    {"id": 13, "name": "TestFlight upload", "status": "not_started"},
-    {"id": 14, "name": "Decide on email/password MFA vs Apple-only auth", "status": "not_started"}
+    {"id": 8, "name": "Review and refine remaining onboarding screens (Screen2–Screen10+) with new palette", "status": "not_started"},
+    {"id": 9, "name": "Dwolla backend integration (4 Cloud Functions, processor tokens)", "status": "not_started"},
+    {"id": 10, "name": "Attorney consultation scheduling (Cogent Law reply sent, Faison and Dilendorf contacted)", "status": "not_started"}
   ],
   "blockers": [
-    {"description": "Branding agency deliverables (Non-Verbal Agency) — expected ~mid May 2026", "type": "external", "workaround": "Token architecture ready for single-file swap"},
-    {"description": "Plaid production approval — submitted, awaiting review", "type": "external", "workaround": "Sandbox path fully working"},
-    {"description": "11 moderate/low npm vulnerabilities in upstream Firebase deps", "type": "external", "workaround": "None possible — awaiting Firebase team fix"}
+    {"description": "Dwolla sandbox credentials needed — user must apply at dwolla.com", "type": "human_action", "workaround": "Mock mode works for all UI flows in the meantime"},
+    {"description": "Money transmission opinion letter — awaiting attorney call scheduling", "type": "external", "workaround": "Email reply sent to Cogent Law; Faison and Dilendorf also contacted"}
   ],
   "human_actions_pending": [
-    {"action": "Receive brand deliverables from Non-Verbal Agency", "context": "App icon, color palette, typography, onboarding visuals, shield quote screen", "blocking": true},
-    {"action": "Monitor Plaid production approval status", "context": "Application submitted with MSA + security questionnaire", "blocking": false}
+    {"action": "Apply for Dwolla sandbox at dwolla.com", "context": "Required for Phase 3 backend integration (processor tokens, transfers)", "blocking": true},
+    {"action": "Schedule attorney call for money transmission opinion letter", "context": "Cogent Law replied — email reply sent. Faison Law Group and Dilendorf Law also contacted.", "blocking": false}
   ],
   "decisions": [
-    {"decision": "Created TitheColors.onboardingDark token instead of mapping to deepOlive", "rationale": "Preserves exact #1E2517 visual, clear semantic name for brand day", "phase": "post"},
-    {"decision": "Font.system() calls left as-is on SF Symbol icons", "rationale": "Font.system() is the correct SwiftUI pattern for SF Symbol sizing — custom fonts would break icons", "phase": "post"},
-    {"decision": "Added 6 new TitheTypography tokens (displaySmall, titleLarge, subtitle*, captionSmall)", "rationale": "TitheFont calls used sizes not in existing token set — added tokens at exact sizes to avoid visual change", "phase": "post"},
-    {"decision": "TitheFont helpers kept in Theme.swift", "rationale": "Zero remaining callers outside Theme.swift — can be removed when Theme.swift is deprecated", "phase": "post"}
+    {"decision": "NVA brand palette: Skye blue (#C8D4E5/#6F94B4/#3D5A73), Rouge red (#9B332A/#69161D), Cream (#FAF6EE/#FFFAF5), Espresso (#2A2025/#1E1A17)", "rationale": "Non-Verbal Agency brand identity deliverables — replaces green/chartreuse palette", "phase": "14"},
+    {"decision": "Legacy aliases preserved (courtGreen → skyeDeep, chartreuse → skye, etc.)", "rationale": "113 raw palette references across codebase — aliases enable zero-touch screen compatibility", "phase": "14"},
+    {"decision": "Adaptive accent: espresso in light mode, Skye in dark mode", "rationale": "Old accent was static courtGreen — needed contrast in both modes", "phase": "14"},
+    {"decision": "Shield extension colors manually synced (hardcoded UIColor)", "rationale": "Shield runs in separate process without access to SwiftUI TitheColors", "phase": "14"},
+    {"decision": "Screen1_Thesis: Skye mid background, Rouge headline, warmWhite body", "rationale": "User's explicit per-screen direction — thesis screen is the brand's first impression", "phase": "14"},
+    {"decision": "Plaid + Dwolla me-to-me transfer architecture for checking → savings", "rationale": "Same-person transfers, dual Plaid Link flows (source + destination), separate linking purposes", "phase": "14"}
   ],
-  "uncommitted_files": [],
-  "next_action": "Remove unused Royale Couture Script.otf from bundle and Xcode project, or begin Plaid e2e integration test, or draft policy documents — depending on priority",
-  "context_notes": "All code is centralized through TitheDesignSystem.swift. Brand day is now a single-file edit (colors + font names). The app builds clean (0 errors) on iPhone 17 Pro simulator. Working tree is clean. The placeholder summaries flagged in .planning/phases are from completed v1.0 phases — not blocking."
+  "uncommitted_files": [
+    "Tithe/Screens/Screen1_Thesis.swift"
+  ],
+  "next_action": "Commit Screen1_Thesis.swift palette changes, then continue visual review of Screen2 (Problem) through remaining onboarding screens — user provides per-screen palette direction via simulator screenshots",
+  "context_notes": "User is actively reviewing each onboarding screen in the simulator with the new NVA palette. Screen 1 is done (Skye bg, Rouge headline, warmWhite body — built and verified). The approach is: screenshot each screen → user gives feedback → apply changes → rebuild → next screen. All 13 code phases are complete. This is a visual polish pass before TestFlight. Dwolla backend and attorney consult are parallel tracks that need human action."
 }
