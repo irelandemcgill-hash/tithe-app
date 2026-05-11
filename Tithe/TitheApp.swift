@@ -8,7 +8,7 @@ import BackgroundTasks
 struct TitheApp: App {
     @StateObject private var onboardingState = OnboardingState()
     @StateObject private var authService: AuthService
-    @StateObject private var bankService = BankConnectionService()
+    @StateObject private var bankService: BankConnectionService
     @StateObject private var healthKitService = HealthKitService()
     @StateObject private var focusAuthService = FocusAuthorizationService()
     @State private var protectedDataAvailable = UIApplication.shared.isProtectedDataAvailable
@@ -52,9 +52,14 @@ struct TitheApp: App {
             fatalError("SwiftData: Failed to initialize ModelContainer — \(error)")
         }
 
-        // Wire AuthService with the SwiftData main context so it can create UserProfiles.
+        // Wire AuthService and BankConnectionService together.
+        // AuthService needs bankService to create Dwolla customers on sign-up.
+        let bankSvc = BankConnectionService()
+        _bankService = StateObject(wrappedValue: bankSvc)
+
         let authSvc = AuthService()
         authSvc.configure(modelContext: container.mainContext)
+        authSvc.bankService = bankSvc
         _authService = StateObject(wrappedValue: authSvc)
 
         let healthKitSvc = HealthKitService()

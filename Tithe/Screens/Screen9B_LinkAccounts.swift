@@ -443,8 +443,15 @@ struct Screen9B_LinkAccounts: View {
                 accountMask: accountMask,
                 accountType: accountType
             )
-            // Auto-advance to destination step after brief delay
+            // Auto-advance to destination step after brief delay.
+            // In live mode, also create the Dwolla funding source from the processor token.
             Task {
+                if bankService.mode == .live {
+                    let _ = await bankService.createDwollaFundingSource(
+                        purpose: .source,
+                        accountName: "\(institutionName) \(accountName)"
+                    )
+                }
                 try? await Task.sleep(for: .seconds(0.8))
                 withAnimation(.easeInOut(duration: 0.3)) {
                     linkStep = .linkDestination
@@ -456,7 +463,14 @@ struct Screen9B_LinkAccounts: View {
             // Save destination account and exchange its token on the backend
             state.linkedDestinationAccount = account
             if bankService.mode == .live {
-                Task { await bankService.exchangePublicToken(publicToken) }
+                Task {
+                    await bankService.exchangePublicToken(publicToken)
+                    // Create Dwolla funding source for destination account
+                    let _ = await bankService.createDwollaFundingSource(
+                        purpose: .destination,
+                        accountName: "\(institutionName) \(accountName)"
+                    )
+                }
             }
             bankService.activeHandler = nil
             // Auto-advance to complete step after brief delay

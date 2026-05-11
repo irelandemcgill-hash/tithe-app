@@ -38,6 +38,10 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     private var authStateHandle: AuthStateDidChangeListenerHandle?
     private var modelContext: ModelContext?
 
+    /// Reference to bank service for Dwolla customer creation after sign-up.
+    /// Set from TitheApp when injecting environment objects.
+    var bankService: BankConnectionService?
+
     // MARK: - Init / Deinit
 
     override init() {
@@ -157,6 +161,19 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
                 let email = appleEmail ?? result.user.email ?? ""
 
                 await createUserProfile(uid: result.user.uid, displayName: displayName, email: email)
+
+                // Create Dwolla customer for me-to-me ACH transfers.
+                // Non-blocking — runs in background after profile creation.
+                let nameParts = displayName.split(separator: " ", maxSplits: 1)
+                let firstName = String(nameParts.first ?? "Tithe")
+                let lastName = nameParts.count > 1 ? String(nameParts.last!) : "Member"
+                Task {
+                    let _ = await bankService?.createDwollaCustomer(
+                        firstName: firstName,
+                        lastName: lastName,
+                        email: email
+                    )
+                }
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -172,6 +189,18 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         do {
             let result = try await Auth.auth().createUser(withEmail: email, password: password)
             await createUserProfile(uid: result.user.uid, displayName: displayName, email: email)
+
+            // Create Dwolla customer for me-to-me ACH transfers.
+            let nameParts = displayName.split(separator: " ", maxSplits: 1)
+            let firstName = String(nameParts.first ?? "Tithe")
+            let lastName = nameParts.count > 1 ? String(nameParts.last!) : "Member"
+            Task {
+                let _ = await bankService?.createDwollaCustomer(
+                    firstName: firstName,
+                    lastName: lastName,
+                    email: email
+                )
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
