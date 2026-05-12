@@ -20,11 +20,15 @@ final class MigrationTests: XCTestCase {
         super.setUp()
         cleanAll()
         KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
     }
 
     override func tearDown() {
         cleanAll()
         KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
         super.tearDown()
     }
 
@@ -157,8 +161,7 @@ final class MigrationTests: XCTestCase {
             institutionName: "Test Bank",
             accountName: "Checking",
             accountMask: "1234",
-            accountType: "checking",
-            publicToken: "token_001"
+            accountType: "checking"
         )
         let accountData = try JSONEncoder().encode(account)
         // Write under the OLD bare key directly into App Group
@@ -173,8 +176,8 @@ final class MigrationTests: XCTestCase {
         // Old key should be removed after migration
         XCTAssertNil(AppGroup.defaults.object(forKey: legacyLinkedAccountKey),
                      "Legacy key should be removed after LinkedAccountStore migration")
-        // Account should now be in Keychain (migrated from App Group legacy key)
-        XCTAssertNotNil(KeychainService.load(), "Account must be in Keychain after migration")
+        // Account should now be in Keychain .source key (migrated from App Group legacy key)
+        XCTAssertNotNil(KeychainService.load(key: .source), "Account must be in Keychain after migration")
     }
 
     func test_linkedAccountStore_prefersNewKeyOverLegacy() throws {
@@ -182,15 +185,13 @@ final class MigrationTests: XCTestCase {
             institutionName: "New Bank",
             accountName: "Savings",
             accountMask: "5678",
-            accountType: "savings",
-            publicToken: "token_002"
+            accountType: "savings"
         )
         let oldAccount = LinkedAccount(
             institutionName: "Old Bank",
             accountName: "Checking",
             accountMask: "1234",
-            accountType: "checking",
-            publicToken: "token_001"
+            accountType: "checking"
         )
 
         // Write new account under prefixed key, old under legacy

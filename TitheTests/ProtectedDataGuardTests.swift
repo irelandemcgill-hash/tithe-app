@@ -17,8 +17,10 @@ final class ProtectedDataGuardTests: XCTestCase {
 
         // Clear all App Group state before each test
         clearAllAppGroupKeys()
-        // Clear Keychain so LinkedAccountStore does not pick up stale data
+        // Clear Keychain so LinkedAccountStore does not pick up stale data (legacy + keyed)
         KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
         // Also clear migration sentinel so tests don't trigger migration
         UserDefaults.standard.removeObject(forKey: AppGroup.Keys.didMigrateToAppGroup)
         // Set sentinel so migration doesn't overwrite our test data
@@ -28,6 +30,8 @@ final class ProtectedDataGuardTests: XCTestCase {
     override func tearDown() {
         clearAllAppGroupKeys()
         KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
         UserDefaults.standard.removeObject(forKey: AppGroup.Keys.didMigrateToAppGroup)
         onboardingStore = nil
         linkedAccountStore = nil
@@ -116,10 +120,10 @@ final class ProtectedDataGuardTests: XCTestCase {
             institutionName: "Chase",
             accountName: "Checking",
             accountMask: "4289",
-            accountType: "checking",
-            publicToken: "token-abc"
+            accountType: "checking"
         )
-        linkedAccountStore.save(account)
+        // Save to .source key (the keyed API that store.load() checks first)
+        linkedAccountStore.save(account, role: .source)
 
         let state = OnboardingState()
         XCTAssertEqual(state.linkedAccount, account)
@@ -128,10 +132,10 @@ final class ProtectedDataGuardTests: XCTestCase {
             institutionName: "Wells Fargo",
             accountName: "Savings",
             accountMask: "1234",
-            accountType: "savings",
-            publicToken: "token-xyz"
+            accountType: "savings"
         )
-        linkedAccountStore.save(updatedAccount)
+        // Overwrite .source key so reload picks up the new value
+        linkedAccountStore.save(updatedAccount, role: .source)
 
         state.handleProtectedDataAvailable()
 

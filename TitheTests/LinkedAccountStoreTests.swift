@@ -11,9 +11,20 @@ final class LinkedAccountStoreTests: XCTestCase {
         super.setUp()
         store = LinkedAccountStore()
 
-        // Ensure clean state: clear both Keychain and App Group UserDefaults
+        // Ensure clean state: clear all Keychain keys (legacy + keyed) and App Group UserDefaults
         KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.linkedAccount)
+    }
+
+    override func tearDown() {
+        KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.linkedAccount)
+        store = nil
+        super.tearDown()
     }
 
     // MARK: - Fixtures
@@ -22,16 +33,14 @@ final class LinkedAccountStoreTests: XCTestCase {
         institutionName: "Chase",
         accountName: "Total Checking",
         accountMask: "4289",
-        accountType: "checking",
-        publicToken: "public-sandbox-abc123"
+        accountType: "checking"
     )
 
     private let migratedAccount = LinkedAccount(
         institutionName: "Bank of America",
         accountName: "Advantage Checking",
         accountMask: "5555",
-        accountType: "checking",
-        publicToken: "public-sandbox-migrate-me"
+        accountType: "checking"
     )
 
     // MARK: - Tests
@@ -66,8 +75,8 @@ final class LinkedAccountStoreTests: XCTestCase {
         // 1. Returns the correct account
         XCTAssertEqual(loaded, migratedAccount, "load() must return the migrated account")
 
-        // 2. Account is now in Keychain
-        let keychainLoaded = KeychainService.load()
+        // 2. Account is now in Keychain (migrated to .source key)
+        let keychainLoaded = KeychainService.load(key: .source)
         XCTAssertNotNil(keychainLoaded, "Keychain must contain the account after migration")
         XCTAssertEqual(keychainLoaded, migratedAccount, "Keychain must contain the migrated account")
 

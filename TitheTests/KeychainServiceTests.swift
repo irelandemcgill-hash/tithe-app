@@ -7,8 +7,17 @@ final class KeychainServiceTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        // Ensure a clean Keychain state before every test
+        // Ensure a clean Keychain state before every test (legacy + keyed entries)
         KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
+    }
+
+    override func tearDown() {
+        KeychainService.clear()
+        KeychainService.clear(key: .source)
+        KeychainService.clear(key: .destination)
+        super.tearDown()
     }
 
     // MARK: - Fixtures
@@ -17,16 +26,14 @@ final class KeychainServiceTests: XCTestCase {
         institutionName: "Chase",
         accountName: "Total Checking",
         accountMask: "4289",
-        accountType: "checking",
-        publicToken: "public-sandbox-abc123"
+        accountType: "checking"
     )
 
     private let updatedAccount = LinkedAccount(
         institutionName: "Wells Fargo",
         accountName: "Everyday Checking",
         accountMask: "9876",
-        accountType: "checking",
-        publicToken: "public-sandbox-xyz789"
+        accountType: "checking"
     )
 
     // MARK: - Tests
