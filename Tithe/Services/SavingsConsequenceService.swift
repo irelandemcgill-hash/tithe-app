@@ -21,6 +21,8 @@ class SavingsConsequenceService: ObservableObject {
         case failed(error: String)
         /// Bank connection stale — user needs to re-authenticate via Plaid Link update mode.
         case needsRelink
+        /// Source account has insufficient funds for the tithe amount.
+        case insufficientFunds(available: Double)
     }
 
     // MARK: - Published State
@@ -105,6 +107,9 @@ class SavingsConsequenceService: ObservableObject {
                     transferState = .needsRelink
                 } else if errorMessage.contains("ITEM_LOGIN_REQUIRED") || errorMessage == "accessTokenNotFound" {
                     transferState = .needsRelink
+                } else if errorMessage == "insufficientFunds" {
+                    let available = data["available"] as? Double ?? 0
+                    transferState = .insufficientFunds(available: available)
                 } else {
                     transferState = .failed(error: errorMessage)
                 }

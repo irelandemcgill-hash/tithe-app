@@ -318,6 +318,8 @@ struct TitheApp: App {
                     scheduleService.reRegisterAll(schedules: schedules)
                     NotificationService.shared.refreshScheduledNotifications()
                     Task { await calendarService.rescanIfEnabled() }
+                    // Check if Plaid webhook flagged a bank re-link while app was backgrounded
+                    Task { await bankService.checkWebhookRelinkStatus() }
                 }
                 if newPhase == .background {
                     calendarService.scheduleNextRescan()

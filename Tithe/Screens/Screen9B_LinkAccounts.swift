@@ -451,6 +451,8 @@ struct Screen9B_LinkAccounts: View {
                         purpose: .source,
                         accountName: "\(institutionName) \(accountName)"
                     )
+                    // Verify account ownership via Plaid Identity Match (non-blocking)
+                    let _ = await bankService.verifyAccountOwnership(purpose: .source)
                 }
                 try? await Task.sleep(for: .seconds(0.8))
                 withAnimation(.easeInOut(duration: 0.3)) {

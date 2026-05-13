@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import FirebaseAuth
+import FirebaseFirestore
 import FirebaseFunctions
 import LinkKit
 
@@ -142,6 +143,9 @@ class BankConnectionService: ObservableObject {
     /// Whether the linked account needs re-authentication (bank connection went stale).
     @Published var needsRelink: Bool = false
 
+    /// Reason for re-link (set by webhook: "ITEM_LOGIN_REQUIRED", "USER_PERMISSION_REVOKED", etc.)
+    @Published var relinkReason: String?
+
     /// Called when a transfer fails with ITEM_LOGIN_REQUIRED — prompts user to re-authenticate.
     func markNeedsRelink() {
         needsRelink = true
@@ -150,6 +154,43 @@ class BankConnectionService: ObservableObject {
     /// Called after successful re-authentication to clear the re-link prompt.
     func clearRelinkNeeded() {
         needsRelink = false
+        relinkReason = nil
+        // Clear the flag in Firestore so webhook state is reset
+        if let uid = Auth.auth().currentUser?.uid {
+            let userRef = Firestore.firestore().collection("users").document(uid)
+            userRef.updateData([
+                "plaidNeedsRelink": false,
+                "plaidRelinkItemId": FieldValue.delete(),
+                "plaidRelinkReason": FieldValue.delete(),
+                "plaidRelinkAt": FieldValue.delete(),
+            ]) { error in
+                if let error {
+                    print("[Tithe] Failed to clear plaidNeedsRelink: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    // MARK: - Webhook Relink Check
+
+    /// Checks Firestore for a `plaidNeedsRelink` flag set by the Plaid webhook Cloud Function.
+    /// Call on app launch or foregrounding to proactively prompt re-authentication.
+    func checkWebhookRelinkStatus() async {
+        guard mode == .live,
+              let uid = Auth.auth().currentUser?.uid else { return }
+
+        do {
+            let doc = try await Firestore.firestore().collection("users").document(uid).getDocument()
+            guard let data = doc.data() else { return }
+
+            if let needsRelinkFlag = data["plaidNeedsRelink"] as? Bool, needsRelinkFlag {
+                needsRelink = true
+                relinkReason = data["plaidRelinkReason"] as? String
+                print("[Tithe] Webhook flagged re-link needed: \(relinkReason ?? "unknown")")
+            }
+        } catch {
+            print("[Tithe] Error checking webhook relink status: \(error.localizedDescription)")
+        }
     }
 
     /// Reset to initial state.
@@ -256,6 +297,63 @@ class BankConnectionService: ObservableObject {
             // Exchange failed, but account is already saved locally.
             // Log error but don't disrupt the user experience.
             print("[Tithe] Warning: Public token exchange error: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Identity Verification
+
+    /// Result of Plaid Identity Match verification.
+    struct IdentityMatchResult {
+        let isMatch: Bool?          // nil if unavailable (sandbox)
+        let nameScore: Int?
+        let emailScore: Int?
+    }
+
+    /// Verifies the authenticated user's identity against their linked bank account
+    /// using Plaid Identity Match. Non-blocking — low scores are logged but don't
+    /// prevent account usage.
+    ///
+    /// - Parameter purpose: Which account to verify against ("source" or "destination").
+    /// - Returns: The match result, or nil on error.
+    func verifyAccountOwnership(purpose: LinkingPurpose = .source) async -> IdentityMatchResult? {
+        guard mode == .live else {
+            print("[Tithe] Identity match skipped in mock mode")
+            return IdentityMatchResult(isMatch: true, nameScore: nil, emailScore: nil)
+        }
+
+        let purposeString: String
+        switch purpose {
+        case .source: purposeString = "source"
+        case .destination: purposeString = "destination"
+        }
+
+        do {
+            let callable = Functions.functions().httpsCallable("verifyAccountOwnership")
+            let result = try await callable.call(["purpose": purposeString])
+
+            guard let data = result.data as? [String: Any],
+                  let success = data["success"] as? Bool, success else {
+                let errorMsg = (result.data as? [String: Any])?["error"] as? String ?? "unknown"
+                print("[Tithe] verifyAccountOwnership failed: \(errorMsg)")
+                return nil
+            }
+
+            // Sandbox returns null scores — treat as indeterminate
+            if data["sandbox"] as? Bool == true {
+                print("[Tithe] Identity match skipped (sandbox)")
+                return IdentityMatchResult(isMatch: nil, nameScore: nil, emailScore: nil)
+            }
+
+            let scores = data["scores"] as? [String: Any]
+            let isMatch = data["isMatch"] as? Bool
+            let nameScore = scores?["legalName"] as? Int
+            let emailScore = scores?["email"] as? Int
+
+            print("[Tithe] Identity match: name=\(nameScore ?? -1), email=\(emailScore ?? -1), match=\(isMatch ?? false)")
+            return IdentityMatchResult(isMatch: isMatch, nameScore: nameScore, emailScore: emailScore)
+        } catch {
+            print("[Tithe] verifyAccountOwnership error: \(error.localizedDescription)")
+            return nil
         }
     }
 

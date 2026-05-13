@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { onCall } = require("firebase-functions/v2/https");
+const { onCall, onRequest } = require("firebase-functions/v2/https");
 const { onDocumentWritten, onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
@@ -39,6 +39,7 @@ const plaidConfig = new Configuration({
     headers: {
       "PLAID-CLIENT-ID": process.env.PLAID_CLIENT_ID,
       "PLAID-SECRET": process.env.PLAID_SECRET,
+      "Plaid-Version": "2020-09-14",
     },
   },
 });
@@ -72,6 +73,7 @@ exports.createLinkToken = onCall(
         user: { client_user_id: userId },
         client_name: "Tithe",
         products: ["auth"],
+        required_if_supported_products: ["identity"],
         country_codes: ["US"],
         language: "en",
       };
@@ -79,6 +81,11 @@ exports.createLinkToken = onCall(
       // Only include redirect_uri if configured in Plaid Dashboard
       if (process.env.PLAID_REDIRECT_URI) {
         tokenRequest.redirect_uri = process.env.PLAID_REDIRECT_URI;
+      }
+
+      // Register webhook URL so Plaid sends item status events
+      if (process.env.PLAID_WEBHOOK_URL) {
+        tokenRequest.webhook = process.env.PLAID_WEBHOOK_URL;
       }
 
       const response = await plaidClient.linkTokenCreate(tokenRequest);
@@ -225,6 +232,137 @@ exports.exchangePublicToken = onCall(
     } catch (error) {
       console.error("Error exchanging public token:", error.message);
       throw new Error("Failed to exchange token");
+    }
+  }
+);
+
+/**
+ * verifyAccountOwnership — Verifies the authenticated user's identity against their
+ * linked bank account using Plaid Identity Match.
+ *
+ * Compares the user's Firebase Auth profile (name, email) against the account
+ * holder information on file at the bank. Returns match scores (0–100) for
+ * each field. A score >= 70 is considered a match.
+ *
+ * Called after Plaid Link + token exchange during onboarding.
+ * Non-blocking — low scores are logged and stored but don't prevent account usage.
+ *
+ * Callable — Firebase Auth verified automatically.
+ * Data: { purpose?: "source" | "destination" } — defaults to "source"
+ * Response: { success: boolean, scores?: object, isMatch?: boolean, error?: string }
+ */
+exports.verifyAccountOwnership = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new Error("unauthenticated");
+    }
+
+    const uid = request.auth.uid;
+    const purpose = request.data?.purpose || "source";
+
+    try {
+      // 1. Get user profile from Firebase Auth
+      const userRecord = await admin.auth().getUser(uid);
+      const displayName = userRecord.displayName || "";
+      const email = userRecord.email || "";
+
+      if (!displayName && !email) {
+        console.warn(`[Tithe] verifyAccountOwnership: no name or email for user ${uid}`);
+        return { success: false, error: "noProfileData" };
+      }
+
+      // 2. Load Plaid access token for the specified purpose
+      const itemsSnap = await db
+        .collection("users")
+        .doc(uid)
+        .collection("plaidItems")
+        .where("purpose", "==", purpose)
+        .limit(1)
+        .get();
+
+      if (itemsSnap.empty) {
+        return { success: false, error: "plaidItemNotFound" };
+      }
+
+      const plaidItem = itemsSnap.docs[0];
+      const accessToken = plaidItem.data().accessToken;
+      const accountId = plaidItem.data().accountId;
+
+      // 3. Parse display name into first/last
+      const nameParts = displayName.trim().split(/\s+/);
+      const firstName = nameParts[0] || "";
+      const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
+
+      // 4. Call Plaid Identity Match
+      const matchRequest = {
+        access_token: accessToken,
+        user: {
+          legal_name: {
+            value: displayName,
+          },
+          email_address: {
+            value: email,
+          },
+        },
+      };
+
+      const matchResponse = await plaidClient.identityMatch(matchRequest);
+
+      // 5. Extract scores from the response
+      const accounts = matchResponse.data.accounts || [];
+      const matchedAccount = accountId
+        ? accounts.find((a) => a.account_id === accountId) || accounts[0]
+        : accounts[0];
+
+      if (!matchedAccount || !matchedAccount.legal_name) {
+        console.warn(`[Tithe] verifyAccountOwnership: no match data returned for user ${uid}`);
+        return { success: false, error: "noMatchData" };
+      }
+
+      const nameScore = matchedAccount.legal_name?.score ?? null;
+      const emailScore = matchedAccount.email_address?.score ?? null;
+
+      // A score >= 70 is a strong match per Plaid documentation
+      const MATCH_THRESHOLD = 70;
+      const nameMatch = nameScore !== null && nameScore >= MATCH_THRESHOLD;
+      const emailMatch = emailScore !== null && emailScore >= MATCH_THRESHOLD;
+      const isMatch = nameMatch || emailMatch; // At least one strong signal
+
+      const scores = {
+        legalName: nameScore,
+        email: emailScore,
+        isNameMatch: nameMatch,
+        isEmailMatch: emailMatch,
+      };
+
+      // 6. Store match results on the plaidItem doc
+      await plaidItem.ref.update({
+        identityMatch: scores,
+        identityMatchAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      // Also flag on user doc for quick access
+      await db.collection("users").doc(uid).update({
+        identityVerified: isMatch,
+        identityMatchScores: scores,
+      });
+
+      console.log(
+        `[Tithe] Identity match for user ${uid}: name=${nameScore}, email=${emailScore}, isMatch=${isMatch}`
+      );
+
+      return { success: true, scores, isMatch };
+    } catch (error) {
+      console.error(`[Tithe] verifyAccountOwnership error for user ${uid}:`, error.message);
+
+      // In sandbox, identity/match may not be available — don't fail hard
+      if (process.env.PLAID_ENV === "sandbox") {
+        console.warn("[Tithe] Identity match unavailable in sandbox — skipping");
+        return { success: true, scores: null, isMatch: null, sandbox: true };
+      }
+
+      return { success: false, error: error.message };
     }
   }
 );
@@ -525,7 +663,60 @@ exports.initiateDwollaTransfer = onCall(
         };
       }
 
-      // 2. Initiate Dwolla transfer
+      // 2. Balance check — verify source account has sufficient funds
+      //    Uses Plaid's /accounts/balance/get via the stored access token.
+      //    Skipped in sandbox with mock funding sources.
+      const isMock = process.env.DWOLLA_ENV === "sandbox" &&
+        (sourceUrl.includes("mock-source") || destUrl.includes("mock-dest"));
+
+      if (!isMock) {
+        try {
+          // Find the source Plaid item (purpose: "source")
+          const sourceItemSnap = await db
+            .collection("users").doc(uid)
+            .collection("plaidItems")
+            .where("purpose", "==", "source")
+            .limit(1)
+            .get();
+
+          if (!sourceItemSnap.empty) {
+            const sourceAccessToken = sourceItemSnap.docs[0].data().accessToken;
+            const balanceResponse = await plaidClient.accountsBalanceGet({
+              access_token: sourceAccessToken,
+            });
+
+            // Find the checking account and check available balance
+            const accounts = balanceResponse.data.accounts || [];
+            const checkingAccount = accounts.find(
+              (a) => a.type === "depository" && a.subtype === "checking"
+            ) || accounts[0];
+
+            if (checkingAccount) {
+              // Prefer available_balance (includes pending txns); fall back to current
+              const available = checkingAccount.balances.available
+                ?? checkingAccount.balances.current;
+
+              if (available !== null && available < Number(amount)) {
+                console.warn(
+                  `[Tithe] Insufficient balance for user ${uid}: available=$${available}, requested=$${amount}`
+                );
+                return {
+                  success: false,
+                  error: "insufficientFunds",
+                  available: available,
+                };
+              }
+              console.log(`[Tithe] Balance check passed: available=$${available}, requested=$${amount}`);
+            }
+          }
+        } catch (balanceError) {
+          // Log but don't block — balance check failure shouldn't prevent a transfer.
+          // The transfer may still succeed, or Dwolla/bank will catch it.
+          console.warn(`[Tithe] Balance check failed (non-blocking): ${balanceError.message}`);
+        }
+      }
+
+      // 3. Initiate Dwolla transfer
       let transferUrl;
       try {
         const transferResponse = await dwollaClient.post("transfers", {
@@ -561,7 +752,7 @@ exports.initiateDwollaTransfer = onCall(
       // Extract transfer ID from URL
       const transferId = transferUrl.split("/").pop();
 
-      // 3. Write Firestore transfer record for audit trail
+      // 4. Write Firestore transfer record for audit trail
       await db
         .collection("users")
         .doc(uid)
@@ -977,6 +1168,163 @@ exports.deleteAccount = onCall(
     }
 
     return { success: true };
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Plaid Webhooks
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * plaidWebhook — HTTPS endpoint (NOT a callable) that receives webhook events from Plaid.
+ *
+ * Plaid sends POST requests with JSON bodies to this URL for item and auth events:
+ *   - ITEM/ERROR: Item encountered an error (e.g. ITEM_LOGIN_REQUIRED)
+ *   - ITEM/PENDING_DISCONNECT: Item will be disconnected in 7 days
+ *   - ITEM/USER_PERMISSION_REVOKED: User revoked access via their bank
+ *   - ITEM/LOGIN_REPAIRED: Item recovered without user action in Tithe
+ *   - AUTH/DEFAULT_UPDATE: Account/routing numbers changed — Dwolla funding source may be stale
+ *
+ * When an item requires re-authentication, we set a flag on the user's Firestore
+ * document so the iOS app can prompt the user to re-link via Plaid update mode.
+ *
+ * URL: https://us-central1-tithe-app-192e5.cloudfunctions.net/plaidWebhook
+ */
+exports.plaidWebhook = onRequest(
+  { region: "us-central1" },
+  async (req, res) => {
+    // Plaid sends POST requests only
+    if (req.method !== "POST") {
+      res.status(405).send("Method not allowed");
+      return;
+    }
+
+    const { webhook_type, webhook_code, item_id, error } = req.body;
+
+    console.log(`[plaidWebhook] Received: ${webhook_type} / ${webhook_code} for item ${item_id}`);
+
+    // Handle ITEM and AUTH webhooks — ignore others gracefully
+    if (webhook_type !== "ITEM" && webhook_type !== "AUTH") {
+      console.log(`[plaidWebhook] Ignoring webhook_type: ${webhook_type}`);
+      res.status(200).json({ received: true });
+      return;
+    }
+
+    try {
+      // Look up which user owns this item_id
+      const itemQuery = await db.collectionGroup("plaidItems")
+        .where("itemId", "==", item_id)
+        .limit(1)
+        .get();
+
+      if (itemQuery.empty) {
+        console.warn(`[plaidWebhook] No user found for item_id: ${item_id}`);
+        res.status(200).json({ received: true });
+        return;
+      }
+
+      const itemDoc = itemQuery.docs[0];
+      // Path: users/{uid}/plaidItems/{itemId} — parent.parent gives us the user doc
+      const userRef = itemDoc.ref.parent.parent;
+      const uid = userRef.id;
+
+      switch (webhook_code) {
+        case "ERROR": {
+          // Item encountered an error — check if it's ITEM_LOGIN_REQUIRED
+          const errorCode = error?.error_code;
+          console.log(`[plaidWebhook] ERROR for user ${uid}: ${errorCode} — ${error?.error_message}`);
+
+          if (errorCode === "ITEM_LOGIN_REQUIRED") {
+            // Flag the user's document so the iOS app can prompt re-authentication
+            await userRef.update({
+              plaidNeedsRelink: true,
+              plaidRelinkItemId: item_id,
+              plaidRelinkReason: "ITEM_LOGIN_REQUIRED",
+              plaidRelinkAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+            console.log(`[plaidWebhook] Set plaidNeedsRelink=true for user ${uid}`);
+          }
+          break;
+        }
+
+        case "PENDING_DISCONNECT": {
+          // Item will be disconnected in 7 days
+          const reason = req.body.reason || "unknown";
+          const disconnectTime = req.body.disconnect_time || null;
+          console.log(`[plaidWebhook] PENDING_DISCONNECT for user ${uid}: reason=${reason}, disconnect=${disconnectTime}`);
+
+          await userRef.update({
+            plaidPendingDisconnect: true,
+            plaidDisconnectReason: reason,
+            plaidDisconnectTime: disconnectTime,
+            plaidDisconnectItemId: item_id,
+          });
+          break;
+        }
+
+        case "USER_PERMISSION_REVOKED": {
+          // User revoked access at their bank — mark item as revoked
+          console.log(`[plaidWebhook] USER_PERMISSION_REVOKED for user ${uid}, item ${item_id}`);
+
+          await userRef.update({
+            plaidNeedsRelink: true,
+            plaidRelinkItemId: item_id,
+            plaidRelinkReason: "USER_PERMISSION_REVOKED",
+            plaidRelinkAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          break;
+        }
+
+        case "LOGIN_REPAIRED": {
+          // Item recovered on its own — clear any re-link flags
+          console.log(`[plaidWebhook] LOGIN_REPAIRED for user ${uid}, item ${item_id}`);
+
+          await userRef.update({
+            plaidNeedsRelink: false,
+            plaidRelinkItemId: admin.firestore.FieldValue.delete(),
+            plaidRelinkReason: admin.firestore.FieldValue.delete(),
+            plaidRelinkAt: admin.firestore.FieldValue.delete(),
+          });
+          break;
+        }
+
+        default:
+          console.log(`[plaidWebhook] Unhandled ITEM webhook_code: ${webhook_code}`);
+      }
+    } catch (err) {
+      console.error(`[plaidWebhook] Error processing ${webhook_type}/${webhook_code}:`, err.message);
+      // Still return 200 — Plaid retries on non-2xx and we don't want infinite retries
+    }
+
+    // ── AUTH webhooks ──────────────────────────────────────────────────────
+    // DEFAULT_UPDATE fires when account/routing numbers change (rare).
+    // Since Tithe uses processor tokens for Dwolla, this means the funding
+    // source may be stale. Flag for re-link so a new processor token is created.
+    if (webhook_type === "AUTH" && webhook_code === "DEFAULT_UPDATE") {
+      try {
+        const itemQuery = await db.collectionGroup("plaidItems")
+          .where("itemId", "==", item_id)
+          .limit(1)
+          .get();
+
+        if (!itemQuery.empty) {
+          const itemDoc = itemQuery.docs[0];
+          const userRef = itemDoc.ref.parent.parent;
+          console.log(`[plaidWebhook] AUTH/DEFAULT_UPDATE for user ${userRef.id}, item ${item_id} — flagging for funding source refresh`);
+
+          await userRef.update({
+            plaidNeedsRelink: true,
+            plaidRelinkItemId: item_id,
+            plaidRelinkReason: "AUTH_DEFAULT_UPDATE",
+            plaidRelinkAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
+      } catch (err) {
+        console.error(`[plaidWebhook] Error processing AUTH/DEFAULT_UPDATE:`, err.message);
+      }
+    }
+
+    res.status(200).json({ received: true });
   }
 );
 
