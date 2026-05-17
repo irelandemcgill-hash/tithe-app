@@ -19,3 +19,6 @@ backend/functions/.env.*
 backend/functions/node_modules/
 backend/node_modules/
 backend/.firebase/
+
+# Local Netlify folder
+.netlify

@@ -154,7 +154,7 @@ struct SettingsView: View {
                                 try await authService.deleteAccount()
                                 onboardingState.reset()
                             } catch {
-                                print("[Tithe] Account deletion failed: \(error.localizedDescription)")
+                                TitheLog.auth.error("Account deletion failed: \(error.localizedDescription)")
                             }
                             isDeletingAccount = false
                         }

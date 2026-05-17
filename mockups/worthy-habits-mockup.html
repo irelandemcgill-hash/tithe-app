@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Worthy Habits — Tithe Mockup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      /* Primary: Blue backgrounds */
+      --bg-base: #E8F0F6;
+      --bg-phone: #E1EBF3;
+      --bg-card: rgba(255, 255, 255, 0.55);
+      --bg-card-hover: rgba(255, 255, 255, 0.7);
+      --bg-input: rgba(255, 255, 255, 0.4);
+      --border-subtle: rgba(42, 32, 37, 0.08);
+      --border-card: rgba(42, 32, 37, 0.06);
+
+      /* Text: Brown/Espresso */
+      --text-primary: #2A2025;
+      --text-secondary: #5C4F48;
+      --text-tertiary: #8A7E78;
+      --text-faint: #A89E98;
+
+      /* Accent: Rouge */
+      --rouge: #9B332A;
+      --rouge-deep: #7A1520;
+      --rouge-soft: rgba(155, 51, 42, 0.08);
+      --rouge-softer: rgba(155, 51, 42, 0.05);
+
+      /* Supporting */
+      --cream: #FAF6EE;
+      --warm-white: #FFFAF5;
+      --skye-mid: #94B1C8;
+      --parchment: #D8D0C4;
+
+      /* Categories */
+      --cat-health: #4A9E50;
+      --cat-social: #4A7A9E;
+      --cat-learning: #B08840;
+      --cat-admin: #7A7570;
+      --cat-creative: #9060A8;
+      --cat-finance: #B8804A;
+      --cat-spirit: #6A8AAE;
+
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html { font-size: 16px; }
+    body {
+      font-family: var(--sans);
+      background: #94B1C8;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Screen navigation */
+    .screen-nav {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .screen-nav button {
+      background: rgba(255,255,255,0.3);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: var(--text-secondary);
+      font-family: var(--sans);
+      font-size: 0.7rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      padding: 0.45rem 0.85rem;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .screen-nav button.active {
+      background: var(--rouge);
+      border-color: var(--rouge);
+      color: #fff;
+    }
+    .screen-nav button:hover:not(.active) {
+      background: rgba(255,255,255,0.5);
+      color: var(--text-primary);
+    }
+
+    .screen-label {
+      font-family: var(--sans);
+      font-size: 0.7rem;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    /* iPhone frame */
+    .phone {
+      width: 375px;
+      height: 812px;
+      background: var(--bg-phone);
+      border-radius: 44px;
+      border: 3px solid rgba(255,255,255,0.5);
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+
+    .phone-screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .phone-screen.visible { display: block; }
+    .phone-screen::-webkit-scrollbar { display: none; }
+
+    /* Status bar */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 28px 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .status-bar .time { font-weight: 600; }
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .status-icons svg { width: 16px; height: 16px; }
+
+    /* SVG Icons */
+    .icon { display: inline-flex; align-items: center; justify-content: center; }
+    .icon svg { fill: currentColor; }
+
+    /* ─── SCREEN 1: DASHBOARD ─────────────────────────── */
+    .dashboard { background: var(--bg-phone); }
+
+    .dash-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 24px 16px;
+    }
+    .dash-logo {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .dash-gear {
+      color: var(--text-tertiary);
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+    }
+
+    .dash-greeting { padding: 0 24px 20px; }
+    .dash-greeting h2 {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      font-weight: 300;
+      color: var(--text-primary);
+    }
+    .dash-greeting p {
+      font-size: 0.8rem;
+      font-weight: 300;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Focus card */
+    .focus-card {
+      margin: 0 20px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+    .focus-card-label {
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--rouge);
+      margin-bottom: 8px;
+    }
+    .focus-card h3 {
+      font-family: var(--serif);
+      font-size: 1.2rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+    .focus-summary {
+      font-size: 0.75rem;
+      font-weight: 300;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+    .focus-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--rouge);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    /* Streak */
+    .streak-row {
+      margin: 0 20px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--rouge-soft);
+      border: 1px solid rgba(155, 51, 42, 0.1);
+      border-radius: 12px;
+    }
+    .streak-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--rouge);
+      flex-shrink: 0;
+    }
+    .streak-text {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-primary);
+    }
+    .streak-text span {
+      color: var(--rouge);
+      font-weight: 500;
+    }
+
+    /* ─── WORTHY HABITS CARD (DASHBOARD) ─────────────────── */
+    .habits-card {
+      margin: 0 20px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+    }
+    .habits-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+    .habits-card-title {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--text-primary);
+    }
+    .habits-card-progress {
+      font-size: 0.7rem;
+      font-weight: 300;
+      color: var(--rouge);
+    }
+
+    .habit-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .habit-row:last-child { border-bottom: none; }
+    .habit-row.completed { opacity: 0.4; }
+    .habit-row.completed .habit-title { text-decoration: line-through; }
+
+    .habit-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1.5px solid var(--text-faint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .habit-check.done {
+      background: var(--rouge);
+      border-color: var(--rouge);
+    }
+    .habit-check.done::after {
+      content: '';
+      width: 8px;
+      height: 5px;
+      border-left: 1.5px solid #fff;
+      border-bottom: 1.5px solid #fff;
+      transform: rotate(-45deg);
+      margin-top: -2px;
+    }
+
+    .habit-info { flex: 1; }
+    .habit-title {
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+    .habit-cat {
+      font-size: 0.65rem;
+      font-weight: 300;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    .cat-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .cat-health { background: var(--cat-health); }
+    .cat-social { background: var(--cat-social); }
+    .cat-learning { background: var(--cat-learning); }
+    .cat-admin { background: var(--cat-admin); }
+    .cat-creative { background: var(--cat-creative); }
+    .cat-finance { background: var(--cat-finance); }
+    .cat-spirit { background: var(--cat-spirit); }
+
+    .habits-see-all {
+      display: block;
+      text-align: center;
+      margin-top: 14px;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--rouge);
+      cursor: pointer;
+    }
+    .habits-see-all:hover { color: var(--rouge-deep); }
+
+    /* Stats row */
+    .stats-row {
+      display: flex;
+      gap: 12px;
+      margin: 0 20px 20px;
+    }
+    .stat-box {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 16px 14px;
+      text-align: center;
+    }
+    .stat-num {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      font-weight: 300;
+      color: var(--text-primary);
+    }
+    .stat-label {
+      font-size: 0.6rem;
+      font-weight: 300;
+      color: var(--text-tertiary);
+      margin-top: 4px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* ─── SCREEN 2: FULL HABITS VIEW ─────────────────────── */
+    .habits-full { background: var(--bg-phone); }
+
+    .habits-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 24px 16px;
+    }
+    .habits-nav .back {
+      font-size: 0.85rem;
+      color: var(--rouge);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .habits-nav .back svg { width: 14px; height: 14px; }
+    .habits-nav .add-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--rouge-soft);
+      border: 1px solid rgba(155, 51, 42, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--rouge);
+    }
+    .habits-nav .add-btn svg { width: 14px; height: 14px; }
+    .habits-nav h1 {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: var(--text-primary);
+    }
+
+    /* Cadence toggle */
+    .cadence-toggle {
+      display: flex;
+      margin: 0 24px 24px;
+      background: rgba(255,255,255,0.35);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 3px;
+    }
+    .cadence-btn {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-tertiary);
+      border: none;
+      background: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .cadence-btn.active {
+      background: var(--rouge);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(155,51,42,0.25);
+    }
+
+    /* Category cards (visual grid like Balance/Alan Mind) */
+    .category-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 24px 20px;
+    }
+    .category-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 18px 16px;
+      cursor: pointer;
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+    .category-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-subtle);
+    }
+    .category-card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .category-card-icon svg { width: 18px; height: 18px; }
+    .category-card-icon.health { background: rgba(74,158,80,0.1); color: var(--cat-health); }
+    .category-card-icon.social { background: rgba(74,122,158,0.1); color: var(--cat-social); }
+    .category-card-icon.learning { background: rgba(176,136,64,0.1); color: var(--cat-learning); }
+    .category-card-icon.admin { background: rgba(122,117,112,0.1); color: var(--cat-admin); }
+    .category-card-icon.creative { background: rgba(144,96,168,0.1); color: var(--cat-creative); }
+
+    .category-card-name {
+      font-family: var(--serif);
+      font-size: 1.05rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+    .category-card-count {
+      font-size: 0.65rem;
+      font-weight: 300;
+      color: var(--text-tertiary);
+    }
+    .category-card-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      border-radius: 0 0 16px 16px;
+      transition: width 0.3s;
+    }
+
+    /* Expanded category habits */
+    .category-expanded {
+      padding: 0 24px;
+      display: none;
+    }
+    .category-expanded.visible { display: block; }
+
+    .expanded-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-top: 4px;
+    }
+    .expanded-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .expanded-back {
+      font-size: 0.75rem;
+      color: var(--rouge);
+      cursor: pointer;
+    }
+    .expanded-title {
+      font-family: var(--serif);
+      font-size: 1.1rem;
+      font-weight: 400;
+      color: var(--text-primary);
+    }
+
+    .habit-full-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .habit-full-row:hover { background: var(--bg-card-hover); }
+    .habit-full-row.completed { opacity: 0.35; }
+    .habit-full-row.completed .habit-title { text-decoration: line-through; }
+
+    .habit-cadence-badge {
+      font-size: 0.55rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--rouge);
+      background: var(--rouge-soft);
+      padding: 3px 8px;
+      border-radius: 100px;
+    }
+
+    /* ─── SCREEN 3: ACTIVE SESSION ────────────────────────── */
+    .active-session {
+      background: var(--bg-phone);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .session-timer {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 32px;
+    }
+    .timer-display {
+      font-family: var(--sans);
+      font-size: 4rem;
+      font-weight: 300;
+      color: var(--text-primary);
+      letter-spacing: 0.05em;
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-label {
+      font-size: 0.7rem;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-top: 8px;
+    }
+
+    .session-quote {
+      padding: 0 40px;
+      text-align: center;
+      margin-top: 32px;
+    }
+    .session-quote p {
+      font-family: var(--serif);
+      font-size: 1rem;
+      font-style: italic;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      opacity: 0.6;
+    }
+
+    .session-actions { padding: 0 32px 60px; }
+    .worthy-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--rouge);
+      border-radius: 14px;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 12px;
+    }
+    .worthy-btn:hover { background: var(--bg-card-hover); }
+    .tithe-btn {
+      width: 100%;
+      text-align: center;
+      padding: 14px;
+      color: var(--text-tertiary);
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 300;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+    .tithe-btn:hover { color: var(--rouge); }
+
+    /* ─── SCREEN 4: REDIRECT SHEET ────────────────────────── */
+    .redirect-sheet {
+      background: var(--bg-phone);
+      position: relative;
+    }
+    .sheet-backdrop {
+      height: 280px;
+      background: var(--bg-phone);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.3;
+    }
+    .sheet-backdrop .timer-display { font-size: 2.5rem; opacity: 0.5; }
+
+    .sheet-panel {
+      background: #D6E4EF;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 12px 24px 40px;
+      min-height: 532px;
+    }
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      background: rgba(42,32,37,0.12);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+    .sheet-title {
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .sheet-subtitle {
+      font-size: 0.8rem;
+      font-weight: 300;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    /* Sheet tabs */
+    .sheet-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .sheet-tab {
+      flex: 1;
+      padding: 10px 0;
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .sheet-tab.active {
+      color: var(--rouge);
+      border-bottom-color: var(--rouge);
+    }
+
+    .sheet-habits { margin-bottom: 16px; }
+    .sheet-habit-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .sheet-habit-row:hover { background: var(--bg-card-hover); }
+
+    /* Sheet apps grid */
+    .sheet-apps-section { display: none; }
+    .sheet-apps-section.visible { display: block; }
+    .sheet-habits.visible { display: block; }
+
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .app-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .app-item:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--rouge);
+    }
+    .app-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--sans);
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .app-icon svg { width: 20px; height: 20px; }
+    .app-icon.i-health { background: rgba(74,158,80,0.1); color: var(--cat-health); }
+    .app-icon.i-learning { background: rgba(176,136,64,0.1); color: var(--cat-learning); }
+    .app-icon.i-admin { background: rgba(122,117,112,0.1); color: var(--cat-admin); }
+    .app-icon.i-mind { background: rgba(144,96,168,0.1); color: var(--cat-creative); }
+    .app-name {
+      font-size: 0.6rem;
+      font-weight: 400;
+      color: var(--text-tertiary);
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    /* ─── SCREEN 5: ADD HABIT ─────────────────────────────── */
+    .add-habit-screen { background: var(--bg-phone); }
+
+    .add-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 24px 24px;
+    }
+    .add-header .cancel {
+      font-size: 0.85rem;
+      color: var(--text-tertiary);
+      cursor: pointer;
+    }
+    .add-header h1 {
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      font-weight: 400;
+      color: var(--text-primary);
+    }
+    .add-header .save {
+      font-size: 0.85rem;
+      color: var(--rouge);
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .form-section { margin: 0 24px 24px; }
+    .form-label {
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 10px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 16px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      outline: none;
+    }
+    .form-input::placeholder { color: var(--text-faint); opacity: 0.7; }
+
+    .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 100px;
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .cat-pill.selected {
+      background: var(--rouge-soft);
+      border-color: var(--rouge);
+      color: var(--rouge);
+    }
+
+    .cadence-cards { display: flex; gap: 10px; }
+    .cadence-card {
+      flex: 1;
+      padding: 20px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .cadence-card.selected {
+      background: var(--rouge-soft);
+      border-color: var(--rouge);
+    }
+    .cadence-card h4 {
+      font-family: var(--serif);
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .cadence-card p {
+      font-size: 0.7rem;
+      font-weight: 300;
+      color: var(--text-secondary);
+    }
+
+    .save-btn {
+      margin: 32px 24px 0;
+      width: calc(100% - 48px);
+      padding: 16px;
+      background: var(--rouge);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* ─── ONBOARDING QUIZ SCREENS ─────────────────────────── */
+    .onboard {
+      background: var(--bg-phone);
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .onboard-progress {
+      padding: 12px 28px 0;
+      display: flex;
+      gap: 4px;
+    }
+    .onboard-bar {
+      flex: 1;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(42,32,37,0.06);
+      transition: background 0.3s;
+    }
+    .onboard-bar.filled { background: var(--rouge); }
+    .onboard-bar.active { background: var(--rouge); }
+
+    .onboard-close {
+      display: flex;
+      justify-content: flex-end;
+      padding: 16px 24px 0;
+    }
+    .onboard-close-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(42,32,37,0.04);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-tertiary);
+      cursor: pointer;
+    }
+    .onboard-close-btn svg { width: 12px; height: 12px; }
+
+    .onboard-content {
+      flex: 1;
+      padding: 32px 28px;
+    }
+    .onboard-eyebrow {
+      font-size: 0.6rem;
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--rouge);
+      margin-bottom: 12px;
+    }
+    .onboard-title {
+      font-family: var(--serif);
+      font-size: 1.7rem;
+      font-weight: 300;
+      color: var(--text-primary);
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+    .onboard-desc {
+      font-size: 0.82rem;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    /* Quiz option cards */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .quiz-grid.three-col { grid-template-columns: 1fr 1fr 1fr; }
+    .quiz-grid.single-col { grid-template-columns: 1fr; }
+
+    .quiz-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-card);
+      border-radius: 14px;
+      padding: 18px 14px;
+      cursor: pointer;
+      transition: all 0.25s;
+      text-align: center;
+    }
+    .quiz-card:hover {
+      background: var(--bg-card-hover);
+    }
+    .quiz-card.selected {
+      background: var(--rouge-softer);
+      border-color: var(--rouge);
+    }
+    .quiz-card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+    }
+    .quiz-card-icon svg { width: 20px; height: 20px; }
+
+    .quiz-card-label {
+      font-size: 0.82rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+    .quiz-card-sub {
+      font-size: 0.65rem;
+      font-weight: 300;
+      color: var(--text-tertiary);
+      margin-top: 4px;
+    }
+
+    /* Single-col quiz options */
+    .quiz-option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-card);
+      border-radius: 14px;
+      padding: 16px 18px;
+      cursor: pointer;
+      transition: all 0.25s;
+      margin-bottom: 10px;
+    }
+    .quiz-option:hover { background: var(--bg-card-hover); }
+    .quiz-option.selected {
+      background: var(--rouge-softer);
+      border-color: var(--rouge);
+    }
+    .quiz-option-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .quiz-option-icon svg { width: 18px; height: 18px; }
+    .quiz-option-text { flex: 1; }
+    .quiz-option-label {
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: var(--text-primary);
+    }
+    .quiz-option-sub {
+      font-size: 0.7rem;
+      font-weight: 300;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    .onboard-footer {
+      padding: 0 28px 40px;
+    }
+    .onboard-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--rouge);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .onboard-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+    .onboard-btn.ghost {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--rouge);
+      margin-top: 10px;
+    }
+
+    /* Results screen */
+    .result-habit {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      margin-bottom: 8px;
+    }
+    .result-habit-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .result-habit-icon svg { width: 16px; height: 16px; }
+    .result-habit-name {
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: var(--text-primary);
+    }
+    .result-habit-meta {
+      font-size: 0.65rem;
+      font-weight: 300;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+    .result-habit-toggle {
+      margin-left: auto;
+      width: 38px;
+      height: 22px;
+      border-radius: 11px;
+      background: var(--rouge);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .result-habit-toggle::after {
+      content: '';
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      transition: all 0.2s;
+    }
+    .result-habit-toggle.off {
+      background: rgba(42,32,37,0.1);
+    }
+    .result-habit-toggle.off::after {
+      right: auto;
+      left: 2px;
+      background: var(--text-faint);
+    }
+
+    /* Annotation callouts */
+    .annotation {
+      margin: 1.5rem 0;
+      max-width: 375px;
+      width: 100%;
+    }
+    .annotation-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--rouge);
+      margin-bottom: 0.5rem;
+      font-weight: 400;
+    }
+    .annotation p {
+      font-size: 0.8rem;
+      font-weight: 300;
+      color: rgba(255,255,255,0.7);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="screen-nav">
+    <button class="active" onclick="showScreen(0)">Dashboard</button>
+    <button onclick="showScreen(1)">Habits View</button>
+    <button onclick="showScreen(2)">Active Session</button>
+    <button onclick="showScreen(3)">Redirect Sheet</button>
+    <button onclick="showScreen(4)">Add Habit</button>
+    <button onclick="showScreen(5)">Onboarding 1</button>
+    <button onclick="showScreen(6)">Onboarding 2</button>
+    <button onclick="showScreen(7)">Onboarding 3</button>
+    <button onclick="showScreen(8)">Onboarding 4</button>
+    <button onclick="showScreen(9)">Results</button>
+  </div>
+
+  <div class="screen-label" id="screenLabel">Dashboard -- Worthy Habits card in context</div>
+
+  <div class="phone">
+
+    <!-- ─── SCREEN 1: DASHBOARD ─────────────────────────── -->
+    <div class="phone-screen visible" id="screen0">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="dash-header">
+        <div class="dash-logo">Tithe</div>
+        <svg class="dash-gear" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
+      </div>
+
+      <div class="dash-greeting">
+        <h2>Good morning</h2>
+        <p>3-day streak. Keep it going.</p>
+      </div>
+
+      <div class="focus-card">
+        <div class="focus-card-label">Quick Focus</div>
+        <h3>30 min</h3>
+        <div class="focus-summary">30 min &middot; $5 to savings &middot; 4 apps blocked</div>
+        <button class="focus-btn">Start Focus</button>
+      </div>
+
+      <div class="streak-row">
+        <svg class="streak-icon" viewBox="0 0 20 20" fill="currentColor"><path d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z"/></svg>
+        <span class="streak-text"><span>3 days</span> -- Building something real.</span>
+      </div>
+
+      <!-- Worthy Habits Card -->
+      <div class="habits-card">
+        <div class="habits-card-header">
+          <span class="habits-card-title">Worthy Habits</span>
+          <span class="habits-card-progress">2 of 5 today</span>
+        </div>
+
+        <div class="habit-row" onclick="toggleHabit(this)">
+          <div class="habit-check"></div>
+          <div class="habit-info">
+            <div class="habit-title">10 min walk</div>
+            <div class="habit-cat"><span class="cat-dot cat-health"></span>Health</div>
+          </div>
+        </div>
+
+        <div class="habit-row" onclick="toggleHabit(this)">
+          <div class="habit-check"></div>
+          <div class="habit-info">
+            <div class="habit-title">Text Mom back</div>
+            <div class="habit-cat"><span class="cat-dot cat-social"></span>Social</div>
+          </div>
+        </div>
+
+        <div class="habit-row completed" onclick="toggleHabit(this)">
+          <div class="habit-check done"></div>
+          <div class="habit-info">
+            <div class="habit-title">Duolingo lesson</div>
+            <div class="habit-cat"><span class="cat-dot cat-learning"></span>Learning</div>
+          </div>
+        </div>
+
+        <div class="habit-row completed" onclick="toggleHabit(this)">
+          <div class="habit-check done"></div>
+          <div class="habit-info">
+            <div class="habit-title">Pay electric bill</div>
+            <div class="habit-cat"><span class="cat-dot cat-admin"></span>Admin</div>
+          </div>
+        </div>
+
+        <span class="habits-see-all" onclick="showScreen(1)">See all</span>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-num">12</div>
+          <div class="stat-label">Sessions</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num">6.5</div>
+          <div class="stat-label">Hours</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num">3</div>
+          <div class="stat-label">Tithes</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SCREEN 2: FULL HABITS VIEW ───────────────────── -->
+    <div class="phone-screen" id="screen1">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="habits-nav">
+        <span class="back" onclick="showScreen(0)">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+          Back
+        </span>
+        <h1>Worthy Habits</h1>
+        <div class="add-btn" onclick="showScreen(4)">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+        </div>
+      </div>
+
+      <div class="cadence-toggle">
+        <button class="cadence-btn active" onclick="toggleCadence(this)">Daily</button>
+        <button class="cadence-btn" onclick="toggleCadence(this)">Weekly</button>
+      </div>
+
+      <!-- Category card grid -->
+      <div class="category-grid" id="categoryGrid">
+        <div class="category-card" onclick="expandCategory('health')">
+          <div class="category-card-icon health">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+          </div>
+          <div class="category-card-name">Health</div>
+          <div class="category-card-count">2 habits &middot; 0 done</div>
+          <div class="category-card-progress" style="width: 0%; background: var(--cat-health);"></div>
+        </div>
+
+        <div class="category-card" onclick="expandCategory('social')">
+          <div class="category-card-icon social">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
+          </div>
+          <div class="category-card-name">Social</div>
+          <div class="category-card-count">2 habits &middot; 1 done</div>
+          <div class="category-card-progress" style="width: 50%; background: var(--cat-social);"></div>
+        </div>
+
+        <div class="category-card" onclick="expandCategory('learning')">
+          <div class="category-card-icon learning">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+          </div>
+          <div class="category-card-name">Learning</div>
+          <div class="category-card-count">2 habits &middot; 1 done</div>
+          <div class="category-card-progress" style="width: 50%; background: var(--cat-learning);"></div>
+        </div>
+
+        <div class="category-card" onclick="expandCategory('admin')">
+          <div class="category-card-icon admin">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/></svg>
+          </div>
+          <div class="category-card-name">Admin</div>
+          <div class="category-card-count">2 habits &middot; 1 done</div>
+          <div class="category-card-progress" style="width: 50%; background: var(--cat-admin);"></div>
+        </div>
+
+        <div class="category-card" style="grid-column: span 2;" onclick="expandCategory('creative')">
+          <div class="category-card-icon creative">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2zm5-1.757l4.9-4.9a2 2 0 000-2.828L13.485 5.1a2 2 0 00-2.828 0L10 5.757v8.486zM16 18H9.071l6-6H16a2 2 0 012 2v2a2 2 0 01-2 2z" clip-rule="evenodd"/></svg>
+          </div>
+          <div class="category-card-name">Creative</div>
+          <div class="category-card-count">1 habit &middot; 0 done</div>
+          <div class="category-card-progress" style="width: 0%; background: var(--cat-creative);"></div>
+        </div>
+      </div>
+
+      <!-- Expanded category (hidden by default) -->
+      <div class="category-expanded" id="categoryExpanded">
+        <div class="expanded-header">
+          <div class="expanded-header-left">
+            <span class="expanded-back" onclick="collapseCategory()">All categories</span>
+          </div>
+        </div>
+        <div id="expandedHabits"></div>
+      </div>
+    </div>
+
+    <!-- ─── SCREEN 3: ACTIVE SESSION ─────────────────────── -->
+    <div class="phone-screen" id="screen2">
+      <div class="status-bar">
+        <span class="time">10:14</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="active-session">
+        <div class="session-timer">
+          <div class="timer-display">18:42</div>
+          <div class="timer-label">Remaining</div>
+          <div class="session-quote">
+            <p>The world profits from your attention every day. This is the hour it profits you.</p>
+          </div>
+        </div>
+        <div class="session-actions">
+          <button class="worthy-btn" onclick="showScreen(3)">Do something worthy</button>
+          <div class="tithe-btn">Take My Tithe</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SCREEN 4: REDIRECT SHEET ─────────────────────── -->
+    <div class="phone-screen" id="screen3">
+      <div class="status-bar">
+        <span class="time">10:14</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="redirect-sheet">
+        <div class="sheet-backdrop">
+          <div class="timer-display">18:42</div>
+          <div class="timer-label" style="color: var(--text-tertiary); opacity: 0.5;">Remaining</div>
+        </div>
+
+        <div class="sheet-panel">
+          <div class="sheet-handle"></div>
+          <div class="sheet-title">Since you're here</div>
+          <div class="sheet-subtitle">Your session is still running. Make this moment count.</div>
+
+          <div class="sheet-tabs">
+            <div class="sheet-tab active" onclick="showSheetTab('habits')">Habits</div>
+            <div class="sheet-tab" onclick="showSheetTab('apps')">Open an App</div>
+          </div>
+
+          <div class="sheet-habits visible" id="sheetHabits">
+            <div class="sheet-habit-row" onclick="toggleHabit(this)">
+              <div class="habit-check"></div>
+              <div class="habit-info">
+                <div class="habit-title">10 min walk</div>
+                <div class="habit-cat"><span class="cat-dot cat-health"></span>Health</div>
+              </div>
+            </div>
+            <div class="sheet-habit-row" onclick="toggleHabit(this)">
+              <div class="habit-check"></div>
+              <div class="habit-info">
+                <div class="habit-title">Text Mom back</div>
+                <div class="habit-cat"><span class="cat-dot cat-social"></span>Social</div>
+              </div>
+            </div>
+            <div class="sheet-habit-row" onclick="toggleHabit(this)">
+              <div class="habit-check"></div>
+              <div class="habit-info">
+                <div class="habit-title">Read 10 pages</div>
+                <div class="habit-cat"><span class="cat-dot cat-learning"></span>Learning</div>
+              </div>
+            </div>
+            <div class="sheet-habit-row" onclick="toggleHabit(this)">
+              <div class="habit-check"></div>
+              <div class="habit-info">
+                <div class="habit-title">Grocery list</div>
+                <div class="habit-cat"><span class="cat-dot cat-admin"></span>Admin</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sheet-apps-section" id="sheetApps">
+            <div class="apps-grid">
+              <div class="app-item">
+                <div class="app-icon i-learning"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3.001zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.547l1.606.688a3 3 0 002.388 0l1.606-.688v3.547a9.026 9.026 0 00-2.3 1.638z"/></svg></div>
+                <div class="app-name">Duolingo</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-mind"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg></div>
+                <div class="app-name">Headspace</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-mind"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5.5 16a3.5 3.5 0 01-.369-6.98 4 4 0 117.753-1.977A4.5 4.5 0 1113.5 16h-8z"/></svg></div>
+                <div class="app-name">Calm</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-health"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg></div>
+                <div class="app-name">Oura</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-health"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg></div>
+                <div class="app-name">WHOOP</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-learning"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg></div>
+                <div class="app-name">Books</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-admin"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"/></svg></div>
+                <div class="app-name">Notion</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-admin"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm9.707 5.707a1 1 0 00-1.414-1.414L9 12.586l-1.293-1.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg></div>
+                <div class="app-name">Todoist</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-admin"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/></svg></div>
+                <div class="app-name">Notes</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-admin"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg></div>
+                <div class="app-name">Reminders</div>
+              </div>
+              <div class="app-item">
+                <div class="app-icon i-health"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg></div>
+                <div class="app-name">Health</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── SCREEN 5: ADD HABIT ──────────────────────────── -->
+    <div class="phone-screen" id="screen4">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="add-habit-screen">
+        <div class="add-header">
+          <span class="cancel" onclick="showScreen(1)">Cancel</span>
+          <h1>New Habit</h1>
+          <span class="save" onclick="showScreen(1)">Save</span>
+        </div>
+
+        <div class="form-section">
+          <div class="form-label">What's the habit?</div>
+          <input class="form-input" type="text" placeholder="e.g., Read 10 pages">
+        </div>
+
+        <div class="form-section">
+          <div class="form-label">Category</div>
+          <div class="cat-pills">
+            <div class="cat-pill" onclick="selectPill(this)"><span class="cat-dot cat-health"></span>Health</div>
+            <div class="cat-pill" onclick="selectPill(this)"><span class="cat-dot cat-social"></span>Social</div>
+            <div class="cat-pill selected" onclick="selectPill(this)"><span class="cat-dot cat-learning"></span>Learning</div>
+            <div class="cat-pill" onclick="selectPill(this)"><span class="cat-dot cat-admin"></span>Admin</div>
+            <div class="cat-pill" onclick="selectPill(this)"><span class="cat-dot cat-creative"></span>Creative</div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-label">How often?</div>
+          <div class="cadence-cards">
+            <div class="cadence-card selected" onclick="selectCadence(this)">
+              <h4>Daily</h4>
+              <p>Resets every morning</p>
+            </div>
+            <div class="cadence-card" onclick="selectCadence(this)">
+              <h4>Weekly</h4>
+              <p>Resets every Monday</p>
+            </div>
+          </div>
+        </div>
+
+        <button class="save-btn" onclick="showScreen(1)">Save Habit</button>
+      </div>
+    </div>
+
+    <!-- ─── ONBOARDING 1: WELCOME ────────────────────────── -->
+    <div class="phone-screen" id="screen5">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="onboard">
+        <div class="onboard-progress">
+          <div class="onboard-bar active"></div>
+          <div class="onboard-bar"></div>
+          <div class="onboard-bar"></div>
+          <div class="onboard-bar"></div>
+        </div>
+        <div class="onboard-close">
+          <div class="onboard-close-btn"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg></div>
+        </div>
+
+        <div class="onboard-content">
+          <div class="onboard-eyebrow">Worthy Habits</div>
+          <div class="onboard-title">What does a good day look like for you?</div>
+          <div class="onboard-desc">We'll build a set of small, meaningful habits based on what actually matters in your life. No productivity theater -- just the things that quietly reduce stress when they get done.</div>
+
+          <div style="margin-top: 20px;">
+            <svg width="200" height="120" viewBox="0 0 200 120" fill="none" style="display: block; margin: 0 auto;">
+              <rect x="20" y="80" width="160" height="2" rx="1" fill="rgba(200,212,229,0.08)"/>
+              <circle cx="60" cy="60" r="24" fill="rgba(123,196,127,0.08)" stroke="rgba(123,196,127,0.2)" stroke-width="1"/>
+              <circle cx="100" cy="50" r="28" fill="rgba(111,148,180,0.08)" stroke="rgba(111,148,180,0.2)" stroke-width="1"/>
+              <circle cx="140" cy="58" r="22" fill="rgba(196,159,107,0.08)" stroke="rgba(196,159,107,0.2)" stroke-width="1"/>
+              <path d="M56 58 L62 64 L72 52" stroke="rgba(123,196,127,0.4)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M94 46 L100 46 M97 43 L97 49" stroke="rgba(111,148,180,0.4)" stroke-width="2" fill="none" stroke-linecap="round"/>
+              <path d="M136 56 L142 62 L148 52" stroke="rgba(196,159,107,0.4)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="onboard-footer">
+          <button class="onboard-btn" onclick="showScreen(6)">Let's find out</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── ONBOARDING 2: LIFE AREAS ─────────────────────── -->
+    <div class="phone-screen" id="screen6">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="onboard">
+        <div class="onboard-progress">
+          <div class="onboard-bar filled"></div>
+          <div class="onboard-bar active"></div>
+          <div class="onboard-bar"></div>
+          <div class="onboard-bar"></div>
+        </div>
+        <div class="onboard-close">
+          <div class="onboard-close-btn"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg></div>
+        </div>
+
+        <div class="onboard-content">
+          <div class="onboard-eyebrow">Step 1 of 3</div>
+          <div class="onboard-title">Where could your time go?</div>
+          <div class="onboard-desc">Select the areas you'd like to be more intentional about. Choose as many as feel true.</div>
+
+          <div class="quiz-grid">
+            <div class="quiz-card selected" onclick="toggleQuizCard(this)">
+              <div class="quiz-card-icon" style="background: rgba(123,196,127,0.12); color: var(--cat-health);">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+              </div>
+              <div class="quiz-card-label">Health</div>
+              <div class="quiz-card-sub">Movement, rest, hydration</div>
+            </div>
+
+            <div class="quiz-card" onclick="toggleQuizCard(this)">
+              <div class="quiz-card-icon" style="background: rgba(111,148,180,0.12); color: var(--cat-social);">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
+              </div>
+              <div class="quiz-card-label">Relationships</div>
+              <div class="quiz-card-sub">Family, friends, community</div>
+            </div>
+
+            <div class="quiz-card selected" onclick="toggleQuizCard(this)">
+              <div class="quiz-card-icon" style="background: rgba(196,159,107,0.12); color: var(--cat-learning);">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+              </div>
+              <div class="quiz-card-label">Learning</div>
+              <div class="quiz-card-sub">Languages, reading, skills</div>
+            </div>
+
+            <div class="quiz-card" onclick="toggleQuizCard(this)">
+              <div class="quiz-card-icon" style="background: rgba(168,162,158,0.12); color: var(--cat-admin);">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/></svg>
+              </div>
+              <div class="quiz-card-label">Life Admin</div>
+              <div class="quiz-card-sub">Bills, errands, logistics</div>
+            </div>
+
+            <div class="quiz-card" onclick="toggleQuizCard(this)">
+              <div class="quiz-card-icon" style="background: rgba(176,127,196,0.12); color: var(--cat-creative);">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2zm5-1.757l4.9-4.9a2 2 0 000-2.828L13.485 5.1a2 2 0 00-2.828 0L10 5.757v8.486zM16 18H9.071l6-6H16a2 2 0 012 2v2a2 2 0 01-2 2z" clip-rule="evenodd"/></svg>
+              </div>
+              <div class="quiz-card-label">Creative</div>
+              <div class="quiz-card-sub">Writing, art, music</div>
+            </div>
+
+            <div class="quiz-card" onclick="toggleQuizCard(this)">
+              <div class="quiz-card-icon" style="background: rgba(155,174,196,0.12); color: var(--cat-spirit);">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14c.015-.34.208-.646.477-.859a4 4 0 10-4.954 0c.27.213.462.519.476.859h4.002z"/></svg>
+              </div>
+              <div class="quiz-card-label">Mindfulness</div>
+              <div class="quiz-card-sub">Meditation, gratitude, calm</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="onboard-footer">
+          <button class="onboard-btn" onclick="showScreen(7)">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── ONBOARDING 3: STRESS POINTS ──────────────────── -->
+    <div class="phone-screen" id="screen7">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="onboard">
+        <div class="onboard-progress">
+          <div class="onboard-bar filled"></div>
+          <div class="onboard-bar filled"></div>
+          <div class="onboard-bar active"></div>
+          <div class="onboard-bar"></div>
+        </div>
+        <div class="onboard-close">
+          <div class="onboard-close-btn"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg></div>
+        </div>
+
+        <div class="onboard-content">
+          <div class="onboard-eyebrow">Step 2 of 3</div>
+          <div class="onboard-title">What tends to weigh on you?</div>
+          <div class="onboard-desc">These are the things that sit in the back of your mind. Pick the ones that feel familiar.</div>
+
+          <div class="quiz-option selected" onclick="toggleQuizOption(this)">
+            <div class="quiz-option-icon" style="background: rgba(155,51,42,0.1); color: var(--rouge);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+            </div>
+            <div class="quiz-option-text">
+              <div class="quiz-option-label">I keep meaning to move more</div>
+              <div class="quiz-option-sub">Walking, stretching, getting outside</div>
+            </div>
+          </div>
+
+          <div class="quiz-option" onclick="toggleQuizOption(this)">
+            <div class="quiz-option-icon" style="background: rgba(111,148,180,0.1); color: var(--skye-mid);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 5a2 2 0 012-2h7a2 2 0 012 2v4a2 2 0 01-2 2H9l-3 3v-3H4a2 2 0 01-2-2V5z"/><path d="M15 7v2a4 4 0 01-4 4H9.828l-1.766 1.767c.28.149.599.233.938.233h2l3 3v-3h2a2 2 0 002-2V9a2 2 0 00-2-2h-1z"/></svg>
+            </div>
+            <div class="quiz-option-text">
+              <div class="quiz-option-label">I owe people replies</div>
+              <div class="quiz-option-sub">Texts, emails, calls I haven't returned</div>
+            </div>
+          </div>
+
+          <div class="quiz-option selected" onclick="toggleQuizOption(this)">
+            <div class="quiz-option-icon" style="background: rgba(196,159,107,0.1); color: var(--cat-learning);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+            </div>
+            <div class="quiz-option-text">
+              <div class="quiz-option-label">I want to learn but never start</div>
+              <div class="quiz-option-sub">Books, courses, languages sitting idle</div>
+            </div>
+          </div>
+
+          <div class="quiz-option" onclick="toggleQuizOption(this)">
+            <div class="quiz-option-icon" style="background: rgba(168,162,158,0.1); color: var(--cat-admin);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/><path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd"/></svg>
+            </div>
+            <div class="quiz-option-text">
+              <div class="quiz-option-label">Small tasks pile up on me</div>
+              <div class="quiz-option-sub">Bills, appointments, grocery lists</div>
+            </div>
+          </div>
+
+          <div class="quiz-option" onclick="toggleQuizOption(this)">
+            <div class="quiz-option-icon" style="background: rgba(176,127,196,0.1); color: var(--cat-creative);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2zm5-1.757l4.9-4.9a2 2 0 000-2.828L13.485 5.1a2 2 0 00-2.828 0L10 5.757v8.486zM16 18H9.071l6-6H16a2 2 0 012 2v2a2 2 0 01-2 2z" clip-rule="evenodd"/></svg>
+            </div>
+            <div class="quiz-option-text">
+              <div class="quiz-option-label">I miss doing creative things</div>
+              <div class="quiz-option-sub">Journaling, drawing, playing music</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="onboard-footer">
+          <button class="onboard-btn" onclick="showScreen(8)">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── ONBOARDING 4: RHYTHM ─────────────────────────── -->
+    <div class="phone-screen" id="screen8">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="onboard">
+        <div class="onboard-progress">
+          <div class="onboard-bar filled"></div>
+          <div class="onboard-bar filled"></div>
+          <div class="onboard-bar filled"></div>
+          <div class="onboard-bar active"></div>
+        </div>
+        <div class="onboard-close">
+          <div class="onboard-close-btn"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg></div>
+        </div>
+
+        <div class="onboard-content">
+          <div class="onboard-eyebrow">Step 3 of 3</div>
+          <div class="onboard-title">How much feels manageable?</div>
+          <div class="onboard-desc">We'll keep it light. You can always add more later.</div>
+
+          <div class="quiz-option" onclick="toggleQuizOption(this)">
+            <div class="quiz-option-icon" style="background: rgba(200,212,229,0.08); color: var(--skye);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/></svg>
+            </div>
+            <div class="quiz-option-text">
+              <div class="quiz-option-label">Just a few things</div>
+              <div class="quiz-option-sub">2--3 habits per day. Easy to remember.</div>
+            </div>
+          </div>
+
+          <div class="quiz-option selected" onclick="toggleQuizOption(this)">
+            <div class="quiz-option-icon" style="background: rgba(200,212,229,0.08); color: var(--skye);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            </div>
+            <div class="quiz-option-text">
+              <div class="quiz-option-label">A structured routine</div>
+              <div class="quiz-option-sub">4--6 daily habits across categories.</div>
+            </div>
+          </div>
+
+          <div class="quiz-option" onclick="toggleQuizOption(this)">
+            <div class="quiz-option-icon" style="background: rgba(200,212,229,0.08); color: var(--skye);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/></svg>
+            </div>
+            <div class="quiz-option-text">
+              <div class="quiz-option-label">Mix of daily and weekly</div>
+              <div class="quiz-option-sub">Some things every day, some once a week.</div>
+            </div>
+          </div>
+
+          <div style="margin-top: 24px; padding: 16px 18px; background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 14px;">
+            <div style="font-size: 0.65rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rouge); margin-bottom: 6px;">When do you prefer?</div>
+            <div style="display: flex; gap: 8px;">
+              <div style="flex:1; text-align: center; padding: 10px 8px; background: var(--rouge-soft); border: 1px solid var(--rouge); border-radius: 10px; font-size: 0.75rem; color: var(--rouge); cursor: pointer;">Morning</div>
+              <div style="flex:1; text-align: center; padding: 10px 8px; background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 10px; font-size: 0.75rem; color: var(--text-tertiary); cursor: pointer;">Anytime</div>
+              <div style="flex:1; text-align: center; padding: 10px 8px; background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 10px; font-size: 0.75rem; color: var(--text-tertiary); cursor: pointer;">Evening</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="onboard-footer">
+          <button class="onboard-btn" onclick="showScreen(9)">Build my habits</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── ONBOARDING 5: RESULTS ────────────────────────── -->
+    <div class="phone-screen" id="screen9">
+      <div class="status-bar">
+        <span class="time">9:41</span>
+        <div class="status-icons">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+        </div>
+      </div>
+
+      <div class="onboard">
+        <div class="onboard-progress">
+          <div class="onboard-bar filled"></div>
+          <div class="onboard-bar filled"></div>
+          <div class="onboard-bar filled"></div>
+          <div class="onboard-bar filled"></div>
+        </div>
+
+        <div class="onboard-content" style="padding-top: 24px;">
+          <div class="onboard-eyebrow">Your habits</div>
+          <div class="onboard-title">Here's what we built</div>
+          <div class="onboard-desc">Based on what you told us. Toggle any off, or add your own later.</div>
+
+          <div class="result-habit">
+            <div class="result-habit-icon" style="background: rgba(123,196,127,0.12); color: var(--cat-health);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+            </div>
+            <div>
+              <div class="result-habit-name">10 min walk</div>
+              <div class="result-habit-meta">Health &middot; Daily</div>
+            </div>
+            <div class="result-habit-toggle" onclick="this.classList.toggle('off')"></div>
+          </div>
+
+          <div class="result-habit">
+            <div class="result-habit-icon" style="background: rgba(123,196,127,0.12); color: var(--cat-health);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd"/></svg>
+            </div>
+            <div>
+              <div class="result-habit-name">Drink 8 glasses of water</div>
+              <div class="result-habit-meta">Health &middot; Daily</div>
+            </div>
+            <div class="result-habit-toggle" onclick="this.classList.toggle('off')"></div>
+          </div>
+
+          <div class="result-habit">
+            <div class="result-habit-icon" style="background: rgba(196,159,107,0.12); color: var(--cat-learning);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+            </div>
+            <div>
+              <div class="result-habit-name">Duolingo lesson</div>
+              <div class="result-habit-meta">Learning &middot; Daily</div>
+            </div>
+            <div class="result-habit-toggle" onclick="this.classList.toggle('off')"></div>
+          </div>
+
+          <div class="result-habit">
+            <div class="result-habit-icon" style="background: rgba(196,159,107,0.12); color: var(--cat-learning);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+            </div>
+            <div>
+              <div class="result-habit-name">Read 10 pages</div>
+              <div class="result-habit-meta">Learning &middot; Daily</div>
+            </div>
+            <div class="result-habit-toggle" onclick="this.classList.toggle('off')"></div>
+          </div>
+
+          <div class="result-habit">
+            <div class="result-habit-icon" style="background: rgba(111,148,180,0.12); color: var(--cat-social);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            </div>
+            <div>
+              <div class="result-habit-name">Text someone back</div>
+              <div class="result-habit-meta">Social &middot; Daily</div>
+            </div>
+            <div class="result-habit-toggle off" onclick="this.classList.toggle('off')"></div>
+          </div>
+
+          <div class="result-habit">
+            <div class="result-habit-icon" style="background: rgba(176,127,196,0.12); color: var(--cat-creative);">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v11a3 3 0 106 0V4a2 2 0 00-2-2H4zm1 14a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+            </div>
+            <div>
+              <div class="result-habit-name">Journal for 5 min</div>
+              <div class="result-habit-meta">Creative &middot; Daily</div>
+            </div>
+            <div class="result-habit-toggle" onclick="this.classList.toggle('off')"></div>
+          </div>
+        </div>
+
+        <div class="onboard-footer">
+          <button class="onboard-btn" onclick="showScreen(0)">Looks good</button>
+          <button class="onboard-btn ghost" onclick="showScreen(4)">Add a custom habit</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Annotations below phone -->
+  <div class="annotation" id="annotation">
+    <div class="annotation-label">Design notes</div>
+    <p id="annotationText">The Worthy Habits card sits between the streak banner and stats on the dashboard. Shows today's incomplete habits with inline checkboxes. Completed items fade and get strikethrough. "See all" pushes to the full categorized view.</p>
+  </div>
+
+  <script>
+    const labels = [
+      'Dashboard -- Worthy Habits card in context',
+      'Full Habits View -- category cards with progress',
+      'Active Session -- "Do something worthy" as secondary action',
+      'Redirect Sheet -- habits + curated apps in a bottom sheet',
+      'Add Habit -- create new habit with category and cadence',
+      'Onboarding 1 -- Welcome and intent',
+      'Onboarding 2 -- Life area selection',
+      'Onboarding 3 -- Stress point identification',
+      'Onboarding 4 -- Rhythm and capacity',
+      'Results -- Personalized habit suggestions'
+    ];
+
+    const annotations = [
+      'The Worthy Habits card sits between the streak banner and stats on the dashboard. Shows today\'s incomplete habits with inline checkboxes. Completed items fade and get strikethrough. "See all" pushes to the full categorized view.',
+      'Category cards in a 2-column grid, inspired by Balance and Headspace. Each card shows an icon, name, habit count, and a colored progress bar at the bottom. Tapping a card expands it to show individual habits. Daily/Weekly toggle filters by cadence.',
+      '"Do something worthy" sits above "Take My Tithe" as a calm, secondary action. It doesn\'t replace the tithe -- it redirects attention while the session keeps running. The button style is subtle (ghost/outline) so it doesn\'t compete with the primary exit action.',
+      'Bottom sheet slides up over the dimmed timer. Two tabs: Habits (check something off) and Open an App (launch a productive app). All icons are SVG -- no emojis. Session continues running. Header: "Since you\'re here" -- no pressure, just a nudge.',
+      'Clean creation form. Title input, category pills (single select), cadence cards (daily resets at midnight, weekly resets Monday). Save creates the habit and returns to the list.',
+      'Onboarding opens with a warm, open-ended question. No pressure. The illustration uses the brand palette\'s category colors in soft, abstract circles. Tone: calm, curious, inviting.',
+      'Category selection uses a 2-column card grid. Each card has a colored icon, label, and subtitle. Multi-select -- tap to toggle. Cards get a border highlight when selected. This determines which habit categories to suggest.',
+      'Stress points as full-width option cards. These map to specific habit suggestions -- "I keep meaning to move more" leads to walking/stretching habits. Multi-select. The language is reflective, not clinical.',
+      'Final quiz step covers capacity and rhythm. Three structured options for how many habits. Below that, a time-of-day preference selector. "Morning" pre-selected. All inputs feed the suggestion algorithm.',
+      'Results screen shows personalized habit suggestions with toggle switches. Habits are grouped by the categories selected in step 1, filtered by stress points from step 2, and scoped to the capacity chosen in step 3. Users can toggle individual habits off or add custom ones.'
+    ];
+
+    const categoryData = {
+      health: {
+        name: 'Health',
+        habits: [
+          { title: '10 min walk', cadence: 'Daily', done: false },
+          { title: 'Drink 8 glasses of water', cadence: 'Daily', done: false }
+        ]
+      },
+      social: {
+        name: 'Social',
+        habits: [
+          { title: 'Text Mom back', cadence: 'Daily', done: false },
+          { title: 'Reply to that email', cadence: 'Daily', done: true }
+        ]
+      },
+      learning: {
+        name: 'Learning',
+        habits: [
+          { title: 'Duolingo lesson', cadence: 'Daily', done: true },
+          { title: 'Read 10 pages', cadence: 'Daily', done: false }
+        ]
+      },
+      admin: {
+        name: 'Admin',
+        habits: [
+          { title: 'Pay electric bill', cadence: 'Weekly', done: true },
+          { title: 'Grocery list', cadence: 'Weekly', done: false }
+        ]
+      },
+      creative: {
+        name: 'Creative',
+        habits: [
+          { title: 'Journal for 5 min', cadence: 'Daily', done: false }
+        ]
+      }
+    };
+
+    function showScreen(i) {
+      document.querySelectorAll('.phone-screen').forEach(s => s.classList.remove('visible'));
+      document.getElementById('screen' + i).classList.add('visible');
+      document.querySelectorAll('.screen-nav button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.screen-nav button')[i].classList.add('active');
+      document.getElementById('screenLabel').textContent = labels[i];
+      document.getElementById('annotationText').textContent = annotations[i];
+    }
+
+    function toggleHabit(el) {
+      el.classList.toggle('completed');
+      const check = el.querySelector('.habit-check');
+      check.classList.toggle('done');
+    }
+
+    function showSheetTab(tab) {
+      document.querySelectorAll('.sheet-tab').forEach(t => t.classList.remove('active'));
+      if (tab === 'habits') {
+        document.querySelector('.sheet-tab:first-child').classList.add('active');
+        document.getElementById('sheetHabits').classList.add('visible');
+        document.getElementById('sheetApps').classList.remove('visible');
+      } else {
+        document.querySelector('.sheet-tab:last-child').classList.add('active');
+        document.getElementById('sheetHabits').classList.remove('visible');
+        document.getElementById('sheetApps').classList.add('visible');
+      }
+    }
+
+    function selectPill(el) {
+      el.parentElement.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function selectCadence(el) {
+      el.parentElement.querySelectorAll('.cadence-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function toggleCadence(el) {
+      el.parentElement.querySelectorAll('.cadence-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    function toggleQuizCard(el) {
+      el.classList.toggle('selected');
+    }
+
+    function toggleQuizOption(el) {
+      el.classList.toggle('selected');
+    }
+
+    function expandCategory(cat) {
+      const data = categoryData[cat];
+      const grid = document.getElementById('categoryGrid');
+      const expanded = document.getElementById('categoryExpanded');
+      const habitsContainer = document.getElementById('expandedHabits');
+
+      grid.style.display = 'none';
+      expanded.classList.add('visible');
+
+      let html = '';
+      data.habits.forEach(h => {
+        const doneClass = h.done ? 'completed' : '';
+        const checkClass = h.done ? 'done' : '';
+        html += '<div class="habit-full-row ' + doneClass + '" onclick="toggleHabit(this)">' +
+          '<div class="habit-check ' + checkClass + '"></div>' +
+          '<div class="habit-info"><div class="habit-title">' + h.title + '</div></div>' +
+          '<span class="habit-cadence-badge">' + h.cadence + '</span>' +
+          '</div>';
+      });
+
+      habitsContainer.innerHTML = html;
+      document.querySelector('.expanded-back').textContent = 'All categories';
+      expanded.querySelector('.expanded-header').insertAdjacentHTML('afterbegin', '');
+    }
+
+    function collapseCategory() {
+      document.getElementById('categoryGrid').style.display = 'grid';
+      document.getElementById('categoryExpanded').classList.remove('visible');
+    }
+  </script>
+
+</body>
+</html>
