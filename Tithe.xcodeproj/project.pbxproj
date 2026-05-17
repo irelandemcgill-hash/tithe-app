@@ -39,9 +39,11 @@
 		AAA00022 /* BankConnectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00022 /* BankConnectionService.swift */; };
 		AAA00023 /* PlaidConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00023 /* PlaidConfiguration.swift */; };
 		AAA00024 /* CopyBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00024 /* CopyBank.swift */; };
+		A1B2C3D400000004 /* TitheLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000003 /* TitheLogger.swift */; };
 		AAA00025 /* Charity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00025 /* Charity.swift */; };
 		AAA00026 /* DonationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00026 /* DonationService.swift */; };
 		AAA00027 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00027 /* SafariView.swift */; };
+		A1B2C3D400000002 /* LegalWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000001 /* LegalWebView.swift */; };
 		AAA00028 /* PlaidLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00028 /* PlaidLinkView.swift */; };
 		AAA00029 /* PresetPillsRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00029 /* PresetPillsRow.swift */; };
 		AAA00030 /* EarlyExitDecisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00030 /* EarlyExitDecisionView.swift */; };
@@ -150,7 +152,6 @@
 		BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */; };
 		C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */; };
 		CDB92BF85FF613BF82D0EDEC /* ScheduleServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B825FBEC994C76CE9646D657 /* ScheduleServiceTests.swift */; };
-		D20DE2612F82EE4000681790 /* Tithe.storekit in Resources */ = {isa = PBXBuildFile; fileRef = D20DE2602F82EE3F00681790 /* Tithe.storekit */; };
 		D6A5BE18AC04EEB5686B5938 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */; };
 		E713040001000002 /* InviteLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E713040001000001 /* InviteLinkView.swift */; };
 		E713050001000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E713050001000001 /* PrivacyInfo.xcprivacy */; };
@@ -244,9 +245,11 @@
 		BBB00022 /* BankConnectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankConnectionService.swift; sourceTree = "<group>"; };
 		BBB00023 /* PlaidConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidConfiguration.swift; sourceTree = "<group>"; };
 		BBB00024 /* CopyBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopyBank.swift; sourceTree = "<group>"; };
+		A1B2C3D400000003 /* TitheLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheLogger.swift; sourceTree = "<group>"; };
 		BBB00025 /* Charity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charity.swift; sourceTree = "<group>"; };
 		BBB00026 /* DonationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationService.swift; sourceTree = "<group>"; };
 		BBB00027 /* SafariView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariView.swift; sourceTree = "<group>"; };
+		A1B2C3D400000001 /* LegalWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalWebView.swift; sourceTree = "<group>"; };
 		BBB00028 /* PlaidLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidLinkView.swift; sourceTree = "<group>"; };
 		BBB00029 /* PresetPillsRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetPillsRow.swift; sourceTree = "<group>"; };
 		BBB00030 /* EarlyExitDecisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarlyExitDecisionView.swift; sourceTree = "<group>"; };
@@ -353,7 +356,6 @@
 		CCC00002 /* ShieldConfigExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldConfigExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC00003 /* DeviceActivityMonitorExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DeviceActivityMonitorExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC50001 /* TitheTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TitheTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		D20DE2602F82EE3F00681790 /* Tithe.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Tithe.storekit; sourceTree = "<group>"; };
 		D20DE2622F82EFF500681790 /* Tithe-SK.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Tithe-SK.storekit"; sourceTree = "<group>"; };
 		D4D1B691302A0D34786BCB38 /* HealthKit.framework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
 		E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TermsOfServiceView.swift; path = Tithe/Views/TermsOfServiceView.swift; sourceTree = SOURCE_ROOT; };
@@ -459,7 +461,6 @@
 		EEE00002 /* Tithe */ = {
 			isa = PBXGroup;
 			children = (
-				D20DE2602F82EE3F00681790 /* Tithe.storekit */,
 				BBB00013 /* Tithe.entitlements */,
 				BBB00014 /* Info.plist */,
 				E713050001000001 /* PrivacyInfo.xcprivacy */,
@@ -618,6 +619,7 @@
 			isa = PBXGroup;
 			children = (
 				BBB00024 /* CopyBank.swift */,
+				A1B2C3D400000003 /* TitheLogger.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -626,6 +628,7 @@
 			isa = PBXGroup;
 			children = (
 				BBB00027 /* SafariView.swift */,
+				A1B2C3D400000001 /* LegalWebView.swift */,
 				BBB00028 /* PlaidLinkView.swift */,
 				BBB00029 /* PresetPillsRow.swift */,
 				BBB00030 /* EarlyExitDecisionView.swift */,
@@ -869,7 +872,6 @@
 				69CE675910A54C848C52E76F /* LuxuriousScript-Regular.ttf in Resources */,
 				84BBB032F09737925781C66E /* Royale Couture Serif.otf in Resources */,
 				AAA00103 /* GoogleService-Info.plist in Resources */,
-				D20DE2612F82EE4000681790 /* Tithe.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -959,9 +961,11 @@
 				AAA00022 /* BankConnectionService.swift in Sources */,
 				AAA00023 /* PlaidConfiguration.swift in Sources */,
 				AAA00024 /* CopyBank.swift in Sources */,
+				A1B2C3D400000004 /* TitheLogger.swift in Sources */,
 				AAA00025 /* Charity.swift in Sources */,
 				AAA00026 /* DonationService.swift in Sources */,
 				AAA00027 /* SafariView.swift in Sources */,
+				A1B2C3D400000002 /* LegalWebView.swift in Sources */,
 				AAA00028 /* PlaidLinkView.swift in Sources */,
 				AAA00029 /* PresetPillsRow.swift in Sources */,
 				AAA00030 /* EarlyExitDecisionView.swift in Sources */,

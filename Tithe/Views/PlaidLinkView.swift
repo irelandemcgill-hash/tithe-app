@@ -35,7 +35,7 @@ struct PlaidLinkView: UIViewControllerRepresentable {
 
         linkConfiguration.onExit = { (linkExit: LinkExit) in
             if let error = linkExit.error {
-                print("[Tithe] Plaid Link error: \(error.localizedDescription)")
+                TitheLog.plaid.error("Plaid Link error: \(error.localizedDescription)")
             }
             onExit()
         }
@@ -50,7 +50,7 @@ struct PlaidLinkView: UIViewControllerRepresentable {
                 handler.open(presentUsing: PresentationMethod.viewController(vc))
             }
         case .failure(let error):
-            print("[Tithe] Failed to create Plaid handler: \(error.localizedDescription)")
+            TitheLog.plaid.error("Failed to create Plaid handler: \(error.localizedDescription)")
             DispatchQueue.main.async {
                 onExit()
             }

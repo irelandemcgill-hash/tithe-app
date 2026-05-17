@@ -32,60 +32,6 @@ extension Color {
     }
 }
 
-// MARK: - Legacy Color Aliases (bridge to TitheColors)
-// These exist for backward compatibility with onboarding screens.
-// New code should use TitheColors directly.
-
-extension Color {
-    static let titheGreen = TitheColors.skyeDeep     // legacy → deep blue
-    static let titheBrown = TitheColors.rouge         // legacy → rouge red
-    static let titheCream = TitheColors.cream
-    static let titheWarmCream = TitheColors.warmWhite
-    static let titheChartreuse = TitheColors.skye     // legacy → Skye blue
-    static let titheGold = TitheColors.skye           // legacy → Skye blue
-    static let titheCreamMuted = TitheColors.cream.opacity(0.6)
-}
-
-// MARK: - Legacy Typography (bridge to TitheTypography)
-// New code should use TitheTypography directly.
-
-struct TitheFont {
-    /// Display serif for headlines — Romelu Vomelu
-    static func serif(_ size: CGFloat) -> Font {
-        Font.custom("RomeluVomelu-Regular", size: size)
-    }
-
-    /// Clean sans for body — Royale Couture Sans
-    static func body(_ size: CGFloat) -> Font {
-        Font.custom("RoyaleCouture-Sans", size: size)
-    }
-
-    /// Sans at medium weight (Royale Couture Sans — single weight, same as body)
-    static func medium(_ size: CGFloat) -> Font {
-        Font.custom("RoyaleCouture-Sans", size: size)
-    }
-
-    /// Italic display — Romelu Vomelu Italic
-    static func light(_ size: CGFloat) -> Font {
-        Font.custom("RomeluVomelu-Italic", size: size)
-    }
-
-    /// Sans for emphasis (Royale Couture Sans)
-    static func semibold(_ size: CGFloat) -> Font {
-        Font.custom("RoyaleCouture-Sans", size: size)
-    }
-
-    /// Script for quotes and celebrations — Luxurious Script
-    static func script(_ size: CGFloat) -> Font {
-        Font.custom("LuxuriousScript-Regular", size: size)
-    }
-
-    /// Serif accent — Royale Couture Serif
-    static func serifAccent(_ size: CGFloat) -> Font {
-        Font.custom("RoyaleCouture-Serif", size: size)
-    }
-}
-
 // MARK: - Shared Components
 
 struct TitheContinueButton: View {
@@ -102,7 +48,7 @@ struct TitheContinueButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(TitheFont.body(17))
+                .font(TitheTypography.bodyMedium)
                 .tracking(1.5)
                 .textCase(.uppercase)
                 .foregroundColor(foregroundColor)
@@ -119,7 +65,7 @@ struct TitheContinueButton: View {
 
     private var foregroundColor: Color {
         switch style {
-        case .primary: return TitheColors.courtGreen
+        case .primary: return TitheColors.skyeDeep
         case .secondary: return TitheColors.cream
         case .subtle: return TitheColors.cream.opacity(0.6)
         }
@@ -137,22 +83,6 @@ struct TitheContinueButton: View {
         switch style {
         case .secondary: return TitheColors.cream.opacity(0.3)
         default: return .clear
-        }
-    }
-}
-
-struct ProgressDots: View {
-    let total: Int
-    let current: Int
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ForEach(0..<total, id: \.self) { index in
-                Circle()
-                    .fill(index == current ? TitheColors.cream : TitheColors.cream.opacity(0.25))
-                    .frame(width: 6, height: 6)
-                    .animation(.easeInOut(duration: 0.3), value: current)
-            }
         }
     }
 }

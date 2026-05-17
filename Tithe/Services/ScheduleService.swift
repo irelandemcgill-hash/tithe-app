@@ -70,7 +70,7 @@ final class ScheduleService: ObservableObject {
         do {
             try center.startMonitoring(activityName, during: deviceSchedule)
         } catch {
-            print("ScheduleService: Failed to start monitoring for \(schedule.id): \(error)")
+            TitheLog.schedule.error("Failed to start monitoring for \(schedule.id): \(error)")
         }
 
         // Write per-schedule config to AppGroup for extension access

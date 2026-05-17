@@ -65,7 +65,7 @@ struct SwiftDataMigrationService {
         } catch {
             // Do NOT set sentinel on failure — migration will retry next launch.
             // UserDefaults data remains untouched.
-            print("SwiftDataMigrationService: Migration failed, will retry — \(error)")
+            TitheLog.migration.error(" Migration failed, will retry — \(error)")
         }
     }
 
@@ -97,10 +97,10 @@ struct SwiftDataMigrationService {
         do {
             try context.save()
             UserDefaults.standard.set(true, forKey: focusSessionSentinelKey)
-            print("[Tithe] Migrated \(migratedCount) focus sessions to SwiftData")
+            TitheLog.migration.info("Migrated \(migratedCount) focus sessions to SwiftData")
         } catch {
             // Do NOT set sentinel — will retry next launch
-            print("SwiftDataMigrationService: FocusSession migration failed, will retry — \(error)")
+            TitheLog.migration.error(" FocusSession migration failed, will retry — \(error)")
         }
     }
 }

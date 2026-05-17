@@ -3,11 +3,6 @@ import SwiftUI
 struct SignInView: View {
 
     @EnvironmentObject var authService: AuthService
-    @State private var showEmailForm = false
-    @State private var email = ""
-    @State private var password = ""
-    @State private var displayName = ""
-    @State private var isSignUp = true
 
     var body: some View {
         ZStack {
@@ -53,26 +48,6 @@ struct SignInView: View {
                 }
                 .padding(.horizontal, TitheSpacing.onboardingHorizontal)
 
-                // "or sign in with email" toggle
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        showEmailForm.toggle()
-                    }
-                }) {
-                    Text("or sign in with email")
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.secondaryText)
-                        .underline()
-                }
-                .padding(.top, TitheSpacing.lg)
-
-                // Expandable email/password form
-                if showEmailForm {
-                    emailForm
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                        .padding(.top, TitheSpacing.lg)
-                }
-
                 // Error message
                 if let errorMsg = authService.errorMessage {
                     Text(errorMsg)
@@ -96,118 +71,6 @@ struct SignInView: View {
         }
     }
 
-    // MARK: - Email Form
-
-    private var emailForm: some View {
-        VStack(spacing: TitheSpacing.md) {
-            // Display name (sign-up only)
-            if isSignUp {
-                styledTextField(
-                    placeholder: "Display name (optional)",
-                    text: $displayName
-                )
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-
-            // Email
-            styledTextField(
-                placeholder: "Email",
-                text: $email,
-                keyboardType: .emailAddress,
-                textContentType: .emailAddress,
-                autocapitalization: .never
-            )
-
-            // Password
-            styledSecureField(
-                placeholder: "Password",
-                text: $password
-            )
-
-            // Submit button
-            Button(action: {
-                Task {
-                    if isSignUp {
-                        await authService.signUp(
-                            email: email,
-                            password: password,
-                            displayName: displayName
-                        )
-                    } else {
-                        await authService.signIn(email: email, password: password)
-                    }
-                }
-            }) {
-                Text(isSignUp ? "Sign Up" : "Sign In")
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.accent)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .background(Color.clear)
-                    .cornerRadius(TitheSpacing.radiusMd)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                            .stroke(TitheColors.accent, lineWidth: 1.5)
-                    )
-            }
-            .padding(.horizontal, TitheSpacing.onboardingHorizontal)
-
-            // Toggle sign-up / sign-in
-            Button(action: {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isSignUp.toggle()
-                }
-            }) {
-                Text(isSignUp
-                     ? "Already have an account? Sign in"
-                     : "Need an account? Sign up")
-                    .font(TitheTypography.bodyXSmall)
-                    .foregroundColor(TitheColors.secondaryText)
-            }
-        }
-        .padding(.horizontal, TitheSpacing.onboardingHorizontal)
-    }
-
-    // MARK: - Field Helpers
-
-    private func styledTextField(
-        placeholder: String,
-        text: Binding<String>,
-        keyboardType: UIKeyboardType = .default,
-        textContentType: UITextContentType? = nil,
-        autocapitalization: TextInputAutocapitalization = .sentences
-    ) -> some View {
-        TextField(placeholder, text: text)
-            .font(TitheTypography.bodyMedium)
-            .foregroundColor(TitheColors.primaryText)
-            .keyboardType(keyboardType)
-            .textContentType(textContentType)
-            .textInputAutocapitalization(autocapitalization)
-            .padding()
-            .background(TitheColors.surface)
-            .cornerRadius(TitheSpacing.radiusSm)
-            .overlay(
-                RoundedRectangle(cornerRadius: TitheSpacing.radiusSm)
-                    .stroke(TitheColors.border, lineWidth: 1)
-            )
-    }
-
-    private func styledSecureField(
-        placeholder: String,
-        text: Binding<String>
-    ) -> some View {
-        SecureField(placeholder, text: text)
-            .font(TitheTypography.bodyMedium)
-            .foregroundColor(TitheColors.primaryText)
-            .textContentType(.password)
-            .padding()
-            .background(TitheColors.surface)
-            .cornerRadius(TitheSpacing.radiusSm)
-            .overlay(
-                RoundedRectangle(cornerRadius: TitheSpacing.radiusSm)
-                    .stroke(TitheColors.border, lineWidth: 1)
-            )
-    }
 }
 
 #Preview {

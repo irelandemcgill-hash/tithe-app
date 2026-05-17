@@ -188,7 +188,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
 
         // Service path: check for linked bank account first
         guard linkedAccountStore.load() != nil else {
-            print("[Tithe] No linked bank account — recording savings consequence as .owed")
+            TitheLog.savings.warning("No linked bank account — recording savings consequence as .owed")
             let record = ConsequenceRecord(
                 id: UUID(),
                 triggeredAt: Date(),

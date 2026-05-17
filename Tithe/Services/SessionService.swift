@@ -158,7 +158,7 @@ final class SessionService: ObservableObject {
         } catch {
             // Monitoring failed — shields are still applied from step 2 (belt-and-suspenders).
             // Log for debugging but do not block session start.
-            print("[SessionService] DeviceActivityCenter.startMonitoring failed: \(error)")
+            TitheLog.session.error("DeviceActivityCenter.startMonitoring failed: \(error)")
         }
 
         phase = .active(scheduledEnd: scheduledEnd)

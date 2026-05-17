@@ -116,7 +116,7 @@ class BankConnectionService: ObservableObject {
     /// Passes the redirect URL back to the active Plaid Link handler to resume the flow.
     func continueFromOAuth(url: URL) {
         guard let handler = activeHandler else {
-            print("[Tithe] Plaid OAuth redirect received but no active handler — ignoring")
+            TitheLog.plaid.warning("Plaid OAuth redirect received but no active handler — ignoring")
             return
         }
         handler.resumeAfterTermination(from: url)
@@ -165,7 +165,7 @@ class BankConnectionService: ObservableObject {
                 "plaidRelinkAt": FieldValue.delete(),
             ]) { error in
                 if let error {
-                    print("[Tithe] Failed to clear plaidNeedsRelink: \(error.localizedDescription)")
+                    TitheLog.bank.error("Failed to clear plaidNeedsRelink: \(error.localizedDescription)")
                 }
             }
         }
@@ -186,10 +186,10 @@ class BankConnectionService: ObservableObject {
             if let needsRelinkFlag = data["plaidNeedsRelink"] as? Bool, needsRelinkFlag {
                 needsRelink = true
                 relinkReason = data["plaidRelinkReason"] as? String
-                print("[Tithe] Webhook flagged re-link needed: \(relinkReason ?? "unknown")")
+                TitheLog.bank.warning("Webhook flagged re-link needed: \(self.relinkReason ?? "unknown")")
             }
         } catch {
-            print("[Tithe] Error checking webhook relink status: \(error.localizedDescription)")
+            TitheLog.bank.error("Error checking webhook relink status: \(error.localizedDescription)")
         }
     }
 
@@ -250,7 +250,7 @@ class BankConnectionService: ObservableObject {
             linkState = .ready(linkToken)
 
         } catch {
-            print("[Tithe] createLinkToken error: \(error.localizedDescription)")
+            TitheLog.bank.error("createLinkToken error: \(error.localizedDescription)")
             linkState = .error(.tokenFetchFailed)
         }
     }
@@ -269,7 +269,7 @@ class BankConnectionService: ObservableObject {
             linkState = .ready(linkToken)
 
         } catch {
-            print("[Tithe] createRelinkToken error: \(error.localizedDescription)")
+            TitheLog.bank.error("createRelinkToken error: \(error.localizedDescription)")
             linkState = .error(.tokenFetchFailed)
         }
     }
@@ -291,12 +291,12 @@ class BankConnectionService: ObservableObject {
                 "purpose": purposeString
             ])
 
-            print("[Tithe] Public token exchanged successfully (purpose: \(purposeString))")
+            TitheLog.bank.info("Public token exchanged successfully (purpose: \(purposeString))")
 
         } catch {
             // Exchange failed, but account is already saved locally.
             // Log error but don't disrupt the user experience.
-            print("[Tithe] Warning: Public token exchange error: \(error.localizedDescription)")
+            TitheLog.bank.error("Public token exchange error: \(error.localizedDescription)")
         }
     }
 
@@ -317,7 +317,7 @@ class BankConnectionService: ObservableObject {
     /// - Returns: The match result, or nil on error.
     func verifyAccountOwnership(purpose: LinkingPurpose = .source) async -> IdentityMatchResult? {
         guard mode == .live else {
-            print("[Tithe] Identity match skipped in mock mode")
+            TitheLog.bank.debug("Identity match skipped in mock mode")
             return IdentityMatchResult(isMatch: true, nameScore: nil, emailScore: nil)
         }
 
@@ -334,13 +334,13 @@ class BankConnectionService: ObservableObject {
             guard let data = result.data as? [String: Any],
                   let success = data["success"] as? Bool, success else {
                 let errorMsg = (result.data as? [String: Any])?["error"] as? String ?? "unknown"
-                print("[Tithe] verifyAccountOwnership failed: \(errorMsg)")
+                TitheLog.bank.error("verifyAccountOwnership failed: \(errorMsg)")
                 return nil
             }
 
             // Sandbox returns null scores — treat as indeterminate
             if data["sandbox"] as? Bool == true {
-                print("[Tithe] Identity match skipped (sandbox)")
+                TitheLog.bank.debug("Identity match skipped (sandbox)")
                 return IdentityMatchResult(isMatch: nil, nameScore: nil, emailScore: nil)
             }
 
@@ -349,10 +349,10 @@ class BankConnectionService: ObservableObject {
             let nameScore = scores?["legalName"] as? Int
             let emailScore = scores?["email"] as? Int
 
-            print("[Tithe] Identity match: name=\(nameScore ?? -1), email=\(emailScore ?? -1), match=\(isMatch ?? false)")
+            TitheLog.bank.info("Identity match: name=\(nameScore ?? -1), email=\(emailScore ?? -1), match=\(isMatch ?? false)")
             return IdentityMatchResult(isMatch: isMatch, nameScore: nameScore, emailScore: emailScore)
         } catch {
-            print("[Tithe] verifyAccountOwnership error: \(error.localizedDescription)")
+            TitheLog.bank.error("verifyAccountOwnership error: \(error.localizedDescription)")
             return nil
         }
     }
@@ -372,14 +372,14 @@ class BankConnectionService: ObservableObject {
 
             guard let data = result.data as? [String: Any],
                   let success = data["success"] as? Bool, success else {
-                print("[Tithe] createDwollaCustomer returned failure")
+                TitheLog.bank.error("createDwollaCustomer returned failure")
                 return false
             }
 
-            print("[Tithe] Dwolla customer created successfully")
+            TitheLog.bank.info("Dwolla customer created successfully")
             return true
         } catch {
-            print("[Tithe] createDwollaCustomer error: \(error.localizedDescription)")
+            TitheLog.bank.error("createDwollaCustomer error: \(error.localizedDescription)")
             return false
         }
     }
@@ -403,14 +403,14 @@ class BankConnectionService: ObservableObject {
             guard let data = result.data as? [String: Any],
                   let success = data["success"] as? Bool, success else {
                 let errorMsg = (result.data as? [String: Any])?["error"] as? String ?? "unknown"
-                print("[Tithe] createDwollaFundingSource failed: \(errorMsg)")
+                TitheLog.bank.error("createDwollaFundingSource failed: \(errorMsg)")
                 return false
             }
 
-            print("[Tithe] Dwolla \(purposeString) funding source created")
+            TitheLog.bank.info("Dwolla \(purposeString) funding source created")
             return true
         } catch {
-            print("[Tithe] createDwollaFundingSource error: \(error.localizedDescription)")
+            TitheLog.bank.error("createDwollaFundingSource error: \(error.localizedDescription)")
             return false
         }
     }

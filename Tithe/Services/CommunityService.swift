@@ -66,7 +66,7 @@ final class CommunityService: ObservableObject {
         // 1. Global community stats listener
         statsListener = db.document("stats/global").addSnapshotListener { [weak self] snapshot, error in
             if let error = error {
-                print("[CommunityService] stats/global listener error: \(error)")
+                TitheLog.community.error("[CommunityService] stats/global listener error: \(error)")
                 return
             }
             if let data = snapshot?.data() {
@@ -78,7 +78,7 @@ final class CommunityService: ObservableObject {
         friendsListener = db.collection("users/\(uid)/connections").addSnapshotListener { [weak self] snapshot, error in
             guard let self = self else { return }
             if let error = error {
-                print("[CommunityService] connections listener error: \(error)")
+                TitheLog.community.error("[CommunityService] connections listener error: \(error)")
                 return
             }
             guard let documents = snapshot?.documents else { return }
@@ -123,7 +123,7 @@ final class CommunityService: ObservableObject {
                 let listener = self.db.document("users/\(friendId)").addSnapshotListener { [weak self] snapshot, error in
                     guard let self = self else { return }
                     if let error = error {
-                        print("[CommunityService] friend status listener error for \(friendId): \(error)")
+                        TitheLog.community.error("[CommunityService] friend status listener error for \(friendId): \(error)")
                         return
                     }
                     let isInSession = snapshot?.data()?["isInSession"] as? Bool ?? false
@@ -174,7 +174,7 @@ final class CommunityService: ObservableObject {
         let callable = Functions.functions().httpsCallable("generateInviteToken")
         callable.call([:]) { [weak self] result, error in
             if let error = error {
-                print("[CommunityService] generateInviteToken error: \(error)")
+                TitheLog.community.error("[CommunityService] generateInviteToken error: \(error)")
                 return
             }
             if let urlString = (result?.data as? [String: Any])?["url"] as? String,
@@ -193,7 +193,7 @@ final class CommunityService: ObservableObject {
         let callable = Functions.functions().httpsCallable("resolveInviteToken")
         callable.call(["token": token]) { [weak self] result, error in
             if let error = error {
-                print("[CommunityService] resolveInviteToken error: \(error)")
+                TitheLog.community.error("[CommunityService] resolveInviteToken error: \(error)")
                 return
             }
             if let friendName = (result?.data as? [String: Any])?["friendName"] as? String {
@@ -217,7 +217,7 @@ final class CommunityService: ObservableObject {
             "timestamp": FieldValue.serverTimestamp()
         ]) { error in
             if let error = error {
-                print("[CommunityService] writeSessionEvent error: \(error)")
+                TitheLog.community.error("[CommunityService] writeSessionEvent error: \(error)")
             }
         }
     }
@@ -246,7 +246,7 @@ final class CommunityService: ObservableObject {
                 )
             }
         } catch {
-            print("[CommunityService] searchUsers error: \(error)")
+            TitheLog.community.error("[CommunityService] searchUsers error: \(error)")
             return []
         }
     }

@@ -72,7 +72,7 @@ class SavingsConsequenceService: ObservableObject {
     private func mockTransfer(amount: Double, sessionId: String, authorizationText: String) async -> Bool {
         // Simulate 1-second transfer delay
         try? await Task.sleep(for: .seconds(1))
-        print("[Tithe] Mock savings transfer: $\(amount) sessionId=\(sessionId)")
+        TitheLog.savings.debug("Mock savings transfer: $\(amount) sessionId=\(sessionId)")
         transferState = .completed(amount: amount)
         return true
     }
@@ -99,7 +99,7 @@ class SavingsConsequenceService: ObservableObject {
             if success {
                 let transferId = data["transferId"] as? String
                 transferState = .completed(amount: amount)
-                print("[Tithe] Dwolla transfer initiated: \(transferId ?? "unknown")")
+                TitheLog.savings.info("Dwolla transfer initiated: \(transferId ?? "unknown")")
             } else {
                 let errorMessage = data["error"] as? String ?? "Transfer failed"
                 // Detect missing funding sources — user needs to link accounts
@@ -140,7 +140,7 @@ class SavingsConsequenceService: ObservableObject {
 
             return status
         } catch {
-            print("[Tithe] getDwollaTransferStatus error: \(error.localizedDescription)")
+            TitheLog.savings.error("getDwollaTransferStatus error: \(error.localizedDescription)")
             return nil
         }
     }

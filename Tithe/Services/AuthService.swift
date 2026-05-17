@@ -180,44 +180,6 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         }
     }
 
-    // MARK: - Email / Password
-
-    /// Creates a new Firebase Auth user and a corresponding UserProfile.
-    func signUp(email: String, password: String, displayName: String) async {
-        isLoading = true
-        defer { isLoading = false }
-        do {
-            let result = try await Auth.auth().createUser(withEmail: email, password: password)
-            await createUserProfile(uid: result.user.uid, displayName: displayName, email: email)
-
-            // Create Dwolla customer for me-to-me ACH transfers.
-            let nameParts = displayName.split(separator: " ", maxSplits: 1)
-            let firstName = String(nameParts.first ?? "Tithe")
-            let lastName = nameParts.count > 1 ? String(nameParts.last!) : "Member"
-            Task {
-                let _ = await bankService?.createDwollaCustomer(
-                    firstName: firstName,
-                    lastName: lastName,
-                    email: email
-                )
-            }
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    /// Signs in an existing Firebase Auth user with email and password.
-    /// Auth state listener handles updating `currentUser`.
-    func signIn(email: String, password: String) async {
-        isLoading = true
-        defer { isLoading = false }
-        do {
-            try await Auth.auth().signIn(withEmail: email, password: password)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
     /// Signs out the current user. Auth state listener sets `currentUser` to nil.
     func signOut() throws {
         try Auth.auth().signOut()
@@ -256,7 +218,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
                 }
                 try context.save()
             } catch {
-                print("AuthService: SwiftData cleanup failed — \(error)")
+                TitheLog.auth.error("AuthService: SwiftData cleanup failed — \(error)")
             }
         }
 
@@ -281,7 +243,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     /// - Failure is non-fatal: local SwiftData is the authoritative source.
     private func createUserProfile(uid: String, displayName: String, email: String) async {
         guard let context = modelContext else {
-            print("AuthService: modelContext not configured — UserProfile not created")
+            TitheLog.auth.error("AuthService: modelContext not configured — UserProfile not created")
             return
         }
 
@@ -315,7 +277,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
 
             try context.save()
         } catch {
-            print("AuthService: SwiftData UserProfile upsert failed — \(error)")
+            TitheLog.auth.error("AuthService: SwiftData UserProfile upsert failed — \(error)")
         }
 
         // Firestore: mirror profile on first sign-in only (doc-exists guard)
@@ -330,7 +292,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
             ])
         } catch {
             // Non-fatal — local SwiftData UserProfile is still valid
-            print("AuthService: Firestore profile write failed — \(error)")
+            TitheLog.auth.error("AuthService: Firestore profile write failed — \(error)")
         }
     }
 
