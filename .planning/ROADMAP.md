@@ -166,6 +166,8 @@ Plans:
 > **Deferred to post-launch:**
 > - [ ] **Phase 11: Algorithm Audit + Onboarding Revision** - Per-platform audit questionnaire, commitment generator, periodic check-in, and renumbered onboarding screens
 
+- [ ] **Phase 15: Worthy Habits** - Personalized habit quiz, daily habit tracker with category grid, active session integration, curated app redirects
+
 ## Phase Details
 
 ### Phase 8: Auth + SwiftData Foundation
@@ -258,6 +260,27 @@ Plans:
 - [ ] 13-04-PLAN.md — Universal Links: Associated Domains entitlement, onContinueUserActivity handler, InviteLinkView + share sheet, deferred deep link token persistence
 - [ ] 13-05-PLAN.md — App Store review account setup + AASA validation + visual QA checkpoint
 
+### Phase 15: Worthy Habits
+**Goal**: Users complete a personalized onboarding quiz that identifies their life priorities and stress points, then receive a curated set of daily "worthy habits" — small, actionable tasks tied to their values. Habits integrate into the Dashboard and active session flow, giving users a constructive alternative when they break focus early.
+**Depends on**: Phase 12
+**Requirements**: HABIT-01, HABIT-02, HABIT-03, HABIT-04, HABIT-05, HABIT-06, HABIT-07
+**Success Criteria** (what must be TRUE):
+  1. User completes the 4-screen habits quiz during onboarding or from Settings, selecting life areas, identifying stress points, and choosing their rhythm — the app generates a personalized set of 6-10 habits
+  2. Dashboard shows a "Worthy Habits" card with today's progress (e.g., "3 of 7 complete") that navigates to the full Habits View on tap
+  3. Habits View displays categories in a 2-column card grid with colored category icons and progress bars; tapping a category card expands to show its habits with completion toggles
+  4. Completing a habit increments its streak counter; streaks reset if a day is missed
+  5. During an active session, the user can access a "Do something worthy" prompt that suggests habits relevant to the current moment and curated apps via URL scheme
+  6. Users can add habits from a curated library or create custom habits, and can remove any habit from their active set
+  7. All habit data persists in SwiftData (SchemaV3) and survives app restarts
+**Plans:** 5 plans (not started)
+
+Plans:
+- [ ] 15-01-PLAN.md — SwiftData SchemaV3: WorthyHabit model, HabitCategory enum, HabitQuizResponse model, curated habit library, V2-to-V3 migration
+- [ ] 15-02-PLAN.md — Habits Onboarding Quiz: 4-screen quiz flow (life areas, stress points, rhythm/capacity, personalized results), HabitRecommendationEngine, Settings entry point
+- [ ] 15-03-PLAN.md — Habits Tracker Views: Dashboard habit card, HabitsView with 2-column category grid, category detail expansion, habit completion/streak UI, Add Habit sheet
+- [ ] 15-04-PLAN.md — Session Integration: "Do something worthy" active session prompt, curated app suggestions with URL scheme launching, post-session habit nudge
+- [ ] 15-05-PLAN.md — Visual QA: On-device verification of all habit screens against mockup, typography/color/spacing audit against brand system
+
 ---
 
 ## Deferred Phases (Post-Launch)
@@ -297,4 +320,5 @@ Phases execute in dependency order: 8 → 9 → 10 → 12 → 13
 | 10. Scheduled Sessions + Calendar | 4/4 | Complete    | 2026-04-09 | - |
 | 12. Plaid ACH + Settings + Notifications + Session History | 4/4 | Complete    | 2026-04-09 | - |
 | 13. Community Tab | 5/6 | In Progress|  | - |
+| 15. Worthy Habits | v2.0 | 0/5 | Not Started | - |
 | 11. Algorithm Audit + Onboarding Revision | post-launch | 0/4 | Deferred | - |

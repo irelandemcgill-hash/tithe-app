@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
-status: All phases complete + security hardening done. Plaid production onboarding submitted. Awaiting branding deliverables.
-stopped_at: Security hardening complete, account deletion shipped, Plaid production submitted
-last_updated: "2026-05-05T00:00:00.000Z"
-last_activity: 2026-05-05 — Security hardening (onCall migration, deleteAccount, Firestore rules, Node 22, npm fixes)
+status: Phase 15 (Worthy Habits) added to roadmap. All prior phases complete + security hardening done. Plaid production onboarding submitted.
+stopped_at: Worthy Habits phase planned and added to roadmap
+last_updated: "2026-05-13T00:00:00.000Z"
+last_activity: 2026-05-13 — Added Phase 15 (Worthy Habits) to roadmap with 5 plans
 progress:
-  total_phases: 14
+  total_phases: 15
   completed_phases: 13
-  total_plans: 43
+  total_plans: 48
   completed_plans: 43
-  percent: 100
+  percent: 90
 ---
 
 # Project State
@@ -25,13 +25,14 @@ See: .planning/PROJECT.md (updated 2026-04-01)
 
 ## Current Position
 
-Phase: 13 of 13 complete (Phase 11 deferred to post-launch)
+Phase: 13 of 13 prior phases complete (Phase 11 deferred to post-launch)
+Phase 15 (Worthy Habits): Added to roadmap, 0/5 plans — not started
 Pre-launch hardening: 12/12 items complete
 Security hardening: 8/8 items complete (2 policy items deferred)
 Phase 9 UAT: 8/8 tests pass
 Plaid production onboarding: Submitted (MSA signed, security questionnaire complete)
-Status: Awaiting branding agency deliverables for UI polish pass, then TestFlight
-Last activity: 2026-05-05 — Security hardening session
+Status: Phase 15 planned. Awaiting branding agency deliverables for UI polish pass, then TestFlight
+Last activity: 2026-05-13 — Added Worthy Habits phase to roadmap
 
 Progress: [██████████] 100% (v2.0 milestone — all code phases complete)
 
@@ -126,7 +127,7 @@ Progress: [██████████] 100% (v2.0 milestone — all code pha
 ### Blockers/Concerns
 
 - **Branding agency deliverables**: Blocks UI polish pass (Phase 3.1). Expected ~mid May 2026.
-- **Plaid production approval**: Submitted, awaiting response. Sandbox path fully working.
+- ~~**Plaid production approval**~~: APPROVED (2026-05-13)
 - **11 moderate/low npm vulnerabilities**: All in upstream Firebase transitive deps (uuid, @tootallnate/once). Awaiting Firebase team fix. No action possible.
 
 ## Session Continuity
