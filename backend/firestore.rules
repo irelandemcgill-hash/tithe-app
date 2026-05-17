@@ -51,5 +51,14 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if false;
     }
+
+    // Waitlist — anonymous writes allowed (website signup); no reads from client
+    match /waitlist/{entryId} {
+      allow create: if request.resource.data.keys().hasAll(['email'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.email.size() < 256;
+      allow read, update, delete: if false;
+    }
   }
 }

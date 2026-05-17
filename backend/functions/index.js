@@ -468,9 +468,9 @@ exports.createDwollaCustomer = onCall(
       const customerUrl = customerResponse.headers.get("Location");
 
       // Store Dwolla customer URL on user doc
-      await db.collection("users").doc(uid).update({
+      await db.collection("users").doc(uid).set({
         dwollaCustomerUrl: customerUrl,
-      });
+      }, { merge: true });
 
       console.log(`[Tithe] Dwolla customer created for ${uid}: ${customerUrl}`);
       return { success: true, customerUrl: customerUrl };
@@ -491,9 +491,9 @@ exports.createDwollaCustomer = onCall(
             const customers = searchResponse.body._embedded.customers;
             if (customers.length > 0) {
               const existingUrl = customers[0]._links.self.href;
-              await db.collection("users").doc(uid).update({
+              await db.collection("users").doc(uid).set({
                 dwollaCustomerUrl: existingUrl,
-              });
+              }, { merge: true });
               return { success: true, customerUrl: existingUrl };
             }
           } catch (searchErr) {

@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tithe — Your attention should always go somewhere worthy</title>
+  <meta name="description" content="The only focus app where every exit has value. Your attention should always go somewhere worthy.">
+  <meta name="theme-color" content="#D6E4EF">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Tithe — Your attention should always go somewhere worthy">
+  <meta property="og:description" content="The only focus app where every exit has value.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://app.takeyourtithe.com">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --blue-lightest: #E8F0F6;
+      --blue-light: #D6E4EF;
+      --blue-mid: #94B1C8;
+      --blue-deep: #6F94B4;
+      --rouge: #7A1520;
+      --rouge-deep: #4C050C;
+      --cream: #E3DFCE;
+      --cream-light: #F0EDE2;
+      --warm-white: #FFFAF5;
+      --espresso: #1A0905;
+      --espresso-mid: #3D2E28;
+      --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--sans);
+      color: var(--espresso);
+      background: var(--warm-white);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    /* ─── Utilities ────────────────────────────────────────────────── */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 2rem;
+    }
+
+    .reveal {
+      opacity: 1;
+    }
+
+    /* ─── Navigation ───────────────────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 1.5rem 2rem;
+      transition: all 0.4s ease;
+    }
+    nav.scrolled {
+      background: rgba(214, 228, 239, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 1rem 2rem;
+      box-shadow: 0 1px 0 rgba(26, 9, 5, 0.06);
+    }
+    nav .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    nav .logo {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--espresso);
+    }
+    nav .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      align-items: center;
+    }
+    nav .nav-links a {
+      font-size: 0.85rem;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--espresso-mid);
+      transition: color 0.3s ease;
+    }
+    nav .nav-links a:hover {
+      color: var(--rouge);
+    }
+    nav .nav-cta {
+      background: var(--rouge);
+      color: var(--warm-white) !important;
+      padding: 0.6rem 1.5rem;
+      border-radius: 100px;
+      font-size: 0.8rem !important;
+      letter-spacing: 0.06em !important;
+      transition: background 0.3s ease, transform 0.2s ease !important;
+    }
+    nav .nav-cta:hover {
+      background: var(--rouge-deep);
+      color: var(--warm-white) !important;
+      transform: scale(1.02);
+    }
+
+    /* Mobile nav toggle */
+    .nav-toggle {
+      display: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0.5rem;
+    }
+    .nav-toggle span {
+      display: block;
+      width: 22px;
+      height: 1.5px;
+      background: var(--espresso);
+      margin: 5px 0;
+      transition: all 0.3s ease;
+    }
+
+    /* ─── Hero ─────────────────────────────────────────────────────── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: url('/assets/hero-bg.png') center/cover no-repeat;
+      padding: 8rem 2rem 6rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      max-width: 800px;
+    }
+    .hero-eyebrow {
+      font-family: var(--sans);
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--espresso-mid);
+      margin-bottom: 2rem;
+    }
+    .hero h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
+      font-weight: 300;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--espresso);
+      margin-bottom: 1.5rem;
+    }
+    .hero h1 em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--rouge);
+    }
+    .hero p {
+      font-size: 1.1rem;
+      font-weight: 300;
+      line-height: 1.7;
+      color: var(--espresso-mid);
+      max-width: 520px;
+      margin: 0 auto 3rem;
+    }
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--rouge);
+      color: var(--warm-white);
+      padding: 1rem 2.5rem;
+      border-radius: 100px;
+      font-size: 0.85rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+      transition: all 0.3s ease;
+    }
+    .hero-cta:hover {
+      background: var(--rouge-deep);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 30px rgba(76, 5, 12, 0.2);
+    }
+    .hero-cta svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    /* ─── Email Signup Modal ───────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(26, 9, 5, 0.6);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal {
+      background: var(--warm-white);
+      border-radius: 20px;
+      padding: 3rem 2.5rem;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 24px 80px rgba(26, 9, 5, 0.2);
+    }
+    .modal-close {
+      position: absolute;
+      top: 1.25rem;
+      right: 1.25rem;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.2rem;
+      color: var(--espresso-mid);
+      padding: 0.25rem;
+      line-height: 1;
+    }
+    .modal-close:hover {
+      color: var(--espresso);
+    }
+    .modal h3 {
+      font-family: var(--serif);
+      font-size: 1.8rem;
+      font-weight: 300;
+      color: var(--espresso);
+      margin-bottom: 0.75rem;
+    }
+    .modal p {
+      font-size: 0.9rem;
+      font-weight: 300;
+      line-height: 1.6;
+      color: var(--espresso-mid);
+      margin-bottom: 2rem;
+    }
+    .modal-form {
+      display: flex;
+      gap: 0.75rem;
+    }
+    .modal-form input {
+      flex: 1;
+      padding: 0.85rem 1.25rem;
+      border: 1px solid rgba(26, 9, 5, 0.12);
+      border-radius: 100px;
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      font-weight: 300;
+      color: var(--espresso);
+      background: var(--cream-light);
+      outline: none;
+      transition: border-color 0.3s ease;
+    }
+    .modal-form input::placeholder {
+      color: var(--espresso-mid);
+      opacity: 0.5;
+    }
+    .modal-form input:focus {
+      border-color: var(--rouge);
+    }
+    .modal-form button {
+      background: var(--rouge);
+      color: var(--warm-white);
+      border: none;
+      padding: 0.85rem 1.75rem;
+      border-radius: 100px;
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      white-space: nowrap;
+    }
+    .modal-form button:hover {
+      background: var(--rouge-deep);
+    }
+    .modal-success {
+      display: none;
+    }
+    .modal-success h3 {
+      margin-bottom: 0.5rem;
+    }
+    .modal-success p {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 768px) {
+      .modal-form {
+        flex-direction: column;
+      }
+      .modal {
+        padding: 2.5rem 1.75rem;
+      }
+    }
+
+    /* ─── Philosophy ───────────────────────────────────────────────── */
+    .philosophy {
+      padding: 8rem 2rem;
+      text-align: center;
+      background: var(--warm-white);
+    }
+    .philosophy blockquote {
+      font-family: var(--serif);
+      font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+      font-weight: 300;
+      font-style: italic;
+      line-height: 1.5;
+      color: var(--espresso);
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .philosophy .attribution {
+      margin-top: 2rem;
+      font-size: 0.8rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--blue-mid);
+    }
+
+    /* ─── How It Works ─────────────────────────────────────────────── */
+    .how-it-works {
+      padding: 7rem 2rem;
+      background: var(--cream-light);
+    }
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--rouge);
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    .section-title {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 300;
+      text-align: center;
+      color: var(--espresso);
+      margin-bottom: 4rem;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3rem;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .step {
+      text-align: center;
+      padding: 2rem 1.5rem;
+    }
+    .step-number {
+      font-family: var(--serif);
+      font-size: 3.5rem;
+      font-weight: 300;
+      color: var(--blue-mid);
+      line-height: 1;
+      margin-bottom: 1.5rem;
+    }
+    .step h3 {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      font-weight: 500;
+      margin-bottom: 0.75rem;
+      color: var(--espresso);
+    }
+    .step p {
+      font-size: 0.95rem;
+      font-weight: 300;
+      line-height: 1.7;
+      color: var(--espresso-mid);
+    }
+
+    /* ─── Three Paths ──────────────────────────────────────────────── */
+    .paths {
+      padding: 7rem 2rem;
+      background: var(--warm-white);
+    }
+    .paths-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .path-card {
+      background: var(--blue-lightest);
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .path-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--rouge);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .path-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(26, 9, 5, 0.08);
+    }
+    .path-card:hover::before {
+      opacity: 1;
+    }
+    .path-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--blue-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      font-size: 1.3rem;
+    }
+    .path-card h3 {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--espresso);
+    }
+    .path-card .path-subtitle {
+      font-size: 0.8rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--rouge);
+      margin-bottom: 1.25rem;
+    }
+    .path-card p {
+      font-size: 0.95rem;
+      font-weight: 300;
+      line-height: 1.7;
+      color: var(--espresso-mid);
+    }
+
+    /* ─── Features ─────────────────────────────────────────────────── */
+    .features {
+      padding: 7rem 2rem;
+      background: var(--espresso);
+      color: var(--warm-white);
+    }
+    .features .section-label {
+      color: var(--blue-mid);
+    }
+    .features .section-title {
+      color: var(--warm-white);
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .feature {
+      padding: 2rem;
+      border-radius: 12px;
+      background: rgba(255, 250, 245, 0.04);
+      border: 1px solid rgba(255, 250, 245, 0.06);
+      transition: background 0.3s ease;
+    }
+    .feature:hover {
+      background: rgba(255, 250, 245, 0.07);
+    }
+    .feature h3 {
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      font-weight: 400;
+      margin-bottom: 0.5rem;
+      color: var(--cream);
+    }
+    .feature p {
+      font-size: 0.9rem;
+      font-weight: 300;
+      line-height: 1.7;
+      color: rgba(255, 250, 245, 0.6);
+    }
+
+    /* ─── Pricing ──────────────────────────────────────────────────── */
+    .pricing {
+      padding: 7rem 2rem;
+      background: var(--cream-light);
+    }
+    .pricing-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2rem;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .pricing-card {
+      background: var(--warm-white);
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      position: relative;
+      border: 1px solid rgba(26, 9, 5, 0.06);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .pricing-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(26, 9, 5, 0.06);
+    }
+    .pricing-card.featured {
+      border-color: var(--rouge);
+      border-width: 2px;
+    }
+    .pricing-badge {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--rouge);
+      color: var(--warm-white);
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 0.3rem 1rem;
+      border-radius: 100px;
+      white-space: nowrap;
+    }
+    .pricing-card h3 {
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      font-weight: 400;
+      color: var(--espresso);
+      margin-bottom: 1rem;
+    }
+    .pricing-amount {
+      font-family: var(--serif);
+      font-size: 2.8rem;
+      font-weight: 300;
+      color: var(--espresso);
+      line-height: 1;
+      margin-bottom: 0.25rem;
+    }
+    .pricing-period {
+      font-size: 0.85rem;
+      font-weight: 300;
+      color: var(--espresso-mid);
+      margin-bottom: 1.5rem;
+    }
+    .pricing-note {
+      font-size: 0.8rem;
+      font-weight: 300;
+      color: var(--blue-deep);
+      font-style: italic;
+    }
+    .pricing-footer {
+      text-align: center;
+      margin-top: 2.5rem;
+      font-size: 0.9rem;
+      font-weight: 300;
+      color: var(--espresso-mid);
+    }
+
+    /* ─── FAQ ──────────────────────────────────────────────────────── */
+    .faq {
+      padding: 7rem 2rem;
+      background: var(--warm-white);
+    }
+    .faq-list {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .faq-item {
+      border-bottom: 1px solid rgba(26, 9, 5, 0.08);
+    }
+    .faq-question {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem 0;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--espresso);
+      text-align: left;
+      line-height: 1.4;
+    }
+    .faq-question:hover {
+      color: var(--rouge);
+    }
+    .faq-icon {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      margin-left: 1rem;
+      position: relative;
+      transition: transform 0.3s ease;
+    }
+    .faq-icon::before,
+    .faq-icon::after {
+      content: '';
+      position: absolute;
+      background: var(--espresso-mid);
+      transition: transform 0.3s ease;
+    }
+    .faq-icon::before {
+      width: 14px;
+      height: 1px;
+      top: 50%;
+      left: 3px;
+    }
+    .faq-icon::after {
+      width: 1px;
+      height: 14px;
+      left: 50%;
+      top: 3.5px;
+    }
+    .faq-item.open .faq-icon::after {
+      transform: rotate(90deg);
+    }
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s ease, padding 0.4s ease;
+    }
+    .faq-item.open .faq-answer {
+      max-height: 300px;
+      padding-bottom: 1.5rem;
+    }
+    .faq-answer p {
+      font-size: 0.95rem;
+      font-weight: 300;
+      line-height: 1.7;
+      color: var(--espresso-mid);
+    }
+
+    /* ─── CTA Banner ───────────────────────────────────────────────── */
+    .cta-banner {
+      padding: 6rem 2rem;
+      background: linear-gradient(180deg, var(--blue-light) 0%, var(--blue-lightest) 100%);
+      text-align: center;
+    }
+    .cta-banner h2 {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      font-weight: 300;
+      color: var(--espresso);
+      margin-bottom: 1rem;
+    }
+    .cta-banner p {
+      font-size: 1rem;
+      font-weight: 300;
+      color: var(--espresso-mid);
+      margin-bottom: 2.5rem;
+    }
+
+    /* ─── Footer ───────────────────────────────────────────────────── */
+    footer {
+      padding: 4rem 2rem 2rem;
+      background: var(--espresso);
+      color: rgba(255, 250, 245, 0.5);
+    }
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 2rem;
+    }
+    .footer-brand .logo {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      font-weight: 500;
+      color: var(--cream);
+      margin-bottom: 0.75rem;
+    }
+    .footer-brand p {
+      font-size: 0.85rem;
+      font-weight: 300;
+      line-height: 1.6;
+      max-width: 280px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 4rem;
+    }
+    .footer-col h4 {
+      font-size: 0.7rem;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--blue-mid);
+      margin-bottom: 1rem;
+    }
+    .footer-col a {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 300;
+      color: rgba(255, 250, 245, 0.5);
+      margin-bottom: 0.6rem;
+      transition: color 0.3s ease;
+    }
+    .footer-col a:hover {
+      color: var(--cream);
+    }
+    .footer-bottom {
+      max-width: 1200px;
+      margin: 3rem auto 0;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255, 250, 245, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 300;
+    }
+
+    /* ─── Responsive ───────────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .nav-links.open {
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: rgba(214, 228, 239, 0.97);
+        backdrop-filter: blur(20px);
+        padding: 1.5rem 2rem 2rem;
+        gap: 1.2rem;
+      }
+      .nav-toggle { display: block; }
+
+      .hero { padding: 7rem 1.5rem 4rem; min-height: 90vh; }
+      .hero h1 { font-size: clamp(2.2rem, 8vw, 3.2rem); }
+
+      .steps { grid-template-columns: 1fr; gap: 2rem; }
+      .paths-grid { grid-template-columns: 1fr; }
+      .features-grid { grid-template-columns: 1fr; }
+      .pricing-cards { grid-template-columns: 1fr; max-width: 340px; }
+
+      .footer-inner { flex-direction: column; }
+      .footer-links { gap: 2.5rem; }
+      .footer-bottom { flex-direction: column; gap: 0.5rem; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Navigation ─────────────────────────────────────────────── -->
+  <nav id="nav">
+    <div class="nav-inner">
+      <div class="logo">Tithe</div>
+      <button class="nav-toggle" aria-label="Toggle menu" onclick="document.querySelector('.nav-links').classList.toggle('open')">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="nav-links">
+        <a href="#how">How it works</a>
+        <a href="#paths">Redirect paths</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+        <a href="#" class="nav-cta" onclick="openSignup(); return false;">Reserve Your Spot</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── Hero ───────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-eyebrow">The only focus app where every exit has value</div>
+      <h1>Your attention should always go somewhere <em>worthy</em></h1>
+      <p>You already know what your time is worth. Tithe makes sure it goes somewhere that reflects that.</p>
+      <a href="#" class="hero-cta" onclick="openSignup(); return false;">
+        Reserve Your Spot
+      </a>
+    </div>
+  </section>
+
+  <!-- ─── Philosophy ─────────────────────────────────────────────── -->
+  <section class="philosophy reveal">
+    <div class="container">
+      <blockquote>The world profits from your attention every day. This is the hour it profits you.</blockquote>
+      <div class="attribution">Tithe</div>
+    </div>
+  </section>
+
+  <!-- ─── How It Works ───────────────────────────────────────────── -->
+  <section class="how-it-works" id="how">
+    <div class="container">
+      <div class="section-label reveal">How it works</div>
+      <h2 class="section-title reveal">Simple. You decide what your time is for.</h2>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="step-number">01</div>
+          <h3>Name your distractions</h3>
+          <p>Pick the apps. Set the hours. You already know which ones they are.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-number">02</div>
+          <h3>Choose your redirect</h3>
+          <p>If you break focus, your attention goes somewhere worthy — savings, charity, or a fitness goal.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-number">03</div>
+          <h3>Stay or go</h3>
+          <p>Complete the session and nothing happens. Break early, and the redirect fires. Neither option is punishment.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Three Paths ────────────────────────────────────────────── -->
+  <section class="paths" id="paths">
+    <div class="container">
+      <div class="section-label reveal">Redirect paths</div>
+      <h2 class="section-title reveal">Where your attention lands</h2>
+      <div class="paths-grid">
+        <div class="path-card reveal">
+          <div class="path-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <h3>Savings</h3>
+          <div class="path-subtitle">To your future self</div>
+          <p>A transfer from checking to savings. The attention you spent elsewhere becomes money set aside for what actually matters to you.</p>
+        </div>
+        <div class="path-card reveal">
+          <div class="path-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </div>
+          <h3>Charity</h3>
+          <div class="path-subtitle">To someone who needs it</div>
+          <p>A donation to a cause you care about. Not every redirect is a loss.</p>
+        </div>
+        <div class="path-card reveal">
+          <div class="path-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          </div>
+          <h3>Fitness</h3>
+          <div class="path-subtitle">To your body</div>
+          <p>Your focus unlocks when your body moves. Set a step or exercise goal. Meet it, and your apps come back.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Features ───────────────────────────────────────────────── -->
+  <section class="features" id="features">
+    <div class="container">
+      <div class="section-label reveal">Details</div>
+      <h2 class="section-title reveal">What's inside</h2>
+      <div class="features-grid">
+        <div class="feature reveal">
+          <h3>Focus schedules</h3>
+          <p>Recurring windows, set once. Your apps block at the times you choose without you thinking about it again.</p>
+        </div>
+        <div class="feature reveal">
+          <h3>Calendar sync</h3>
+          <p>Meetings become focus sessions automatically. No extra steps.</p>
+        </div>
+        <div class="feature reveal">
+          <h3>Community</h3>
+          <p>See who's in focus. Connect with friends. Accountability without surveillance.</p>
+        </div>
+        <div class="feature reveal">
+          <h3>Session history</h3>
+          <p>Every session recorded. Every redirect tracked. Your patterns, visible.</p>
+        </div>
+        <div class="feature reveal">
+          <h3>Bank-grade security</h3>
+          <p>Plaid and Dwolla handle the money. Your credentials never touch our servers.</p>
+        </div>
+        <div class="feature reveal">
+          <h3>Your data stays yours</h3>
+          <p>No ads. No data selling. No tracking beyond what the app needs.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Pricing ────────────────────────────────────────────────── -->
+  <section class="pricing" id="pricing">
+    <div class="container">
+      <div class="section-label reveal">Pricing</div>
+      <h2 class="section-title reveal">Start with 14 days free</h2>
+      <div class="pricing-cards">
+        <div class="pricing-card reveal">
+          <h3>Monthly</h3>
+          <div class="pricing-amount">$9.99</div>
+          <div class="pricing-period">per month</div>
+          <div class="pricing-note">Cancel anytime</div>
+        </div>
+        <div class="pricing-card featured reveal">
+          <div class="pricing-badge">4 months free</div>
+          <h3>Annual</h3>
+          <div class="pricing-amount">$79.99</div>
+          <div class="pricing-period">per year</div>
+          <div class="pricing-note">$6.67 per month</div>
+        </div>
+      </div>
+      <div class="pricing-footer reveal">
+        14-day free trial. No commitment until you're ready.
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FAQ ────────────────────────────────────────────────────── -->
+  <section class="faq" id="faq">
+    <div class="container">
+      <div class="section-label reveal">FAQ</div>
+      <h2 class="section-title reveal">Common questions</h2>
+      <div class="faq-list">
+
+        <div class="faq-item reveal">
+          <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+            How does the savings redirect work?
+            <span class="faq-icon"></span>
+          </button>
+          <div class="faq-answer">
+            <p>Link your checking and savings accounts during setup. When you break focus, an ACH transfer moves the amount you set from checking to savings. Your bank credentials never touch our servers.</p>
+          </div>
+        </div>
+
+        <div class="faq-item reveal">
+          <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+            Is my financial data safe?
+            <span class="faq-icon"></span>
+          </button>
+          <div class="faq-answer">
+            <p>Plaid handles bank connections. Dwolla handles transfers. Both are bank-grade, industry-standard platforms. We never see your login credentials.</p>
+          </div>
+        </div>
+
+        <div class="faq-item reveal">
+          <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+            What happens if I complete my focus session?
+            <span class="faq-icon"></span>
+          </button>
+          <div class="faq-answer">
+            <p>Nothing. Your attention stayed where it belonged.</p>
+          </div>
+        </div>
+
+        <div class="faq-item reveal">
+          <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+            Can I use Tithe without linking a bank account?
+            <span class="faq-icon"></span>
+          </button>
+          <div class="faq-answer">
+            <p>Yes. Charity and fitness redirects don't require a bank account. Only the savings redirect needs checking and savings linked.</p>
+          </div>
+        </div>
+
+        <div class="faq-item reveal">
+          <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+            How much does the savings redirect transfer?
+            <span class="faq-icon"></span>
+          </button>
+          <div class="faq-answer">
+            <p>You set the amount — $1 to $100 per redirect. Enough that it matters. Adjustable anytime.</p>
+          </div>
+        </div>
+
+        <div class="faq-item reveal">
+          <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+            What apps can I block?
+            <span class="faq-icon"></span>
+          </button>
+          <div class="faq-answer">
+            <p>Any app on your iPhone. You choose which ones, and they block during your focus windows.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── CTA Banner ─────────────────────────────────────────────── -->
+  <section class="cta-banner" id="signup">
+    <div class="container reveal">
+      <h2>Your attention should go somewhere worthy</h2>
+      <p>Launching soon on iOS.</p>
+      <a href="#" class="hero-cta" onclick="openSignup(); return false;">
+        Reserve Your Spot
+      </a>
+    </div>
+  </section>
+
+  <!-- ─── Footer ─────────────────────────────────────────────────── -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="logo">Tithe</div>
+        <p>Your attention should always go somewhere worthy.</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="#how">How it works</a>
+          <a href="#paths">Redirect paths</a>
+          <a href="#features">Features</a>
+          <a href="#pricing">Pricing</a>
+        </div>
+        <div class="footer-col">
+          <h4>Legal</h4>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/terms">Terms of Service</a>
+        </div>
+        <div class="footer-col">
+          <h4>Connect</h4>
+          <a href="mailto:support@takeyourtithe.com">Contact</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Tithe. All rights reserved.</span>
+      <span>Made with intention.</span>
+    </div>
+  </footer>
+
+  <!-- ─── Email Signup Modal ────────────────────────────────────── -->
+  <div class="modal-overlay" id="signupModal">
+    <div class="modal">
+      <button class="modal-close" onclick="closeSignup()">&times;</button>
+      <div class="modal-content" id="modalForm">
+        <h3>Reserve your spot</h3>
+        <p>Tithe is launching soon. Leave your email and we'll let you know when it's ready.</p>
+        <form class="modal-form" onsubmit="handleSignup(event)">
+          <input type="email" placeholder="Your email" required id="signupEmail">
+          <button type="submit">Join</button>
+        </form>
+      </div>
+      <div class="modal-success" id="modalSuccess">
+        <h3>You're on the list</h3>
+        <p>We'll be in touch when Tithe is ready.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Scripts ────────────────────────────────────────────────── -->
+  <script>
+    // Nav scroll effect
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    // Close mobile nav on link click
+    document.querySelectorAll('.nav-links a').forEach(link => {
+      link.addEventListener('click', () => {
+        document.querySelector('.nav-links').classList.remove('open');
+      });
+    });
+
+    // Email signup modal
+    function openSignup() {
+      document.getElementById('signupModal').classList.add('open');
+      document.body.style.overflow = 'hidden';
+      // Reset to form state
+      document.getElementById('modalForm').style.display = 'block';
+      document.getElementById('modalSuccess').style.display = 'none';
+      setTimeout(() => {
+        document.getElementById('signupEmail').focus();
+      }, 100);
+    }
+
+    function closeSignup() {
+      document.getElementById('signupModal').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    // Close on overlay click
+    document.getElementById('signupModal').addEventListener('click', function(e) {
+      if (e.target === this) closeSignup();
+    });
+
+    // Close on Escape
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeSignup();
+    });
+
+    async function handleSignup(e) {
+      e.preventDefault();
+      const email = document.getElementById('signupEmail').value;
+
+      try {
+        // Write to Firestore waitlist collection
+        const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js');
+        const { getFirestore, collection, addDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');
+
+        const app = initializeApp({
+          apiKey: "AIzaSyAyUZZFJrKD1WQTRQ-cDjO6Av_00czemtQ",
+          projectId: "tithe-app-192e5",
+        });
+
+        const db = getFirestore(app);
+        await addDoc(collection(db, "waitlist"), {
+          email: email,
+          source: "website",
+          createdAt: serverTimestamp(),
+        });
+      } catch (err) {
+        // Silent fail — still show success to user
+        console.error("Waitlist signup error:", err);
+      }
+
+      // Show success state
+      document.getElementById('modalForm').style.display = 'none';
+      document.getElementById('modalSuccess').style.display = 'block';
+
+      // Auto-close after 2.5s
+      setTimeout(closeSignup, 2500);
+    }
+  </script>
+
+</body>
+</html>
