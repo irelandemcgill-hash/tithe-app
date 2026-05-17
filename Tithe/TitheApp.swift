@@ -43,7 +43,7 @@ struct TitheApp: App {
         #endif
 
         do {
-            let schema = Schema(versionedSchema: SchemaV2.self)
+            let schema = Schema(versionedSchema: SchemaV3.self)
             container = try ModelContainer(
                 for: schema,
                 migrationPlan: TitheMigrationPlan.self
