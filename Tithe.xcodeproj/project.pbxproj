@@ -107,6 +107,7 @@
 		HB100001 /* HabitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000001 /* HabitsView.swift */; };
 		HB100002 /* AddHabitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000002 /* AddHabitSheet.swift */; };
 		HB100003 /* DashboardHabitCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000003 /* DashboardHabitCard.swift */; };
+		HB100004 /* WorthyHabitPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000004 /* WorthyHabitPrompt.swift */; };
 		AAA00110 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00110 /* SignInView.swift */; };
 		AAA00120 /* SubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00120 /* SubscriptionService.swift */; };
 		AAA00130 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00130 /* PaywallView.swift */; };
@@ -329,6 +330,7 @@
 		HB000001 /* HabitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitsView.swift; path = Tithe/Screens/Habits/HabitsView.swift; sourceTree = SOURCE_ROOT; };
 		HB000002 /* AddHabitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddHabitSheet.swift; path = Tithe/Screens/Habits/AddHabitSheet.swift; sourceTree = SOURCE_ROOT; };
 		HB000003 /* DashboardHabitCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DashboardHabitCard.swift; path = Tithe/Screens/Habits/DashboardHabitCard.swift; sourceTree = SOURCE_ROOT; };
+		HB000004 /* WorthyHabitPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WorthyHabitPrompt.swift; path = Tithe/Screens/Habits/WorthyHabitPrompt.swift; sourceTree = SOURCE_ROOT; };
 		BBB00110 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInView.swift; path = Tithe/Screens/Auth/SignInView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00120 /* SubscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SubscriptionService.swift; path = Tithe/Services/SubscriptionService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00130 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallView.swift; path = Tithe/Screens/Paywall/PaywallView.swift; sourceTree = SOURCE_ROOT; };
@@ -703,6 +705,7 @@
 				HB000001 /* HabitsView.swift */,
 				HB000002 /* AddHabitSheet.swift */,
 				HB000003 /* DashboardHabitCard.swift */,
+				HB000004 /* WorthyHabitPrompt.swift */,
 			);
 			path = Habits;
 			sourceTree = "<group>";
@@ -1096,6 +1099,7 @@
 				HB100001 /* HabitsView.swift in Sources */,
 				HB100002 /* AddHabitSheet.swift in Sources */,
 				HB100003 /* DashboardHabitCard.swift in Sources */,
+				HB100004 /* WorthyHabitPrompt.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

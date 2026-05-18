@@ -19,6 +19,8 @@ struct SessionCompleteView: View {
             VStack(spacing: 0) {
                 Spacer()
                 outcomeContent
+                Spacer().frame(height: 32)
+                WorthyHabitPrompt()
                 Spacer()
                 returnButton
                     .padding(.bottom, TitheSpacing.safeBottom)
