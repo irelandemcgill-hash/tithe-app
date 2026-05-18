@@ -104,6 +104,9 @@
 		QZ100007 /* QuizScreen4_Results.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000007 /* QuizScreen4_Results.swift */; };
 		QZ100008 /* HabitRecommendationEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000008 /* HabitRecommendationEngineTests.swift */; };
 		QZ100009 /* QuizViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000009 /* QuizViewModelTests.swift */; };
+		HB100001 /* HabitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000001 /* HabitsView.swift */; };
+		HB100002 /* AddHabitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000002 /* AddHabitSheet.swift */; };
+		HB100003 /* DashboardHabitCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000003 /* DashboardHabitCard.swift */; };
 		AAA00110 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00110 /* SignInView.swift */; };
 		AAA00120 /* SubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00120 /* SubscriptionService.swift */; };
 		AAA00130 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00130 /* PaywallView.swift */; };
@@ -323,6 +326,9 @@
 		QZ000007 /* QuizScreen4_Results.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizScreen4_Results.swift; path = Tithe/Screens/Quiz/QuizScreen4_Results.swift; sourceTree = SOURCE_ROOT; };
 		QZ000008 /* HabitRecommendationEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitRecommendationEngineTests.swift; path = TitheTests/HabitRecommendationEngineTests.swift; sourceTree = SOURCE_ROOT; };
 		QZ000009 /* QuizViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizViewModelTests.swift; path = TitheTests/QuizViewModelTests.swift; sourceTree = SOURCE_ROOT; };
+		HB000001 /* HabitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitsView.swift; path = Tithe/Screens/Habits/HabitsView.swift; sourceTree = SOURCE_ROOT; };
+		HB000002 /* AddHabitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddHabitSheet.swift; path = Tithe/Screens/Habits/AddHabitSheet.swift; sourceTree = SOURCE_ROOT; };
+		HB000003 /* DashboardHabitCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DashboardHabitCard.swift; path = Tithe/Screens/Habits/DashboardHabitCard.swift; sourceTree = SOURCE_ROOT; };
 		BBB00110 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInView.swift; path = Tithe/Screens/Auth/SignInView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00120 /* SubscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SubscriptionService.swift; path = Tithe/Services/SubscriptionService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00130 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallView.swift; path = Tithe/Screens/Paywall/PaywallView.swift; sourceTree = SOURCE_ROOT; };
@@ -536,6 +542,7 @@
 				BBB00160 /* SessionHistoryView.swift */,
 				EEE00013 /* Community */,
 				QZ200001 /* Quiz */,
+				HB200001 /* Habits */,
 			);
 			path = Screens;
 			sourceTree = "<group>";
@@ -688,6 +695,16 @@
 				BBB00175 /* FriendsListView.swift */,
 			);
 			path = Community;
+			sourceTree = "<group>";
+		};
+		HB200001 /* Habits */ = {
+			isa = PBXGroup;
+			children = (
+				HB000001 /* HabitsView.swift */,
+				HB000002 /* AddHabitSheet.swift */,
+				HB000003 /* DashboardHabitCard.swift */,
+			);
+			path = Habits;
 			sourceTree = "<group>";
 		};
 		QZ200001 /* Quiz */ = {
@@ -1076,6 +1093,9 @@
 				QZ100005 /* QuizScreen2_StressSources.swift in Sources */,
 				QZ100006 /* QuizScreen3_Pace.swift in Sources */,
 				QZ100007 /* QuizScreen4_Results.swift in Sources */,
+				HB100001 /* HabitsView.swift in Sources */,
+				HB100002 /* AddHabitSheet.swift in Sources */,
+				HB100003 /* DashboardHabitCard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

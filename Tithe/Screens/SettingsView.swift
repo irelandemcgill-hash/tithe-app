@@ -435,6 +435,12 @@ struct SettingsView: View {
     private var habitsSection: some View {
         settingsGroup(title: "WORTHY HABITS") {
             VStack(spacing: 0) {
+                NavigationLink(destination: HabitsView()) {
+                    settingsNavRow(label: "Manage habits")
+                }
+
+                sectionDivider
+
                 Button {
                     showValuesQuiz = true
                 } label: {

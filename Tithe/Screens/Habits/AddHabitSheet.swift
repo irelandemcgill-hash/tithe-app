@@ -1,0 +1,245 @@
+import SwiftUI
+import SwiftData
+
+// MARK: - Add Habit Sheet
+// Browse curated library by category or create a custom habit.
+// Voice: clear, permissive. "Pick something that matters to you."
+
+struct AddHabitSheet: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+
+    @Query(filter: #Predicate<SchemaV3.WorthyHabit> { $0.isActive == true })
+    private var activeHabits: [SchemaV3.WorthyHabit]
+
+    @State private var selectedTab: AddHabitTab = .library
+    @State private var customName: String = ""
+    @State private var customCategory: HabitCategory = .healthAndMovement
+
+    enum AddHabitTab: String, CaseIterable {
+        case library = "Library"
+        case custom = "Custom"
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                // Tab switcher
+                tabPicker
+
+                if selectedTab == .library {
+                    libraryList
+                } else {
+                    customForm
+                }
+            }
+            .background(TitheColors.background.ignoresSafeArea())
+            .navigationTitle("Add Habit")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .font(TitheTypography.labelMedium)
+                        .foregroundColor(TitheColors.secondaryText)
+                }
+            }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+
+    // MARK: - Tab Picker
+
+    private var tabPicker: some View {
+        HStack(spacing: 0) {
+            ForEach(AddHabitTab.allCases, id: \.self) { tab in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        selectedTab = tab
+                    }
+                } label: {
+                    Text(tab.rawValue)
+                        .font(TitheTypography.labelMedium)
+                        .foregroundColor(selectedTab == tab ? TitheColors.primaryText : TitheColors.secondaryText)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(
+                            VStack {
+                                Spacer()
+                                if selectedTab == tab {
+                                    Rectangle()
+                                        .fill(TitheColors.accent)
+                                        .frame(height: 2)
+                                }
+                            }
+                        )
+                }
+            }
+        }
+        .padding(.horizontal, 24)
+    }
+
+    // MARK: - Library List
+
+    private var libraryList: some View {
+        let activeCuratedIDs = Set(activeHabits.compactMap(\.curatedID))
+
+        return ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 24) {
+                ForEach(HabitCategory.allCases, id: \.self) { category in
+                    let habits = CuratedHabit.libraryByCategory[category] ?? []
+                    if !habits.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            // Category header
+                            HStack(spacing: 8) {
+                                Image(systemName: category.systemImage)
+                                    .font(.system(size: 13, weight: .light))
+                                    .foregroundColor(TitheColors.chartreuse)
+                                Text(category.displayName)
+                                    .font(TitheTypography.captionLarge)
+                                    .foregroundColor(TitheColors.secondaryText)
+                                    .textCase(.uppercase)
+                                    .tracking(1.0)
+                            }
+
+                            // Habits
+                            ForEach(habits) { curated in
+                                let alreadyAdded = activeCuratedIDs.contains(curated.id)
+                                libraryRow(curated, alreadyAdded: alreadyAdded)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            .padding(.bottom, 40)
+        }
+    }
+
+    private func libraryRow(_ curated: CuratedHabit, alreadyAdded: Bool) -> some View {
+        Button {
+            guard !alreadyAdded else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            let habit = SchemaV3.WorthyHabit(from: curated)
+            modelContext.insert(habit)
+            try? modelContext.save()
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(curated.name)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(alreadyAdded ? TitheColors.secondaryText : TitheColors.primaryText)
+
+                    if let desc = curated.description {
+                        Text(desc)
+                            .font(TitheTypography.captionLarge)
+                            .foregroundColor(TitheColors.secondaryText.opacity(0.7))
+                    }
+                }
+
+                Spacer()
+
+                if alreadyAdded {
+                    Text("Added")
+                        .font(TitheTypography.captionLarge)
+                        .foregroundColor(TitheColors.secondaryText)
+                } else {
+                    Image(systemName: "plus.circle")
+                        .font(.system(size: 18, weight: .light))
+                        .foregroundColor(TitheColors.chartreuse)
+                }
+            }
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .disabled(alreadyAdded)
+    }
+
+    // MARK: - Custom Form
+
+    private var customForm: some View {
+        VStack(spacing: 24) {
+            Spacer().frame(height: 20)
+
+            // Name field
+            VStack(alignment: .leading, spacing: 8) {
+                Text("HABIT NAME")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .tracking(1.0)
+
+                TextField("e.g., Read for 15 minutes", text: $customName)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundColor(TitheColors.primaryText)
+                    .padding(14)
+                    .background(TitheColors.surface)
+                    .cornerRadius(12)
+            }
+
+            // Category picker
+            VStack(alignment: .leading, spacing: 8) {
+                Text("CATEGORY")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .tracking(1.0)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(HabitCategory.allCases, id: \.self) { category in
+                            let isSelected = customCategory == category
+                            Button {
+                                customCategory = category
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: category.systemImage)
+                                        .font(.system(size: 12))
+                                    Text(category.displayName)
+                                        .font(TitheTypography.captionLarge)
+                                }
+                                .foregroundColor(isSelected ? TitheColors.accentForeground : TitheColors.secondaryText)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(
+                                    RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
+                                        .fill(isSelected ? TitheColors.accent : .clear)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
+                                                .strokeBorder(isSelected ? .clear : TitheColors.divider, lineWidth: 1)
+                                        )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Save button
+            Button {
+                guard !customName.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                let habit = SchemaV3.WorthyHabit(
+                    name: customName.trimmingCharacters(in: .whitespaces),
+                    categoryRawValue: customCategory.rawValue,
+                    isCustom: true
+                )
+                modelContext.insert(habit)
+                try? modelContext.save()
+                customName = ""
+            } label: {
+                Text("Add")
+                    .font(TitheTypography.labelMedium)
+                    .foregroundColor(TitheColors.accentForeground)
+                    .padding(.horizontal, 32)
+                    .padding(.vertical, 12)
+                    .background(TitheColors.accent)
+                    .cornerRadius(TitheSpacing.radiusPill)
+            }
+            .opacity(customName.trimmingCharacters(in: .whitespaces).isEmpty ? 0.3 : 1.0)
+            .disabled(customName.trimmingCharacters(in: .whitespaces).isEmpty)
+
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+    }
+}

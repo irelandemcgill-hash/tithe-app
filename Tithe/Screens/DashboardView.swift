@@ -96,6 +96,11 @@ struct DashboardView: View {
                         Spacer().frame(height: 28)
                     }
 
+                    // Worthy Habits card — appears after quiz completion
+                    DashboardHabitCard()
+                        .padding(.horizontal, 28)
+                    Spacer().frame(height: 28)
+
                     // Divider line — thin, premium
                     Rectangle()
                         .fill(TitheColors.divider)

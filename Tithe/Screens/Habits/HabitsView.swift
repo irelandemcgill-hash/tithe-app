@@ -1,0 +1,251 @@
+import SwiftUI
+import SwiftData
+
+// MARK: - HabitsView
+// Full habits management screen. 2-column category grid at top,
+// expandable into per-habit completion view. Quiet progress tracking.
+// Voice: calm, present. "Your habits." Not "Great progress!"
+
+struct HabitsView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(filter: #Predicate<SchemaV3.WorthyHabit> { $0.isActive == true },
+           sort: \SchemaV3.WorthyHabit.categoryRawValue)
+    private var activeHabits: [SchemaV3.WorthyHabit]
+
+    @State private var expandedCategory: HabitCategory?
+    @State private var showAddHabit = false
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                Spacer().frame(height: 12)
+
+                // Today's progress summary
+                todaySummary
+
+                Spacer().frame(height: 28)
+
+                // Category grid — 2 columns
+                categoryGrid
+
+                Spacer().frame(height: 24)
+
+                // Add habit button
+                addHabitButton
+
+                Spacer().frame(height: 40)
+            }
+            .padding(.horizontal, 24)
+        }
+        .background(TitheColors.background.ignoresSafeArea())
+        .navigationTitle("Worthy Habits")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showAddHabit) {
+            AddHabitSheet()
+        }
+    }
+
+    // MARK: - Today Summary
+
+    private var todaySummary: some View {
+        let completed = activeHabits.filter(\.isCompletedToday).count
+        let total = activeHabits.count
+
+        return VStack(spacing: 8) {
+            Text("\(completed) of \(total)")
+                .font(TitheTypography.displayMedium)
+                .foregroundColor(TitheColors.primaryText)
+
+            Text(summaryLabel(completed: completed, total: total))
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.secondaryText)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 20)
+    }
+
+    private func summaryLabel(completed: Int, total: Int) -> String {
+        if total == 0 { return "Add some habits to get started." }
+        if completed == 0 { return "Pick up where you left off." }
+        if completed == total { return "All done for today." }
+        return "completed today."
+    }
+
+    // MARK: - Category Grid
+
+    private var categoryGrid: some View {
+        let grouped = Dictionary(grouping: activeHabits, by: \.category)
+        let categories = grouped.keys.sorted { $0.rawValue < $1.rawValue }
+
+        return VStack(spacing: 12) {
+            // 2-column layout
+            let rows = stride(from: 0, to: categories.count, by: 2).map { i in
+                Array(categories[i..<min(i + 2, categories.count)])
+            }
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 12) {
+                    ForEach(row, id: \.self) { category in
+                        categoryCard(category, habits: grouped[category] ?? [])
+                    }
+                    // Fill remaining space if odd count
+                    if row.count == 1 {
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
+                }
+            }
+
+            // Expanded detail (below the grid)
+            if let expanded = expandedCategory, let habits = grouped[expanded] {
+                categoryDetail(expanded, habits: habits)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: expandedCategory)
+    }
+
+    // MARK: - Category Card
+
+    private func categoryCard(_ category: HabitCategory, habits: [SchemaV3.WorthyHabit]) -> some View {
+        let completedCount = habits.filter(\.isCompletedToday).count
+        let isExpanded = expandedCategory == category
+
+        return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            withAnimation {
+                expandedCategory = isExpanded ? nil : category
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Image(systemName: category.systemImage)
+                        .font(.system(size: 16, weight: .light))
+                        .foregroundColor(isExpanded ? TitheColors.accentForeground : TitheColors.chartreuse)
+
+                    Spacer()
+
+                    Text("\(completedCount)/\(habits.count)")
+                        .font(TitheTypography.captionLarge)
+                        .foregroundColor(isExpanded ? TitheColors.accentForeground.opacity(0.7) : TitheColors.secondaryText)
+                }
+
+                Text(category.displayName)
+                    .font(TitheTypography.labelMedium)
+                    .foregroundColor(isExpanded ? TitheColors.accentForeground : TitheColors.primaryText)
+                    .lineLimit(1)
+
+                // Mini progress bar
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: 1)
+                            .fill(isExpanded ? TitheColors.accentForeground.opacity(0.2) : TitheColors.divider)
+                            .frame(height: 2)
+                        RoundedRectangle(cornerRadius: 1)
+                            .fill(isExpanded ? TitheColors.accentForeground : TitheColors.chartreuse)
+                            .frame(width: habits.isEmpty ? 0 : geo.size.width * CGFloat(completedCount) / CGFloat(habits.count), height: 2)
+                    }
+                }
+                .frame(height: 2)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(isExpanded ? TitheColors.accent : (colorScheme == .dark ? TitheColors.forest.opacity(0.25) : TitheColors.surface.opacity(0.5)))
+            )
+        }
+    }
+
+    // MARK: - Category Detail (expanded)
+
+    private func categoryDetail(_ category: HabitCategory, habits: [SchemaV3.WorthyHabit]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(habits) { habit in
+                habitRow(habit)
+                if habit.id != habits.last?.id {
+                    Divider()
+                        .background(TitheColors.divider)
+                        .padding(.horizontal, 16)
+                }
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 14)
+                .fill(colorScheme == .dark ? TitheColors.forest.opacity(0.15) : TitheColors.surface.opacity(0.3))
+        )
+    }
+
+    // MARK: - Habit Row
+
+    private func habitRow(_ habit: SchemaV3.WorthyHabit) -> some View {
+        let completed = habit.isCompletedToday
+
+        return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            if !completed {
+                let completion = SchemaV3.HabitCompletion()
+                completion.habit = habit
+                modelContext.insert(completion)
+                try? modelContext.save()
+            }
+        } label: {
+            HStack(spacing: 14) {
+                // Completion indicator
+                ZStack {
+                    Circle()
+                        .strokeBorder(completed ? TitheColors.chartreuse : TitheColors.secondaryText.opacity(0.3), lineWidth: 1.5)
+                        .frame(width: 22, height: 22)
+
+                    if completed {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(TitheColors.chartreuse)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(habit.name)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(completed ? TitheColors.secondaryText : TitheColors.primaryText)
+                        .strikethrough(completed, color: TitheColors.secondaryText.opacity(0.5))
+
+                    // Quiet progress
+                    if habit.daysActive > 0 {
+                        Text("\(habit.daysActive) days active")
+                            .font(TitheTypography.captionLarge)
+                            .foregroundColor(TitheColors.secondaryText.opacity(0.7))
+                    }
+                }
+
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .contentShape(Rectangle())
+        }
+        .disabled(completed)
+        .animation(.easeInOut(duration: 0.2), value: completed)
+    }
+
+    // MARK: - Add Habit Button
+
+    private var addHabitButton: some View {
+        Button {
+            showAddHabit = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .medium))
+                Text("Add habit")
+                    .font(TitheTypography.labelMedium)
+            }
+            .foregroundColor(TitheColors.secondaryText)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .overlay(
+                RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
+                    .strokeBorder(TitheColors.divider, lineWidth: 1)
+            )
+        }
+    }
+}
