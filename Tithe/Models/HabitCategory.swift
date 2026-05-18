@@ -95,3 +95,63 @@ extension CuratedHabit {
         Dictionary(grouping: library, by: \.category)
     }
 }
+
+// MARK: - StressSource
+
+enum StressSource: String, CaseIterable, Identifiable {
+    case work = "work"
+    case relationships = "relationships"
+    case health = "health"
+    case money = "money"
+    case time = "time"
+    case sleep = "sleep"
+    case purpose = "purpose"
+
+    var id: String { rawValue }
+
+    var displayLabel: String {
+        switch self {
+        case .work: return "Work."
+        case .relationships: return "Relationships."
+        case .health: return "Health."
+        case .money: return "Money."
+        case .time: return "Time."
+        case .sleep: return "Sleep."
+        case .purpose: return "Purpose."
+        }
+    }
+}
+
+// MARK: - PacePreference
+
+enum PacePreference: String, CaseIterable, Identifiable {
+    case gentle = "gentle"
+    case moderate = "moderate"
+    case ambitious = "ambitious"
+
+    var id: String { rawValue }
+
+    var displayLabel: String {
+        switch self {
+        case .gentle: return "Gentle"
+        case .moderate: return "Moderate"
+        case .ambitious: return "Ambitious"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .gentle: return "A few small things."
+        case .moderate: return "A steady rhythm."
+        case .ambitious: return "A full practice."
+        }
+    }
+
+    var habitCount: Int {
+        switch self {
+        case .gentle: return 4
+        case .moderate: return 5
+        case .ambitious: return 6
+        }
+    }
+}

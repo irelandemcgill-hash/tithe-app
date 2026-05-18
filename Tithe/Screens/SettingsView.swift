@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var showDeleteConfirmation = false
     @State private var isDeletingAccount = false
     @State private var showingPlaidLink = false
+    @State private var showValuesQuiz = false
 
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
@@ -35,6 +36,7 @@ struct SettingsView: View {
                 accountSection
                 subscriptionSection
                 titheSection
+                habitsSection
                 sessionSection
                 appearanceSection
                 legalSection
@@ -426,6 +428,23 @@ struct SettingsView: View {
             accountMask: mock.accountMask,
             accountType: mock.accountType
         )
+    }
+
+    // MARK: - Habits
+
+    private var habitsSection: some View {
+        settingsGroup(title: "WORTHY HABITS") {
+            VStack(spacing: 0) {
+                Button {
+                    showValuesQuiz = true
+                } label: {
+                    settingsNavRow(label: "Retake values quiz")
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showValuesQuiz) {
+            ValuesQuizContainerView()
+        }
     }
 
     // MARK: - Session

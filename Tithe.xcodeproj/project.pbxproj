@@ -95,6 +95,15 @@
 		AAA00105 /* SchemaV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00105 /* SchemaV2.swift */; };
 		541A236F88E647E7A88C9CAB /* SchemaV3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3160E811D90845EAABF2BC17 /* SchemaV3.swift */; };
 		BA0F0DD0F90D44B888C7C6A9 /* HabitCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9534BB48AD94C349C06B0DE /* HabitCategory.swift */; };
+		QZ100001 /* HabitRecommendationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000001 /* HabitRecommendationEngine.swift */; };
+		QZ100002 /* QuizViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000002 /* QuizViewModel.swift */; };
+		QZ100003 /* ValuesQuizContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000003 /* ValuesQuizContainerView.swift */; };
+		QZ100004 /* QuizScreen1_WhatMatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000004 /* QuizScreen1_WhatMatters.swift */; };
+		QZ100005 /* QuizScreen2_StressSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000005 /* QuizScreen2_StressSources.swift */; };
+		QZ100006 /* QuizScreen3_Pace.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000006 /* QuizScreen3_Pace.swift */; };
+		QZ100007 /* QuizScreen4_Results.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000007 /* QuizScreen4_Results.swift */; };
+		QZ100008 /* HabitRecommendationEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000008 /* HabitRecommendationEngineTests.swift */; };
+		QZ100009 /* QuizViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000009 /* QuizViewModelTests.swift */; };
 		AAA00110 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00110 /* SignInView.swift */; };
 		AAA00120 /* SubscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00120 /* SubscriptionService.swift */; };
 		AAA00130 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00130 /* PaywallView.swift */; };
@@ -305,6 +314,15 @@
 		BBB00105 /* SchemaV2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SchemaV2.swift; path = Tithe/Models/SchemaV2.swift; sourceTree = SOURCE_ROOT; };
 		3160E811D90845EAABF2BC17 /* SchemaV3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV3.swift; sourceTree = "<group>"; };
 		D9534BB48AD94C349C06B0DE /* HabitCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitCategory.swift; sourceTree = "<group>"; };
+		QZ000001 /* HabitRecommendationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitRecommendationEngine.swift; path = Tithe/Services/HabitRecommendationEngine.swift; sourceTree = SOURCE_ROOT; };
+		QZ000002 /* QuizViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizViewModel.swift; path = Tithe/Screens/Quiz/QuizViewModel.swift; sourceTree = SOURCE_ROOT; };
+		QZ000003 /* ValuesQuizContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ValuesQuizContainerView.swift; path = Tithe/Screens/Quiz/ValuesQuizContainerView.swift; sourceTree = SOURCE_ROOT; };
+		QZ000004 /* QuizScreen1_WhatMatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizScreen1_WhatMatters.swift; path = Tithe/Screens/Quiz/QuizScreen1_WhatMatters.swift; sourceTree = SOURCE_ROOT; };
+		QZ000005 /* QuizScreen2_StressSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizScreen2_StressSources.swift; path = Tithe/Screens/Quiz/QuizScreen2_StressSources.swift; sourceTree = SOURCE_ROOT; };
+		QZ000006 /* QuizScreen3_Pace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizScreen3_Pace.swift; path = Tithe/Screens/Quiz/QuizScreen3_Pace.swift; sourceTree = SOURCE_ROOT; };
+		QZ000007 /* QuizScreen4_Results.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizScreen4_Results.swift; path = Tithe/Screens/Quiz/QuizScreen4_Results.swift; sourceTree = SOURCE_ROOT; };
+		QZ000008 /* HabitRecommendationEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitRecommendationEngineTests.swift; path = TitheTests/HabitRecommendationEngineTests.swift; sourceTree = SOURCE_ROOT; };
+		QZ000009 /* QuizViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizViewModelTests.swift; path = TitheTests/QuizViewModelTests.swift; sourceTree = SOURCE_ROOT; };
 		BBB00110 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInView.swift; path = Tithe/Screens/Auth/SignInView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00120 /* SubscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SubscriptionService.swift; path = Tithe/Services/SubscriptionService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00130 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallView.swift; path = Tithe/Screens/Paywall/PaywallView.swift; sourceTree = SOURCE_ROOT; };
@@ -517,6 +535,7 @@
 				BBB00141 /* ScheduleEditorView.swift */,
 				BBB00160 /* SessionHistoryView.swift */,
 				EEE00013 /* Community */,
+				QZ200001 /* Quiz */,
 			);
 			path = Screens;
 			sourceTree = "<group>";
@@ -619,6 +638,7 @@
 				7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */,
 				BBB00151 /* CalendarService.swift */,
 				132AA72E5AEC335DBFD95266 /* CommunityService.swift */,
+				QZ000001 /* HabitRecommendationEngine.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -670,6 +690,19 @@
 			path = Community;
 			sourceTree = "<group>";
 		};
+		QZ200001 /* Quiz */ = {
+			isa = PBXGroup;
+			children = (
+				QZ000002 /* QuizViewModel.swift */,
+				QZ000003 /* ValuesQuizContainerView.swift */,
+				QZ000004 /* QuizScreen1_WhatMatters.swift */,
+				QZ000005 /* QuizScreen2_StressSources.swift */,
+				QZ000006 /* QuizScreen3_Pace.swift */,
+				QZ000007 /* QuizScreen4_Results.swift */,
+			);
+			path = Quiz;
+			sourceTree = "<group>";
+		};
 		EEE50001 /* TitheTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -698,6 +731,8 @@
 				BBB00153 /* CalendarServiceTests.swift */,
 				BBB50023 /* CommunityModelsTests.swift */,
 				BBB50024 /* CommunityServiceTests.swift */,
+				QZ000008 /* HabitRecommendationEngineTests.swift */,
+				QZ000009 /* QuizViewModelTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1034,6 +1069,13 @@
 				BBB00172 /* AggregateStatsView.swift in Sources */,
 				BBB00174 /* FriendsListView.swift in Sources */,
 				E713040001000002 /* InviteLinkView.swift in Sources */,
+				QZ100001 /* HabitRecommendationEngine.swift in Sources */,
+				QZ100002 /* QuizViewModel.swift in Sources */,
+				QZ100003 /* ValuesQuizContainerView.swift in Sources */,
+				QZ100004 /* QuizScreen1_WhatMatters.swift in Sources */,
+				QZ100005 /* QuizScreen2_StressSources.swift in Sources */,
+				QZ100006 /* QuizScreen3_Pace.swift in Sources */,
+				QZ100007 /* QuizScreen4_Results.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1088,6 +1130,8 @@
 				AAA50022 /* (null) in Sources */,
 				AAA50023 /* CommunityModelsTests.swift in Sources */,
 				AAA50024 /* CommunityServiceTests.swift in Sources */,
+				QZ100008 /* HabitRecommendationEngineTests.swift in Sources */,
+				QZ100009 /* QuizViewModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

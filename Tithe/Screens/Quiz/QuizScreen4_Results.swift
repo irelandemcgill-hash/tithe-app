@@ -1,0 +1,120 @@
+import SwiftUI
+
+// MARK: - Quiz Screen 4 — Results
+// Shows recommended habits. User can toggle individual habits before confirming.
+// Voice: calm, assured. "Your habits." Not "Great choices!"
+
+struct QuizScreen4_Results: View {
+    @ObservedObject var viewModel: QuizViewModel
+    var onConfirm: () -> Void
+
+    @State private var contentVisible = false
+
+    var body: some View {
+        ZStack {
+            TitheColors.onboardingDark.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                // Progress
+                quizProgress(step: 4, of: 4)
+
+                Spacer().frame(height: 60)
+
+                // Headline
+                Text("Your habits.")
+                    .font(TitheTypography.headlineMedium)
+                    .foregroundColor(TitheColors.cream)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(6)
+
+                Spacer().frame(height: 8)
+
+                // Subtitle
+                Text("Based on what you told us. Add more anytime.")
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.cream.opacity(0.5))
+
+                Spacer().frame(height: 32)
+
+                // Habit list
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 12) {
+                        ForEach(viewModel.recommendedHabits) { habit in
+                            habitRow(habit)
+                        }
+                    }
+                    .padding(.horizontal, 32)
+                }
+
+                Spacer()
+
+                // CTA
+                TitheContinueButton(title: "Start") {
+                    onConfirm()
+                }
+                .padding(.horizontal, 32)
+                .padding(.bottom, 60)
+                .opacity(viewModel.confirmedHabits.isEmpty ? 0.3 : 1.0)
+                .disabled(viewModel.confirmedHabits.isEmpty)
+            }
+            .opacity(contentVisible ? 1 : 0)
+        }
+        .navigationBarBackButtonHidden(false)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
+                contentVisible = true
+            }
+        }
+    }
+
+    // MARK: - Habit Row
+
+    private func habitRow(_ habit: CuratedHabit) -> some View {
+        let isIncluded = !viewModel.deselectedHabitIDs.contains(habit.id)
+
+        return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            if isIncluded {
+                viewModel.deselectedHabitIDs.insert(habit.id)
+            } else {
+                viewModel.deselectedHabitIDs.remove(habit.id)
+            }
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: habit.category.systemImage)
+                    .font(.system(size: 14))
+                    .foregroundColor(isIncluded ? TitheColors.onboardingDark : TitheColors.cream.opacity(0.4))
+                    .frame(width: 24)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(habit.name)
+                        .font(TitheTypography.bodySmall)
+                    if let desc = habit.description {
+                        Text(desc)
+                            .font(TitheTypography.captionLarge)
+                            .opacity(0.6)
+                    }
+                }
+                .foregroundColor(isIncluded ? TitheColors.onboardingDark : TitheColors.cream.opacity(0.5))
+
+                Spacer()
+
+                Image(systemName: isIncluded ? "checkmark" : "")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(TitheColors.onboardingDark)
+                    .frame(width: 20)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .background(isIncluded ? TitheColors.chartreuse : .clear)
+            .overlay(
+                RoundedRectangle(cornerRadius: 0)
+                    .strokeBorder(
+                        isIncluded ? TitheColors.chartreuse : TitheColors.cream.opacity(0.25),
+                        lineWidth: 1
+                    )
+            )
+        }
+        .animation(.easeInOut(duration: 0.15), value: isIncluded)
+    }
+}
