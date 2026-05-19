@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
-status: Phase 15 (Worthy Habits) added to roadmap. All prior phases complete + security hardening done. Plaid production onboarding submitted.
-stopped_at: Worthy Habits phase planned and added to roadmap
-last_updated: "2026-05-13T00:00:00.000Z"
-last_activity: 2026-05-13 — Added Phase 15 (Worthy Habits) to roadmap with 5 plans
+status: Phase 15 Worthy Habits code complete (4/5 plans). All feature code landed. Launch prep remaining.
+stopped_at: Phase 15 Plans 1-4 complete. Plan 5 (Visual QA) deferred to device testing.
+last_updated: "2026-05-18T00:00:00.000Z"
+last_activity: 2026-05-18 — Completed Phase 15 Plans 1-4 (SchemaV3, Values Quiz, Habits Tracker, Session Integration)
 progress:
   total_phases: 15
-  completed_phases: 13
+  completed_phases: 14
   total_plans: 48
-  completed_plans: 43
-  percent: 90
+  completed_plans: 47
+  percent: 98
 ---
 
 # Project State
@@ -21,20 +21,44 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-01)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Awaiting branding agency deliverables (~mid May 2026). All code, security hardening, and Plaid production onboarding complete.
+**Current focus:** All feature code complete through Phase 15. Launch prep: version bump, App Store metadata, TestFlight, device QA.
 
 ## Current Position
 
-Phase: 13 of 13 prior phases complete (Phase 11 deferred to post-launch)
-Phase 15 (Worthy Habits): Added to roadmap, 0/5 plans — not started
+Phase: 14 of 15 phases code complete (Phase 11 deferred to post-launch)
+Phase 15 (Worthy Habits): 4/5 plans complete (Plan 5 Visual QA deferred to device testing)
 Pre-launch hardening: 12/12 items complete
 Security hardening: 8/8 items complete (2 policy items deferred)
 Phase 9 UAT: 8/8 tests pass
-Plaid production onboarding: Submitted (MSA signed, security questionnaire complete)
-Status: Phase 15 planned. Awaiting branding agency deliverables for UI polish pass, then TestFlight
-Last activity: 2026-05-13 — Added Worthy Habits phase to roadmap
+Plaid production onboarding: APPROVED (production keys configured)
+Tests: 241 passing
+Status: All feature code landed. Launch prep phase next.
+Last activity: 2026-05-18 — Phase 15 Plans 1-4 committed
 
-Progress: [██████████] 100% (v2.0 milestone — all code phases complete)
+Progress: [██████████] 98% (v2.0 milestone — all feature code complete, QA + launch prep remaining)
+
+## Recent Changes (2026-05-18)
+
+### Phase 15: Worthy Habits — CODE COMPLETE (4/5 plans)
+
+| Plan | Name | Status | Commit |
+|------|------|--------|--------|
+| 15-01 | SwiftData SchemaV3 | Done | 6e73d50 |
+| 15-02 | Values Quiz | Done | 47eb2d1 |
+| 15-03 | Habits Tracker Views | Done | ab67c2e |
+| 15-04 | Session Integration | Done | 7b78f8c |
+| 15-05 | Visual QA + Brand Audit | Deferred | — |
+
+**New files (11):**
+- Quiz: QuizViewModel, ValuesQuizContainerView, QuizScreen1-4, HabitRecommendationEngine
+- Habits: HabitsView, AddHabitSheet, DashboardHabitCard, WorthyHabitPrompt
+- Tests: HabitRecommendationEngineTests (14 tests), QuizViewModelTests (12 tests)
+
+**Modified files:**
+- SettingsView: Habits section (manage + retake quiz)
+- DashboardView: DashboardHabitCard between stats and quote
+- SessionCompleteView: WorthyHabitPrompt between outcome and return button
+- project.pbxproj: 11 new source files, 2 new groups (Quiz, Habits)
 
 ## Recent Changes (2026-05-04 / 2026-05-05)
 

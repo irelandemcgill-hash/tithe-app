@@ -3,12 +3,18 @@ import SwiftUI
 // MARK: - SessionCompleteView
 // Outcome screen shown after session ends (natural completion or early exit).
 // Uses immersive dark palette — always dark regardless of system color scheme.
+// Design alignment with dashboard research:
+// • Restraint (Equinox) — calm acknowledgment, not celebration
+// • Intentional Friction (Hinge) — no confetti, no badges, just a quiet fact
+// • Serif typography (Oura) — consistent hero text across all screens
 // Presented via fullScreenCover from DashboardView (Plan 03).
 
 struct SessionCompleteView: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
+
+    @State private var appeared = false
 
     // MARK: - Body
 
@@ -19,13 +25,22 @@ struct SessionCompleteView: View {
             VStack(spacing: 0) {
                 Spacer()
                 outcomeContent
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared ? 0 : 12)
                 Spacer().frame(height: 32)
                 WorthyHabitPrompt()
+                    .opacity(appeared ? 1 : 0)
                 Spacer()
                 returnButton
+                    .opacity(appeared ? 1 : 0)
                     .padding(.bottom, TitheSpacing.safeBottom)
             }
             .padding(.horizontal, TitheSpacing.xxxl)
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
+                appeared = true
+            }
         }
     }
 
@@ -43,22 +58,23 @@ struct SessionCompleteView: View {
     // MARK: - Natural Completion
 
     private var completionContent: some View {
-        VStack(spacing: 24) {
-            Text("Complete")
-                .font(TitheTypography.headlineLarge)
+        VStack(spacing: 20) {
+            Text("Complete.")
+                .font(.custom("Cormorant Garamond", size: 44).weight(.light))
                 .foregroundColor(TitheColors.immersiveText)
                 .multilineTextAlignment(.center)
 
-            Text("You focused for \(sessionService.lastSessionDurationSeconds / 60) minutes")
-                .font(TitheTypography.bodyLarge)
+            Text("\(sessionService.lastSessionDurationSeconds / 60) minutes of focus earned back.")
+                .font(TitheTypography.bodyMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
                 .multilineTextAlignment(.center)
 
             Text(CopyBank.randomComplete())
-                .font(TitheTypography.bodyMedium)
+                .font(TitheTypography.scriptMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 300)
+                .frame(maxWidth: 280)
+                .padding(.top, 4)
         }
         .onAppear {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -68,22 +84,23 @@ struct SessionCompleteView: View {
     // MARK: - Early Exit
 
     private var earlyExitContent: some View {
-        VStack(spacing: 24) {
-            Text("Your tithe is due")
-                .font(TitheTypography.headlineLarge)
+        VStack(spacing: 20) {
+            Text("Your tithe\nis due.")
+                .font(.custom("Cormorant Garamond", size: 44).weight(.light))
                 .foregroundColor(TitheColors.immersiveText)
                 .multilineTextAlignment(.center)
 
-            Text("You focused for \(sessionService.lastSessionDurationSeconds / 60) of \(sessionService.durationMinutes) minutes")
-                .font(TitheTypography.bodyLarge)
+            Text("\(sessionService.lastSessionDurationSeconds / 60) of \(sessionService.durationMinutes) minutes")
+                .font(TitheTypography.bodyMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
                 .multilineTextAlignment(.center)
 
             Text(earlyExitMessage)
-                .font(TitheTypography.bodyMedium)
+                .font(TitheTypography.scriptMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 300)
+                .frame(maxWidth: 280)
+                .padding(.top, 4)
         }
     }
 
@@ -103,18 +120,19 @@ struct SessionCompleteView: View {
     }
 
     // MARK: - Return Button
+    // Matches dashboard "Begin" — full width, serif, same height and radius.
 
     private var returnButton: some View {
         Button(action: {
             sessionService.returnToIdle()
         }) {
             Text("Return")
-                .font(TitheTypography.ctaLarge)
+                .font(.custom("Cormorant Garamond", size: 20).weight(.regular))
                 .foregroundColor(TitheColors.accentForeground)
                 .frame(maxWidth: .infinity)
-                .frame(height: 56)
+                .frame(height: 54)
                 .background(TitheColors.accent)
-                .cornerRadius(TitheSpacing.radiusMd)
+                .cornerRadius(14)
         }
         .buttonStyle(TithePrimaryButtonStyle())
     }

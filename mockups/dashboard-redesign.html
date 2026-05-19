@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tithe Dashboard Redesign — Refined</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Dancing+Script:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      /* NVA Brand Palette */
+      --skye: #C8D4E5;
+      --skye-mid: #6F94B4;
+      --skye-deep: #3D5A73;
+      --rouge: #9B332A;
+      --rouge-dark: #69161D;
+      --cream: #FAF6EE;
+      --warm-white: #FFFAF5;
+      --espresso: #2A2025;
+      --espresso-deep: #1E1A17;
+      --stone: #8E8B87;
+      --parchment: #D8D0C4;
+
+      /* Typography */
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'DM Sans', -apple-system, sans-serif;
+      --script: 'Dancing Script', cursive;
+    }
+
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+
+    body {
+      font-family: var(--sans);
+      background: #94B1C8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+      gap: 2rem;
+    }
+
+    /* ─── Page Header ─── */
+    .page-title {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      font-weight: 300;
+      color: var(--espresso);
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+    .page-subtitle {
+      font-family: var(--sans);
+      font-size: 0.75rem;
+      font-weight: 300;
+      color: var(--skye-deep);
+      text-align: center;
+      margin-top: 0.5rem;
+      max-width: 580px;
+      line-height: 1.6;
+    }
+
+    /* ─── Research Badge ─── */
+    .research-sources {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 0.75rem;
+    }
+    .source-chip {
+      font-family: var(--sans);
+      font-size: 0.58rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 100px;
+      background: rgba(255,255,255,0.3);
+      border: 1px solid rgba(255,255,255,0.4);
+      color: var(--espresso);
+    }
+
+    /* ─── Phone Frames ─── */
+    .phones-row {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .phone-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+    .phone-label {
+      font-family: var(--sans);
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--skye-deep);
+    }
+    .phone-label-sub {
+      font-family: var(--sans);
+      font-size: 0.55rem;
+      font-weight: 300;
+      color: var(--stone);
+      margin-top: 2px;
+    }
+    .phone {
+      width: 375px;
+      height: 812px;
+      border-radius: 44px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.2);
+    }
+    .phone-dark {
+      background: var(--espresso-deep);
+      border: 3px solid #3A3035;
+    }
+    .phone-light {
+      background: var(--cream);
+      border: 3px solid rgba(255,255,255,0.5);
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .phone-screen::-webkit-scrollbar { display: none; }
+
+    /* ─── Status Bar ─── */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 28px 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .dark .status-bar { color: var(--warm-white); }
+    .light .status-bar { color: var(--espresso); }
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .status-icons svg { width: 16px; height: 16px; fill: currentColor; }
+
+    /* ─── Top Bar ─── */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 28px 0;
+    }
+    .logo {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+    }
+    .dark .logo { color: var(--warm-white); }
+    .light .logo { color: var(--espresso); }
+    .settings-icon {
+      width: 20px;
+      height: 20px;
+      opacity: 0.5;
+    }
+    .dark .settings-icon { color: var(--stone); }
+    .light .settings-icon { color: var(--stone); }
+    .settings-icon svg { width: 100%; height: 100%; fill: currentColor; }
+
+    /* ─── Greeting ─── */
+    .greeting {
+      padding: 36px 28px 0;
+    }
+    .greeting h1 {
+      font-family: var(--serif);
+      font-size: 2.8rem;
+      font-weight: 300;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+    }
+    .dark .greeting h1 { color: var(--warm-white); }
+    .light .greeting h1 { color: var(--espresso); }
+    .greeting-sub {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 300;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+    .dark .greeting-sub { color: var(--stone); }
+    .light .greeting-sub { color: var(--stone); }
+
+    /* ─── Focus Card ─── */
+    .focus-card {
+      margin: 32px 20px 0;
+      border-radius: 20px;
+      padding: 28px 24px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .dark .focus-card {
+      background: #2D2824;
+      border: 1px solid rgba(200, 212, 229, 0.06);
+    }
+    .light .focus-card {
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(42, 32, 37, 0.06);
+      backdrop-filter: blur(12px);
+    }
+    .focus-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 20px;
+    }
+    .focus-label {
+      font-family: var(--sans);
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .dark .focus-label { color: var(--skye); opacity: 0.7; }
+    .light .focus-label { color: var(--rouge); }
+    .focus-change {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 300;
+      cursor: pointer;
+    }
+    .dark .focus-change { color: var(--stone); }
+    .light .focus-change { color: var(--rouge); opacity: 0.7; }
+
+    /* Duration display — THE EMOTIONAL ANCHOR */
+    .duration-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .duration-num {
+      font-family: var(--serif);
+      font-size: 4.2rem;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+    .dark .duration-num { color: var(--warm-white); }
+    .light .duration-num { color: var(--espresso); }
+    .duration-unit {
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 300;
+    }
+    .dark .duration-unit { color: var(--stone); }
+    .light .duration-unit { color: var(--stone); }
+
+    /* Duration presets */
+    .duration-presets {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .preset-chip {
+      font-family: var(--sans);
+      font-size: 0.7rem;
+      font-weight: 400;
+      padding: 6px 14px;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .dark .preset-chip {
+      background: rgba(200, 212, 229, 0.08);
+      color: var(--stone);
+      border: 1px solid rgba(200, 212, 229, 0.08);
+    }
+    .dark .preset-chip.active {
+      background: rgba(200, 212, 229, 0.15);
+      color: var(--skye);
+      border-color: rgba(200, 212, 229, 0.2);
+    }
+    .light .preset-chip {
+      background: rgba(42, 32, 37, 0.04);
+      color: var(--stone);
+      border: 1px solid rgba(42, 32, 37, 0.06);
+    }
+    .light .preset-chip.active {
+      background: rgba(155, 51, 42, 0.08);
+      color: var(--rouge);
+      border-color: rgba(155, 51, 42, 0.12);
+    }
+
+    /* Consequence line — emotional hook, not transactional */
+    .focus-consequence {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 300;
+      margin-bottom: 22px;
+      line-height: 1.4;
+    }
+    .dark .focus-consequence { color: var(--stone); opacity: 0.7; }
+    .light .focus-consequence { color: var(--stone); }
+    .consequence-amount {
+      font-weight: 500;
+    }
+    .dark .consequence-amount { color: var(--skye); opacity: 1; }
+    .light .consequence-amount { color: var(--rouge); }
+
+    /* Begin button — deliberate, solemn, not eager */
+    .start-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .start-btn:active { opacity: 0.85; }
+    .dark .start-btn {
+      background: var(--skye);
+      color: var(--espresso-deep);
+    }
+    .light .start-btn {
+      background: var(--espresso);
+      color: var(--cream);
+    }
+
+    /* ─── Days Active (replaces streak) ─── */
+    .days-active {
+      margin: 24px 28px 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .days-text {
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 400;
+    }
+    .dark .days-text { color: var(--warm-white); opacity: 0.7; }
+    .light .days-text { color: var(--espresso); opacity: 0.7; }
+    .days-divider {
+      width: 1px;
+      height: 14px;
+    }
+    .dark .days-divider { background: rgba(142, 139, 135, 0.3); }
+    .light .days-divider { background: rgba(42, 32, 37, 0.12); }
+    .days-msg {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 300;
+      font-style: italic;
+    }
+    .dark .days-msg { color: var(--stone); opacity: 0.5; }
+    .light .days-msg { color: var(--stone); }
+
+    /* ─── Worthy Habits Card ─── */
+    .habits-card {
+      margin: 24px 20px 0;
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .dark .habits-card {
+      background: #2D2824;
+      border: 1px solid rgba(200, 212, 229, 0.04);
+    }
+    .light .habits-card {
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(42, 32, 37, 0.06);
+    }
+    .habits-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+    .habits-title {
+      font-family: var(--serif);
+      font-size: 1.1rem;
+      font-weight: 400;
+    }
+    .dark .habits-title { color: var(--warm-white); }
+    .light .habits-title { color: var(--espresso); }
+    .habits-count {
+      font-family: var(--sans);
+      font-size: 0.7rem;
+      font-weight: 300;
+    }
+    .dark .habits-count { color: var(--skye); opacity: 0.7; }
+    .light .habits-count { color: var(--rouge); }
+
+    .habit-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+    }
+    .habit-row + .habit-row {
+      border-top: 1px solid rgba(142, 139, 135, 0.1);
+    }
+    .dark .habit-row + .habit-row {
+      border-top-color: rgba(142, 139, 135, 0.1);
+    }
+    .light .habit-row + .habit-row {
+      border-top-color: rgba(42, 32, 37, 0.06);
+    }
+    .habit-row.done { opacity: 0.4; }
+    .habit-row.done .habit-name { text-decoration: line-through; }
+
+    .habit-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .dark .habit-check {
+      border: 1.5px solid rgba(200, 212, 229, 0.2);
+    }
+    .dark .habit-check.checked {
+      background: var(--skye);
+      border-color: var(--skye);
+    }
+    .light .habit-check {
+      border: 1.5px solid rgba(42, 32, 37, 0.15);
+    }
+    .light .habit-check.checked {
+      background: var(--rouge);
+      border-color: var(--rouge);
+    }
+    .habit-check.checked::after {
+      content: '';
+      width: 7px;
+      height: 4px;
+      border-left: 1.5px solid;
+      border-bottom: 1.5px solid;
+      transform: rotate(-45deg);
+      margin-top: -2px;
+    }
+    .dark .habit-check.checked::after { border-color: var(--espresso-deep); }
+    .light .habit-check.checked::after { border-color: #fff; }
+
+    .habit-info { flex: 1; }
+    .habit-name {
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 400;
+      line-height: 1.3;
+    }
+    .dark .habit-name { color: var(--warm-white); }
+    .light .habit-name { color: var(--espresso); }
+    .habit-cat {
+      font-family: var(--sans);
+      font-size: 0.62rem;
+      font-weight: 300;
+      margin-top: 2px;
+    }
+    .dark .habit-cat { color: var(--stone); opacity: 0.6; }
+    .light .habit-cat { color: var(--stone); }
+
+    .cat-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .habits-see-all {
+      display: block;
+      text-align: center;
+      margin-top: 14px;
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 400;
+      cursor: pointer;
+    }
+    .dark .habits-see-all { color: var(--skye); opacity: 0.6; }
+    .light .habits-see-all { color: var(--rouge); }
+
+    /* ─── Stats Row ─── */
+    .stats-row {
+      display: flex;
+      gap: 10px;
+      margin: 24px 20px 0;
+    }
+    .stat-card {
+      flex: 1;
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+    }
+    .dark .stat-card {
+      background: rgba(200, 212, 229, 0.04);
+    }
+    .light .stat-card {
+      background: rgba(255, 255, 255, 0.4);
+      border: 1px solid rgba(42, 32, 37, 0.04);
+    }
+    .stat-value {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-weight: 300;
+    }
+    .dark .stat-value { color: var(--warm-white); }
+    .light .stat-value { color: var(--espresso); }
+    .stat-label {
+      font-family: var(--sans);
+      font-size: 0.6rem;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+    .dark .stat-label { color: var(--stone); opacity: 0.5; }
+    .light .stat-label { color: var(--stone); }
+
+    /* ─── Quote / Daily Insight ─── */
+    .quote-section {
+      margin: 32px 28px 0;
+      text-align: center;
+      padding: 0 8px;
+    }
+    .quote-divider {
+      width: 32px;
+      height: 1px;
+      margin: 0 auto 20px;
+    }
+    .dark .quote-divider { background: rgba(142, 139, 135, 0.2); }
+    .light .quote-divider { background: rgba(42, 32, 37, 0.1); }
+    .quote-text {
+      font-family: var(--script);
+      font-size: 1.05rem;
+      font-weight: 400;
+      line-height: 1.6;
+    }
+    .dark .quote-text { color: var(--stone); opacity: 0.5; }
+    .light .quote-text { color: var(--stone); opacity: 0.7; }
+
+    /* Bottom safe area */
+    .safe-bottom { height: 48px; }
+
+    /* ─── Annotations ─── */
+    .annotations {
+      max-width: 820px;
+      width: 100%;
+      margin-top: 3rem;
+    }
+    .annotation-title {
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      font-weight: 400;
+      color: var(--espresso);
+      margin-bottom: 0.5rem;
+    }
+    .annotation-subtitle {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      font-weight: 300;
+      color: var(--skye-deep);
+      line-height: 1.5;
+      margin-bottom: 1.5rem;
+    }
+    .annotation-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 700px) {
+      .annotation-grid { grid-template-columns: 1fr; }
+    }
+    .annotation-card {
+      background: rgba(255,255,255,0.4);
+      border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+    }
+    .annotation-label {
+      font-family: var(--sans);
+      font-size: 0.6rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--rouge);
+      margin-bottom: 0.5rem;
+    }
+    .annotation-source {
+      display: inline-block;
+      font-family: var(--sans);
+      font-size: 0.52rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 100px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .src-oura { background: rgba(78,150,200,0.12); color: #3C8BC3; }
+    .src-hinge { background: rgba(200,120,60,0.12); color: #B06830; }
+    .src-instagram { background: rgba(200,70,150,0.12); color: #C04696; }
+    .src-equinox { background: rgba(42,32,37,0.1); color: var(--espresso); }
+    .src-pinterest { background: rgba(200,50,50,0.1); color: #C83232; }
+    .src-hig { background: rgba(0,122,255,0.1); color: #007AFF; }
+    .annotation-text {
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 300;
+      color: var(--espresso);
+      line-height: 1.55;
+    }
+    .annotation-card.full { grid-column: span 2; }
+    @media (max-width: 700px) {
+      .annotation-card.full { grid-column: span 1; }
+    }
+
+    /* Category dots */
+    .cat-health { background: #4A9E50; }
+    .cat-social { background: #4A7A9E; }
+    .cat-learning { background: #B08840; }
+    .cat-spiritual { background: #7A5CA0; }
+  </style>
+</head>
+<body>
+
+  <div>
+    <h1 class="page-title">Dashboard Redesign</h1>
+    <p class="page-subtitle">
+      Informed by UX research across Instagram, Equinox, Pinterest, Hinge, and Oura.
+      Every decision maps to a proven engagement pattern — adapted for a focus app that respects attention.
+    </p>
+    <div class="research-sources">
+      <span class="source-chip">Instagram</span>
+      <span class="source-chip">Equinox</span>
+      <span class="source-chip">Pinterest</span>
+      <span class="source-chip">Hinge</span>
+      <span class="source-chip">Oura</span>
+      <span class="source-chip">Apple HIG</span>
+    </div>
+  </div>
+
+  <!-- ─── Three Phones: Dark Returning · Light New · Dark Completed ─── -->
+  <div class="phones-row">
+
+    <!-- DARK MODE — Returning User -->
+    <div class="phone-wrapper">
+      <span class="phone-label">Dark Mode</span>
+      <span class="phone-label-sub">Returning user, evening</span>
+      <div class="phone phone-dark">
+        <div class="phone-screen dark">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 16 16"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+              <svg viewBox="0 0 16 16"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+              <svg viewBox="0 0 16 16"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+            </div>
+          </div>
+
+          <!-- Top bar -->
+          <div class="top-bar">
+            <span class="logo">Tithe</span>
+            <div class="settings-icon">
+              <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2m-2.93-6.07l-1.41 1.41m-9.32 9.32l-1.41 1.41m0-12.14l1.41 1.41m9.32 9.32l1.41 1.41" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>
+            </div>
+          </div>
+
+          <!-- Greeting -->
+          <div class="greeting">
+            <h1>Good<br>evening.</h1>
+            <p class="greeting-sub">Your attention is yours to direct.</p>
+          </div>
+
+          <!-- Focus Card -->
+          <div class="focus-card">
+            <div class="focus-card-top">
+              <span class="focus-label">Quick Focus</span>
+              <span class="focus-change">Change apps</span>
+            </div>
+            <div class="duration-row">
+              <span class="duration-num">25</span>
+              <span class="duration-unit">min</span>
+            </div>
+            <div class="duration-presets">
+              <span class="preset-chip">15</span>
+              <span class="preset-chip active">25</span>
+              <span class="preset-chip">45</span>
+              <span class="preset-chip">60</span>
+              <span class="preset-chip">90</span>
+            </div>
+            <div class="focus-consequence">
+              <span class="consequence-amount">$10</span> to savings if you break early
+            </div>
+            <button class="start-btn">Begin</button>
+          </div>
+
+          <!-- Days Active -->
+          <div class="days-active">
+            <span class="days-text">14 days active</span>
+            <div class="days-divider"></div>
+            <span class="days-msg">Building something real.</span>
+          </div>
+
+          <!-- Worthy Habits -->
+          <div class="habits-card">
+            <div class="habits-header">
+              <span class="habits-title">Worthy Habits</span>
+              <span class="habits-count">2 of 5 today</span>
+            </div>
+            <div class="habit-row done">
+              <div class="habit-check checked"></div>
+              <div class="habit-info">
+                <div class="habit-name">Duolingo lesson</div>
+                <div class="habit-cat"><span class="cat-dot cat-learning"></span>Learning</div>
+              </div>
+            </div>
+            <div class="habit-row done">
+              <div class="habit-check checked"></div>
+              <div class="habit-info">
+                <div class="habit-name">10 min walk</div>
+                <div class="habit-cat"><span class="cat-dot cat-health"></span>Health</div>
+              </div>
+            </div>
+            <div class="habit-row">
+              <div class="habit-check"></div>
+              <div class="habit-info">
+                <div class="habit-name">Text Mom back</div>
+                <div class="habit-cat"><span class="cat-dot cat-social"></span>Social</div>
+              </div>
+            </div>
+            <span class="habits-see-all">See all habits</span>
+          </div>
+
+          <!-- Stats -->
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-value">12</div>
+              <div class="stat-label">Sessions</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">6.5</div>
+              <div class="stat-label">Hours</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">3</div>
+              <div class="stat-label">Tithes</div>
+            </div>
+          </div>
+
+          <!-- Quote -->
+          <div class="quote-section">
+            <div class="quote-divider"></div>
+            <p class="quote-text">The work you do today is the life you build tomorrow.</p>
+          </div>
+
+          <div class="safe-bottom"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIGHT MODE — New User -->
+    <div class="phone-wrapper">
+      <span class="phone-label">Light Mode</span>
+      <span class="phone-label-sub">New user, first session</span>
+      <div class="phone phone-light">
+        <div class="phone-screen light">
+          <div class="status-bar">
+            <span>9:41</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 16 16"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+              <svg viewBox="0 0 16 16"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+              <svg viewBox="0 0 16 16"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+            </div>
+          </div>
+
+          <!-- Top bar -->
+          <div class="top-bar">
+            <span class="logo">Tithe</span>
+            <div class="settings-icon">
+              <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2m-2.93-6.07l-1.41 1.41m-9.32 9.32l-1.41 1.41m0-12.14l1.41 1.41m9.32 9.32l1.41 1.41" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>
+            </div>
+          </div>
+
+          <!-- Greeting — new user, encouraging -->
+          <div class="greeting">
+            <h1>Good<br>morning.</h1>
+            <p class="greeting-sub">Start your first session.</p>
+          </div>
+
+          <!-- Focus Card -->
+          <div class="focus-card">
+            <div class="focus-card-top">
+              <span class="focus-label">Quick Focus</span>
+              <span class="focus-change">Choose apps</span>
+            </div>
+            <div class="duration-row">
+              <span class="duration-num">25</span>
+              <span class="duration-unit">min</span>
+            </div>
+            <div class="duration-presets">
+              <span class="preset-chip">15</span>
+              <span class="preset-chip active">25</span>
+              <span class="preset-chip">45</span>
+              <span class="preset-chip">60</span>
+              <span class="preset-chip">90</span>
+            </div>
+            <div class="focus-consequence">
+              <span class="consequence-amount">$10</span> to savings if you break early
+            </div>
+            <button class="start-btn">Begin</button>
+          </div>
+
+          <!-- No days active for new user — progressive disclosure -->
+          <!-- No stats for new user — nothing to show yet -->
+
+          <!-- Worthy Habits (post-quiz) -->
+          <div class="habits-card">
+            <div class="habits-header">
+              <span class="habits-title">Worthy Habits</span>
+              <span class="habits-count">0 of 3 today</span>
+            </div>
+            <div class="habit-row">
+              <div class="habit-check"></div>
+              <div class="habit-info">
+                <div class="habit-name">10 min walk</div>
+                <div class="habit-cat"><span class="cat-dot cat-health"></span>Health</div>
+              </div>
+            </div>
+            <div class="habit-row">
+              <div class="habit-check"></div>
+              <div class="habit-info">
+                <div class="habit-name">Text a friend</div>
+                <div class="habit-cat"><span class="cat-dot cat-social"></span>Social</div>
+              </div>
+            </div>
+            <div class="habit-row">
+              <div class="habit-check"></div>
+              <div class="habit-info">
+                <div class="habit-name">5 min meditation</div>
+                <div class="habit-cat"><span class="cat-dot cat-spiritual"></span>Spiritual</div>
+              </div>
+            </div>
+            <span class="habits-see-all">See all habits</span>
+          </div>
+
+          <!-- Quote -->
+          <div class="quote-section">
+            <div class="quote-divider"></div>
+            <p class="quote-text">What will you protect today?</p>
+          </div>
+
+          <div class="safe-bottom"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DARK MODE — Post-Session Return -->
+    <div class="phone-wrapper">
+      <span class="phone-label">Dark Mode</span>
+      <span class="phone-label-sub">After session, all habits done</span>
+      <div class="phone phone-dark">
+        <div class="phone-screen dark">
+          <div class="status-bar">
+            <span>10:16</span>
+            <div class="status-icons">
+              <svg viewBox="0 0 16 16"><path d="M1 10a1 1 0 011-1h1a1 1 0 011 1v3a1 1 0 01-1 1H2a1 1 0 01-1-1v-3zm4-3a1 1 0 011-1h1a1 1 0 011 1v6a1 1 0 01-1 1H6a1 1 0 01-1-1V7zm4-3a1 1 0 011-1h1a1 1 0 011 1v9a1 1 0 01-1 1h-1a1 1 0 01-1-1V4z"/></svg>
+              <svg viewBox="0 0 16 16"><path d="M8 2C4.7 2 2 4 2 4l6 8 6-8s-2.7-2-6-2z"/></svg>
+              <svg viewBox="0 0 16 16"><path d="M2 5h10a1 1 0 011 1v4a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1zm12 1v4h1V6h-1z"/></svg>
+            </div>
+          </div>
+
+          <div class="top-bar">
+            <span class="logo">Tithe</span>
+            <div class="settings-icon">
+              <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v2m0 14v2M1 10h2m14 0h2m-2.93-6.07l-1.41 1.41m-9.32 9.32l-1.41 1.41m0-12.14l1.41 1.41m9.32 9.32l1.41 1.41" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>
+            </div>
+          </div>
+
+          <!-- Greeting — post-session, calm acknowledgment -->
+          <div class="greeting">
+            <h1>Well<br>done.</h1>
+            <p class="greeting-sub">25 minutes of focus earned back.</p>
+          </div>
+
+          <!-- Focus Card — ready for another -->
+          <div class="focus-card">
+            <div class="focus-card-top">
+              <span class="focus-label">Another Session</span>
+              <span class="focus-change">Change apps</span>
+            </div>
+            <div class="duration-row">
+              <span class="duration-num">25</span>
+              <span class="duration-unit">min</span>
+            </div>
+            <div class="duration-presets">
+              <span class="preset-chip">15</span>
+              <span class="preset-chip active">25</span>
+              <span class="preset-chip">45</span>
+              <span class="preset-chip">60</span>
+              <span class="preset-chip">90</span>
+            </div>
+            <div class="focus-consequence">
+              <span class="consequence-amount">$10</span> to savings if you break early
+            </div>
+            <button class="start-btn">Begin</button>
+          </div>
+
+          <!-- Days Active -->
+          <div class="days-active">
+            <span class="days-text">15 days active</span>
+            <div class="days-divider"></div>
+            <span class="days-msg">Steady hand.</span>
+          </div>
+
+          <!-- Worthy Habits — all done -->
+          <div class="habits-card">
+            <div class="habits-header">
+              <span class="habits-title">Worthy Habits</span>
+              <span class="habits-count">All done today.</span>
+            </div>
+            <div class="habit-row done">
+              <div class="habit-check checked"></div>
+              <div class="habit-info">
+                <div class="habit-name">Duolingo lesson</div>
+                <div class="habit-cat"><span class="cat-dot cat-learning"></span>Learning</div>
+              </div>
+            </div>
+            <div class="habit-row done">
+              <div class="habit-check checked"></div>
+              <div class="habit-info">
+                <div class="habit-name">10 min walk</div>
+                <div class="habit-cat"><span class="cat-dot cat-health"></span>Health</div>
+              </div>
+            </div>
+            <div class="habit-row done">
+              <div class="habit-check checked"></div>
+              <div class="habit-info">
+                <div class="habit-name">Text Mom back</div>
+                <div class="habit-cat"><span class="cat-dot cat-social"></span>Social</div>
+              </div>
+            </div>
+            <span class="habits-see-all">See all habits</span>
+          </div>
+
+          <!-- Stats — updated after session -->
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-value">13</div>
+              <div class="stat-label">Sessions</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">7</div>
+              <div class="stat-label">Hours</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">3</div>
+              <div class="stat-label">Tithes</div>
+            </div>
+          </div>
+
+          <!-- Quote — contextual to completion -->
+          <div class="quote-section">
+            <div class="quote-divider"></div>
+            <p class="quote-text">You showed up. That matters.</p>
+          </div>
+
+          <div class="safe-bottom"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ─── Design Annotations ─── -->
+  <div class="annotations">
+    <h2 class="annotation-title">Design Principles + Research Sources</h2>
+    <p class="annotation-subtitle">
+      Each design decision traces back to a specific pattern observed in top consumer apps,
+      filtered through Apple HIG and the NVA brand identity. Not copied — translated.
+    </p>
+    <div class="annotation-grid">
+
+      <div class="annotation-card">
+        <div class="annotation-label">
+          One Emotional Anchor
+          <span class="annotation-source src-oura">Oura</span>
+        </div>
+        <div class="annotation-text">
+          Oura reduces complex biometric data to a single 0-100 score. For Tithe, the duration number IS the emotional anchor — "25" in large display serif is a statement of commitment, not a form field. Everything else orbits this number.
+        </div>
+      </div>
+
+      <div class="annotation-card">
+        <div class="annotation-label">
+          Intentional Friction
+          <span class="annotation-source src-hinge">Hinge</span>
+        </div>
+        <div class="annotation-text">
+          Hinge caps daily likes at 8 and removed celebratory animations. Tithe applies the same anti-gamification: "14 days active" as quiet inline text (no flame, no badge). "Begin" is one word in serif — deliberate, almost solemn. You press it because you chose to.
+        </div>
+      </div>
+
+      <div class="annotation-card">
+        <div class="annotation-label">
+          Content-First Canvas
+          <span class="annotation-source src-instagram">Instagram</span>
+        </div>
+        <div class="annotation-text">
+          Instagram's UI is almost invisible — no color in the chrome, so content owns every pixel. Tithe's background is now a flat, warm surface (cream/espresso). No radial gradients, no noise texture, no decorative dots. Color appears only where it carries meaning.
+        </div>
+      </div>
+
+      <div class="annotation-card">
+        <div class="annotation-label">
+          Restraint = Confidence
+          <span class="annotation-source src-equinox">Equinox</span>
+        </div>
+        <div class="annotation-text">
+          Equinox feels expensive because of what it doesn't show. Massive whitespace, cinematic minimalism. Tithe's dashboard has generous spacing between sections. No element feels crammed. The whitespace itself communicates the brand — we respect your attention.
+        </div>
+      </div>
+
+      <div class="annotation-card">
+        <div class="annotation-label">
+          Progressive Disclosure
+          <span class="annotation-source src-hig">Apple HIG</span>
+          <span class="annotation-source src-oura">Oura</span>
+        </div>
+        <div class="annotation-text">
+          Oura: Score &rarr; Contributors &rarr; Detail. 2 levels max (NNGroup). New Tithe users see: greeting + focus card + habits + quote. Returning users add: days active + stats. The dashboard grows with the user. Empty states are quiet, not apologetic.
+        </div>
+      </div>
+
+      <div class="annotation-card">
+        <div class="annotation-label">
+          Single Prominent CTA
+          <span class="annotation-source src-pinterest">Pinterest</span>
+        </div>
+        <div class="annotation-text">
+          Pinterest uses one dominant action per context: Save. No competing CTAs, no choice paralysis. Tithe's "Begin" button is the single primary action — full width, visually dominant, always visible without scrolling. Everything else is navigation, not competition.
+        </div>
+      </div>
+
+      <div class="annotation-card">
+        <div class="annotation-label">
+          Consequence Reframed
+          <span class="annotation-source src-hinge">Hinge</span>
+        </div>
+        <div class="annotation-text">
+          The old "$10 to savings &middot; 6 apps blocked" was transactional. The new line — "$10 to savings if you break early" — is a quiet reminder of stakes. Hinge teaches that friction should feel like natural gravity, not a warning label.
+        </div>
+      </div>
+
+      <div class="annotation-card">
+        <div class="annotation-label">
+          Contextual Quotes
+          <span class="annotation-source src-oura">Oura</span>
+        </div>
+        <div class="annotation-text">
+          Oura's "One Big Thing" daily insight is contextual — it reflects YOUR data, not generic advice. Tithe quotes shift with state: "What will you protect today?" for new users, "You showed up. That matters." post-session. The quote earns its place by reading the room.
+        </div>
+      </div>
+
+      <div class="annotation-card full">
+        <div class="annotation-label">
+          Wheel Picker Removed
+          <span class="annotation-source src-equinox">Equinox</span>
+          <span class="annotation-source src-hig">Apple HIG</span>
+        </div>
+        <div class="annotation-text">
+          The native .wheel picker takes 120pt of vertical space and feels utilitarian — appropriate for a timer app, not a luxury focus tool. Replaced with a heroic typographic number (4.2rem serif) + preset chips. Same function, a third of the height, feels designed. Equinox never shows you a form; it shows you an experience.
+        </div>
+      </div>
+
+      <div class="annotation-card full">
+        <div class="annotation-label">
+          Section Reduction: 9 &rarr; 6
+          <span class="annotation-source src-instagram">Instagram</span>
+          <span class="annotation-source src-equinox">Equinox</span>
+        </div>
+        <div class="annotation-text">
+          Removed: accent dots, separate streak banner, standalone preset section, thin divider, noise texture overlay. Consolidated: presets into focus card as chips, streak into "days active" inline text. Result: greeting, focus card, days active, habits, stats, quote. Each section breathes. The scroll is shorter. The screen feels composed, not packed.
+        </div>
+      </div>
+
+      <div class="annotation-card full">
+        <div class="annotation-label">
+          Three User States
+          <span class="annotation-source src-pinterest">Pinterest</span>
+        </div>
+        <div class="annotation-text">
+          Pinterest progressively personalizes — new users see broad categories, returning users see their taste graph. The three phone frames show Tithe's equivalent: (1) New user — minimal dashboard, just focus card + habits + quote. (2) Returning user — full dashboard with days active and stats earned over time. (3) Post-session — calm acknowledgment, contextual quote, updated stats. The dashboard is alive, not static.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

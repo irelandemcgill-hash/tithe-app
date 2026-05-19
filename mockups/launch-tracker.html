@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tithe — Launch Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
+
+  :root {
+    --bg: #0F0D0B;
+    --surface: #1A1714;
+    --surface-raised: #221F1B;
+    --surface-hover: #2A2622;
+    --border: rgba(200, 212, 229, 0.06);
+    --border-active: rgba(200, 212, 229, 0.12);
+    --text-primary: #FFFAF5;
+    --text-secondary: #8E8B87;
+    --text-muted: rgba(142, 139, 135, 0.5);
+    --skye: #C8D4E5;
+    --skye-dim: rgba(200, 212, 229, 0.15);
+    --skye-glow: rgba(200, 212, 229, 0.06);
+    --rouge: #9B332A;
+    --rouge-dim: rgba(155, 51, 42, 0.2);
+    --cream: #FAF6EE;
+    --espresso: #2A2025;
+    --green: #4A9E50;
+    --green-dim: rgba(74, 158, 80, 0.15);
+    --green-glow: rgba(74, 158, 80, 0.06);
+    --amber: #B08840;
+    --amber-dim: rgba(176, 136, 64, 0.15);
+    --amber-glow: rgba(176, 136, 64, 0.06);
+    --red: #C0392B;
+    --red-dim: rgba(192, 57, 43, 0.12);
+    --red-glow: rgba(192, 57, 43, 0.06);
+    --purple: #7A5CA0;
+    --purple-dim: rgba(122, 92, 160, 0.15);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Header ─── */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(15, 13, 11, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 40px;
+  }
+
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  .header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 28px;
+    letter-spacing: 0.02em;
+    color: var(--text-primary);
+  }
+
+  .header .version-badge {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: var(--skye-dim);
+    color: var(--skye);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .last-updated {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* ─── Summary Bar ─── */
+  .summary-bar {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 40px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+
+  .summary-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .summary-stat::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .summary-stat.complete::before { background: var(--green); }
+  .summary-stat.progress::before { background: var(--skye); }
+  .summary-stat.blocked::before { background: var(--amber); }
+  .summary-stat.tests::before { background: var(--purple); }
+  .summary-stat.critical::before { background: var(--rouge); }
+
+  .summary-stat .label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .summary-stat .value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 300;
+    line-height: 1;
+  }
+
+  .summary-stat.complete .value { color: var(--green); }
+  .summary-stat.progress .value { color: var(--skye); }
+  .summary-stat.blocked .value { color: var(--amber); }
+  .summary-stat.tests .value { color: var(--purple); }
+  .summary-stat.critical .value { color: var(--rouge); }
+
+  .summary-stat .sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ─── Filters ─── */
+  .filters {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 40px 16px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .filter-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-active);
+    color: var(--text-primary);
+  }
+
+  .filter-btn.active {
+    background: var(--skye-dim);
+    border-color: rgba(200, 212, 229, 0.2);
+    color: var(--skye);
+  }
+
+  .filter-btn .count {
+    display: inline-block;
+    min-width: 16px;
+    height: 16px;
+    line-height: 16px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 8px;
+    margin-left: 6px;
+    padding: 0 5px;
+    background: rgba(255,255,255,0.06);
+  }
+
+  .filter-btn.active .count {
+    background: rgba(200, 212, 229, 0.15);
+  }
+
+  /* ─── Main Grid ─── */
+  .main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 8px 40px 60px;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ─── Items List ─── */
+  .items-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0 8px;
+  }
+
+  .section-header:first-child { margin-top: 0; }
+
+  .section-header h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-size: 20px;
+    color: var(--text-primary);
+  }
+
+  .section-header .line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .section-header .section-count {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* ─── Item Card ─── */
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: grid;
+    grid-template-columns: 24px 1fr auto;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .item-card:hover {
+    background: var(--surface-raised);
+    border-color: var(--border-active);
+    transform: translateY(-1px);
+  }
+
+  .item-card.expanded {
+    background: var(--surface-raised);
+    border-color: var(--border-active);
+  }
+
+  .item-card.item-done { opacity: 0.55; }
+  .item-card.item-done:hover { opacity: 0.75; }
+
+  .item-status {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .item-status.done {
+    background: var(--green-dim);
+    color: var(--green);
+  }
+
+  .item-status.in-progress {
+    background: var(--skye-dim);
+    color: var(--skye);
+  }
+
+  .item-status.blocked {
+    background: var(--amber-dim);
+    color: var(--amber);
+  }
+
+  .item-status.not-started {
+    background: rgba(255,255,255,0.04);
+    color: var(--text-muted);
+  }
+
+  .item-status.critical {
+    background: var(--red-dim);
+    color: var(--red);
+  }
+
+  .item-status svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .item-body {
+    min-width: 0;
+  }
+
+  .item-title {
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--text-primary);
+    line-height: 1.4;
+  }
+
+  .item-done .item-title {
+    text-decoration: line-through;
+    text-decoration-color: var(--text-muted);
+  }
+
+  .item-meta {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+
+  .meta-tag {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.02em;
+  }
+
+  .meta-tag.category-dev {
+    background: var(--skye-dim);
+    color: var(--skye);
+  }
+
+  .meta-tag.category-design {
+    background: var(--purple-dim);
+    color: var(--purple);
+  }
+
+  .meta-tag.category-legal {
+    background: var(--amber-dim);
+    color: var(--amber);
+  }
+
+  .meta-tag.category-infra {
+    background: var(--green-dim);
+    color: var(--green);
+  }
+
+  .meta-tag.category-external {
+    background: var(--rouge-dim);
+    color: #D4746C;
+  }
+
+  .meta-tag.category-submission {
+    background: rgba(200, 212, 229, 0.08);
+    color: var(--text-secondary);
+  }
+
+  .meta-stakeholder {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .meta-stakeholder::before {
+    content: '→';
+    margin-right: 4px;
+    opacity: 0.4;
+  }
+
+  .meta-deadline {
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .meta-deadline.overdue { color: var(--red); }
+  .meta-deadline.soon { color: var(--amber); }
+  .meta-deadline.ok { color: var(--text-muted); }
+
+  .meta-deadline::before {
+    content: '⏱';
+    margin-right: 3px;
+  }
+
+  .item-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .item-phase {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* ─── Expand Details ─── */
+  .item-details {
+    display: none;
+    grid-column: 2 / -1;
+    margin-top: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .item-card.expanded .item-details {
+    display: block;
+  }
+
+  .detail-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .detail-label {
+    color: var(--text-muted);
+    min-width: 90px;
+    flex-shrink: 0;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 10px;
+    margin-top: 2px;
+  }
+
+  .detail-value {
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .dep-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.04);
+    color: var(--text-muted);
+    margin-right: 4px;
+    margin-bottom: 2px;
+  }
+
+  .dep-tag.met {
+    background: var(--green-dim);
+    color: var(--green);
+    text-decoration: line-through;
+    text-decoration-color: rgba(74, 158, 80, 0.4);
+  }
+
+  .dep-tag.unmet {
+    background: var(--amber-dim);
+    color: var(--amber);
+  }
+
+  /* ─── Sidebar ─── */
+  .sidebar {
+    position: sticky;
+    top: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sidebar-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+
+  .sidebar-card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-size: 18px;
+    color: var(--text-primary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-card h3 .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  /* ─── Timeline ─── */
+  .timeline {
+    position: relative;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 4px;
+    bottom: 4px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .timeline-item {
+    position: relative;
+    padding-left: 24px;
+    padding-bottom: 16px;
+  }
+
+  .timeline-item:last-child { padding-bottom: 0; }
+
+  .timeline-dot {
+    position: absolute;
+    left: 0;
+    top: 4px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px solid;
+  }
+
+  .timeline-dot.done {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .timeline-dot.current {
+    background: transparent;
+    border-color: var(--skye);
+    box-shadow: 0 0 8px var(--skye-glow);
+  }
+
+  .timeline-dot.upcoming {
+    background: transparent;
+    border-color: var(--text-muted);
+  }
+
+  .timeline-dot.blocked {
+    background: transparent;
+    border-color: var(--amber);
+  }
+
+  .timeline-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+
+  .timeline-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  /* ─── Progress Ring ─── */
+  .progress-ring-container {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 14px;
+  }
+
+  .progress-ring {
+    width: 64px;
+    height: 64px;
+    position: relative;
+  }
+
+  .progress-ring svg {
+    transform: rotate(-90deg);
+  }
+
+  .progress-ring .track {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 3;
+  }
+
+  .progress-ring .fill {
+    fill: none;
+    stroke: var(--green);
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s ease;
+  }
+
+  .progress-ring .center-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--text-primary);
+  }
+
+  .progress-details .progress-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .progress-details .progress-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* ─── Blocker List ─── */
+  .blocker-item {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .blocker-item:last-child { border-bottom: none; }
+
+  .blocker-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .blocker-title .severity {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .severity.high { background: var(--red); }
+  .severity.medium { background: var(--amber); }
+  .severity.low { background: var(--text-muted); }
+
+  .blocker-owner {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 3px;
+  }
+
+  .blocker-status {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    font-style: italic;
+  }
+
+  /* ─── Stakeholder pills ─── */
+  .stakeholder-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stakeholder-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stakeholder-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .stakeholder-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .stakeholder-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .stakeholder-role {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .stakeholder-items {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 2px 6px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+  }
+
+  /* ─── Animations ─── */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .item-card.animate-in {
+    animation: fadeInUp 0.3s ease forwards;
+    opacity: 0;
+  }
+
+  .item-card:not(.animate-in) {
+    opacity: 1;
+  }
+
+  /* ─── Search ─── */
+  .search-box {
+    position: relative;
+  }
+
+  .search-box input {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 8px 12px 8px 32px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+    width: 220px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-box input::placeholder { color: var(--text-muted); }
+  .search-box input:focus { border-color: var(--border-active); }
+
+  .search-box svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted);
+  }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 900px) {
+    .summary-bar { grid-template-columns: repeat(3, 1fr); }
+    .main { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .header { padding: 16px 20px; }
+    .summary-bar, .filters, .main { padding-left: 20px; padding-right: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── HEADER ─── -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <h1>Tithe Launch Tracker</h1>
+      <span class="version-badge">v2.0</span>
+    </div>
+    <div class="header-right">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" id="search" placeholder="Search items…" oninput="filterItems()">
+      </div>
+      <span class="last-updated">Updated May 18, 2026</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SUMMARY BAR ─── -->
+<div class="summary-bar" id="summaryBar"></div>
+
+<!-- ─── FILTERS ─── -->
+<div class="filters" id="filters"></div>
+
+<!-- ─── MAIN ─── -->
+<div class="main">
+  <div class="items-panel" id="itemsPanel"></div>
+
+  <div class="sidebar">
+    <!-- Progress Ring -->
+    <div class="sidebar-card">
+      <h3>Overall Progress</h3>
+      <div class="progress-ring-container">
+        <div class="progress-ring">
+          <svg viewBox="0 0 64 64">
+            <circle class="track" cx="32" cy="32" r="28"/>
+            <circle class="fill" cx="32" cy="32" r="28"
+              id="progressFill"
+              stroke-dasharray="175.93"
+              stroke-dashoffset="175.93"/>
+          </svg>
+          <div class="center-text" id="progressPct">0%</div>
+        </div>
+        <div class="progress-details">
+          <div class="progress-label" id="progressLabel">— of — items</div>
+          <div class="progress-sub" id="progressSub"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Critical Path -->
+    <div class="sidebar-card">
+      <h3><span class="dot" style="background:var(--rouge)"></span> Critical Path</h3>
+      <div class="timeline" id="criticalPath"></div>
+    </div>
+
+    <!-- Blockers -->
+    <div class="sidebar-card">
+      <h3><span class="dot" style="background:var(--amber)"></span> Active Blockers</h3>
+      <div id="blockersList"></div>
+    </div>
+
+    <!-- Stakeholders -->
+    <div class="sidebar-card">
+      <h3>Stakeholders</h3>
+      <div class="stakeholder-grid" id="stakeholders"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  DATA MODEL
+// ═══════════════════════════════════════════════════
+
+const ITEMS = [
+  // ── COMPLETED: DEVELOPMENT ──
+  { id: 1, title: "Phase 1: App Group Infrastructure", status: "done", category: "dev", phase: "Phase 1", stakeholder: "Claude", completed: "2026-03-22", deps: [], notes: "Shared state layer, protected data guard, typed AppGroupKey constants." },
+  { id: 2, title: "Phase 2: Session Data Persistence", status: "done", category: "dev", phase: "Phase 2", stakeholder: "Claude", completed: "2026-04-01", deps: ["Phase 1"], notes: "Session recording, dashboard stats from real data, session presets." },
+  { id: 3, title: "Phase 3: Session Management Service", status: "done", category: "dev", phase: "Phase 3", stakeholder: "Claude", completed: "2026-03-23", deps: ["Phase 2"], notes: "SessionService state machine, countdown timer, lifecycle wiring." },
+  { id: 4, title: "Phase 3.1: UI Design Audit & Polish", status: "done", category: "design", phase: "Phase 3.1", stakeholder: "Claude", completed: "2026-04-01", deps: ["Phase 3"], notes: "Typography, color tokens, spacing rhythm across all 13 screens." },
+  { id: 5, title: "Phase 4: Focus Enforcement", status: "done", category: "dev", phase: "Phase 4", stakeholder: "Claude", completed: "2026-04-01", deps: ["Phase 3"], notes: "DeviceActivityMonitor shields, early exit detection, permission revocation handling." },
+  { id: 6, title: "Phase 5: Shield UI Branding", status: "done", category: "design", phase: "Phase 5", stakeholder: "Claude", completed: "2026-03-24", deps: ["Phase 1"], notes: "Branded shield overlay with Cormorant Garamond, quote rotation." },
+  { id: 7, title: "Phase 6: Consequence Execution", status: "done", category: "dev", phase: "Phase 6", stakeholder: "Claude", completed: "2026-03-25", deps: ["Phase 4"], notes: "Savings, charity, fitness consequence flows. Duplicate guard." },
+  { id: 8, title: "Phase 7: Ledger & Pre-launch Hardening", status: "done", category: "dev", phase: "Phase 7", stakeholder: "Claude", completed: "2026-03-25", deps: ["Phase 6"], notes: "Consequence history, Keychain token migration, review notes." },
+  { id: 9, title: "Phase 8: Auth + SwiftData Foundation", status: "done", category: "dev", phase: "Phase 8", stakeholder: "Claude", completed: "2026-04-02", deps: ["Phase 7"], notes: "Sign in with Apple, Firebase Auth, SwiftData schema, UD migration." },
+  { id: 10, title: "Phase 9: StoreKit 2 Paywall", status: "done", category: "dev", phase: "Phase 9", stakeholder: "Claude", completed: "2026-04-02", deps: ["Phase 8"], notes: "Monthly/annual SKUs, 14-day trial, upsell modal, entitlement gating." },
+  { id: 11, title: "Phase 10: Scheduled Sessions + Calendar", status: "done", category: "dev", phase: "Phase 10", stakeholder: "Claude", completed: "2026-04-09", deps: ["Phase 8"], notes: "Recurring focus schedules, Quick Focus picker, EventKit integration." },
+  { id: 12, title: "Phase 12: Plaid ACH + Settings + Notifications", status: "done", category: "dev", phase: "Phase 12", stakeholder: "Claude", completed: "2026-04-09", deps: ["Phase 10"], notes: "ACH Cloud Function, full settings, notification system, session history." },
+  { id: 13, title: "Phase 13: Community Tab", status: "done", category: "dev", phase: "Phase 13", stakeholder: "Claude", completed: "2026-04-10", deps: ["Phase 12"], notes: "Aggregate stats, friends layer, invite links, anti-spoof enforcement. 5/6 plans." },
+  { id: 14, title: "Phase 14: NVA Brand Palette + Savings", status: "done", category: "design", phase: "Phase 14", stakeholder: "Claude", completed: "2026-05-11", deps: ["Phase 13"], notes: "Skye/Rouge/Cream/Espresso tokens, Dwolla me-to-me ACH pipeline, legacy aliases." },
+  { id: 15, title: "Phase 15: Worthy Habits (Plans 1-4)", status: "done", category: "dev", phase: "Phase 15", stakeholder: "Claude", completed: "2026-05-18", deps: ["Phase 12"], notes: "SchemaV3, Values Quiz, Habits Tracker, Session Integration. 26 new tests." },
+
+  // ── COMPLETED: SECURITY ──
+  { id: 16, title: "Cloud Functions auth hardening (onRequest → onCall)", status: "done", category: "infra", phase: "Security", stakeholder: "Claude", completed: "2026-05-05", deps: [], notes: "4 Plaid Cloud Functions converted from unauthenticated to callable." },
+  { id: 17, title: "Firestore security rules (plaidItems + transfers)", status: "done", category: "infra", phase: "Security", stakeholder: "Claude", completed: "2026-05-05", deps: [], notes: "Deny-all on plaidItems subcollection, owner-scoped transfers." },
+  { id: 18, title: "Account deletion flow", status: "done", category: "dev", phase: "Security", stakeholder: "Claude", completed: "2026-05-05", deps: [], notes: "deleteAccount Cloud Function + Settings UI with confirmation." },
+  { id: 19, title: "Node.js 22 runtime upgrade", status: "done", category: "infra", phase: "Security", stakeholder: "Claude", completed: "2026-05-05", deps: [], notes: "All 11 Cloud Functions upgraded from Node.js 20." },
+  { id: 20, title: "Plaid production onboarding", status: "done", category: "infra", phase: "Security", stakeholder: "Ireland", completed: "2026-05-13", deps: [], notes: "MSA signed, security questionnaire, OAuth registered. APPROVED." },
+  { id: 21, title: "npm vulnerability remediation", status: "done", category: "infra", phase: "Security", stakeholder: "Claude", completed: "2026-05-05", deps: [], notes: "Critical/high fixed. 11 moderate/low remain in upstream Firebase deps." },
+
+  // ── COMPLETED: VISUAL PASS ──
+  { id: 22, title: "Dashboard redesign (research → implementation)", status: "done", category: "design", phase: "Visual", stakeholder: "Claude", completed: "2026-05-18", deps: [], notes: "5 UX principles, focus card, inline habits, anti-gamification. DashboardView.swift rewrite." },
+  { id: 23, title: "DashboardHabitCard inline completion", status: "done", category: "design", phase: "Visual", stakeholder: "Claude", completed: "2026-05-18", deps: [], notes: "Replaced progress ring with checkbox rows, inline SwiftData completion." },
+  { id: 24, title: "ActiveSessionView visual pass", status: "done", category: "design", phase: "Visual", stakeholder: "Claude", completed: "2026-05-18", deps: [], notes: "Cormorant Garamond 80pt timer, progress bar, fade-in animation." },
+  { id: 25, title: "SessionCompleteView visual pass", status: "done", category: "design", phase: "Visual", stakeholder: "Claude", completed: "2026-05-18", deps: [], notes: "Cormorant 44pt headings, reframed copy, matched Return button." },
+  { id: 26, title: "Version bump to 2.0", status: "done", category: "infra", phase: "Release", stakeholder: "Claude", completed: "2026-05-08", deps: [], notes: "All targets bumped." },
+
+  // ── COMPLETED: OTHER ──
+  { id: 27, title: "Xcode project consolidation (Desktop → ~/Tithe)", status: "done", category: "infra", phase: "Infra", stakeholder: "Claude", completed: "2026-05-04", deps: [], notes: "Canonical project location established." },
+  { id: 28, title: "Website + email signup deployed", status: "done", category: "infra", phase: "Infra", stakeholder: "Claude", completed: "2026-05-10", deps: [], notes: "Firestore email collection, WKWebView legal pages." },
+  { id: 29, title: "Dwolla backend (4 Cloud Functions)", status: "done", category: "dev", phase: "Phase 14", stakeholder: "Claude", completed: "2026-05-11", deps: [], notes: "createDwollaCustomer, createDwollaFundingSource, initiateDwollaTransfer, getDwollaTransferStatus." },
+  { id: 30, title: "Dwolla iOS call chain wiring", status: "done", category: "dev", phase: "Phase 14", stakeholder: "Claude", completed: "2026-05-11", deps: [], notes: "AuthService→createDwollaCustomer on sign-up, Screen9B→createDwollaFundingSource on link." },
+  { id: 31, title: "Test suite: 241 tests passing", status: "done", category: "dev", phase: "QA", stakeholder: "Claude", completed: "2026-05-18", deps: [], notes: "0 failures. Covers sessions, habits, subscriptions, recommendations." },
+
+  // ═══ OPEN ITEMS ═══
+
+  // ── BLOCKED ──
+  { id: 40, title: "App icon (1024×1024 PNG)", status: "blocked", category: "external", phase: "Release", stakeholder: "NVA Agency", deadline: "2026-05-23", deps: [], notes: "Brand agency deliverable. Expected end of week (May 23). BLOCKS TestFlight upload.", blocker: "Waiting on NVA Agency delivery" },
+  { id: 41, title: "Per-screen visual review (Screen 2+)", status: "blocked", category: "design", phase: "Phase 14", stakeholder: "NVA Agency", deps: ["App icon delivery"], notes: "Screen1_Thesis done with Skye/Rouge. Remaining screens paused pending NVA final creative direction.", blocker: "Awaiting NVA creative direction" },
+  { id: 42, title: "Money transmission opinion letter", status: "blocked", category: "legal", phase: "Legal", stakeholder: "Attorney (TBD)", deps: [], notes: "Cogent Law, Faison Law, Dilendorf contacted. Awaiting call scheduling.", blocker: "Awaiting attorney response" },
+
+  // ── IN PROGRESS ──
+  { id: 50, title: "Privacy policy — expanded for Plaid production", status: "in-progress", category: "legal", phase: "Legal", stakeholder: "Ireland", deps: ["Plaid rep call"], notes: "Draft ready at docs/privacy-policy-plaid-production.md. Needs finalization after Plaid feedback. Required for App Store." },
+  { id: 51, title: "Privacy policy URL (hosted)", status: "in-progress", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["Privacy policy finalized"], notes: "Needs to be a publicly accessible URL for App Store Connect. Can host on takeyourtithe.com." },
+
+  // ── NOT STARTED: LAUNCH CRITICAL ──
+  { id: 60, title: "App Store Connect — create app record", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["App icon"], notes: "Requires: app name, bundle ID, SKU, primary language. Ireland must create via developer account." },
+  { id: 61, title: "App Store Connect — app metadata", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["App record created"], notes: "Description, keywords, category (Productivity), screenshots, support URL." },
+  { id: 62, title: "Encryption compliance (export compliance)", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["App record created"], notes: "App uses HTTPS only (standard encryption exemption). Quick yes/no in App Store Connect." },
+  { id: 63, title: "Xcode Archive + Upload to App Store Connect", status: "not-started", category: "submission", phase: "Release", stakeholder: "Claude + Ireland", deps: ["App icon", "App record created", "Privacy policy URL"], notes: "Archive build → Distribute → Upload. Requires signing certificate + provisioning profile." },
+  { id: 64, title: "TestFlight internal testing group", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["Archive uploaded"], notes: "Create internal testing group, add testers, submit for beta review." },
+
+  // ── NOT STARTED: NICE TO HAVE ──
+  { id: 70, title: "SettingsView visual pass", status: "not-started", category: "design", phase: "Visual", stakeholder: "Claude", deps: [], notes: "Bring Settings in line with new Cormorant + immersive design language. Lower priority." },
+  { id: 71, title: "Onboarding screens visual pass", status: "not-started", category: "design", phase: "Visual", stakeholder: "Claude", deps: ["NVA creative direction"], notes: "First impression for new testers. Depends on final NVA palette direction for Screen 2+." },
+  { id: 72, title: "App Store screenshots", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland + Claude", deps: ["Visual passes complete"], notes: "6.7\" and 5.5\" screenshots. Can generate from simulator." },
+  { id: 73, title: "End-to-end Plaid+Dwolla sandbox test", status: "not-started", category: "dev", phase: "QA", stakeholder: "Claude", deps: [], notes: "Force .live mode in BankConnectionService, run full transfer flow through Dwolla sandbox." },
+  { id: 74, title: "Phase 15 Plan 5: Visual QA + Brand Audit", status: "not-started", category: "design", phase: "Phase 15", stakeholder: "Claude", deps: ["NVA creative direction"], notes: "On-device verification of all habit screens against brand system." },
+  { id: 75, title: "Legacy color alias cleanup", status: "not-started", category: "dev", phase: "Cleanup", stakeholder: "Claude", deps: [], notes: "Remove chartreuse→skye, courtGreen→skyeDeep, forest→skyeMid, cognac→rouge aliases." },
+  { id: 76, title: "Email/password MFA decision", status: "not-started", category: "dev", phase: "Security", stakeholder: "Ireland", deps: [], notes: "Consider going Apple-only auth to eliminate MFA gap. Policy decision." },
+
+  // ── DEFERRED ──
+  { id: 80, title: "Phase 11: Algorithm Audit + Onboarding Revision", status: "not-started", category: "dev", phase: "Post-launch", stakeholder: "Claude", deps: [], notes: "Deferred to post-launch. Per-platform audit questionnaire, commitment generator." },
+  { id: 81, title: "Draft Plaid policy documents (Access Control, Data Retention, InfoSec)", status: "not-started", category: "legal", phase: "Post-launch", stakeholder: "Ireland", deps: [], notes: "Required by Plaid eventually. Not blocking production access (already approved)." },
+  { id: 82, title: "Upstream npm vulnerability fixes (11 moderate/low)", status: "not-started", category: "infra", phase: "Post-launch", stakeholder: "Firebase team", deps: [], notes: "All in upstream Firebase transitive deps. No action possible until Firebase publishes fix." },
+];
+
+// ═══════════════════════════════════════════════════
+//  STAKEHOLDERS
+// ═══════════════════════════════════════════════════
+
+const STAKEHOLDERS = [
+  { name: "Ireland McGill", initials: "IM", color: "var(--skye)", role: "Founder / Product" },
+  { name: "Claude", initials: "CL", color: "var(--purple)", role: "Engineering / Design" },
+  { name: "NVA Agency", initials: "NV", color: "var(--rouge)", role: "Brand Identity" },
+  { name: "Attorney (TBD)", initials: "AT", color: "var(--amber)", role: "Legal / Compliance" },
+  { name: "Firebase team", initials: "FB", color: "var(--green)", role: "Upstream deps" },
+];
+
+// ═══════════════════════════════════════════════════
+//  CRITICAL PATH
+// ═══════════════════════════════════════════════════
+
+const CRITICAL_PATH = [
+  { label: "All feature code", sub: "15 phases, 241 tests", status: "done" },
+  { label: "Security hardening", sub: "8/8 findings resolved", status: "done" },
+  { label: "Dashboard + session visual pass", sub: "Completed today", status: "done" },
+  { label: "App icon from NVA", sub: "Expected May 23", status: "blocked" },
+  { label: "Privacy policy URL", sub: "Draft ready, needs hosting", status: "current" },
+  { label: "App Store Connect record", sub: "Ireland creates", status: "upcoming" },
+  { label: "Archive + upload", sub: "Xcode → ASC", status: "upcoming" },
+  { label: "TestFlight launch", sub: "Internal testers", status: "upcoming" },
+];
+
+// ═══════════════════════════════════════════════════
+//  BLOCKERS
+// ═══════════════════════════════════════════════════
+
+const BLOCKERS = [
+  { title: "App icon — NVA Agency", severity: "high", owner: "NVA Agency", status: "Expected EOW (May 23). Blocks TestFlight upload." },
+  { title: "NVA creative direction — Screen 2+", severity: "medium", owner: "NVA Agency", status: "Screen1 done. Remaining screens paused." },
+  { title: "Attorney opinion letter", severity: "medium", owner: "Cogent / Faison / Dilendorf", status: "Three firms contacted. Awaiting responses." },
+  { title: "Upstream npm vulns (11)", severity: "low", owner: "Firebase team", status: "Moderate/low severity. Awaiting upstream fix." },
+];
+
+// ═══════════════════════════════════════════════════
+//  RENDERING
+// ═══════════════════════════════════════════════════
+
+const STATUS_ICONS = {
+  done: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>',
+  'in-progress': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>',
+  blocked: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
+  'not-started': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>',
+  critical: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+};
+
+const CATEGORY_LABELS = {
+  dev: "Development",
+  design: "Design",
+  legal: "Legal",
+  infra: "Infrastructure",
+  external: "External",
+  submission: "App Store",
+};
+
+let currentFilter = "all";
+let expandedId = null;
+let initialRenderDone = false;
+
+function filterItems() {
+  render();
+}
+
+function setFilter(filter) {
+  currentFilter = filter;
+  render();
+}
+
+function toggleExpand(id) {
+  const prevId = expandedId;
+  expandedId = expandedId === id ? null : id;
+
+  // Toggle classes in place instead of re-rendering
+  document.querySelectorAll('.item-card').forEach(card => {
+    const cardId = parseInt(card.getAttribute('data-id'));
+    if (cardId === prevId) {
+      card.classList.remove('expanded');
+    }
+    if (cardId === expandedId) {
+      card.classList.add('expanded');
+    }
+  });
+}
+
+function getFilteredItems() {
+  const searchTerm = document.getElementById('search')?.value?.toLowerCase() || '';
+  let items = ITEMS;
+
+  if (currentFilter === "open") items = items.filter(i => i.status !== "done");
+  else if (currentFilter === "done") items = items.filter(i => i.status === "done");
+  else if (currentFilter === "blocked") items = items.filter(i => i.status === "blocked");
+  else if (currentFilter === "critical") items = items.filter(i => ["blocked","in-progress"].includes(i.status) && ["Release","Legal"].includes(i.phase));
+  else if (currentFilter !== "all") items = items.filter(i => i.category === currentFilter);
+
+  if (searchTerm) {
+    items = items.filter(i =>
+      i.title.toLowerCase().includes(searchTerm) ||
+      i.notes.toLowerCase().includes(searchTerm) ||
+      i.stakeholder.toLowerCase().includes(searchTerm) ||
+      i.phase.toLowerCase().includes(searchTerm)
+    );
+  }
+  return items;
+}
+
+function renderSummary() {
+  const done = ITEMS.filter(i => i.status === "done").length;
+  const open = ITEMS.filter(i => i.status !== "done").length;
+  const blocked = ITEMS.filter(i => i.status === "blocked").length;
+  const inProgress = ITEMS.filter(i => i.status === "in-progress").length;
+  const launchCritical = ITEMS.filter(i => i.status !== "done" && ["Release","Legal"].includes(i.phase)).length;
+
+  document.getElementById('summaryBar').innerHTML = `
+    <div class="summary-stat complete">
+      <div class="label">Completed</div>
+      <div class="value">${done}</div>
+      <div class="sub">of ${ITEMS.length} total items</div>
+    </div>
+    <div class="summary-stat progress">
+      <div class="label">In Progress</div>
+      <div class="value">${inProgress}</div>
+      <div class="sub">active work items</div>
+    </div>
+    <div class="summary-stat blocked">
+      <div class="label">Blocked</div>
+      <div class="value">${blocked}</div>
+      <div class="sub">external dependencies</div>
+    </div>
+    <div class="summary-stat tests">
+      <div class="label">Tests</div>
+      <div class="value">241</div>
+      <div class="sub">all passing</div>
+    </div>
+    <div class="summary-stat critical">
+      <div class="label">Launch Critical</div>
+      <div class="value">${launchCritical}</div>
+      <div class="sub">items to TestFlight</div>
+    </div>
+  `;
+}
+
+function renderFilters() {
+  const counts = {
+    all: ITEMS.length,
+    open: ITEMS.filter(i => i.status !== "done").length,
+    done: ITEMS.filter(i => i.status === "done").length,
+    blocked: ITEMS.filter(i => i.status === "blocked").length,
+    critical: ITEMS.filter(i => i.status !== "done" && ["Release","Legal"].includes(i.phase)).length,
+    dev: ITEMS.filter(i => i.category === "dev").length,
+    design: ITEMS.filter(i => i.category === "design").length,
+    legal: ITEMS.filter(i => i.category === "legal").length,
+    infra: ITEMS.filter(i => i.category === "infra").length,
+    submission: ITEMS.filter(i => i.category === "submission").length,
+    external: ITEMS.filter(i => i.category === "external").length,
+  };
+
+  const filters = [
+    { key: "all", label: "All" },
+    { key: "open", label: "Open" },
+    { key: "done", label: "Done" },
+    { key: "blocked", label: "Blocked" },
+    { key: "critical", label: "Launch Critical" },
+    { key: "dev", label: "Dev" },
+    { key: "design", label: "Design" },
+    { key: "legal", label: "Legal" },
+    { key: "infra", label: "Infra" },
+    { key: "submission", label: "App Store" },
+    { key: "external", label: "External" },
+  ];
+
+  document.getElementById('filters').innerHTML = filters.map(f =>
+    `<button class="filter-btn ${currentFilter === f.key ? 'active' : ''}"
+            onclick="setFilter('${f.key}')">
+      ${f.label}<span class="count">${counts[f.key]}</span>
+    </button>`
+  ).join('');
+}
+
+function renderItems() {
+  const items = getFilteredItems();
+  const panel = document.getElementById('itemsPanel');
+
+  // Group by status order
+  const groups = [
+    { key: "blocked", label: "Blocked", items: items.filter(i => i.status === "blocked") },
+    { key: "in-progress", label: "In Progress", items: items.filter(i => i.status === "in-progress") },
+    { key: "not-started-critical", label: "Not Started — Launch Critical", items: items.filter(i => i.status === "not-started" && ["Release","Legal"].includes(i.phase) && i.phase !== "Post-launch") },
+    { key: "not-started-other", label: "Not Started — Nice to Have", items: items.filter(i => i.status === "not-started" && !["Release","Legal"].includes(i.phase) && i.phase !== "Post-launch") },
+    { key: "deferred", label: "Deferred — Post-launch", items: items.filter(i => i.phase === "Post-launch") },
+    { key: "done", label: "Completed", items: items.filter(i => i.status === "done") },
+  ].filter(g => g.items.length > 0);
+
+  let html = '';
+  let idx = 0;
+
+  for (const group of groups) {
+    html += `
+      <div class="section-header">
+        <h2>${group.label}</h2>
+        <div class="line"></div>
+        <span class="section-count">${group.items.length}</span>
+      </div>
+    `;
+
+    for (const item of group.items) {
+      const isExpanded = expandedId === item.id;
+      const statusClass = item.status === "not-started" && ["Release","Legal"].includes(item.phase) ? "critical" : item.status;
+
+      // Deadline logic
+      let deadlineHtml = '';
+      if (item.deadline) {
+        const dl = new Date(item.deadline);
+        const now = new Date('2026-05-18');
+        const diffDays = Math.ceil((dl - now) / (1000 * 60 * 60 * 24));
+        const urgency = diffDays < 0 ? 'overdue' : diffDays <= 7 ? 'soon' : 'ok';
+        const label = diffDays < 0 ? `${Math.abs(diffDays)}d overdue` : diffDays === 0 ? 'Today' : `${diffDays}d`;
+        deadlineHtml = `<span class="meta-deadline ${urgency}">${label}</span>`;
+      }
+
+      // Deps
+      let depsHtml = '';
+      if (item.deps.length > 0) {
+        depsHtml = item.deps.map(d => {
+          const met = ITEMS.some(i => i.title.includes(d) && i.status === "done") ||
+                      ITEMS.some(i => i.phase === d && i.status === "done");
+          return `<span class="dep-tag ${met ? 'met' : 'unmet'}">${d}</span>`;
+        }).join('');
+      }
+
+      html += `
+        <div class="item-card ${item.status === 'done' ? 'item-done' : ''} ${isExpanded ? 'expanded' : ''} ${!initialRenderDone ? 'animate-in' : ''}"
+             data-id="${item.id}"
+             style="${!initialRenderDone ? `animation-delay: ${idx * 0.03}s` : ''}"
+             onclick="toggleExpand(${item.id})">
+          <div class="item-status ${statusClass}">
+            ${STATUS_ICONS[statusClass] || STATUS_ICONS['not-started']}
+          </div>
+          <div class="item-body">
+            <div class="item-title">${item.title}</div>
+            <div class="item-meta">
+              <span class="meta-tag category-${item.category}">${CATEGORY_LABELS[item.category] || item.category}</span>
+              <span class="meta-stakeholder">${item.stakeholder}</span>
+              ${deadlineHtml}
+            </div>
+            <div class="item-details">
+              <div class="detail-row">
+                <span class="detail-label">Notes</span>
+                <span class="detail-value">${item.notes}</span>
+              </div>
+              ${item.deps.length ? `<div class="detail-row">
+                <span class="detail-label">Depends on</span>
+                <span class="detail-value">${depsHtml}</span>
+              </div>` : ''}
+              ${item.blocker ? `<div class="detail-row">
+                <span class="detail-label">Blocker</span>
+                <span class="detail-value" style="color:var(--amber)">${item.blocker}</span>
+              </div>` : ''}
+              ${item.completed ? `<div class="detail-row">
+                <span class="detail-label">Completed</span>
+                <span class="detail-value">${item.completed}</span>
+              </div>` : ''}
+              ${item.deadline ? `<div class="detail-row">
+                <span class="detail-label">Deadline</span>
+                <span class="detail-value">${item.deadline}</span>
+              </div>` : ''}
+              <div class="detail-row">
+                <span class="detail-label">Phase</span>
+                <span class="detail-value">${item.phase}</span>
+              </div>
+            </div>
+          </div>
+          <div class="item-right">
+            <span class="item-phase">${item.phase}</span>
+          </div>
+        </div>
+      `;
+      idx++;
+    }
+  }
+
+  panel.innerHTML = html;
+}
+
+function renderCriticalPath() {
+  document.getElementById('criticalPath').innerHTML = CRITICAL_PATH.map(p => `
+    <div class="timeline-item">
+      <div class="timeline-dot ${p.status}"></div>
+      <div class="timeline-label">${p.label}</div>
+      <div class="timeline-sub">${p.sub}</div>
+    </div>
+  `).join('');
+}
+
+function renderBlockers() {
+  document.getElementById('blockersList').innerHTML = BLOCKERS.map(b => `
+    <div class="blocker-item">
+      <div class="blocker-title">
+        <span class="severity ${b.severity}"></span>
+        ${b.title}
+      </div>
+      <div class="blocker-owner">${b.owner}</div>
+      <div class="blocker-status">${b.status}</div>
+    </div>
+  `).join('');
+}
+
+function renderStakeholders() {
+  document.getElementById('stakeholders').innerHTML = STAKEHOLDERS.map(s => {
+    const count = ITEMS.filter(i => i.stakeholder.includes(s.name.split(' ')[0]) || i.stakeholder === s.name).length;
+    const openCount = ITEMS.filter(i => (i.stakeholder.includes(s.name.split(' ')[0]) || i.stakeholder === s.name) && i.status !== "done").length;
+    return `
+      <div class="stakeholder-row">
+        <div class="stakeholder-avatar" style="background:${s.color}; color: var(--bg);">${s.initials}</div>
+        <div class="stakeholder-info">
+          <div class="stakeholder-name">${s.name}</div>
+          <div class="stakeholder-role">${s.role}</div>
+        </div>
+        <div class="stakeholder-items">${openCount} open</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderProgressRing() {
+  const done = ITEMS.filter(i => i.status === "done").length;
+  const total = ITEMS.length;
+  const pct = Math.round((done / total) * 100);
+  const circumference = 2 * Math.PI * 28; // r=28
+  const offset = circumference - (done / total) * circumference;
+
+  setTimeout(() => {
+    document.getElementById('progressFill').style.strokeDashoffset = offset;
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressLabel').textContent = `${done} of ${total} items`;
+
+    const open = total - done;
+    const blocked = ITEMS.filter(i => i.status === "blocked").length;
+    document.getElementById('progressSub').textContent = `${open} remaining (${blocked} blocked)`;
+  }, 100);
+}
+
+function render() {
+  renderSummary();
+  renderFilters();
+  renderItems();
+  renderCriticalPath();
+  renderBlockers();
+  renderStakeholders();
+  renderProgressRing();
+}
+
+// Initial render
+render();
+setTimeout(() => { initialRenderDone = true; }, 500);
+</script>
+</body>
+</html>

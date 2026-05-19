@@ -2,8 +2,12 @@ import SwiftUI
 import FamilyControls
 
 // MARK: - Dashboard View
-// Launch pad for focus sessions. Luxury private-club aesthetic with layered depth.
-// Stats are hidden until earned — appear after first completed session.
+// Launch pad for focus sessions. Research-informed redesign:
+// • One Emotional Anchor (Oura) — duration number as hero element
+// • Intentional Friction (Hinge) — anti-gamification, deliberate CTA
+// • Content-First Canvas (Instagram) — flat background, semantic color only
+// • Progressive Disclosure (HIG/Oura) — dashboard grows with user
+// • Restraint = Confidence (Equinox) — generous spacing, earned elements
 // All session state lives in SessionService (injected via @EnvironmentObject).
 
 struct DashboardView: View {
@@ -24,6 +28,9 @@ struct DashboardView: View {
     @State private var restoredAppNames: [String] = []
     @State private var savedPresets: [SessionPreset] = []
     @State private var showUpsellModal = false
+
+    // Preset chip options
+    private let presetDurations = [15, 25, 45, 60, 90]
 
     // Animation states
     @State private var greetingVisible = false
@@ -47,70 +54,56 @@ struct DashboardView: View {
                     topBar
                         .padding(.horizontal, 28)
 
-                    Spacer().frame(height: 44)
+                    Spacer().frame(height: 36)
 
-                    // Greeting — large, confident, staggered entry
+                    // Greeting — large serif, staggered entry
                     greetingSection
                         .padding(.horizontal, 28)
                         .opacity(greetingVisible ? 1 : 0)
                         .offset(y: greetingVisible ? 0 : 12)
 
-                    Spacer().frame(height: 40)
+                    Spacer().frame(height: 32)
 
                     // Trial banner — shown on day 10 (trialDaysRemaining <= 4) while still in trial
                     if subscriptionService.isInTrial && subscriptionService.trialDaysRemaining <= 4 {
                         TrialBannerCardView()
                             .environmentObject(subscriptionService)
-                            .padding(.horizontal, 28)
+                            .padding(.horizontal, 20)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                         Spacer().frame(height: 16)
                     }
 
-                    // Primary CTA — Begin Focus card with depth
+                    // Primary CTA — Focus card with duration anchor + Begin
                     beginFocusCard
-                        .padding(.horizontal, 28)
+                        .padding(.horizontal, 20)
                         .opacity(cardVisible ? 1 : 0)
                         .offset(y: cardVisible ? 0 : 16)
 
-                    Spacer().frame(height: 28)
+                    Spacer().frame(height: 24)
 
-                    // Active streak banner (when streak > 0)
+                    // Days active — quiet inline text (replaces streak banner)
                     if sessionStore.streak > 0 {
-                        streakBanner
+                        daysActiveRow
                             .padding(.horizontal, 28)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                        Spacer().frame(height: 28)
+                            .transition(.opacity)
+                        Spacer().frame(height: 24)
                     }
 
-                    // Presets — show always (empty state renders "New Preset" pill)
-                    presetSection
-                        .padding(.horizontal, 28)
-                    Spacer().frame(height: 28)
+                    // Worthy Habits card — inline rows, not progress ring
+                    DashboardHabitCard()
+                        .padding(.horizontal, 20)
+                    Spacer().frame(height: 24)
 
                     // Stats — hidden until earned, reveal with animation
                     if sessionStore.totalSessions > 0 {
                         statsSection
-                            .padding(.horizontal, 28)
+                            .padding(.horizontal, 20)
                             .opacity(statsVisible ? 1 : 0)
                             .offset(y: statsVisible ? 0 : 12)
-                        Spacer().frame(height: 28)
+                        Spacer().frame(height: 32)
                     }
 
-                    // Worthy Habits card — appears after quiz completion
-                    DashboardHabitCard()
-                        .padding(.horizontal, 28)
-                    Spacer().frame(height: 28)
-
-                    // Divider line — thin, premium
-                    Rectangle()
-                        .fill(TitheColors.divider)
-                        .frame(height: 0.5)
-                        .padding(.horizontal, 56)
-                        .opacity(quoteVisible ? 1 : 0)
-
-                    Spacer().frame(height: 28)
-
-                    // Motivational quote card
+                    // Quote — contextual, thin divider above
                     quoteCard
                         .padding(.horizontal, 28)
                         .opacity(quoteVisible ? 1 : 0)
@@ -220,41 +213,12 @@ struct DashboardView: View {
     }
 
     // MARK: - Background Layer
+    // Content-first canvas (Instagram pattern): flat surface, no decorative gradients.
+    // Color appears only where it carries semantic meaning.
 
     private var backgroundLayer: some View {
-        ZStack {
-            TitheColors.background
-                .ignoresSafeArea()
-
-            // Soft chartreuse glow — top center, very subtle
-            RadialGradient(
-                gradient: Gradient(colors: [
-                    TitheColors.chartreuse.opacity(colorScheme == .dark ? 0.03 : 0.05),
-                    Color.clear
-                ]),
-                center: .top,
-                startRadius: 0,
-                endRadius: 500
-            )
+        TitheColors.background
             .ignoresSafeArea()
-
-            // Court green glow — bottom right, creates asymmetric depth
-            RadialGradient(
-                gradient: Gradient(colors: [
-                    TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.06 : 0.03),
-                    Color.clear
-                ]),
-                center: .bottomTrailing,
-                startRadius: 0,
-                endRadius: 400
-            )
-            .ignoresSafeArea()
-
-            // Noise texture overlay — adds materiality
-            Rectangle()
-                .fill(.ultraThinMaterial.opacity(colorScheme == .dark ? 0.02 : 0.01))
-                .ignoresSafeArea()
-        }
     }
 
     // MARK: - Top Bar
@@ -313,208 +277,207 @@ struct DashboardView: View {
     }
 
     // MARK: - Begin Focus Card
+    // One Emotional Anchor (Oura): the duration number IS the hero.
+    // Intentional Friction (Hinge): "Begin" is one word, deliberate, not eager.
+    // Restraint (Equinox): no decorative dots, no frosted glass layers.
 
     private var beginFocusCard: some View {
-        let durationOptions = stride(from: 5, through: 120, by: 5).map { Int($0) }
-        let loadedAppNames = SessionPreferencesStore().loadSelectedApps() ?? []
-        let methodLabel: String = {
-            switch AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
-            case "future":
-                // Use the user's chosen destination type (savings vs investments)
-                if let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.destinationType),
-                   let dest = DestinationType(rawValue: raw) {
-                    return dest.label
-                }
-                return "savings"
-            case "cause":     return "charity"
-            case "wellbeing": return "fitness"
-            default:          return "savings"
-            }
-        }()
-        let amount = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
-
-        return ZStack {
-            // Layered card with frosted glass + depth shadow
-            RoundedRectangle(cornerRadius: 24)
-                .fill(
-                    colorScheme == .dark
-                        ? TitheColors.forest.opacity(0.5)
-                        : TitheColors.surface.opacity(0.75)
-                )
-                .background(
-                    RoundedRectangle(cornerRadius: 24)
-                        .fill(.ultraThinMaterial)
-                )
-                .shadow(
-                    color: TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.25 : 0.08),
-                    radius: 24,
-                    x: 0,
-                    y: 12
-                )
-
-            VStack(spacing: 12) {
-                // Chartreuse accent dot — minimal, premium
-                Circle()
-                    .fill(TitheColors.chartreuse.opacity(0.8))
-                    .frame(width: 6, height: 6)
-
-                Text("Quick Focus")
-                    .font(TitheTypography.headlineLarge)
-                    .foregroundColor(TitheColors.primaryText)
-                    .tracking(0.5)
-
-                // Scroll wheel duration picker — replaces Stepper
-                Picker("Focus Duration", selection: $focusDurationMinutes) {
-                    ForEach(durationOptions, id: \.self) { mins in
-                        Text("\(mins) min").tag(mins)
-                    }
-                }
-                .pickerStyle(.wheel)
-                .frame(height: 120)
-                .background(Color.clear)
-                .onChange(of: focusDurationMinutes) { _, _ in
-                    UISelectionFeedbackGenerator().selectionChanged()
-                }
-
-                // Compact summary: "25 min · $10 to savings · 6 apps blocked"
-                Text("\(focusDurationMinutes) min \u{00B7} $\(Int(amount)) to \(methodLabel) \u{00B7} \(loadedAppNames.count) apps blocked")
-                    .font(TitheTypography.bodyXSmall)
-                    .foregroundColor(TitheColors.secondaryText)
-                    .padding(.bottom, 2)
-
-                // "Change apps" link
-                Button("Change apps") { showingSetup = true }
-                    .font(TitheTypography.bodyXSmall)
-                    .foregroundColor(TitheColors.secondaryText.opacity(0.6))
-                    .padding(.bottom, 4)
-
-                // Start button — launches session directly when app selection exists
-                Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                    if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
-                       let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
-                        sessionService.startSession(durationMinutes: focusDurationMinutes, activitySelection: selection)
-                    } else if !loadedAppNames.isEmpty {
-                        sessionService.startSession(durationMinutes: focusDurationMinutes, selectedAppNames: loadedAppNames)
-                    } else {
-                        sessionService.beginSetup()
-                        showingSetup = true
-                    }
-                } label: {
-                    Text("Start Focus")
-                        .font(TitheTypography.labelMedium)
-                        .foregroundColor(TitheColors.accentForeground)
-                        .padding(.horizontal, 32)
-                        .padding(.vertical, 12)
-                        .background(TitheColors.accent)
-                        .cornerRadius(TitheSpacing.radiusPill)
-                }
-
-                // Accent dot
-                Circle()
-                    .fill(TitheColors.chartreuse.opacity(0.8))
-                    .frame(width: 6, height: 6)
-            }
-            .padding(.vertical, 20)
+        VStack(alignment: .leading, spacing: 0) {
+            focusCardHeader
+            focusCardDuration
+            focusCardChips
+            focusCardConsequence
+            focusCardBeginButton
         }
-        .frame(maxWidth: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .padding(24)
+        .background(focusCardBackground)
         .accessibilityLabel("Quick focus session, \(focusDurationMinutes) minutes")
-        .accessibilityHint("Scroll to set duration, then tap Start Focus")
+        .accessibilityHint("Select a duration chip, then tap Begin")
     }
 
-    // MARK: - Streak Banner
-
-    private var streakBanner: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "flame.fill")
-                .font(.system(size: 14))
-                .foregroundColor(TitheColors.chartreuse)
-
-            Text("\(sessionStore.streak)-day streak")
-                .font(TitheTypography.labelMedium)
-                .foregroundColor(TitheColors.primaryText)
+    private var focusCardHeader: some View {
+        HStack {
+            Text("Quick Focus")
+                .font(TitheTypography.captionLarge)
+                .foregroundColor(
+                    colorScheme == .dark
+                        ? TitheColors.skye.opacity(0.7)
+                        : TitheColors.rouge
+                )
+                .textCase(.uppercase)
+                .tracking(1.5)
 
             Spacer()
 
-            Text(streakMessage)
-                .font(TitheTypography.bodyXSmall)
+            Button("Change apps") { showingSetup = true }
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(
+                    colorScheme == .dark
+                        ? TitheColors.secondaryText
+                        : TitheColors.rouge.opacity(0.7)
+                )
+        }
+        .padding(.bottom, 20)
+    }
+
+    private var focusCardDuration: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("\(focusDurationMinutes)")
+                .font(.custom("Cormorant Garamond", size: 64).weight(.light))
+                .foregroundColor(TitheColors.primaryText)
+                .lineLimit(1)
+                .contentTransition(.numericText())
+
+            Text("min")
+                .font(TitheTypography.bodyMedium)
                 .foregroundColor(TitheColors.secondaryText)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(
-                    colorScheme == .dark
-                        ? TitheColors.chartreuse.opacity(0.08)
-                        : TitheColors.chartreuse.opacity(0.1)
+        .padding(.bottom, 6)
+    }
+
+    private var focusCardChips: some View {
+        HStack(spacing: 8) {
+            ForEach(presetDurations, id: \.self) { mins in
+                durationChip(mins)
+            }
+        }
+        .padding(.bottom, 20)
+    }
+
+    private func durationChip(_ mins: Int) -> some View {
+        let isActive = focusDurationMinutes == mins
+        let activeColor = colorScheme == .dark ? TitheColors.skye : TitheColors.rouge
+
+        return Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                focusDurationMinutes = mins
+            }
+            UISelectionFeedbackGenerator().selectionChanged()
+        } label: {
+            Text("\(mins)")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(isActive ? activeColor : TitheColors.secondaryText)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule().fill(isActive ? activeColor.opacity(0.15) : activeColor.opacity(0.06))
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .strokeBorder(TitheColors.chartreuse.opacity(0.15), lineWidth: 0.5)
+                    Capsule().strokeBorder(
+                        isActive ? activeColor.opacity(0.2) : activeColor.opacity(0.08),
+                        lineWidth: 1
+                    )
                 )
-        )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var focusCardConsequence: some View {
+        let methodLabel = consequenceMethodLabel
+        let amount = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount))
+        return Text("$\(amount) to \(methodLabel) if you break early")
+            .font(TitheTypography.bodySmall)
+            .foregroundColor(TitheColors.secondaryText.opacity(0.7))
+            .padding(.bottom, 22)
+    }
+
+    private var consequenceMethodLabel: String {
+        switch AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
+        case "future":
+            if let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.destinationType),
+               let dest = DestinationType(rawValue: raw) {
+                return dest.label
+            }
+            return "savings"
+        case "cause":     return "charity"
+        case "wellbeing": return "fitness"
+        default:          return "savings"
+        }
+    }
+
+    private var focusCardBeginButton: some View {
+        let loadedAppNames = SessionPreferencesStore().loadSelectedApps() ?? []
+        return Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+               let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+                sessionService.startSession(durationMinutes: focusDurationMinutes, activitySelection: selection)
+            } else if !loadedAppNames.isEmpty {
+                sessionService.startSession(durationMinutes: focusDurationMinutes, selectedAppNames: loadedAppNames)
+            } else {
+                sessionService.beginSetup()
+                showingSetup = true
+            }
+        } label: {
+            Text("Begin")
+                .font(.custom("Cormorant Garamond", size: 20).weight(.regular))
+                .foregroundColor(TitheColors.accentForeground)
+                .frame(maxWidth: .infinity)
+                .frame(height: 54)
+                .background(TitheColors.accent)
+                .cornerRadius(14)
+        }
+        .buttonStyle(TithePrimaryButtonStyle())
+    }
+
+    private var focusCardBackground: some View {
+        RoundedRectangle(cornerRadius: 20)
+            .fill(
+                colorScheme == .dark
+                    ? Color(hex: "2D2824")
+                    : Color.white.opacity(0.6)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 20)
+                    .strokeBorder(
+                        colorScheme == .dark
+                            ? TitheColors.skye.opacity(0.06)
+                            : Color.black.opacity(0.06),
+                        lineWidth: 1
+                    )
+            )
+    }
+
+    // MARK: - Days Active Row
+    // Intentional Friction (Hinge): no flame emoji, no badge, no animation.
+    // Just a quiet fact: "14 days active" — the user knows what it means.
+
+    private var daysActiveRow: some View {
+        HStack(spacing: 12) {
+            Text("\(sessionStore.streak) days active")
+                .font(TitheTypography.bodyMedium)
+                .foregroundColor(TitheColors.primaryText.opacity(0.7))
+
+            Rectangle()
+                .fill(TitheColors.secondaryText.opacity(0.3))
+                .frame(width: 1, height: 14)
+
+            Text(streakMessage)
+                .font(TitheTypography.bodySmall)
+                .italic()
+                .foregroundColor(TitheColors.secondaryText.opacity(0.5))
+        }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(sessionStore.streak) day streak, \(streakMessage)")
+        .accessibilityLabel("\(sessionStore.streak) days active, \(streakMessage)")
     }
 
     private var streakMessage: String {
         if sessionStore.streak >= 30 { return "Unstoppable." }
         if sessionStore.streak >= 14 { return "Building something real." }
         if sessionStore.streak >= 7 { return "One week strong." }
-        if sessionStore.streak >= 3 { return "Momentum building." }
+        if sessionStore.streak >= 3 { return "Steady hand." }
         return "Keep showing up."
     }
 
-    // MARK: - Preset Section
-
-    private var presetSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Recent")
-                .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.secondaryText)
-                .textCase(.uppercase)
-                .tracking(1.2)
-
-            PresetPillsRow(presets: savedPresets, onSelect: { preset in
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                // Fill scroll wheel with preset duration — no setup modal
-                focusDurationMinutes = preset.durationMinutes
-                // Persist preset's app names so compact summary reflects them
-                SessionPreferencesStore().saveSelectedApps(preset.selectedAppNames)
-                var presets = PresetStore().load()
-                if let idx = presets.firstIndex(where: { $0.id == preset.id }) {
-                    presets[idx].lastUsedAt = Date()
-                    PresetStore().save(presets)
-                    savedPresets = presets
-                }
-            }, onCreate: {
-                presetNameInput = ""
-                showSavePresetSheet = true
-            })
-        }
-    }
-
     // MARK: - Stats Section (hidden until earned)
+    // Restraint (Equinox): no icons, just serif numbers + caps labels.
+    // Progressive Disclosure (Oura/HIG): section only appears after first session.
 
     private var statsSection: some View {
         HStack(spacing: 10) {
-            statCard(
-                value: "\(sessionStore.totalSessions)",
-                label: "Sessions",
-                icon: "checkmark.circle"
-            )
-            statCard(
-                value: sessionStore.focusHoursFormatted,
-                label: "Focus",
-                icon: "clock"
-            )
-            statCard(
-                value: tithesTriggered,
-                label: "Tithes",
-                icon: "arrow.up.right"
-            )
+            statCard(value: "\(sessionStore.totalSessions)", label: "Sessions")
+            statCard(value: sessionStore.focusHoursFormatted, label: "Hours")
+            statCard(value: tithesTriggered, label: "Tithes")
         }
         .animation(.easeOut(duration: 0.4), value: sessionStore.totalSessions)
     }
@@ -524,36 +487,35 @@ struct DashboardView: View {
         return "\(store.loadAll().count)"
     }
 
-    private func statCard(value: String, label: String, icon: String) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .light))
-                .foregroundColor(TitheColors.chartreuse.opacity(0.6))
-
+    private func statCard(value: String, label: String) -> some View {
+        VStack(spacing: 4) {
             Text(value)
-                .font(TitheTypography.headlineMedium)
+                .font(.custom("Cormorant Garamond", size: 28).weight(.light))
                 .foregroundColor(TitheColors.primaryText)
 
             Text(label)
                 .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.secondaryText)
+                .foregroundColor(TitheColors.secondaryText.opacity(0.5))
                 .textCase(.uppercase)
                 .tracking(0.8)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 18)
         .background(
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: 14)
                 .fill(
                     colorScheme == .dark
-                        ? TitheColors.forest.opacity(0.25)
-                        : TitheColors.surface.opacity(0.5)
+                        ? TitheColors.skye.opacity(0.04)
+                        : Color.white.opacity(0.4)
                 )
-                .shadow(
-                    color: Color.black.opacity(colorScheme == .dark ? 0.15 : 0.03),
-                    radius: 8,
-                    x: 0,
-                    y: 4
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14)
+                        .strokeBorder(
+                            colorScheme == .dark
+                                ? Color.clear
+                                : Color.black.opacity(0.04),
+                            lineWidth: 1
+                        )
                 )
         )
         .accessibilityElement(children: .combine)
@@ -561,12 +523,18 @@ struct DashboardView: View {
     }
 
     // MARK: - Quote Card
+    // Contextual quotes (Oura "One Big Thing"): the quote reads the room.
 
     private var quoteCard: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 20) {
+            // Thin centered divider
+            Rectangle()
+                .fill(TitheColors.secondaryText.opacity(0.2))
+                .frame(width: 32, height: 1)
+
             Text(currentQuote)
                 .font(TitheTypography.scriptMedium)
-                .foregroundColor(TitheColors.primaryText.opacity(0.6))
+                .foregroundColor(TitheColors.secondaryText.opacity(colorScheme == .dark ? 0.5 : 0.7))
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
@@ -578,8 +546,12 @@ struct DashboardView: View {
     }
 
     private var currentQuote: String {
+        // Contextual: different quotes based on user state
+        if sessionStore.totalSessions == 0 {
+            return "What will you protect today?"
+        }
         let quotes = CopyBank.dashboardGreetings.isEmpty
-            ? ["The cost of a thing is the amount of life you exchange for it."]
+            ? ["Your attention is the most valuable thing you own."]
             : CopyBank.dashboardGreetings
         let dayOfYear = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
         return quotes[dayOfYear % quotes.count]
