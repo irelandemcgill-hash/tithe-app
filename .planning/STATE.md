@@ -139,14 +139,8 @@ Progress: [██████████] 98% (v2.0 milestone — all feature c
 
 ### Pending Todos
 
-- Integrate branding agency deliverables (expected ~mid May 2026)
-- Version bump to 2.0
-- App Store screenshots
-- TestFlight upload
-- End-to-end Plaid integration test (force .live mode in BankConnectionService)
-- Small UI tweaks noted during Phase 10 visual checkpoint review
-- Draft policy documents for Plaid (Access Control, Data Retention, Info Security)
-- Decide on email/password MFA (or go Apple-only)
+- 1 pending — /gsd:check-todos to review
+- **Comprehensive UI UX audit and improvement** (ui) — multi-pass audit of all screens against NVA brand identity, UX best practices, design system compliance, copy voice, and accessibility
 
 ### Blockers/Concerns
 
