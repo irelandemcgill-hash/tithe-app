@@ -16,7 +16,7 @@ struct Screen3_SignIn: View {
 
     var body: some View {
         ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
+            TitheColors.espressoDeep.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
@@ -47,30 +47,34 @@ struct Screen3_SignIn: View {
                         HStack(spacing: 8) {
                             Image(systemName: "apple.logo")
                                 .font(.system(size: 18, weight: .medium))
+                                .accessibilityHidden(true)
                             Text("Sign in with Apple")
                                 .font(TitheTypography.bodyMedium)
                         }
-                        .foregroundColor(TitheColors.onboardingDark)
+                        .foregroundColor(TitheColors.espressoDeep)
                         .frame(maxWidth: .infinity)
                         .frame(height: 54)
                         .background(TitheColors.cream)
                         .cornerRadius(0)
                     }
+                    .accessibilityLabel("Sign in with Apple")
+                    .accessibilityHint("Creates or signs into your Tithe account using Apple ID")
 
                     // "Why Sign in with Apple?" link
                     Button(action: { showWhyModal = true }) {
                         Text("Why Sign in with Apple?")
                             .font(TitheTypography.bodyXSmall)
-                            .foregroundColor(TitheColors.chartreuse.opacity(0.8))
+                            .foregroundColor(TitheColors.interactive.opacity(0.8))
                     }
 
                     // Error message
                     if let errorMsg = authService.errorMessage {
                         Text(errorMsg)
                             .font(TitheTypography.labelXSmall)
-                            .foregroundColor(TitheColors.cognac)
+                            .foregroundColor(TitheColors.destructive)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 20)
+                            .accessibilityLabel("Error: \(errorMsg)")
                     }
                 }
                 .padding(.horizontal, 32)
@@ -81,9 +85,11 @@ struct Screen3_SignIn: View {
             // Loading overlay
             if authService.isLoading {
                 Color.black.opacity(0.4).ignoresSafeArea()
+                    .accessibilityHidden(true)
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: TitheColors.cream))
                     .scaleEffect(1.5)
+                    .accessibilityLabel("Signing in")
             }
         }
         .onAppear {
@@ -109,56 +115,15 @@ struct Screen3_SignIn: View {
             }
         }
         .sheet(isPresented: $showWhyModal) {
-            whyAppleModal
-        }
-    }
-
-    // MARK: - Why Sign in with Apple Modal
-
-    private var whyAppleModal: some View {
-        ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
-
-            VStack(spacing: 24) {
-                Spacer().frame(height: 40)
-
-                Text("Why Sign in with Apple?")
-                    .font(TitheTypography.headlineSmall)
-                    .foregroundColor(TitheColors.cream)
-                    .multilineTextAlignment(.center)
-
-                VStack(alignment: .leading, spacing: 16) {
-                    bulletPoint("No passwords to remember or manage.")
-                    bulletPoint("No tracking. No data shared with third parties.")
-                    bulletPoint("Your email stays private unless you choose to share it.")
-                    bulletPoint("Built into every Apple device you own.")
-                }
-                .padding(.horizontal, 32)
-
-                Spacer()
-
-                Button(action: { showWhyModal = false }) {
-                    Text("Close")
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.cream.opacity(0.6))
-                }
-                .padding(.bottom, 40)
-            }
-        }
-        .presentationDetents([.medium])
-    }
-
-    private func bulletPoint(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Circle()
-                .fill(TitheColors.chartreuse)
-                .frame(width: 6, height: 6)
-                .padding(.top, 7)
-
-            Text(text)
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.8))
-                .lineSpacing(4)
+            TitheInfoSheet(
+                title: "Why Sign in with Apple?",
+                bullets: [
+                    "No passwords to remember or manage.",
+                    "No tracking. No data shared with third parties.",
+                    "Your email stays private unless you choose to share it.",
+                    "Built into every Apple device you own."
+                ]
+            )
         }
     }
 }

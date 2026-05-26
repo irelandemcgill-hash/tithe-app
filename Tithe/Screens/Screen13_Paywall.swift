@@ -3,9 +3,9 @@ import StoreKit
 
 // MARK: - Screen 13 — Paywall / Trial Timeline
 // "14 days. Full access. No commitment."
-// Trial timeline visualization (3 nodes connected by chartreuse line).
-// Monthly default ($9.99/mo). "Start My Free Trial" CTA.
-// "See all plans" modal with monthly/annual toggle.
+// Trial timeline visualization (3 nodes connected by interactive-color line).
+// Plan cards shown inline (monthly + annual). Monthly pre-selected.
+// "Start My Free Trial" CTA below plans.
 // Fine print + Restore Purchases link.
 // No progress bar. Back button visible.
 
@@ -13,8 +13,6 @@ struct Screen13_Paywall: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var subscriptionService: SubscriptionService
 
-    @State private var contentVisible = false
-    @State private var showPlansModal = false
     @State private var isLoading = false
     @State private var showError = false
     @State private var errorMessage = ""
@@ -31,9 +29,7 @@ struct Screen13_Paywall: View {
     }
 
     var body: some View {
-        ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
-
+        TitheOnboardingScreen {
             VStack(spacing: 0) {
                 Spacer().frame(height: 100)
 
@@ -44,15 +40,40 @@ struct Screen13_Paywall: View {
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
 
-                Spacer().frame(height: 40)
+                Spacer().frame(height: 32)
 
                 // Trial timeline
                 trialTimeline
                     .padding(.horizontal, 48)
 
+                Spacer().frame(height: 36)
+
+                // Inline plan cards
+                VStack(spacing: 12) {
+                    // Monthly card
+                    planCard(
+                        title: "Monthly",
+                        price: monthlyProduct?.displayPrice ?? "$9.99",
+                        period: "/month",
+                        detail: nil,
+                        isSelected: selectedProduct?.id == SubscriptionService.monthlyProductID,
+                        action: { selectedProduct = monthlyProduct }
+                    )
+
+                    // Annual card
+                    planCard(
+                        title: "Annual",
+                        price: annualProduct?.displayPrice ?? "$79.99",
+                        period: "/year",
+                        detail: "4 months free",
+                        isSelected: selectedProduct?.id == SubscriptionService.annualProductID,
+                        action: { selectedProduct = annualProduct }
+                    )
+                }
+
                 Spacer()
 
-                // CTA + fine print + links
+                // CTA + fine print + restore
                 VStack(spacing: 16) {
                     // Primary CTA
                     Button {
@@ -64,17 +85,17 @@ struct Screen13_Paywall: View {
                                 .font(TitheTypography.bodyMedium)
                                 .tracking(1.5)
                                 .textCase(.uppercase)
-                                .foregroundColor(TitheColors.onboardingDark)
+                                .foregroundColor(TitheColors.espressoDeep)
                                 .opacity(isLoading ? 0 : 1)
 
                             if isLoading {
                                 ProgressView()
-                                    .tint(TitheColors.onboardingDark)
+                                    .tint(TitheColors.espressoDeep)
                             }
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
-                        .background(TitheColors.chartreuse)
+                        .background(TitheColors.interactive)
                         .cornerRadius(0)
                     }
                     .disabled(isLoading)
@@ -86,13 +107,6 @@ struct Screen13_Paywall: View {
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
                         .padding(.horizontal, 8)
-
-                    // See all plans link
-                    Button(action: { showPlansModal = true }) {
-                        Text("See all plans")
-                            .font(TitheTypography.bodyXSmall)
-                            .foregroundColor(TitheColors.chartreuse.opacity(0.8))
-                    }
 
                     // Restore Purchases
                     Button {
@@ -114,12 +128,6 @@ struct Screen13_Paywall: View {
                 .padding(.horizontal, 32)
                 .padding(.bottom, 48)
             }
-            .opacity(contentVisible ? 1 : 0)
-        }
-        .onAppear {
-            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
-                contentVisible = true
-            }
         }
         .task {
             if subscriptionService.products.isEmpty {
@@ -135,9 +143,6 @@ struct Screen13_Paywall: View {
                 selectedProduct = products.first(where: { $0.id == SubscriptionService.monthlyProductID })
                     ?? products.first
             }
-        }
-        .sheet(isPresented: $showPlansModal) {
-            allPlansModal
         }
         .alert("Purchase Failed", isPresented: $showError) {
             Button("OK", role: .cancel) {}
@@ -155,8 +160,10 @@ struct Screen13_Paywall: View {
     // MARK: - Fine Print
 
     private var finePrintText: String {
-        if let monthly = monthlyProduct {
-            return "Your card will be charged \(monthly.displayPrice)/month after 14 days. Cancel anytime in Settings before then."
+        if let product = selectedProduct {
+            let isAnnual = product.id == SubscriptionService.annualProductID
+            let period = isAnnual ? "year" : "month"
+            return "Your card will be charged \(product.displayPrice)/\(period) after 14 days. Cancel anytime in Settings before then."
         }
         return "Your card will be charged $9.99/month after 14 days. Cancel anytime in Settings before then."
     }
@@ -192,13 +199,15 @@ struct Screen13_Paywall: View {
                 isFirst: false
             )
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Trial timeline: Today full access begins, Day 13 reminder sent, Day 14 trial ends")
     }
 
     private func timelineNode(title: String, subtitle: String, isFirst: Bool) -> some View {
         VStack(spacing: 8) {
             // Dot
             Circle()
-                .fill(isFirst ? TitheColors.chartreuse : TitheColors.cream.opacity(0.4))
+                .fill(isFirst ? TitheColors.interactive : TitheColors.cream.opacity(0.4))
                 .frame(width: 10, height: 10)
 
             // Title
@@ -216,78 +225,12 @@ struct Screen13_Paywall: View {
 
     private var timelineLine: some View {
         Rectangle()
-            .fill(TitheColors.chartreuse.opacity(0.3))
+            .fill(TitheColors.interactive.opacity(0.3))
             .frame(height: 1)
             .padding(.bottom, 44) // Align with dots
     }
 
-    // MARK: - All Plans Modal
-
-    private var allPlansModal: some View {
-        ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
-
-            VStack(spacing: 24) {
-                Spacer().frame(height: 40)
-
-                Text("Choose your plan")
-                    .font(TitheTypography.headlineSmall)
-                    .foregroundColor(TitheColors.cream)
-
-                Text("Both plans include a 14-day free trial.")
-                    .font(TitheTypography.bodyXSmall)
-                    .foregroundColor(TitheColors.cream.opacity(0.5))
-
-                Spacer().frame(height: 8)
-
-                // Monthly card
-                planCard(
-                    title: "Monthly",
-                    price: monthlyProduct?.displayPrice ?? "$9.99",
-                    period: "/month",
-                    detail: nil,
-                    isSelected: selectedProduct?.id == SubscriptionService.monthlyProductID,
-                    action: { selectedProduct = monthlyProduct }
-                )
-
-                // Annual card
-                planCard(
-                    title: "Annual",
-                    price: annualProduct?.displayPrice ?? "$79.99",
-                    period: "/year",
-                    detail: "4 months free",
-                    isSelected: selectedProduct?.id == SubscriptionService.annualProductID,
-                    action: { selectedProduct = annualProduct }
-                )
-
-                Spacer()
-
-                // Select CTA
-                Button {
-                    showPlansModal = false
-                } label: {
-                    Text("Select plan")
-                        .font(TitheTypography.bodyMedium)
-                        .tracking(1.5)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.onboardingDark)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(TitheColors.chartreuse)
-                        .cornerRadius(0)
-                }
-                .padding(.horizontal, 32)
-
-                Button(action: { showPlansModal = false }) {
-                    Text("Close")
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.cream.opacity(0.6))
-                }
-                .padding(.bottom, 40)
-            }
-        }
-        .presentationDetents([.large])
-    }
+    // MARK: - Plan Card
 
     private func planCard(
         title: String,
@@ -310,7 +253,7 @@ struct Screen13_Paywall: View {
                     if let detail = detail {
                         Text(detail)
                             .font(TitheTypography.captionLarge)
-                            .foregroundColor(TitheColors.chartreuse.opacity(0.8))
+                            .foregroundColor(TitheColors.interactive.opacity(0.8))
                     }
                 }
 
@@ -331,12 +274,15 @@ struct Screen13_Paywall: View {
             .overlay(
                 Rectangle()
                     .strokeBorder(
-                        isSelected ? TitheColors.chartreuse : TitheColors.cream.opacity(0.15),
+                        isSelected ? TitheColors.interactive : TitheColors.cream.opacity(0.15),
                         lineWidth: isSelected ? 1.5 : 1
                     )
             )
         }
         .padding(.horizontal, 32)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint("Double tap to select this plan")
         .animation(.easeInOut(duration: 0.15), value: isSelected)
     }
 

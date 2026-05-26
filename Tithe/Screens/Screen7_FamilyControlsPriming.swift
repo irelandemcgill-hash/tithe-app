@@ -13,26 +13,28 @@ struct Screen7_FamilyControlsPriming: View {
 
     @State private var showWhyModal = false
     @State private var showDeniedRecovery = false
-    @State private var contentVisible = false
     @State private var permissionRequested = false
 
     var body: some View {
         ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
+            TitheColors.espressoDeep.ignoresSafeArea()
 
             if showDeniedRecovery {
                 deniedRecoveryView
             } else {
                 primingView
-            }
-        }
-        .onAppear {
-            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
-                contentVisible = true
+                    .titheFadeIn()
             }
         }
         .sheet(isPresented: $showWhyModal) {
-            whyModal
+            TitheInfoSheet(
+                title: "Why this matters",
+                bullets: [
+                    "Tithe uses Apple's Screen Time framework to block apps during your focus sessions.",
+                    "This permission stays on your device. It is never shared with Tithe or any third party.",
+                    "You can revoke it anytime in Settings."
+                ]
+            )
         }
     }
 
@@ -44,6 +46,7 @@ struct Screen7_FamilyControlsPriming: View {
 
             // Small mark
             TitheLogo(size: 24, color: TitheColors.cream.opacity(0.4))
+                .accessibilityHidden(true)
 
             Spacer().frame(height: 40)
 
@@ -84,10 +87,10 @@ struct Screen7_FamilyControlsPriming: View {
                         .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
-                        .foregroundColor(TitheColors.onboardingDark)
+                        .foregroundColor(TitheColors.espressoDeep)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
-                        .background(TitheColors.chartreuse)
+                        .background(TitheColors.interactive)
                         .cornerRadius(0)
                 }
 
@@ -95,13 +98,21 @@ struct Screen7_FamilyControlsPriming: View {
                 Button(action: { showWhyModal = true }) {
                     Text("Why this matters")
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.chartreuse.opacity(0.8))
+                        .foregroundColor(TitheColors.interactive.opacity(0.8))
+                }
+
+                // Escape hatch — subtle, low-prominence
+                Button {
+                    state.advance()
+                } label: {
+                    Text("Not now")
+                        .font(TitheTypography.captionLarge)
+                        .foregroundColor(TitheColors.cream.opacity(0.35))
                 }
             }
             .padding(.horizontal, 32)
             .padding(.bottom, 60)
         }
-        .opacity(contentVisible ? 1 : 0)
     }
 
     // MARK: - Denied Recovery
@@ -136,7 +147,7 @@ struct Screen7_FamilyControlsPriming: View {
                         .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
-                        .foregroundColor(TitheColors.onboardingDark)
+                        .foregroundColor(TitheColors.espressoDeep)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.cream)
@@ -151,58 +162,21 @@ struct Screen7_FamilyControlsPriming: View {
                         .font(TitheTypography.bodyXSmall)
                         .foregroundColor(TitheColors.cream.opacity(0.6))
                 }
+
+                // Escape hatch — continue without blocking
+                Button {
+                    state.advance()
+                } label: {
+                    Text("Continue without blocking")
+                        .font(TitheTypography.captionLarge)
+                        .foregroundColor(TitheColors.cream.opacity(0.35))
+                }
             }
             .padding(.horizontal, 32)
             .padding(.bottom, 60)
         }
     }
 
-    // MARK: - Why Modal
-
-    private var whyModal: some View {
-        ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
-
-            VStack(spacing: 24) {
-                Spacer().frame(height: 40)
-
-                Text("Why this matters")
-                    .font(TitheTypography.headlineSmall)
-                    .foregroundColor(TitheColors.cream)
-
-                VStack(alignment: .leading, spacing: 16) {
-                    modalBullet("Tithe uses Apple's Screen Time framework to block apps during your focus sessions.")
-                    modalBullet("This permission stays on your device. It is never shared with Tithe or any third party.")
-                    modalBullet("You can revoke it anytime in Settings.")
-                }
-                .padding(.horizontal, 32)
-
-                Spacer()
-
-                Button(action: { showWhyModal = false }) {
-                    Text("Close")
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.cream.opacity(0.6))
-                }
-                .padding(.bottom, 40)
-            }
-        }
-        .presentationDetents([.medium])
-    }
-
-    private func modalBullet(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Circle()
-                .fill(TitheColors.chartreuse)
-                .frame(width: 6, height: 6)
-                .padding(.top, 7)
-
-            Text(text)
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.8))
-                .lineSpacing(4)
-        }
-    }
 }
 
 #Preview {

@@ -95,6 +95,8 @@ struct SessionHistoryView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title): \(value)")
     }
 
     private var dividerV: some View {
@@ -102,6 +104,7 @@ struct SessionHistoryView: View {
             .fill(TitheColors.divider)
             .frame(width: 1)
             .padding(.vertical, 12)
+            .accessibilityHidden(true)
     }
 
     // MARK: - Sessions List
@@ -171,12 +174,15 @@ struct SessionHistoryView: View {
                     Image(systemName: expandedSessionId == session.id ? "chevron.up" : "chevron.down")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(TitheColors.secondaryText)
+                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("\(formatDuration(session.durationSeconds)) session, \(outcomeName(session.sessionOutcome))")
+            .accessibilityHint(expandedSessionId == session.id ? "Collapse details" : "Show details")
 
             // Expanded detail
             if expandedSessionId == session.id {
@@ -197,11 +203,11 @@ struct SessionHistoryView: View {
             Text(outcomeName(outcome))
                 .font(TitheTypography.captionLarge)
         }
-        .foregroundColor(outcome == .completed ? TitheColors.chartreuse : TitheColors.cognac)
+        .foregroundColor(outcome == .completed ? TitheColors.success : TitheColors.destructive)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(
-            (outcome == .completed ? TitheColors.chartreuse : TitheColors.cognac).opacity(0.12)
+            (outcome == .completed ? TitheColors.success : TitheColors.destructive).opacity(0.12)
         )
         .cornerRadius(6)
     }

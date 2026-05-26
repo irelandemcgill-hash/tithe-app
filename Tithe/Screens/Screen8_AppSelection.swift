@@ -13,7 +13,6 @@ struct Screen8_AppSelection: View {
     @State private var activitySelection = FamilyActivitySelection()
     @State private var showPicker = false
     @State private var hasSelected = false
-    @State private var contentVisible = false
 
     private var appCount: Int {
         activitySelection.applicationTokens.count +
@@ -22,9 +21,7 @@ struct Screen8_AppSelection: View {
     }
 
     var body: some View {
-        ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
-
+        TitheOnboardingScreen {
             if hasSelected {
                 postPickerView
                     .transition(.opacity)
@@ -64,9 +61,6 @@ struct Screen8_AppSelection: View {
                     hasSelected = true
                 }
             }
-            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
-                contentVisible = true
-            }
         }
     }
 
@@ -96,10 +90,10 @@ struct Screen8_AppSelection: View {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 showPicker = true
             }
+            .accessibilityHint("Opens the app picker to select which apps Tithe will block")
             .padding(.horizontal, 32)
             .padding(.bottom, 60)
         }
-        .opacity(contentVisible ? 1 : 0)
     }
 
     // MARK: - State B: Post-Picker Confirmation
@@ -116,6 +110,7 @@ struct Screen8_AppSelection: View {
 
             // Count summary
             Text("You named \(appCount).")
+                .accessibilityLabel("You named \(appCount) app\(appCount == 1 ? "" : "s")")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(0.6))
 
@@ -132,7 +127,7 @@ struct Screen8_AppSelection: View {
                 } label: {
                     Text("Edit selection")
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.chartreuse.opacity(0.8))
+                        .foregroundColor(TitheColors.interactive.opacity(0.8))
                 }
             }
             .padding(.horizontal, 32)

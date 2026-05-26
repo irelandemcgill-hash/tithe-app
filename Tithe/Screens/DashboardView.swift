@@ -248,7 +248,7 @@ struct DashboardView: View {
     private var greetingSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(greetingLine)
-                .font(TitheTypography.displayMedium)
+                .font(TitheTypography.displaySmall)
                 .foregroundColor(TitheColors.primaryText)
                 .lineSpacing(-2)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -323,7 +323,7 @@ struct DashboardView: View {
     private var focusCardDuration: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text("\(focusDurationMinutes)")
-                .font(.custom("Cormorant Garamond", size: 64).weight(.light))
+                .font(TitheTypography.displayMedium)
                 .foregroundColor(TitheColors.primaryText)
                 .lineLimit(1)
                 .contentTransition(.numericText())
@@ -370,6 +370,8 @@ struct DashboardView: View {
                 )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(mins) minutes")
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     private var focusCardConsequence: some View {
@@ -410,7 +412,7 @@ struct DashboardView: View {
             }
         } label: {
             Text("Begin")
-                .font(.custom("Cormorant Garamond", size: 20).weight(.regular))
+                .font(TitheTypography.ctaMedium)
                 .foregroundColor(TitheColors.accentForeground)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
@@ -424,7 +426,7 @@ struct DashboardView: View {
         RoundedRectangle(cornerRadius: 20)
             .fill(
                 colorScheme == .dark
-                    ? Color(hex: "2D2824")
+                    ? TitheColors.espressoMid
                     : Color.white.opacity(0.6)
             )
             .overlay(
@@ -490,7 +492,7 @@ struct DashboardView: View {
     private func statCard(value: String, label: String) -> some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(.custom("Cormorant Garamond", size: 28).weight(.light))
+                .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.primaryText)
 
             Text(label)

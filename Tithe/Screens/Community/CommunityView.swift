@@ -34,10 +34,11 @@ struct CommunityView: View {
 
                     // Header — "The Collective"
                     Text(CopyBank.Community.statsHeaderTitle)
-                        .font(TitheTypography.displayMedium)
+                        .font(TitheTypography.displaySmall)
                         .foregroundColor(TitheColors.primaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 28)
+                        .accessibilityAddTraits(.isHeader)
 
                     Spacer().frame(height: 8)
 
@@ -68,6 +69,7 @@ struct CommunityView: View {
                         .foregroundColor(TitheColors.primaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 28)
+                        .accessibilityAddTraits(.isHeader)
 
                     Spacer().frame(height: 20)
 
@@ -90,8 +92,8 @@ struct CommunityView: View {
                         .padding(.vertical, 12)
                         .background(
                             Capsule()
-                                .fill(TitheColors.courtGreen)
-                                .shadow(color: TitheColors.courtGreen.opacity(0.3), radius: 12, x: 0, y: 4)
+                                .fill(TitheColors.accent)
+                                .shadow(color: TitheColors.accent.opacity(0.3), radius: 12, x: 0, y: 4)
                         )
                         .transition(.move(edge: .top).combined(with: .opacity))
                     Spacer()

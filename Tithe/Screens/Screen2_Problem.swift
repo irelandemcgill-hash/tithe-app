@@ -9,7 +9,7 @@ struct Screen2_Problem: View {
 
     var body: some View {
         ZStack {
-            TitheColors.courtGreen.ignoresSafeArea()
+            TitheColors.espressoDeep.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
@@ -31,12 +31,13 @@ struct Screen2_Problem: View {
 
                     Text("What if every one of them did?")
                         .font(TitheTypography.headlineMedium)
-                        .foregroundColor(TitheColors.chartreuse)
+                        .foregroundColor(TitheColors.interactive)
                         .lineSpacing(4)
                         .opacity(line3Visible ? 1 : 0)
                         .offset(y: line3Visible ? 0 : 16)
                 }
                 .padding(.horizontal, 36)
+                .accessibilityElement(children: .combine)
 
                 Spacer()
 

@@ -8,7 +8,6 @@ struct Screen11_FitnessConfig: View {
     @EnvironmentObject var state: OnboardingState
 
     @State private var selectedMetric: FitnessMetric = .steps
-    @State private var contentVisible = false
 
     enum FitnessMetric: String, CaseIterable {
         case steps = "Steps"
@@ -27,81 +26,77 @@ struct Screen11_FitnessConfig: View {
     @State private var selectedThreshold: Int = 5000
 
     var body: some View {
-        ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
+        TitheOnboardingScreen {
+            Spacer().frame(height: 120)
 
-            VStack(spacing: 0) {
-                Spacer().frame(height: 120)
+            // Headline
+            Text("Let your body unlock what\nyour mind wants.")
+                .font(TitheTypography.titleLarge)
+                .foregroundColor(TitheColors.cream)
+                .multilineTextAlignment(.center)
+                .lineSpacing(6)
 
-                // Headline
-                Text("Let your body unlock what\nyour mind wants.")
-                    .font(TitheTypography.titleLarge)
-                    .foregroundColor(TitheColors.cream)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(6)
+            Spacer().frame(height: 12)
 
-                Spacer().frame(height: 12)
+            // Subtext
+            Text("Pick a metric. Set the threshold.\nYour focus returns when your body earns it.")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
 
-                // Subtext
-                Text("Pick a metric. Set the threshold.\nYour focus returns when your body earns it.")
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.cream.opacity(0.6))
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
+            Spacer().frame(height: 40)
 
-                Spacer().frame(height: 40)
-
-                // Metric picker
-                VStack(spacing: 24) {
-                    // Metric buttons
-                    HStack(spacing: 12) {
-                        ForEach(FitnessMetric.allCases, id: \.self) { metric in
-                            metricPill(metric)
-                        }
+            // Metric picker
+            VStack(spacing: 24) {
+                // Metric buttons
+                HStack(spacing: 12) {
+                    ForEach(FitnessMetric.allCases, id: \.self) { metric in
+                        metricPill(metric)
                     }
-                    .padding(.horizontal, 32)
-
-                    // Threshold buttons
-                    HStack(spacing: 12) {
-                        ForEach(thresholdOptions, id: \.self) { threshold in
-                            thresholdPill(threshold)
-                        }
-                    }
-                    .padding(.horizontal, 32)
-                }
-
-                Spacer().frame(height: 16)
-
-                // Changeable note
-                Text("Changeable in Settings")
-                    .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.cream.opacity(0.35))
-
-                Spacer()
-
-                TitheContinueButton(title: "Continue") {
-                    // Persist selections
-                    switch selectedMetric {
-                    case .steps:
-                        state.stepsBenchmark = selectedThreshold
-                    case .activeCalories:
-                        state.caloriesBenchmark = selectedThreshold
-                    case .exerciseMinutes:
-                        // Store in App Group for now
-                        AppGroup.defaults.set(selectedThreshold, forKey: "tithe.fitness.exerciseMinutes")
-                    }
-                    state.advance()
                 }
                 .padding(.horizontal, 32)
-                .padding(.bottom, 60)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Fitness metric")
+
+                // Threshold buttons
+                HStack(spacing: 12) {
+                    ForEach(thresholdOptions, id: \.self) { threshold in
+                        thresholdPill(threshold)
+                    }
+                }
+                .padding(.horizontal, 32)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Threshold amount")
             }
-            .opacity(contentVisible ? 1 : 0)
+
+            Spacer().frame(height: 16)
+
+            // Changeable note
+            Text("Changeable in Settings")
+                .font(TitheTypography.captionLarge)
+                .foregroundColor(TitheColors.cream.opacity(0.35))
+
+            Spacer()
+
+            TitheContinueButton(title: "Continue") {
+                // Persist selections
+                switch selectedMetric {
+                case .steps:
+                    state.stepsBenchmark = selectedThreshold
+                case .activeCalories:
+                    state.caloriesBenchmark = selectedThreshold
+                case .exerciseMinutes:
+                    // Store in App Group for now
+                    AppGroup.defaults.set(selectedThreshold, forKey: "tithe.fitness.exerciseMinutes")
+                }
+                state.advance()
+            }
+            .padding(.horizontal, 32)
+            .padding(.bottom, 60)
         }
         .onAppear {
             selectedThreshold = thresholdOptions[1] // sensible default (middle option)
-            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
-                contentVisible = true
-            }
         }
         .onChange(of: selectedMetric) { _, _ in
             selectedThreshold = thresholdOptions[1]
@@ -118,19 +113,20 @@ struct Screen11_FitnessConfig: View {
         } label: {
             Text(metric.rawValue)
                 .font(TitheTypography.labelXSmall)
-                .foregroundColor(isSelected ? TitheColors.onboardingDark : TitheColors.cream.opacity(0.6))
+                .foregroundColor(isSelected ? TitheColors.espressoDeep : TitheColors.cream.opacity(0.6))
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
-                .background(isSelected ? TitheColors.chartreuse : .clear)
+                .background(isSelected ? TitheColors.interactive : .clear)
                 .overlay(
                     Rectangle()
                         .strokeBorder(
-                            isSelected ? TitheColors.chartreuse : TitheColors.cream.opacity(0.2),
+                            isSelected ? TitheColors.interactive : TitheColors.cream.opacity(0.2),
                             lineWidth: 1
                         )
                 )
         }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(.easeInOut(duration: 0.15), value: isSelected)
     }
 
@@ -152,7 +148,7 @@ struct Screen11_FitnessConfig: View {
         } label: {
             Text(label)
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(isSelected ? TitheColors.onboardingDark : TitheColors.cream.opacity(0.6))
+                .foregroundColor(isSelected ? TitheColors.espressoDeep : TitheColors.cream.opacity(0.6))
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity)
@@ -165,6 +161,7 @@ struct Screen11_FitnessConfig: View {
                         )
                 )
         }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(.easeInOut(duration: 0.15), value: isSelected)
     }
 }

@@ -34,7 +34,7 @@ struct Screen14_Celebration: View {
 
     var body: some View {
         ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
+            TitheColors.espressoDeep.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()
@@ -42,6 +42,7 @@ struct Screen14_Celebration: View {
                 // Small mark
                 TitheLogo(size: 28, color: TitheColors.cream.opacity(0.5))
                     .opacity(markVisible ? 1 : 0)
+                    .accessibilityHidden(true)
 
                 Spacer().frame(height: 48)
 
@@ -74,12 +75,14 @@ struct Screen14_Celebration: View {
                         .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
-                        .foregroundColor(TitheColors.onboardingDark)
+                        .foregroundColor(TitheColors.espressoDeep)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
-                        .background(TitheColors.chartreuse)
+                        .background(TitheColors.interactive)
                         .cornerRadius(0)
                 }
+                .accessibilityLabel("Lock in")
+                .accessibilityHint("Completes onboarding and opens the Tithe dashboard")
                 .opacity(ctaVisible ? 1 : 0)
                 .padding(.horizontal, 32)
                 .padding(.bottom, 60)

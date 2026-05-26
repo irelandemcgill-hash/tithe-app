@@ -26,6 +26,7 @@ struct Screen1_Thesis: View {
                 // Monogram mark (using TitheLogo as placeholder until monogram is designed)
                 TitheLogo(size: 40, color: TitheColors.warmWhite)
                     .opacity(markVisible ? 1 : 0)
+                    .accessibilityLabel("Tithe")
 
                 Spacer().frame(height: 48)
 
