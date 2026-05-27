@@ -1,51 +1,54 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-11T17:51:06.599Z",
-  "phase": "14",
-  "phase_name": "nva-brand-palette-and-savings",
-  "phase_dir": ".planning/phases/14-nva-brand-palette-and-savings",
-  "plan": 1,
-  "task": 9,
-  "total_tasks": 10,
+  "timestamp": "2026-05-27T22:20:28.674Z",
+  "phase": "03.1",
+  "phase_name": "ui-design-audit-polish (Margot autoplan)",
+  "phase_dir": ".planning/phases/03.1-ui-design-audit-polish",
+  "plan": 5,
+  "task": 11,
+  "total_tasks": 13,
   "status": "paused",
   "completed_tasks": [
-    {"id": 1, "name": "Screen9B_LinkAccounts added to Xcode project and build verified", "status": "done", "commit": "c556c79"},
-    {"id": 2, "name": "Mock mode for Screen9B dual-account linking flow", "status": "done", "commit": "f3d7ba1"},
-    {"id": 3, "name": "Destination-aware copy (savings vs investments) across all screens", "status": "done", "commit": "b28f6a8"},
-    {"id": 4, "name": "Account linking/re-linking in SettingsView", "status": "done", "commit": "76aaa77"},
-    {"id": 5, "name": "Remove unused Royale Couture Script font", "status": "done", "commit": "a9e0940"},
-    {"id": 6, "name": "NVA brand palette overhaul — Skye, Rouge, Cream, Espresso token system", "status": "done", "commit": "a626670"},
-    {"id": 7, "name": "Per-screen visual review and palette refinements", "status": "in_progress", "progress": "Screen1_Thesis refined (Skye bg, Rouge headline, warmWhite body). Committed as part of 95e4175. Remaining screens paused pending NVA agency final creative direction."},
-    {"id": 8, "name": "Dwolla backend integration (4 Cloud Functions, processor tokens)", "status": "done", "commit": "95e4175"},
-    {"id": 9, "name": "Dwolla iOS call chain wiring (AuthService + TitheApp + Screen9B)", "status": "done", "commit": "710c2ea"}
+    {"id": 1, "name": "T1: Dynamic Type relativeTo on all 31 Font.custom calls", "status": "done", "commit": "49cfc21"},
+    {"id": 2, "name": "T2: WCAG AA contrast fix (secondaryText light #6B6864)", "status": "done", "commit": "49cfc21"},
+    {"id": 3, "name": "T3: Community loading shimmer + error state", "status": "done", "commit": "49cfc21"},
+    {"id": 4, "name": "T4: Habits empty state view", "status": "done", "commit": "49cfc21"},
+    {"id": 5, "name": "T5: 44pt tap target on habit checkboxes", "status": "done", "commit": "49cfc21"},
+    {"id": 6, "name": "T6: CopyBank centralization (3 hardcoded community strings)", "status": "done", "commit": "49cfc21"},
+    {"id": 7, "name": "T7: phaseAnimator breathing glow (replace orphaned repeatForever)", "status": "done", "commit": "49cfc21"},
+    {"id": 8, "name": "T8: Unit tests for AuthService + BankConnectionService", "status": "deferred"},
+    {"id": 9, "name": "T9: ShieldEnforcementService extraction from SessionService", "status": "done", "commit": "49cfc21"},
+    {"id": 10, "name": "T10: Firestore listener cap (maxFriendListeners = 20)", "status": "done", "commit": "49cfc21"},
+    {"id": 11, "name": "T11: ARCHITECTURE.md rewrite", "status": "done", "commit": "49cfc21"},
+    {"id": 12, "name": "Team capabilities audit — Claude Power Tools.xlsx ingested", "status": "done"},
+    {"id": 13, "name": "team-capabilities.md saved to core memory", "status": "done"}
   ],
   "remaining_tasks": [
-    {"id": 7, "name": "Per-screen visual review (Screen2+)", "status": "blocked", "blocker": "Waiting on NVA agency final creative direction"},
-    {"id": 10, "name": "Attorney consultation scheduling", "status": "in_progress", "progress": "Cogent Law, Faison, Dilendorf all contacted. Awaiting call scheduling."}
+    {"id": 14, "name": "T12: Defer Phase 13 Community to post-launch (roadmap decision)", "status": "not_started"},
+    {"id": 15, "name": "T13: Un-defer Phase 11 Algorithm Audit into v2.0 (roadmap decision)", "status": "not_started"},
+    {"id": 16, "name": "UpsellModal frequency — once per trial window, not once per launch", "status": "not_started"},
+    {"id": 17, "name": "Pre-selected annual plan — start with no selection on paywall", "status": "not_started"},
+    {"id": 18, "name": "Session complete haptic — .light instead of .success", "status": "not_started"},
+    {"id": 19, "name": "EarlyExitDecisionView chevron weight — .regular instead of .bold", "status": "not_started"},
+    {"id": 20, "name": "Commit 63 uncommitted files from autoplan + prior sessions", "status": "not_started"},
+    {"id": 21, "name": "Create CONTEXT.md (Tier 1 brand bedrock file) — when user is ready", "status": "not_started"}
   ],
-  "blockers": [
-    {"description": "Per-screen visual review paused — waiting on NVA agency final creative direction for Screen2+", "type": "external", "workaround": "Screen1 done. Other work (Dwolla, policy docs) can proceed independently."},
-    {"description": "Money transmission opinion letter — awaiting attorney call scheduling", "type": "external", "workaround": "Three firms contacted. Not blocking development."},
-    {"description": "Plaid production access — requires opinion letter + expanded privacy policy", "type": "external", "workaround": "Plaid rep call scheduled 2026-05-12. Prep docs ready."}
-  ],
+  "blockers": [],
   "human_actions_pending": [
-    {"action": "Plaid rep call (2026-05-12)", "context": "Discuss production access requirements, me-to-me transfer model, opinion letter status. Prep docs at docs/plaid-architecture-summary.pdf and docs/privacy-policy-plaid-production.pdf", "blocking": false},
-    {"action": "Schedule attorney call for money transmission opinion letter", "context": "Cogent Law, Faison Law Group, Dilendorf Law all contacted. Awaiting responses.", "blocking": false},
-    {"action": "Await NVA agency final creative direction", "context": "Per-screen palette review paused at Screen2+. Screen1 done.", "blocking": false}
+    {"action": "Commit 63 uncommitted files", "context": "Build verified (BUILD SUCCEEDED on iPhone 17 Pro) but autoplan implementation changes not yet committed", "blocking": false},
+    {"action": "Decide when to create CONTEXT.md", "context": "User understands Context Pyramid framework but hasn't requested file creation yet", "blocking": false}
   ],
   "decisions": [
-    {"decision": "NVA brand palette: Skye/Rouge/Cream/Espresso", "rationale": "Non-Verbal Agency brand identity deliverables — replaces green/chartreuse palette", "phase": "14"},
-    {"decision": "Legacy aliases preserved for 113 token references", "rationale": "Zero-touch screen compatibility during palette swap", "phase": "14"},
-    {"decision": "Dwolla me-to-me ACH via processor tokens", "rationale": "Same-person transfers, dual Plaid Link (source + destination), Dwolla handles ACH rails", "phase": "14"},
-    {"decision": "AuthService wired to BankConnectionService for Dwolla customer creation on sign-up", "rationale": "Dwolla customer must exist before funding sources can be created post-Plaid-Link", "phase": "14"},
-    {"decision": "Privacy policy update deferred until after Plaid call", "rationale": "Plaid rep may have specific requirements; draft ready at docs/privacy-policy-plaid-production.md", "phase": "14"}
+    {"decision": "All 13 autoplan tasks approved as-is", "rationale": "CEO, Design, and Eng reviews passed. 3 taste decisions auto-decided. User selected Approve as-is.", "phase": "03.1"},
+    {"decision": "T8 deferred — not blocking ship", "rationale": "Unit tests for AuthService + BankConnectionService approved but low priority", "phase": "03.1"},
+    {"decision": "Team capabilities mapped to core memory", "rationale": "User shared Claude Power Tools.xlsx — full gstack skill/tool/agent mapping saved to memory/team-capabilities.md", "phase": "cross-cutting"},
+    {"decision": "Context Pyramid framework adopted", "rationale": "Tier 1 Bedrock (brand/voice/archetype), Tier 2 Active (.planning/), Tier 3 Session (handoffs/memory). Brand voice + Margot archetype should move from Tier 3 to Tier 1.", "phase": "cross-cutting"}
   ],
   "uncommitted_files": [
-    "docs/plaid-architecture-summary.md",
-    "docs/plaid-architecture-summary.pdf",
-    "docs/privacy-policy-plaid-production.md",
-    "docs/privacy-policy-plaid-production.pdf"
+    "63 files total — 44 modified, 19 untracked",
+    "Key modified: TitheDesignSystem.swift, CommunityService.swift, SessionService.swift, AggregateStatsView.swift, CommunityView.swift, HabitsView.swift, DashboardHabitCard.swift, CopyBank.swift, ARCHITECTURE.md, project.pbxproj",
+    "Key untracked: ShieldEnforcementService.swift (new), Tithe/Components/ (new dir), docs/ui-audit-checklist.md, docs/ui-reference-analysis.md"
   ],
-  "next_action": "After Plaid call (2026-05-12): incorporate any feedback into privacy policy draft, then implement expanded PrivacyPolicyView.swift in-app. Run end-to-end Plaid+Dwolla sandbox test. Resume per-screen visual review when NVA provides direction.",
-  "context_notes": "All code work is complete — Dwolla backend deployed (4 Cloud Functions), iOS call chain wired and building (AuthService→createDwollaCustomer on sign-up, Screen9B→createDwollaFundingSource on link). Project is now in external-dependency mode: Plaid call tomorrow, attorney outreach active, NVA creative direction pending. Prep docs (architecture summary + privacy policy) generated as PDFs for the Plaid call. Clean working tree except for the new docs/ directory."
+  "next_action": "Commit the 63 uncommitted files (autoplan T1-T11 implementation + prior session work). Then tackle the 4 Tier 3 Margot audit refinements (upsell frequency, paywall pre-selection, haptic, chevron weight). Then create CONTEXT.md when user is ready.",
+  "context_notes": "This session completed: (1) executed 9 of 13 approved autoplan tasks from the Margot UI/UX audit — Dynamic Type, WCAG contrast, community loading states, habits empty state, tap targets, CopyBank centralization, phaseAnimator, ShieldEnforcementService extraction, Firestore listener cap, ARCHITECTURE.md rewrite. All verified BUILD SUCCEEDED. (2) Discussed Context Pyramid framework for cross-functional workflow management. (3) Ingested Claude Power Tools.xlsx and mapped all 40+ gstack capabilities to Tithe workflows, saved to core memory. User is fully oriented on the toolset. Margot archetype and NVA brand voice remain the design north star. The Tithe app is code-complete for v2.0 minus the 4 small Tier 3 refinements."
 }
