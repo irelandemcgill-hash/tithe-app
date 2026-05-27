@@ -46,7 +46,7 @@ struct DashboardHabitCard: View {
     private func cardHeader(completed: Int, total: Int) -> some View {
         HStack {
             Text("Worthy Habits")
-                .font(.custom("Cormorant Garamond", size: 20).weight(.regular))
+                .font(TitheTypography.ctaMedium)
                 .foregroundColor(TitheColors.primaryText)
 
             Spacer()
@@ -95,6 +95,10 @@ struct DashboardHabitCard: View {
         }
         .disabled(isDone)
         .buttonStyle(.plain)
+        .accessibilityLabel(habit.name)
+        .accessibilityValue(isDone ? "Completed" : "Not completed")
+        .accessibilityAddTraits(isDone ? .isSelected : [])
+        .accessibilityHint(isDone ? "" : "Double tap to mark complete")
     }
 
     private func habitRowContent(_ habit: SchemaV3.WorthyHabit, isDone: Bool) -> some View {
@@ -174,6 +178,7 @@ struct DashboardHabitCard: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: isDone)
+        .accessibilityHidden(true)
     }
 
     // MARK: - See All Link
@@ -198,7 +203,7 @@ struct DashboardHabitCard: View {
         RoundedRectangle(cornerRadius: 16)
             .fill(
                 colorScheme == .dark
-                    ? Color(hex: "2D2824")
+                    ? TitheColors.espressoMid
                     : Color.white.opacity(0.55)
             )
             .overlay(
@@ -216,13 +221,13 @@ struct DashboardHabitCard: View {
 
     private func categoryColor(_ category: HabitCategory) -> Color {
         switch category {
-        case .healthAndMovement:     return Color(hex: "4A9E50")
-        case .socialAndConnection:   return Color(hex: "4A7A9E")
-        case .learningAndGrowth:     return Color(hex: "B08840")
-        case .lifeAdmin:             return Color(hex: "8E8B87")
-        case .creativeExpression:    return Color(hex: "9E6B4A")
-        case .financialWellness:     return Color(hex: "5A8E50")
-        case .spiritualAndReflective: return Color(hex: "7A5CA0")
+        case .healthAndMovement:      return TitheColors.skyeMid
+        case .socialAndConnection:    return TitheColors.skye
+        case .learningAndGrowth:      return TitheColors.parchment
+        case .lifeAdmin:              return TitheColors.stone
+        case .creativeExpression:     return TitheColors.rouge
+        case .financialWellness:      return TitheColors.skyeDeep
+        case .spiritualAndReflective: return TitheColors.rougeDark
         }
     }
 
