@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/irelandmcgill/Tithe/.claude/hooks/tithe-filesize-guard.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash /Users/irelandmcgill/Tithe/.claude/hooks/tithe-design-linter.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash /Users/irelandmcgill/Tithe/.claude/hooks/tithe-voice-linter.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
