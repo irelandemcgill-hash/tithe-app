@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - Screen 7 — Family Controls Priming
 // Branded priming for the Family Controls system permission.
-// Follows the priming screen template: dark olive, serif headline, body copy,
-// chartreuse CTA that fires the system dialog, small link for detail modal.
+// Follows the priming screen template: espresso background, serif headline, body copy,
+// interactive CTA that fires the system dialog, small link for detail modal.
 // If denied, shows a recovery screen with Open Settings CTA.
 // No progress bar. No auto-advance — waits for permission result.
 
