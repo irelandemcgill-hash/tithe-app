@@ -90,16 +90,19 @@ struct ActiveSessionView: View {
     }
 
     // MARK: - Time Display
-    // Cormorant Garamond — consistent with dashboard's serif hero numbers.
+    // RomeluVomelu display — consistent hero numbers across all screens.
     // Monospaced digit keeps the layout stable as numbers change.
 
     private var timeDisplay: some View {
         Text(sessionService.remainingFormatted)
-            .font(.custom("Cormorant Garamond", size: 80).weight(.light))
+            .font(TitheTypography.displayLarge)
             .foregroundColor(TitheColors.immersiveText)
             .monospacedDigit()
             .multilineTextAlignment(.center)
             .contentTransition(.numericText())
+            .accessibilityLabel("Time remaining")
+            .accessibilityValue(sessionService.remainingFormatted)
+            .accessibilityAddTraits(.updatesFrequently)
     }
 
     // MARK: - Progress Bar
@@ -126,6 +129,7 @@ struct ActiveSessionView: View {
         }
         .frame(height: 2)
         .padding(.horizontal, 40)
+        .accessibilityHidden(true)
     }
 
     // MARK: - Rotating Quote
@@ -139,6 +143,7 @@ struct ActiveSessionView: View {
             .frame(maxWidth: 280)
             .id(quoteIndex)
             .transition(.opacity)
+            .accessibilityHidden(true)
     }
 
     // MARK: - Take My Tithe Button

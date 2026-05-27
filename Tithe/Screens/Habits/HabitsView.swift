@@ -54,7 +54,7 @@ struct HabitsView: View {
 
         return VStack(spacing: 8) {
             Text("\(completed) of \(total)")
-                .font(TitheTypography.displayMedium)
+                .font(TitheTypography.displaySmall)
                 .foregroundColor(TitheColors.primaryText)
 
             Text(summaryLabel(completed: completed, total: total))
@@ -66,7 +66,7 @@ struct HabitsView: View {
     }
 
     private func summaryLabel(completed: Int, total: Int) -> String {
-        if total == 0 { return "Add some habits to get started." }
+        if total == 0 { return "Your habits live here." }
         if completed == 0 { return "Pick up where you left off." }
         if completed == total { return "All done for today." }
         return "completed today."
@@ -120,7 +120,7 @@ struct HabitsView: View {
                 HStack {
                     Image(systemName: category.systemImage)
                         .font(.system(size: 16, weight: .light))
-                        .foregroundColor(isExpanded ? TitheColors.accentForeground : TitheColors.chartreuse)
+                        .foregroundColor(isExpanded ? TitheColors.accentForeground : TitheColors.interactive)
 
                     Spacer()
 
@@ -141,7 +141,7 @@ struct HabitsView: View {
                             .fill(isExpanded ? TitheColors.accentForeground.opacity(0.2) : TitheColors.divider)
                             .frame(height: 2)
                         RoundedRectangle(cornerRadius: 1)
-                            .fill(isExpanded ? TitheColors.accentForeground : TitheColors.chartreuse)
+                            .fill(isExpanded ? TitheColors.accentForeground : TitheColors.interactive)
                             .frame(width: habits.isEmpty ? 0 : geo.size.width * CGFloat(completedCount) / CGFloat(habits.count), height: 2)
                     }
                 }
@@ -151,7 +151,7 @@ struct HabitsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 14)
-                    .fill(isExpanded ? TitheColors.accent : (colorScheme == .dark ? TitheColors.forest.opacity(0.25) : TitheColors.surface.opacity(0.5)))
+                    .fill(isExpanded ? TitheColors.accent : (colorScheme == .dark ? TitheColors.surface.opacity(0.25) : TitheColors.surface.opacity(0.5)))
             )
         }
     }
@@ -171,7 +171,7 @@ struct HabitsView: View {
         }
         .background(
             RoundedRectangle(cornerRadius: 14)
-                .fill(colorScheme == .dark ? TitheColors.forest.opacity(0.15) : TitheColors.surface.opacity(0.3))
+                .fill(colorScheme == .dark ? TitheColors.surface.opacity(0.15) : TitheColors.surface.opacity(0.3))
         )
     }
 
@@ -190,18 +190,20 @@ struct HabitsView: View {
             }
         } label: {
             HStack(spacing: 14) {
-                // Completion indicator
+                // Completion indicator — 28pt visual, 44pt touch target (HIG)
                 ZStack {
                     Circle()
-                        .strokeBorder(completed ? TitheColors.chartreuse : TitheColors.secondaryText.opacity(0.3), lineWidth: 1.5)
-                        .frame(width: 22, height: 22)
+                        .strokeBorder(completed ? TitheColors.interactive : TitheColors.secondaryText.opacity(0.3), lineWidth: 1.5)
+                        .frame(width: 28, height: 28)
 
                     if completed {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(TitheColors.chartreuse)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(TitheColors.interactive)
                     }
                 }
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(habit.name)
@@ -224,6 +226,10 @@ struct HabitsView: View {
             .contentShape(Rectangle())
         }
         .disabled(completed)
+        .accessibilityLabel(habit.name)
+        .accessibilityValue(completed ? "Completed" : "Not completed")
+        .accessibilityAddTraits(completed ? .isSelected : [])
+        .accessibilityHint(completed ? "" : "Double tap to mark complete")
         .animation(.easeInOut(duration: 0.2), value: completed)
     }
 

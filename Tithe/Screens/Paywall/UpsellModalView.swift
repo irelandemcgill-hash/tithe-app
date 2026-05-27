@@ -147,7 +147,7 @@ struct UpsellModalView: View {
 
             RadialGradient(
                 gradient: Gradient(colors: [
-                    TitheColors.chartreuse.opacity(colorScheme == .dark ? 0.08 : 0.04),
+                    TitheColors.interactive.opacity(colorScheme == .dark ? 0.08 : 0.04),
                     Color.clear
                 ]),
                 center: .top,
@@ -158,7 +158,7 @@ struct UpsellModalView: View {
 
             RadialGradient(
                 gradient: Gradient(colors: [
-                    TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.20 : 0.08),
+                    TitheColors.interactive.opacity(colorScheme == .dark ? 0.20 : 0.08),
                     Color.clear
                 ]),
                 center: .bottomTrailing,
@@ -176,14 +176,14 @@ struct UpsellModalView: View {
             // Day counter pill
             Text(dayCounterText)
                 .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.chartreuse)
+                .foregroundColor(TitheColors.interactive)
                 .tracking(1.2)
                 .textCase(.uppercase)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
                 .background(
                     RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
-                        .strokeBorder(TitheColors.chartreuse.opacity(0.4), lineWidth: 0.75)
+                        .strokeBorder(TitheColors.interactive.opacity(0.4), lineWidth: 0.75)
                 )
 
             Spacer().frame(height: 8)
@@ -275,11 +275,11 @@ struct UpsellModalView: View {
                 Spacer()
                 Text(String(format: "%.0f", projection.hours))
                     .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.chartreuse)
+                    .foregroundColor(TitheColors.interactive)
                     .frame(width: 60, alignment: .trailing)
                 Text("\(projection.sessions)")
                     .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.chartreuse)
+                    .foregroundColor(TitheColors.interactive)
                     .frame(width: 72, alignment: .trailing)
             }
             .padding(.horizontal, 16)
@@ -321,7 +321,7 @@ struct UpsellModalView: View {
         }
         .disabled(isLoading || selectedProduct == nil)
         .buttonStyle(.plain)
-        .accessibilityLabel("Accept my invitation — subscribe to Tithe")
+        .accessibilityLabel("Accept my invitation, subscribe to Tithe")
     }
 
     // MARK: - Actions

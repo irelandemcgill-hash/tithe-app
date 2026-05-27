@@ -47,7 +47,7 @@ struct InviteLinkView: View {
                 VStack(spacing: 12) {
                     Text(inviteURL.absoluteString)
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.courtGreen)
+                        .foregroundColor(TitheColors.accent)
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .padding(.horizontal, 16)
@@ -58,7 +58,7 @@ struct InviteLinkView: View {
                                 .fill(TitheColors.surface.opacity(0.6))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: TitheSpacing.radiusSm)
-                                        .strokeBorder(TitheColors.courtGreen.opacity(0.3), lineWidth: 0.5)
+                                        .strokeBorder(TitheColors.accent.opacity(0.3), lineWidth: 0.5)
                                 )
                         )
 
@@ -78,7 +78,7 @@ struct InviteLinkView: View {
                         .frame(maxWidth: .infinity)
                         .background(
                             RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
-                                .fill(TitheColors.courtGreen)
+                                .fill(TitheColors.accent)
                         )
                     }
                     .accessibilityLabel("Share invite link")
@@ -104,7 +104,7 @@ struct InviteLinkView: View {
                     .frame(maxWidth: .infinity)
                     .background(
                         RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
-                            .fill(TitheColors.courtGreen)
+                            .fill(TitheColors.accent)
                     )
                 }
                 .disabled(isGenerating)
@@ -123,7 +123,7 @@ struct InviteLinkView: View {
         .sheet(isPresented: $showShareSheet) {
             if let url = communityService.inviteURL {
                 InviteShareSheet(activityItems: [
-                    "Join me on Tithe — \(url.absoluteString)" as Any,
+                    "Join me on Tithe. \(url.absoluteString)" as Any,
                     url as Any
                 ])
             }

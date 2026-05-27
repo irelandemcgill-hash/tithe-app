@@ -42,7 +42,7 @@ struct PresetsManagementView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             Text("No presets yet")
-                .font(.custom("RoyaleCouture-Sans", size: 16))
+                .font(TitheTypography.bodyMedium)
                 .foregroundColor(TitheColors.primaryText)
             Text("Complete a session to save it as a preset.")
                 .font(TitheTypography.bodyXSmall)
@@ -62,7 +62,7 @@ struct PresetsManagementView: View {
                     .foregroundColor(TitheColors.primaryText)
 
                 Text("\(preset.durationMinutes) min \u{00B7} \(preset.selectedAppNames.count) apps")
-                    .font(.custom("RoyaleCouture-Sans", size: 13))
+                    .font(TitheTypography.labelXSmall)
                     .foregroundColor(TitheColors.secondaryText)
             }
 

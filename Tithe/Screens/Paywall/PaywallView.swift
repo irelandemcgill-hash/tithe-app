@@ -122,7 +122,7 @@ struct PaywallView: View {
 
             RadialGradient(
                 gradient: Gradient(colors: [
-                    TitheColors.courtGreen.opacity(colorScheme == .dark ? 0.18 : 0.08),
+                    TitheColors.interactive.opacity(colorScheme == .dark ? 0.18 : 0.08),
                     Color.clear
                 ]),
                 center: .top,
@@ -133,7 +133,7 @@ struct PaywallView: View {
 
             RadialGradient(
                 gradient: Gradient(colors: [
-                    TitheColors.chartreuse.opacity(colorScheme == .dark ? 0.05 : 0.04),
+                    TitheColors.interactive.opacity(colorScheme == .dark ? 0.05 : 0.04),
                     Color.clear
                 ]),
                 center: .bottomLeading,
@@ -250,14 +250,14 @@ struct PaywallView: View {
             }
             .disabled(isLoading || selectedProduct == nil)
             .buttonStyle(.plain)
-            .accessibilityLabel("Accept my invitation — subscribe to Tithe")
+            .accessibilityLabel("Accept my invitation, subscribe to Tithe")
 
             // View my history (expired mode only)
             if isExpiredMode {
                 Button(action: { showLedger = true }) {
                     Text("View my history")
                         .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.chartreuse)
+                        .foregroundColor(TitheColors.interactive)
                         .underline()
                 }
                 .buttonStyle(.plain)

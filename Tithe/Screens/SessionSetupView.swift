@@ -65,7 +65,7 @@ struct SessionSetupView: View {
     private var headerSection: some View {
         HStack(alignment: .top) {
             Text("Set Your Focus")
-                .font(.custom("RomeluVomelu-Regular", size: 28))
+                .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.primaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -75,6 +75,7 @@ struct SessionSetupView: View {
                     .foregroundColor(TitheColors.secondaryText)
                     .padding(8)
             }
+            .accessibilityLabel("Close")
         }
     }
 
@@ -103,7 +104,7 @@ struct SessionSetupView: View {
             }) {
                 Text(showWheelPicker ? "- Custom" : "+ Custom")
                     .font(TitheTypography.labelSmall)
-                    .foregroundColor(TitheColors.chartreuse)
+                    .foregroundColor(TitheColors.interactive)
             }
 
             if showWheelPicker {
@@ -153,6 +154,8 @@ struct SessionSetupView: View {
                 .background(isSelected ? TitheColors.accent : TitheColors.surface)
                 .cornerRadius(TitheSpacing.radiusLg)
         }
+        .accessibilityLabel("\(minutes) minutes")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: - App Selection (FamilyActivityPicker)
@@ -186,12 +189,15 @@ struct SessionSetupView: View {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .light))
                         .foregroundColor(TitheColors.secondaryText)
+                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .background(TitheColors.surface)
                 .cornerRadius(TitheSpacing.radiusSm)
             }
+            .accessibilityLabel(activitySelection.applicationTokens.isEmpty && activitySelection.categoryTokens.isEmpty ? "Select apps to block" : selectionSummary)
+            .accessibilityHint("Opens app picker")
         }
     }
 

@@ -6,7 +6,7 @@ import SwiftUI
 // Design alignment with dashboard research:
 // • Restraint (Equinox) — calm acknowledgment, not celebration
 // • Intentional Friction (Hinge) — no confetti, no badges, just a quiet fact
-// • Serif typography (Oura) — consistent hero text across all screens
+// • Display typography (RomeluVomelu) — consistent hero text across all screens
 // Presented via fullScreenCover from DashboardView (Plan 03).
 
 struct SessionCompleteView: View {
@@ -60,7 +60,7 @@ struct SessionCompleteView: View {
     private var completionContent: some View {
         VStack(spacing: 20) {
             Text("Complete.")
-                .font(.custom("Cormorant Garamond", size: 44).weight(.light))
+                .font(TitheTypography.displaySmall)
                 .foregroundColor(TitheColors.immersiveText)
                 .multilineTextAlignment(.center)
 
@@ -86,7 +86,7 @@ struct SessionCompleteView: View {
     private var earlyExitContent: some View {
         VStack(spacing: 20) {
             Text("Your tithe\nis due.")
-                .font(.custom("Cormorant Garamond", size: 44).weight(.light))
+                .font(TitheTypography.displaySmall)
                 .foregroundColor(TitheColors.immersiveText)
                 .multilineTextAlignment(.center)
 
@@ -127,7 +127,7 @@ struct SessionCompleteView: View {
             sessionService.returnToIdle()
         }) {
             Text("Return")
-                .font(.custom("Cormorant Garamond", size: 20).weight(.regular))
+                .font(TitheTypography.ctaMedium)
                 .foregroundColor(TitheColors.accentForeground)
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
