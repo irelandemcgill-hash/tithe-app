@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light">
+<title>{{ subject }}</title>
+
+<!--
+  Tithe / Buttondown Custom Email Template
+  Brand palette: Skye, Rouge, Cream, Espresso
+  Typography: Romelu Vomelu (serif), Royale Couture Sans (sans)
+  Replace the @font-face src URLs with the hosted brand font files when ready.
+  Hex values below are working defaults. Swap in NVA brand identity tokens when available.
+-->
+
+<style>
+  /* Brand fonts. Swap src URLs with the licensed hosted font files. */
+  @font-face {
+    font-family: 'Romelu Vomelu';
+    src: local('Romelu Vomelu');
+    font-display: swap;
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'Royale Couture Sans';
+    src: local('Royale Couture Sans');
+    font-display: swap;
+    font-weight: 400;
+    font-style: normal;
+  }
+
+  /* Reset */
+  body, table, td, p, a, li, blockquote {
+    -webkit-text-size-adjust: 100%;
+    -ms-text-size-adjust: 100%;
+  }
+  table, td {
+    mso-table-lspace: 0pt;
+    mso-table-rspace: 0pt;
+  }
+  img {
+    -ms-interpolation-mode: bicubic;
+    border: 0;
+    outline: none;
+    text-decoration: none;
+  }
+
+  /* Brand tokens */
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100% !important;
+    background-color: #F4EDE0; /* Cream */
+    font-family: 'Royale Couture Sans', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    color: #2A1F1A; /* Espresso */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .wrapper {
+    width: 100%;
+    background-color: #F4EDE0;
+    padding: 48px 16px;
+  }
+
+  .container {
+    max-width: 560px;
+    margin: 0 auto;
+    background-color: #F4EDE0;
+    padding: 0 24px;
+  }
+
+  /* Masthead */
+  .masthead {
+    border-bottom: 1px solid #7B1F2B; /* Rouge */
+    padding-bottom: 14px;
+    margin-bottom: 44px;
+  }
+  .masthead-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .wordmark {
+    font-family: 'Romelu Vomelu', 'Playfair Display', Georgia, serif;
+    font-size: 18px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #2A1F1A;
+    text-align: left;
+  }
+  .issue-meta {
+    font-family: 'Royale Couture Sans', 'Inter', Arial, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7B1F2B;
+    text-align: right;
+  }
+
+  /* Body content */
+  .body {
+    font-family: 'Romelu Vomelu', 'Playfair Display', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.65;
+    color: #2A1F1A;
+  }
+  .body p {
+    margin: 0 0 22px 0;
+  }
+  .body a {
+    color: #7B1F2B;
+    text-decoration: none;
+    border-bottom: 1px solid #7B1F2B;
+  }
+  .body a:hover {
+    opacity: 0.75;
+  }
+  .body h1 {
+    font-family: 'Romelu Vomelu', 'Playfair Display', Georgia, serif;
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: #2A1F1A;
+    margin: 0 0 24px 0;
+  }
+  .body h2 {
+    font-family: 'Romelu Vomelu', 'Playfair Display', Georgia, serif;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1.35;
+    color: #2A1F1A;
+    margin: 32px 0 16px 0;
+  }
+  .body h3 {
+    font-family: 'Royale Couture Sans', 'Inter', Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #7B1F2B;
+    margin: 28px 0 12px 0;
+  }
+  .body em {
+    font-style: italic;
+    color: #7B1F2B;
+  }
+  .body blockquote {
+    margin: 24px 0;
+    padding: 4px 0 4px 20px;
+    border-left: 2px solid #B9C9D6; /* Skye */
+    font-style: italic;
+    color: #2A1F1A;
+  }
+  .body ul, .body ol {
+    margin: 0 0 22px 0;
+    padding-left: 22px;
+  }
+  .body li {
+    margin-bottom: 8px;
+  }
+  .body hr {
+    border: none;
+    border-top: 1px solid #B9C9D6;
+    margin: 36px 0;
+  }
+
+  /* Button (used sparingly, for primary calls to action) */
+  .button-wrap {
+    text-align: left;
+    margin: 28px 0;
+  }
+  .button {
+    display: inline-block;
+    background-color: #7B1F2B; /* Rouge */
+    color: #F4EDE0 !important;
+    font-family: 'Royale Couture Sans', 'Inter', Arial, sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 14px 22px;
+    border: 1px solid #7B1F2B;
+  }
+
+  /* Closer */
+  .closer {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid #B9C9D6; /* Skye */
+    font-family: 'Romelu Vomelu', 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-size: 15px;
+    color: #7B1F2B;
+    text-align: left;
+    line-height: 1.5;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 56px;
+    padding-top: 22px;
+    border-top: 1px solid #B9C9D6;
+    font-family: 'Royale Couture Sans', 'Inter', Arial, sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: #2A1F1A;
+    line-height: 1.7;
+    opacity: 0.72;
+  }
+  .footer a {
+    color: #2A1F1A;
+    text-decoration: underline;
+  }
+  .footer-meta {
+    margin-top: 14px;
+  }
+
+  /* Mobile */
+  @media only screen and (max-width: 600px) {
+    .wrapper { padding: 32px 0; }
+    .container { padding: 0 20px; }
+    .body { font-size: 16px; line-height: 1.6; }
+    .body h1 { font-size: 24px; }
+    .body h2 { font-size: 20px; }
+    .wordmark { font-size: 16px; }
+    .closer { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+  <!-- Preview text. Buttondown surfaces the first line of body as preview by default; this hidden block overrides that. -->
+  <div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:#F4EDE0;opacity:0;">
+    {{ email.description }}
+  </div>
+
+  <div class="wrapper">
+    <div class="container">
+
+      <div class="masthead">
+        <table class="masthead-table" role="presentation" cellspacing="0" cellpadding="0">
+          <tr>
+            <td class="wordmark">Tithe</td>
+            <td class="issue-meta">New York&nbsp;&nbsp;/&nbsp;&nbsp;{{ email.publish_date|date:"F Y" }}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="body">
+        {{ body }}
+      </div>
+
+      <div class="closer">
+        Your attention should always go somewhere worthy.
+      </div>
+
+      <div class="footer">
+        Tithe LLC, New York
+        <div class="footer-meta">
+          You are receiving this because you were personally invited or joined the Tithe list.<br>
+          <a href="{{ canonical_url }}">View in browser</a> &nbsp;/&nbsp;
+          <a href="{{ unsubscribe_url }}">Unsubscribe</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>

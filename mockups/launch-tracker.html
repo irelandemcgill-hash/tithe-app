@@ -817,7 +817,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
         <input type="text" id="search" placeholder="Search items…" oninput="filterItems()">
       </div>
-      <span class="last-updated">Updated May 18, 2026</span>
+      <span class="last-updated">Updated May 19, 2026</span>
     </div>
   </div>
 </div>
@@ -931,16 +931,16 @@ const ITEMS = [
   { id: 51, title: "Privacy policy URL (hosted)", status: "in-progress", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["Privacy policy finalized"], notes: "Needs to be a publicly accessible URL for App Store Connect. Can host on takeyourtithe.com." },
 
   // ── NOT STARTED: LAUNCH CRITICAL ──
-  { id: 60, title: "App Store Connect — create app record", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["App icon"], notes: "Requires: app name, bundle ID, SKU, primary language. Ireland must create via developer account." },
-  { id: 61, title: "App Store Connect — app metadata", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["App record created"], notes: "Description, keywords, category (Productivity), screenshots, support URL." },
-  { id: 62, title: "Encryption compliance (export compliance)", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["App record created"], notes: "App uses HTTPS only (standard encryption exemption). Quick yes/no in App Store Connect." },
+  { id: 60, title: "App Store Connect — create app record", status: "done", category: "submission", phase: "Release", stakeholder: "Ireland", completed: "2026-05-19", deps: [], notes: "App record created. Name: Tithe | Own Your Attention. Bundle ID: com.takeyourtithe.tithe." },
+  { id: 61, title: "App Store Connect — app metadata", status: "done", category: "submission", phase: "Release", stakeholder: "Ireland", completed: "2026-05-19", deps: ["App record created"], notes: "Description, subtitle, promo text, keywords, categories, copyright (© 2026 Take Your Tithe LLC), privacy declarations (5 data types), review notes, screenshots uploaded." },
+  { id: 62, title: "Encryption compliance (export compliance)", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["Archive uploaded"], notes: "App uses HTTPS only (standard encryption exemption). Answered during build upload." },
   { id: 63, title: "Xcode Archive + Upload to App Store Connect", status: "not-started", category: "submission", phase: "Release", stakeholder: "Claude + Ireland", deps: ["App icon", "App record created", "Privacy policy URL"], notes: "Archive build → Distribute → Upload. Requires signing certificate + provisioning profile." },
   { id: 64, title: "TestFlight internal testing group", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland", deps: ["Archive uploaded"], notes: "Create internal testing group, add testers, submit for beta review." },
 
   // ── NOT STARTED: NICE TO HAVE ──
   { id: 70, title: "SettingsView visual pass", status: "not-started", category: "design", phase: "Visual", stakeholder: "Claude", deps: [], notes: "Bring Settings in line with new Cormorant + immersive design language. Lower priority." },
   { id: 71, title: "Onboarding screens visual pass", status: "not-started", category: "design", phase: "Visual", stakeholder: "Claude", deps: ["NVA creative direction"], notes: "First impression for new testers. Depends on final NVA palette direction for Screen 2+." },
-  { id: 72, title: "App Store screenshots", status: "not-started", category: "submission", phase: "Release", stakeholder: "Ireland + Claude", deps: ["Visual passes complete"], notes: "6.7\" and 5.5\" screenshots. Can generate from simulator." },
+  { id: 72, title: "App Store screenshots", status: "done", category: "submission", phase: "Release", stakeholder: "Ireland + Claude", completed: "2026-05-19", deps: [], notes: "8 screenshots generated from simulator, resized to 1284×2778 for 6.5\" slot. Uploaded to App Store Connect." },
   { id: 73, title: "End-to-end Plaid+Dwolla sandbox test", status: "not-started", category: "dev", phase: "QA", stakeholder: "Claude", deps: [], notes: "Force .live mode in BankConnectionService, run full transfer flow through Dwolla sandbox." },
   { id: 74, title: "Phase 15 Plan 5: Visual QA + Brand Audit", status: "not-started", category: "design", phase: "Phase 15", stakeholder: "Claude", deps: ["NVA creative direction"], notes: "On-device verification of all habit screens against brand system." },
   { id: 75, title: "Legacy color alias cleanup", status: "not-started", category: "dev", phase: "Cleanup", stakeholder: "Claude", deps: [], notes: "Remove chartreuse→skye, courtGreen→skyeDeep, forest→skyeMid, cognac→rouge aliases." },
@@ -974,7 +974,7 @@ const CRITICAL_PATH = [
   { label: "Dashboard + session visual pass", sub: "Completed today", status: "done" },
   { label: "App icon from NVA", sub: "Expected May 23", status: "blocked" },
   { label: "Privacy policy URL", sub: "Draft ready, needs hosting", status: "current" },
-  { label: "App Store Connect record", sub: "Ireland creates", status: "upcoming" },
+  { label: "App Store Connect record", sub: "Metadata + privacy complete", status: "done" },
   { label: "Archive + upload", sub: "Xcode → ASC", status: "upcoming" },
   { label: "TestFlight launch", sub: "Internal testers", status: "upcoming" },
 ];

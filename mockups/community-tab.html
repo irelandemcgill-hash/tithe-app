@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390, initial-scale=1.0, maximum-scale=1.0">
+<title>Tithe — Community</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap');
+
+  :root {
+    --bg: #C8D4E5;
+    --bg-deep: #B4C3D8;
+    --surface: rgba(255, 253, 250, 0.65);
+    --surface-solid: #F5F2ED;
+    --surface-raised: rgba(255, 255, 255, 0.8);
+    --border: rgba(42, 32, 37, 0.06);
+    --border-strong: rgba(42, 32, 37, 0.1);
+    --text-primary: #2A2025;
+    --text-secondary: #5A5550;
+    --text-muted: rgba(42, 32, 37, 0.35);
+    --skye: #C8D4E5;
+    --skye-mid: #6F94B4;
+    --skye-deep: #3D5A73;
+    --skye-pale: #D8E2EF;
+    --rouge: #9B332A;
+    --rouge-dark: #69161D;
+    --cream: #FAF6EE;
+    --espresso: #2A2025;
+    --espresso-deep: #1E1A17;
+    --warm-white: #FFFAF5;
+    --stone: #8E8B87;
+    --parchment: #D8D0C4;
+    --col-gap: 10px;
+    --frost: rgba(255, 253, 250, 0.45);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #94A8C4;
+    font-family: 'DM Sans', -apple-system, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 20px;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── Phone Frame ─── */
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: var(--bg);
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.15),
+      0 25px 60px rgba(0,0,0,0.2),
+      0 10px 20px rgba(0,0,0,0.15);
+  }
+
+  /* ─── Linen Texture Overlay ─── */
+  .phone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1;
+    border-radius: 44px;
+    opacity: 0.6;
+  }
+
+  /* ─── Status Bar ─── */
+  .status-bar {
+    height: 54px;
+    padding: 14px 28px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  .status-bar .time {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--espresso);
+  }
+
+  .status-bar .icons {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .status-bar .icons svg {
+    width: 16px;
+    height: 16px;
+    fill: var(--espresso);
+  }
+
+  /* ─── Dynamic Island ─── */
+  .dynamic-island {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 126px;
+    height: 36px;
+    background: #000;
+    border-radius: 20px;
+    z-index: 20;
+  }
+
+  /* ─── Scrollable Content ─── */
+  .scroll-area {
+    height: calc(844px - 54px - 84px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    position: relative;
+    z-index: 2;
+  }
+
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* ─── Header ─── */
+  .page-header {
+    padding: 4px 20px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .page-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 32px;
+    letter-spacing: 0.01em;
+    color: var(--espresso);
+  }
+
+  .live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    letter-spacing: 0.03em;
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--rouge);
+    animation: pulse-dot 2.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 0.4; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.3); }
+  }
+
+  /* ─── Filter Pills ─── */
+  .filter-bar {
+    padding: 14px 20px 6px;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filter-bar::-webkit-scrollbar { display: none; }
+
+  .filter-pill {
+    flex-shrink: 0;
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .filter-pill.active {
+    background: var(--espresso);
+    color: var(--cream);
+    border-color: transparent;
+  }
+
+  .filter-pill:not(.active) {
+    background: var(--frost);
+    color: var(--text-secondary);
+    border-color: var(--border-strong);
+    backdrop-filter: blur(8px);
+  }
+
+  .filter-pill:not(.active):hover {
+    background: var(--surface-raised);
+    color: var(--text-primary);
+  }
+
+  /* ─── Masonry Grid ─── */
+  .masonry {
+    padding: 10px 12px;
+    column-count: 2;
+    column-gap: var(--col-gap);
+  }
+
+  /* ─── Card Base ─── */
+  .card {
+    break-inside: avoid;
+    margin-bottom: var(--col-gap);
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+
+  .card:active { transform: scale(0.97); }
+
+  /* ─── Quote Cards ─── */
+  .card-quote {
+    padding: 20px 16px;
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+
+  .card-quote blockquote {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--espresso);
+    margin-bottom: 10px;
+  }
+
+  .card-quote .attribution {
+    font-size: 11px;
+    color: var(--stone);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ─── Stat Cards ─── */
+  .card-stat {
+    padding: 20px 16px;
+    background: var(--espresso);
+    border: none;
+  }
+
+  .card-stat .stat-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 44px;
+    color: var(--skye);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .card-stat .stat-label {
+    font-size: 12px;
+    color: rgba(200, 212, 229, 0.7);
+    letter-spacing: 0.04em;
+  }
+
+  .card-stat .stat-sub {
+    font-size: 11px;
+    color: rgba(200, 212, 229, 0.35);
+    margin-top: 8px;
+  }
+
+  /* ─── Article Cards ─── */
+  .card-article {
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.3);
+  }
+
+  .card-article .article-image {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .card-article .article-body {
+    padding: 12px 14px 14px;
+  }
+
+  .card-article .article-tag {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--rouge);
+    margin-bottom: 6px;
+  }
+
+  .card-article h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 1.3;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .card-article .article-excerpt {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .card-article .article-meta {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ─── Focus Card ─── */
+  .card-focus {
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 16px;
+  }
+
+  .card-focus .focus-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--rouge);
+    margin-bottom: 10px;
+  }
+
+  .avatar-stack {
+    display: flex;
+    margin-bottom: 10px;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.5);
+    margin-left: -8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--espresso-deep);
+  }
+
+  .avatar:first-child { margin-left: 0; }
+
+  .card-focus .focus-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .card-focus .focus-text strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  /* ─── Gradient Visual Cards ─── */
+  .card-gradient {
+    position: relative;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 16px;
+  }
+
+  .card-gradient.espresso-wash {
+    background: linear-gradient(160deg, #3D5A73 0%, #2A3040 40%, var(--espresso) 100%);
+  }
+
+  .card-gradient.rouge-wash {
+    background: linear-gradient(160deg, #7A3030 0%, #4A2025 50%, var(--espresso) 100%);
+  }
+
+  .card-gradient.burl-wash {
+    background: linear-gradient(160deg, #6B5A45 0%, #4A3D30 40%, #2A2520 100%);
+  }
+
+  .card-gradient h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 1.25;
+    color: var(--warm-white);
+    margin-bottom: 6px;
+  }
+
+  .card-gradient .card-source {
+    font-size: 11px;
+    color: rgba(255,255,255,0.45);
+    letter-spacing: 0.04em;
+  }
+
+  /* ─── Member Insight Card ─── */
+  .card-insight {
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 16px;
+  }
+
+  .card-insight .insight-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-insight .insight-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--espresso-deep);
+  }
+
+  .card-insight .insight-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .card-insight .insight-time {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-left: auto;
+  }
+
+  .card-insight .insight-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--espresso);
+  }
+
+  .card-insight .insight-stat {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--stone);
+  }
+
+  /* ─── Texture Card ─── */
+  .card-texture {
+    position: relative;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 16px;
+    /* Burl wood / marble texture via CSS */
+    background:
+      radial-gradient(ellipse at 20% 30%, rgba(139, 115, 85, 0.6) 0%, transparent 50%),
+      radial-gradient(ellipse at 70% 60%, rgba(160, 130, 95, 0.5) 0%, transparent 45%),
+      radial-gradient(ellipse at 50% 80%, rgba(120, 100, 75, 0.4) 0%, transparent 50%),
+      linear-gradient(135deg, #5A4A38 0%, #4A3D30 50%, #3A3028 100%);
+  }
+
+  .card-texture h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 400;
+    font-size: 15px;
+    line-height: 1.3;
+    color: var(--cream);
+    letter-spacing: 0.02em;
+  }
+
+  .card-texture .card-source {
+    font-size: 10px;
+    color: rgba(250, 246, 238, 0.5);
+    letter-spacing: 0.04em;
+    margin-top: 4px;
+  }
+
+  /* ─── Cream featured card ─── */
+  .card-featured {
+    background: var(--cream);
+    padding: 20px 16px;
+    border: 1px solid rgba(42, 32, 37, 0.06);
+  }
+
+  .card-featured .featured-tag {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--rouge);
+    margin-bottom: 8px;
+  }
+
+  .card-featured h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: 18px;
+    line-height: 1.3;
+    color: var(--espresso);
+    margin-bottom: 6px;
+  }
+
+  .card-featured .featured-excerpt {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  /* ─── Tab Bar ─── */
+  .tab-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 84px;
+    background: rgba(200, 212, 229, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255,255,255,0.3);
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    padding-top: 10px;
+    z-index: 10;
+  }
+
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    opacity: 0.35;
+    transition: opacity 0.2s;
+  }
+
+  .tab-item.active { opacity: 1; }
+
+  .tab-item svg {
+    width: 24px;
+    height: 24px;
+    stroke: var(--espresso);
+    fill: none;
+    stroke-width: 1.5;
+  }
+
+  .tab-item span {
+    font-size: 10px;
+    color: var(--espresso);
+    letter-spacing: 0.02em;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="dynamic-island"></div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <div class="icons">
+      <svg viewBox="0 0 18 12"><rect x="0" y="3" width="3" height="9" rx="0.5"/><rect x="4.5" y="2" width="3" height="10" rx="0.5"/><rect x="9" y="0.5" width="3" height="11.5" rx="0.5"/><rect x="13.5" y="0" width="3" height="12" rx="0.5"/></svg>
+      <svg viewBox="0 0 16 12"><path d="M8 3C5.5 3 3.3 4 1.8 5.6L0 3.8C2 1.5 4.8 0 8 0s6 1.5 8 3.8l-1.8 1.8C12.7 4 10.5 3 8 3z"/><path d="M8 7c-1.7 0-3.2.7-4.3 1.8L2 7c1.5-1.5 3.5-2.5 6-2.5s4.5 1 6 2.5l-1.7 1.8C11.2 7.7 9.7 7 8 7z"/><circle cx="8" cy="11" r="1.5"/></svg>
+      <svg viewBox="0 0 28 14"><rect x="0.5" y="0.5" width="23" height="13" rx="2.5" stroke="currentColor" stroke-width="1" fill="none"/><rect x="24.5" y="4" width="2" height="6" rx="1" fill="currentColor"/><rect x="2" y="2" width="18" height="10" rx="1.5" fill="currentColor"/></svg>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="scroll-area">
+    <!-- Header -->
+    <div class="page-header">
+      <h1 class="page-title">community</h1>
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        <span>47 focusing</span>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="filter-bar">
+      <div class="filter-pill active">All</div>
+      <div class="filter-pill">Quiet Reads</div>
+      <div class="filter-pill">Reflections</div>
+      <div class="filter-pill">This Week</div>
+      <div class="filter-pill">Friends</div>
+    </div>
+
+    <!-- Masonry Grid -->
+    <div class="masonry">
+
+      <!-- Card 1: Dark gradient article -->
+      <div class="card card-gradient espresso-wash" style="min-height: 220px;">
+        <h3>The economics of attention in an age of infinite scroll</h3>
+        <span class="card-source">8 min read</span>
+      </div>
+
+      <!-- Card 2: Live Focus Stat (dark) -->
+      <div class="card card-stat">
+        <div class="stat-number">1,247</div>
+        <div class="stat-label">hours focused this week</div>
+        <div class="stat-sub">across 312 members</div>
+      </div>
+
+      <!-- Card 3: Quote (frosted glass) -->
+      <div class="card card-quote">
+        <blockquote>"The price of anything is the amount of life you exchange for it."</blockquote>
+        <div class="attribution">Thoreau</div>
+      </div>
+
+      <!-- Card 4: Featured article (cream) -->
+      <div class="card card-featured">
+        <div class="featured-tag">Deep Work</div>
+        <h3>Why 25 minutes changed everything</h3>
+        <div class="featured-excerpt">The science behind short focus blocks and why your brain responds to constraints.</div>
+      </div>
+
+      <!-- Card 5: Member Insight (frosted) -->
+      <div class="card card-insight">
+        <div class="insight-header">
+          <div class="insight-avatar" style="background: var(--parchment);">MR</div>
+          <span class="insight-name">Anonymous</span>
+          <span class="insight-time">2h ago</span>
+        </div>
+        <div class="insight-text">"Week three. Moved $140 to savings from broken sessions. Somehow the money mattered less than knowing I chose this."</div>
+        <div class="insight-stat">42 sessions completed</div>
+      </div>
+
+      <!-- Card 6: Rouge gradient -->
+      <div class="card card-gradient rouge-wash" style="min-height: 180px;">
+        <h3>Your distraction is someone else's revenue</h3>
+        <span class="card-source">Tithe Journal</span>
+      </div>
+
+      <!-- Card 7: Focus card (frosted) -->
+      <div class="card card-focus">
+        <div class="focus-label">Focusing Now</div>
+        <div class="avatar-stack">
+          <div class="avatar" style="background: var(--skye-pale);">JL</div>
+          <div class="avatar" style="background: var(--parchment);">AK</div>
+          <div class="avatar" style="background: var(--skye-mid); color: var(--cream);">TS</div>
+          <div class="avatar" style="background: var(--bg-deep); color: var(--cream);">+4</div>
+        </div>
+        <div class="focus-text">
+          <strong>7 friends</strong> are in active sessions right now
+        </div>
+      </div>
+
+      <!-- Card 8: Burl texture article -->
+      <div class="card card-texture">
+        <h3>Attention as capital</h3>
+        <span class="card-source">Philosophy / 6 min</span>
+      </div>
+
+      <!-- Card 9: Quote (frosted) -->
+      <div class="card card-quote">
+        <blockquote>"I became what I paid attention to."</blockquote>
+        <div class="attribution">Member Reflection</div>
+      </div>
+
+      <!-- Card 10: Dark gradient -->
+      <div class="card card-gradient burl-wash" style="min-height: 170px;">
+        <h3>Building a body that moves when your mind wanders</h3>
+        <span class="card-source">Wellbeing</span>
+      </div>
+
+      <!-- Card 11: Savings stat (dark, rouge accent) -->
+      <div class="card card-stat" style="background: linear-gradient(135deg, #4A2A2A, #2D1E1E);">
+        <div class="stat-number" style="color: #D4807A;">$8.4k</div>
+        <div class="stat-label" style="color: rgba(212, 128, 122, 0.7);">moved to savings</div>
+        <div class="stat-sub" style="color: rgba(212, 128, 122, 0.3);">community total, May 2026</div>
+      </div>
+
+      <!-- Card 12: Member insight -->
+      <div class="card card-insight">
+        <div class="insight-header">
+          <div class="insight-avatar" style="background: var(--skye-pale);">KW</div>
+          <span class="insight-name">Anonymous</span>
+          <span class="insight-time">5h ago</span>
+        </div>
+        <div class="insight-text">"Donated $60 to the ACLU this month through broken sessions. The focus was the goal. The giving was the floor."</div>
+        <div class="insight-stat">18 sessions this month</div>
+      </div>
+
+    </div><!-- /masonry -->
+  </div><!-- /scroll-area -->
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <div class="tab-item">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </div>
+    <div class="tab-item active">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      <span>Community</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

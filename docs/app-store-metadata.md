@@ -36,60 +36,63 @@ Ready to paste into App Store Connect. All fields below.
 
 ---
 
+## Copyright
+
+```
+© 2026 Take Your Tithe LLC
+```
+
+---
+
 ## Version Information
 
 ### Subtitle (30 characters max)
 ```
-Focus with real consequences.
+your focus has a price.
 ```
 
 ### Promotional Text (170 characters max — can be updated without a new build)
 ```
-Set a focus session. Choose your consequence. If you break early, it happens — money moves to savings, goes to charity, or you earn your unlock through movement.
+your session. your stakes. break early and your tithe is due. money to savings, a donation to charity, or movement to earn it back. your terms. always.
 ```
 
 ### Description (4000 characters max)
 ```
-Tithe is a focus app with real stakes.
+Your attention always goes somewhere. Tithe makes sure it goes somewhere worthy.
 
-Choose how long you want to focus. Choose what happens if you break early. Then begin — and your selected apps are blocked until the timer ends.
+Every day, the world profits from your distraction, your scrolls, your clicks, your wandering focus. Tithe is built on a different principle: that your attention is a form of capital, and it should always earn.
 
-If you stay focused, nothing happens. You simply get your time back.
-
-If you break early, your tithe is due:
-
-- Your Future — money moves from your checking to your savings account
-- A Worthy Cause — a donation goes to the charity of your choice
-- Your Wellbeing — your apps stay locked until you hit a fitness goal
-
-This isn't a game. There are no streaks to protect, no badges to collect, no leaderboards to climb. Just you, a timer, and a commitment you made to yourself.
+This isn't another focus app. It's a tool for people who understand that where attention goes, value follows.
 
 HOW IT WORKS
 
-1. Set your session — 15, 25, 45, 60, or 90 minutes
-2. Choose your consequence — savings, charity, or fitness
-3. Begin — selected apps are blocked using Screen Time
-4. Stay focused or pay your tithe
+Before you begin a focus session, you choose three destinations: personal savings, charitable giving, or physical movement.
 
-WORTHY HABITS
+If you're tempted to break focus early, your attention doesn't disappear into the void. It redirects. A transfer to your savings account via Plaid. A donation to a cause you believe in through Every.org. A fitness activity logged through Apple HealthKit.
 
-Take a short values quiz and Tithe recommends daily habits aligned with what matters most to you. Check them off right from the dashboard — no separate app needed.
+The mechanic is simple. The effect compounds. Over time, distraction stops being a leak and becomes a redirect toward something you've chosen to value.
 
-BUILT FOR TRUST
+WHAT YOU BUILD
 
-Your bank connections are handled by Plaid and Dwolla — the same infrastructure used by Venmo, Robinhood, and thousands of financial apps. Tithe never sees your bank credentials. Money only moves between your own accounts.
+Wealth while you build focus. Support for causes that matter. A body that moves when your mind wanders.
 
-We don't track you. No analytics SDKs, no advertising, no behavioral data collection. Your blocked app list never leaves your device.
+Tithe doesn't gamify your attention or guilt you into productivity. It treats focus as a choice with consequences you control, and benefits you keep.
 
-COMMUNITY
+WHO THIS IS FOR
 
-See how many people are focusing right now. Connect with friends via invite link. No social pressure — just quiet solidarity.
+All are invited. Not all will stay.
 
-SUBSCRIPTION
+Tithe is for those who know what their attention is worth. Who understand that focus isn't discipline, it's allocation. Who are willing to attach stakes to their sessions because they know clarity has a price, and they're ready to pay it.
+
+If you need an app to convince you your time matters, this isn't it.
+
+14 days. Full access. No commitment.
+
+Your attention is already going somewhere. Make sure it's somewhere worthy.
 
 Tithe requires a subscription after a 14-day free trial.
-- Monthly: $4.99/month
-- Annual: $39.99/year (save 33%)
+Monthly: $4.99/month
+Annual: $39.99/year (save 33%)
 
 Payment is charged to your Apple ID account at confirmation of purchase. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage and cancel your subscriptions in your Account Settings on the App Store after purchase.
 
