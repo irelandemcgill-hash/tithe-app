@@ -45,11 +45,39 @@ class SessionStore: ObservableObject {
         return "\(hours)h \(minutes)m"
     }
 
+    /// Deprecated. Use `sessionsLast30Days` instead.
+    ///
+    /// The consecutive-day streak counter was retired because Tithe's own
+    /// Algorithm Audit critiques exactly this mechanic ("Snapchat counts your
+    /// streak. Why?") — running it on the dashboard while telling users to
+    /// notice it elsewhere was philosophically incoherent. Density over a
+    /// rolling window is a less manipulable measure of intentional practice.
+    /// Property retained because SchemaV1.UserStats.streakCount still writes
+    /// it; remove in the next schema migration.
     var streak: Int {
         computeStreak()
     }
 
-    // MARK: - Streak Logic
+    /// Number of distinct days within the last 30 calendar days on which the
+    /// user completed at least one focus session. Replaces `streak` as the
+    /// dashboard's primary practice metric. The 30-day rolling window is
+    /// resistant to single-day gaps (an off day does not zero out the
+    /// number) and harder to game than a strict consecutive counter.
+    ///
+    /// Computed on-the-fly — no schema migration was required because
+    /// SessionStore already iterates the session array for `streak`. The
+    /// per-render cost is bounded by ~30 unique-day reduction over the
+    /// recent slice of history.
+    var sessionsLast30Days: Int {
+        let now = Date()
+        let thirtyDaysAgo = Calendar.current.date(byAdding: .day, value: -30, to: now) ?? now
+        let recentCompletedDays = sessions
+            .filter { $0.outcome == .completed && $0.endedAt >= thirtyDaysAgo }
+            .map { Calendar.current.startOfDay(for: $0.endedAt) }
+        return Set(recentCompletedDays).count
+    }
+
+    // MARK: - Streak Logic (deprecated — see sessionsLast30Days)
 
     private func computeStreak() -> Int {
         let completedDays = sessions

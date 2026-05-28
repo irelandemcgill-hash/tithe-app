@@ -82,8 +82,9 @@ struct DashboardView: View {
 
                     Spacer().frame(height: 24)
 
-                    // Days active — quiet inline text (replaces streak banner)
-                    if sessionStore.streak > 0 {
+                    // Density row — quiet inline text. Only renders after at
+                    // least one completed session lands in the 30-day window.
+                    if sessionStore.sessionsLast30Days > 0 {
                         daysActiveRow
                             .padding(.horizontal, 28)
                             .transition(.opacity)
@@ -273,9 +274,9 @@ struct DashboardView: View {
 
     private var subtitleLine: String {
         if sessionStore.totalSessions == 0 { return "Whenever you are ready." }
-        if sessionStore.streak > 2 {
-            return "\(sessionStore.streak) consecutive days."
-        }
+        // The "X consecutive days" line was removed alongside the streak
+        // mechanic. Density lives in daysActiveRow now; the greeting
+        // subtitle returns to the steady-state observation.
         return "Your attention is yours to direct."
     }
 
@@ -445,37 +446,17 @@ struct DashboardView: View {
             )
     }
 
-    // MARK: - Days Active Row
-    // Intentional Friction (Hinge): no flame emoji, no badge, no animation.
-    // Just a quiet fact: "14 days active" — the user knows what it means.
+    // MARK: - Density Row (formerly streak banner)
+    // Reads as a metric, not a coach. No italic commentary, no tiered
+    // milestone copy — those resembled the engagement mechanics the
+    // Algorithm Audit critiques on competing platforms.
 
     private var daysActiveRow: some View {
-        HStack(spacing: 12) {
-            Text("\(sessionStore.streak) days active")
-                .font(TitheTypography.bodyMedium)
-                .foregroundColor(TitheColors.primaryText.opacity(0.7))
-
-            Rectangle()
-                .fill(TitheColors.secondaryText.opacity(0.3))
-                .frame(width: 1, height: 14)
-
-            Text(streakMessage)
-                .font(TitheTypography.bodySmall)
-                .italic()
-                // Base secondaryText carries adequate visual restraint; the
-                // additional × 0.5 dropped this to 3.2:1 in dark mode.
-                .foregroundColor(TitheColors.secondaryText)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(sessionStore.streak) days active, \(streakMessage)")
-    }
-
-    private var streakMessage: String {
-        if sessionStore.streak >= 30 { return "Thirty days." }
-        if sessionStore.streak >= 14 { return "Fourteen days." }
-        if sessionStore.streak >= 7 { return "Seven days." }
-        if sessionStore.streak >= 3 { return "Three days." }
-        return ""
+        let count = sessionStore.sessionsLast30Days
+        return Text("\(count) of 30 days")
+            .font(TitheTypography.bodyMedium)
+            .foregroundColor(TitheColors.primaryText.opacity(0.7))
+            .accessibilityLabel("\(count) of the last 30 days active")
     }
 
     // MARK: - Stats Section (hidden until earned)

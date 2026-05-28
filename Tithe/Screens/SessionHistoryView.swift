@@ -23,7 +23,7 @@ struct SessionHistoryView: View {
     @State private var totalSessions = 0
     @State private var focusHoursFormatted = "0m"
     @State private var completionRate = 0
-    @State private var streak = 0
+    @State private var sessionsLast30Days = 0
 
     private let pageSize = 25
 
@@ -76,7 +76,7 @@ struct SessionHistoryView: View {
             HStack(spacing: 0) {
                 statCell(title: "COMPLETION", value: "\(completionRate)%")
                 dividerV
-                statCell(title: "CONSECUTIVE", value: "\(streak) day\(streak == 1 ? "" : "s")")
+                statCell(title: "LAST 30 DAYS", value: "\(sessionsLast30Days) of 30")
             }
         }
         .background(TitheColors.surface)
@@ -318,7 +318,7 @@ struct SessionHistoryView: View {
         let store = SessionStore()
         totalSessions = store.totalSessions
         focusHoursFormatted = store.focusHoursFormatted
-        streak = store.streak
+        sessionsLast30Days = store.sessionsLast30Days
         if store.totalSessions > 0 {
             let completed = store.sessions.filter { $0.outcome == .completed }.count
             completionRate = Int(Double(completed) / Double(store.totalSessions) * 100)

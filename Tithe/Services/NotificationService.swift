@@ -8,6 +8,11 @@ import UserNotifications
 /// Extensions do not read these — standard UserDefaults only.
 enum NotificationPreferenceKeys {
     static let notifRemindersEnabled    = "tithe.notif.remindersEnabled"
+    /// Legacy name retained to preserve existing users' opt-out state.
+    /// After the streak mechanic was removed, this key now gates the
+    /// re-engagement reminder only ("It has been a few days. Your next
+    /// session is ready when you are."), which fires on a 3-day timer.
+    /// Surfaced in Settings as "Session Reminders".
     static let notifStreaksEnabled      = "tithe.notif.streaksEnabled"
     static let notifSummariesEnabled    = "tithe.notif.summariesEnabled"
     static let notifSubscriptionEnabled = "tithe.notif.subscriptionEnabled"
@@ -15,7 +20,8 @@ enum NotificationPreferenceKeys {
 
 // MARK: - Notification Service
 // Handles all local notification scheduling for Tithe.
-// Categories: focus reminders, streak nudges, session summaries, redirect encouragement.
+// Categories: focus reminders, session summaries, re-engagement, redirect
+// encouragement, audit check-in.
 
 final class NotificationService: ObservableObject {
 
@@ -75,12 +81,6 @@ final class NotificationService: ObservableObject {
             "A clear block of time is waiting. Step into it.",
         ]
 
-        // Consistency Nudges (when consecutive days are active but today's session hasn't started)
-        static let streakNudges: [String] = [
-            "You have held your attention for consecutive days. Today continues that.",
-            "The pattern is on the record.",
-        ]
-
         // Session Summaries (after a completed session)
         static let sessionComplete: [String] = [
             "Session complete. Your attention stayed where you placed it.",
@@ -102,7 +102,6 @@ final class NotificationService: ObservableObject {
 
     private enum Identifier {
         static let focusReminder    = "tithe.focus.reminder"
-        static let streakNudge      = "tithe.streak.nudge"
         static let sessionSummary   = "tithe.session.summary"
         static let redirectComplete = "tithe.redirect.complete"
         static let reengagement     = "tithe.reengagement"
@@ -140,32 +139,12 @@ final class NotificationService: ObservableObject {
         center.add(request)
     }
 
-    // MARK: - Schedule Streak Nudge
-
-    /// Schedules a streak nudge for the afternoon if the user has an active streak
-    /// but hasn't completed today's session.
-    func scheduleStreakNudge(currentStreak: Int) {
-        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifStreaksEnabled) else { return }
-        guard currentStreak > 0 else { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = "Tithe"
-        content.body = Copy.streakNudges.randomElement() ?? Copy.streakNudges[0]
-        content.sound = .default
-
-        var dateComponents = DateComponents()
-        dateComponents.hour = 14
-        dateComponents.minute = 0
-
-        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: false)
-        let request = UNNotificationRequest(
-            identifier: Identifier.streakNudge,
-            content: content,
-            trigger: trigger
-        )
-
-        center.add(request)
-    }
+    // Streak nudges were removed alongside the dashboard streak mechanic.
+    // The Algorithm Audit critiques streak engagement on competing platforms;
+    // running our own afternoon "don't break it" nudge contradicted that
+    // critique. The notifStreaksEnabled preference key is repurposed below
+    // to gate the re-engagement reminder only — a once-every-3-days
+    // observational ping, not a streak preservation mechanic.
 
     // MARK: - Fire Session Complete
 
@@ -521,10 +500,6 @@ final class NotificationService: ObservableObject {
 
     func cancelFocusReminders() {
         center.removePendingNotificationRequests(withIdentifiers: [Identifier.focusReminder])
-    }
-
-    func cancelStreakNudge() {
-        center.removePendingNotificationRequests(withIdentifiers: [Identifier.streakNudge])
     }
 
     func cancelReengagement() {
