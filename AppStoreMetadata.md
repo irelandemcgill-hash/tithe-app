@@ -1,37 +1,114 @@
 # TITHE: APP STORE METADATA
 
-## App Name
-Tithe
+## App Record Setup
 
-## Subtitle (30 characters max)
-Focus with intention.
-
-## Category
-Primary: Productivity
-Secondary: Health & Fitness
-
-## Price
-Free (with subscription)
+| Field | Value |
+|-------|-------|
+| **Platform** | iOS |
+| **Name** | Tithe |
+| **Primary Language** | English (U.S.) |
+| **Bundle ID** | `com.takeyourtithe.tithe` |
+| **SKU** | `tithe-ios-v1` |
 
 ---
 
-## Description
+## App Information
 
-Your attention has value. Tithe protects it.
+| Field | Value |
+|-------|-------|
+| **Primary Category** | Productivity |
+| **Secondary Category** | Lifestyle |
+| **Content Rights** | Does not contain third-party content |
+| **Age Rating** | 4+ (no objectionable content) |
 
-Tithe blocks distracting apps during your focus sessions. If you break focus early, your attention is redirected toward something that matters: your savings, a cause you believe in, or your physical wellbeing.
+---
 
-Three ways to redirect your attention:
+## Pricing
 
-Future: A transfer moves to your savings account.
-Cause: A donation goes to a nonprofit you selected.
-Wellbeing: A fitness challenge is logged through Apple Health.
+| Field | Value |
+|-------|-------|
+| **Price** | Free (with in-app subscriptions) |
+| **Monthly** | $9.99/month (Apple Tier 10) |
+| **Annual** | $79.99/year (Apple Tier 80) |
+| **Free Trial** | 7 days |
 
-The result is the same. Nothing is wasted. Every lapse becomes proof that your time still went somewhere worthwhile.
+---
 
-Tithe is built on one principle: never punish, always elevate. The app carries no guilt mechanics, no shame loops, no gamified streaks designed to manufacture anxiety. It is a calm, composed system that holds your attention where you placed it and redirects it with purpose when it drifts.
+## Copyright
 
-Features:
+© 2026 Ireland McGill
+
+---
+
+## Subtitle (30 characters max)
+
+```
+Attention priced. Stakes set.
+```
+
+## Promotional Text (170 characters max)
+
+```
+A focus app for people who don't need another focus app. Your time has a price now.
+```
+
+## Keywords (100 characters max)
+
+```
+focus,attention,intention,screen time,habit,mindfulness,presence,deep work,productivity,discipline
+```
+
+---
+
+## Description (4000 characters max)
+
+```
+Your attention always goes somewhere. Tithe makes sure it goes somewhere worthy.
+
+Every day, the world profits from your distraction, your scrolls, your clicks, your wandering focus. Tithe is built on a different principle: that your attention is a form of capital, and it should always earn.
+
+This isn't another focus app. It's a tool for people who understand that where attention goes, value follows.
+
+HOW IT WORKS
+
+Before you begin a focus session, you choose three destinations: personal savings, charitable giving, or physical movement.
+
+If you're tempted to break focus early, your attention doesn't disappear into the void. It redirects. A transfer to your savings account via Plaid. A donation to a cause you believe in through Every.org. A fitness activity logged through Apple HealthKit.
+
+The mechanic is simple. The effect compounds. Over time, distraction stops being a leak and becomes a redirect toward something you've chosen to value.
+
+WHAT YOU BUILD
+
+Wealth while you build focus. Support for causes that matter. A body that moves when your mind wanders.
+
+Tithe doesn't gamify your attention or guilt you into productivity. It treats focus as a choice with consequences you control, and benefits you keep.
+
+WHO THIS IS FOR
+
+All are invited. Not all will stay.
+
+Tithe is for those who know what their attention is worth. Who understand that focus isn't discipline, it's allocation. Who are willing to attach stakes to their sessions because they know clarity has a price, and they're ready to pay it.
+
+If you need an app to convince you your time matters, this isn't it.
+
+7 days. Full access. No commitment.
+
+Your attention is already going somewhere. Make sure it's somewhere worthy.
+
+Tithe requires a subscription after a 7-day free trial.
+Monthly: $9.99/month
+Annual: $79.99/year (save 33%)
+
+Payment is charged to your Apple ID account at confirmation of purchase. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage and cancel your subscriptions in your Account Settings on the App Store after purchase.
+
+Terms of Service: https://app.takeyourtithe.com/terms
+Privacy Policy: https://app.takeyourtithe.com/privacy
+```
+
+---
+
+## Features
+
 - Focus sessions with a clean countdown timer
 - App blocking during active sessions (via Screen Time)
 - Three tithe methods: savings, charity, fitness
@@ -45,31 +122,30 @@ Features:
 - Invite friends via link to see who is in session
 - Paginated session history grouped by date
 - Per-category notification controls
-- Session stats, streaks, and weekly activity
+- Session stats and weekly activity
+- Algorithm Audit for platform awareness
 - Notifications that speak to your higher self
 
-Designed for people who are productive but overstimulated. For those who do not need another productivity tool that talks at them, but a system that speaks with them.
-
 ---
 
-## Promotional Text (170 characters max)
-Your attention has value. Tithe blocks distractions during focus sessions and redirects any lapse toward your savings, a cause, or your fitness.
+## What's New
 
-## Keywords (100 characters max)
-focus,block,distraction,productivity,savings,charity,fitness,screentime,attention,tithe,wellbeing
-
----
-
-## What's New (Version 1.0)
+### Version 1.0
 Tithe is here. Set your first focus session. Choose your tithe method. Begin.
 
-## What's New (Version 2.0)
+### Version 2.0
 Scheduled focus windows. Calendar integration. A Community tab where you can see who is in session alongside you. Invite friends, track collective stats, and hold each other accountable. Session history. Per-category notification controls. Your table is set.
 
 ---
 
-## App Store Screenshots: Suggested Sequence
+## App Store Screenshots
 
+| Device | Size | Count |
+|--------|------|-------|
+| iPhone 16 Pro Max | 6.7" | 6-10 |
+| iPhone SE (3rd gen) | 4.7" | 6-10 (optional) |
+
+### Suggested Sequence
 1. Dashboard with Quick Focus wheel (dark mode): "Your attention, held."
 2. Tithe method picker: "Three ways to redirect."
 3. Shield screen with rotating quote: "Your higher self, speaking."
@@ -79,29 +155,44 @@ Scheduled focus windows. Calendar integration. A Community tab where you can see
 
 ---
 
-## App Preview Video: Suggested Structure (15-30 seconds)
+## App Preview Video (15-30 seconds)
 
 Open on the countdown ring. Session starts. Timer runs. Cut to the shield screen with a rotating quote. Session ends. Stats update. Close on the tagline: "Your attention has value."
 
 ---
 
-## Age Rating
-4+ (no objectionable content)
+## Encryption Compliance
 
-## Copyright
-© 2026 Ireland McGill
+| Question | Answer |
+|----------|--------|
+| Does your app use encryption? | Yes |
+| Qualifies for Category 5, Part 2 exemption? | Yes |
+| Proprietary encryption algorithms? | No |
+| Government-owned encryption? | No |
+
+Tithe uses HTTPS (TLS) for network communication only. This qualifies for the standard encryption exemption. No export compliance documentation is required.
+
+---
+
+## URLs
+
+| Field | URL |
+|-------|-----|
+| Support | https://app.takeyourtithe.com |
+| Marketing | https://app.takeyourtithe.com |
+| Privacy Policy | https://app.takeyourtithe.com/privacy |
 
 ---
 
 ## Review Notes
 
-These notes address anticipated review flags for Tithe v1.0.
+These notes address anticipated review flags.
 
 ### Financial Mechanism / Savings Transfers
 
 The consequence system is user-configured during onboarding. The user explicitly chooses their tithe method (savings, charity, or fitness) before any session begins. No action is taken without prior consent.
 
-Tithe is not a loan product, a penalty system, or a product that charges users without their knowledge. The user selects a consequence and acknowledges it. The consequence is triggered only if the user breaks focus early — and even then, only if they confirm the early exit through a separate confirmation step.
+Tithe is not a loan product, a penalty system, or a product that charges users without their knowledge. The user selects a consequence and acknowledges it. The consequence is triggered only if the user breaks focus early, and only if they confirm the early exit through a separate confirmation step.
 
 The savings transfer feature in v1.0 uses Plaid Sandbox exclusively. No real ACH transfers are processed. The backend Cloud Function initiates mock transfers within Plaid's sandbox environment only. No live banking credentials are used. No real money moves.
 
@@ -134,12 +225,11 @@ The Community tab displays aggregate focus statistics and a friends list with li
 
 ### Subscription
 
-Tithe uses StoreKit 2 with a 14-day free trial that auto-converts to a paid subscription.
+Tithe uses StoreKit 2 with a 7-day free trial that auto-converts to a paid subscription.
 
 - Monthly: $9.99/month
-- Annual: $79.99/year (framed as "4 months free")
+- Annual: $79.99/year
 - Post-trial hard wall: no new sessions can be started, but existing session history remains viewable.
-- Day 12 upsell push notification for the annual plan.
 
 ### Demo Instructions for Reviewers
 
@@ -165,3 +255,5 @@ To test the full app:
 8. Tap the invite button to generate an invite link and test the share sheet.
 
 The app will not charge any real money. Plaid Sandbox is used exclusively. Family Controls authorization is required to enable app blocking. Please approve the Screen Time prompt when it appears.
+
+Contact: support@takeyourtithe.com
