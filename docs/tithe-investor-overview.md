@@ -44,7 +44,7 @@ The mechanic is simple: every exit has a transaction attached. The effect compou
 
 **Where we are:** The product is code-complete with 98 Swift files, 241 passing tests, 17 deployed Cloud Functions, and production-approved integrations with Plaid (banking), Dwolla (ACH transfers), and HealthKit. Brand identity delivered by Non-Verbal Agency (NVA). TestFlight imminent. App Store submission to follow.
 
-**The model:** 14-day free trial, then $4.99/month or $39.99/year. No free tier. The brand, the aesthetic, and the worldview filter for the user who understands what their attention is worth. That self-selection is the product's competitive moat.
+**The model:** 14-day free trial, then $9.99/month or $79.99/year. No free tier. The brand, the aesthetic, and the worldview filter for the user who understands what their attention is worth. That self-selection is the product's competitive moat.
 
 **The North Star for Year One is cultural ownership of the language of attention as capital.** If Tithe owns that language by Q2 2027, growth follows. Download volume is the trailing indicator, not the leading one; chasing downloads first would dilute the position and force Tithe to compete inside Opal's category instead of creating its own.
 
@@ -141,7 +141,7 @@ All three are positive outcomes, never punishments. The user decides the stakes,
 
 ### Serviceable Obtainable Market (SOM)
 
-Derived from the user funnel: 2.7-4.2M US users demonstrate willingness to pay $10+/month for premium focus and wellness apps (see funnel below). At Tithe's blended ARPU of $48/year, this segment represents **$130-202M** in total annual revenue at Tithe's price point.
+Derived from the user funnel: 2.7-4.2M US users demonstrate willingness to pay $10+/month for premium focus and wellness apps (see funnel below). At Tithe's blended ARPU of $96/year, this segment represents **$259-403M** in total annual revenue at Tithe's price point.
 
 Tithe does not need to capture the segment. It needs to capture a small, durable share of it.
 
@@ -156,15 +156,15 @@ Tithe does not need to capture the segment. It needs to capture a small, durable
 
 ### Tithe capture scenarios
 
-Blended ARPU: $4.00/month ($48/year), reflecting 60% annual plan mix at $39.99/yr and 40% monthly at $4.99/mo.
+Blended ARPU: $8.00/month ($96/year), reflecting 60% annual plan mix at $79.99/yr and 40% monthly at $9.99/mo.
 
 | Penetration of WTP pool (2.7-4.2M) | Users | Gross ARR | Net ARR (after Apple 15%) |
 |--------------------------------------|-------|-----------|--------------------------|
-| 1% | 27-42K | $1.3-2.0M | $1.1-1.7M |
-| 2.5% | 67-105K | $3.2-5.0M | $2.7-4.3M |
-| 5% | 135-210K | $6.5-10.1M | $5.5-8.6M |
+| 1% | 27-42K | $2.6-4.0M | $2.2-3.4M |
+| 2.5% | 67-105K | $6.4-10.1M | $5.5-8.6M |
+| 5% | 135-210K | $13.0-20.2M | $11.0-17.1M |
 
-*Benchmark: Opal reached ~$10M ARR with approximately 40-50K paying users at roughly 2x Tithe's price point.*
+*Benchmark: Opal reached ~$10M ARR with approximately 40-50K paying users at a higher price point ($19.99/month or $99/year).*
 
 ### Category momentum
 
@@ -176,7 +176,7 @@ Blended ARPU: $4.00/month ($48/year), reflecting 60% annual plan mix at $39.99/y
 
 ### Competitive validation
 
-Opal reached an estimated $10M ARR with an 11-person team, demonstrating that the focus app category supports venture-scale economics on a small team. Calm (4.5M paid subscribers) and Headspace (2.8M paid subscribers) demonstrate subscription scale potential at premium price points in the wellness category. Opal's pricing ($19.99/month or $99/year) is roughly 2x Tithe's, suggesting room for Tithe to compete on accessibility while maintaining premium brand positioning.
+Opal reached an estimated $10M ARR with an 11-person team, demonstrating that the focus app category supports venture-scale economics on a small team. Calm (4.5M paid subscribers) and Headspace (2.8M paid subscribers) demonstrate subscription scale potential at premium price points in the wellness category. Opal's pricing ($19.99/month or $99/year) is at a premium to Tithe's, validating market willingness to pay for focus tools at this price range.
 
 ---
 
@@ -249,7 +249,7 @@ The Anchor has the longest sales cycle and the highest lifetime value. They will
 - Millennials spend **$276/month on subscriptions** and 51% are growing that spend year-over-year
 - Gen Z spends **$377/month on subscriptions** with highest willingness for wellness subscriptions
 - **18.3% of smartphone users** already pay up to $10/month for app subscriptions
-- Average app subscription price is **$17.53/month**; Tithe at $4.99 is priced for accessibility within a premium brand frame
+- Average app subscription price is **$17.53/month**; Tithe at $9.99 is priced competitively within a premium brand frame
 - iOS users demonstrate higher willingness-to-pay than Android users across all app categories
 
 ---
@@ -260,8 +260,8 @@ The Anchor has the longest sales cycle and the highest lifetime value. They will
 
 | Plan | Price | Annual Equivalent |
 |------|-------|-------------------|
-| Monthly | $4.99/month | $59.88/year |
-| Annual | $39.99/year | $3.33/month (save 33%) |
+| Monthly | $9.99/month | $119.88/year |
+| Annual | $79.99/year | $6.67/month (save 33%) |
 | Free trial | 14 days, full access | |
 
 ### Key metrics (projected at steady state)
@@ -297,9 +297,9 @@ No free tier. The paywall is part of the product thesis: Tithe works because the
 | Headspace | ~$69.99/yr | Premium wellness |
 | RescueTime | $78/yr | Awareness/tracking |
 | Freedom | $8.99/mo or $129/3yr | Cross-device blocking |
-| **Tithe** | **$4.99/mo or $39.99/yr** | **Economic redirect** |
+| **Tithe** | **$9.99/mo or $79.99/yr** | **Economic redirect** |
 
-Tithe is priced below the wellness giants and above free tools. The premium positioning comes from brand, not price. At $4.99/month, the paywall filters out casual users while the heritage luxury aesthetic, editorial voice, and no-free-tier commitment filter for the user who takes focus seriously. The price is accessible while the brand remains exclusive.
+Tithe is priced competitively within the premium focus and wellness category. At $9.99/month, the price point filters for committed users while remaining accessible relative to Opal ($19.99/month) and Calm ($69.99/year). The heritage luxury aesthetic, editorial voice, and no-free-tier commitment reinforce self-selection through brand.
 
 ---
 
@@ -636,14 +636,14 @@ No competitor in the focus app category looks, sounds, or feels like Tithe. Opal
 | Trial starts (70%) | 1,400 | 3,500 | 5,600 | 8,400 | 18,900 |
 | Paid conversions (20%) | 280 | 700 | 1,120 | 1,680 | 3,780 |
 | Active subscribers (EOQ) | 250 | 800 | 1,600 | 2,800 | |
-| MRR (EOQ, blended $4.00) | $1,000 | $3,200 | $6,400 | $11,200 | |
-| Gross bookings | $7,300 | $19,900 | $34,100 | $53,700 | $115,000 |
+| MRR (EOQ, blended $8.00) | $2,000 | $6,400 | $12,800 | $22,400 | |
+| Gross bookings | $14,600 | $39,800 | $68,200 | $107,400 | $230,000 |
 
-**Year 1 gross bookings:** ~$115,000 (annual plan bookings of $90,700 plus monthly plan billing of $24,300)
-**Year 1 net revenue** (after Apple's 15% Small Business Program commission): ~$97,750
-**EOY annualized run rate:** $11,200 MRR = ~$134,400 ARR
+**Year 1 gross bookings:** ~$230,000 (annual plan bookings of $181,400 plus monthly plan billing of $48,600)
+**Year 1 net revenue** (after Apple's 15% Small Business Program commission): ~$195,500
+**EOY annualized run rate:** $22,400 MRR = ~$268,800 ARR
 
-*Blended ARPU: $4.00/month, reflecting 60% annual plan mix ($39.99/yr = $3.33/mo effective) and 40% monthly ($4.99/mo).*
+*Blended ARPU: $8.00/month, reflecting 60% annual plan mix ($79.99/yr = $6.67/mo effective) and 40% monthly ($9.99/mo).*
 
 *Assumptions: 70% trial start rate, 20% trial-to-paid conversion, 7% monthly churn, 60% annual plan mix. The 20% trial-to-paid target is conservative within the 15-30% range reported for health and fitness apps with trial paywalls (Adapty 2026). The often-cited 1.78% figure is install-to-paid across all app categories, measuring from first install to subscription; it includes users who never start a trial and is not a comparable benchmark.*
 
@@ -652,7 +652,7 @@ No competitor in the focus app category looks, sounds, or feels like Tithe. Opal
 | Metric | Value |
 |--------|-------|
 | Active subscribers (EOY) | 8,000-15,000 |
-| Gross ARR | $384K-720K |
+| Gross ARR | $768K-$1.44M |
 | Monthly churn | 5-6% (improving with community features) |
 | CAC | $15-40 (blended organic + paid; narrowing as creative optimizes) |
 | LTV | $80-120 |
@@ -662,7 +662,7 @@ No competitor in the focus app category looks, sounds, or feels like Tithe. Opal
 | Metric | Value |
 |--------|-------|
 | Active subscribers (EOY) | 25,000-50,000 |
-| Gross ARR | $1.2-2.4M |
+| Gross ARR | $2.4-$4.8M |
 | Android launch | Doubles addressable market |
 | International expansion | UK, Canada, Australia |
 
@@ -682,8 +682,8 @@ Pre-funding burn is funded by the founder. Post-funding burn assumes the first h
 
 ### Path to profitability
 
-- **Pre-hire breakeven at ~1,200 active subscribers** (~$5K MRR at blended $4.00 ARPU, covering pre-funding burn after Apple's 15%)
-- **Post-hire breakeven at ~5,500 active subscribers** (~$22K MRR) with the Growth Lead on payroll
+- **Pre-hire breakeven at ~625 active subscribers** (~$5K MRR at blended $8.00 ARPU, covering pre-funding burn after Apple's 15%)
+- **Post-hire breakeven at ~2,750 active subscribers** (~$22K MRR) with the Growth Lead on payroll
 - Infrastructure costs scale linearly but slowly (Firebase, Plaid per-transaction)
 - No content costs (user-generated engagement via community tab)
 - Apple takes 15% under the Small Business Program from launch (developers earning under $1M/year qualify)
@@ -699,7 +699,7 @@ Pre-funding burn is funded by the founder. Post-funding burn assumes the first h
 | Insurance, tools, customer support | $300-500 |
 | **Total monthly burn (pre-hire)** | **$6,000-10,000** |
 
-With the first hire (Growth/Marketing Lead, Q4 2026), monthly burn increases to $12,000-16,000. Breakeven on a pre-hire cost base requires approximately 1,500-2,500 active subscribers at blended $4.00 ARPU. Post-hire breakeven requires approximately 3,000-4,000 subscribers.
+With the first hire (Growth/Marketing Lead, Q4 2026), monthly burn increases to $12,000-16,000. Breakeven on a pre-hire cost base requires approximately 750-1,250 active subscribers at blended $8.00 ARPU. Post-hire breakeven requires approximately 1,500-2,000 subscribers.
 
 ---
 
@@ -722,8 +722,8 @@ With the first hire (Growth/Marketing Lead, Q4 2026), monthly burn increases to 
 
 ### Risk 4: Brand exclusivity filters too narrowly
 
-- **Likelihood:** Low, given the breadth of the four-persona model and the accessible $4.99/month price point
-- **Mitigation:** The brand filters for commitment; the price widens the funnel. University pilot programs, creator partnerships, and the referral engine all expand reach without diluting the core positioning. If brand-driven acquisition underperforms, the $4.99 price point allows broader paid acquisition targeting than a $19.99 product would support.
+- **Likelihood:** Low, given the breadth of the four-persona model and the accessible $9.99/month price point
+- **Mitigation:** The brand filters for commitment; the price widens the funnel. University pilot programs, creator partnerships, and the referral engine all expand reach without diluting the core positioning. If brand-driven acquisition underperforms, the $9.99 price point allows competitive paid acquisition targeting within the category.
 
 ### Risk 5: Founder voice cannot scale to required cadence
 

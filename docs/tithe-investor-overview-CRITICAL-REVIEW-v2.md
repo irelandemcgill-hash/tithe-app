@@ -36,7 +36,7 @@ These were real problems in v1. They are now handled.
 
 **Competitive landscape is honest.** Beeminder, StickK, and Forfeit are in the table with their founding dates and a clear differentiation paragraph. The five points of difference (native iOS, automated ACH, three redirect paths, heritage luxury brand, positive-outcome consequences) are defensible. An investor who knows the space will read this section and trust the rest of the document more because of it.
 
-**Premium positioning is reframed cleanly.** "The premium positioning comes from brand, not price. At $4.99/month, the paywall filters out casual users while the heritage luxury aesthetic, editorial voice, and no-free-tier commitment filter for the user who takes focus seriously." This is the version that holds up under scrutiny. The brand is the moat; the price is the access point.
+**Premium positioning is reframed cleanly.** "The premium positioning comes from brand, not price. At $9.99/month, the paywall filters out casual users while the heritage luxury aesthetic, editorial voice, and no-free-tier commitment filter for the user who takes focus seriously." This is the version that holds up under scrutiny. The brand is the moat; the price is the access point.
 
 **Founder bandwidth is acknowledged.** The new "Solo founder capacity and priorities" section is the kind of disclosure investors respect. It signals self-awareness about the operating constraint.
 

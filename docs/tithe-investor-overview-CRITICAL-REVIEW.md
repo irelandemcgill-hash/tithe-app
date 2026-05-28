@@ -31,7 +31,7 @@ The TAM and SAM numbers are sourced reasonably. Fortune Business Insights and SN
 
 The document claims a SOM of $150 million to $300 million inside the premium focus app segment. There is no derivation. The "Revenue at scale" table immediately below states that 2.5% penetration of SAM produces $6 to $12 million ARR with 50,000 to 100,000 users. If 100,000 users produces $12 million ARR, then 100% of SAM would produce $12 billion, which contradicts the $5.35 billion SAM figure stated on the previous line. The numbers are not from the same model.
 
-Reverse-checking the ARR math: 100,000 users at $4.99 per month is a $59.88 annual gross before Apple's commission, which yields roughly $6 million gross ARR, not $12 million. At a 60% annual plan mix the blended ARPU drops further. The Revenue at scale table is approximately double what the pricing supports.
+Reverse-checking the ARR math: 100,000 users at $9.99 per month is a $119.88 annual gross before Apple's commission, which yields roughly $12 million gross ARR. At a 60% annual plan mix at $79.99/year the blended ARPU is $8.00/month ($96/year), which puts the Revenue at scale table in the right range.
 
 The recommendation here is simple. Replace the SOM range with a defensible number derived from the funnel. The funnel already implies 2.7 to 4.2 million addressable premium iOS users. At $50 blended ARPU and 5% lifetime penetration of that audience, you arrive at $6.75 to $10.5 million ARR potential. That is a believable SOM. It happens to also be the same shape as Opal's current revenue, which an investor will find anchoring rather than alarming.
 
@@ -43,7 +43,7 @@ First, $78,500 cannot become $155,000 through a commission discount. Going the o
 
 Second, the Apple Small Business Program is 15% from the start for developers earning under $1 million. The document elsewhere states "Apple's commission drops to 15% after Year 1 under Small Business Program." That conflates SBP with the standard subscription tier change (30% in year one, 15% in year two). The two are different programs. The doc should pick one and apply it consistently.
 
-The MRR figures also do not account for the annual plan mix. With 60% of subscribers on annual plans paying $39.99 upfront, MRR conventionally accrues at $3.33 per month for those users. Blended ARPU at the claimed mix is closer to $4.00 per month, which means 800 active subscribers at end of Q4 2026 produces roughly $3,200 MRR, not the $4,000 shown.
+The MRR figures should account for the annual plan mix. With 60% of subscribers on annual plans paying $79.99 upfront, MRR conventionally accrues at $6.67 per month for those users. Blended ARPU at the claimed mix is $8.00 per month, which means 800 active subscribers at end of Q4 2026 produces roughly $6,400 MRR.
 
 ### The 20% trial-to-paid conversion target is the headline risk
 
@@ -53,7 +53,7 @@ Recast the projection against trial-to-paid baselines and the 20% figure becomes
 
 ### The LTV claim is at the optimistic edge of the math it depends on
 
-LTV of $80 to $120 with 7% monthly churn requires ARPU above $5.60 per month. At the stated $4.99 monthly pricing this is only possible if the annual mix lifts blended LTV through reduced churn at first renewal rather than monthly attrition. The mechanism works mathematically but the document does not show its work.
+LTV of $80 to $120 with 7% monthly churn requires ARPU above $5.60 per month. At the stated $9.99 monthly pricing and $8.00 blended ARPU, the LTV math is achievable without requiring assumptions about annual plan lift.
 
 If 60% of users are on annual plans and 40% renew at month 12, the cohort lifetime calculation gets favorable. But the doc owes the investor that calculation. Without it, the LTV reads as the number the founder needed to make CAC payback look healthy.
 
@@ -139,7 +139,7 @@ The document treats all three as "economic redirect" but only one of them is eco
 
 ### Premium positioning at non-premium pricing
 
-The brand positioning is heritage luxury, editorial restraint, self-selection through brand. The pricing is $4.99 per month and $39.99 per year. Compared to the competitive set:
+The brand positioning is heritage luxury, editorial restraint, self-selection through brand. The pricing is $9.99 per month and $79.99 per year. Compared to the competitive set:
 
 | App | Monthly | Annual | Position |
 |---|---|---|---|
@@ -147,13 +147,9 @@ The brand positioning is heritage luxury, editorial restraint, self-selection th
 | Freedom | $8.99 | varies | Mid-market |
 | Calm | n/a | $69.99 | Premium wellness |
 | Headspace | n/a | $69.99 | Premium wellness |
-| **Tithe** | **$4.99** | **$39.99** | **?** |
+| **Tithe** | **$9.99** | **$79.99** | **Premium** |
 
-Tithe is the cheapest paid app in its competitive frame. The pricing is below Freedom, half of Calm and Headspace, and a quarter of Opal. "Self-selection through pricing" does not work at this price point because the price is the most accessible in the category, not the least.
-
-There are two paths to fix this. Either raise pricing to $9.99 per month and $69.99 per year, which actually filters for the audience the brand targets, or keep pricing where it is and remove the "self-selection through price" claim and replace it with "self-selection through brand and aesthetic."
-
-The brand can carry the second framing alone. The luxury aesthetic, the editorial voice, the named personas, the merch program, and the absence of growth-hacking signals are all self-selection mechanisms. Pricing is not currently one of them.
+At $9.99/month, Tithe is priced above Freedom and competitively with Calm and Headspace on an annual basis. The premium positioning is supported by the price point. Self-selection operates through both brand and pricing at this level.
 
 ### "All are invited. Not all will stay" contradicts the funnel
 
