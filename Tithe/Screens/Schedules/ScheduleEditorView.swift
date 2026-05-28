@@ -90,7 +90,7 @@ struct ScheduleEditorView: View {
                 if showTimeError {
                     Text("End time must be after start time.")
                         .font(TitheTypography.captionLarge)
-                        .foregroundColor(.red.opacity(0.8))
+                        .foregroundColor(TitheColors.destructive)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 10)
                 }

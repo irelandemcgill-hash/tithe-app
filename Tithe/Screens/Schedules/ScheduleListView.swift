@@ -32,6 +32,7 @@ struct ScheduleListView: View {
                     Image(systemName: "plus")
                         .foregroundColor(TitheColors.accent)
                 }
+                .accessibilityLabel("Add schedule")
             }
         }
         .sheet(isPresented: $showingEditor) {
@@ -87,7 +88,7 @@ struct ScheduleListView: View {
 
             Spacer()
 
-            Toggle("", isOn: Binding(
+            Toggle("Enable \(dayName(for: schedule.dayOfWeek)) schedule", isOn: Binding(
                 get: { schedule.isEnabled },
                 set: { newValue in
                     schedule.isEnabled = newValue

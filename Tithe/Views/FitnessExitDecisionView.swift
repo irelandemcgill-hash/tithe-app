@@ -85,19 +85,19 @@ struct FitnessExitDecisionView: View {
 
     private var headerSection: some View {
         VStack(spacing: 16) {
-            Text("A promise was made.")
+            Text("Your session ended early.")
                 .font(TitheTypography.headlineLarge)
                 .foregroundColor(TitheColors.immersiveText)
                 .multilineTextAlignment(.center)
 
             if isRepeatBreak {
-                Text("You have already broken your promise to yourself once this week. What you choose next defines the pattern.")
+                Text("This is the second break this week. The pattern is on the record.")
                     .font(TitheTypography.bodyMedium)
-                    .foregroundColor(TitheColors.cognac)
+                    .foregroundColor(TitheColors.destructive)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 300)
             } else {
-                Text("Your body was meant to finish what your mind started. You are choosing a different path. Both paths forward are worthy.")
+                Text("Two options forward.")
                     .font(TitheTypography.bodyMedium)
                     .foregroundColor(TitheColors.immersiveSubtle)
                     .multilineTextAlignment(.center)
@@ -128,12 +128,12 @@ struct FitnessExitDecisionView: View {
 
     private var charitySubtitle: String {
         let amount = String(format: "$%.0f", onboardingState.titheAmount)
-        return "\(amount) goes to charity. Your attention still serves something greater."
+        return "\(amount) goes to charity."
     }
 
     private var carryForwardSubtitle: String {
         let formatted = Int(elevatedDailyGoal)
-        return "\(formatted) \(goalTypeLabel) per day for the next 3 days. Your body finishes what it started."
+        return "\(formatted) \(goalTypeLabel) per day for the next 3 days."
     }
 
     private func optionCard(option: FitnessExitOption, title: String, subtitle: String, icon: String) -> some View {
@@ -145,7 +145,7 @@ struct FitnessExitDecisionView: View {
             HStack(alignment: .top, spacing: 16) {
                 Image(systemName: icon)
                     .font(.system(size: 22))
-                    .foregroundColor(selectedOption == option ? TitheColors.chartreuse : TitheColors.sage)
+                    .foregroundColor(selectedOption == option ? TitheColors.interactive : TitheColors.immersiveSubtle)
                     .frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -168,13 +168,16 @@ struct FitnessExitDecisionView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
                             .stroke(
-                                selectedOption == option ? TitheColors.chartreuse : Color.clear,
+                                selectedOption == option ? TitheColors.interactive : Color.clear,
                                 lineWidth: 1.5
                             )
                     )
             )
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selectedOption == option ? .isSelected : [])
+        .accessibilityHint("Double tap to select this option")
     }
 
     // MARK: - Confirm Button
@@ -192,7 +195,7 @@ struct FitnessExitDecisionView: View {
         } label: {
             Text(confirmButtonLabel)
                 .font(TitheTypography.ctaMedium)
-                .foregroundColor(selectedOption != nil ? TitheColors.courtGreen : TitheColors.sage)
+                .foregroundColor(selectedOption != nil ? TitheColors.espressoDeep : TitheColors.immersiveSubtle)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
                 .background(
@@ -204,7 +207,7 @@ struct FitnessExitDecisionView: View {
     }
 
     private var confirmButtonLabel: String {
-        guard let option = selectedOption else { return "Choose your path" }
+        guard let option = selectedOption else { return "Select an option" }
         switch option {
         case .charity: return "Redirect to charity"
         case .carryForward: return "Carry it forward"
@@ -217,7 +220,7 @@ struct FitnessExitDecisionView: View {
         Button {
             sessionService.reapplyShields()
         } label: {
-            Text("Stay Focused")
+            Text("Continue session")
                 .font(TitheTypography.labelMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
         }

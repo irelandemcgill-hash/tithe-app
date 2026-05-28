@@ -81,7 +81,7 @@ struct WorthyHabitPrompt: View {
             HStack(spacing: 14) {
                 Image(systemName: habit.category.systemImage)
                     .font(.system(size: 14, weight: .light))
-                    .foregroundColor(justCompleted ? TitheColors.chartreuse : TitheColors.immersiveSubtle)
+                    .foregroundColor(justCompleted ? TitheColors.interactive : TitheColors.immersiveSubtle)
                     .frame(width: 20)
 
                 Text(habit.name)
@@ -93,7 +93,7 @@ struct WorthyHabitPrompt: View {
                 if justCompleted {
                     Image(systemName: "checkmark")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(TitheColors.chartreuse)
+                        .foregroundColor(TitheColors.interactive)
                 } else {
                     Circle()
                         .strokeBorder(TitheColors.immersiveSubtle.opacity(0.3), lineWidth: 1)

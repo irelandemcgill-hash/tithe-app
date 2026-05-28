@@ -55,7 +55,7 @@ struct UpsellModalView: View {
             let amount = Double(projected12.sessions) * titheAmount
             return "That's $\(String(format: "%.0f", amount)) invested in your future."
         case "wellbeing", "your wellbeing":
-            return "That's \(projected12.sessions) workouts you showed up for."
+            return "That's \(projected12.sessions) workouts logged."
         case "cause", "a worthy cause":
             let amount = Double(projected12.sessions) * titheAmount
             return "That's $\(String(format: "%.0f", amount)) given to causes you believe in."
@@ -200,7 +200,7 @@ struct UpsellModalView: View {
 
     private var actualStatsSection: some View {
         VStack(spacing: 6) {
-            Text("In \(trialStats.trialDays > 0 ? "\(trialStats.trialDays) days" : "your trial"), you've reclaimed \(hoursFormatted).")
+            Text("In \(trialStats.trialDays > 0 ? "\(trialStats.trialDays) days" : "your trial"), you've spent \(hoursFormatted) with Tithe.")
                 .font(TitheTypography.bodyMedium)
                 .foregroundColor(TitheColors.primaryText)
                 .multilineTextAlignment(.center)
@@ -237,7 +237,7 @@ struct UpsellModalView: View {
 
     private var projectionHeaderRow: some View {
         HStack {
-            Text("If you stay")
+            Text("Over time")
                 .font(TitheTypography.captionLarge)
                 .foregroundColor(TitheColors.secondaryText)
                 .tracking(0.8)

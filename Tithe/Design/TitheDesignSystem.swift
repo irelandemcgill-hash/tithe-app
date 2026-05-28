@@ -30,148 +30,206 @@ enum TitheColors {
     static let stone = Color(hex: "8E8B87")          // warm gray — secondary text
     static let parchment = Color(hex: "D8D0C4")      // light borders
 
-    /// Dark background used across all onboarding screens.
-    static let onboardingDark = Color(hex: "1E1A17")
+    // Extended Palette (derived, documented for semantic token backing)
+    static let creamDark = Color(hex: "F0EDE7")      // cream variant — light mode surface
+    static let espressoMid = Color(hex: "2D2824")     // espresso variant — dark mode surface
+    static let espressoDeepest = Color(hex: "151210") // deepest — immersive session bg
 
-    // MARK: Legacy Aliases (map old names → new palette)
-    // Preserves compatibility with screens that reference the old token names.
+    // MARK: Legacy Aliases (deprecated — migrate to canonical names)
+    //
+    // These map old green-palette names to new NVA names. Use the canonical
+    // token listed in the comment when writing new code. Existing references
+    // will be migrated in a future pass.
 
+    /// Deprecated. Use `skyeDeep` instead.
     static let courtGreen = skyeDeep
+    /// Deprecated. Use `skyeMid` instead.
     static let forest = skyeMid
+    /// Deprecated. Use `espressoDeep` instead.
     static let deepOlive = espressoDeep
+    /// Deprecated. Use `interactive` for accent/selection, or `skye` for the raw color.
     static let chartreuse = skye
+    /// Deprecated. Use `espresso` instead.
     static let ink = espresso
+    /// Deprecated. Use `espresso` with opacity, or define a semantic token.
     static let charcoal = Color(hex: "332D30")
+    /// Deprecated. Use `stone` instead.
     static let sage = stone
+    /// Deprecated. Use `parchment` instead.
     static let parchmentBorder = parchment
+    /// Deprecated. Use `rouge` instead.
     static let cognac = rouge
+    /// Deprecated. Use `espressoDeep` instead. Identical value.
+    static let onboardingDark = espressoDeep
 
     // MARK: Semantic Tokens (adaptive, mode-aware)
 
     static var background: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "1E1A17"))
-                : UIColor(Color(hex: "FAF6EE"))
+                ? UIColor(Color(hex: "1E1A17"))   // espressoDeep
+                : UIColor(Color(hex: "FAF6EE"))   // cream
         })
     }
 
     static var surface: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "2D2824"))
-                : UIColor(Color(hex: "F0EDE7"))
+                ? UIColor(Color(hex: "2D2824"))    // espressoMid
+                : UIColor(Color(hex: "F0EDE7"))    // creamDark
         })
     }
 
     static var primaryText: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "FFFAF5"))
-                : UIColor(Color(hex: "2A2025"))
+                ? UIColor(Color(hex: "FFFAF5"))    // warmWhite
+                : UIColor(Color(hex: "2A2025"))    // espresso
         })
     }
 
     static var secondaryText: Color {
-        Color(hex: "8E8B87")
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "8E8B87"))    // stone — 5.4:1 on espressoDeep ✓ AA
+                : UIColor(Color(hex: "6B6864"))    // darkened stone — 5.1:1 on cream ✓ AA
+        })
     }
 
     static var accent: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "C8D4E5"))
-                : UIColor(Color(hex: "2A2025"))
+                ? UIColor(Color(hex: "C8D4E5"))    // skye
+                : UIColor(Color(hex: "2A2025"))    // espresso
         })
     }
 
     static var accentForeground: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "2A2025"))
-                : UIColor(Color(hex: "FAF6EE"))
+                ? UIColor(Color(hex: "2A2025"))    // espresso
+                : UIColor(Color(hex: "FAF6EE"))    // cream
+        })
+    }
+
+    /// Interactive accent for selections, CTA highlights, progress fills.
+    /// Dark backgrounds: Skye. Light backgrounds: Rouge.
+    static var interactive: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "C8D4E5"))    // skye
+                : UIColor(Color(hex: "9B332A"))    // rouge
+        })
+    }
+
+    /// Text/icon color on interactive backgrounds.
+    static var interactiveForeground: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "2A2025"))    // espresso on skye
+                : UIColor(Color(hex: "FAF6EE"))    // cream on rouge
+        })
+    }
+
+    /// Destructive actions: delete, disconnect, cancel subscription.
+    static var destructive: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "9B332A"))    // rouge — visible on dark
+                : UIColor(Color(hex: "69161D"))    // rougeDark — weight on light
+        })
+    }
+
+    /// Success/completion state.
+    static var success: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "C8D4E5"))    // skye
+                : UIColor(Color(hex: "3D5A73"))    // skyeDeep
         })
     }
 
     static var border: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "C8D4E5").opacity(0.20))
-                : UIColor(Color(hex: "D8D0C4"))
+                ? UIColor(Color(hex: "C8D4E5").opacity(0.20))  // skye 20%
+                : UIColor(Color(hex: "D8D0C4"))               // parchment
         })
     }
 
     static var divider: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "8E8B87").opacity(0.20))
-                : UIColor(Color(hex: "2A2025").opacity(0.08))
+                ? UIColor(Color(hex: "8E8B87").opacity(0.20))  // stone 20%
+                : UIColor(Color(hex: "2A2025").opacity(0.08))  // espresso 8%
         })
     }
 
     // MARK: Immersive (active session, always dark)
 
-    static let immersiveBackground = Color(hex: "151210")
-    static let immersiveSurface = Color(hex: "1E1A17")
-    static let immersiveText = Color(hex: "FFFAF5")
-    static let immersiveSubtle = Color(hex: "8E8B87").opacity(0.60)
-    static let holdProgress = Color(hex: "C8D4E5")  // Skye for progress
+    static let immersiveBackground = Color(hex: "151210")  // espressoDeepest
+    static let immersiveSurface = Color(hex: "1E1A17")     // espressoDeep
+    static let immersiveText = Color(hex: "FFFAF5")        // warmWhite
+    static let immersiveSubtle = Color(hex: "8E8B87").opacity(0.60) // stone 60%
+    static let holdProgress = Color(hex: "C8D4E5")         // skye
 }
 
 // MARK: - Typography Tokens
 
 struct TitheTypography {
     // Display — Romelu Vomelu (hero numbers, feature titles)
-    static let displayLarge = Font.custom("RomeluVomelu-Regular", size: 72)
-    static let displayMedium = Font.custom("RomeluVomelu-Regular", size: 48)
-    static let displaySmall = Font.custom("RomeluVomelu-Regular", size: 56)
+    //
+    // Hierarchy: Large (72pt) > Medium (56pt) > Small (48pt)
+    // `relativeTo:` enables Dynamic Type scaling for each custom font.
+    static let displayLarge = Font.custom("RomeluVomelu-Regular", size: 72, relativeTo: .largeTitle)
+    static let displayMedium = Font.custom("RomeluVomelu-Regular", size: 56, relativeTo: .largeTitle)
+    static let displaySmall = Font.custom("RomeluVomelu-Regular", size: 48, relativeTo: .largeTitle)
 
     // Headlines — Romelu Vomelu (section titles, screen headers)
-    static let headlineLarge = Font.custom("RomeluVomelu-Regular", size: 32)
-    static let headlineMedium = Font.custom("RomeluVomelu-Regular", size: 28)
-    static let headlineSmall = Font.custom("RomeluVomelu-Regular", size: 24)
-    static let headlineItalic = Font.custom("RomeluVomelu-Italic", size: 32)
+    static let headlineLarge = Font.custom("RomeluVomelu-Regular", size: 32, relativeTo: .title)
+    static let headlineMedium = Font.custom("RomeluVomelu-Regular", size: 28, relativeTo: .title2)
+    static let headlineSmall = Font.custom("RomeluVomelu-Regular", size: 24, relativeTo: .title3)
+    static let headlineItalic = Font.custom("RomeluVomelu-Italic", size: 32, relativeTo: .title)
 
     // Titles — Romelu Vomelu (priming screens, sub-section headers)
-    static let titleLarge = Font.custom("RomeluVomelu-Regular", size: 26)
+    static let titleLarge = Font.custom("RomeluVomelu-Regular", size: 26, relativeTo: .title2)
 
     // Subtitles — Romelu Vomelu Italic (descriptive, secondary emphasis)
-    static let subtitleLarge = Font.custom("RomeluVomelu-Italic", size: 17)
-    static let subtitleMedium = Font.custom("RomeluVomelu-Italic", size: 16)
-    static let subtitleSmall = Font.custom("RomeluVomelu-Italic", size: 14)
+    static let subtitleLarge = Font.custom("RomeluVomelu-Italic", size: 17, relativeTo: .subheadline)
+    static let subtitleMedium = Font.custom("RomeluVomelu-Italic", size: 16, relativeTo: .subheadline)
+    static let subtitleSmall = Font.custom("RomeluVomelu-Italic", size: 14, relativeTo: .footnote)
 
     // Body — Royale Couture Sans
-    static let bodyLarge = Font.custom("RoyaleCouture-Sans", size: 18)
-    static let bodyMedium = Font.custom("RoyaleCouture-Sans", size: 16)
-    static let bodySmall = Font.custom("RoyaleCouture-Sans", size: 15)
-    static let bodyXSmall = Font.custom("RoyaleCouture-Sans", size: 14)
+    static let bodyLarge = Font.custom("RoyaleCouture-Sans", size: 18, relativeTo: .body)
+    static let bodyMedium = Font.custom("RoyaleCouture-Sans", size: 16, relativeTo: .body)
+    static let bodySmall = Font.custom("RoyaleCouture-Sans", size: 15, relativeTo: .subheadline)
+    static let bodyXSmall = Font.custom("RoyaleCouture-Sans", size: 14, relativeTo: .footnote)
 
     // Labels — Royale Couture Sans (same family, used at label sizes)
-    static let labelLarge = Font.custom("RoyaleCouture-Sans", size: 17)
-    static let labelMedium = Font.custom("RoyaleCouture-Sans", size: 15)
-    static let labelSmall = Font.custom("RoyaleCouture-Sans", size: 14)
-    static let labelXSmall = Font.custom("RoyaleCouture-Sans", size: 13)
-    static let captionLarge = Font.custom("RoyaleCouture-Sans", size: 12)
-    static let captionSmall = Font.custom("RoyaleCouture-Sans", size: 11)
+    static let labelLarge = Font.custom("RoyaleCouture-Sans", size: 17, relativeTo: .callout)
+    static let labelMedium = Font.custom("RoyaleCouture-Sans", size: 15, relativeTo: .subheadline)
+    static let labelSmall = Font.custom("RoyaleCouture-Sans", size: 14, relativeTo: .footnote)
+    static let labelXSmall = Font.custom("RoyaleCouture-Sans", size: 13, relativeTo: .footnote)
+    static let captionLarge = Font.custom("RoyaleCouture-Sans", size: 12, relativeTo: .caption)
+    static let captionSmall = Font.custom("RoyaleCouture-Sans", size: 11, relativeTo: .caption2)
 
     // CTA — Romelu Vomelu (for buttons and calls to action)
-    static let ctaLarge = Font.custom("RomeluVomelu-Regular", size: 22)
-    static let ctaMedium = Font.custom("RomeluVomelu-Regular", size: 20)
+    static let ctaLarge = Font.custom("RomeluVomelu-Regular", size: 22, relativeTo: .title3)
+    static let ctaMedium = Font.custom("RomeluVomelu-Regular", size: 20, relativeTo: .title3)
 
     // Script — Luxurious Script (quotes, celebrations, sparingly)
-    static let scriptLarge = Font.custom("LuxuriousScript-Regular", size: 28)
-    static let scriptMedium = Font.custom("LuxuriousScript-Regular", size: 22)
-    static let scriptSmall = Font.custom("LuxuriousScript-Regular", size: 18)
+    static let scriptLarge = Font.custom("LuxuriousScript-Regular", size: 28, relativeTo: .title2)
+    static let scriptMedium = Font.custom("LuxuriousScript-Regular", size: 22, relativeTo: .title3)
+    static let scriptSmall = Font.custom("LuxuriousScript-Regular", size: 18, relativeTo: .body)
 
     // Serif accent — Royale Couture Serif (available for special labels)
-    static let serifAccentLarge = Font.custom("RoyaleCouture-Serif", size: 20)
-    static let serifAccentMedium = Font.custom("RoyaleCouture-Serif", size: 16)
+    static let serifAccentLarge = Font.custom("RoyaleCouture-Serif", size: 20, relativeTo: .callout)
+    static let serifAccentMedium = Font.custom("RoyaleCouture-Serif", size: 16, relativeTo: .subheadline)
 }
 
-// MARK: - Spacing & Layout Tokens
+// MARK: - Spacing Tokens
 
 enum TitheSpacing {
-
-    // MARK: Spacing
 
     static let xs: CGFloat = 4
     static let sm: CGFloat = 8
@@ -185,13 +243,132 @@ enum TitheSpacing {
     static let onboardingHorizontal: CGFloat = 40
     static let onboardingBottom: CGFloat = 60
 
-    // MARK: Corner Radii
+    // MARK: Corner Radii (forwarded from TitheRadius for compatibility)
 
-    static let radiusSm: CGFloat = 8
-    static let radiusMd: CGFloat = 12
-    static let radiusLg: CGFloat = 20
-    static let radiusPill: CGFloat = 24
-    static let radiusNone: CGFloat = 0
+    static var radiusSm: CGFloat { TitheRadius.sm }
+    static var radiusMd: CGFloat { TitheRadius.md }
+    static var radiusLg: CGFloat { TitheRadius.lg }
+    static var radiusPill: CGFloat { TitheRadius.pill }
+    static var radiusNone: CGFloat { TitheRadius.none }
+}
+
+// MARK: - Corner Radius Tokens
+
+enum TitheRadius {
+    static let none: CGFloat = 0
+    static let sm: CGFloat = 8
+    static let md: CGFloat = 12
+    static let lg: CGFloat = 20
+    static let pill: CGFloat = 24
+    static let circle: CGFloat = 9999
+}
+
+// MARK: - Animation Tokens
+
+enum TitheAnimation {
+
+    // MARK: Durations (seconds)
+
+    static let durationQuick: Double = 0.15
+    static let durationStandard: Double = 0.25
+    static let durationSlow: Double = 0.4
+    static let durationEntrance: Double = 0.6
+
+    // MARK: Named Animations
+
+    /// Button press, toggle, micro-interaction.
+    static let quick = Animation.easeInOut(duration: durationQuick)
+
+    /// Default for most transitions.
+    static let standard = Animation.easeInOut(duration: durationStandard)
+
+    /// Content reveal, card expansion.
+    static let slow = Animation.easeOut(duration: durationSlow)
+
+    /// Screen entrance, first appearance.
+    static let entrance = Animation.easeOut(duration: durationEntrance)
+
+    /// Spring for interactive drag, pull, bounce.
+    static let spring = Animation.spring(response: 0.4, dampingFraction: 0.75)
+
+    /// Gentle spring for subtle shifts.
+    static let gentleSpring = Animation.spring(response: 0.5, dampingFraction: 0.85)
+}
+
+// MARK: - Opacity Scale
+
+enum TitheOpacity {
+
+    /// Barely visible tint — surface overlays, subtle dividers.
+    static let subtle: Double = 0.06
+
+    /// Light wash — selection backgrounds, inactive states.
+    static let light: Double = 0.15
+
+    /// Visible but soft — secondary borders, muted elements.
+    static let medium: Double = 0.3
+
+    /// Clearly present — secondary text, placeholder content.
+    static let heavy: Double = 0.6
+
+    /// Fully opaque.
+    static let full: Double = 1.0
+}
+
+// MARK: - Shadow Tokens
+
+enum TitheShadow {
+
+    /// Subtle lift — cards, input fields.
+    static func sm(color: Color = TitheColors.espresso.opacity(0.08)) -> some View {
+        EmptyView() // Use via .titheShadow(.sm) modifier below
+    }
+
+    /// Pronounced elevation — modals, floating actions.
+    static func md(color: Color = TitheColors.espresso.opacity(0.12)) -> some View {
+        EmptyView()
+    }
+
+    /// Strong shadow — popovers, overlays.
+    static func lg(color: Color = TitheColors.espresso.opacity(0.16)) -> some View {
+        EmptyView()
+    }
+}
+
+extension View {
+    /// Apply a design-system shadow.
+    func titheShadow(_ level: TitheShadowLevel) -> some View {
+        switch level {
+        case .sm:
+            return AnyView(self.shadow(
+                color: TitheColors.espresso.opacity(0.08),
+                radius: 4, x: 0, y: 2
+            ))
+        case .md:
+            return AnyView(self.shadow(
+                color: TitheColors.espresso.opacity(0.12),
+                radius: 8, x: 0, y: 4
+            ))
+        case .lg:
+            return AnyView(self.shadow(
+                color: TitheColors.espresso.opacity(0.16),
+                radius: 16, x: 0, y: 8
+            ))
+        case .none:
+            return AnyView(self)
+        }
+    }
+}
+
+enum TitheShadowLevel {
+    case none, sm, md, lg
+}
+
+// MARK: - Layout Constants
+
+enum TitheLayout {
+    /// Apple HIG minimum tap target. All interactive elements must meet this.
+    static let minTapTarget: CGFloat = 44
 }
 
 // MARK: - Tithe Logo View
@@ -212,7 +389,7 @@ struct TitheLogo: View {
                 .frame(height: size * 0.67)
         } else {
             Text("TITHE")
-                .font(.custom("RomeluVomelu-Regular", size: size))
+                .font(.custom("RomeluVomelu-Regular", size: size, relativeTo: .largeTitle))
                 .tracking(size * 0.12)
                 .foregroundColor(color)
                 .shadow(color: color.opacity(0.3), radius: size * 0.25, x: 0, y: 0)
@@ -227,6 +404,6 @@ struct TithePrimaryButtonStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .opacity(configuration.isPressed ? 0.9 : 1.0)
-            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+            .animation(TitheAnimation.quick, value: configuration.isPressed)
     }
 }

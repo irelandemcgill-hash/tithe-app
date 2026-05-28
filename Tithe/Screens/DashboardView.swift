@@ -269,9 +269,9 @@ struct DashboardView: View {
     }
 
     private var subtitleLine: String {
-        if sessionStore.totalSessions == 0 { return "Start your first session." }
+        if sessionStore.totalSessions == 0 { return "Whenever you are ready." }
         if sessionStore.streak > 2 {
-            return "\(sessionStore.streak)-day streak. Keep it going."
+            return "\(sessionStore.streak) consecutive days."
         }
         return "Your attention is yours to direct."
     }
@@ -464,11 +464,11 @@ struct DashboardView: View {
     }
 
     private var streakMessage: String {
-        if sessionStore.streak >= 30 { return "Unstoppable." }
-        if sessionStore.streak >= 14 { return "Building something real." }
-        if sessionStore.streak >= 7 { return "One week strong." }
-        if sessionStore.streak >= 3 { return "Steady hand." }
-        return "Keep showing up."
+        if sessionStore.streak >= 30 { return "Thirty days." }
+        if sessionStore.streak >= 14 { return "Fourteen days." }
+        if sessionStore.streak >= 7 { return "Seven days." }
+        if sessionStore.streak >= 3 { return "Three days." }
+        return ""
     }
 
     // MARK: - Stats Section (hidden until earned)

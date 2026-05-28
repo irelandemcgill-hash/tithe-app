@@ -75,16 +75,16 @@ final class NotificationService: ObservableObject {
             "A clear block of time is waiting. Step into it.",
         ]
 
-        // Streak Nudges (when a streak is active but today's session hasn't started)
+        // Consistency Nudges (when consecutive days are active but today's session hasn't started)
         static let streakNudges: [String] = [
             "You have held your attention for consecutive days. Today continues that.",
-            "Your streak reflects a pattern worth protecting.",
+            "The pattern is on the record.",
         ]
 
         // Session Summaries (after a completed session)
         static let sessionComplete: [String] = [
             "Session complete. Your attention stayed where you placed it.",
-            "That time is yours now. Well held.",
+            "Logged.",
         ]
 
         // Redirect Encouragement (after a tithe was fulfilled)

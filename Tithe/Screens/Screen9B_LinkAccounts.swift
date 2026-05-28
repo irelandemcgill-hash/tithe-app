@@ -29,7 +29,7 @@ struct Screen9B_LinkAccounts: View {
 
     var body: some View {
         ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
+            TitheColors.espressoDeep.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer().frame(height: 100)
@@ -137,24 +137,27 @@ struct Screen9B_LinkAccounts: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
-            .background(TitheColors.onboardingDark)
+            .background(TitheColors.espressoDeep)
             .overlay(
                 RoundedRectangle(cornerRadius: 0)
                     .strokeBorder(
-                        isSelected ? TitheColors.chartreuse : TitheColors.cream.opacity(0.15),
+                        isSelected ? TitheColors.interactive : TitheColors.cream.opacity(0.15),
                         lineWidth: isSelected ? 1.5 : 1
                     )
             )
             .overlay(alignment: .topTrailing) {
                 if isSelected {
                     Circle()
-                        .fill(TitheColors.chartreuse)
+                        .fill(TitheColors.interactive)
                         .frame(width: 8, height: 8)
                         .padding(12)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint("Double tap to select")
         .animation(.easeInOut(duration: 0.2), value: isSelected)
     }
 
@@ -242,7 +245,7 @@ struct Screen9B_LinkAccounts: View {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 14))
-                        .foregroundColor(TitheColors.chartreuse)
+                        .foregroundColor(TitheColors.interactive)
                     Text(source.displayName)
                         .font(TitheTypography.labelSmall)
                         .foregroundColor(TitheColors.cream.opacity(0.5))
@@ -255,7 +258,7 @@ struct Screen9B_LinkAccounts: View {
 
     private var completeContent: some View {
         VStack(spacing: 0) {
-            Text("You're all set.")
+            Text("Linked.")
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
@@ -270,7 +273,8 @@ struct Screen9B_LinkAccounts: View {
 
             Image(systemName: "arrow.down")
                 .font(.system(size: 16, weight: .medium))
-                .foregroundColor(TitheColors.chartreuse)
+                .foregroundColor(TitheColors.interactive)
+                .accessibilityHidden(true)
 
             Spacer().frame(height: 12)
 
@@ -307,7 +311,7 @@ struct Screen9B_LinkAccounts: View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 20))
-                .foregroundColor(TitheColors.chartreuse)
+                .foregroundColor(TitheColors.interactive)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.displayName)
@@ -324,7 +328,7 @@ struct Screen9B_LinkAccounts: View {
         .background(TitheColors.cream.opacity(0.06))
         .overlay(
             RoundedRectangle(cornerRadius: 0)
-                .strokeBorder(TitheColors.chartreuse.opacity(0.3), lineWidth: 1)
+                .strokeBorder(TitheColors.interactive.opacity(0.3), lineWidth: 1)
         )
         .padding(.horizontal, 32)
     }
@@ -334,7 +338,7 @@ struct Screen9B_LinkAccounts: View {
             HStack(spacing: 10) {
                 if case .loading = bankService.linkState {
                     ProgressView()
-                        .tint(TitheColors.onboardingDark)
+                        .tint(TitheColors.espressoDeep)
                 } else {
                     Image(systemName: "link")
                         .font(.system(size: 14, weight: .medium))
@@ -342,10 +346,10 @@ struct Screen9B_LinkAccounts: View {
                 Text(label)
                     .font(TitheTypography.labelMedium)
             }
-            .foregroundColor(TitheColors.onboardingDark)
+            .foregroundColor(TitheColors.espressoDeep)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .background(TitheColors.chartreuse)
+            .background(TitheColors.interactive)
         }
         .padding(.horizontal, 32)
         .disabled(bankService.linkState == .loading)

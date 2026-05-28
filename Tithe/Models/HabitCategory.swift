@@ -18,7 +18,7 @@ enum HabitCategory: String, Codable, CaseIterable {
         case .learningAndGrowth: return "Learning & Growth"
         case .lifeAdmin: return "Life Admin"
         case .creativeExpression: return "Creative Expression"
-        case .financialWellness: return "Financial Wellness"
+        case .financialWellness: return "Finances"
         case .spiritualAndReflective: return "Spiritual & Reflective"
         }
     }

@@ -26,7 +26,7 @@ struct EarlyExitDecisionView: View {
                 Spacer()
 
                 // Header
-                Text("Are you sure?")
+                Text("This ends your session.")
                     .font(TitheTypography.headlineLarge)
                     .foregroundColor(TitheColors.immersiveText)
                     .multilineTextAlignment(.center)
@@ -43,9 +43,9 @@ struct EarlyExitDecisionView: View {
                 // Strike warning (if applicable)
                 if focusAuthService.strikeCount > 0 {
                     Spacer().frame(height: 12)
-                    Text("You've used \(focusAuthService.strikeCount) of 3 chances.")
+                    Text("Exit \(focusAuthService.strikeCount) of 3 this session.")
                         .font(TitheTypography.labelSmall)
-                        .foregroundColor(TitheColors.cognac)
+                        .foregroundColor(TitheColors.destructive)
                         .multilineTextAlignment(.center)
                 }
 
@@ -78,7 +78,7 @@ struct EarlyExitDecisionView: View {
         case .cause:
             return "\(amount) goes to charity."
         case .wellbeing:
-            return "You will choose what comes next. Both paths forward are worthy."
+            return "Two options forward."
         }
     }
 
@@ -154,6 +154,16 @@ struct EarlyExitDecisionView: View {
                 }
             }
             .frame(height: trackHeight)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Pay My Tithe")
+            .accessibilityHint("Double tap to confirm early exit")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction {
+                guard !slideCompleted else { return }
+                slideCompleted = true
+                UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                sessionService.confirmEarlyExit()
+            }
         }
     }
 
@@ -163,7 +173,7 @@ struct EarlyExitDecisionView: View {
         Button(action: {
             sessionService.reapplyShields()
         }) {
-            Text("Stay Focused")
+            Text("Continue session")
                 .font(TitheTypography.labelMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
         }

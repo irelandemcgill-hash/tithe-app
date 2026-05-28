@@ -10,7 +10,7 @@ struct ConsequenceConfirmationView: View {
 
     var body: some View {
         ZStack {
-            TitheColors.courtGreen.ignoresSafeArea()
+            TitheColors.espressoDeep.ignoresSafeArea()
 
             VStack(spacing: TitheSpacing.xxl) {
                 Spacer()
@@ -97,7 +97,7 @@ struct ConsequenceConfirmationView: View {
                 ? "Your contribution is on its way."
                 : "Your savings transfer is on its way."
         case .owed:
-            return "We've recorded this. Stay accountable."
+            return "Recorded."
         default:
             return ""
         }

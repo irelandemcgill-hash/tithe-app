@@ -113,7 +113,7 @@ struct SettingsView: View {
                     HStack {
                         Text("Sign Out")
                             .font(TitheTypography.bodySmall)
-                            .foregroundColor(.red.opacity(0.8))
+                            .foregroundColor(TitheColors.destructive)
                         Spacer()
                     }
                     .padding(.horizontal, 16)
@@ -128,15 +128,15 @@ struct SettingsView: View {
                     HStack {
                         if isDeletingAccount {
                             ProgressView()
-                                .tint(.red.opacity(0.8))
+                                .tint(TitheColors.destructive)
                             Text("Deleting...")
                                 .font(TitheTypography.bodySmall)
-                                .foregroundColor(.red.opacity(0.8))
+                                .foregroundColor(TitheColors.destructive)
                                 .padding(.leading, 8)
                         } else {
                             Text("Delete Account")
                                 .font(TitheTypography.bodySmall)
-                                .foregroundColor(.red.opacity(0.8))
+                                .foregroundColor(TitheColors.destructive)
                         }
                         Spacer()
                     }
@@ -484,7 +484,7 @@ struct SettingsView: View {
 
                 sectionDivider
 
-                notifToggleRow(label: "Streaks", isOn: $notifStreaks)
+                notifToggleRow(label: "Consistency", isOn: $notifStreaks)
                     .disabled(!notifications.isAuthorized)
 
                 sectionDivider
@@ -565,6 +565,7 @@ struct SettingsView: View {
                 .cornerRadius(8)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(appearanceMode == index ? .isSelected : [])
     }
 
     // MARK: - Legal
@@ -638,6 +639,7 @@ struct SettingsView: View {
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(TitheColors.secondaryText)
+                .accessibilityHidden(true)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

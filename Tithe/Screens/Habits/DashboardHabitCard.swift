@@ -177,6 +177,8 @@ struct DashboardHabitCard: View {
                     .transition(.scale.combined(with: .opacity))
             }
         }
+        .frame(width: TitheLayout.minTapTarget, height: TitheLayout.minTapTarget)
+        .contentShape(Rectangle())
         .animation(.easeInOut(duration: 0.2), value: isDone)
         .accessibilityHidden(true)
     }

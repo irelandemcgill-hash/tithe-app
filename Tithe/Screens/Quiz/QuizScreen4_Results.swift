@@ -12,7 +12,7 @@ struct QuizScreen4_Results: View {
 
     var body: some View {
         ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
+            TitheColors.espressoDeep.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 // Progress
@@ -83,7 +83,7 @@ struct QuizScreen4_Results: View {
             HStack(spacing: 14) {
                 Image(systemName: habit.category.systemImage)
                     .font(.system(size: 14))
-                    .foregroundColor(isIncluded ? TitheColors.onboardingDark : TitheColors.cream.opacity(0.4))
+                    .foregroundColor(isIncluded ? TitheColors.espressoDeep : TitheColors.cream.opacity(0.4))
                     .frame(width: 24)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -95,26 +95,29 @@ struct QuizScreen4_Results: View {
                             .opacity(0.6)
                     }
                 }
-                .foregroundColor(isIncluded ? TitheColors.onboardingDark : TitheColors.cream.opacity(0.5))
+                .foregroundColor(isIncluded ? TitheColors.espressoDeep : TitheColors.cream.opacity(0.5))
 
                 Spacer()
 
                 Image(systemName: isIncluded ? "checkmark" : "")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(TitheColors.onboardingDark)
+                    .foregroundColor(TitheColors.espressoDeep)
                     .frame(width: 20)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .background(isIncluded ? TitheColors.chartreuse : .clear)
+            .background(isIncluded ? TitheColors.interactive : .clear)
             .overlay(
                 RoundedRectangle(cornerRadius: 0)
                     .strokeBorder(
-                        isIncluded ? TitheColors.chartreuse : TitheColors.cream.opacity(0.25),
+                        isIncluded ? TitheColors.interactive : TitheColors.cream.opacity(0.25),
                         lineWidth: 1
                     )
             )
         }
+        .accessibilityLabel(habit.name)
+        .accessibilityValue(isIncluded ? "Included" : "Excluded")
+        .accessibilityHint("Double tap to \(isIncluded ? "exclude" : "include") this habit")
         .animation(.easeInOut(duration: 0.15), value: isIncluded)
     }
 }

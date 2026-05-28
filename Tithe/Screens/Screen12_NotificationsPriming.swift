@@ -76,7 +76,7 @@ struct Screen12_NotificationsPriming: View {
                 bullets: [
                     "Session start and end confirmations.",
                     "Redirect confirmations when your attention goes somewhere worthy.",
-                    "Streak milestones when you hit them.",
+                    "A note when a pattern holds.",
                     "One trial reminder before your trial ends. That is all."
                 ]
             )

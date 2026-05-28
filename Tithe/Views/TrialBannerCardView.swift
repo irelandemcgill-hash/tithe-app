@@ -35,7 +35,7 @@ struct TrialBannerCardView: View {
             HStack(spacing: 12) {
                 // Indicator dot
                 Circle()
-                    .fill(TitheColors.chartreuse.opacity(0.8))
+                    .fill(TitheColors.interactive.opacity(0.8))
                     .frame(width: 6, height: 6)
 
                 // Copy
@@ -49,7 +49,7 @@ struct TrialBannerCardView: View {
                 Button(action: { showPaywall = true }) {
                     Text("View plans")
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.chartreuse)
+                        .foregroundColor(TitheColors.interactive)
                         .underline()
                 }
                 .buttonStyle(.plain)
@@ -74,12 +74,12 @@ struct TrialBannerCardView: View {
                 RoundedRectangle(cornerRadius: 14)
                     .fill(
                         colorScheme == .dark
-                            ? TitheColors.forest.opacity(0.5)
+                            ? TitheColors.surface.opacity(0.5)
                             : TitheColors.surface.opacity(0.85)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 14)
-                            .strokeBorder(TitheColors.chartreuse.opacity(0.2), lineWidth: 0.75)
+                            .strokeBorder(TitheColors.interactive.opacity(0.2), lineWidth: 0.75)
                     )
             )
             .sheet(isPresented: $showPaywall) {

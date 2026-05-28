@@ -45,7 +45,7 @@ struct ReAuthorizationModalView: View {
                     Spacer().frame(height: 16)
                     Text("Your membership was suspended. Re-enable access and complete your tithe to continue.")
                         .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.cognac)
+                        .foregroundColor(TitheColors.destructive)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 300)
                 }

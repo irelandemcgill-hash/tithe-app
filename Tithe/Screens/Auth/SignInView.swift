@@ -17,12 +17,12 @@ struct SignInView: View {
 
                 // Headline
                 VStack(spacing: TitheSpacing.md) {
-                    Text("Let's make it official.")
+                    Text("Sign in to continue.")
                         .font(TitheTypography.headlineLarge)
                         .foregroundColor(TitheColors.primaryText)
                         .multilineTextAlignment(.center)
 
-                    Text("Your focus deserves a name behind it.")
+                    Text("Your data stays with you.")
                         .font(TitheTypography.bodyMedium)
                         .foregroundColor(TitheColors.secondaryText)
                         .multilineTextAlignment(.center)
@@ -52,7 +52,7 @@ struct SignInView: View {
                 if let errorMsg = authService.errorMessage {
                     Text(errorMsg)
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(.red.opacity(0.8))
+                        .foregroundColor(TitheColors.destructive)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, TitheSpacing.onboardingHorizontal)
                         .padding(.top, TitheSpacing.md)

@@ -322,3 +322,26 @@ Phases execute in dependency order: 8 → 9 → 10 → 12 → 13
 | 13. Community Tab | 5/6 | In Progress|  | - |
 | 15. Worthy Habits | v2.0 | 0/5 | Not Started | - |
 | 11. Algorithm Audit + Onboarding Revision | post-launch | 0/4 | Deferred | - |
+
+<!-- AUTONOMOUS DECISION LOG -->
+## Decision Audit Trail
+
+| # | Phase | Decision | Classification | Principle | Rationale | Rejected |
+|---|-------|----------|---------------|-----------|-----------|----------|
+| 1 | CEO | Accept "taste not wellness" positioning | Taste | P6 bias-action | Strong brand but unvalidated — surface at gate | Blocking for validation |
+| 2 | CEO | Phase 13 before PMF is risky | Taste | P1 completeness | Community with no community is dead code — surface at gate | Keeping current order |
+| 3 | CEO | Accept dual-SKU paywall | Mechanical | P3 pragmatic | Already built and shipped, changing now is rework | Single SKU |
+| 4 | CEO | Un-defer Phase 11 Algorithm Audit | Taste | P1 completeness | Most Margot-aligned feature — surface at gate | Keeping deferred |
+| 5 | Design | Fix Dynamic Type | Mechanical | P1 completeness | Accessibility requirement, App Store risk | Ignoring |
+| 6 | Design | Fix secondaryText contrast | Mechanical | P1 completeness | WCAG AA failure, concrete contrast numbers | Ignoring |
+| 7 | Design | Add Community loading state | Mechanical | P5 explicit | Obvious missing state, no ambiguity | Leaving unspecified |
+| 8 | Design | Add Community error state | Mechanical | P5 explicit | Firestore can fail offline | Leaving unspecified |
+| 9 | Design | Add habits quiz abandonment state | Mechanical | P1 completeness | Partial completion is guaranteed to happen | Leaving undefined |
+| 10 | Design | Fix checkbox touch target | Mechanical | P5 explicit | 20pt is below 44pt minimum | Leaving small |
+| 11 | Design | Move hardcoded strings to CopyBank | Mechanical | P4 DRY | Brand voice consistency | Leaving scattered |
+| 12 | Design | Fix breathing glow animation lifecycle | Mechanical | P5 explicit | Will cause visual glitching in production | Leaving as-is |
+| 13 | Eng | Add tests for AuthService, BankConnectionService | Mechanical | P1 completeness | 28% coverage, security-critical code untested | Shipping without |
+| 14 | Eng | Extract SessionService into smaller services | Mechanical | P5 explicit | 609-line god object, single point of failure | Keeping monolith |
+| 15 | Eng | Cap Community listeners at 20 | Mechanical | P3 pragmatic | 52 concurrent Firestore listeners is cost blowout | Unlimited listeners |
+| 16 | Eng | Deploy+test Firestore security rules before Community beta | Mechanical | P1 completeness | Anti-spoof enforcement is in plan but unexecuted | Shipping without rules |
+| 17 | Eng | Update ARCHITECTURE.md | Mechanical | P4 DRY | Stale docs cause wrong assumptions | Leaving stale |

@@ -107,15 +107,15 @@ struct SessionCompleteView: View {
     private var earlyExitMessage: String {
         let amount = String(format: "$%.0f", onboardingState.titheAmount)
         guard let method = onboardingState.selectedMethod else {
-            return "You still showed up. That matters."
+            return "Your tithe is noted."
         }
         switch method {
         case .future:
-            return "You still showed up. Your \(amount) goes to \(onboardingState.destinationType.label)."
+            return "Your \(amount) goes to \(onboardingState.destinationType.label)."
         case .cause:
-            return "You still showed up. Your \(amount) goes to charity."
+            return "Your \(amount) goes to charity."
         case .wellbeing:
-            return "You still showed up. The work still counts."
+            return "Your fitness goal is logged."
         }
     }
 

@@ -1,8 +1,6 @@
 import Foundation
 import Combine
 import FamilyControls
-import DeviceActivity
-import ManagedSettings
 import FirebaseAuth
 
 // MARK: - Protocols for testability
@@ -63,6 +61,7 @@ final class SessionService: ObservableObject {
     private let store: SessionStoreProtocol
     private let notificationService: NotificationServiceProtocol
     private let consequenceService: ConsequenceServiceProtocol
+    private let shieldService: ShieldEnforcementProtocol
 
     /// Optional reference to CommunityService for writing session events to Firestore.
     /// Wired in TitheApp.init() in Plan 03. Guards at call sites prevent crashes when nil.
@@ -79,11 +78,13 @@ final class SessionService: ObservableObject {
     init(
         store: SessionStoreProtocol = SessionStore(),
         notificationService: NotificationServiceProtocol = NotificationService.shared,
-        consequenceService: ConsequenceServiceProtocol = NoOpConsequenceService()
+        consequenceService: ConsequenceServiceProtocol = NoOpConsequenceService(),
+        shieldService: ShieldEnforcementProtocol = ShieldEnforcementService()
     ) {
         self.store = store
         self.notificationService = notificationService
         self.consequenceService = consequenceService
+        self.shieldService = shieldService
     }
 
     // MARK: - Public API
@@ -127,9 +128,7 @@ final class SessionService: ObservableObject {
         }
 
         // 2. Apply shields immediately from main app (belt-and-suspenders)
-        let managedStore = ManagedSettingsStore(named: .titheSession)
-        managedStore.shield.applications = activitySelection.applicationTokens
-        managedStore.shield.applicationCategories = ShieldSettings.ActivityCategoryPolicy.specific(activitySelection.categoryTokens)
+        shieldService.applyShields(selection: activitySelection)
 
         // 3. Write session state flags
         AppGroup.defaults.set(true, forKey: AppGroup.Keys.sessionIsActive)
@@ -149,17 +148,7 @@ final class SessionService: ObservableObject {
         persistActiveSession(scheduledEnd: scheduledEnd, startedAt: now, targetSeconds: targetSeconds, appNames: selectedAppNames)
 
         // 6. Start DeviceActivityCenter monitoring (extension will also apply shields on intervalDidStart)
-        let schedule = makeSchedule(durationMinutes: durationMinutes)
-        do {
-            try DeviceActivityCenter().startMonitoring(
-                DeviceActivityName("tithe.focus.session"),
-                during: schedule
-            )
-        } catch {
-            // Monitoring failed — shields are still applied from step 2 (belt-and-suspenders).
-            // Log for debugging but do not block session start.
-            TitheLog.session.error("DeviceActivityCenter.startMonitoring failed: \(error)")
-        }
+        shieldService.startMonitoring(durationMinutes: durationMinutes)
 
         phase = .active(scheduledEnd: scheduledEnd)
         startTimer(scheduledEnd: scheduledEnd)
@@ -237,8 +226,7 @@ final class SessionService: ObservableObject {
 
         if method == .wellbeing {
             // FITNESS PATH: clear shields and stop monitoring — user is choosing their consequence.
-            ManagedSettingsStore(named: .titheSession).clearAllSettings()
-            DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
+            shieldService.clearShields()
             AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
             AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
 
@@ -257,8 +245,7 @@ final class SessionService: ObservableObject {
 
         } else {
             // STANDARD PATH: clear shields, stop monitoring, record consequence
-            ManagedSettingsStore(named: .titheSession).clearAllSettings()
-            DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
+            shieldService.clearShields()
             AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
             AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
             clearActiveSession()
@@ -342,14 +329,9 @@ final class SessionService: ObservableObject {
     }
 
     /// Re-applies shields after user chooses "Stay Focused" in Gate 2.
-    /// Reads persisted FamilyActivitySelection from App Group and resumes the active session.
+    /// Delegates to ShieldEnforcementService and resumes the active session.
     func reapplyShields() {
-        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
-              let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) else { return }
-
-        let managedStore = ManagedSettingsStore(named: .titheSession)
-        managedStore.shield.applications = selection.applicationTokens
-        managedStore.shield.applicationCategories = ShieldSettings.ActivityCategoryPolicy.specific(selection.categoryTokens)
+        shieldService.reapplyShields()
 
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
 
@@ -443,23 +425,6 @@ final class SessionService: ObservableObject {
         phase = .idle
     }
 
-    // MARK: - Schedule
-
-    /// Creates a one-shot DeviceActivitySchedule using full date components (Pattern 3 from research).
-    /// Both start and end use the same component set to prevent intervalDidStart from silently not firing.
-    private func makeSchedule(durationMinutes: Int) -> DeviceActivitySchedule {
-        let now = Date()
-        let end = now.addingTimeInterval(Double(durationMinutes * 60))
-        let calendar = Calendar.current
-        let fullComponents: Set<Calendar.Component> = [.era, .year, .month, .day, .hour, .minute, .second]
-
-        return DeviceActivitySchedule(
-            intervalStart: calendar.dateComponents(fullComponents, from: now),
-            intervalEnd: calendar.dateComponents(fullComponents, from: end),
-            repeats: false
-        )
-    }
-
     // MARK: - Timer Control
 
     private func startTimer(scheduledEnd: Date) {
@@ -496,8 +461,7 @@ final class SessionService: ObservableObject {
 
     private func completeNaturally() {
         // Clear shields, stop monitoring, and reset all session flags
-        ManagedSettingsStore(named: .titheSession).clearAllSettings()
-        DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
+        shieldService.clearShields()
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.earlyExitRequested)
 
@@ -533,8 +497,7 @@ final class SessionService: ObservableObject {
     /// Auto-complete for reconcile() when scheduledEnd is in the past.
     private func autoComplete(scheduledEnd: Date) {
         // Clear shields in case they're still applied (e.g., extension didn't fire intervalDidEnd)
-        ManagedSettingsStore(named: .titheSession).clearAllSettings()
-        DeviceActivityCenter().stopMonitoring([DeviceActivityName("tithe.focus.session")])
+        shieldService.clearShields()
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.earlyExitRequested)
 

@@ -1,41 +1,42 @@
 import Foundation
 
 /// Centralized copy for the Tithe app.
-/// Voice: Higher Self — composed, unhurried, direct. Never punish, always elevate.
+/// Voice: observational, factual, quietly authoritative. The app notices. The app does not coach.
+/// Every string should pass the test: "Would a considered person find this patronizing?"
 enum CopyBank {
 
     // MARK: - Block Screen Greetings (shown during active session)
 
     static let blockScreenGreetings = [
-        "You chose this time for yourself. Honor that.",
-        "This is the version of you that follows through.",
-        "What you protect today compounds tomorrow.",
         "Your attention is the most valuable thing you own.",
-        "Right now, you're becoming who you want to be.",
-        "Discipline is just love in action.",
-        "You don't have to be perfect. You just have to stay.",
-        "The real reward isn't after the timer. It's this moment.",
-        "Every minute here is a vote for your best self.",
-        "You're not missing out. You're investing in yourself.",
+        "What you protect today compounds tomorrow.",
+        "This hour is accounted for.",
+        "Silence has a return on investment.",
+        "The only screen worth watching is the one you chose.",
+        "Nothing here requires your attention. That is the point.",
+        "Time set aside is time that belongs to you.",
+        "Your attention is not available right now.",
+        "Focus is not a feeling. It is a decision you already made.",
+        "The work you are not doing on your phone is the work that matters.",
     ]
 
     // MARK: - Redirect Confirmation (warning step — before they commit)
 
     static let redirectConfirmation = [
         "You set this intention for a reason.",
-        "Is this moment bigger than your goal?",
-        "Your higher self is right here with you.",
-        "The urge passes. The growth stays.",
+        "Your tithe was chosen before this moment.",
+        "This is the terms you agreed to.",
+        "The cost was set when you began.",
     ]
 
     // MARK: - Redirect Prompts (shown after confirming redirect)
 
     static let redirectPrompts = [
-        "This redirect turns distraction into something real.",
-        "Every redirect is still a choice toward something better.",
-        "You're not failing. You're choosing a different path forward.",
-        "Even redirecting is a conscious choice. That matters.",
-        "What you do next still defines you.",
+        "Redirect confirmed. The amount has been logged.",
+        "Your tithe goes where you directed it.",
+        "This is the system working as designed.",
+        "Logged. Your attention was redirected.",
+        "The redirect is on record.",
     ]
 
     // MARK: - Method-Specific Redirect Warning Messages
@@ -43,14 +44,14 @@ enum CopyBank {
     static func redirectWarningMessage(method: TitheMethod, amount: String, charityName: String?) -> String {
         switch method {
         case .future:
-            return "\(amount) moves to your savings. Your future self will thank you."
+            return "\(amount) moves to your savings."
         case .cause:
             if let name = charityName {
-                return "\(amount) goes to \(name). Your attention just became someone's lifeline."
+                return "\(amount) goes to \(name)."
             }
-            return "\(amount) goes to charity. Even this moment serves something greater."
+            return "\(amount) goes to charity."
         case .wellbeing:
-            return "Your apps unlock when your body does the work. The body finishes what the mind started."
+            return "Your apps unlock when the fitness threshold is met."
         }
     }
 
@@ -59,76 +60,76 @@ enum CopyBank {
     static func redirectButtonLabel(method: TitheMethod, amount: String) -> String {
         switch method {
         case .future:
-            return "Redirect \u{2014} save \(amount)"
+            return "Redirect \u{00B7} save \(amount)"
         case .cause:
-            return "Redirect \u{2014} donate \(amount)"
+            return "Redirect \u{00B7} donate \(amount)"
         case .wellbeing:
-            return "Redirect \u{2014} earn your unlock"
+            return "Redirect \u{00B7} begin fitness"
         }
     }
 
     // MARK: - Charity Redirect Prompts (post-confirmation, rotating)
 
     static let charityRedirectPrompts = [
-        "Your distraction just became someone's opportunity.",
-        "Not every redirect is a loss. This one is a gift.",
-        "You chose to give. That's its own kind of discipline.",
+        "Your redirect has been directed to the cause you chose.",
+        "Logged. The donation is in process.",
+        "Your attention was converted. The amount is on its way.",
     ]
 
-    // MARK: - Fitness Encouragement (progress-based)
+    // MARK: - Fitness Progress (progress-based)
 
     static func fitnessMessage(progress: Double) -> String {
         let clamped = min(max(progress, 0), 1)
-        for (range, messages) in fitnessEncouragement {
+        for (range, messages) in fitnessProgress {
             if range.contains(clamped) {
                 return messages.randomElement() ?? messages[0]
             }
         }
-        return "Keep going."
+        return "In progress."
     }
 
-    static let fitnessEncouragement: [ClosedRange<Double>: [String]] = [
+    static let fitnessProgress: [ClosedRange<Double>: [String]] = [
         0.0...0.25: [
-            "You're moving. That's what matters.",
-            "Every step forward is a step toward unlocking.",
-            "Your body knows the way. Trust it.",
+            "In progress.",
+            "Threshold: 25% met.",
+            "Moving.",
         ],
         0.25...0.50: [
-            "Momentum is building. Keep going.",
-            "You're earning this with every move.",
-            "Halfway starts right here.",
+            "Threshold: halfway.",
+            "Progress is being tracked.",
+            "Continuing.",
         ],
         0.50...0.75: [
-            "You're closer than you think.",
-            "Every step is a vote for who you're becoming.",
-            "Your body is earning what your mind chose.",
+            "Past halfway.",
+            "Threshold: 75% met.",
+            "The remainder is measurable.",
         ],
         0.75...1.0: [
-            "Almost there. You've already done the hard part.",
-            "The finish line is in sight. You've got this.",
-            "One last push. Your future self is proud.",
+            "Nearly there.",
+            "Final stretch.",
+            "Threshold is close.",
         ],
     ]
 
     // MARK: - Session Complete
 
     static let sessionComplete = [
-        "You did it. That discipline is yours to keep.",
-        "Another session complete. You're building something real.",
-        "You showed up and followed through. That's the win.",
-        "Session complete. Your future self just got stronger.",
-        "Focus compounds. You're proof of that right now.",
+        "Noted.",
+        "On the record.",
+        "That time is yours.",
+        "Logged.",
+        "Done.",
     ]
 
-    // MARK: - Streak Milestones
+    // MARK: - Consistency Milestones
 
-    static let streakMilestones: [Int: String] = [
-        3: "3 days in. Momentum is real.",
-        7: "A full week of choosing yourself. Keep going.",
-        14: "Two weeks strong. This is becoming who you are.",
-        30: "30 days. You've built something real.",
-        60: "60 days. This kind of consistency changes everything.",
-        100: "100 days. You've proven what's possible.",
+    static let consistencyMilestones: [Int: String] = [
+        3: "Three consecutive days.",
+        7: "Seven consecutive days.",
+        14: "Fourteen consecutive days.",
+        30: "Thirty consecutive days.",
+        60: "Sixty consecutive days.",
+        100: "One hundred consecutive days.",
     ]
 
     // MARK: - Dashboard Greetings
@@ -136,8 +137,8 @@ enum CopyBank {
     static let dashboardGreetings = [
         "Ready when you are.",
         "What will you protect today?",
-        "Your time. Your intention. Your call.",
-        "Let's make this time count.",
+        "Your time. Your direction.",
+        "Whenever you are ready.",
     ]
 
     // MARK: - Helpers
@@ -169,11 +170,11 @@ enum CopyBank {
     // MARK: - Community Tab
 
     /// All copy for the Community tab.
-    /// Voice: Higher Self — composed, unhurried, direct. Never algorithmic, always relational.
+    /// Voice: observational, relational. Never algorithmic, never gamified.
     enum Community {
 
         /// Empty state headline shown when user has no friends connected.
-        static let emptyStateHeadline = "This is a members' table."
+        static let emptyStateHeadline = "This is a members\u{2019} table."
 
         /// Empty state subheadline — invite prompt.
         static let emptyStateSubheadline = "Invite someone worth sitting with."
@@ -194,49 +195,57 @@ enum CopyBank {
         static let friendsHeaderTitle = "Your Circle"
 
         /// Label for total hours focused stat.
-        static let hoursLabel = "Hours Focused"
+        static let hoursLabel = "Hours Reclaimed"
 
         /// Label for total redirected stat.
         static let redirectedLabel = "Redirected"
 
-        /// Label for active streaks stat.
-        static let streaksLabel = "Active Streaks"
+        /// Label for active members stat.
+        static let activeLabel = "Returning Daily"
 
         /// Label for live members stat.
         static let liveLabel = "Members Active"
+
+        /// Subtitle shown below "The Collective" header.
+        static let statsSubtitle = "Community Focus Activity"
+
+        /// Error message when community data fails to load.
+        static let loadErrorMessage = "Could not load community data."
+
+        /// Retry button label.
+        static let retryLabel = "Try again"
     }
 
     // MARK: - Subscription Notifications
 
     /// All subscription notification copy, centralized per project convention.
-    /// Voice: Higher Self — composed, unhurried, direct. Identity-framed, never price-based.
+    /// Voice: observational, factual. Identity-framed, never price-based.
     enum SubscriptionCopy {
 
-        // MARK: Day 11-14 Trial Upsell — identity-framed, never price or feature based
+        // MARK: Day 11-14 Trial Upsell — identity-framed, never motivational
 
         /// Day 11 of the trial.
-        static let upsellDay11 = "You showed up. That is not something most people do."
+        static let upsellDay11 = "Eleven days. The pattern is on the record."
 
-        /// Day 12 of the trial. Uses {sessionCount} placeholder — replace at scheduling time
-        /// with actual session count if available, or schedule with static variant.
-        static let upsellDay12 = "You showed up. That is not a trial. That is a habit."
+        /// Day 12 of the trial.
+        static let upsellDay12 = "Twelve days. This is no longer a trial."
 
         /// Day 13 of the trial.
-        static let upsellDay13 = "Three days left. The version of you that started this is still here."
+        static let upsellDay13 = "Three days left. Your data is here when you decide."
 
         /// Day 14 of the trial — last day.
-        static let upsellDay14 = "Today is the last day. You already know what you want to do."
+        static let upsellDay14 = "Last day. You already know."
 
-        // MARK: Post-Trial — streak/progress based, 1 per week for 30 days
+        // MARK: Post-Trial — factual, 1 per week for 30 days
 
         /// Week 1 after trial ends.
-        static let postTrialWeek1 = "Your streak is fading. The commitment is still yours."
+        static let postTrialWeek1 = "Your sessions are still on record."
 
         /// Week 2 after trial ends.
-        static let postTrialWeek2 = "The hours you reclaimed are still on the record."
+        static let postTrialWeek2 = "The hours you directed are still logged."
 
         /// Week 3 after trial ends.
-        static let postTrialWeek3 = "Nothing has changed about what you are capable of."
+        static let postTrialWeek3 = "Your history is here."
 
         /// Week 4 / 30-day final message.
         static let postTrialFinal = "Your data is still here."

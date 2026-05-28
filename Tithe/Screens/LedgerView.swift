@@ -193,8 +193,8 @@ private extension String {
     /// Returns the appropriate color for an ACH transfer status string.
     var achStatusColor: Color {
         switch self.lowercased() {
-        case "completed": return TitheColors.chartreuse
-        case "failed":    return TitheColors.cognac
+        case "completed": return TitheColors.success
+        case "failed":    return TitheColors.destructive
         default:          return TitheColors.secondaryText  // "pending" and unknown values
         }
     }
@@ -235,8 +235,8 @@ extension ConsequenceOutcome {
     /// Color for the outcome badge in the consequence ledger.
     var ledgerColor: Color {
         switch self {
-        case .completed: return TitheColors.chartreuse
-        case .owed:      return TitheColors.cognac
+        case .completed: return TitheColors.success
+        case .owed:      return TitheColors.destructive
         case .pending:   return TitheColors.secondaryText
         case .expired:   return TitheColors.secondaryText
         }

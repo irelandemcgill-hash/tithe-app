@@ -21,11 +21,11 @@ struct PlanCardView: View {
 
     private var borderColor: Color {
         if isSelected && isRecommended {
-            return TitheColors.chartreuse.opacity(0.8)
+            return TitheColors.interactive.opacity(0.8)
         } else if isSelected {
             return TitheColors.border
         } else if isRecommended {
-            return TitheColors.chartreuse.opacity(0.4)
+            return TitheColors.interactive.opacity(0.4)
         }
         return TitheColors.border
     }
@@ -33,11 +33,11 @@ struct PlanCardView: View {
     private var backgroundColor: Color {
         if isRecommended {
             return colorScheme == .dark
-                ? TitheColors.forest.opacity(0.6)
+                ? TitheColors.surface.opacity(0.6)
                 : TitheColors.surface.opacity(0.9)
         }
         return colorScheme == .dark
-            ? TitheColors.courtGreen.opacity(0.35)
+            ? TitheColors.surface.opacity(0.35)
             : TitheColors.surface.opacity(0.5)
     }
 
@@ -76,7 +76,7 @@ struct PlanCardView: View {
                             if let savings = savingsText {
                                 Text(savings)
                                     .font(TitheTypography.labelSmall)
-                                    .foregroundColor(TitheColors.chartreuse)
+                                    .foregroundColor(TitheColors.interactive)
                                     .tracking(0.3)
                             }
                         }
@@ -116,7 +116,7 @@ struct PlanCardView: View {
                 )
                 .shadow(
                     color: isRecommended
-                        ? TitheColors.chartreuse.opacity(colorScheme == .dark ? 0.12 : 0.06)
+                        ? TitheColors.interactive.opacity(colorScheme == .dark ? 0.12 : 0.06)
                         : Color.clear,
                     radius: 12,
                     x: 0,
@@ -127,10 +127,10 @@ struct PlanCardView: View {
                 if let badge = badgeText {
                     Text(badge)
                         .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.ink)
+                        .foregroundColor(TitheColors.espresso)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(TitheColors.chartreuse)
+                        .background(TitheColors.interactive)
                         .cornerRadius(TitheSpacing.radiusPill)
                         .offset(x: -12, y: -10)
                 }

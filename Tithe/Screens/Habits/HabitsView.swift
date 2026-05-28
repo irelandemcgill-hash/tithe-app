@@ -19,22 +19,26 @@ struct HabitsView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
-                Spacer().frame(height: 12)
+                if activeHabits.isEmpty {
+                    emptyState
+                } else {
+                    Spacer().frame(height: 12)
 
-                // Today's progress summary
-                todaySummary
+                    // Today's progress summary
+                    todaySummary
 
-                Spacer().frame(height: 28)
+                    Spacer().frame(height: 28)
 
-                // Category grid — 2 columns
-                categoryGrid
+                    // Category grid — 2 columns
+                    categoryGrid
 
-                Spacer().frame(height: 24)
+                    Spacer().frame(height: 24)
 
-                // Add habit button
-                addHabitButton
+                    // Add habit button
+                    addHabitButton
 
-                Spacer().frame(height: 40)
+                    Spacer().frame(height: 40)
+                }
             }
             .padding(.horizontal, 24)
         }
@@ -44,6 +48,47 @@ struct HabitsView: View {
         .sheet(isPresented: $showAddHabit) {
             AddHabitSheet()
         }
+    }
+
+    // MARK: - Empty State
+
+    private var emptyState: some View {
+        VStack(spacing: 20) {
+            Spacer().frame(height: 60)
+
+            Image(systemName: "leaf")
+                .font(.system(size: 36, weight: .ultraLight))
+                .foregroundColor(TitheColors.secondaryText.opacity(0.5))
+
+            Text("Your habits live here.")
+                .font(TitheTypography.headlineSmall)
+                .foregroundColor(TitheColors.primaryText)
+
+            Text("Small, repeatable actions that compound.\nAdd a few to start tracking.")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.secondaryText)
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+
+            Button {
+                showAddHabit = true
+            } label: {
+                Text("Add your first habit")
+                    .font(TitheTypography.labelMedium)
+                    .foregroundColor(TitheColors.accentForeground)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 14)
+                    .background(
+                        Capsule()
+                            .fill(TitheColors.accent)
+                    )
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8)
+
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Today Summary
@@ -67,7 +112,7 @@ struct HabitsView: View {
 
     private func summaryLabel(completed: Int, total: Int) -> String {
         if total == 0 { return "Your habits live here." }
-        if completed == 0 { return "Pick up where you left off." }
+        if completed == 0 { return "Nothing yet today." }
         if completed == total { return "All done for today." }
         return "completed today."
     }

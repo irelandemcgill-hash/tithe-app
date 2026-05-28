@@ -42,16 +42,26 @@ struct CommunityView: View {
 
                     Spacer().frame(height: 8)
 
-                    Text("Community Focus Activity")
+                    Text(CopyBank.Community.statsSubtitle)
                         .font(TitheTypography.bodyXSmall)
                         .foregroundColor(TitheColors.secondaryText)
                         .padding(.horizontal, 28)
 
                     Spacer().frame(height: 32)
 
-                    // Aggregate stats — 2×2 grid
-                    AggregateStatsView(stats: communityService.stats)
-                        .padding(.horizontal, 20)
+                    if let error = communityService.loadError {
+                        // Error state
+                        communityErrorView(message: error)
+                            .padding(.horizontal, 20)
+                    } else if communityService.isLoading {
+                        // Loading shimmer
+                        communityLoadingShimmer
+                            .padding(.horizontal, 20)
+                    } else {
+                        // Aggregate stats — 2×2 grid
+                        AggregateStatsView(stats: communityService.stats)
+                            .padding(.horizontal, 20)
+                    }
 
                     Spacer().frame(height: 36)
 
@@ -134,6 +144,49 @@ struct CommunityView: View {
             communityService.connectionToast = nil
         }
         .navigationBarHidden(true)
+    }
+
+    // MARK: - Loading Shimmer
+
+    private var communityLoadingShimmer: some View {
+        let columns = [
+            GridItem(.flexible(), spacing: 12),
+            GridItem(.flexible(), spacing: 12)
+        ]
+        return LazyVGrid(columns: columns, spacing: 12) {
+            ForEach(0..<4, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
+                    .fill(TitheColors.surface.opacity(0.6))
+                    .frame(height: 80)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
+                            .strokeBorder(TitheColors.border.opacity(0.5), lineWidth: 0.5)
+                    )
+                    .redacted(reason: .placeholder)
+            }
+        }
+    }
+
+    // MARK: - Error State
+
+    private func communityErrorView(message: String) -> some View {
+        VStack(spacing: 14) {
+            Text(message)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.secondaryText)
+                .multilineTextAlignment(.center)
+
+            Button {
+                startListeningIfNeeded()
+            } label: {
+                Text(CopyBank.Community.retryLabel)
+                    .font(TitheTypography.labelMedium)
+                    .foregroundColor(TitheColors.interactive)
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 32)
     }
 
     // MARK: - Helpers

@@ -8,7 +8,7 @@ import SwiftUI
 /// then alphabetical within each group.
 ///
 /// Features:
-///   - Green dot (TitheColors.courtGreen) when friend isInSession, gray when not
+///   - Green dot (TitheColors.accent) when friend isInSession, gray when not
 ///   - Username search via .searchable — calls communityService.searchUsers(query:)
 ///   - Empty state with brand CTA when no friends connected
 ///   - ShareLink / share sheet when inviteURL is set
@@ -160,7 +160,7 @@ struct FriendsListView: View {
 
             // Status dot — green if in session, gray if idle
             Circle()
-                .fill(friend.isInSession ? TitheColors.courtGreen : Color.gray.opacity(0.3))
+                .fill(friend.isInSession ? TitheColors.success : Color.gray.opacity(0.3))
                 .frame(width: 10, height: 10)
         }
         .padding(.horizontal, 16)
@@ -189,7 +189,7 @@ struct FriendsListView: View {
             .padding(.vertical, 7)
             .background(
                 Capsule()
-                    .fill(TitheColors.courtGreen)
+                    .fill(TitheColors.accent)
             )
         }
         .padding(.horizontal, 16)
@@ -216,7 +216,7 @@ struct FriendsListView: View {
             .frame(maxWidth: .infinity)
             .background(
                 RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
-                    .fill(TitheColors.courtGreen)
+                    .fill(TitheColors.accent)
             )
         }
         .accessibilityLabel("Generate invite link")
@@ -251,7 +251,7 @@ struct FriendsListView: View {
                     .frame(maxWidth: .infinity)
                     .background(
                         RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
-                            .fill(TitheColors.courtGreen)
+                            .fill(TitheColors.accent)
                     )
             }
             .accessibilityLabel("Generate invite link")

@@ -61,10 +61,10 @@ enum TitheMethod: String, CaseIterable, Identifiable, Codable {
 enum OnboardingScreen: Int, CaseIterable {
     case thesis = 0
     case problem
-    case signIn
     case tagline
     case intent
     case redirect
+    case signIn
     case familyControls
     case appSelection
     case amount            // conditional: savings/charity only
@@ -75,14 +75,10 @@ enum OnboardingScreen: Int, CaseIterable {
     case paywall
     case celebration
 
-    /// Screens that show the progress bar (configuration screens only).
+    /// Screens that show the progress bar (intent through notifications).
     var showsProgressBar: Bool {
-        switch self {
-        case .intent, .redirect, .appSelection, .amount, .linkAccounts, .fitnessConfig:
-            return true
-        default:
-            return false
-        }
+        rawValue >= OnboardingScreen.intent.rawValue &&
+        rawValue <= OnboardingScreen.notifications.rawValue
     }
 
     /// Screens that allow back navigation.
@@ -90,9 +86,10 @@ enum OnboardingScreen: Int, CaseIterable {
         self != .thesis
     }
 
-    /// The configuration-only screens used for progress bar calculation.
+    /// All screens in the progress bar range (intent through notifications).
     static let configScreens: [OnboardingScreen] = [
-        .intent, .redirect, .appSelection, .amount, .linkAccounts, .fitnessConfig
+        .intent, .redirect, .signIn, .familyControls, .appSelection,
+        .amount, .linkAccounts, .healthKitPriming, .fitnessConfig, .notifications
     ]
 }
 
@@ -284,11 +281,15 @@ class OnboardingState: ObservableObject {
 
     // MARK: - Navigation
 
-    /// Progress through config-only screens (for the progress bar).
+    /// Progress through setup screens (rawValue-based for smooth advancement).
+    /// Covers intent(3) through notifications(12). Conditional screens that are
+    /// skipped simply cause a proportional jump — no jarring resets.
     var configProgress: Double {
-        let configs = OnboardingScreen.configScreens
-        guard let idx = configs.firstIndex(of: currentScreen) else { return 0 }
-        return Double(idx) / Double(configs.count - 1)
+        let first = OnboardingScreen.intent.rawValue
+        let last = OnboardingScreen.notifications.rawValue
+        let range = Double(last - first)
+        guard range > 0 else { return 0 }
+        return min(max(Double(currentScreen.rawValue - first) / range, 0), 1)
     }
 
     func advance() {

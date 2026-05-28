@@ -226,7 +226,7 @@ struct TitheApp: App {
                             communityService.resolveInviteToken(pendingToken)
                         }
                     }
-                    .tint(TitheColors.courtGreen)
+                    .tint(TitheColors.interactive)
                     .environmentObject(onboardingState)
                     .environmentObject(authService)
                     .environmentObject(bankService)

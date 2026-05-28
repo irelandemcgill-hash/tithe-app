@@ -26,6 +26,14 @@ final class CommunityService: ObservableObject {
     @Published var hasActiveFriends: Bool = false
     @Published var inviteURL: URL? = nil
     @Published var connectionToast: String? = nil
+    @Published var isLoading: Bool = true
+    @Published var loadError: String? = nil
+
+    // MARK: - Constants
+
+    /// Maximum number of per-friend snapshot listeners to prevent unbounded Firestore reads.
+    /// Friends beyond this limit appear in the list but do not receive live status updates.
+    private static let maxFriendListeners = 20
 
     // MARK: - Private State
 
@@ -63,19 +71,31 @@ final class CommunityService: ObservableObject {
             return
         }
 
+        isLoading = true
+        loadError = nil
+
         // 1. Global community stats listener
         statsListener = db.document("stats/global").addSnapshotListener { [weak self] snapshot, error in
+            guard let self else { return }
             if let error = error {
                 TitheLog.community.error("[CommunityService] stats/global listener error: \(error)")
+                self.loadError = CopyBank.Community.loadErrorMessage
+                self.isLoading = false
                 return
             }
             if let data = snapshot?.data() {
-                self?.stats = CommunityStats(from: data)
+                self.stats = CommunityStats(from: data)
             }
+            self.isLoading = false
+            self.loadError = nil
         }
 
-        // 2. Friends (connections) collection listener
-        friendsListener = db.collection("users/\(uid)/connections").addSnapshotListener { [weak self] snapshot, error in
+        // 2. Friends (connections) collection listener — capped at maxFriendListeners
+        //    to prevent unbounded Firestore reads when a user has many connections.
+        friendsListener = db.collection("users/\(uid)/connections")
+            .order(by: "connectedAt", descending: true)
+            .limit(to: Self.maxFriendListeners)
+            .addSnapshotListener { [weak self] snapshot, error in
             guard let self = self else { return }
             if let error = error {
                 TitheLog.community.error("[CommunityService] connections listener error: \(error)")
@@ -117,8 +137,9 @@ final class CommunityService: ObservableObject {
                 self.friendStatusListeners.removeValue(forKey: id)
             }
 
-            // Add listeners for new friends
-            for friend in updatedFriends where self.friendStatusListeners[friend.id] == nil {
+            // Add listeners for new friends (capped at maxFriendListeners)
+            for friend in updatedFriends where self.friendStatusListeners[friend.id] == nil
+                && self.friendStatusListeners.count < Self.maxFriendListeners {
                 let friendId = friend.id
                 let listener = self.db.document("users/\(friendId)").addSnapshotListener { [weak self] snapshot, error in
                     guard let self = self else { return }

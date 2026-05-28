@@ -94,7 +94,7 @@ struct AddHabitSheet: View {
                             HStack(spacing: 8) {
                                 Image(systemName: category.systemImage)
                                     .font(.system(size: 13, weight: .light))
-                                    .foregroundColor(TitheColors.chartreuse)
+                                    .foregroundColor(TitheColors.interactive)
                                 Text(category.displayName)
                                     .font(TitheTypography.captionLarge)
                                     .foregroundColor(TitheColors.secondaryText)
@@ -147,7 +147,7 @@ struct AddHabitSheet: View {
                 } else {
                     Image(systemName: "plus.circle")
                         .font(.system(size: 18, weight: .light))
-                        .foregroundColor(TitheColors.chartreuse)
+                        .foregroundColor(TitheColors.interactive)
                 }
             }
             .padding(.vertical, 10)

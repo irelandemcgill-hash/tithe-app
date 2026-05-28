@@ -14,7 +14,7 @@ struct Screen4_Tagline: View {
 
     var body: some View {
         ZStack {
-            TitheColors.onboardingDark.ignoresSafeArea()
+            TitheColors.espressoDeep.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 Spacer()

@@ -76,7 +76,7 @@ struct SessionHistoryView: View {
             HStack(spacing: 0) {
                 statCell(title: "COMPLETION", value: "\(completionRate)%")
                 dividerV
-                statCell(title: "STREAK", value: "\(streak) day\(streak == 1 ? "" : "s")")
+                statCell(title: "CONSECUTIVE", value: "\(streak) day\(streak == 1 ? "" : "s")")
             }
         }
         .background(TitheColors.surface)

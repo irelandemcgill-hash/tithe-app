@@ -38,7 +38,7 @@ struct AggregateStatsView: View {
             )
             statCard(
                 value: "\(stats.activeStreaksCount)",
-                label: CopyBank.Community.streaksLabel,
+                label: CopyBank.Community.activeLabel,
                 isLive: false
             )
             liveMemberCard
@@ -95,7 +95,7 @@ struct AggregateStatsView: View {
         VStack(alignment: .center, spacing: 6) {
             Text("\(stats.liveMemberCount)")
                 .font(TitheTypography.headlineLarge)
-                .foregroundColor(isGlowing ? TitheColors.courtGreen : TitheColors.primaryText)
+                .foregroundColor(isGlowing ? TitheColors.success : TitheColors.primaryText)
                 .contentTransition(.numericText())
                 .animation(.spring(duration: 0.4), value: stats.liveMemberCount)
                 .minimumScaleFactor(0.6)
@@ -113,19 +113,9 @@ struct AggregateStatsView: View {
         .padding(.horizontal, 12)
         .background(cardBackground)
         .clipShape(RoundedRectangle(cornerRadius: TitheSpacing.radiusMd))
-        // Breathing glow shadow — pulses when members are live
-        .shadow(
-            color: TitheColors.courtGreen.opacity(isGlowing ? 0.8 : 0.2),
-            radius: isGlowing ? 16 : 4,
-            x: 0,
-            y: 0
-        )
-        .animation(
-            isGlowing
-                ? .easeInOut(duration: 2.0).repeatForever(autoreverses: true)
-                : .easeOut(duration: 0.4),
-            value: isGlowing
-        )
+        // Breathing glow shadow — phaseAnimator drives the pulse cycle
+        // cleanly, stopping at the resting state when isGlowing == false.
+        .modifier(BreathingGlowModifier(isActive: isGlowing))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(stats.liveMemberCount) \(CopyBank.Community.liveLabel)")
     }
@@ -140,6 +130,40 @@ struct AggregateStatsView: View {
                 RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
                     .strokeBorder(TitheColors.border.opacity(0.5), lineWidth: 0.5)
             )
+    }
+}
+
+// MARK: - Breathing Glow Modifier
+
+/// Uses `phaseAnimator` to pulse a shadow between soft and vivid states.
+/// When `isActive` is false, the shadow settles to a resting dim state
+/// without an orphaned `.repeatForever` animation continuing in the background.
+private struct BreathingGlowModifier: ViewModifier {
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content
+                .phaseAnimator([false, true]) { view, phase in
+                    view.shadow(
+                        color: TitheColors.success.opacity(phase ? 0.8 : 0.3),
+                        radius: phase ? 16 : 6,
+                        x: 0,
+                        y: 0
+                    )
+                } animation: { phase in
+                    .easeInOut(duration: 2.0)
+                }
+        } else {
+            content
+                .shadow(
+                    color: TitheColors.success.opacity(0.1),
+                    radius: 2,
+                    x: 0,
+                    y: 0
+                )
+                .animation(.easeOut(duration: 0.4), value: isActive)
+        }
     }
 }
 

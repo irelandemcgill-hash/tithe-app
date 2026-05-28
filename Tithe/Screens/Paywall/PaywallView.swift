@@ -162,7 +162,7 @@ struct PaywallView: View {
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("Fourteen days with Tithe. You've seen what intentional focus\nfeels like. Keep building it.")
+            Text("Fourteen days of directed attention.\nThe data is yours either way.")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.secondaryText)
                 .multilineTextAlignment(.center)

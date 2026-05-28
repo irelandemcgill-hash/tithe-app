@@ -16,7 +16,7 @@ struct Screen9_Amount: View {
             Spacer().frame(height: 120)
 
             // Headline
-            Text("Make it count.")
+            Text("Your tithe.")
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)

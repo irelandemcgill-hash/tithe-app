@@ -5,7 +5,7 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            TitheColors.courtGreen.ignoresSafeArea()
+            TitheColors.espressoDeep.ignoresSafeArea()
 
             VStack(spacing: 24) {
                 Spacer()
