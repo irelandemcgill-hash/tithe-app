@@ -618,6 +618,12 @@ struct SettingsView: View {
                         : Color.clear
                 )
                 .cornerRadius(8)
+                // Visual pill is ~34pt tall (14pt label + 20pt padding).
+                // 44pt minHeight + contentShape extends the tappable region
+                // to HIG minimum without disturbing the segmented row's
+                // visual proportions.
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(appearanceMode == index ? .isSelected : [])

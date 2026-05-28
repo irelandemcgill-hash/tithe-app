@@ -371,6 +371,12 @@ struct DashboardView: View {
                         lineWidth: 1
                     )
                 )
+                // Visual capsule stays compact (15pt text + 12pt vertical
+                // padding ≈ 27pt). Tappable region extended to HIG 44pt
+                // minimum via .contentShape so the chip is reliably
+                // hittable without redesigning the visual rhythm.
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(mins) minutes")
