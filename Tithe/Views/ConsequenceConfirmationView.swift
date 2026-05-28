@@ -1,12 +1,22 @@
 import SwiftUI
+import UIKit
 
 /// Branded confirmation card shown after a consequence completes (savings transfer or charity donation).
 /// Matches Tithe design system: Court Green background, Cream text.
-/// Auto-dismisses to Dashboard after 3.5 seconds. Manual dismiss button provided as fallback.
+/// Auto-dismisses to Dashboard after 3.5 seconds (8 seconds with VoiceOver running) so
+/// screen-reader users have time to navigate through icon, title, and detail before the
+/// view vanishes. Manual dismiss button provided as fallback.
 struct ConsequenceConfirmationView: View {
 
     @EnvironmentObject private var consequenceService: ConsequenceService
     @EnvironmentObject private var sessionService: SessionService
+
+    /// Auto-dismiss interval. Doubled-plus when VoiceOver is active because each
+    /// element takes ~1-2 seconds to discover, focus, and hear with the default
+    /// speech rate. 3.5s is barely enough to read one element with VoiceOver.
+    private var autoDismissDelay: TimeInterval {
+        UIAccessibility.isVoiceOverRunning ? 8.0 : 3.5
+    }
 
     var body: some View {
         ZStack {
@@ -15,10 +25,13 @@ struct ConsequenceConfirmationView: View {
             VStack(spacing: TitheSpacing.xxl) {
                 Spacer()
 
-                // Icon
+                // Icon — hidden from VoiceOver. SF Symbol names ("heart.fill",
+                // "checkmark.circle.fill") read as technical strings; the title
+                // text already conveys the semantic meaning.
                 Image(systemName: iconName)
                     .font(.system(size: 64))
                     .foregroundColor(TitheColors.cream)
+                    .accessibilityHidden(true)
 
                 // Title
                 Text(titleText)
@@ -52,8 +65,16 @@ struct ConsequenceConfirmationView: View {
             }
         }
         .onAppear {
+            // Push the confirmation through a UIAccessibility announcement so
+            // VoiceOver users hear it immediately rather than having to navigate
+            // to each element in turn. The 0.5s lead lets the modal finish
+            // presenting before the announcement fires.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                let announcement = "\(titleText). \(detailText)"
+                UIAccessibility.post(notification: .announcement, argument: announcement)
+            }
             Task {
-                try? await Task.sleep(for: .seconds(3.5))
+                try? await Task.sleep(for: .seconds(autoDismissDelay))
                 dismiss()
             }
         }
