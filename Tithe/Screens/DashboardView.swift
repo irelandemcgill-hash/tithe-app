@@ -17,6 +17,7 @@ struct DashboardView: View {
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @EnvironmentObject var subscriptionService: SubscriptionService
+    @EnvironmentObject var auditService: AuditService
     @ObservedObject var healthKit: HealthKitService
 
     @StateObject private var sessionStore = SessionStore()
@@ -38,6 +39,14 @@ struct DashboardView: View {
     @State private var cardVisible = false
     @State private var statsVisible = false
     @State private var quoteVisible = false
+
+    // Algorithm Audit card state (Phase D2). History is cached on appear to
+    // avoid re-firing the SwiftData fetch on every render of the scroll body;
+    // refreshed whenever the retake sheet dismisses.
+    @State private var auditHistory: [SchemaV1.AlgorithmAudit] = []
+    @State private var daysSinceLastAudit: Int? = nil
+    @State private var showAuditRetake = false
+    @State private var showAuditHistory = false
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -96,6 +105,17 @@ struct DashboardView: View {
                         .padding(.horizontal, 20)
                     Spacer().frame(height: 24)
 
+                    // Algorithm Audit card — three states: no-audit prompt,
+                    // due (≥30 days), or current with commitment ratio.
+                    DashboardAuditCard(
+                        auditHistory: auditHistory,
+                        daysSinceLastAudit: daysSinceLastAudit,
+                        onTapTakeAudit: { showAuditRetake = true },
+                        onTapViewHistory: { showAuditHistory = true }
+                    )
+                    .padding(.horizontal, 20)
+                    Spacer().frame(height: 24)
+
                     // Stats — hidden until earned, reveal with animation
                     if sessionStore.totalSessions > 0 {
                         statsSection
@@ -115,6 +135,7 @@ struct DashboardView: View {
                 .onAppear {
                     loadData()
                     animateEntrance()
+                    refreshAuditState()
                 }
                 .onChange(of: focusDurationMinutes) { _, newValue in
                     SessionPreferencesStore().saveDuration(newValue)
@@ -164,6 +185,19 @@ struct DashboardView: View {
                 .environmentObject(onboardingState)
                 .environmentObject(focusAuthService)
         }
+        // Algorithm Audit retake — fired from DashboardAuditCard's no-audit
+        // or due states. AuditRetakeView reads auditService from the
+        // environment chain (already injected at the TabView root).
+        .fullScreenCover(isPresented: $showAuditRetake, onDismiss: refreshAuditState) {
+            AuditRetakeView()
+                .environmentObject(auditService)
+        }
+        // Algorithm Audit history — pushed via the NavigationStack the
+        // TabView wraps the Dashboard in. AuditHistoryView takes the
+        // service explicitly (not @EnvironmentObject), so we pass it in.
+        .navigationDestination(isPresented: $showAuditHistory) {
+            AuditHistoryView(auditService: auditService)
+        }
         .fullScreenCover(
             isPresented: Binding(
                 get: { sessionService.phase.isActive },
@@ -197,6 +231,16 @@ struct DashboardView: View {
             restoredAppNames = savedApps
         }
         savedPresets = PresetStore().load()
+    }
+
+    /// Re-reads audit history and elapsed-days from AuditService into the local
+    /// @State. Called on `.onAppear` and on dismiss of the retake sheet — both
+    /// moments where the underlying SwiftData store may have changed without
+    /// the view body being able to observe it directly. Computed here rather
+    /// than inline in the view to keep render passes cheap.
+    private func refreshAuditState() {
+        auditHistory = auditService.fetchAuditHistory()
+        daysSinceLastAudit = auditService.daysSinceLastAudit()
     }
 
     // MARK: - Staggered Entrance Animation
