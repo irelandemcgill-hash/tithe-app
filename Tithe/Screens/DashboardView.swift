@@ -380,9 +380,13 @@ struct DashboardView: View {
     private var focusCardConsequence: some View {
         let methodLabel = consequenceMethodLabel
         let amount = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount))
+        // Consequence preview is decision-critical: the user is about to start
+        // a session that will cost them money or fitness effort. Below-AA
+        // contrast on this line is the wrong tradeoff. Base secondaryText on
+        // surface is 5.4:1 dark / 4.9:1 light; both pass 4.5:1.
         return Text("$\(amount) to \(methodLabel) if you break early")
             .font(TitheTypography.bodySmall)
-            .foregroundColor(TitheColors.secondaryText.opacity(0.7))
+            .foregroundColor(TitheColors.secondaryText)
             .padding(.bottom, 22)
     }
 
@@ -460,7 +464,9 @@ struct DashboardView: View {
             Text(streakMessage)
                 .font(TitheTypography.bodySmall)
                 .italic()
-                .foregroundColor(TitheColors.secondaryText.opacity(0.5))
+                // Base secondaryText carries adequate visual restraint; the
+                // additional × 0.5 dropped this to 3.2:1 in dark mode.
+                .foregroundColor(TitheColors.secondaryText)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(sessionStore.streak) days active, \(streakMessage)")
@@ -500,7 +506,10 @@ struct DashboardView: View {
 
             Text(label)
                 .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.secondaryText.opacity(0.5))
+                // Stat labels are small (12pt) — under WCAG normal-text rules.
+                // The × 0.5 multiplier pushed this to 3.2:1 dark mode. Base
+                // token alone passes 4.5:1 on the card surface.
+                .foregroundColor(TitheColors.secondaryText)
                 .textCase(.uppercase)
                 .tracking(0.8)
         }
