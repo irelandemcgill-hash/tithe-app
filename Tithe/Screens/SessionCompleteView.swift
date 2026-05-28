@@ -8,13 +8,34 @@ import SwiftUI
 // • Intentional Friction (Hinge) — no confetti, no badges, just a quiet fact
 // • Display typography (RomeluVomelu) — consistent hero text across all screens
 // Presented via fullScreenCover from DashboardView (Plan 03).
+//
+// Phase D1 — Two-Phase Reveal (Session Completion Ritual)
+// The screen used to fade everything in at once after a 0.2s delay. That
+// telegraphed the outcome before the user had a moment to sit with the
+// arrival. The new sequence stages it:
+//
+//   t = 0.0s  → ambient background only
+//   t = 0.8s  → hero word fades in (audio + haptic for completion variants)
+//   t = 2.2s  → detail, script, Worthy Habit, Return button fade in
+//
+// The intent is liturgical pacing: the moment of arrival is held alone before
+// the surrounding context lands. Bypassed under Reduce Motion.
 
 struct SessionCompleteView: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var appeared = false
+    /// Hero word visible. Fades in alone at t=0.8 to mark arrival.
+    @State private var wordRevealed = false
+    /// Detail/script/Worthy/Return fade in at t=2.2, after the hero word
+    /// has been alone on screen long enough to register.
+    @State private var contentRevealed = false
+    /// Guards the deferred Task — if the view dismisses early (e.g. user
+    /// rotates a fullScreenCover or sessionService phase changes), the
+    /// content-reveal animation does not fire on an already-detached view.
+    @State private var isVisible = true
 
     // MARK: - Body
 
@@ -24,143 +45,100 @@ struct SessionCompleteView: View {
 
             VStack(spacing: 0) {
                 Spacer()
-                outcomeContent
-                    .opacity(appeared ? 1 : 0)
-                    .offset(y: appeared ? 0 : 12)
+
+                heroWord
+                    .opacity(wordRevealed ? 1 : 0)
+                    .accessibilityHidden(!wordRevealed)
+
+                if let detail = detailText {
+                    Spacer().frame(height: 20)
+                    Text(detail)
+                        .font(TitheTypography.bodyMedium)
+                        .foregroundColor(TitheColors.immersiveSubtle)
+                        .multilineTextAlignment(.center)
+                        .opacity(contentRevealed ? 1 : 0)
+                        .accessibilityHidden(!contentRevealed)
+                }
+
+                if let script = scriptText {
+                    Spacer().frame(height: 8)
+                    Text(script)
+                        .font(TitheTypography.scriptMedium)
+                        .foregroundColor(TitheColors.immersiveSubtle)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 280)
+                        .opacity(contentRevealed ? 1 : 0)
+                        .accessibilityHidden(!contentRevealed)
+                }
+
                 Spacer().frame(height: 32)
                 WorthyHabitPrompt()
-                    .opacity(appeared ? 1 : 0)
+                    .opacity(contentRevealed ? 1 : 0)
+                    .accessibilityHidden(!contentRevealed)
                 Spacer()
                 returnButton
-                    .opacity(appeared ? 1 : 0)
+                    .opacity(contentRevealed ? 1 : 0)
                     // Don't expose Return to dashboard until the completion
                     // copy has settled in. VoiceOver users otherwise dismiss
                     // before hearing what the session yielded.
-                    .accessibilityHidden(!appeared)
+                    .accessibilityHidden(!contentRevealed)
                     .padding(.bottom, TitheSpacing.safeBottom)
             }
             .padding(.horizontal, TitheSpacing.xxxl)
         }
-        .onAppear {
-            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
-                appeared = true
-            }
-        }
+        .onAppear(perform: runRevealSequence)
+        .onDisappear { isVisible = false }
     }
 
-    // MARK: - Outcome Content
+    // MARK: - Hero Word
+    // The single first-line headline. Identity of the screen — the moment
+    // the user encounters when the session ends. Pulled out so it can fade
+    // in independently of the surrounding detail copy.
 
     @ViewBuilder
-    private var outcomeContent: some View {
+    private var heroWord: some View {
+        Text(heroWordText)
+            .font(TitheTypography.displaySmall)
+            .foregroundColor(TitheColors.immersiveText)
+            .multilineTextAlignment(.center)
+    }
+
+    private var heroWordText: String {
+        switch sessionService.phase {
+        case .completed: return "Complete."
+        case .fitnessConsequenceCompleted: return "Goal met."
+        case .fitnessConsequenceExpired: return "Time expired."
+        default: return "Your tithe\nis due."
+        }
+    }
+
+    // MARK: - Detail Line
+
+    private var detailText: String? {
         switch sessionService.phase {
         case .completed:
-            completionContent
+            return "\(sessionService.lastSessionDurationSeconds / 60) minutes of focus earned back."
         case .fitnessConsequenceCompleted:
-            fitnessCompletedContent
+            return "Earned back through effort."
         case .fitnessConsequenceExpired:
-            fitnessExpiredContent
+            return "The deficit carries forward."
         default:
-            // Standard early-exit terminal state, plus any defensive
-            // catch-all for unexpected phases reaching this view.
-            earlyExitContent
+            return "\(sessionService.lastSessionDurationSeconds / 60) of \(sessionService.durationMinutes) minutes"
         }
     }
 
-    // MARK: - Natural Completion
+    // MARK: - Script Line (third line; only on completed / early-exit)
 
-    private var completionContent: some View {
-        VStack(spacing: 20) {
-            Text("Complete.")
-                .font(TitheTypography.displaySmall)
-                .foregroundColor(TitheColors.immersiveText)
-                .multilineTextAlignment(.center)
-
-            Text("\(sessionService.lastSessionDurationSeconds / 60) minutes of focus earned back.")
-                .font(TitheTypography.bodyMedium)
-                .foregroundColor(TitheColors.immersiveSubtle)
-                .multilineTextAlignment(.center)
-
-            Text(CopyBank.randomComplete())
-                .font(TitheTypography.scriptMedium)
-                .foregroundColor(TitheColors.immersiveSubtle)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
-                .padding(.top, 4)
-        }
-        .onAppear {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        }
-    }
-
-    // MARK: - Early Exit
-
-    private var earlyExitContent: some View {
-        VStack(spacing: 20) {
-            Text("Your tithe\nis due.")
-                .font(TitheTypography.displaySmall)
-                .foregroundColor(TitheColors.immersiveText)
-                .multilineTextAlignment(.center)
-
-            Text("\(sessionService.lastSessionDurationSeconds / 60) of \(sessionService.durationMinutes) minutes")
-                .font(TitheTypography.bodyMedium)
-                .foregroundColor(TitheColors.immersiveSubtle)
-                .multilineTextAlignment(.center)
-
-            Text(earlyExitMessage)
-                .font(TitheTypography.scriptMedium)
-                .foregroundColor(TitheColors.immersiveSubtle)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
-                .padding(.top, 4)
-        }
-    }
-
-    // MARK: - Fitness Terminal States
-    // Reached when the user broke a wellbeing session, chose to carry the
-    // deficit forward, and either met (.fitnessConsequenceCompleted) or
-    // expired (.fitnessConsequenceExpired) the elevated daily goal.
-
-    /// User met the elevated fitness goal that paid back the broken session.
-    /// Tone: redemption acknowledged, not celebration. The debt was real;
-    /// the effort that closed it was the consequence.
-    private var fitnessCompletedContent: some View {
-        VStack(spacing: 20) {
-            Text("Goal met.")
-                .font(TitheTypography.displaySmall)
-                .foregroundColor(TitheColors.immersiveText)
-                .multilineTextAlignment(.center)
-
-            Text("Earned back through effort.")
-                .font(TitheTypography.bodyMedium)
-                .foregroundColor(TitheColors.immersiveSubtle)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
-                .padding(.top, 4)
-        }
-        .onAppear {
-            // Light haptic mirrors the natural-completion screen — quiet
-            // acknowledgment that an effort closed a real debt.
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        }
-    }
-
-    /// User did not meet the elevated fitness goal within the window.
-    /// Tone: factual, no scolding. The deficit carries forward as the next
-    /// FitnessDebt extends; SessionService and FitnessDebtManager own the
-    /// data — this view only states what happened.
-    private var fitnessExpiredContent: some View {
-        VStack(spacing: 20) {
-            Text("Time expired.")
-                .font(TitheTypography.displaySmall)
-                .foregroundColor(TitheColors.immersiveText)
-                .multilineTextAlignment(.center)
-
-            Text("The deficit carries forward.")
-                .font(TitheTypography.bodyMedium)
-                .foregroundColor(TitheColors.immersiveSubtle)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
-                .padding(.top, 4)
+    private var scriptText: String? {
+        switch sessionService.phase {
+        case .completed:
+            return CopyBank.randomComplete()
+        case .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
+            // Fitness terminal states already say what they need to in the
+            // detail line. A script flourish here would feel decorative.
+            return nil
+        default:
+            return earlyExitMessage
         }
     }
 
@@ -176,6 +154,49 @@ struct SessionCompleteView: View {
             return "Your \(amount) goes to charity."
         case .wellbeing:
             return "Your fitness goal is logged."
+        }
+    }
+
+    // MARK: - Reveal Sequence
+
+    /// Stages the two-phase reveal: hero word at 0.8s, then content at 2.2s.
+    /// Fires audio + haptic on the wordRevealed transition for celebratory
+    /// variants only (.completed and .fitnessConsequenceCompleted). Tithe-due
+    /// and fitness-expired arrive in silence — these are debts being marked,
+    /// not achievements being acknowledged.
+    private func runRevealSequence() {
+        // Reduce Motion: collapse to instant show. Fire the haptic + audio
+        // immediately since the moment of arrival IS this render.
+        if reduceMotion {
+            wordRevealed = true
+            contentRevealed = true
+            playArrivalCueIfNeeded()
+            return
+        }
+
+        withAnimation(.easeOut(duration: 0.8)) {
+            wordRevealed = true
+        }
+        playArrivalCueIfNeeded()
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            guard isVisible else { return }
+            withAnimation(.easeOut(duration: 0.7)) {
+                contentRevealed = true
+            }
+        }
+    }
+
+    /// Light haptic + brief audio fire at the moment the hero word arrives,
+    /// but only for variants that are completions in any sense. Tithe-due
+    /// and fitness-expired terminal states stay silent.
+    private func playArrivalCueIfNeeded() {
+        switch sessionService.phase {
+        case .completed, .fitnessConsequenceCompleted:
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            AudioService.shared.playSessionComplete()
+        default:
+            break
         }
     }
 
