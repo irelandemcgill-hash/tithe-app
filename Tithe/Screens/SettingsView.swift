@@ -27,6 +27,7 @@ struct SettingsView: View {
     @AppStorage("tithe.notif.streaksEnabled")      private var notifStreaks: Bool      = true
     @AppStorage("tithe.notif.summariesEnabled")    private var notifSummaries: Bool    = true
     @AppStorage("tithe.notif.subscriptionEnabled") private var notifSubscription: Bool = true
+    @AppStorage(AudioPreferenceKeys.enabled)       private var sessionSounds: Bool     = true
 
     // MARK: - Body
 
@@ -559,6 +560,24 @@ struct SettingsView: View {
 
                 notifToggleRow(label: "Subscription", isOn: $notifSubscription)
                     .disabled(!notifications.isAuthorized)
+
+                sectionDivider
+
+                // SOUND sub-header. Lives in the SESSION group because the
+                // toggle gates session-lifecycle sounds (Begin, Complete,
+                // consequence acknowledged) rather than notification sounds.
+                // Honors hardware mute switch independently — this toggle
+                // is for users who want the app silent regardless.
+                Text("SOUND")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .tracking(1.0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 14)
+                    .padding(.bottom, 8)
+
+                notifToggleRow(label: "Session Sounds", isOn: $sessionSounds)
 
                 sectionDivider
 

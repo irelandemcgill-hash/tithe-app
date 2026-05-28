@@ -45,6 +45,13 @@ struct TitheApp: App {
         Crashlytics.crashlytics().setCrashlyticsCollectionEnabled(false)
         #endif
 
+        // Register UserDefaults defaults that ship as opt-out. register(defaults:)
+        // only seeds keys that have never been written, so this is safe to call
+        // on every launch and never overrides an existing user preference.
+        UserDefaults.standard.register(defaults: [
+            AudioPreferenceKeys.enabled: true
+        ])
+
         do {
             let schema = Schema(versionedSchema: SchemaV3.self)
             container = try ModelContainer(

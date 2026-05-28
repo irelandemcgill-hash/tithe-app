@@ -451,6 +451,7 @@ struct DashboardView: View {
         let loadedAppNames = SessionPreferencesStore().loadSelectedApps() ?? []
         return Button {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            AudioService.shared.playSessionStart()
             if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
                let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
                 sessionService.startSession(durationMinutes: focusDurationMinutes, activitySelection: selection)

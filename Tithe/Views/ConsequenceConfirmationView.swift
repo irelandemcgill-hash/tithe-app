@@ -65,6 +65,10 @@ struct ConsequenceConfirmationView: View {
             }
         }
         .onAppear {
+            // Quiet, definitive click acknowledging the consequence landed.
+            // The Tock tone is intentionally non-celebratory — a real transfer
+            // or donation just executed; we mark the moment, we don't reward it.
+            AudioService.shared.playConsequenceAcknowledged()
             // Push the confirmation through a UIAccessibility announcement so
             // VoiceOver users hear it immediately rather than having to navigate
             // to each element in turn. The 0.5s lead lets the modal finish
