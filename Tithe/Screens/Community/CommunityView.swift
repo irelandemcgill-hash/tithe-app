@@ -157,7 +157,7 @@ struct CommunityView: View {
                 toastVisible = true
             }
             try? await Task.sleep(for: .seconds(3))
-            withAnimation(.easeOut(duration: 0.25)) {
+            withAnimation(TitheAnimation.standard) {
                 toastVisible = false
             }
             // Clear the service's toast so re-triggering on same name works
@@ -181,7 +181,7 @@ struct CommunityView: View {
                 toastVisible = true
             }
             try? await Task.sleep(for: .seconds(4))
-            withAnimation(.easeOut(duration: 0.25)) {
+            withAnimation(TitheAnimation.standard) {
                 toastVisible = false
             }
             try? await Task.sleep(for: .seconds(0.3))

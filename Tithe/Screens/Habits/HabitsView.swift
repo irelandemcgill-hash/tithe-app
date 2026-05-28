@@ -146,7 +146,7 @@ struct HabitsView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: expandedCategory)
+        .animation(TitheAnimation.standard, value: expandedCategory)
     }
 
     // MARK: - Category Card

@@ -162,7 +162,7 @@ private struct BreathingGlowModifier: ViewModifier {
                     x: 0,
                     y: 0
                 )
-                .animation(.easeOut(duration: 0.4), value: isActive)
+                .animation(TitheAnimation.slow, value: isActive)
         }
     }
 }

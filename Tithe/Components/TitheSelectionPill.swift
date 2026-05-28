@@ -93,7 +93,7 @@ struct TitheSelectionPill<Content: View>: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(isDisabled ? "Unavailable" : "")
         .accessibilityHint(accessibilityHintText ?? defaultHint)
-        .animation(.easeInOut(duration: 0.15), value: isSelected)
+        .animation(TitheAnimation.quick, value: isSelected)
     }
 
     private var defaultHint: String {

@@ -38,7 +38,7 @@ struct Screen9_Amount: View {
                 .foregroundColor(TitheColors.cream)
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .animation(.easeInOut(duration: 0.15), value: Int(sliderValue))
+                .animation(TitheAnimation.quick, value: Int(sliderValue))
                 .accessibilityHidden(true)
 
             Spacer().frame(height: 32)

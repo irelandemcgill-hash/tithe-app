@@ -246,10 +246,10 @@ struct DashboardView: View {
     // MARK: - Staggered Entrance Animation
 
     private func animateEntrance() {
-        withAnimation(.easeOut(duration: 0.6).delay(0.1)) {
+        withAnimation(TitheAnimation.entrance.delay(0.1)) {
             greetingVisible = true
         }
-        withAnimation(.easeOut(duration: 0.6).delay(0.3)) {
+        withAnimation(TitheAnimation.entrance.delay(0.3)) {
             cardVisible = true
         }
         withAnimation(.easeOut(duration: 0.5).delay(0.5)) {
@@ -514,7 +514,7 @@ struct DashboardView: View {
             statCard(value: sessionStore.focusHoursFormatted, label: "Hours")
             statCard(value: tithesTriggered, label: "Tithes")
         }
-        .animation(.easeOut(duration: 0.4), value: sessionStore.totalSessions)
+        .animation(TitheAnimation.slow, value: sessionStore.totalSessions)
     }
 
     private var tithesTriggered: String {

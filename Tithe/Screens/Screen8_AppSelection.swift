@@ -30,7 +30,7 @@ struct Screen8_AppSelection: View {
                     .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.4), value: hasSelected)
+        .animation(TitheAnimation.slow, value: hasSelected)
         .familyActivityPicker(
             isPresented: $showPicker,
             selection: $activitySelection
@@ -44,7 +44,7 @@ struct Screen8_AppSelection: View {
                 if let data = try? JSONEncoder().encode(newSelection) {
                     AppGroup.defaults.set(data, forKey: AppGroup.Keys.blockedAppsData)
                 }
-                withAnimation(.easeInOut(duration: 0.4)) {
+                withAnimation(TitheAnimation.slow) {
                     hasSelected = true
                 }
             }

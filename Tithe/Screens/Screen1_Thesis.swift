@@ -87,7 +87,7 @@ struct Screen1_Thesis: View {
             withAnimation(.easeOut(duration: 0.8).delay(1.8)) {
                 subtextVisible = true
             }
-            withAnimation(.easeOut(duration: 0.6).delay(2.6)) {
+            withAnimation(TitheAnimation.entrance.delay(2.6)) {
                 ctaVisible = true
             }
         }

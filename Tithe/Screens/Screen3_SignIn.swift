@@ -107,7 +107,7 @@ struct Screen3_SignIn: View {
             withAnimation(.easeOut(duration: 0.8).delay(0.8)) {
                 subtextVisible = true
             }
-            withAnimation(.easeOut(duration: 0.6).delay(1.3)) {
+            withAnimation(TitheAnimation.entrance.delay(1.3)) {
                 ctaVisible = true
             }
         }

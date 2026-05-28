@@ -73,7 +73,7 @@ struct Screen2_Problem: View {
             withAnimation(.easeOut(duration: 0.9).delay(3.2)) {
                 line3Visible = true
             }
-            withAnimation(.easeOut(duration: 0.6).delay(4.2)) {
+            withAnimation(TitheAnimation.entrance.delay(4.2)) {
                 buttonVisible = true
             }
         }

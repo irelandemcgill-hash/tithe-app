@@ -48,7 +48,7 @@ struct Screen4_Tagline: View {
             withAnimation(.easeOut(duration: 1.0).delay(0.4)) {
                 headlineVisible = true
             }
-            withAnimation(.easeOut(duration: 0.6).delay(1.2)) {
+            withAnimation(TitheAnimation.entrance.delay(1.2)) {
                 ctaVisible = true
             }
         }

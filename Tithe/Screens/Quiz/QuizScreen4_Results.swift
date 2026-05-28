@@ -61,7 +61,7 @@ struct QuizScreen4_Results: View {
         }
         .navigationBarBackButtonHidden(false)
         .onAppear {
-            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
+            withAnimation(TitheAnimation.entrance.delay(0.2)) {
                 contentVisible = true
             }
         }
@@ -118,6 +118,6 @@ struct QuizScreen4_Results: View {
         .accessibilityLabel(habit.name)
         .accessibilityValue(isIncluded ? "Included" : "Excluded")
         .accessibilityHint("Double tap to \(isIncluded ? "exclude" : "include") this habit")
-        .animation(.easeInOut(duration: 0.15), value: isIncluded)
+        .animation(TitheAnimation.quick, value: isIncluded)
     }
 }

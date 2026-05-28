@@ -299,14 +299,14 @@ class OnboardingState: ObservableObject {
             isOnboardingComplete = true
             return
         }
-        withAnimation(.easeInOut(duration: 0.4)) {
+        withAnimation(TitheAnimation.slow) {
             currentScreen = next
         }
     }
 
     func goBack() {
         guard let prev = previousScreen(before: currentScreen) else { return }
-        withAnimation(.easeInOut(duration: 0.4)) {
+        withAnimation(TitheAnimation.slow) {
             currentScreen = prev
         }
     }
@@ -319,7 +319,7 @@ class OnboardingState: ObservableObject {
 
     /// Skips the algorithm audit and advances directly to sign-in.
     func skipAlgorithmAudit() {
-        withAnimation(.easeInOut(duration: 0.4)) {
+        withAnimation(TitheAnimation.slow) {
             currentScreen = .signIn
         }
     }

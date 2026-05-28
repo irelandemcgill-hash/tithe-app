@@ -74,7 +74,7 @@ struct OnboardingContainerView: View {
                     .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.4), value: state.currentScreen)
+        .animation(TitheAnimation.slow, value: state.currentScreen)
         .statusBarHidden(true)
     }
 }

@@ -283,7 +283,7 @@ struct Screen13_Paywall: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint("Double tap to select this plan")
-        .animation(.easeInOut(duration: 0.15), value: isSelected)
+        .animation(TitheAnimation.quick, value: isSelected)
     }
 
     // MARK: - Purchase

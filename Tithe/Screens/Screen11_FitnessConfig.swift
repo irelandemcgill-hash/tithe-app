@@ -127,7 +127,7 @@ struct Screen11_FitnessConfig: View {
                 )
         }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .animation(.easeInOut(duration: 0.15), value: isSelected)
+        .animation(TitheAnimation.quick, value: isSelected)
     }
 
     // MARK: - Threshold Pill
@@ -162,7 +162,7 @@ struct Screen11_FitnessConfig: View {
                 )
         }
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .animation(.easeInOut(duration: 0.15), value: isSelected)
+        .animation(TitheAnimation.quick, value: isSelected)
     }
 }
 

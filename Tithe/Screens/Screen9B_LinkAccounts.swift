@@ -63,7 +63,7 @@ struct Screen9B_LinkAccounts: View {
                 linkStep = .linkDestination
             }
 
-            withAnimation(.easeOut(duration: 0.6).delay(0.2)) {
+            withAnimation(TitheAnimation.entrance.delay(0.2)) {
                 contentVisible = true
             }
         }

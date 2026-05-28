@@ -102,16 +102,16 @@ struct Screen14_Celebration: View {
                 return
             }
             // Staggered fade-in sequence
-            withAnimation(.easeOut(duration: 0.6).delay(0.3)) {
+            withAnimation(TitheAnimation.entrance.delay(0.3)) {
                 markVisible = true
             }
-            withAnimation(.easeOut(duration: 0.6).delay(0.9)) {
+            withAnimation(TitheAnimation.entrance.delay(0.9)) {
                 headlineVisible = true
             }
-            withAnimation(.easeOut(duration: 0.6).delay(1.5)) {
+            withAnimation(TitheAnimation.entrance.delay(1.5)) {
                 subtextVisible = true
             }
-            withAnimation(.easeOut(duration: 0.6).delay(2.2)) {
+            withAnimation(TitheAnimation.entrance.delay(2.2)) {
                 ctaVisible = true
             }
         }
