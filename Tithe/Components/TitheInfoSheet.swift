@@ -60,7 +60,7 @@ struct TitheInfoSheet: View {
                 }) {
                     Text("Close")
                         .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.cream.opacity(0.6))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 }
                 .padding(.bottom, 40)
             }

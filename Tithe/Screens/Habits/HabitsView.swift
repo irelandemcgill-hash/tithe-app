@@ -226,7 +226,7 @@ struct HabitsView: View {
         }
         .background(
             RoundedRectangle(cornerRadius: 14)
-                .fill(colorScheme == .dark ? TitheColors.surface.opacity(0.15) : TitheColors.surface.opacity(0.3))
+                .fill(colorScheme == .dark ? TitheColors.surface.opacity(TitheOpacity.light) : TitheColors.surface.opacity(TitheOpacity.medium))
         )
     }
 
@@ -248,7 +248,7 @@ struct HabitsView: View {
                 // Completion indicator — 28pt visual, 44pt touch target (HIG)
                 ZStack {
                     Circle()
-                        .strokeBorder(completed ? TitheColors.interactive : TitheColors.secondaryText.opacity(0.3), lineWidth: 1.5)
+                        .strokeBorder(completed ? TitheColors.interactive : TitheColors.secondaryText.opacity(TitheOpacity.medium), lineWidth: 1.5)
                         .frame(width: 28, height: 28)
 
                     if completed {

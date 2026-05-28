@@ -169,7 +169,7 @@ struct ScheduleEditorView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
                 .background(TitheColors.accent)
-                .cornerRadius(12)
+                .cornerRadius(TitheRadius.md)
         }
         .buttonStyle(.plain)
     }
@@ -239,7 +239,7 @@ struct ScheduleEditorView: View {
 
             content()
                 .background(TitheColors.surface)
-                .cornerRadius(12)
+                .cornerRadius(TitheRadius.md)
         }
     }
 }

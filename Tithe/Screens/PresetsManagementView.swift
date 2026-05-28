@@ -84,14 +84,14 @@ struct PresetsManagementView: View {
             } label: {
                 Image(systemName: "trash")
                     .font(.system(size: 14))
-                    .foregroundColor(TitheColors.secondaryText.opacity(0.6))
+                    .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.heavy))
             }
             .padding(.leading, 12)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(TitheColors.surface)
-        .cornerRadius(12)
+        .cornerRadius(TitheRadius.md)
     }
 
     // MARK: - Actions

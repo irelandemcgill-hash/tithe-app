@@ -92,7 +92,7 @@ struct QuizScreen4_Results: View {
                     if let desc = habit.description {
                         Text(desc)
                             .font(TitheTypography.captionLarge)
-                            .opacity(0.6)
+                            .opacity(TitheOpacity.heavy)
                     }
                 }
                 .foregroundColor(isIncluded ? TitheColors.espressoDeep : TitheColors.cream.opacity(0.5))
@@ -108,7 +108,7 @@ struct QuizScreen4_Results: View {
             .padding(.vertical, 14)
             .background(isIncluded ? TitheColors.interactive : .clear)
             .overlay(
-                RoundedRectangle(cornerRadius: 0)
+                RoundedRectangle(cornerRadius: TitheRadius.none)
                     .strokeBorder(
                         isIncluded ? TitheColors.interactive : TitheColors.cream.opacity(0.25),
                         lineWidth: 1

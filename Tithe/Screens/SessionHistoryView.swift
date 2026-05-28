@@ -80,7 +80,7 @@ struct SessionHistoryView: View {
             }
         }
         .background(TitheColors.surface)
-        .cornerRadius(12)
+        .cornerRadius(TitheRadius.md)
     }
 
     private func statCell(title: String, value: String) -> some View {
@@ -138,7 +138,7 @@ struct SessionHistoryView: View {
                 }
             }
             .background(TitheColors.surface)
-            .cornerRadius(12)
+            .cornerRadius(TitheRadius.md)
         }
     }
 
@@ -291,7 +291,7 @@ struct SessionHistoryView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .background(TitheColors.surface)
-                .cornerRadius(12)
+                .cornerRadius(TitheRadius.md)
         }
         .buttonStyle(.plain)
         .padding(.top, 12)

@@ -119,7 +119,7 @@ struct CommunityView: View {
                         .background(
                             Capsule()
                                 .fill(capsuleColor)
-                                .shadow(color: capsuleColor.opacity(0.3), radius: 12, x: 0, y: 4)
+                                .shadow(color: capsuleColor.opacity(TitheOpacity.medium), radius: 12, x: 0, y: 4)
                         )
                         .transition(.move(edge: .top).combined(with: .opacity))
                         // Announce errors via aria-live equivalent so VoiceOver
@@ -200,7 +200,7 @@ struct CommunityView: View {
         return LazyVGrid(columns: columns, spacing: 12) {
             ForEach(0..<4, id: \.self) { _ in
                 RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                    .fill(TitheColors.surface.opacity(0.6))
+                    .fill(TitheColors.surface.opacity(TitheOpacity.heavy))
                     .frame(height: 80)
                     .overlay(
                         RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)

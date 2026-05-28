@@ -33,7 +33,7 @@ struct PlanCardView: View {
     private var backgroundColor: Color {
         if isRecommended {
             return colorScheme == .dark
-                ? TitheColors.surface.opacity(0.6)
+                ? TitheColors.surface.opacity(TitheOpacity.heavy)
                 : TitheColors.surface.opacity(0.9)
         }
         return colorScheme == .dark

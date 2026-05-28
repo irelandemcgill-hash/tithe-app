@@ -56,7 +56,7 @@ struct Screen12_NotificationsPriming: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.interactive)
-                        .cornerRadius(0)
+                        .cornerRadius(TitheRadius.none)
                 }
                 .accessibilityHint("Requests permission to send session and redirect notifications")
 

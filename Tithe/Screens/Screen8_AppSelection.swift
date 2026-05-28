@@ -80,7 +80,7 @@ struct Screen8_AppSelection: View {
 
             Text("Whatever you name here, Tithe\nwill hold at the door.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
 
@@ -112,7 +112,7 @@ struct Screen8_AppSelection: View {
             Text("You named \(appCount).")
                 .accessibilityLabel("You named \(appCount) app\(appCount == 1 ? "" : "s")")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
 
             Spacer()
 

@@ -55,7 +55,7 @@ struct Screen3_SignIn: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 54)
                         .background(TitheColors.cream)
-                        .cornerRadius(0)
+                        .cornerRadius(TitheRadius.none)
                     }
                     .accessibilityLabel("Sign in with Apple")
                     .accessibilityHint("Creates or signs into your Tithe account using Apple ID")

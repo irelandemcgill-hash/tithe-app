@@ -77,7 +77,7 @@ struct DashboardAuditCard: View {
             // read as engagement decoration.
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundColor(TitheColors.secondaryText.opacity(0.6))
+                .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.heavy))
                 .accessibilityHidden(true)
         }
     }
@@ -144,7 +144,7 @@ struct DashboardAuditCard: View {
     // MARK: - Card Background
 
     private var cardBackground: some View {
-        let shape = RoundedRectangle(cornerRadius: 20)
+        let shape = RoundedRectangle(cornerRadius: TitheRadius.lg)
         return Group {
             if colorScheme == .dark {
                 shape
@@ -159,7 +159,7 @@ struct DashboardAuditCard: View {
                     )
             } else {
                 shape
-                    .fill(Color.white.opacity(0.6))
+                    .fill(Color.white.opacity(TitheOpacity.heavy))
                     .overlay(
                         shape.strokeBorder(
                             state == .due

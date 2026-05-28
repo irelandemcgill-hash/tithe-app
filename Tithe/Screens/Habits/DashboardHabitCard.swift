@@ -138,8 +138,8 @@ struct DashboardHabitCard: View {
                 Rectangle()
                     .fill(
                         colorScheme == .dark
-                            ? Color.white.opacity(0.06)
-                            : Color.black.opacity(0.06)
+                            ? Color.white.opacity(TitheOpacity.subtle)
+                            : Color.black.opacity(TitheOpacity.subtle)
                     )
                     .frame(height: 1)
             }
@@ -191,7 +191,7 @@ struct DashboardHabitCard: View {
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(
                     colorScheme == .dark
-                        ? TitheColors.skye.opacity(0.6)
+                        ? TitheColors.skye.opacity(TitheOpacity.heavy)
                         : TitheColors.rouge
                 )
                 .frame(maxWidth: .infinity)
@@ -213,7 +213,7 @@ struct DashboardHabitCard: View {
                     .strokeBorder(
                         colorScheme == .dark
                             ? TitheColors.skye.opacity(0.04)
-                            : Color.black.opacity(0.06),
+                            : Color.black.opacity(TitheOpacity.subtle),
                         lineWidth: 1
                     )
             )

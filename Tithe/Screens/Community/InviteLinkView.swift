@@ -69,10 +69,10 @@ struct InviteLinkView: View {
                         .frame(maxWidth: .infinity)
                         .background(
                             RoundedRectangle(cornerRadius: TitheSpacing.radiusSm)
-                                .fill(TitheColors.surface.opacity(0.6))
+                                .fill(TitheColors.surface.opacity(TitheOpacity.heavy))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: TitheSpacing.radiusSm)
-                                        .strokeBorder(TitheColors.accent.opacity(0.3), lineWidth: 0.5)
+                                        .strokeBorder(TitheColors.accent.opacity(TitheOpacity.medium), lineWidth: 0.5)
                                 )
                         )
 

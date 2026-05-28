@@ -54,7 +54,7 @@ struct OnboardingContainerView: View {
                     } label: {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(TitheColors.cream.opacity(0.6))
+                            .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                             .frame(width: 44, height: 44)
                     }
                 } else {
@@ -88,7 +88,7 @@ struct OnboardingProgressBar: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(TitheColors.cream.opacity(0.15))
+                    .fill(TitheColors.cream.opacity(TitheOpacity.light))
                     .frame(height: 3)
 
                 RoundedRectangle(cornerRadius: 2)

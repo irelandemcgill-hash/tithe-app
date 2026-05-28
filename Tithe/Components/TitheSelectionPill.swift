@@ -81,7 +81,7 @@ struct TitheSelectionPill<Content: View>: View {
                 .padding(.vertical, 16)
                 .background(isSelected && fillsOnSelect ? TitheColors.interactive : .clear)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 0)
+                    RoundedRectangle(cornerRadius: TitheRadius.none)
                         .strokeBorder(
                             isSelected ? TitheColors.interactive : TitheColors.cream.opacity(0.25),
                             lineWidth: isSelected ? 1.5 : 1
@@ -122,9 +122,9 @@ struct TitheSelectionCard<Content: View>: View {
                 .padding(24)
                 .background(TitheColors.espressoDeep)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 0)
+                    RoundedRectangle(cornerRadius: TitheRadius.none)
                         .strokeBorder(
-                            isSelected ? TitheColors.interactive : TitheColors.cream.opacity(0.15),
+                            isSelected ? TitheColors.interactive : TitheColors.cream.opacity(TitheOpacity.light),
                             lineWidth: isSelected ? 1.5 : 1
                         )
                 )

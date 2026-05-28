@@ -132,7 +132,7 @@ struct FriendsListView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 14))
-                        .foregroundColor(TitheColors.secondaryText.opacity(0.6))
+                        .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.heavy))
                 }
             }
         }
@@ -140,7 +140,7 @@ struct FriendsListView: View {
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: TitheSpacing.radiusSm)
-                .fill(TitheColors.surface.opacity(0.6))
+                .fill(TitheColors.surface.opacity(TitheOpacity.heavy))
                 .overlay(
                     RoundedRectangle(cornerRadius: TitheSpacing.radiusSm)
                         .strokeBorder(TitheColors.border.opacity(0.5), lineWidth: 0.5)
@@ -160,7 +160,7 @@ struct FriendsListView: View {
 
             // Status dot — green if in session, gray if idle
             Circle()
-                .fill(friend.isInSession ? TitheColors.success : Color.gray.opacity(0.3))
+                .fill(friend.isInSession ? TitheColors.success : Color.gray.opacity(TitheOpacity.medium))
                 .frame(width: 10, height: 10)
         }
         .padding(.horizontal, 16)

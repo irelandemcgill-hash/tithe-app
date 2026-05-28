@@ -400,7 +400,7 @@ struct DashboardView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
                 .background(
-                    Capsule().fill(isActive ? activeColor.opacity(0.15) : activeColor.opacity(0.06))
+                    Capsule().fill(isActive ? activeColor.opacity(TitheOpacity.light) : activeColor.opacity(TitheOpacity.subtle))
                 )
                 .overlay(
                     Capsule().strokeBorder(
@@ -474,18 +474,18 @@ struct DashboardView: View {
     }
 
     private var focusCardBackground: some View {
-        RoundedRectangle(cornerRadius: 20)
+        RoundedRectangle(cornerRadius: TitheRadius.lg)
             .fill(
                 colorScheme == .dark
                     ? TitheColors.espressoMid
-                    : Color.white.opacity(0.6)
+                    : Color.white.opacity(TitheOpacity.heavy)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 20)
+                RoundedRectangle(cornerRadius: TitheRadius.lg)
                     .strokeBorder(
                         colorScheme == .dark
-                            ? TitheColors.skye.opacity(0.06)
-                            : Color.black.opacity(0.06),
+                            ? TitheColors.skye.opacity(TitheOpacity.subtle)
+                            : Color.black.opacity(TitheOpacity.subtle),
                         lineWidth: 1
                     )
             )
@@ -607,7 +607,7 @@ struct DashboardView: View {
                 .font(TitheTypography.bodyMedium)
                 .padding(14)
                 .background(TitheColors.surface)
-                .cornerRadius(12)
+                .cornerRadius(TitheRadius.md)
 
             HStack(spacing: 16) {
                 Button("Skip") {

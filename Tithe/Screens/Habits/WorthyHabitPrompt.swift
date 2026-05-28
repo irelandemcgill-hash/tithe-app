@@ -96,7 +96,7 @@ struct WorthyHabitPrompt: View {
                         .foregroundColor(TitheColors.interactive)
                 } else {
                     Circle()
-                        .strokeBorder(TitheColors.immersiveSubtle.opacity(0.3), lineWidth: 1)
+                        .strokeBorder(TitheColors.immersiveSubtle.opacity(TitheOpacity.medium), lineWidth: 1)
                         .frame(width: 20, height: 20)
                 }
             }

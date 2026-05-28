@@ -60,7 +60,7 @@ struct Screen14_Celebration: View {
                 // Subtext
                 Text("Every session starts here.\nEvery redirect goes somewhere worthy.")
                     .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.cream.opacity(0.6))
+                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                     .multilineTextAlignment(.center)
                     .lineSpacing(5)
                     .opacity(subtextVisible ? 1 : 0)
@@ -80,7 +80,7 @@ struct Screen14_Celebration: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.interactive)
-                        .cornerRadius(0)
+                        .cornerRadius(TitheRadius.none)
                 }
                 .accessibilityLabel("Lock in")
                 .accessibilityHint("Completes onboarding and opens the Tithe dashboard")

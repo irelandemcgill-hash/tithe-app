@@ -114,7 +114,7 @@ extension View {
 
         Text("Supporting copy that explains\nwhat this screen is about.")
             .font(TitheTypography.bodySmall)
-            .foregroundColor(TitheColors.cream.opacity(0.6))
+            .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
             .multilineTextAlignment(.center)
 
         Spacer()

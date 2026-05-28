@@ -140,7 +140,7 @@ private struct AuditSummaryCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(
             RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(TitheColors.parchment.opacity(0.3), lineWidth: 1)
+                .strokeBorder(TitheColors.parchment.opacity(TitheOpacity.medium), lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
     }

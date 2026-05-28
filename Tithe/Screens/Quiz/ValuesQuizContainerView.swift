@@ -47,7 +47,7 @@ struct ValuesQuizContainerView: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(TitheColors.cream.opacity(0.6))
+                            .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                     }
                 }
             }

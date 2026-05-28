@@ -174,7 +174,7 @@ struct AddHabitSheet: View {
                     .foregroundColor(TitheColors.primaryText)
                     .padding(14)
                     .background(TitheColors.surface)
-                    .cornerRadius(12)
+                    .cornerRadius(TitheRadius.md)
             }
 
             // Category picker

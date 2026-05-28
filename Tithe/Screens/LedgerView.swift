@@ -147,7 +147,7 @@ private struct LedgerRowView: View {
                             .foregroundColor(transferStatus.achStatusColor)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(transferStatus.achStatusColor.opacity(0.15))
+                            .background(transferStatus.achStatusColor.opacity(TitheOpacity.light))
                             .cornerRadius(4)
                     }
 

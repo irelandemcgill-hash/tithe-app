@@ -26,7 +26,7 @@ struct Screen9_Amount: View {
             // Subtext (em-dash-free per brand rules)
             Text("The amount that would sting to lose.\nNot so much it breaks you.\nEnough that it matters.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(5)
 

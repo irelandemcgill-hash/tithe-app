@@ -104,7 +104,7 @@ struct Screen9B_LinkAccounts: View {
 
             Text("Choose where your money redirects\nwhen focus breaks.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
 
@@ -132,16 +132,16 @@ struct Screen9B_LinkAccounts: View {
 
                 Text(type.subtitle)
                     .font(TitheTypography.bodyXSmall)
-                    .foregroundColor(TitheColors.cream.opacity(0.6))
+                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                     .lineSpacing(3)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
             .background(TitheColors.espressoDeep)
             .overlay(
-                RoundedRectangle(cornerRadius: 0)
+                RoundedRectangle(cornerRadius: TitheRadius.none)
                     .strokeBorder(
-                        isSelected ? TitheColors.interactive : TitheColors.cream.opacity(0.15),
+                        isSelected ? TitheColors.interactive : TitheColors.cream.opacity(TitheOpacity.light),
                         lineWidth: isSelected ? 1.5 : 1
                     )
             )
@@ -174,7 +174,7 @@ struct Screen9B_LinkAccounts: View {
 
             Text("This is where your tithe is drawn from\nwhen you break focus early.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
 
@@ -215,7 +215,7 @@ struct Screen9B_LinkAccounts: View {
 
             Text("This is where your tithe lands\nwhen you break focus early.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
 
@@ -286,7 +286,7 @@ struct Screen9B_LinkAccounts: View {
 
             Text("When focus breaks, $\(Int(state.titheAmount)) moves\nfrom checking to \(state.destinationType.label).")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
         }
@@ -325,10 +325,10 @@ struct Screen9B_LinkAccounts: View {
             Spacer()
         }
         .padding(20)
-        .background(TitheColors.cream.opacity(0.06))
+        .background(TitheColors.cream.opacity(TitheOpacity.subtle))
         .overlay(
-            RoundedRectangle(cornerRadius: 0)
-                .strokeBorder(TitheColors.interactive.opacity(0.3), lineWidth: 1)
+            RoundedRectangle(cornerRadius: TitheRadius.none)
+                .strokeBorder(TitheColors.interactive.opacity(TitheOpacity.medium), lineWidth: 1)
         )
         .padding(.horizontal, 32)
     }

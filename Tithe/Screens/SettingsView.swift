@@ -621,7 +621,7 @@ struct SettingsView: View {
                 .padding(4)
             }
             .background(TitheColors.surface)
-            .cornerRadius(12)
+            .cornerRadius(TitheRadius.md)
         }
     }
 
@@ -641,7 +641,7 @@ struct SettingsView: View {
                         ? TitheColors.accent
                         : Color.clear
                 )
-                .cornerRadius(8)
+                .cornerRadius(TitheRadius.sm)
                 // Visual pill is ~34pt tall (14pt label + 20pt padding).
                 // 44pt minHeight + contentShape extends the tappable region
                 // to HIG minimum without disturbing the segmented row's
@@ -693,7 +693,7 @@ struct SettingsView: View {
 
             content()
                 .background(TitheColors.surface)
-                .cornerRadius(12)
+                .cornerRadius(TitheRadius.md)
         }
     }
 

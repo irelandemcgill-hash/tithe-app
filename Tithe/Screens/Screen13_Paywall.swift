@@ -96,7 +96,7 @@ struct Screen13_Paywall: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.interactive)
-                        .cornerRadius(0)
+                        .cornerRadius(TitheRadius.none)
                     }
                     .disabled(isLoading)
 
@@ -122,7 +122,7 @@ struct Screen13_Paywall: View {
                     } label: {
                         Text("Restore purchases")
                             .font(TitheTypography.captionLarge)
-                            .foregroundColor(TitheColors.cream.opacity(0.3))
+                            .foregroundColor(TitheColors.cream.opacity(TitheOpacity.medium))
                     }
                 }
                 .padding(.horizontal, 32)
@@ -213,7 +213,7 @@ struct Screen13_Paywall: View {
             // Title
             Text(title)
                 .font(TitheTypography.labelXSmall)
-                .foregroundColor(isFirst ? TitheColors.cream : TitheColors.cream.opacity(0.6))
+                .foregroundColor(isFirst ? TitheColors.cream : TitheColors.cream.opacity(TitheOpacity.heavy))
 
             // Subtitle
             Text(subtitle)
@@ -225,7 +225,7 @@ struct Screen13_Paywall: View {
 
     private var timelineLine: some View {
         Rectangle()
-            .fill(TitheColors.interactive.opacity(0.3))
+            .fill(TitheColors.interactive.opacity(TitheOpacity.medium))
             .frame(height: 1)
             .padding(.bottom, 44) // Align with dots
     }
@@ -248,7 +248,7 @@ struct Screen13_Paywall: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(TitheTypography.bodyMedium)
-                        .foregroundColor(isSelected ? TitheColors.cream : TitheColors.cream.opacity(0.6))
+                        .foregroundColor(isSelected ? TitheColors.cream : TitheColors.cream.opacity(TitheOpacity.heavy))
 
                     if let detail = detail {
                         Text(detail)
@@ -262,7 +262,7 @@ struct Screen13_Paywall: View {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(price)
                         .font(TitheTypography.ctaLarge)
-                        .foregroundColor(isSelected ? TitheColors.cream : TitheColors.cream.opacity(0.6))
+                        .foregroundColor(isSelected ? TitheColors.cream : TitheColors.cream.opacity(TitheOpacity.heavy))
 
                     Text(period)
                         .font(TitheTypography.captionLarge)
@@ -274,7 +274,7 @@ struct Screen13_Paywall: View {
             .overlay(
                 Rectangle()
                     .strokeBorder(
-                        isSelected ? TitheColors.interactive : TitheColors.cream.opacity(0.15),
+                        isSelected ? TitheColors.interactive : TitheColors.cream.opacity(TitheOpacity.light),
                         lineWidth: isSelected ? 1.5 : 1
                     )
             )

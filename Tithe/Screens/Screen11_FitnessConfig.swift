@@ -41,7 +41,7 @@ struct Screen11_FitnessConfig: View {
             // Subtext
             Text("Pick a metric. Set the threshold.\nYour focus returns when your body earns it.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
 
@@ -113,7 +113,7 @@ struct Screen11_FitnessConfig: View {
         } label: {
             Text(metric.rawValue)
                 .font(TitheTypography.labelXSmall)
-                .foregroundColor(isSelected ? TitheColors.espressoDeep : TitheColors.cream.opacity(0.6))
+                .foregroundColor(isSelected ? TitheColors.espressoDeep : TitheColors.cream.opacity(TitheOpacity.heavy))
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
@@ -148,7 +148,7 @@ struct Screen11_FitnessConfig: View {
         } label: {
             Text(label)
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(isSelected ? TitheColors.espressoDeep : TitheColors.cream.opacity(0.6))
+                .foregroundColor(isSelected ? TitheColors.espressoDeep : TitheColors.cream.opacity(TitheOpacity.heavy))
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity)

@@ -48,7 +48,7 @@ struct Screen6_Redirect: View {
             // Subtext
             Text("When focus breaks, your attention goes to\none of three worthy places. Choose where\nyours goes.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
 
@@ -68,7 +68,7 @@ struct Screen6_Redirect: View {
 
                             Text(card.subtitle)
                                 .font(TitheTypography.bodyXSmall)
-                                .foregroundColor(TitheColors.cream.opacity(0.6))
+                                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                                 .lineSpacing(3)
                         }
                     }

@@ -176,7 +176,7 @@ private struct ResponseOptionRow: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
                 .background(
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: TitheRadius.sm)
                         .fill(isSelected ? TitheColors.interactive.opacity(0.08) : TitheColors.surface)
                 )
         }

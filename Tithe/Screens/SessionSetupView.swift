@@ -229,7 +229,7 @@ struct SessionSetupView: View {
             } else {
                 Text("Set up your tithe in Settings to enable consequences.")
                     .font(TitheTypography.bodyXSmall)
-                    .foregroundColor(TitheColors.secondaryText.opacity(0.6))
+                    .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.heavy))
             }
         }
     }

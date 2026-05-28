@@ -55,7 +55,7 @@ struct TitheContinueButton: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
                 .background(backgroundColor)
-                .cornerRadius(0)
+                .cornerRadius(TitheRadius.none)
                 .overlay(
                     Rectangle()
                         .strokeBorder(borderColor, lineWidth: style == .secondary ? 1 : 0)
@@ -67,7 +67,7 @@ struct TitheContinueButton: View {
         switch style {
         case .primary: return TitheColors.skyeDeep
         case .secondary: return TitheColors.cream
-        case .subtle: return TitheColors.cream.opacity(0.6)
+        case .subtle: return TitheColors.cream.opacity(TitheOpacity.heavy)
         }
     }
 
@@ -81,7 +81,7 @@ struct TitheContinueButton: View {
 
     private var borderColor: Color {
         switch style {
-        case .secondary: return TitheColors.cream.opacity(0.3)
+        case .secondary: return TitheColors.cream.opacity(TitheOpacity.medium)
         default: return .clear
         }
     }

@@ -91,7 +91,7 @@ struct Screen7_FamilyControlsPriming: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.interactive)
-                        .cornerRadius(0)
+                        .cornerRadius(TitheRadius.none)
                 }
 
                 // Link
@@ -131,7 +131,7 @@ struct Screen7_FamilyControlsPriming: View {
 
             Text("You can grant it in Settings\nwhenever you're ready.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.6))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
 
@@ -151,7 +151,7 @@ struct Screen7_FamilyControlsPriming: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.cream)
-                        .cornerRadius(0)
+                        .cornerRadius(TitheRadius.none)
                 }
 
                 Button {
@@ -160,7 +160,7 @@ struct Screen7_FamilyControlsPriming: View {
                 } label: {
                     Text("Try again")
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.cream.opacity(0.6))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 }
 
                 // Escape hatch — continue without blocking

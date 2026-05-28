@@ -125,7 +125,7 @@ struct AggregateStatsView: View {
     @ViewBuilder
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-            .fill(TitheColors.surface.opacity(0.6))
+            .fill(TitheColors.surface.opacity(TitheOpacity.heavy))
             .overlay(
                 RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
                     .strokeBorder(TitheColors.border.opacity(0.5), lineWidth: 0.5)

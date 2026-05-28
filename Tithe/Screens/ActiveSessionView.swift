@@ -122,7 +122,7 @@ struct ActiveSessionView: View {
             ZStack(alignment: .leading) {
                 // Track
                 Capsule()
-                    .fill(TitheColors.immersiveText.opacity(0.06))
+                    .fill(TitheColors.immersiveText.opacity(TitheOpacity.subtle))
                     .frame(height: 2)
 
                 // Fill

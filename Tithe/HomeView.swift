@@ -19,14 +19,14 @@ struct HomeView: View {
                 if let method = state.selectedMethod {
                     Text("Your tithe: \(method.rawValue)")
                         .font(TitheTypography.subtitleMedium)
-                        .foregroundColor(TitheColors.cream.opacity(0.6))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 }
 
                 Spacer()
 
                 Text("This is a placeholder for the main app experience.")
                     .font(TitheTypography.subtitleSmall)
-                    .foregroundColor(TitheColors.cream.opacity(0.6))
+                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 40)
                     .padding(.bottom, 60)

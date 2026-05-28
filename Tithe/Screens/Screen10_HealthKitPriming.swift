@@ -57,7 +57,7 @@ struct Screen10_HealthKitPriming: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 18)
                         .background(TitheColors.interactive)
-                        .cornerRadius(0)
+                        .cornerRadius(TitheRadius.none)
                 }
                 .accessibilityHint("Requests permission to read your fitness data during sessions")
 

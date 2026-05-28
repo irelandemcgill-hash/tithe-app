@@ -105,7 +105,7 @@ struct ScheduleListView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(TitheColors.surface)
-        .cornerRadius(12)
+        .cornerRadius(TitheRadius.md)
         .contentShape(Rectangle())
         .onTapGesture {
             selectedSchedule = schedule
