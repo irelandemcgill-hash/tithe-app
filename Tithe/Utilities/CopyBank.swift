@@ -250,4 +250,81 @@ enum CopyBank {
         /// Week 4 / 30-day final message.
         static let postTrialFinal = "Your data is still here."
     }
+
+    // MARK: - Algorithm Audit
+
+    /// All copy for the Algorithm Audit feature.
+    /// Voice: observational, factual. The audit surfaces mechanisms, it does not judge usage.
+    enum AlgorithmAudit {
+
+        /// Section title used in Settings and notification content.
+        static let sectionTitle = "Algorithm Audit"
+
+        /// Onboarding intro headline.
+        static let onboardingIntro = "The platforms you use are designed to keep you scrolling. This is how."
+
+        /// Skip button label shown on all audit sub-steps during onboarding.
+        static let onboardingSkip = "Skip for now"
+
+        /// Platform selection headline.
+        static let selectPlatformsTitle = "Which platforms compete for your attention?"
+
+        /// Platform selection subtitle.
+        static let selectPlatformsSubtitle = "Select the ones you use most."
+
+        /// Prefix shown before each question's context explanation.
+        static let questionContextPrefix = "How it works: "
+
+        /// Commitment review headline.
+        static let commitmentTitle = "Your commitments"
+
+        /// Commitment review subtitle.
+        static let commitmentSubtitle = "Concrete changes you can make. Select the ones that fit."
+
+        /// Interstitial shown after audit completion.
+        static let auditComplete = "Noted."
+
+        /// 30-day check-in notification body.
+        static let checkInPrompt = "It has been 30 days. Worth checking in."
+
+        /// Audit history screen title.
+        static let historyTitle = "Audit History"
+
+        /// Retake action label in Settings and check-in view.
+        static let retakeAction = "Take the audit again"
+
+        /// Empty state for audit history.
+        static let noAuditsYet = "No audits yet."
+
+        // MARK: Response Options
+
+        /// Response option: never.
+        static let responseNever = "Never"
+
+        /// Response option: rarely.
+        static let responseRarely = "Rarely"
+
+        /// Response option: sometimes.
+        static let responseSometimes = "Sometimes"
+
+        /// Response option: often.
+        static let responseOften = "Often"
+
+        // MARK: Check-In Triggers
+
+        /// Check-in header for redirect rate increase.
+        static let checkInRedirectHeader = "Your redirect rate is up."
+
+        /// Check-in subtitle for redirect rate increase.
+        static let checkInRedirectSubtitle = "You have been breaking focus more often this week. Something may have shifted."
+
+        /// Check-in header for new platform added.
+        static let checkInNewPlatformHeader = "New platform on the list."
+
+        /// Check-in subtitle for new platform added.
+        static let checkInNewPlatformSubtitle = "You added a new app to your block list. Worth understanding how it works."
+
+        /// Check-in subtitle for 30-day periodic.
+        static let checkInPeriodicSubtitle = "Your last audit was a while ago. Platforms change. Your awareness should keep pace."
+    }
 }

@@ -13,6 +13,9 @@
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
 		3422CB2C67DA9B44E6AF33B0 /* Royale Couture Sans.otf in Resources */ = {isa = PBXBuildFile; fileRef = 62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */; };
 		440D8BEEE2F795B1660CB140 /* CommunityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 132AA72E5AEC335DBFD95266 /* CommunityService.swift */; };
+		D7A1F30E4B9C82A1F6E50004 /* AuditQuestionBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50001 /* AuditQuestionBank.swift */; };
+		D7A1F30E4B9C82A1F6E50005 /* AuditService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50002 /* AuditService.swift */; };
+		D7A1F30E4B9C82A1F6E50006 /* CommitmentGeneratorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50003 /* CommitmentGeneratorService.swift */; };
 		46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
 		5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */; };
@@ -229,6 +232,9 @@
 
 /* Begin PBXFileReference section */
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
+		D7A1F30E4B9C82A1F6E50001 /* AuditQuestionBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditQuestionBank.swift; path = Tithe/Services/AuditQuestionBank.swift; sourceTree = SOURCE_ROOT; };
+		D7A1F30E4B9C82A1F6E50002 /* AuditService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditService.swift; path = Tithe/Services/AuditService.swift; sourceTree = SOURCE_ROOT; };
+		D7A1F30E4B9C82A1F6E50003 /* CommitmentGeneratorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommitmentGeneratorService.swift; path = Tithe/Services/CommitmentGeneratorService.swift; sourceTree = SOURCE_ROOT; };
 		0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Romelu Vomelu Italic.otf"; sourceTree = "<group>"; };
 		11FB9B1139C33BA415B1EDF9 /* TitheInfoSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheInfoSheet.swift; sourceTree = "<group>"; };
 		132AA72E5AEC335DBFD95266 /* CommunityService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityService.swift; path = Tithe/Services/CommunityService.swift; sourceTree = SOURCE_ROOT; };
@@ -661,6 +667,9 @@
 				7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */,
 				BBB00151 /* CalendarService.swift */,
 				132AA72E5AEC335DBFD95266 /* CommunityService.swift */,
+				D7A1F30E4B9C82A1F6E50001 /* AuditQuestionBank.swift */,
+				D7A1F30E4B9C82A1F6E50002 /* AuditService.swift */,
+				D7A1F30E4B9C82A1F6E50003 /* CommitmentGeneratorService.swift */,
 				QZ000001 /* HabitRecommendationEngine.swift */,
 			);
 			path = Services;
@@ -1100,6 +1109,9 @@
 				BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */,
 				6901CD615974F9DF07D96D33 /* CommunityModels.swift in Sources */,
 				440D8BEEE2F795B1660CB140 /* CommunityService.swift in Sources */,
+				D7A1F30E4B9C82A1F6E50004 /* AuditQuestionBank.swift in Sources */,
+				D7A1F30E4B9C82A1F6E50005 /* AuditService.swift in Sources */,
+				D7A1F30E4B9C82A1F6E50006 /* CommitmentGeneratorService.swift in Sources */,
 				BBB00170 /* CommunityView.swift in Sources */,
 				BBB00172 /* AggregateStatsView.swift in Sources */,
 				BBB00174 /* FriendsListView.swift in Sources */,
