@@ -50,12 +50,23 @@
     {"id": "E1", "commit": "8a8b4ea", "subject": "respect Reduce Motion across onboarding and skeletons"},
     {"id": "E4", "commit": "255f3aa", "subject": "announce expanded/collapsed state on HabitsView category cards"}
   ],
-  "phase_e_delegated": {
+  "phase_e_delegated_complete": {
     "agent": "refactor-cleaner",
     "agent_id": "a657407a13114a928",
-    "scope": "E2 animation tokens (~72 sites), E3 opacity/radius/color tokens (~60 sites), E5 system font escapes on Text only (~35 sites — SF Symbol image fonts excluded)",
-    "constraints": "Per-category commits, build verified after each, no new files, do not touch TitheDesignSystem.swift or pbxproj, do not push remote, do not deploy",
-    "expected_deliverable": "3 commits, brief summary report"
+    "status": "completed",
+    "commits": [
+      {"id": "E2", "commit": "2d6e983", "subject": "migrate ~22 animation sites to TitheAnimation"},
+      {"id": "E3", "commit": "8a52b11", "subject": "migrate ~65 opacity/radius/color sites to semantic tokens"}
+    ],
+    "e5_finding": "Zero sites needed migration. All 51 .font(.system(size:)) calls in the codebase are correctly applied to Image(systemName:) SF Symbol images. No Text element font.system escapes exist. The codebase was already clean.",
+    "design_system_gap_recommendations": [
+      "TitheAnimation.default at ~0.2s easeInOut — would cover ~15 unmatched sites",
+      "TitheAnimation.subtle at ~0.3s easeInOut — would cover ~8 unmatched sites",
+      "TitheRadius.xs at ~6pt — referenced by DashboardHabitCard checkbox",
+      "TitheOpacity.disabled at ~0.4 — appears in 10+ sites as disabled-state opacity",
+      "TitheOpacity.muted at ~0.3–0.35 — used for softer secondary text"
+    ],
+    "build_status": "green at HEAD"
   },
   "phase_f_shipped": [
     {"id": "F1-iOS", "commit": "90ff9de", "subject": "display invite count and disable when cap exhausted"},
