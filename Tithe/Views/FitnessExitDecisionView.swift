@@ -223,7 +223,14 @@ struct FitnessExitDecisionView: View {
             Text("Continue session")
                 .font(TitheTypography.labelMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
+                // Safety escape from the fitness consequence flow — same
+                // 44×44pt minimum target requirement as the standard
+                // EarlyExitDecisionView counterpart.
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .accessibilityLabel("Continue session")
+        .accessibilityHint("Returns to your focus session without triggering a fitness consequence")
     }
 }
 

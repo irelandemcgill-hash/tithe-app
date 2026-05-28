@@ -176,7 +176,14 @@ struct EarlyExitDecisionView: View {
             Text("Continue session")
                 .font(TitheTypography.labelMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
+                // Continue is the safety escape from the consequence flow.
+                // Motor accessibility demands a 44×44pt tappable region even
+                // though the visual treatment remains text-only.
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .accessibilityLabel("Continue session")
+        .accessibilityHint("Returns to your focus session without triggering a consequence")
     }
 }
 

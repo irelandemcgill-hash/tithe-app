@@ -163,7 +163,14 @@ struct ActiveSessionView: View {
             Text("Take My Tithe")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.immersiveSubtle)
+                // Visual restraint stays — quiet gravity, not a CTA. But the
+                // tappable region meets HIG 44×44pt so motor-impaired users
+                // and large fingers do not miss the only exit from a session.
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .accessibilityLabel("Take My Tithe")
+        .accessibilityHint("Ends the session early and triggers your consequence")
     }
 }
 
