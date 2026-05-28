@@ -135,8 +135,8 @@ enum CommitmentGeneratorService {
             ["Mute trending topics", "Remove the Explore tab from your navigation"],
         ],
         .snapchat: [
-            // Q1: Streak maintenance pressure
-            ["Let one streak lapse to test the response"],
+            // Q1: Artificial obligation through daily counters
+            ["Skip one day of sending to notice what changes"],
             // Q2: Notification frequency
             ["Disable non-message notifications in Snapchat settings"],
             // Q3: Discover page clickbait
