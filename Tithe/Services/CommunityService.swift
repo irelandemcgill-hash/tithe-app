@@ -33,6 +33,23 @@ final class CommunityService: ObservableObject {
     /// Cleared by the consumer after display, or before the next call.
     @Published var inviteError: String? = nil
 
+    // MARK: - Invite Cap State (matches backend F1/F2 schema)
+
+    /// Remaining invites the user can generate before hitting the backend cap.
+    /// Default 3 mirrors the server-side default for legacy users without the
+    /// field. Decremented optimistically on a successful `generateInviteLink`
+    /// and re-fetched authoritatively each `startListening`.
+    @Published var inviteCount: Int = 3
+
+    /// Maximum invites the user can hold. Always 3 today but stored on the
+    /// user document so the cap can change server-side without a client deploy.
+    @Published var inviteLimit: Int = 3
+
+    /// True once `startListening` has read the user document for invite fields.
+    /// CommunityView uses this to avoid flickering "3 of 3 remaining" before
+    /// the true count loads (e.g. for a user who already exhausted their cap).
+    @Published var inviteCountLoaded: Bool = false
+
     // MARK: - Constants
 
     /// Maximum number of per-friend snapshot listeners to prevent unbounded Firestore reads.
@@ -77,6 +94,32 @@ final class CommunityService: ObservableObject {
 
         isLoading = true
         loadError = nil
+
+        // 0. One-shot fetch of the user's invite cap state. The user doc is
+        // mutated by Cloud Functions (decrement on generate, increment on
+        // first-session replenishment), not by the client — a getDocument
+        // call on startup is sufficient and avoids a third snapshot listener.
+        // The optimistic decrement in generateInviteLink fills the gap
+        // between fetches so the UI stays accurate during a single session.
+        db.document("users/\(uid)").getDocument { [weak self] snapshot, error in
+            guard let self else { return }
+            if let error = error {
+                TitheLog.community.error("[CommunityService] invite cap fetch error: \(error)")
+                // Leave the defaults in place; mark loaded so the UI stops
+                // showing the placeholder. A failed read does not block the
+                // user from trying to generate — the backend stays authoritative.
+                Task { @MainActor in self.inviteCountLoaded = true }
+                return
+            }
+            let data = snapshot?.data() ?? [:]
+            let count = data["inviteCount"] as? Int ?? 3
+            let limit = data["inviteLimit"] as? Int ?? 3
+            Task { @MainActor in
+                self.inviteCount = count
+                self.inviteLimit = limit
+                self.inviteCountLoaded = true
+            }
+        }
 
         // 1. Global community stats listener
         statsListener = db.document("stats/global").addSnapshotListener { [weak self] snapshot, error in
@@ -198,6 +241,8 @@ final class CommunityService: ObservableObject {
     /// On failure (e.g. backend invite cap exhausted), sets `inviteError` so the
     /// CommunityView toast surfaces a specific recoverable message rather than
     /// silently swallowing the error.
+    /// Decrements `inviteCount` optimistically on success — the backend is
+    /// authoritative and any drift will reconcile on the next `startListening`.
     func generateInviteLink() {
         Task { @MainActor in self.inviteError = nil }
         let callable = Functions.functions().httpsCallable("generateInviteToken")
@@ -214,6 +259,10 @@ final class CommunityService: ObservableObject {
                let url = URL(string: urlString) {
                 Task { @MainActor in
                     self?.inviteURL = url
+                    // Optimistic decrement — server has already debited; we just
+                    // mirror it so the UI counter shifts without waiting for the
+                    // next startListening read.
+                    self?.inviteCount = max(0, (self?.inviteCount ?? 1) - 1)
                 }
             }
         }

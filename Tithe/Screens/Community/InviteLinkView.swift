@@ -40,6 +40,20 @@ struct InviteLinkView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
 
+            // Remaining-invites line. Only renders once the count has loaded
+            // from Firestore — avoids the flicker of "3 of 3 remaining"
+            // collapsing to the true count a beat later for a user who has
+            // already exhausted their cap.
+            if communityService.inviteCountLoaded {
+                Text(remainingInvitesText)
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(remainingInvitesColor)
+                    .textCase(.uppercase)
+                    .tracking(0.8)
+                    .padding(.top, 4)
+                    .accessibilityLabel("\(communityService.inviteCount) of \(communityService.inviteLimit) invites remaining")
+            }
+
             Spacer().frame(height: 8)
 
             if let inviteURL = communityService.inviteURL {
@@ -84,7 +98,12 @@ struct InviteLinkView: View {
                     .accessibilityLabel("Share invite link")
                 }
             } else {
-                // Generate button
+                // Generate button — disabled when the backend cap is exhausted.
+                // The visual stays present so the surface doesn't collapse;
+                // the label and styling shift to communicate non-interactivity.
+                let isExhausted = communityService.inviteCountLoaded && communityService.inviteCount <= 0
+                let buttonDisabled = isGenerating || isExhausted
+
                 Button {
                     isGenerating = true
                     communityService.generateInviteLink()
@@ -93,22 +112,26 @@ struct InviteLinkView: View {
                         if isGenerating {
                             ProgressView()
                                 .tint(TitheColors.accentForeground)
+                        } else if isExhausted {
+                            Text("No invites remaining")
+                                .font(TitheTypography.labelMedium)
                         } else {
-                            Text("Generate Link")
+                            Text("Extend an Invitation")
                                 .font(TitheTypography.labelMedium)
                         }
                     }
-                    .foregroundColor(TitheColors.accentForeground)
+                    .foregroundColor(isExhausted ? TitheColors.secondaryText : TitheColors.accentForeground)
                     .padding(.horizontal, 32)
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity)
                     .background(
                         RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
-                            .fill(TitheColors.accent)
+                            .fill(isExhausted ? TitheColors.surface : TitheColors.accent)
                     )
                 }
-                .disabled(isGenerating)
-                .accessibilityLabel("Generate invite link")
+                .disabled(buttonDisabled)
+                .accessibilityLabel(isExhausted ? "No invites remaining" : "Generate invite link")
+                .accessibilityHint(isExhausted ? "Complete an Algorithm Audit to earn another invitation" : "")
             }
 
             Spacer()
@@ -128,6 +151,24 @@ struct InviteLinkView: View {
                 ])
             }
         }
+    }
+
+    // MARK: - Remaining Invites
+
+    /// Caption line under the subtext. Format matches the brand voice:
+    /// observational, no exclamation, no apology. Singular/plural handled
+    /// inline rather than via a stringsdict — the count range is small.
+    private var remainingInvitesText: String {
+        let remaining = communityService.inviteCount
+        let limit = communityService.inviteLimit
+        let unit = remaining == 1 ? "invitation" : "invitations"
+        return "\(remaining) of \(limit) \(unit) remaining"
+    }
+
+    /// Destructive color when the cap is exhausted so the line reads as
+    /// a state, not just a fact. Secondary text otherwise.
+    private var remainingInvitesColor: Color {
+        communityService.inviteCount <= 0 ? TitheColors.destructive : TitheColors.secondaryText
     }
 }
 
