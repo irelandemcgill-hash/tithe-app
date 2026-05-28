@@ -33,6 +33,10 @@ extension SchemaV1 {
         var streakCount: Int
         var totalSessions: Int
         var totalFocusMinutes: Int
+        // DEPRECATED: communityOptIn is a SwiftData schema field and must remain here to
+        // prevent migration failures. It is never read, toggled, or surfaced in the UI.
+        // Do not remove — removing a @Model property without a migration plan will crash
+        // the store on next launch. Schedule removal as a SchemaV2 migration if needed.
         var communityOptIn: Bool
         var accentColor: String?
         var appearanceMode: Int

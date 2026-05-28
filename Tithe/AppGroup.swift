@@ -153,6 +153,11 @@ enum AppGroup {
 
         /// String (TitheMethod rawValue) — the tithe method for the current/last session.
         /// Written by SessionService on session start; read by ShieldConfigExtension and ShieldActionExtension.
+        // NOTE: The key string "tithe.session.titheMMethod" contains a double-M ("titheMMethod").
+        // This is an intentional legacy spelling — the typo is baked into persisted UserDefaults
+        // data on all existing devices and is mirrored verbatim in ShieldConfigurationProvider.
+        // Do NOT correct the string; doing so would silently break cross-process state for all
+        // current installs. If you need to rename it, do so via a keyed migration.
         static let titheMethod = "tithe.session.titheMMethod"
 
         /// String (UUID) — the session ID for which a consequence has already been triggered.

@@ -277,28 +277,6 @@ struct FriendsListView: View {
     }
 }
 
-// MARK: - Identifiable URL Wrapper (for .sheet item binding)
-
-private struct IdentifiableURL: Identifiable {
-    let id = UUID()
-    let url: URL
-}
-
-// MARK: - Share Sheet (UIActivityViewController bridge)
-
-private struct ShareSheet: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(
-            activityItems: [url],
-            applicationActivities: nil
-        )
-    }
-
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
-}
-
 // MARK: - Preview
 
 #Preview("With Friends") {

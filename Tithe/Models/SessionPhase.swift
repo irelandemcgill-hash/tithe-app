@@ -4,6 +4,8 @@ import Foundation
 
 /// Represents the current phase of a focus session.
 /// The state machine transitions: idle -> setup -> active -> completed (or earlyExit).
+/// Note: a `completing` transient state was removed — the app transitions directly
+/// from active to completed when the timer reaches zero.
 enum SessionPhase: Equatable {
     /// No active session. Default state.
     case idle
@@ -13,9 +15,6 @@ enum SessionPhase: Equatable {
 
     /// Session is running. scheduledEnd is the wall-clock time when the timer expires.
     case active(scheduledEnd: Date)
-
-    /// Timer reached zero — session completed successfully. Counts toward streak.
-    case completing
 
     /// ShieldActionExtension wrote earlyExitRequested flag — waiting for Gate 2 confirmation.
     /// Not terminal: user can choose "Stay Focused" (re-applies shields) or "Pay My Tithe" (confirms exit).
