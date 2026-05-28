@@ -52,9 +52,16 @@ struct SessionCompleteView: View {
 
     @ViewBuilder
     private var outcomeContent: some View {
-        if sessionService.phase == .completed {
+        switch sessionService.phase {
+        case .completed:
             completionContent
-        } else {
+        case .fitnessConsequenceCompleted:
+            fitnessCompletedContent
+        case .fitnessConsequenceExpired:
+            fitnessExpiredContent
+        default:
+            // Standard early-exit terminal state, plus any defensive
+            // catch-all for unexpected phases reaching this view.
             earlyExitContent
         }
     }
@@ -101,6 +108,55 @@ struct SessionCompleteView: View {
 
             Text(earlyExitMessage)
                 .font(TitheTypography.scriptMedium)
+                .foregroundColor(TitheColors.immersiveSubtle)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 280)
+                .padding(.top, 4)
+        }
+    }
+
+    // MARK: - Fitness Terminal States
+    // Reached when the user broke a wellbeing session, chose to carry the
+    // deficit forward, and either met (.fitnessConsequenceCompleted) or
+    // expired (.fitnessConsequenceExpired) the elevated daily goal.
+
+    /// User met the elevated fitness goal that paid back the broken session.
+    /// Tone: redemption acknowledged, not celebration. The debt was real;
+    /// the effort that closed it was the consequence.
+    private var fitnessCompletedContent: some View {
+        VStack(spacing: 20) {
+            Text("Goal met.")
+                .font(TitheTypography.displaySmall)
+                .foregroundColor(TitheColors.immersiveText)
+                .multilineTextAlignment(.center)
+
+            Text("Earned back through effort.")
+                .font(TitheTypography.bodyMedium)
+                .foregroundColor(TitheColors.immersiveSubtle)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 280)
+                .padding(.top, 4)
+        }
+        .onAppear {
+            // Light haptic mirrors the natural-completion screen — quiet
+            // acknowledgment that an effort closed a real debt.
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+    }
+
+    /// User did not meet the elevated fitness goal within the window.
+    /// Tone: factual, no scolding. The deficit carries forward as the next
+    /// FitnessDebt extends; SessionService and FitnessDebtManager own the
+    /// data — this view only states what happened.
+    private var fitnessExpiredContent: some View {
+        VStack(spacing: 20) {
+            Text("Time expired.")
+                .font(TitheTypography.displaySmall)
+                .foregroundColor(TitheColors.immersiveText)
+                .multilineTextAlignment(.center)
+
+            Text("The deficit carries forward.")
+                .font(TitheTypography.bodyMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 280)
