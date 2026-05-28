@@ -96,4 +96,23 @@ struct ConsequenceRecord: Codable, Identifiable {
         self.transferId = transferId
         self.transferStatus = transferStatus
     }
+
+    // MARK: - Copy with Updated Transfer Status
+
+    /// Returns a new ConsequenceRecord with `transferStatus` and `outcome` replaced.
+    /// Preserves immutability — the original record is unchanged. Used by
+    /// `ConsequenceService.checkPendingTransfers()` on app foreground to reconcile
+    /// a Dwolla transfer's terminal state into a previously-pending record.
+    func updatingTransferStatus(_ newStatus: String, outcome newOutcome: ConsequenceOutcome) -> ConsequenceRecord {
+        ConsequenceRecord(
+            id: id,
+            triggeredAt: triggeredAt,
+            method: method,
+            amountOrGoal: amountOrGoal,
+            goalType: goalType,
+            outcome: newOutcome,
+            transferId: transferId,
+            transferStatus: newStatus
+        )
+    }
 }

@@ -46,6 +46,22 @@ struct ConsequenceStore {
         return decoded
     }
 
+    // MARK: - Update
+
+    /// Locates a record by id and replaces it with the result of `mutate(existing)`.
+    /// The store is otherwise append-only — this is the single supported mutation,
+    /// reserved for reconciling a transfer's terminal status after the initial
+    /// .pending record was written. Records are immutable structs, so callers
+    /// produce a new instance via `ConsequenceRecord.updatingTransferStatus(_:outcome:)`.
+    /// No-op if the id is not found.
+    func update(id: UUID, mutate: (ConsequenceRecord) -> ConsequenceRecord) {
+        var records = loadAll()
+        guard let idx = records.firstIndex(where: { $0.id == id }) else { return }
+        records[idx] = mutate(records[idx])
+        guard let data = try? JSONEncoder().encode(records) else { return }
+        defaults.set(data, forKey: Self.key)
+    }
+
     // MARK: - Clear
 
     /// Removes all consequence records from the store.

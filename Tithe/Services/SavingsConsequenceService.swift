@@ -25,6 +25,17 @@ class SavingsConsequenceService: ObservableObject {
         case insufficientFunds(available: Double)
     }
 
+    // MARK: - Transfer Result
+
+    /// Result of an `initiateTransfer` call.
+    /// `transferId` is the Dwolla transfer reference used by `checkTransferStatus`
+    /// to reconcile pending records on app foreground. Nil for failed transfers
+    /// or for mock-mode transfers (which complete synchronously and need no polling).
+    struct TransferResult {
+        let success: Bool
+        let transferId: String?
+    }
+
     // MARK: - Published State
 
     @Published private(set) var transferState: TransferState = .idle
@@ -55,8 +66,8 @@ class SavingsConsequenceService: ObservableObject {
     ///   - amount: The tithe amount in dollars to transfer.
     ///   - sessionId: The session UUID string for NACHA audit trail.
     ///   - authorizationText: The POA authorization text accepted by the user.
-    /// - Returns: `true` if the transfer succeeded, `false` otherwise.
-    func initiateTransfer(userId: String, amount: Double, sessionId: String, authorizationText: String) async -> Bool {
+    /// - Returns: `TransferResult` with success flag and Dwolla `transferId` (when available).
+    func initiateTransfer(userId: String, amount: Double, sessionId: String, authorizationText: String) async -> TransferResult {
         transferState = .initiating
 
         switch mode {
@@ -69,17 +80,19 @@ class SavingsConsequenceService: ObservableObject {
 
     // MARK: - Mock Implementation
 
-    private func mockTransfer(amount: Double, sessionId: String, authorizationText: String) async -> Bool {
+    private func mockTransfer(amount: Double, sessionId: String, authorizationText: String) async -> TransferResult {
         // Simulate 1-second transfer delay
         try? await Task.sleep(for: .seconds(1))
         TitheLog.savings.debug("Mock savings transfer: $\(amount) sessionId=\(sessionId)")
         transferState = .completed(amount: amount)
-        return true
+        // Mock transfers complete synchronously — no transferId needed since there's
+        // nothing to poll on the backend.
+        return TransferResult(success: true, transferId: nil)
     }
 
     // MARK: - Live Implementation
 
-    private func liveTransfer(userId: String, amount: Double, sessionId: String, authorizationText: String) async -> Bool {
+    private func liveTransfer(userId: String, amount: Double, sessionId: String, authorizationText: String) async -> TransferResult {
         do {
             // Use Dwolla me-to-me transfer (checking → savings)
             let callable = Functions.functions().httpsCallable("initiateDwollaTransfer")
@@ -91,13 +104,13 @@ class SavingsConsequenceService: ObservableObject {
 
             guard let data = result.data as? [String: Any] else {
                 transferState = .failed(error: "Invalid response")
-                return false
+                return TransferResult(success: false, transferId: nil)
             }
 
             let success = data["success"] as? Bool ?? false
+            let transferId = data["transferId"] as? String
 
             if success {
-                let transferId = data["transferId"] as? String
                 transferState = .completed(amount: amount)
                 TitheLog.savings.info("Dwolla transfer initiated: \(transferId ?? "unknown")")
             } else {
@@ -115,11 +128,11 @@ class SavingsConsequenceService: ObservableObject {
                 }
             }
 
-            return success
+            return TransferResult(success: success, transferId: transferId)
 
         } catch {
             transferState = .failed(error: error.localizedDescription)
-            return false
+            return TransferResult(success: false, transferId: nil)
         }
     }
 

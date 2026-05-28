@@ -332,6 +332,10 @@ struct TitheApp: App {
                     // (a) iOS suspended our 5-minute timeout Task while backgrounded,
                     // (b) the app was force-quit during the donation flow and relaunched.
                     consequenceService.recoverFromStaleAwaitingDonation()
+                    // Reconcile pending Dwolla ACH transfers. The initial request
+                    // succeeds quickly but settlement takes hours-to-days; every
+                    // foreground polls for terminal status and updates the record.
+                    Task { await consequenceService.checkPendingTransfers() }
                     let schedules = (try? container.mainContext.fetch(FetchDescriptor<SchemaV1.FocusSchedule>())) ?? []
                     scheduleService.reRegisterAll(schedules: schedules)
                     NotificationService.shared.refreshScheduledNotifications()

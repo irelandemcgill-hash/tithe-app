@@ -224,14 +224,20 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         let authorizationText = UserDefaults.standard.string(forKey: "tithe.poa.authorizationText")
             ?? "I authorize Tithe to transfer funds from my linked account for focus session consequences."
 
-        let success = await savingsService.initiateTransfer(
+        let transferResult = await savingsService.initiateTransfer(
             userId: userId,
             amount: amount,
             sessionId: sessionId,
             authorizationText: authorizationText
         )
 
-        let outcome: ConsequenceOutcome = success ? .completed : .owed
+        // ACH transfers do not actually complete at initiation — Dwolla holds them
+        // in "pending" for hours or days before settling. The user-facing record
+        // reflects this: `.pending` outcome with a "pending" transferStatus until
+        // `checkPendingTransfers()` reconciles the terminal state on a future
+        // app foreground. A `false` success means the request itself failed; that
+        // is recorded as `.owed` with no transferId to poll.
+        let outcome: ConsequenceOutcome = transferResult.success ? .pending : .owed
         let record = ConsequenceRecord(
             id: UUID(),
             triggeredAt: Date(),
@@ -239,11 +245,49 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             amountOrGoal: amount,
             goalType: nil,
             outcome: outcome,
-            transferStatus: success ? "pending" : "failed"
+            transferId: transferResult.transferId,
+            transferStatus: transferResult.success ? "pending" : "failed"
         )
         consequenceStore.append(record)
         lastOutcome = outcome
         consequencePhase = .confirmed(outcome)
+    }
+
+    // MARK: - Transfer Reconciliation
+
+    /// Polls Dwolla for the current status of every persisted record stuck in
+    /// "pending" with a non-nil `transferId`, then updates the record in place
+    /// via `ConsequenceStore.update`:
+    ///   - "processed" → `.completed`
+    ///   - "failed" or "cancelled" → `.owed`
+    ///   - anything else → leave alone, retry next foreground
+    ///
+    /// Called from the `TitheApp` scenePhase `.active` handler. Idempotent —
+    /// repeated calls with no terminal-state change are harmless. Network
+    /// failures (status nil) leave records untouched so the next foreground retries.
+    func checkPendingTransfers() async {
+        guard let savingsService else { return }
+        let records = consequenceStore.loadAll()
+        let pending = records.filter { record in
+            record.transferStatus == "pending" && record.transferId != nil
+        }
+        for record in pending {
+            guard let transferId = record.transferId else { continue }
+            guard let status = await savingsService.checkTransferStatus(transferId: transferId) else { continue }
+            switch status {
+            case "processed":
+                consequenceStore.update(id: record.id) {
+                    $0.updatingTransferStatus("processed", outcome: .completed)
+                }
+            case "failed", "cancelled":
+                consequenceStore.update(id: record.id) {
+                    $0.updatingTransferStatus(status, outcome: .owed)
+                }
+            default:
+                // "pending" or unknown — leave as-is, retry next foreground
+                break
+            }
+        }
     }
 
     // MARK: - Charity Path
