@@ -11,7 +11,7 @@ import SwiftUI
 struct AuditOnboardingView: View {
 
     @EnvironmentObject var state: OnboardingState
-    @StateObject private var auditService = AuditService()
+    @EnvironmentObject var auditService: AuditService
 
     @State private var currentStep: AuditStep = .platformSelection
     @State private var selectedPlatforms: Set<AuditPlatform> = []

@@ -1,0 +1,140 @@
+import SwiftUI
+
+// MARK: - AuditRetakeView
+
+/// Full-screen cover for retaking the Algorithm Audit outside of onboarding.
+/// Reuses AuditPlatformSelectionView, AuditQuestionView, and AuditCommitmentView.
+///
+/// Differences from onboarding flow:
+/// - Close button (top-trailing X) instead of skip
+/// - Dismisses on completion instead of advancing to sign-in
+/// - No onboarding progress bar
+struct AuditRetakeView: View {
+
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject var auditService: AuditService
+
+    @State private var currentStep: RetakeStep = .platformSelection
+    @State private var selectedPlatforms: Set<AuditPlatform> = []
+    @State private var showInterstitial = false
+
+    var body: some View {
+        ZStack {
+            TitheColors.background.ignoresSafeArea()
+
+            // Sub-step content
+            Group {
+                switch currentStep {
+                case .platformSelection:
+                    AuditPlatformSelectionView(
+                        selectedPlatforms: $selectedPlatforms,
+                        onContinue: beginQuestions
+                    )
+
+                case .questions:
+                    AuditQuestionView(
+                        auditService: auditService,
+                        onAllQuestionsComplete: moveToCommitments,
+                        onBackToPlatformSelection: returnToPlatformSelection
+                    )
+
+                case .commitments:
+                    AuditCommitmentView(
+                        auditService: auditService,
+                        onComplete: finishAudit
+                    )
+                }
+            }
+            .transition(.opacity)
+            .id(currentStep)
+
+            // Close button (top-trailing)
+            if !showInterstitial {
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button(action: closeRetake) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundStyle(TitheColors.secondaryText)
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Close audit")
+                    }
+                    .padding(.top, 8)
+                    .padding(.trailing, 16)
+
+                    Spacer()
+                }
+            }
+
+            // Interstitial: "Noted."
+            if showInterstitial {
+                VStack {
+                    Spacer()
+                    Text(CopyBank.AlgorithmAudit.auditComplete)
+                        .font(TitheTypography.headlineLarge)
+                        .foregroundStyle(TitheColors.primaryText)
+                        .multilineTextAlignment(.center)
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(TitheColors.background)
+                .transition(.opacity)
+                .accessibilityLabel("Audit complete")
+            }
+        }
+        .animation(TitheAnimation.standard, value: currentStep)
+        .animation(TitheAnimation.standard, value: showInterstitial)
+    }
+
+    // MARK: - Navigation
+
+    private func beginQuestions() {
+        let platforms = Array(selectedPlatforms).sorted(by: { $0.rawValue < $1.rawValue })
+        auditService.startAudit(platforms: platforms)
+        withAnimation(TitheAnimation.standard) {
+            currentStep = .questions
+        }
+    }
+
+    private func moveToCommitments() {
+        withAnimation(TitheAnimation.standard) {
+            currentStep = .commitments
+        }
+    }
+
+    private func returnToPlatformSelection() {
+        auditService.cancelAudit()
+        withAnimation(TitheAnimation.standard) {
+            currentStep = .platformSelection
+        }
+    }
+
+    private func finishAudit(selectedCommitments: [SchemaV1.AuditCommitment]) {
+        auditService.completeAudit(selectedCommitments: selectedCommitments)
+
+        withAnimation(TitheAnimation.standard) {
+            showInterstitial = true
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            dismiss()
+        }
+    }
+
+    private func closeRetake() {
+        if auditService.isAuditInProgress {
+            auditService.cancelAudit()
+        }
+        dismiss()
+    }
+}
+
+// MARK: - RetakeStep
+
+private enum RetakeStep: Int, CaseIterable {
+    case platformSelection
+    case questions
+    case commitments
+}

@@ -1,0 +1,149 @@
+import SwiftUI
+
+// MARK: - AuditHistoryView
+
+/// Displays completed audits in reverse chronological order.
+/// Each row shows the completion date, platform count, and commitment completion ratio.
+/// Tapping a row navigates to the audit detail view.
+struct AuditHistoryView: View {
+
+    @ObservedObject var auditService: AuditService
+
+    private var audits: [SchemaV1.AlgorithmAudit] {
+        auditService.fetchAuditHistory()
+    }
+
+    var body: some View {
+        ZStack {
+            TitheColors.background.ignoresSafeArea()
+
+            if audits.isEmpty {
+                VStack(spacing: 16) {
+                    Text(CopyBank.AlgorithmAudit.noAuditsYet)
+                        .font(TitheTypography.bodyMedium)
+                        .foregroundStyle(TitheColors.secondaryText)
+                }
+            } else {
+                ScrollView(showsIndicators: false) {
+                    LazyVStack(spacing: 16) {
+                        ForEach(audits, id: \.id) { audit in
+                            NavigationLink {
+                                AuditDetailView(audit: audit, auditService: auditService)
+                            } label: {
+                                AuditHistoryRow(audit: audit)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 16)
+                }
+            }
+        }
+        .navigationTitle(CopyBank.AlgorithmAudit.historyTitle)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - AuditHistoryRow
+
+private struct AuditHistoryRow: View {
+    let audit: SchemaV1.AlgorithmAudit
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var platformCount: Int {
+        let platforms = Set(audit.responses.map { $0.questionText })
+        // Each platform has 4 questions. Count unique platforms by dividing total responses.
+        return max(1, audit.responses.count / 4)
+    }
+
+    private var completedCommitmentCount: Int {
+        audit.commitments.filter { $0.isCompleted }.count
+    }
+
+    private var totalCommitmentCount: Int {
+        audit.commitments.count
+    }
+
+    private var usesVerticalLayout: Bool {
+        dynamicTypeSize >= .accessibility3
+    }
+
+    var body: some View {
+        HStack {
+            if usesVerticalLayout {
+                verticalContent
+            } else {
+                horizontalContent
+            }
+
+            Spacer(minLength: 8)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(TitheColors.secondaryText)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(TitheColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(TitheColors.parchment.opacity(0.3), lineWidth: 1)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityDescription)
+    }
+
+    private var horizontalContent: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(audit.completedAt, style: .date)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheColors.primaryText)
+
+            HStack(spacing: 12) {
+                Text("\(platformCount) platform\(platformCount == 1 ? "" : "s")")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundStyle(TitheColors.secondaryText)
+
+                if totalCommitmentCount > 0 {
+                    Text("\(completedCommitmentCount) of \(totalCommitmentCount) commitments kept")
+                        .font(TitheTypography.captionLarge)
+                        .foregroundStyle(TitheColors.secondaryText)
+                }
+            }
+        }
+    }
+
+    private var verticalContent: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(audit.completedAt, style: .date)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheColors.primaryText)
+
+            Text("\(platformCount) platform\(platformCount == 1 ? "" : "s")")
+                .font(TitheTypography.captionLarge)
+                .foregroundStyle(TitheColors.secondaryText)
+
+            if totalCommitmentCount > 0 {
+                Text("\(completedCommitmentCount) of \(totalCommitmentCount) commitments kept")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundStyle(TitheColors.secondaryText)
+            }
+        }
+    }
+
+    private var accessibilityDescription: String {
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateStyle = .long
+        let dateString = dateFormatter.string(from: audit.completedAt)
+
+        var description = "\(dateString). \(platformCount) platform\(platformCount == 1 ? "" : "s")."
+        if totalCommitmentCount > 0 {
+            description += " \(completedCommitmentCount) of \(totalCommitmentCount) commitments kept."
+        }
+        return description
+    }
+}

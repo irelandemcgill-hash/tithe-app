@@ -24,6 +24,7 @@ struct TitheApp: App {
     @StateObject private var fitnessConsequenceService: FitnessConsequenceService
     @StateObject private var sessionService: SessionService
     @StateObject private var communityService: CommunityService
+    @StateObject private var auditService: AuditService
 
     @State private var selectedTab: Int = 0
 
@@ -106,6 +107,10 @@ struct TitheApp: App {
         let communitySvc = CommunityService()
         sessionSvc.communityService = communitySvc
         _communityService = StateObject(wrappedValue: communitySvc)
+
+        let auditSvc = AuditService()
+        auditSvc.configure(modelContext: container.mainContext)
+        _auditService = StateObject(wrappedValue: auditSvc)
 
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: CalendarService.rescanTaskIdentifier,
@@ -195,6 +200,7 @@ struct TitheApp: App {
                         .environmentObject(focusAuthService)
                         .environmentObject(subscriptionService)
                         .environmentObject(healthKitService)
+                        .environmentObject(auditService)
                 } else if authService.currentUser == nil {
                     // Gate 2: Auth safety net — catches returning users who signed out post-onboarding
                     SignInView()
@@ -239,6 +245,7 @@ struct TitheApp: App {
                     .environmentObject(scheduleService)
                     .environmentObject(calendarService)
                     .environmentObject(communityService)
+                    .environmentObject(auditService)
                     // Re-authorization modal — highest priority, blocks app when unauthorized
                     .fullScreenCover(isPresented: Binding(
                         get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },

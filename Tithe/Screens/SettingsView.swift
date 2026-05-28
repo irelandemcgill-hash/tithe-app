@@ -8,6 +8,7 @@ struct SettingsView: View {
     @EnvironmentObject var subscriptionService: SubscriptionService
     @EnvironmentObject var scheduleService: ScheduleService
     @EnvironmentObject var calendarService: CalendarService
+    @EnvironmentObject var auditService: AuditService
     @ObservedObject var notifications = NotificationService.shared
     @Environment(\.dismiss) var dismiss
 
@@ -16,6 +17,7 @@ struct SettingsView: View {
     @State private var isDeletingAccount = false
     @State private var showingPlaidLink = false
     @State private var showValuesQuiz = false
+    @State private var showRetakeAudit = false
 
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
@@ -37,6 +39,7 @@ struct SettingsView: View {
                 subscriptionSection
                 titheSection
                 habitsSection
+                auditSection
                 sessionSection
                 appearanceSection
                 legalSection
@@ -453,6 +456,58 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Algorithm Audit
+
+    private var auditSection: some View {
+        settingsGroup(title: "ALGORITHM AUDIT") {
+            VStack(spacing: 0) {
+                NavigationLink {
+                    AuditHistoryView(auditService: auditService)
+                } label: {
+                    HStack {
+                        Text(CopyBank.AlgorithmAudit.sectionTitle)
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.primaryText)
+
+                        Spacer()
+
+                        if let lastDate = auditService.lastAuditDate() {
+                            Text(lastDate, style: .relative)
+                                .font(TitheTypography.captionLarge)
+                                .foregroundColor(TitheColors.secondaryText)
+                        }
+
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(TitheColors.secondaryText)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
+
+                sectionDivider
+
+                Button {
+                    showRetakeAudit = true
+                } label: {
+                    HStack {
+                        Text(CopyBank.AlgorithmAudit.retakeAction)
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.interactive)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
+                .accessibilityLabel("Take the algorithm audit again")
+            }
+        }
+        .fullScreenCover(isPresented: $showRetakeAudit) {
+            AuditRetakeView()
+        }
+    }
+
     // MARK: - Session
 
     private var sessionSection: some View {
@@ -661,6 +716,7 @@ struct SettingsView: View {
             .environmentObject(SubscriptionService())
             .environmentObject(ScheduleService())
             .environmentObject(CalendarService())
+            .environmentObject(AuditService())
             .preferredColorScheme(.dark)
     }
 }

@@ -20,6 +20,9 @@
 		D7A1F30E4B9C82A1F6E50011 /* AuditPlatformSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */; };
 		D7A1F30E4B9C82A1F6E50012 /* AuditQuestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */; };
 		D7A1F30E4B9C82A1F6E50013 /* AuditCommitmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000A /* AuditCommitmentView.swift */; };
+		D7A1F30E4B9C82A1F6E50020 /* AuditHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000B /* AuditHistoryView.swift */; };
+		D7A1F30E4B9C82A1F6E50021 /* AuditDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000C /* AuditDetailView.swift */; };
+		D7A1F30E4B9C82A1F6E50022 /* AuditRetakeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000D /* AuditRetakeView.swift */; };
 		46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
 		5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */; };
@@ -243,6 +246,9 @@
 		D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditPlatformSelectionView.swift; path = Tithe/Screens/AuditPlatformSelectionView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditQuestionView.swift; path = Tithe/Screens/AuditQuestionView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E5000A /* AuditCommitmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditCommitmentView.swift; path = Tithe/Screens/AuditCommitmentView.swift; sourceTree = SOURCE_ROOT; };
+		D7A1F30E4B9C82A1F6E5000B /* AuditHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditHistoryView.swift; path = Tithe/Screens/AuditHistoryView.swift; sourceTree = SOURCE_ROOT; };
+		D7A1F30E4B9C82A1F6E5000C /* AuditDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditDetailView.swift; path = Tithe/Screens/AuditDetailView.swift; sourceTree = SOURCE_ROOT; };
+		D7A1F30E4B9C82A1F6E5000D /* AuditRetakeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditRetakeView.swift; path = Tithe/Screens/AuditRetakeView.swift; sourceTree = SOURCE_ROOT; };
 		0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Romelu Vomelu Italic.otf"; sourceTree = "<group>"; };
 		11FB9B1139C33BA415B1EDF9 /* TitheInfoSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheInfoSheet.swift; sourceTree = "<group>"; };
 		132AA72E5AEC335DBFD95266 /* CommunityService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityService.swift; path = Tithe/Services/CommunityService.swift; sourceTree = SOURCE_ROOT; };
@@ -563,6 +569,9 @@
 				D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */,
 				D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */,
 				D7A1F30E4B9C82A1F6E5000A /* AuditCommitmentView.swift */,
+				D7A1F30E4B9C82A1F6E5000B /* AuditHistoryView.swift */,
+				D7A1F30E4B9C82A1F6E5000C /* AuditDetailView.swift */,
+				D7A1F30E4B9C82A1F6E5000D /* AuditRetakeView.swift */,
 				CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */,
 				536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */,
 				BBB00065 /* PresetsManagementView.swift */,
@@ -1128,6 +1137,9 @@
 				D7A1F30E4B9C82A1F6E50011 /* AuditPlatformSelectionView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50012 /* AuditQuestionView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50013 /* AuditCommitmentView.swift in Sources */,
+				D7A1F30E4B9C82A1F6E50020 /* AuditHistoryView.swift in Sources */,
+				D7A1F30E4B9C82A1F6E50021 /* AuditDetailView.swift in Sources */,
+				D7A1F30E4B9C82A1F6E50022 /* AuditRetakeView.swift in Sources */,
 				BBB00170 /* CommunityView.swift in Sources */,
 				BBB00172 /* AggregateStatsView.swift in Sources */,
 				BBB00174 /* FriendsListView.swift in Sources */,
