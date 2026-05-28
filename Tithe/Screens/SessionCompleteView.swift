@@ -77,7 +77,7 @@ struct SessionCompleteView: View {
                 .padding(.top, 4)
         }
         .onAppear {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
     }
 

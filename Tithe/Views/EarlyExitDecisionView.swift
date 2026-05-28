@@ -122,7 +122,7 @@ struct EarlyExitDecisionView: View {
                         .frame(width: thumbSize, height: thumbSize)
                         .overlay(
                             Image(systemName: "chevron.right")
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.system(size: 16, weight: .regular))
                                 .foregroundColor(TitheColors.immersiveBackground)
                         )
                         .offset(x: trackPadding + slideOffset)

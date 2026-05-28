@@ -100,16 +100,8 @@ struct PaywallView: View {
             if subscriptionService.products.isEmpty {
                 await subscriptionService.setup()
             }
-            // Default selection: annual
-            if selectedProduct == nil {
-                selectedProduct = annualProduct ?? subscriptionService.products.first
-            }
-        }
-        .onChange(of: subscriptionService.products) { _, products in
-            if selectedProduct == nil {
-                selectedProduct = products.first(where: { $0.id == SubscriptionService.annualProductID })
-                    ?? products.first
-            }
+            // No default selection — user makes an active choice.
+            // Cards show "Recommended" badge on annual to guide without presuming.
         }
     }
 

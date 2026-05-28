@@ -28,6 +28,7 @@ struct DashboardView: View {
     @State private var restoredAppNames: [String] = []
     @State private var savedPresets: [SessionPreset] = []
     @State private var showUpsellModal = false
+    @AppStorage("tithe.upsell.dismissed") private var hasSeenUpsell = false
 
     // Preset chip options
     private let presetDurations = [15, 25, 45, 60, 90]
@@ -128,14 +129,16 @@ struct DashboardView: View {
             }
         }
         .task {
-            if subscriptionService.isInTrial && subscriptionService.trialDaysRemaining <= 3 {
+            if subscriptionService.isInTrial && subscriptionService.trialDaysRemaining <= 3 && !hasSeenUpsell {
                 showUpsellModal = true
+                hasSeenUpsell = true
             }
         }
         .onChange(of: subscriptionService.isInTrial) { _, inTrial in
             // Fallback: if .task fired before setup() completed, trigger upsell once isInTrial updates
-            if inTrial && subscriptionService.trialDaysRemaining <= 3 && !showUpsellModal {
+            if inTrial && subscriptionService.trialDaysRemaining <= 3 && !showUpsellModal && !hasSeenUpsell {
                 showUpsellModal = true
+                hasSeenUpsell = true
             }
         }
         .fullScreenCover(isPresented: $showUpsellModal) {
