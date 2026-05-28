@@ -30,13 +30,13 @@
 | **Price** | Free (with in-app subscriptions) |
 | **Monthly** | $9.99/month (Apple Tier 10) |
 | **Annual** | $79.99/year (Apple Tier 80) |
-| **Free Trial** | 7 days |
+| **Free Trial** | 14 days |
 
 ---
 
 ## Copyright
 
-© 2026 Ireland McGill
+© 2026 Take Your Tithe LLC
 
 ---
 
@@ -91,11 +91,11 @@ Tithe is for those who know what their attention is worth. Who understand that f
 
 If you need an app to convince you your time matters, this isn't it.
 
-7 days. Full access. No commitment.
+14 days. Full access. No commitment.
 
 Your attention is already going somewhere. Make sure it's somewhere worthy.
 
-Tithe requires a subscription after a 7-day free trial.
+Tithe requires a subscription after a 14-day free trial.
 Monthly: $9.99/month
 Annual: $79.99/year (save 33%)
 
@@ -225,7 +225,7 @@ The Community tab displays aggregate focus statistics and a friends list with li
 
 ### Subscription
 
-Tithe uses StoreKit 2 with a 7-day free trial that auto-converts to a paid subscription.
+Tithe uses StoreKit 2 with a 14-day free trial that auto-converts to a paid subscription.
 
 - Monthly: $9.99/month
 - Annual: $79.99/year
