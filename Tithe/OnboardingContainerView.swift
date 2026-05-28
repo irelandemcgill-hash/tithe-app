@@ -20,6 +20,8 @@ struct OnboardingContainerView: View {
                     Screen5_Intent()
                 case .redirect:
                     Screen6_Redirect()
+                case .algorithmAudit:
+                    AuditOnboardingView()
                 case .familyControls:
                     Screen7_FamilyControlsPriming()
                 case .appSelection:

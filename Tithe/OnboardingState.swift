@@ -64,6 +64,7 @@ enum OnboardingScreen: Int, CaseIterable {
     case tagline
     case intent
     case redirect
+    case algorithmAudit    // Screen 3.5 — multi-step audit flow
     case signIn
     case familyControls
     case appSelection
@@ -82,13 +83,14 @@ enum OnboardingScreen: Int, CaseIterable {
     }
 
     /// Screens that allow back navigation.
+    /// Algorithm audit manages its own internal back navigation.
     var showsBackButton: Bool {
-        self != .thesis
+        self != .thesis && self != .algorithmAudit
     }
 
     /// All screens in the progress bar range (intent through notifications).
     static let configScreens: [OnboardingScreen] = [
-        .intent, .redirect, .signIn, .familyControls, .appSelection,
+        .intent, .redirect, .algorithmAudit, .signIn, .familyControls, .appSelection,
         .amount, .linkAccounts, .healthKitPriming, .fitnessConfig, .notifications
     ]
 }
@@ -312,6 +314,13 @@ class OnboardingState: ObservableObject {
     func completeOnboarding() {
         withAnimation(.easeInOut(duration: 0.5)) {
             isOnboardingComplete = true
+        }
+    }
+
+    /// Skips the algorithm audit and advances directly to sign-in.
+    func skipAlgorithmAudit() {
+        withAnimation(.easeInOut(duration: 0.4)) {
+            currentScreen = .signIn
         }
     }
 
