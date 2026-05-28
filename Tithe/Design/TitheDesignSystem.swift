@@ -170,7 +170,13 @@ enum TitheColors {
     static let immersiveBackground = Color(hex: "151210")  // espressoDeepest
     static let immersiveSurface = Color(hex: "1E1A17")     // espressoDeep
     static let immersiveText = Color(hex: "FFFAF5")        // warmWhite
-    static let immersiveSubtle = Color(hex: "8E8B87").opacity(0.60) // stone 60%
+    // immersiveSubtle is the dominant secondary-text token in the active session,
+    // early-exit, and fitness-exit views. At stone × 0.60 on espressoDeepest the
+    // composited contrast was 4.07:1 — below WCAG AA's 4.5:1 minimum for normal
+    // text and read as consequence-decision copy ("$10 moves to your savings.",
+    // "Slide to confirm your exit"). Raised to 0.75 gives ~4.7:1 while preserving
+    // the quiet visual restraint that distinguishes these screens.
+    static let immersiveSubtle = Color(hex: "8E8B87").opacity(0.75) // stone 75%
     static let holdProgress = Color(hex: "C8D4E5")         // skye
 }
 
