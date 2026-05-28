@@ -294,33 +294,25 @@ struct DashboardView: View {
         }
         .padding(24)
         .background(focusCardBackground)
-        .accessibilityLabel("Quick focus session, \(focusDurationMinutes) minutes")
+        .accessibilityLabel("Focus session, \(focusDurationMinutes) minutes")
         .accessibilityHint("Select a duration chip, then tap Begin")
     }
 
+    /// The "Quick Focus" caption was removed: the modifier "Quick" contradicted
+    /// friction-as-product, and the label served only as orientation on a card
+    /// whose purpose is obvious from its contents. The card now opens directly
+    /// with the duration row. "Change apps" persists as a trailing-aligned
+    /// utility action — no leading anchor needed.
     private var focusCardHeader: some View {
-        HStack {
-            Text("Quick Focus")
-                .font(TitheTypography.captionLarge)
-                .foregroundColor(
-                    colorScheme == .dark
-                        ? TitheColors.skye.opacity(0.7)
-                        : TitheColors.rouge
-                )
-                .textCase(.uppercase)
-                .tracking(1.5)
-
-            Spacer()
-
-            Button("Change apps") { showingSetup = true }
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(
-                    colorScheme == .dark
-                        ? TitheColors.secondaryText
-                        : TitheColors.rouge.opacity(0.7)
-                )
-        }
-        .padding(.bottom, 20)
+        Button("Change apps") { showingSetup = true }
+            .font(TitheTypography.bodySmall)
+            .foregroundColor(
+                colorScheme == .dark
+                    ? TitheColors.secondaryText
+                    : TitheColors.rouge.opacity(0.7)
+            )
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.bottom, 20)
     }
 
     private var focusCardDuration: some View {
