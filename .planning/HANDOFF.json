@@ -1,54 +1,41 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-27T22:20:28.674Z",
-  "phase": "03.1",
-  "phase_name": "ui-design-audit-polish (Margot autoplan)",
-  "phase_dir": ".planning/phases/03.1-ui-design-audit-polish",
-  "plan": 5,
-  "task": 11,
-  "total_tasks": 13,
-  "status": "paused",
+  "timestamp": "2026-05-28T00:00:00.000Z",
+  "phase": "11",
+  "phase_name": "Algorithm Audit (un-deferred into v2.0)",
+  "phase_dir": ".planning/phases/11-algorithm-audit",
+  "plan": 0,
+  "task": 0,
+  "total_tasks": 4,
+  "status": "not_started",
   "completed_tasks": [
-    {"id": 1, "name": "T1: Dynamic Type relativeTo on all 31 Font.custom calls", "status": "done", "commit": "49cfc21"},
-    {"id": 2, "name": "T2: WCAG AA contrast fix (secondaryText light #6B6864)", "status": "done", "commit": "49cfc21"},
-    {"id": 3, "name": "T3: Community loading shimmer + error state", "status": "done", "commit": "49cfc21"},
-    {"id": 4, "name": "T4: Habits empty state view", "status": "done", "commit": "49cfc21"},
-    {"id": 5, "name": "T5: 44pt tap target on habit checkboxes", "status": "done", "commit": "49cfc21"},
-    {"id": 6, "name": "T6: CopyBank centralization (3 hardcoded community strings)", "status": "done", "commit": "49cfc21"},
-    {"id": 7, "name": "T7: phaseAnimator breathing glow (replace orphaned repeatForever)", "status": "done", "commit": "49cfc21"},
-    {"id": 8, "name": "T8: Unit tests for AuthService + BankConnectionService", "status": "deferred"},
-    {"id": 9, "name": "T9: ShieldEnforcementService extraction from SessionService", "status": "done", "commit": "49cfc21"},
-    {"id": 10, "name": "T10: Firestore listener cap (maxFriendListeners = 20)", "status": "done", "commit": "49cfc21"},
-    {"id": 11, "name": "T11: ARCHITECTURE.md rewrite", "status": "done", "commit": "49cfc21"},
-    {"id": 12, "name": "Team capabilities audit — Claude Power Tools.xlsx ingested", "status": "done"},
-    {"id": 13, "name": "team-capabilities.md saved to core memory", "status": "done"}
+    {"id": 1, "name": "T1-T11: Margot autoplan code tasks", "status": "done", "commit": "bd1e020"},
+    {"id": 2, "name": "T12: Community ships as-is in v2.0", "status": "done", "commit": "roadmap decision"},
+    {"id": 3, "name": "T13: Algorithm Audit un-deferred into v2.0", "status": "done", "commit": "roadmap decision"},
+    {"id": 4, "name": "4 Tier 3 Margot refinements (upsell, paywall, haptic, chevron)", "status": "done", "commit": "fd6cff4"},
+    {"id": 5, "name": "CONTEXT.md (Tier 1 brand bedrock file)", "status": "done", "commit": "15e784f"}
   ],
   "remaining_tasks": [
-    {"id": 14, "name": "T12: Defer Phase 13 Community to post-launch (roadmap decision)", "status": "not_started"},
-    {"id": 15, "name": "T13: Un-defer Phase 11 Algorithm Audit into v2.0 (roadmap decision)", "status": "not_started"},
-    {"id": 16, "name": "UpsellModal frequency — once per trial window, not once per launch", "status": "not_started"},
-    {"id": 17, "name": "Pre-selected annual plan — start with no selection on paywall", "status": "not_started"},
-    {"id": 18, "name": "Session complete haptic — .light instead of .success", "status": "not_started"},
-    {"id": 19, "name": "EarlyExitDecisionView chevron weight — .regular instead of .bold", "status": "not_started"},
-    {"id": 20, "name": "Commit 63 uncommitted files from autoplan + prior sessions", "status": "not_started"},
-    {"id": 21, "name": "Create CONTEXT.md (Tier 1 brand bedrock file) — when user is ready", "status": "not_started"}
+    {"id": 6, "name": "Phase 11 Plan 1: AlgorithmAudit SwiftData models + AuditService", "status": "not_started"},
+    {"id": 7, "name": "Phase 11 Plan 2: Onboarding Screen 3.5 audit UI + commitment generator", "status": "not_started"},
+    {"id": 8, "name": "Phase 11 Plan 3: Settings entry point + audit history view", "status": "not_started"},
+    {"id": 9, "name": "Phase 11 Plan 4: Periodic check-in (30-day + behaviour triggers)", "status": "not_started"},
+    {"id": 10, "name": "Launch prep: version bump to 2.0", "status": "not_started"},
+    {"id": 11, "name": "Launch prep: TestFlight upload", "status": "not_started"},
+    {"id": 12, "name": "Launch prep: App Store screenshots + metadata", "status": "not_started"},
+    {"id": 13, "name": "Launch prep: physical device QA (Community, Paywall)", "status": "not_started"}
   ],
   "blockers": [],
   "human_actions_pending": [
-    {"action": "Commit 63 uncommitted files", "context": "Build verified (BUILD SUCCEEDED on iPhone 17 Pro) but autoplan implementation changes not yet committed", "blocking": false},
-    {"action": "Decide when to create CONTEXT.md", "context": "User understands Context Pyramid framework but hasn't requested file creation yet", "blocking": false}
+    {"action": "Attorney consultation for money transmission opinion letter", "context": "Cogent Law reply chain active. Faison Law Group and Dilendorf Law also contacted.", "blocking": false}
   ],
   "decisions": [
-    {"decision": "All 13 autoplan tasks approved as-is", "rationale": "CEO, Design, and Eng reviews passed. 3 taste decisions auto-decided. User selected Approve as-is.", "phase": "03.1"},
-    {"decision": "T8 deferred — not blocking ship", "rationale": "Unit tests for AuthService + BankConnectionService approved but low priority", "phase": "03.1"},
-    {"decision": "Team capabilities mapped to core memory", "rationale": "User shared Claude Power Tools.xlsx — full gstack skill/tool/agent mapping saved to memory/team-capabilities.md", "phase": "cross-cutting"},
-    {"decision": "Context Pyramid framework adopted", "rationale": "Tier 1 Bedrock (brand/voice/archetype), Tier 2 Active (.planning/), Tier 3 Session (handoffs/memory). Brand voice + Margot archetype should move from Tier 3 to Tier 1.", "phase": "cross-cutting"}
+    {"decision": "Community tab ships as-is in v2.0", "rationale": "Code complete. Aggregate stats provide value even solo. Empty friends state drives invite behavior. Hiding removes retention tool.", "phase": "13"},
+    {"decision": "Algorithm Audit un-deferred into v2.0", "rationale": "Most Margot-aligned feature. Intellectual depth, not just app blocking. User decision 2026-05-28.", "phase": "11"},
+    {"decision": "CONTEXT.md created as Tier 1 brand bedrock", "rationale": "Ensures brand voice, Margot archetype, NVA palette, and design principles survive across sessions.", "phase": "cross-cutting"},
+    {"decision": "T8 (unit tests) remains deferred", "rationale": "AuthService + BankConnectionService tests approved but not blocking ship.", "phase": "03.1"}
   ],
-  "uncommitted_files": [
-    "63 files total — 44 modified, 19 untracked",
-    "Key modified: TitheDesignSystem.swift, CommunityService.swift, SessionService.swift, AggregateStatsView.swift, CommunityView.swift, HabitsView.swift, DashboardHabitCard.swift, CopyBank.swift, ARCHITECTURE.md, project.pbxproj",
-    "Key untracked: ShieldEnforcementService.swift (new), Tithe/Components/ (new dir), docs/ui-audit-checklist.md, docs/ui-reference-analysis.md"
-  ],
-  "next_action": "Commit the 63 uncommitted files (autoplan T1-T11 implementation + prior session work). Then tackle the 4 Tier 3 Margot audit refinements (upsell frequency, paywall pre-selection, haptic, chevron weight). Then create CONTEXT.md when user is ready.",
-  "context_notes": "This session completed: (1) executed 9 of 13 approved autoplan tasks from the Margot UI/UX audit — Dynamic Type, WCAG contrast, community loading states, habits empty state, tap targets, CopyBank centralization, phaseAnimator, ShieldEnforcementService extraction, Firestore listener cap, ARCHITECTURE.md rewrite. All verified BUILD SUCCEEDED. (2) Discussed Context Pyramid framework for cross-functional workflow management. (3) Ingested Claude Power Tools.xlsx and mapped all 40+ gstack capabilities to Tithe workflows, saved to core memory. User is fully oriented on the toolset. Margot archetype and NVA brand voice remain the design north star. The Tithe app is code-complete for v2.0 minus the 4 small Tier 3 refinements."
+  "uncommitted_files": [],
+  "next_action": "Begin Phase 11 Algorithm Audit. Start with research/planning: read existing AlgorithmAudit SwiftData stubs in SchemaV1, review the audit trigger logic in PROJECT.md, then create the phase directory and plan the 4 implementation plans.",
+  "context_notes": "This session completed the Margot autoplan (all refinements committed), created CONTEXT.md (brand bedrock), and made two roadmap decisions: Community ships as-is, Algorithm Audit un-deferred. The app is code-complete for everything except Phase 11. After Phase 11, the remaining work is purely operational: version bump, TestFlight, App Store screenshots, device QA, submission."
 }

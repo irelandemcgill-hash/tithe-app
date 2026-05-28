@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
-status: Phase 15 Worthy Habits code complete (4/5 plans). All feature code landed. Launch prep remaining.
-stopped_at: Phase 15 Plans 1-4 complete. Plan 5 (Visual QA) deferred to device testing.
-last_updated: "2026-05-18T00:00:00.000Z"
-last_activity: 2026-05-18 — Completed Phase 15 Plans 1-4 (SchemaV3, Values Quiz, Habits Tracker, Session Integration)
+status: Phase 11 Algorithm Audit un-deferred into v2.0. Margot UI polish complete. CONTEXT.md shipped. Phase 11 is the last feature phase before App Store submission.
+stopped_at: T12/T13 roadmap decisions complete. Phase 11 planning next.
+last_updated: "2026-05-28T00:00:00.000Z"
+last_activity: 2026-05-28 — T12 (Community ships as-is), T13 (Algorithm Audit un-deferred), CONTEXT.md created, 4 Margot refinements committed
 progress:
   total_phases: 15
   completed_phases: 14
   total_plans: 48
   completed_plans: 47
-  percent: 98
+  percent: 96
 ---
 
 # Project State
@@ -21,21 +21,24 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-01)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** All feature code complete through Phase 15. Launch prep: version bump, App Store metadata, TestFlight, device QA.
+**Current focus:** Phase 11 (Algorithm Audit) un-deferred into v2.0 as final feature phase. Then launch prep: version bump, App Store metadata, TestFlight, device QA.
 
 ## Current Position
 
-Phase: 14 of 15 phases code complete (Phase 11 deferred to post-launch)
-Phase 15 (Worthy Habits): 4/5 plans complete (Plan 5 Visual QA deferred to device testing)
+Phase: 14 of 15 phases code complete. Phase 11 (Algorithm Audit) un-deferred — 0/4 plans, not started.
+Phase 13 (Community): Code complete, ships as-is in v2.0 (13-05 visual QA deferred to post-launch)
+Phase 15 (Worthy Habits): 4/5 plans complete (Plan 5 Visual QA deferred to post-launch)
+Margot UI polish: Complete (4 Tier 3 refinements committed 2026-05-28)
+CONTEXT.md: Created (Tier 1 brand bedrock file, committed 2026-05-28)
 Pre-launch hardening: 12/12 items complete
 Security hardening: 8/8 items complete (2 policy items deferred)
 Phase 9 UAT: 8/8 tests pass
 Plaid production onboarding: APPROVED (production keys configured)
 Tests: 241 passing
-Status: All feature code landed. Launch prep phase next.
-Last activity: 2026-05-18 — Phase 15 Plans 1-4 committed
+Status: Phase 11 (Algorithm Audit) is the remaining feature work before App Store submission.
+Last activity: 2026-05-28 — Roadmap decisions, CONTEXT.md, Margot refinements
 
-Progress: [██████████] 98% (v2.0 milestone — all feature code complete, QA + launch prep remaining)
+Progress: [█████████░] 96% (v2.0 milestone — Phase 11 Algorithm Audit remaining, then launch prep)
 
 ## Recent Changes (2026-05-18)
 

@@ -155,18 +155,15 @@ Plans:
 
 **Build order is dependency-constrained:** Auth + SwiftData (8) → StoreKit 2 paywall (9) → Scheduled sessions + Calendar (10) → Plaid ACH + Settings + History (12) → Community (13)
 
-> **Deferred to post-launch:** Phase 11 (Algorithm Audit + Onboarding Revision) — moved out of v2.0 critical path
+> **Build order:** Auth + SwiftData (8) → StoreKit 2 (9) → Schedules + Calendar (10) → Plaid ACH + Settings (12) → Community (13) → Worthy Habits (15) → Algorithm Audit (11)
 
 - [x] **Phase 8: Auth + SwiftData Foundation** - Sign in with Apple, Firebase Auth, SwiftData schema, and UserDefaults migration — the dependency root for everything downstream (completed 2026-04-02)
 - [x] **Phase 9: StoreKit 2 Paywall** - Two-SKU subscription paywall with 14-day trial; entitlement gating must exist before features it gates are built (completed 2026-04-02)
 - [x] **Phase 10: Scheduled Sessions + Calendar** - Per-day-of-week focus schedules, Quick Focus duration picker, and EventKit calendar integration (completed 2026-04-08)
 - [x] **Phase 12: Plaid ACH + Settings + Notifications + Session History** - ACH Cloud Function, full settings screen, complete notification implementation, and paginated session history (completed 2026-04-09)
-- [ ] **Phase 13: Community Tab** - Aggregate stats, friends layer, invite links via Universal Links, and isInSession anti-spoof enforcement
-
-> **Deferred to post-launch:**
-> - [ ] **Phase 11: Algorithm Audit + Onboarding Revision** - Per-platform audit questionnaire, commitment generator, periodic check-in, and renumbered onboarding screens
-
-- [ ] **Phase 15: Worthy Habits** - Personalized habit quiz, daily habit tracker with category grid, active session integration, curated app redirects
+- [x] **Phase 13: Community Tab** - Aggregate stats, friends layer, invite links via Universal Links, and isInSession anti-spoof enforcement (code complete 2026-04-09, 13-05 visual QA deferred to post-launch polish)
+- [x] **Phase 15: Worthy Habits** - Personalized habit quiz, daily habit tracker with category grid, active session integration (code complete 2026-05-18, 15-05 visual QA deferred to post-launch polish)
+- [ ] **Phase 11: Algorithm Audit** - Per-platform audit questionnaire, commitment generator, periodic check-in (un-deferred into v2.0, 2026-05-28)
 
 ## Phase Details
 
@@ -281,22 +278,30 @@ Plans:
 - [ ] 15-04-PLAN.md — Session Integration: "Do something worthy" active session prompt, curated app suggestions with URL scheme launching, post-session habit nudge
 - [ ] 15-05-PLAN.md — Visual QA: On-device verification of all habit screens against mockup, typography/color/spacing audit against brand system
 
----
-
-## Deferred Phases (Post-Launch)
-
-### Phase 11: Algorithm Audit + Onboarding Revision [DEFERRED]
-**Goal**: New users encounter a platform-specific algorithm audit during onboarding that generates behavioral commitments; existing users receive periodic check-in prompts; onboarding screens are renumbered and copy-locked
+### Phase 11: Algorithm Audit [UN-DEFERRED 2026-05-28]
+**Goal**: Users encounter a per-platform algorithm audit that surfaces how specific apps manipulate their attention, generates behavioral commitments, and prompts periodic check-ins. The most Margot-aligned feature: intellectual depth, not just app blocking.
 **Depends on**: Phase 10
-**Requirements**: AUDIT-01, AUDIT-02, AUDIT-03, AUDIT-04, AUDIT-05, ONBD-01, ONBD-02, ONBD-03
-**Deferred reason**: Moved out of v2.0 critical path — will revisit post-launch
+**Requirements**: AUDIT-01, AUDIT-02, AUDIT-03, AUDIT-04, AUDIT-05
+**Success Criteria** (what must be TRUE):
+  1. User can complete a per-platform audit questionnaire during onboarding (Screen 3.5) or from Settings; each platform surfaces 4 targeted questions about algorithmic manipulation patterns
+  2. The audit generates a personalized commitment statement based on the user's responses; commitments are persisted in SwiftData and mirrored to Firestore
+  3. After 30 days, a check-in prompt asks the user to review their commitments and mark progress; behaviour triggers (redirect rate increase, new platform added) can accelerate the check-in
+  4. All audit data persists in SwiftData (AlgorithmAudit, PlatformAudit, AuditResponse, AuditCommitment models) and survives app restarts
 **Plans:** 4 plans (not started)
 
 Plans:
-- [ ] 11-01: AlgorithmAudit SwiftData models — AlgorithmAudit/PlatformAudit/AuditResponse/AuditCommitment, Firestore mirror writes, AuditService
-- [ ] 11-02: Onboarding revision — 6 screens renumbered, Screen 1 two-beat animation, copy locked, Screen5_MethodSetup.swift decomposed, legacy Color.tithe* aliases removed
-- [ ] 11-03: Screen 3.5 audit UI + commitment generator — per-platform question flow, template-based commitment generator, skippable, results persisted on completion
-- [ ] 11-04: Periodic check-in — 30-day UNCalendarNotificationTrigger, behaviour trigger detection, check-in view with prior commitments mark-complete/skip
+- [ ] 11-01-PLAN.md — AlgorithmAudit SwiftData models, Firestore mirror writes, AuditService
+- [ ] 11-02-PLAN.md — Onboarding Screen 3.5 audit UI + commitment generator (per-platform question flow, template-based, skippable)
+- [ ] 11-03-PLAN.md — Settings entry point + audit history view
+- [ ] 11-04-PLAN.md — Periodic check-in (30-day trigger + behaviour triggers, check-in view with prior commitments)
+
+---
+
+## Deferred Items (Post-Launch Polish)
+
+- Phase 13-05: Community Tab visual QA on device
+- Phase 15-05: Worthy Habits visual QA + brand audit on device
+- T8: Unit tests for AuthService + BankConnectionService
 
 ---
 
@@ -319,9 +324,9 @@ Phases execute in dependency order: 8 → 9 → 10 → 12 → 13
 | 9. StoreKit 2 Paywall | 3/3 | Complete   | 2026-04-02 | - |
 | 10. Scheduled Sessions + Calendar | 4/4 | Complete    | 2026-04-09 | - |
 | 12. Plaid ACH + Settings + Notifications + Session History | 4/4 | Complete    | 2026-04-09 | - |
-| 13. Community Tab | 5/6 | In Progress|  | - |
-| 15. Worthy Habits | v2.0 | 0/5 | Not Started | - |
-| 11. Algorithm Audit + Onboarding Revision | post-launch | 0/4 | Deferred | - |
+| 13. Community Tab | v2.0 | 5/6 | Code Complete | 2026-04-09 |
+| 15. Worthy Habits | v2.0 | 4/5 | Code Complete | 2026-05-18 |
+| 11. Algorithm Audit | v2.0 | 0/4 | Not Started | - |
 
 <!-- AUTONOMOUS DECISION LOG -->
 ## Decision Audit Trail
