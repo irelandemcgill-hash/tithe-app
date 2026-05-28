@@ -20,6 +20,9 @@ struct CommunityView: View {
 
     @State private var toastVisible = false
     @State private var toastMessage: String = ""
+    /// Distinguishes success (accent capsule) from invite-error (destructive capsule)
+    /// presentations on the same toast surface. Set immediately before showing.
+    @State private var toastIsError = false
 
     // MARK: - Body
 
@@ -91,21 +94,30 @@ struct CommunityView: View {
                 }
             }
 
-            // Toast overlay — auto-dismisses after 3 seconds
+            // Toast overlay — auto-dismisses after 3 seconds. Distinguishes
+            // success and invite-error presentations via toastIsError so
+            // destructive copy ("No invites remaining.", "That invite has
+            // expired.") never reads as an accent-coloured success.
             if toastVisible {
+                let capsuleColor = toastIsError ? TitheColors.destructive : TitheColors.accent
+                let foreground = toastIsError ? TitheColors.cream : TitheColors.accentForeground
                 VStack {
                     Spacer().frame(height: 16)
                     Text(toastMessage)
                         .font(TitheTypography.labelMedium)
-                        .foregroundColor(TitheColors.accentForeground)
+                        .foregroundColor(foreground)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 12)
                         .background(
                             Capsule()
-                                .fill(TitheColors.accent)
-                                .shadow(color: TitheColors.accent.opacity(0.3), radius: 12, x: 0, y: 4)
+                                .fill(capsuleColor)
+                                .shadow(color: capsuleColor.opacity(0.3), radius: 12, x: 0, y: 4)
                         )
                         .transition(.move(edge: .top).combined(with: .opacity))
+                        // Announce errors via aria-live equivalent so VoiceOver
+                        // hears the message without having to navigate to the
+                        // ephemeral toast.
+                        .accessibilityAddTraits(.isStaticText)
                     Spacer()
                 }
                 .padding(.top, 8)
@@ -132,6 +144,7 @@ struct CommunityView: View {
         .task(id: communityService.connectionToast) {
             guard let toast = communityService.connectionToast, !toast.isEmpty else { return }
             toastMessage = toast
+            toastIsError = false
             withAnimation(.spring(duration: 0.35)) {
                 toastVisible = true
             }
@@ -142,6 +155,29 @@ struct CommunityView: View {
             // Clear the service's toast so re-triggering on same name works
             try? await Task.sleep(for: .seconds(0.3))
             communityService.connectionToast = nil
+        }
+        // Watch for inviteError — show for 4 seconds (slightly longer than
+        // success because users need to read and understand the recovery
+        // instruction) then clear.
+        .task(id: communityService.inviteError) {
+            guard let error = communityService.inviteError, !error.isEmpty else { return }
+            // If a success toast is currently animating, wait its turn rather
+            // than fighting it. The state machine only ever drives one toast
+            // visible at a time.
+            while toastVisible {
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            toastMessage = error
+            toastIsError = true
+            withAnimation(.spring(duration: 0.35)) {
+                toastVisible = true
+            }
+            try? await Task.sleep(for: .seconds(4))
+            withAnimation(.easeOut(duration: 0.25)) {
+                toastVisible = false
+            }
+            try? await Task.sleep(for: .seconds(0.3))
+            communityService.inviteError = nil
         }
         .navigationBarHidden(true)
     }

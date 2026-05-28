@@ -28,6 +28,10 @@ final class CommunityService: ObservableObject {
     @Published var connectionToast: String? = nil
     @Published var isLoading: Bool = true
     @Published var loadError: String? = nil
+    /// User-facing error message from the most recent invite flow (generate or
+    /// resolve). Observed by CommunityView to surface a destructive toast.
+    /// Cleared by the consumer after display, or before the next call.
+    @Published var inviteError: String? = nil
 
     // MARK: - Constants
 
@@ -191,11 +195,19 @@ final class CommunityService: ObservableObject {
     // MARK: - Invite Flow
 
     /// Calls the `generateInviteToken` Cloud Function and sets `inviteURL` on success.
+    /// On failure (e.g. backend invite cap exhausted), sets `inviteError` so the
+    /// CommunityView toast surfaces a specific recoverable message rather than
+    /// silently swallowing the error.
     func generateInviteLink() {
+        Task { @MainActor in self.inviteError = nil }
         let callable = Functions.functions().httpsCallable("generateInviteToken")
         callable.call([:]) { [weak self] result, error in
             if let error = error {
                 TitheLog.community.error("[CommunityService] generateInviteToken error: \(error)")
+                let message = Self.inviteErrorMessage(from: error)
+                Task { @MainActor in
+                    self?.inviteError = message
+                }
                 return
             }
             if let urlString = (result?.data as? [String: Any])?["url"] as? String,
@@ -209,12 +221,18 @@ final class CommunityService: ObservableObject {
 
     /// Calls the `resolveInviteToken` Cloud Function.
     /// On success, sets `connectionToast` to "Connected with {friendName}".
-    /// On failure (expired, already used), logs error silently — non-fatal.
+    /// On failure, sets `inviteError` with a specific recovery message
+    /// (invalid token, expired, already used, self-invite, cap reached).
     func resolveInviteToken(_ token: String) {
+        Task { @MainActor in self.inviteError = nil }
         let callable = Functions.functions().httpsCallable("resolveInviteToken")
         callable.call(["token": token]) { [weak self] result, error in
             if let error = error {
                 TitheLog.community.error("[CommunityService] resolveInviteToken error: \(error)")
+                let message = Self.inviteErrorMessage(from: error)
+                Task { @MainActor in
+                    self?.inviteError = message
+                }
                 return
             }
             if let friendName = (result?.data as? [String: Any])?["friendName"] as? String {
@@ -223,6 +241,20 @@ final class CommunityService: ObservableObject {
                 }
             }
         }
+    }
+
+    /// Maps a Cloud Function error to user-facing copy. Falls back to a
+    /// generic message for unrecognized strings rather than exposing the raw
+    /// Firebase Functions error to the user. Voice stays observational: each
+    /// message states what happened, no apology or coaching.
+    private static func inviteErrorMessage(from error: Error) -> String {
+        let message = error.localizedDescription
+        if message.contains("invite-limit-reached") { return "No invites remaining." }
+        if message.contains("invalid-token") { return "That invite link isn't recognized." }
+        if message.contains("token-already-used") { return "That invite has already been used." }
+        if message.contains("token-expired") { return "That invite has expired." }
+        if message.contains("cannot-connect-to-self") { return "You can't invite yourself." }
+        return "Something went wrong. Try again."
     }
 
     // MARK: - Session Event Writes
