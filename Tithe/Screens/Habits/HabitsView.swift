@@ -199,6 +199,16 @@ struct HabitsView: View {
                     .fill(isExpanded ? TitheColors.accent : (colorScheme == .dark ? TitheColors.surface.opacity(0.25) : TitheColors.surface.opacity(0.5)))
             )
         }
+        // Combine the visual elements so VoiceOver hears one element instead
+        // of icon-then-ratio-then-name in sequence. Value carries the dynamic
+        // expanded/collapsed state so the user knows whether double-tapping
+        // expands or collapses; hint mirrors the action that will happen.
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(category.displayName)
+        .accessibilityValue(isExpanded
+            ? "Expanded. \(completedCount) of \(habits.count) done."
+            : "Collapsed. \(completedCount) of \(habits.count) done.")
+        .accessibilityHint(isExpanded ? "Double tap to collapse" : "Double tap to expand habits")
     }
 
     // MARK: - Category Detail (expanded)
