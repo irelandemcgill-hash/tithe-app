@@ -1,41 +1,129 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-28T00:00:00.000Z",
-  "phase": "11",
-  "phase_name": "Algorithm Audit (un-deferred into v2.0)",
-  "phase_dir": ".planning/phases/11-algorithm-audit",
+  "timestamp": "2026-05-28T13:02:12Z",
+  "phase": "12",
+  "phase_name": "2026-brand-alignment",
+  "phase_dir": ".planning/phases/12-brand-alignment (not yet created)",
   "plan": 0,
   "task": 0,
-  "total_tasks": 4,
-  "status": "not_started",
-  "completed_tasks": [
-    {"id": 1, "name": "T1-T11: Margot autoplan code tasks", "status": "done", "commit": "bd1e020"},
-    {"id": 2, "name": "T12: Community ships as-is in v2.0", "status": "done", "commit": "roadmap decision"},
-    {"id": 3, "name": "T13: Algorithm Audit un-deferred into v2.0", "status": "done", "commit": "roadmap decision"},
-    {"id": 4, "name": "4 Tier 3 Margot refinements (upsell, paywall, haptic, chevron)", "status": "done", "commit": "fd6cff4"},
-    {"id": 5, "name": "CONTEXT.md (Tier 1 brand bedrock file)", "status": "done", "commit": "15e784f"}
+  "total_tasks": 0,
+  "status": "paused-awaiting-greenlight",
+  "session_context": "Comprehensive UI/UX audit and 2026 brand framework alignment. User shared 2026 luxury landscape + GTM research, requested gap analysis, then requested specialist agent delegation. Wave 1 (5 agents) complete. Awaiting user greenlight for Wave 2 implementation. Session paused due to usage limit, resuming in ~2 hours.",
+  "wave_1_completed": [
+    {
+      "agent": "refactor-cleaner",
+      "status": "done-and-committed",
+      "commit": "86cdd41",
+      "deliverable": "Dead code removed (.completing SessionPhase, IdentifiableURL, ShareSheet); legacy items annotated (titheMMethod typo, communityOptIn deprecation). Token migration inventory: 72 animation, 19 opacity, 29 radius, 12 raw color, 35 system font sites."
+    },
+    {
+      "agent": "marketing-agent",
+      "status": "done-spec-only",
+      "deliverable": "5-section strategic brief: definitive App Store copy ($9.99/$79.99), dashboard reframe (kill Quick Focus), streak->density metric, founder publishing strategy (The Account), invite scarcity (3 invites + earn via audit)."
+    },
+    {
+      "agent": "architect (consequence integrity)",
+      "status": "done-spec-only",
+      "deliverable": "6 fixes specified with state transition diagrams: (1) donation timeout 5min, (2) transfer verification polling, (3) fitness consequence views, (4) invite error handling, (5) resetStrikes wiring, (6) duplicate session records via deferredFitnessSession."
+    },
+    {
+      "agent": "a11y-architect",
+      "status": "done-spec-only",
+      "deliverable": "26 WCAG 2.2 findings: 5 CRITICAL (invisible buttons, auto-dismiss, touch targets, pill contrast), 8 HIGH, 8 MEDIUM, 5 LOW. Includes exact contrast ratio calculations for all token pairs in light + dark mode."
+    },
+    {
+      "agent": "code-architect",
+      "status": "done-spec-only",
+      "deliverable": "5 feature blueprints with file paths and build sequences: (1) session completion ritual, (2) audit dashboard card, (3) community ambient presence, (4) AudioService + 3 system sounds, (5) limited invite system with Cloud Functions."
+    }
   ],
-  "remaining_tasks": [
-    {"id": 6, "name": "Phase 11 Plan 1: AlgorithmAudit SwiftData models + AuditService", "status": "not_started"},
-    {"id": 7, "name": "Phase 11 Plan 2: Onboarding Screen 3.5 audit UI + commitment generator", "status": "not_started"},
-    {"id": 8, "name": "Phase 11 Plan 3: Settings entry point + audit history view", "status": "not_started"},
-    {"id": 9, "name": "Phase 11 Plan 4: Periodic check-in (30-day + behaviour triggers)", "status": "not_started"},
-    {"id": 10, "name": "Launch prep: version bump to 2.0", "status": "not_started"},
-    {"id": 11, "name": "Launch prep: TestFlight upload", "status": "not_started"},
-    {"id": 12, "name": "Launch prep: App Store screenshots + metadata", "status": "not_started"},
-    {"id": 13, "name": "Launch prep: physical device QA (Community, Paywall)", "status": "not_started"}
+  "phases_planned": {
+    "A_safety_integrity": {
+      "items": 7,
+      "est_minutes": 205,
+      "blockers": "None — ready to execute first",
+      "tasks": [
+        "A1: Donation timeout fix (ConsequenceService.triggerCharity:241, TitheApp scenePhase handler, DonationService.donationStartedAt)",
+        "A2: Transfer verification (ConsequenceService, SavingsConsequenceService return transferId, ConsequenceStore.update, ConsequenceRecord.updatingTransferStatus, TitheApp checkPendingTransfers on foreground)",
+        "A3: VoiceOver invisible buttons — add .accessibilityHidden(!visible) alongside .opacity(visible ? 1 : 0) in ~20 sites (Screen1_Thesis, Screen2_Problem, Screen4_Tagline, Screen14_Celebration, SessionCompleteView, ActiveSessionView)",
+        "A4: Touch targets — .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) on takeTitheButton (ActiveSessionView:153), goBackButton (EarlyExitDecisionView:172, FitnessExitDecisionView:219)",
+        "A5: ConsequenceConfirmation auto-dismiss — gate on UIAccessibility.isVoiceOverRunning, 8s when active, add UIAccessibility.post announcement on appear",
+        "A6: resetStrikes wiring — 3 lines in TitheApp onChange(of: sessionService.phase) handler at line 360",
+        "A7: Duplicate session records — add deferredFitnessSession to SessionService, defer store.record in fitness path of confirmEarlyExit, commit in chooseFitnessCharity/Debt, discard in reapplyShields"
+      ]
+    },
+    "B_contrast_perception": {
+      "items": 7,
+      "est_minutes": 95,
+      "blockers": "B1 must precede D1 (ritual uses immersiveSubtle)",
+      "tasks": [
+        "B1: immersiveSubtle opacity 0.60 -> 0.75 (TitheDesignSystem)",
+        "B2: Remove secondaryText.opacity(0.5) from DashboardView streakMessage:463 and stat card labels:503",
+        "B3: TitheSelectionPill disabled double-opacity fix (line 68-70)",
+        "B4: Duration chip + appearance pill 44pt frames (DashboardView durationChip:350-378, SettingsView appearancePill:604-624)",
+        "B5: Dark mode destructive token — rouge (1.83:1) -> rougeDark or alternative achieving 3:1 on espresso",
+        "B6: Fitness consequence views — add fitnessCompletedContent + fitnessExpiredContent to SessionCompleteView outcomeContent switch",
+        "B7: Invite error surfacing — @Published inviteError in CommunityService, error message parser, error toast in CommunityView"
+      ]
+    },
+    "C_brand_alignment": {
+      "items": 4,
+      "est_minutes": 100,
+      "blockers": "C1/C2 must precede D2 (audit card sits in reframed layout)",
+      "tasks": [
+        "C1: Dashboard reframe — remove 'Quick Focus' label, new greetings, stats relabeling ('Tithes' -> 'Redirected')",
+        "C2: Streak -> 30-day density metric (SessionStore session count by day, DashboardView 'N of 30 days', CopyBank streak subtitle replacement, remove streak nudge notifications, rename 'Consistency' toggle -> 'Session Reminders')",
+        "C3: App Store metadata reconciliation — canonical price $9.99/month, $79.99/year. Two conflicting files: /Users/irelandmcgill/Tithe/AppStoreMetadata.md and /Users/irelandmcgill/Tithe/docs/app-store-metadata.md",
+        "C4: AuditQuestionBank — fix Snapchat streak question to not contradict Tithe's own streak mechanic (resolved if C2 ships)"
+      ]
+    },
+    "D_new_features": {
+      "items": 4,
+      "est_minutes": 150,
+      "blockers": "D1 needs B1+B6; D2 needs C1+C2; D3 needs A1+A2",
+      "tasks": [
+        "D1: Session Completion Ritual — two-phase reveal (wordRevealed at 0.8s, contentRevealed at 2.2s) in SessionCompleteView, extract heroWord property",
+        "D2: DashboardAuditCard — new file /Tithe/Screens/DashboardAuditCard.swift, 3 states (no audit / due >30d / current), insert in DashboardView scroll VStack",
+        "D3: AudioService — new file /Tithe/Services/AudioService.swift, AudioToolbox singleton, playSessionStart (1057 Tink), playSessionComplete (1054 Bloom), playConsequenceAcknowledged (1033 Tock), settings toggle",
+        "D4: AmbientPresenceBackground — new file /Tithe/Screens/Community/AmbientPresenceBackground.swift, warm skye tint at 0.04-0.08 opacity proportional to activeFriendCount, integrate in CommunityView background"
+      ]
+    },
+    "E_motion_polish": {
+      "items": 5,
+      "est_minutes": 185,
+      "blockers": "E1 must precede D4 (ambient presence needs reduceMotion infra)",
+      "tasks": [
+        "E1: Reduce Motion compliance — @Environment(\\.accessibilityReduceMotion) in TitheScreenWrapper + Screen1_Thesis + Screen2_Problem + Screen4_Tagline + Screen14_Celebration + AuditCommitmentView skeleton",
+        "E2: Token migration — 72 animation sites from refactor agent inventory",
+        "E3: Token migration — opacity/radius/raw color (~60 sites)",
+        "E4: Expanded/collapsed state announcements — HabitsView categoryCard accessibilityValue + accessibilityHint",
+        "E5: System font escape migration — 35 sites (14 SF Symbol acceptable, 35 need TitheTypography migration)"
+      ]
+    },
+    "F_backend_scarcity": {
+      "items": 2,
+      "est_minutes": 135,
+      "blockers": "Requires Cloud Function deploy access",
+      "tasks": [
+        "F1: Limited Invite System — Firestore inviteCount/inviteLimit on users/{uid}, generateInviteToken cap enforcement, InviteLinkView remaining display + disabled state",
+        "F2: Invite replenishment — hasReplenished flag on connections, onSessionEvent first-session trigger increments inviter's count (capped at inviteLimit)"
+      ]
+    }
+  },
+  "decisions_made": [
+    {"decision": "Execute consequence integrity (Phase A) before new features (Phase D)", "rationale": "Sound design plays on session events; consequence flow must be stable first"},
+    {"decision": "Raise immersiveSubtle opacity to 0.75 globally rather than swap to immersiveText.opacity(0.65) per-site", "rationale": "Single token change vs N caller edits; preserves design intent"},
+    {"decision": "App Store metadata canonical price = $9.99/month, $79.99/year", "rationale": "Matches StoreKit configuration; marketing agent confirmed"},
+    {"decision": "Replace consecutive-day streak with 30-day density (N of 30 days)", "rationale": "Resolves contradiction between dashboard streak mechanic and AuditQuestionBank Snapchat question critiquing streak psychology"},
+    {"decision": "Use AudioToolbox system sounds first, AVFoundation only if custom assets ship later", "rationale": "Lighter, respects Silent Mode automatically, no AVAudioSession management needed"},
+    {"decision": "Invite cap enforced server-side in generateInviteToken Cloud Function", "rationale": "Client-side only display; backend is authoritative"},
+    {"decision": "Defer fitness session recording until decision finalized", "rationale": "Prevents duplicate records without adding delete method to append-only ConsequenceStore"}
   ],
   "blockers": [],
   "human_actions_pending": [
-    {"action": "Attorney consultation for money transmission opinion letter", "context": "Cogent Law reply chain active. Faison Law Group and Dilendorf Law also contacted.", "blocking": false}
-  ],
-  "decisions": [
-    {"decision": "Community tab ships as-is in v2.0", "rationale": "Code complete. Aggregate stats provide value even solo. Empty friends state drives invite behavior. Hiding removes retention tool.", "phase": "13"},
-    {"decision": "Algorithm Audit un-deferred into v2.0", "rationale": "Most Margot-aligned feature. Intellectual depth, not just app blocking. User decision 2026-05-28.", "phase": "11"},
-    {"decision": "CONTEXT.md created as Tier 1 brand bedrock", "rationale": "Ensures brand voice, Margot archetype, NVA palette, and design principles survive across sessions.", "phase": "cross-cutting"},
-    {"decision": "T8 (unit tests) remains deferred", "rationale": "AuthService + BankConnectionService tests approved but not blocking ship.", "phase": "03.1"}
+    {"action": "Greenlight Phase A execution (or adjust priority)", "context": "All Wave 1 specs ready; cannot start Wave 2 implementation without direction on which phases to run, in what order, and whether to commit per-phase or per-fix", "blocking": true}
   ],
   "uncommitted_files": [],
-  "next_action": "Begin Phase 11 Algorithm Audit. Start with research/planning: read existing AlgorithmAudit SwiftData stubs in SchemaV1, review the audit trigger logic in PROJECT.md, then create the phase directory and plan the 4 implementation plans.",
-  "context_notes": "This session completed the Margot autoplan (all refinements committed), created CONTEXT.md (brand bedrock), and made two roadmap decisions: Community ships as-is, Algorithm Audit un-deferred. The app is code-complete for everything except Phase 11. After Phase 11, the remaining work is purely operational: version bump, TestFlight, App Store screenshots, device QA, submission."
+  "next_action": "On resume: confirm Phase A scope with user, then begin A1 (donation timeout fix) in ConsequenceService.swift starting at triggerCharity (line 241). All specs are documented in this HANDOFF.json — agent output files at /private/tmp/claude-501/-Users-irelandmcgill-Claude-Code/8fa759a8-2ec6-4402-aa9b-c6053b2a7519/tasks/ contain full details if needed.",
+  "context_notes": "User shared extensive 2026 luxury research (presence over performance, discernment as moat, social exit, friction as finish, proof of human, intention economy) plus GTM strategy research (pivot from attention to intention economy, proof of human as feature, engineering meaningful friction). Internalized framework: Tithe is 'presence infrastructure' with 3 pillars — priced attention via consequence mechanic, discernment tools via Algorithm Audit, earned space via invite-only Community. Friction is the product. NVA palette and serif typography are proof-of-human signals. The app notices, it does not coach. Total scope across all 6 phases: 47 files touched, 167 token migration sites, 26 a11y fixes, 6 consequence integrity fixes, 4 brand alignment changes, 5 new features."
 }
