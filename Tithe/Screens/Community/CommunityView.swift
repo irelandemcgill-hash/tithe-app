@@ -30,6 +30,14 @@ struct CommunityView: View {
         ZStack(alignment: .top) {
             TitheColors.background
                 .ignoresSafeArea()
+                // Ambient presence warmth — the background tint scales with
+                // active friend density. Zero active friends leaves the canvas
+                // neutral; many active friends produces a barely perceptible
+                // skye warmth that reads as felt rather than announced.
+                .ambientPresence(
+                    isActive: communityService.hasActiveFriends,
+                    intensity: ambientIntensity
+                )
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -223,6 +231,16 @@ struct CommunityView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 32)
+    }
+
+    // MARK: - Ambient Presence Intensity
+
+    /// 0.0 (no active friends) to 1.0 (every friend in session). Drives the
+    /// ambient warmth gradient on the background. The `max(_, 1)` guard
+    /// avoids a divide-by-zero on first load when `friends.count == 0`.
+    private var ambientIntensity: Double {
+        let total = max(communityService.friends.count, 1)
+        return Double(communityService.activeFriendCount) / Double(total)
     }
 
     // MARK: - Helpers

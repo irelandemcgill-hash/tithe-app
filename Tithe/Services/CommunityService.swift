@@ -24,6 +24,14 @@ final class CommunityService: ObservableObject {
     @Published var stats: CommunityStats = .empty
     @Published var friends: [FriendStatus] = []
     @Published var hasActiveFriends: Bool = false
+
+    /// Number of friends currently in an active focus session. Derived from
+    /// `friends`; pure read, no Firestore traffic. Used by CommunityView's
+    /// AmbientPresenceModifier to scale the warmth of the background tint
+    /// from 0% (no active friends) to 100% (every friend in session).
+    var activeFriendCount: Int {
+        friends.filter(\.isInSession).count
+    }
     @Published var inviteURL: URL? = nil
     @Published var connectionToast: String? = nil
     @Published var isLoading: Bool = true
