@@ -56,6 +56,16 @@ final class SessionService: ObservableObject {
     private var activeStartedAt: Date?
     private var activeTargetSeconds: Int?
 
+    /// Holds a fitness-path early-exit `FocusSession` between `confirmEarlyExit` and
+    /// the decision point in `chooseFitnessCharity`/`chooseFitnessDebt`. Recorded only
+    /// if the user proceeds with the consequence — discarded if they choose
+    /// "Continue session" via `reapplyShields`. Without this defer, the fitness
+    /// path wrote the early-exit record immediately and a subsequent natural
+    /// completion produced a second record for the same session.
+    /// Transient (not persisted): on app-kill the active session reconciles via
+    /// `loadScheduledEnd()` instead.
+    private var deferredFitnessSession: FocusSession?
+
     // MARK: - Dependencies
 
     private let store: SessionStoreProtocol
@@ -222,10 +232,14 @@ final class SessionService: ObservableObject {
             selectedAppNames: selectedAppNames,
             outcome: .earlyExit
         )
-        store.record(session)
 
         if method == .wellbeing {
-            // FITNESS PATH: clear shields and stop monitoring — user is choosing their consequence.
+            // FITNESS PATH: defer recording until the user commits to a consequence
+            // (chooseFitnessCharity / chooseFitnessDebt). If they instead pick
+            // "Continue session" via reapplyShields, the deferred session is
+            // discarded so the eventual natural completion is the only record.
+            deferredFitnessSession = session
+            // Clear shields and stop monitoring — user is choosing their consequence.
             shieldService.clearShields()
             AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
             AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
@@ -244,7 +258,9 @@ final class SessionService: ObservableObject {
             phase = .fitnessExitDecision
 
         } else {
-            // STANDARD PATH: clear shields, stop monitoring, record consequence
+            // STANDARD PATH: record the early-exit session immediately — there's
+            // no decision point that could discard it.
+            store.record(session)
             shieldService.clearShields()
             AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
             AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
@@ -331,6 +347,12 @@ final class SessionService: ObservableObject {
     /// Re-applies shields after user chooses "Stay Focused" in Gate 2.
     /// Delegates to ShieldEnforcementService and resumes the active session.
     func reapplyShields() {
+        // Discard any deferred fitness-path early-exit record — the user is
+        // continuing the session, so the eventual natural completion is the
+        // only event worth persisting. Without this, a "Continue session"
+        // followed by natural completion produced two records.
+        deferredFitnessSession = nil
+
         shieldService.reapplyShields()
 
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
@@ -348,6 +370,13 @@ final class SessionService: ObservableObject {
     /// Triggers the charity consequence flow and transitions to earlyExit.
     func chooseFitnessCharity() {
         guard phase == .fitnessExitDecision else { return }
+
+        // Commit the deferred early-exit session record now — the user has
+        // chosen a consequence rather than continuing the session.
+        if let deferred = deferredFitnessSession {
+            store.record(deferred)
+            deferredFitnessSession = nil
+        }
 
         clearActiveSession()
 
@@ -371,6 +400,13 @@ final class SessionService: ObservableObject {
     /// Creates a FitnessDebt record and persists it to App Group.
     func chooseFitnessDebt() {
         guard phase == .fitnessExitDecision else { return }
+
+        // Commit the deferred early-exit session record now — the user has
+        // chosen to carry forward rather than continue.
+        if let deferred = deferredFitnessSession {
+            store.record(deferred)
+            deferredFitnessSession = nil
+        }
 
         let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
         let current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
@@ -420,6 +456,11 @@ final class SessionService: ObservableObject {
 
     /// Returns the session to .idle. Call after user dismisses the completion or consequence screen.
     func returnToIdle() {
+        // Defensive cleanup — a deferred fitness session that survived to here
+        // means the state machine reached a terminal state without choosing
+        // charity, debt, or continue. Discard rather than persist a record that
+        // no decision was made for.
+        deferredFitnessSession = nil
         // Clear any stale early exit flag before returning to idle
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.earlyExitRequested)
         phase = .idle
