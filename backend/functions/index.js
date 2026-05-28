@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { onCall, onRequest } = require("firebase-functions/v2/https");
+const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentWritten, onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
@@ -899,6 +899,47 @@ exports.onSessionEvent = onDocumentWritten(
         const shardRef = db.collection("stats").doc("shards").collection("shards").doc(`shard_${shardIdx}`);
         await shardRef.set({ hoursDelta: admin.firestore.FieldValue.increment(durationHours) }, { merge: true });
       }
+
+      // First-session replenishment: if this is the invitee's first session end,
+      // replenish the inviter's invite count by 1 (capped at inviteLimit).
+      // Uses sessionEvents (type==='end') because sessions are stored in local
+      // UserDefaults, not Firestore.
+      const endEventsSnap = await db.collection("users").doc(uid)
+        .collection("sessionEvents")
+        .where("type", "==", "end")
+        .count()
+        .get();
+
+      const endEventCount = endEventsSnap.data().count;
+      if (endEventCount === 1) {
+        const myConnections = await db.collection("users").doc(uid)
+          .collection("connections")
+          .get();
+
+        for (const connDoc of myConnections.docs) {
+          const inviterUid = connDoc.id;
+          const inviterConnRef = db.collection("users").doc(inviterUid)
+            .collection("connections").doc(uid);
+          const inviterConn = await inviterConnRef.get();
+
+          if (!inviterConn.exists) continue;
+          if (inviterConn.data().hasReplenished === true) continue;
+          // Legacy connections without the flag are not eligible
+          if (inviterConn.data().hasReplenished === undefined) continue;
+
+          // Replenish capped at inviteLimit; transaction prevents double-count
+          // if a duplicate trigger fires for the same first session
+          await db.runTransaction(async (tx) => {
+            const inviterRef = db.collection("users").doc(inviterUid);
+            const inviterSnap = await tx.get(inviterRef);
+            const currentCount = typeof inviterSnap.data()?.inviteCount === "number" ? inviterSnap.data().inviteCount : 3;
+            const limit = typeof inviterSnap.data()?.inviteLimit === "number" ? inviterSnap.data().inviteLimit : 3;
+            const newCount = Math.min(currentCount + 1, limit);
+            tx.update(inviterRef, { inviteCount: newCount });
+            tx.update(inviterConnRef, { hasReplenished: true });
+          });
+        }
+      }
     }
   }
 );
@@ -986,7 +1027,14 @@ exports.generateInviteToken = onCall(
 
     const uid = request.auth.uid;
     const userDoc = await db.collection("users").doc(uid).get();
-    const fromDisplayName = userDoc.exists ? (userDoc.data().displayName || "Tithe User") : "Tithe User";
+    const userData = userDoc.exists ? userDoc.data() : {};
+    const fromDisplayName = userData.displayName || "Tithe User";
+
+    // Lazy-default: existing users without inviteCount get 3
+    const inviteCount = typeof userData.inviteCount === "number" ? userData.inviteCount : 3;
+    if (inviteCount <= 0) {
+      throw new HttpsError("resource-exhausted", "invite-limit-reached");
+    }
 
     // Generate 12-char alphanumeric token
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -1004,6 +1052,20 @@ exports.generateInviteToken = onCall(
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       expiresAt: admin.firestore.Timestamp.fromDate(expiresAt),
       status: "pending",
+    });
+
+    // Atomically decrement inviteCount; transaction prevents races on simultaneous calls
+    await db.runTransaction(async (tx) => {
+      const docRef = db.collection("users").doc(uid);
+      const snap = await tx.get(docRef);
+      const current = typeof snap.data()?.inviteCount === "number" ? snap.data().inviteCount : 3;
+      if (current <= 0) {
+        throw new HttpsError("resource-exhausted", "invite-limit-reached");
+      }
+      tx.update(docRef, {
+        inviteCount: current - 1,
+        inviteLimit: typeof snap.data()?.inviteLimit === "number" ? snap.data().inviteLimit : 3,
+      });
     });
 
     return { token, url: `https://app.takeyourtithe.com/invite/${token}` };
@@ -1063,7 +1125,7 @@ exports.resolveInviteToken = onCall(
 
     batch.set(
       db.collection("users").doc(fromUid).collection("connections").doc(toUid),
-      { displayName: toDisplayName, connectedAt: admin.firestore.FieldValue.serverTimestamp(), uid: toUid }
+      { displayName: toDisplayName, connectedAt: admin.firestore.FieldValue.serverTimestamp(), uid: toUid, hasReplenished: false }
     );
     batch.set(
       db.collection("users").doc(toUid).collection("connections").doc(fromUid),
