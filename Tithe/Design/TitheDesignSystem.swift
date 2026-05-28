@@ -17,6 +17,13 @@ enum TitheColors {
     // Rouge — consequence, weight, action.
     static let rouge = Color(hex: "9B332A")          // mid — primary red
     static let rougeDark = Color(hex: "69161D")      // deep — dark contexts
+    // Lighter warm-coral variant of rouge, introduced for the dark-mode
+    // destructive token. Standard rouge on espressoDeep gives ~1.83:1 —
+    // failing the 3:1 UI-component minimum and unsafe for destructive
+    // labels ("Sign out", "Delete account"). rougeWarm hits ~5:1 against
+    // espressoDeep and stays inside the warm earth-tone family rather
+    // than shifting toward system-red brightness.
+    static let rougeWarm = Color(hex: "D5847A")      // light — dark-mode destructive
 
     // Cream — warmth, light backgrounds, body.
     static let cream = Color(hex: "FAF6EE")
@@ -132,10 +139,13 @@ enum TitheColors {
     }
 
     /// Destructive actions: delete, disconnect, cancel subscription.
+    /// Dark mode uses rougeWarm (~5:1 on espressoDeep) so destructive labels
+    /// meet WCAG AA 4.5:1 for text and well exceed the 3:1 UI minimum.
+    /// Standard rouge sat at ~1.83:1 and rendered destructive copy near-illegible.
     static var destructive: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "9B332A"))    // rouge — visible on dark
+                ? UIColor(Color(hex: "D5847A"))    // rougeWarm — readable on dark
                 : UIColor(Color(hex: "69161D"))    // rougeDark — weight on light
         })
     }
