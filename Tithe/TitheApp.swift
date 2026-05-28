@@ -365,7 +365,16 @@ struct TitheApp: App {
                 }
             }
             // Dual-write: when a session completes or early-exits, mirror latest session to SwiftData
-            .onChange(of: sessionService.phase) { _, newPhase in
+            .onChange(of: sessionService.phase) { oldPhase, newPhase in
+                // Per-session strike reset. Strike count tracks Family Controls
+                // authorization revocations within a single session; carrying them
+                // across sessions would cause unrelated authorization flickers
+                // (one strike each, over weeks) to accumulate to the 3-strike
+                // membership-revoked threshold. Reset on transition into an
+                // active session (not when re-entering an already-active state).
+                if newPhase.isActive && !oldPhase.isActive {
+                    focusAuthService.resetStrikes()
+                }
                 if newPhase == .completed || newPhase == .earlyExit {
                     let store = SessionStore()
                     if let latestSession = store.sessions.last {
