@@ -64,10 +64,17 @@ struct TitheSelectionPill<Content: View>: View {
             action()
         } label: {
             content()
+                // Disabled communication lives on the outer .opacity(0.4) alone.
+                // The prior cream.opacity(isDisabled ? 0.4 : 0.7) multiplied
+                // with the outer × 0.4 to give 0.16 effective alpha — a 3.6:1
+                // contrast that fell below WCAG AA for normal text on a
+                // disabled control that still rendered readable text. Keeping
+                // foreground at cream.opacity(0.7) and letting the outer
+                // opacity carry the disabled signal yields ~5.7:1.
                 .foregroundColor(
                     isSelected && fillsOnSelect
                         ? TitheColors.espressoDeep
-                        : TitheColors.cream.opacity(isDisabled ? 0.4 : 0.7)
+                        : TitheColors.cream.opacity(0.7)
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
@@ -84,6 +91,7 @@ struct TitheSelectionPill<Content: View>: View {
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.4 : 1.0)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityValue(isDisabled ? "Unavailable" : "")
         .accessibilityHint(accessibilityHintText ?? defaultHint)
         .animation(.easeInOut(duration: 0.15), value: isSelected)
     }
