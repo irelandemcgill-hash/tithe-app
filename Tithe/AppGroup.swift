@@ -164,6 +164,16 @@ enum AppGroup {
         /// Used as a dedup guard to prevent double-recording on app restart mid-consequence.
         static let consequenceTriggeredSessionId = "tithe.consequence.triggeredSessionId"
 
+        /// Double (TimeInterval since 1970) — wall-clock time when ConsequenceService entered
+        /// .awaitingDonation. Used to recover from app-kill mid-donation: on relaunch, if this
+        /// value is present and older than the 5-minute timeout, the consequence is recorded
+        /// as .owed during reconcile. Cleared when the donation resolves or times out.
+        static let awaitingDonationSince = "tithe.consequence.awaitingDonationSince"
+
+        /// Double — the pending donation amount captured when .awaitingDonation began.
+        /// Read on app-kill recovery so the .owed record carries the correct amount.
+        static let awaitingDonationAmount = "tithe.consequence.awaitingDonationAmount"
+
         // MARK: Fitness Debt (3-day carry-forward after fitness early exit)
 
         /// Data (JSON-encoded FitnessDebt) — active fitness debt from a broken wellbeing session.

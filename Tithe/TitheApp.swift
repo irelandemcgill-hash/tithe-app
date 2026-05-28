@@ -328,6 +328,10 @@ struct TitheApp: App {
                     sessionService.reconcile()
                     sessionService.checkEarlyExitFlag()
                     focusAuthService.checkAuthorization()
+                    // Recover from a stuck .awaitingDonation phase. Two cases:
+                    // (a) iOS suspended our 5-minute timeout Task while backgrounded,
+                    // (b) the app was force-quit during the donation flow and relaunched.
+                    consequenceService.recoverFromStaleAwaitingDonation()
                     let schedules = (try? container.mainContext.fetch(FetchDescriptor<SchemaV1.FocusSchedule>())) ?? []
                     scheduleService.reRegisterAll(schedules: schedules)
                     NotificationService.shared.refreshScheduledNotifications()

@@ -62,6 +62,18 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     private let onTriggerCharity: (Double) async -> Void
     private let onTriggerFitness: (FitnessGoal?, Date) async -> Void
 
+    // MARK: - Donation Timeout
+
+    /// Maximum time the consequence may sit in `.awaitingDonation` before being
+    /// auto-recorded as `.owed`. Five minutes matches the typical attention window
+    /// for completing a donation in Every.org's hosted flow; longer suggests Safari
+    /// was force-quit, the deep link failed, or the user abandoned without exiting.
+    static let donationTimeoutInterval: TimeInterval = 300
+
+    /// Background task that fires after `donationTimeoutInterval` if `.awaitingDonation`
+    /// has not resolved. Cancelled on success, exit, or `resetForNewSession`.
+    private var donationTimeoutTask: Task<Void, Never>?
+
     // MARK: - Duplicate Guard
 
     /// Stores the session UUID for which a consequence has already been triggered.
@@ -237,7 +249,8 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     // MARK: - Charity Path
 
     /// Triggers the charity donation flow.
-    /// Sets phase to .awaitingDonation. Outcome is recorded when handleDonationCallback is called.
+    /// Sets phase to .awaitingDonation. Outcome is recorded when handleDonationCallback is called,
+    /// or auto-recorded as .owed if the 5-minute timeout expires (e.g. Safari force-quit).
     func triggerCharity(amount: Double) async {
         consequencePhase = .awaitingDonation
 
@@ -271,8 +284,14 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
                 consequenceStore.append(record)
                 lastOutcome = .owed
                 consequencePhase = .confirmed(.owed)
+            } else {
+                // Live mode — phase stays .awaitingDonation until the deep link arrives.
+                // Persist start time + amount so app-kill mid-flow can recover on relaunch,
+                // and schedule an in-process timeout for force-quit-of-Safari recovery.
+                AppGroup.defaults.set(Date().timeIntervalSince1970, forKey: AppGroup.Keys.awaitingDonationSince)
+                AppGroup.defaults.set(amount, forKey: AppGroup.Keys.awaitingDonationAmount)
+                startDonationTimeout(amount: amount)
             }
-            // In live mode, phase stays .awaitingDonation until deep link callback arrives
         } else {
             // Closure path (used in legacy/test injection)
             await onTriggerCharity(amount)
@@ -289,11 +308,91 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         }
     }
 
+    /// Schedules the in-process donation timeout. Cancels any prior task first.
+    /// On expiry, records `.owed` only if phase is still `.awaitingDonation` —
+    /// a successful or exit callback will have already cancelled the task and
+    /// transitioned the phase, making expiry a no-op.
+    private func startDonationTimeout(amount: Double) {
+        donationTimeoutTask?.cancel()
+        donationTimeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.donationTimeoutInterval))
+            guard let self else { return }
+            guard !Task.isCancelled else { return }
+            guard case .awaitingDonation = self.consequencePhase else { return }
+            self.recordDonationOwed(amount: amount)
+        }
+    }
+
+    /// Writes a `.owed` record for an unresolved donation, clears persistence,
+    /// and transitions the phase. Shared by the in-process timeout, the
+    /// foreground stale-state check, and the cold-launch recovery path.
+    private func recordDonationOwed(amount: Double) {
+        let record = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .cause,
+            amountOrGoal: amount,
+            goalType: nil,
+            outcome: .owed
+        )
+        consequenceStore.append(record)
+        lastOutcome = .owed
+        consequencePhase = .confirmed(.owed)
+        clearAwaitingDonationPersistence()
+        donationService?.reset()
+    }
+
+    private func clearAwaitingDonationPersistence() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.awaitingDonationSince)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.awaitingDonationAmount)
+    }
+
+    // MARK: - Foreground Recovery
+
+    /// Called from the scenePhase `.active` handler. Two recovery paths:
+    /// 1. If phase is `.awaitingDonation` and at least `donationTimeoutInterval` has elapsed
+    ///    since `triggerCharity`, record `.owed` immediately. Handles iOS suspending the
+    ///    in-process Task while backgrounded.
+    /// 2. If phase is `.idle` but persistence shows a stale `.awaitingDonation` (app was
+    ///    killed mid-flow and relaunched), record `.owed` from persisted amount.
+    func recoverFromStaleAwaitingDonation() {
+        let since = AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationSince)
+        let amount = AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationAmount)
+        guard since > 0 else { return }
+        let elapsed = Date().timeIntervalSince1970 - since
+
+        if case .awaitingDonation = consequencePhase {
+            // Active-phase recovery: only if timeout has actually elapsed
+            guard elapsed >= Self.donationTimeoutInterval else { return }
+            donationTimeoutTask?.cancel()
+            recordDonationOwed(amount: amount)
+        } else {
+            // Cold-launch recovery: stale flag with no live phase. Always reconcile —
+            // even if the donation actually completed, we never received the callback
+            // and the user's record-of-truth should reflect "owed" rather than
+            // a silent loss.
+            clearAwaitingDonationPersistence()
+            guard elapsed >= Self.donationTimeoutInterval else {
+                // Less than 5 minutes elapsed and no phase active — the user likely
+                // reopened the app quickly. Clear the flag and stay silent; if Every.org
+                // eventually fires the deep link the dedup logic in handleDonationComplete
+                // will still treat it correctly (phase is .idle, so it no-ops).
+                return
+            }
+            recordDonationOwed(amount: amount)
+        }
+    }
+
     // MARK: - Donation Callbacks
 
     /// Called when the Every.org deep link returns tithe://donation-complete.
     /// Records a .completed outcome for the pending charity consequence.
+    /// No-op if the phase has already moved past `.awaitingDonation` — the
+    /// timeout or a prior callback already wrote a record, and we must not
+    /// duplicate it.
     func handleDonationComplete() {
+        guard case .awaitingDonation = consequencePhase else { return }
+        donationTimeoutTask?.cancel()
         let amount = donationService?.pendingAmount ?? 0
         let record = ConsequenceRecord(
             id: UUID(),
@@ -306,12 +405,16 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         consequenceStore.append(record)
         lastOutcome = .completed
         consequencePhase = .confirmed(.completed)
+        clearAwaitingDonationPersistence()
         donationService?.handleDonationComplete()
     }
 
     /// Called when the user exits Every.org without donating (tithe://donation-exit).
     /// Records the consequence as .owed.
+    /// Dedup guard: only writes if phase is still `.awaitingDonation`.
     func handleDonationExit() {
+        guard case .awaitingDonation = consequencePhase else { return }
+        donationTimeoutTask?.cancel()
         let amount = donationService?.pendingAmount ?? 0
         let record = ConsequenceRecord(
             id: UUID(),
@@ -324,6 +427,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         consequenceStore.append(record)
         lastOutcome = .owed
         consequencePhase = .confirmed(.owed)
+        clearAwaitingDonationPersistence()
         donationService?.handleDonationExit()
     }
 
@@ -331,8 +435,11 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
 
     /// Resets consequence state for a new session. Call after the confirmation card dismisses.
     func resetForNewSession() {
+        donationTimeoutTask?.cancel()
+        donationTimeoutTask = nil
         lastOutcome = nil
         consequencePhase = .idle
         hasTriggeredForSession = nil
+        clearAwaitingDonationPersistence()
     }
 }
