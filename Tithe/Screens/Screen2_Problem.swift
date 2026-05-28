@@ -2,6 +2,7 @@ import SwiftUI
 
 struct Screen2_Problem: View {
     @EnvironmentObject var state: OnboardingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var line1Visible = false
     @State private var line2Visible = false
     @State private var line3Visible = false
@@ -53,6 +54,16 @@ struct Screen2_Problem: View {
             }
         }
         .onAppear {
+            // Reduce Motion: skip the 4.2-second staggered reveal entirely.
+            // The offset(y:) animation is the vestibular trigger; the delay
+            // is just a barrier for users who need to read at their own pace.
+            if reduceMotion {
+                line1Visible = true
+                line2Visible = true
+                line3Visible = true
+                buttonVisible = true
+                return
+            }
             withAnimation(.easeOut(duration: 0.9).delay(0.4)) {
                 line1Visible = true
             }

@@ -8,6 +8,7 @@ import SwiftUI
 
 struct Screen4_Tagline: View {
     @EnvironmentObject var state: OnboardingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var headlineVisible = false
     @State private var ctaVisible = false
@@ -39,6 +40,11 @@ struct Screen4_Tagline: View {
             }
         }
         .onAppear {
+            if reduceMotion {
+                headlineVisible = true
+                ctaVisible = true
+                return
+            }
             withAnimation(.easeOut(duration: 1.0).delay(0.4)) {
                 headlineVisible = true
             }

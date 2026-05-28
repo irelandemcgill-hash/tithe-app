@@ -10,6 +10,7 @@ import SwiftUI
 struct Screen14_Celebration: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var authService: AuthService
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var markVisible = false
     @State private var headlineVisible = false
@@ -93,6 +94,13 @@ struct Screen14_Celebration: View {
             }
         }
         .onAppear {
+            if reduceMotion {
+                markVisible = true
+                headlineVisible = true
+                subtextVisible = true
+                ctaVisible = true
+                return
+            }
             // Staggered fade-in sequence
             withAnimation(.easeOut(duration: 0.6).delay(0.3)) {
                 markVisible = true

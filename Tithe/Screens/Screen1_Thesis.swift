@@ -9,6 +9,7 @@ import SwiftUI
 
 struct Screen1_Thesis: View {
     @EnvironmentObject var state: OnboardingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var markVisible = false
     @State private var headlineVisible = false
@@ -66,6 +67,17 @@ struct Screen1_Thesis: View {
             }
         }
         .onAppear {
+            // Reduce Motion: skip the 2.6-second staggered reveal and show
+            // everything at once. The CTA is otherwise unreachable for users
+            // with vestibular sensitivity who cannot sit through the fade
+            // chain. Content is identical; only the entrance timing changes.
+            if reduceMotion {
+                markVisible = true
+                headlineVisible = true
+                subtextVisible = true
+                ctaVisible = true
+                return
+            }
             withAnimation(.easeOut(duration: 1.0).delay(0.3)) {
                 markVisible = true
             }

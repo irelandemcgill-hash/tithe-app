@@ -40,6 +40,8 @@ struct TitheOnboardingScreen<Content: View>: View {
     /// Fade-in duration in seconds. Default 0.6.
     var fadeDuration: Double = 0.6
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack {
             TitheColors.espressoDeep.ignoresSafeArea()
@@ -50,6 +52,14 @@ struct TitheOnboardingScreen<Content: View>: View {
             .opacity(contentVisible ? 1 : 0)
         }
         .onAppear {
+            // Reduce Motion: show content immediately. The fade itself is
+            // opacity-only and compositor-safe, but the delay forces a wait
+            // that users with vestibular sensitivity or impatience don't
+            // benefit from. Honoring the system setting respects both.
+            if reduceMotion {
+                contentVisible = true
+                return
+            }
             withAnimation(.easeOut(duration: fadeDuration).delay(fadeDelay)) {
                 contentVisible = true
             }
@@ -63,6 +73,7 @@ struct TitheOnboardingScreen<Content: View>: View {
 /// Use when `TitheOnboardingScreen` wrapper isn't appropriate (e.g., modal content).
 struct TitheFadeInModifier: ViewModifier {
     @State private var visible = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let delay: Double
     let duration: Double
 
@@ -70,6 +81,10 @@ struct TitheFadeInModifier: ViewModifier {
         content
             .opacity(visible ? 1 : 0)
             .onAppear {
+                if reduceMotion {
+                    visible = true
+                    return
+                }
                 withAnimation(.easeOut(duration: duration).delay(delay)) {
                     visible = true
                 }

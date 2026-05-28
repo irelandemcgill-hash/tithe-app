@@ -161,6 +161,7 @@ private struct CommitmentRow: View {
 
 private struct SkeletonRow: View {
     @State private var isAnimating = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 12) {
@@ -173,8 +174,18 @@ private struct SkeletonRow: View {
                 .frame(height: 14)
         }
         .frame(minHeight: 44)
-        .opacity(isAnimating ? 0.4 : 0.8)
-        .animation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true), value: isAnimating)
-        .onAppear { isAnimating = true }
+        // Reduce Motion: hold the skeleton at a fixed mid-opacity rather than
+        // a forever-repeating pulse. The shimmer is decorative; users with
+        // vestibular sensitivity or attention triggers should not have a
+        // perpetually animating element on screen while content loads.
+        .opacity(reduceMotion ? 0.6 : (isAnimating ? 0.4 : 0.8))
+        .animation(
+            reduceMotion ? .none : .easeInOut(duration: 1.0).repeatForever(autoreverses: true),
+            value: isAnimating
+        )
+        .onAppear {
+            guard !reduceMotion else { return }
+            isAnimating = true
+        }
     }
 }
