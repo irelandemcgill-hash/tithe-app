@@ -111,6 +111,7 @@ final class NotificationService: ObservableObject {
         /// Prefix — full ID is "tithe.calendar.alert.{eventId}"
         static let calendarAlert    = "tithe.calendar.alert"
         static let weeklySummary    = "tithe.summary.weekly"
+        static let auditCheckIn     = "tithe.audit.checkin"
     }
 
     // MARK: - Schedule Focus Reminder
@@ -473,6 +474,41 @@ final class NotificationService: ObservableObject {
     /// Cancels the weekly summary notification.
     func cancelWeeklySummary() {
         center.removePendingNotificationRequests(withIdentifiers: [Identifier.weeklySummary])
+    }
+
+    // MARK: - Audit Check-In (30-day periodic)
+
+    /// Schedules a single local notification at the given date to prompt an audit check-in.
+    /// Cancels any existing audit notification first. One notification per audit cycle.
+    func scheduleAuditCheckIn(at date: Date) {
+        cancelAuditCheckIn()
+
+        let content = UNMutableNotificationContent()
+        content.title = CopyBank.AlgorithmAudit.sectionTitle
+        content.body = CopyBank.AlgorithmAudit.checkInPrompt
+        content.sound = .default
+
+        let components = Calendar.current.dateComponents(
+            [.year, .month, .day, .hour],
+            from: date
+        )
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: components,
+            repeats: false
+        )
+
+        let request = UNNotificationRequest(
+            identifier: Identifier.auditCheckIn,
+            content: content,
+            trigger: trigger
+        )
+
+        center.add(request)
+    }
+
+    /// Cancels any pending audit check-in notification.
+    func cancelAuditCheckIn() {
+        center.removePendingNotificationRequests(withIdentifiers: [Identifier.auditCheckIn])
     }
 
     // MARK: - Cancel All

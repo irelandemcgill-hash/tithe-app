@@ -27,6 +27,8 @@ struct TitheApp: App {
     @StateObject private var auditService: AuditService
 
     @State private var selectedTab: Int = 0
+    @State private var showAuditCheckIn = false
+    @State private var auditCheckInTrigger: AuditService.CheckInTrigger = .thirtyDays
 
     /// 0 = System, 1 = Light, 2 = Dark — mirrors SettingsView
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
@@ -287,6 +289,11 @@ struct TitheApp: App {
                             .environmentObject(sessionService)
                             .interactiveDismissDisabled()
                     }
+                    // Periodic audit check-in — behaviour or 30-day trigger
+                    .sheet(isPresented: $showAuditCheckIn) {
+                        AuditCheckInView(triggerReason: auditCheckInTrigger)
+                            .environmentObject(auditService)
+                    }
                 }
             }
             .task {
@@ -327,6 +334,12 @@ struct TitheApp: App {
                     Task { await calendarService.rescanIfEnabled() }
                     // Check if Plaid webhook flagged a bank re-link while app was backgrounded
                     Task { await bankService.checkWebhookRelinkStatus() }
+                    // Behaviour-triggered audit check-in (only when no session active)
+                    if sessionService.phase == .idle,
+                       auditService.shouldPromptBehaviourAudit() {
+                        auditCheckInTrigger = auditService.determineTriggerReason()
+                        showAuditCheckIn = true
+                    }
                 }
                 if newPhase == .background {
                     calendarService.scheduleNextRescan()

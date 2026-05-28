@@ -247,6 +247,9 @@ final class AuditService: ObservableObject {
             // 8. Snapshot current blocked apps for behaviour trigger comparison
             snapshotBlockedApps()
 
+            // 9. Schedule 30-day check-in notification
+            scheduleAuditCheckIn()
+
         } catch {
             TitheLog.audit.error("AuditService: SwiftData persist failed — \(error)")
         }
@@ -382,6 +385,21 @@ final class AuditService: ObservableObject {
         defaults.removeObject(forKey: Keys.currentQuestionIndex)
         defaults.removeObject(forKey: Keys.responses)
         defaults.removeObject(forKey: Keys.auditInProgress)
+    }
+
+    // MARK: - Periodic Check-In Scheduling
+
+    /// Schedules a local notification 30 days after the most recent audit.
+    /// Cancels any existing check-in first. Called automatically on audit completion.
+    func scheduleAuditCheckIn() {
+        guard let lastDate = lastAuditDate() else { return }
+        guard let checkInDate = Calendar.current.date(byAdding: .day, value: 30, to: lastDate) else { return }
+        NotificationService.shared.scheduleAuditCheckIn(at: checkInDate)
+    }
+
+    /// Cancels any pending audit check-in notification.
+    func cancelPendingCheckIn() {
+        NotificationService.shared.cancelAuditCheckIn()
     }
 
     // MARK: - Behaviour Triggers
