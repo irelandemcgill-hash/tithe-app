@@ -84,6 +84,10 @@ struct Screen14_Celebration: View {
                 .accessibilityLabel("Lock in")
                 .accessibilityHint("Completes onboarding and opens the Tithe dashboard")
                 .opacity(ctaVisible ? 1 : 0)
+                // Lock-in button is the irreversible commitment that finishes
+                // onboarding — must not be activatable by VoiceOver before the
+                // user has heard the surrounding context.
+                .accessibilityHidden(!ctaVisible)
                 .padding(.horizontal, 32)
                 .padding(.bottom, 60)
             }

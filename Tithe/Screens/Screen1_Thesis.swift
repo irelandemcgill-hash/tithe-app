@@ -58,6 +58,11 @@ struct Screen1_Thesis: View {
                 .padding(.horizontal, 32)
                 .padding(.bottom, 60)
                 .opacity(ctaVisible ? 1 : 0)
+                // Exclude from the accessibility tree until visually present.
+                // Otherwise VoiceOver activates the button during the fade-in
+                // delay and the user advances the screen before the content
+                // they're meant to read has appeared.
+                .accessibilityHidden(!ctaVisible)
             }
         }
         .onAppear {

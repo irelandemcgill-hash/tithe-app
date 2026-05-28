@@ -47,6 +47,9 @@ struct Screen2_Problem: View {
                 .padding(.horizontal, 32)
                 .padding(.bottom, 60)
                 .opacity(buttonVisible ? 1 : 0)
+                // VoiceOver excludes invisible buttons — prevents premature
+                // advance during the multi-second staggered entrance.
+                .accessibilityHidden(!buttonVisible)
             }
         }
         .onAppear {

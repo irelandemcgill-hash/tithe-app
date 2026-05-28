@@ -34,6 +34,8 @@ struct Screen4_Tagline: View {
                 .padding(.horizontal, 32)
                 .padding(.bottom, 60)
                 .opacity(ctaVisible ? 1 : 0)
+                // Hide from VoiceOver during the fade-in delay.
+                .accessibilityHidden(!ctaVisible)
             }
         }
         .onAppear {

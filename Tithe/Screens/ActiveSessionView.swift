@@ -61,6 +61,11 @@ struct ActiveSessionView: View {
                 // Exit — quiet, understated, always available
                 takeTitheButton
                     .opacity(appeared ? 1 : 0)
+                    // The early-exit button triggers a real financial or fitness
+                    // consequence. Block VoiceOver activation until the user has
+                    // heard the session context (block screen quote, duration,
+                    // and selected method) that has just faded in.
+                    .accessibilityHidden(!appeared)
 
                 Spacer().frame(height: TitheSpacing.safeBottom)
             }

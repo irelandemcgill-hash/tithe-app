@@ -80,6 +80,9 @@ struct Screen3_SignIn: View {
                 .padding(.horizontal, 32)
                 .padding(.bottom, 60)
                 .opacity(ctaVisible ? 1 : 0)
+                // VoiceOver excludes Apple sign-in button + ancillary controls
+                // until visually present; prevents premature activation.
+                .accessibilityHidden(!ctaVisible)
             }
 
             // Loading overlay

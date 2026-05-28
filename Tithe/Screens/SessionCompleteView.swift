@@ -33,6 +33,10 @@ struct SessionCompleteView: View {
                 Spacer()
                 returnButton
                     .opacity(appeared ? 1 : 0)
+                    // Don't expose Return to dashboard until the completion
+                    // copy has settled in. VoiceOver users otherwise dismiss
+                    // before hearing what the session yielded.
+                    .accessibilityHidden(!appeared)
                     .padding(.bottom, TitheSpacing.safeBottom)
             }
             .padding(.horizontal, TitheSpacing.xxxl)
