@@ -130,15 +130,13 @@ struct ConsequenceConfirmationView: View {
             return isCharityMethod
                 ? "the donation is complete."
                 : "the transfer is in motion."
-        // TODO(copy/owed-detail): pending CMO revision. Their proposed
-        // "the amount carries to your next session." assumed an automatic
-        // retry mechanic that does not exist in the codebase — .owed
-        // financial records sit in ConsequenceStore but are not re-attempted
-        // at next session start (verified against ConsequenceService and
-        // SessionService). Holding current "Recorded." until a revised
-        // string lands that matches actual behavior.
+        // Two facts. Names failure first because that is the fact that
+        // matters most to the user reading it. Confirms the minimum truth
+        // (the record exists) without dramatizing the failure or promising
+        // recovery the system cannot deliver. CMO-verified against actual
+        // codebase behavior: .owed financial consequences do not auto-retry.
         case .owed:
-            return "Recorded."
+            return "the consequence did not execute. the record remains."
         default:
             return ""
         }

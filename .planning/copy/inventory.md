@@ -382,7 +382,7 @@ Routes after user taps "Take My Tithe" during active session. Two paths: standar
 |-------|---------|--------|--------|-------|--------|
 | Completed + savings | `outcome=.completed`, method=.future | `inline @ ConsequenceConfirmationView.swift:114,128` | `current` (rewritten by CMO) | "on its way." | "the transfer is in motion." |
 | Completed + charity | `outcome=.completed`, method=.cause | `inline @ ConsequenceConfirmationView.swift:114,127` | `current` (rewritten by CMO) | "given." | "the donation is complete." |
-| Owed | `outcome=.owed` (any method) | `inline @ ConsequenceConfirmationView.swift:118` (title) / `:138` (detail) | title `current` (rewritten by CMO); detail `held-pending-cmo-revision` — see open issues below | "not completed." | "Recorded." *(holding — CMO's proposed "the amount carries to your next session." was rejected because there is no automatic retry mechanic for .owed financial consequences in the codebase)* |
+| Owed | `outcome=.owed` (any method) | `inline @ ConsequenceConfirmationView.swift:118,138` | `current` (rewritten by CMO, mechanic-verified) | "not completed." | "the consequence did not execute. the record remains." |
 | Default fallback | Other | `inline @ ConsequenceConfirmationView.swift:120,141` | `current` (CMO approved as-is) | "Done" | "" |
 | Manual dismiss button | Tap | `inline @ ConsequenceConfirmationView.swift:50` | `current` (CMO approved as-is) | "Continue" |
 
@@ -751,15 +751,4 @@ All notification copy lives in `NotificationService.Copy`. Each fires with title
 
 ## Open issues
 
-### `ConsequenceConfirmationView` `.owed` detail string
-
-**Status:** `held-pending-cmo-revision`
-
-**Current product behavior** (verified against `ConsequenceService.swift` and `SessionService.swift`):
-- `.owed` records sit in `ConsequenceStore` as an append-only log.
-- There is **no automatic retry mechanic** for failed financial consequences. A failed ACH transfer or aborted donation does NOT re-attempt at next session start.
-- The only "carry-forward" mechanic in the codebase is the fitness debt (`FitnessDebt`, 3-day carry-forward for wellbeing sessions). That mechanic surfaces in `SessionCompleteView` for `.fitnessConsequenceExpired`, NOT in `ConsequenceConfirmationView`.
-
-**Why this matters:** the CMO's proposed `.owed` detail revision (`"the amount carries to your next session."`) assumed an automatic retry mechanic. That claim would ship inaccurate copy.
-
-**Action:** CMO has been sent the mechanic verification with a request for a revised string. Holding current `"Recorded."` until the revision lands. Inline `TODO(copy/owed-detail):` comment in source explains the hold.
+*No open issues. The `.owed` detail string was resolved in a follow-up CMO pass — see commit history.*
