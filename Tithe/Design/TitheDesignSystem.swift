@@ -272,6 +272,11 @@ enum TitheSpacing {
 
 enum TitheRadius {
     static let none: CGFloat = 0
+    /// Extra-small corner radius. Use for tight UI elements like checkbox
+    /// indicators or compact pill backgrounds where `sm` (8pt) feels too
+    /// pillowy. Referenced by `DashboardHabitCard` checkbox per the
+    /// refactor agent's E3 sweep recommendation.
+    static let xs: CGFloat = 6
     static let sm: CGFloat = 8
     static let md: CGFloat = 12
     static let lg: CGFloat = 20
@@ -286,7 +291,9 @@ enum TitheAnimation {
     // MARK: Durations (seconds)
 
     static let durationQuick: Double = 0.15
+    static let durationDefault: Double = 0.2
     static let durationStandard: Double = 0.25
+    static let durationSubtle: Double = 0.3
     static let durationSlow: Double = 0.4
     static let durationEntrance: Double = 0.6
 
@@ -295,8 +302,19 @@ enum TitheAnimation {
     /// Button press, toggle, micro-interaction.
     static let quick = Animation.easeInOut(duration: durationQuick)
 
+    /// Default for low-key state shifts that don't fit `quick` or
+    /// `standard`. Filled the 0.15-to-0.25 gap that refactor agent's
+    /// E2 sweep flagged as the most common unmatched value across the
+    /// codebase (~15 sites used `.easeInOut(duration: 0.2)`).
+    static let `default` = Animation.easeInOut(duration: durationDefault)
+
     /// Default for most transitions.
     static let standard = Animation.easeInOut(duration: durationStandard)
+
+    /// Soft shift — visual feedback that wants to read as ambient rather
+    /// than reactive. Filled the 0.25-to-0.4 gap (~8 sites used
+    /// `.easeInOut(duration: 0.3)` per the refactor agent's E2 sweep).
+    static let subtle = Animation.easeInOut(duration: durationSubtle)
 
     /// Content reveal, card expansion.
     static let slow = Animation.easeOut(duration: durationSlow)
@@ -321,8 +339,20 @@ enum TitheOpacity {
     /// Light wash — selection backgrounds, inactive states.
     static let light: Double = 0.15
 
+    /// Softer than `medium`, audible but distinctly subordinate. Used for
+    /// secondary text that is softer than `heavy` body copy but more
+    /// present than `medium` UI accents. Filled by the refactor agent's
+    /// E3 sweep — appeared frequently as a one-off opacity value.
+    static let muted: Double = 0.35
+
     /// Visible but soft — secondary borders, muted elements.
     static let medium: Double = 0.3
+
+    /// Standard disabled-state alpha for interactive elements (buttons,
+    /// pills, list rows). Materially reduces visual weight without
+    /// rendering text illegible. Used across 10+ sites per the refactor
+    /// agent's E3 sweep, formerly inline as `.opacity(0.4)`.
+    static let disabled: Double = 0.4
 
     /// Clearly present — secondary text, placeholder content.
     static let heavy: Double = 0.6
