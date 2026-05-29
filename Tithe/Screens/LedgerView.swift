@@ -70,7 +70,22 @@ struct LedgerView: View {
             FulfillSheet(
                 record: record,
                 charityName: donationService.selectedCharity?.name,
-                onFulfill: { fulfill(record) }
+                performSettle: {
+                    let userId = authService.currentUser?.uid ?? ""
+                    return await settlementService.settle(record: record, userId: userId)
+                },
+                onSettled: { updated in
+                    fulfillTarget = nil
+                    showFulfilledToast(for: updated)
+                    reload()
+                },
+                onAwaitingDonation: {
+                    // User is now in Safari completing the donation. The deep
+                    // link return triggers ConsequenceService.handleDonationComplete,
+                    // which marks the record settled. scenePhase change to .active
+                    // on return reloads the list.
+                    fulfillTarget = nil
+                }
             )
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)
@@ -176,39 +191,7 @@ struct LedgerView: View {
         outstandingCount = store.outstandingOwed().count
     }
 
-    // MARK: - Fulfill Action
-
-    /// Runs the settle action on a record, handles all `SettleResult` cases,
-    /// and surfaces the appropriate UI follow-up. Honors locked CMO Ruling 1
-    /// (NO confirmation modal): the FulfillSheet's `fulfill` tap is the final
-    /// action — running this is irreversible from the user's perspective.
-    private func fulfill(_ record: ConsequenceRecord) {
-        Task { @MainActor in
-            let userId = authService.currentUser?.uid ?? ""
-            let result = await settlementService.settle(record: record, userId: userId)
-            switch result {
-            case .settled(let updated):
-                fulfillTarget = nil
-                showFulfilledToast(for: updated)
-                reload()
-            case .awaitingDonation:
-                // User is now in Safari completing the donation. The deep
-                // link return triggers ConsequenceService.handleDonationComplete,
-                // which marks the record settled. scenePhase change to .active
-                // on return reloads the list.
-                fulfillTarget = nil
-            case .needsRelink:
-                // Layer 3 surfaces this inline within the sheet (the sheet
-                // shows the failure rather than us swallowing it silently).
-                // Full relink routing is a follow-on once the Plaid Link
-                // update-mode entry point is wired into the ledger surface.
-                break
-            case .insufficientFunds, .failed, .notEligible:
-                // Same — the FulfillSheet surfaces these inline.
-                break
-            }
-        }
-    }
+    // MARK: - Fulfill Confirmation
 
     private func showFulfilledToast(for record: ConsequenceRecord) {
         let detail: String = {
@@ -416,13 +399,48 @@ private extension ConsequenceRecord {
 /// the user can swipe down to dismiss (standard iOS), or tap `fulfill` to
 /// run the action as the final tap. The summary exists to give one beat of
 /// consciousness about which obligation is being closed, not to ask permission.
+///
+/// The sheet owns the settle call and renders rail-failure outcomes inline
+/// (`needsRelink` / `insufficientFunds` / `failed`) rather than dismissing
+/// silently. Success (`settled`) and the charity hand-off (`awaitingDonation`)
+/// report back to the parent via closures so it can toast + reload or dismiss.
 private struct FulfillSheet: View {
 
     let record: ConsequenceRecord
     let charityName: String?
-    let onFulfill: () -> Void
+    let performSettle: () async -> SettlementService.SettleResult
+    let onSettled: (ConsequenceRecord) -> Void
+    let onAwaitingDonation: () -> Void
 
     @State private var isWorking = false
+    @State private var failure: FulfillFailure?
+
+    // MARK: - Failure Surface
+
+    /// Inline failure states the sheet renders without dismissing. Copy stays
+    /// in the brand register: lowercase, non-alarming, and reinforcing the
+    /// integrity stance — an unfulfilled obligation "stays in your ledger"
+    /// rather than disappearing or being framed as the user's error. Echoes
+    /// the locked Ruling B confirmation copy ("it's in your ledger").
+    private enum FulfillFailure: Equatable {
+        case needsRelink
+        case insufficientFunds(available: Double)
+        case generic
+
+        var message: String {
+            switch self {
+            case .needsRelink:
+                return "your bank connection needs renewing in settings before this can move. it stays in your ledger."
+            case .insufficientFunds(let available):
+                let avail = available.truncatingRemainder(dividingBy: 1) == 0
+                    ? String(format: "$%.0f", available)
+                    : String(format: "$%.2f", available)
+                return "only \(avail) available right now. it stays in your ledger."
+            case .generic:
+                return "that didn't go through. it stays in your ledger."
+            }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -443,16 +461,33 @@ private struct FulfillSheet: View {
 
             Spacer()
 
+            // Inline failure message — appears above the CTA when a settle
+            // attempt resolves to a rail failure. Non-destructive color
+            // (secondaryText, not red) per the brand's anti-alarm stance;
+            // the obligation persisting IS the consequence, not an error to
+            // panic over.
+            if let failure {
+                Text(failure.message)
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, TitheSpacing.xl)
+                    .padding(.bottom, TitheSpacing.md)
+                    .transition(.opacity)
+                    .accessibilityLabel(failure.message)
+            }
+
             // Single CTA — final action. No "confirm", no "are you sure",
             // no cancel button. The sheet's swipe-down gesture handles
             // dismissal universally; we don't reproduce it as a button.
+            // After a failure the label becomes "try again" — same action,
+            // honest about what a second tap does.
             Button {
                 guard !isWorking else { return }
-                isWorking = true
-                onFulfill()
+                runSettle()
             } label: {
                 ZStack {
-                    Text("fulfill")
+                    Text(ctaLabel)
                         .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
@@ -476,6 +511,33 @@ private struct FulfillSheet: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(TitheColors.background)
+    }
+
+    private var ctaLabel: String {
+        failure == nil ? "fulfill" : "try again"
+    }
+
+    // MARK: - Settle
+
+    private func runSettle() {
+        isWorking = true
+        withAnimation(TitheAnimation.subtle) { failure = nil }
+        Task { @MainActor in
+            let result = await performSettle()
+            isWorking = false
+            switch result {
+            case .settled(let updated):
+                onSettled(updated)
+            case .awaitingDonation:
+                onAwaitingDonation()
+            case .needsRelink:
+                withAnimation(TitheAnimation.subtle) { failure = .needsRelink }
+            case .insufficientFunds(let available):
+                withAnimation(TitheAnimation.subtle) { failure = .insufficientFunds(available: available) }
+            case .failed, .notEligible:
+                withAnimation(TitheAnimation.subtle) { failure = .generic }
+            }
+        }
     }
 
     private var amountText: String {
