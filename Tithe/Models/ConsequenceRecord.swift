@@ -47,6 +47,11 @@ struct ConsequenceRecord: Codable, Identifiable {
     let transferId: String?
     /// ACH transfer status — "pending", "completed", "failed". Nil for non-savings or pre-Phase 12.
     let transferStatus: String?
+    /// Timestamp the obligation was settled (an `.owed` record fulfilled via the
+    /// Settlement flow). Nil = never settled / not applicable. A record is
+    /// "outstanding" when `outcome == .owed && settledAt == nil`. Backward-compatible
+    /// optional — pre-Settlement records decode with nil.
+    let settledAt: Date?
 
     // MARK: - CodingKeys (backward-compatible — new fields use decodeIfPresent)
 
@@ -59,6 +64,7 @@ struct ConsequenceRecord: Codable, Identifiable {
         case outcome
         case transferId
         case transferStatus
+        case settledAt
     }
 
     // MARK: - Decodable (backward compatible)
@@ -73,6 +79,7 @@ struct ConsequenceRecord: Codable, Identifiable {
         outcome = try container.decode(ConsequenceOutcome.self, forKey: .outcome)
         transferId = try container.decodeIfPresent(String.self, forKey: .transferId)
         transferStatus = try container.decodeIfPresent(String.self, forKey: .transferStatus)
+        settledAt = try container.decodeIfPresent(Date.self, forKey: .settledAt)
     }
 
     // MARK: - Memberwise init
@@ -85,7 +92,8 @@ struct ConsequenceRecord: Codable, Identifiable {
         goalType: FitnessGoalType?,
         outcome: ConsequenceOutcome,
         transferId: String? = nil,
-        transferStatus: String? = nil
+        transferStatus: String? = nil,
+        settledAt: Date? = nil
     ) {
         self.id = id
         self.triggeredAt = triggeredAt
@@ -95,6 +103,17 @@ struct ConsequenceRecord: Codable, Identifiable {
         self.outcome = outcome
         self.transferId = transferId
         self.transferStatus = transferStatus
+        self.settledAt = settledAt
+    }
+
+    // MARK: - Outstanding
+
+    /// True when this record represents an unfulfilled obligation: it was owed
+    /// and has not been settled. Fitness consequences never produce a money-owed
+    /// state, so in practice this is only savings/charity. The Settlement flow
+    /// reads this to surface and clear standing obligations.
+    var isOutstanding: Bool {
+        outcome == .owed && settledAt == nil
     }
 
     // MARK: - Copy with Updated Transfer Status
@@ -112,7 +131,29 @@ struct ConsequenceRecord: Codable, Identifiable {
             goalType: goalType,
             outcome: newOutcome,
             transferId: transferId,
-            transferStatus: newStatus
+            transferStatus: newStatus,
+            settledAt: settledAt
+        )
+    }
+
+    // MARK: - Copy as Settled
+
+    /// Returns a new ConsequenceRecord marking this owed obligation as fulfilled.
+    /// Outcome flips to `.completed` and `settledAt` is stamped. Transfer fields
+    /// are updated for the savings path (a fresh transfer ran); charity settlement
+    /// passes them through nil. `at` is injected rather than read from `Date()`
+    /// inline so the marking method stays pure and testable.
+    func markingSettled(at date: Date, transferId newTransferId: String? = nil, transferStatus newStatus: String? = nil) -> ConsequenceRecord {
+        ConsequenceRecord(
+            id: id,
+            triggeredAt: triggeredAt,
+            method: method,
+            amountOrGoal: amountOrGoal,
+            goalType: goalType,
+            outcome: .completed,
+            transferId: newTransferId ?? transferId,
+            transferStatus: newStatus ?? transferStatus,
+            settledAt: date
         )
     }
 }

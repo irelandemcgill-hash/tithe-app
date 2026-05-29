@@ -62,6 +62,25 @@ struct ConsequenceStore {
         defaults.set(data, forKey: Self.key)
     }
 
+    // MARK: - Settlement Queries
+
+    /// Records representing unfulfilled obligations: owed and not yet settled.
+    /// In practice only savings/charity produce these — fitness never resolves
+    /// to a money-owed state. Sorted oldest-first so the ledger and settle flow
+    /// surface the longest-standing obligation at the top.
+    func outstandingOwed() -> [ConsequenceRecord] {
+        loadAll()
+            .filter(\.isOutstanding)
+            .sorted { $0.triggeredAt < $1.triggeredAt }
+    }
+
+    /// Sum of `amountOrGoal` across all outstanding owed records. Drives the
+    /// dashboard "unsettled" indicator and the ledger aggregate. Returns 0 when
+    /// nothing is outstanding (the indicator hides on zero).
+    func outstandingTotal() -> Double {
+        outstandingOwed().reduce(0) { $0 + $1.amountOrGoal }
+    }
+
     // MARK: - Clear
 
     /// Removes all consequence records from the store.

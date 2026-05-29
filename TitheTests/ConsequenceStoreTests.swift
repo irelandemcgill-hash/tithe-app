@@ -129,4 +129,60 @@ final class ConsequenceStoreTests: XCTestCase {
         XCTAssertEqual(loaded.count, 1)
         XCTAssertEqual(loaded[0].outcome, .owed)
     }
+
+    // MARK: - Settlement Queries (Layer 1)
+
+    func testOutstandingOwedReturnsOnlyOwedUnsettled() {
+        store.append(makeRecord(outcome: .completed))
+        store.append(makeRecord(outcome: .pending))
+        store.append(makeRecord(outcome: .owed))
+        store.append(makeRecord(method: .cause, outcome: .owed))
+
+        let outstanding = store.outstandingOwed()
+        XCTAssertEqual(outstanding.count, 2, "Only the two owed records are outstanding")
+        XCTAssertTrue(outstanding.allSatisfy { $0.outcome == .owed && $0.settledAt == nil })
+    }
+
+    func testOutstandingExcludesSettledRecords() {
+        let owed = makeRecord(amountOrGoal: 10, outcome: .owed)
+        store.append(owed)
+        // Settle it: outcome flips to .completed and settledAt is stamped.
+        store.update(id: owed.id) { $0.markingSettled(at: Date()) }
+
+        XCTAssertTrue(store.outstandingOwed().isEmpty, "A settled record is no longer outstanding")
+        XCTAssertEqual(store.outstandingTotal(), 0, accuracy: 0.001)
+    }
+
+    func testOutstandingTotalSumsOwedAmounts() {
+        store.append(makeRecord(amountOrGoal: 10, outcome: .owed))
+        store.append(makeRecord(method: .cause, amountOrGoal: 5, outcome: .owed))
+        store.append(makeRecord(amountOrGoal: 99, outcome: .completed)) // excluded
+
+        XCTAssertEqual(store.outstandingTotal(), 15, accuracy: 0.001)
+    }
+
+    func testOutstandingOwedSortedOldestFirst() {
+        let now = Date()
+        let newer = ConsequenceRecord(id: UUID(), triggeredAt: now, method: .future,
+                                      amountOrGoal: 5, goalType: nil, outcome: .owed)
+        let older = ConsequenceRecord(id: UUID(), triggeredAt: now.addingTimeInterval(-3600), method: .future,
+                                      amountOrGoal: 5, goalType: nil, outcome: .owed)
+        store.append(newer)
+        store.append(older)
+
+        let outstanding = store.outstandingOwed()
+        XCTAssertEqual(outstanding.first?.id, older.id, "Longest-standing obligation surfaces first")
+    }
+
+    func testMarkingSettledIsBackwardCompatibleDecodable() {
+        // A pre-Settlement record (no settledAt key) must decode with settledAt == nil.
+        // method uses TitheMethod's rawValue ("Your Future"), not the case name.
+        let legacyJSON = """
+        {"id":"\(UUID().uuidString)","triggeredAt":0,"method":"Your Future","amountOrGoal":10,"outcome":"owed"}
+        """.data(using: .utf8)!
+        let decoded = try? JSONDecoder().decode(ConsequenceRecord.self, from: legacyJSON)
+        XCTAssertNotNil(decoded, "Legacy record without settledAt should still decode")
+        XCTAssertNil(decoded?.settledAt)
+        XCTAssertTrue(decoded?.isOutstanding ?? false, "Legacy owed record is outstanding")
+    }
 }

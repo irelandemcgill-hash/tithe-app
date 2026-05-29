@@ -130,13 +130,15 @@ struct ConsequenceConfirmationView: View {
             return isCharityMethod
                 ? "the donation is complete."
                 : "the transfer is in motion."
-        // Two facts. Names failure first because that is the fact that
-        // matters most to the user reading it. Confirms the minimum truth
-        // (the record exists) without dramatizing the failure or promising
-        // recovery the system cannot deliver. CMO-verified against actual
-        // codebase behavior: .owed financial consequences do not auto-retry.
+        // Names the failure, then points — without teaching — toward where the
+        // obligation now lives and can be fulfilled. CMO revised "the record
+        // remains" → "it's in your ledger" once the Settlement path existed:
+        // "remains" implied permanence, but the obligation is now settle-able.
+        // "your ledger" places ownership on the user and points toward the
+        // fulfill action without a CTA. Deliberately NOT "you can settle this"
+        // — that would be pedagogical and badly-timed right after a failure.
         case .owed:
-            return "the consequence did not execute. the record remains."
+            return "the consequence did not execute. it's in your ledger."
         default:
             return ""
         }
