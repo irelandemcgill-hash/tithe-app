@@ -54,7 +54,7 @@ struct AddHabitSheet: View {
         HStack(spacing: 0) {
             ForEach(AddHabitTab.allCases, id: \.self) { tab in
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
+                    withAnimation(TitheAnimation.default) {
                         selectedTab = tab
                     }
                 } label: {

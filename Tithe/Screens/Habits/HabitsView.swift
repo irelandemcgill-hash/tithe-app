@@ -285,7 +285,7 @@ struct HabitsView: View {
         .accessibilityValue(completed ? "Completed" : "Not completed")
         .accessibilityAddTraits(completed ? .isSelected : [])
         .accessibilityHint(completed ? "" : "Double tap to mark complete")
-        .animation(.easeInOut(duration: 0.2), value: completed)
+        .animation(TitheAnimation.default, value: completed)
     }
 
     // MARK: - Add Habit Button

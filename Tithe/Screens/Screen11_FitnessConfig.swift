@@ -75,7 +75,7 @@ struct Screen11_FitnessConfig: View {
             // Changeable note
             Text("Changeable in Settings")
                 .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.cream.opacity(0.35))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
 
             Spacer()
 

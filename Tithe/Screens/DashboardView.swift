@@ -397,7 +397,7 @@ struct DashboardView: View {
         let activeColor = colorScheme == .dark ? TitheColors.skye : TitheColors.rouge
 
         return Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(TitheAnimation.default) {
                 focusDurationMinutes = mins
             }
             UISelectionFeedbackGenerator().selectionChanged()

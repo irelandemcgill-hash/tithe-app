@@ -70,7 +70,7 @@ struct QuizScreen1_WhatMatters: View {
             .padding(.bottom, 60)
             .opacity(viewModel.canProceedFromWhatMatters ? 1.0 : 0.3)
             .disabled(!viewModel.canProceedFromWhatMatters)
-            .animation(.easeInOut(duration: 0.2), value: viewModel.canProceedFromWhatMatters)
+            .animation(TitheAnimation.default, value: viewModel.canProceedFromWhatMatters)
         }
         .navigationBarBackButtonHidden(true)
     }
@@ -88,7 +88,7 @@ func quizProgress(step: Int, of total: Int) -> some View {
             Rectangle()
                 .fill(TitheColors.interactive)
                 .frame(width: geo.size.width * CGFloat(step) / CGFloat(total), height: 2)
-                .animation(.easeInOut(duration: 0.3), value: step)
+                .animation(TitheAnimation.subtle, value: step)
         }
     }
     .frame(height: 2)

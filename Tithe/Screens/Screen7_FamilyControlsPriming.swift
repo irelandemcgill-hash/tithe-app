@@ -107,7 +107,7 @@ struct Screen7_FamilyControlsPriming: View {
                 } label: {
                     Text("Not now")
                         .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.cream.opacity(0.35))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
                 }
             }
             .padding(.horizontal, 32)
@@ -169,7 +169,7 @@ struct Screen7_FamilyControlsPriming: View {
                 } label: {
                     Text("Continue without blocking")
                         .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.cream.opacity(0.35))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
                 }
             }
             .padding(.horizontal, 32)

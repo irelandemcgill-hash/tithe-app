@@ -126,7 +126,7 @@ struct Screen13_Paywall: View {
                     // Fine print
                     Text(finePrintText)
                         .font(TitheTypography.captionSmall)
-                        .foregroundColor(TitheColors.cream.opacity(0.35))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
                         .padding(.horizontal, 8)

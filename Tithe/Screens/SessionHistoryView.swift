@@ -148,7 +148,7 @@ struct SessionHistoryView: View {
         VStack(spacing: 0) {
             // Compact row
             Button(action: {
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(TitheAnimation.default) {
                     if expandedSessionId == session.id {
                         expandedSessionId = nil
                     } else {
@@ -209,7 +209,7 @@ struct SessionHistoryView: View {
         .background(
             (outcome == .completed ? TitheColors.success : TitheColors.destructive).opacity(0.12)
         )
-        .cornerRadius(6)
+        .cornerRadius(TitheRadius.xs)
     }
 
     private func outcomeName(_ outcome: SessionOutcome) -> String {

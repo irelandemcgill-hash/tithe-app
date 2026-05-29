@@ -86,7 +86,7 @@ struct Screen6_Redirect: View {
             .padding(.bottom, 60)
             .opacity(state.selectedMethod == nil ? 0.3 : 1.0)
             .disabled(state.selectedMethod == nil)
-            .animation(.easeInOut(duration: 0.2), value: state.selectedMethod)
+            .animation(TitheAnimation.default, value: state.selectedMethod)
             .accessibilityHint(state.selectedMethod == nil ? "Select a redirect path first" : "Proceeds to the next step")
         }
     }

@@ -89,7 +89,7 @@ struct TitheSelectionPill<Content: View>: View {
                 )
         }
         .disabled(isDisabled)
-        .opacity(isDisabled ? 0.4 : 1.0)
+        .opacity(isDisabled ? TitheOpacity.disabled : TitheOpacity.full)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(isDisabled ? "Unavailable" : "")
         .accessibilityHint(accessibilityHintText ?? defaultHint)
@@ -142,7 +142,7 @@ struct TitheSelectionCard<Content: View>: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint("Double tap to select")
-        .animation(.easeInOut(duration: 0.2), value: isSelected)
+        .animation(TitheAnimation.default, value: isSelected)
     }
 }
 

@@ -138,7 +138,7 @@ struct FitnessExitDecisionView: View {
 
     private func optionCard(option: FitnessExitOption, title: String, subtitle: String, icon: String) -> some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(TitheAnimation.default) {
                 selectedOption = option
             }
         } label: {

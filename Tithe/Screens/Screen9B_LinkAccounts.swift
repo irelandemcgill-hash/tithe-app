@@ -158,7 +158,7 @@ struct Screen9B_LinkAccounts: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint("Double tap to select")
-        .animation(.easeInOut(duration: 0.2), value: isSelected)
+        .animation(TitheAnimation.default, value: isSelected)
     }
 
     // MARK: - Step 2: Link Checking
@@ -362,7 +362,7 @@ struct Screen9B_LinkAccounts: View {
             switch linkStep {
             case .chooseDestination:
                 TitheContinueButton(title: "Continue") {
-                    withAnimation(.easeInOut(duration: 0.3)) {
+                    withAnimation(TitheAnimation.subtle) {
                         linkStep = .linkChecking
                     }
                 }
@@ -371,7 +371,7 @@ struct Screen9B_LinkAccounts: View {
             case .linkChecking:
                 if state.linkedAccount != nil {
                     TitheContinueButton(title: "Continue") {
-                        withAnimation(.easeInOut(duration: 0.3)) {
+                        withAnimation(TitheAnimation.subtle) {
                             linkStep = .linkDestination
                         }
                         bankService.reset()
@@ -384,7 +384,7 @@ struct Screen9B_LinkAccounts: View {
             case .linkDestination:
                 if state.linkedDestinationAccount != nil {
                     TitheContinueButton(title: "Continue") {
-                        withAnimation(.easeInOut(duration: 0.3)) {
+                        withAnimation(TitheAnimation.subtle) {
                             linkStep = .complete
                         }
                     }
@@ -459,7 +459,7 @@ struct Screen9B_LinkAccounts: View {
                     let _ = await bankService.verifyAccountOwnership(purpose: .source)
                 }
                 try? await Task.sleep(for: .seconds(0.8))
-                withAnimation(.easeInOut(duration: 0.3)) {
+                withAnimation(TitheAnimation.subtle) {
                     linkStep = .linkDestination
                 }
                 bankService.reset()
@@ -482,7 +482,7 @@ struct Screen9B_LinkAccounts: View {
             // Auto-advance to complete step after brief delay
             Task {
                 try? await Task.sleep(for: .seconds(0.8))
-                withAnimation(.easeInOut(duration: 0.3)) {
+                withAnimation(TitheAnimation.subtle) {
                     linkStep = .complete
                 }
             }

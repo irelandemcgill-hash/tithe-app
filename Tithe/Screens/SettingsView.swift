@@ -629,7 +629,7 @@ struct SettingsView: View {
 
     private func appearancePill(_ label: String, index: Int) -> some View {
         Button(action: {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withAnimation(TitheAnimation.default) {
                 appearanceMode = index
             }
         }) {

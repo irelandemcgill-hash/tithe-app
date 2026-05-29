@@ -87,7 +87,7 @@ struct DashboardHabitCard: View {
             completion.habit = habit
             modelContext.insert(completion)
             try? modelContext.save()
-            withAnimation(.easeInOut(duration: 0.3)) {
+            withAnimation(TitheAnimation.subtle) {
                 completedIDs.insert(habit.id)
             }
         } label: {
@@ -150,7 +150,7 @@ struct DashboardHabitCard: View {
 
     private func checkbox(isDone: Bool) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: TitheRadius.xs)
                 .strokeBorder(
                     isDone
                         ? Color.clear
@@ -162,7 +162,7 @@ struct DashboardHabitCard: View {
                 .frame(width: 20, height: 20)
 
             if isDone {
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: TitheRadius.xs)
                     .fill(colorScheme == .dark ? TitheColors.skye : TitheColors.rouge)
                     .frame(width: 20, height: 20)
                     .overlay(
@@ -179,7 +179,7 @@ struct DashboardHabitCard: View {
         }
         .frame(width: TitheLayout.minTapTarget, height: TitheLayout.minTapTarget)
         .contentShape(Rectangle())
-        .animation(.easeInOut(duration: 0.2), value: isDone)
+        .animation(TitheAnimation.default, value: isDone)
         .accessibilityHidden(true)
     }
 

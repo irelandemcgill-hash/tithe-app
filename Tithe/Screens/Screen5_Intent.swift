@@ -76,7 +76,7 @@ struct Screen5_Intent: View {
             .padding(.bottom, 60)
             .opacity(selected.isEmpty ? 0.3 : 1.0)
             .disabled(selected.isEmpty)
-            .animation(.easeInOut(duration: 0.2), value: selected.isEmpty)
+            .animation(TitheAnimation.default, value: selected.isEmpty)
             .accessibilityHint(selected.isEmpty ? "Select at least one intent first" : "Proceeds to the next step")
         }
     }

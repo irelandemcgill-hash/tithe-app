@@ -201,7 +201,7 @@ private struct AuditProgressBar: View {
                 RoundedRectangle(cornerRadius: 1.5)
                     .fill(TitheColors.interactive)
                     .frame(width: geometry.size.width * max(0.02, progress), height: 2)
-                    .animation(.easeInOut(duration: 0.3), value: progress)
+                    .animation(TitheAnimation.subtle, value: progress)
             }
         }
         .frame(height: 2)

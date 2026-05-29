@@ -94,7 +94,7 @@ struct OnboardingProgressBar: View {
                 RoundedRectangle(cornerRadius: 2)
                     .fill(TitheColors.interactive)
                     .frame(width: geometry.size.width * max(0.02, progress), height: 3)
-                    .animation(.easeInOut(duration: 0.3), value: progress)
+                    .animation(TitheAnimation.subtle, value: progress)
             }
         }
         .frame(height: 3)

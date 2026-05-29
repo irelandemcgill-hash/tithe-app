@@ -63,7 +63,7 @@ struct QuizScreen2_StressSources: View {
             .padding(.bottom, 60)
             .opacity(viewModel.canProceedFromStressSources ? 1.0 : 0.3)
             .disabled(!viewModel.canProceedFromStressSources)
-            .animation(.easeInOut(duration: 0.2), value: viewModel.canProceedFromStressSources)
+            .animation(TitheAnimation.default, value: viewModel.canProceedFromStressSources)
         }
         .navigationBarBackButtonHidden(false)
     }

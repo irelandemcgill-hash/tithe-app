@@ -94,7 +94,7 @@ struct SessionSetupView: View {
             }
 
             Button(action: {
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(TitheAnimation.default) {
                     if !showWheelPicker {
                         pickerHours = durationMinutes / 60
                         pickerMinutes = durationMinutes % 60

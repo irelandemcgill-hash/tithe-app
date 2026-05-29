@@ -74,7 +74,7 @@ struct WorthyHabitPrompt: View {
             completion.habit = habit
             modelContext.insert(completion)
             try? modelContext.save()
-            withAnimation(.easeInOut(duration: 0.3)) {
+            withAnimation(TitheAnimation.subtle) {
                 completedIDs.insert(habit.id)
             }
         } label: {
