@@ -56,11 +56,33 @@ A `SettlementService` (or extension on `ConsequenceService`) with `settle(record
 
 ---
 
-## CMO copy (consult in flight, background)
+## CMO copy — LOCKED (delivered)
 
-Requested strings: Settle action label, dashboard standing indicator, ledger aggregate header, settle success confirmation, settled badge. Plus two rulings:
-- (A) how the standing indicator avoids becoming a guilt mechanic
-- (B) whether the `.owed` confirmation screen should point toward settling or stay silent (my lean: stay silent, let the standing record do the work — pushing an immediate settle CTA right after a failed consequence is badly-timed and transactional)
+| Surface | String | Notes |
+|---------|--------|-------|
+| Settle action label | `fulfill` | lowercase. "Fulfill" only if iOS forces caps. NOT "pay" (vendor relationship), "resolve"/"clear" (implies dismissal), "settle" (courtroom residue). "fulfill" = completing an obligation already yours; echoes the devotional register of the name. |
+| Dashboard standing indicator | `$30 unsettled` / `$30 unsettled across 3 sessions` | Just amount + state. No "you have," no "balance," no headline. A quiet standing LINE below the session section — NOT a badge count, NOT a banner. |
+| Ledger aggregate header | `$30 unsettled` | Sits at top of ledger like a running balance in a physical ledger book. The word "aggregate" never appears in UI. |
+| Settle success confirmation | `fulfilled.` + lighter detail (`$10 to [charity].` / `$10 moved to savings.`) | One word + period. No celebration, no checkmark animation, no "great work." Shorter/quieter than the fresh-consequence confirmation — this is a debt put to rest, not an acute moment. |
+| Settled badge (ledger) | `settled` | NOT "paid"/"complete"/bare checkmark. Warm NVA neutral (parchment/warm gray, espresso text) — NOT green (green celebrates), NOT blue. The badge should *recede*. |
+
+### Ruling A — how the standing indicator avoids being a guilt mechanic (LOCKED)
+
+Three levers: **color, placement, cadence.**
+- **Color:** the unsettled indicator is NOT red. Red is a notification/anxiety color — using it would make Tithe do the exact thing the Algorithm Audit reveals. Same warm ledger tone as everything else; slightly warmer at most, never alarmed.
+- **Placement:** lives in the ledger (a place the user goes to look) and as a quiet standing line on the dashboard. NOT a home-screen badge count. NOT a banner. NOT in the session-start flow. "It does not come looking for you."
+- **Cadence:** ZERO notifications about unsettled obligations. The standing visibility is the entire accountability.
+- The obligation is framed as part of the user's OWN ledger — a record of what they said they'd do — never as a debt owed *to the app*. The word "balance" must not appear anywhere in the flow. Reference image: a physical ledger book — the item sits on the page when you open it; the book never chases you.
+
+### Ruling B — the `.owed` confirmation screen (LOCKED)
+
+No "settle now" CTA in that moment — the instant after a consequence fails is the wrong time to ask for money (reads as a collections flow). Revised the detail string only: `"the consequence did not execute. the record remains."` → `"the consequence did not execute. it's in your ledger."` — "your ledger" points toward the fulfill action without teaching. Shipped in Layer 1 commit.
+
+### Three brand-risk rulings (LOCKED — shape Layer 2/3)
+
+1. **NO confirmation modal on the fulfill path.** A secondary "are you sure you want to transfer $10?" makes it a fintech transaction and implies the app thinks you might back out. The user already chose the amount and destination. Run the transfer on tap, or at most a single summary screen with a second "fulfill" tap framed as a *final action, not a confirmation* — no "are you sure," no "cancel" at that stage. **This is an architecture constraint for Layer 2.**
+2. **Settled rows must recede, not flip red→green.** Owed rows: present and warm. Settled rows: present but visually receding (closed chapters). Distinct but not alarming. Don't let an undifferentiated ledger erase the owed/settled signal.
+3. **Settlement-as-loophole is a product-level watch item.** A user who breaks sessions knowing they'll fulfill later has routed around the commitment. Copy can't fully prevent it ("fulfilled." carries more weight than "done!"), but watch the data: if users fulfill frequently while session-completion rates don't improve, the fix is friction at *entry* (the break decision), NOT at *exit* (the fulfill flow). Flagged for product, not solved in copy.
 
 ---
 
