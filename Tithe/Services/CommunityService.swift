@@ -304,14 +304,22 @@ final class CommunityService: ObservableObject {
     /// generic message for unrecognized strings rather than exposing the raw
     /// Firebase Functions error to the user. Voice stays observational: each
     /// message states what happened, no apology or coaching.
+    /// Maps a Cloud Function error to user-facing copy. Strings rewritten by
+    /// CMO to honor the brand register: "invitation" throughout (not "invite"),
+    /// lowercase declarative form, no contractions, no "Try again" imperative.
+    /// The button-vs-toast distinction is intentional — the button label
+    /// describes static state ("no invitations to extend"), the toast
+    /// responds to an attempted action ("no invitations left to extend.").
+    /// The added word "left" and the closing period mark the toast as a
+    /// response rather than a descriptor.
     private static func inviteErrorMessage(from error: Error) -> String {
         let message = error.localizedDescription
-        if message.contains("invite-limit-reached") { return "No invites remaining." }
-        if message.contains("invalid-token") { return "That invite link isn't recognized." }
-        if message.contains("token-already-used") { return "That invite has already been used." }
-        if message.contains("token-expired") { return "That invite has expired." }
-        if message.contains("cannot-connect-to-self") { return "You can't invite yourself." }
-        return "Something went wrong. Try again."
+        if message.contains("invite-limit-reached") { return "no invitations left to extend." }
+        if message.contains("invalid-token") { return "that link is not recognized." }
+        if message.contains("token-already-used") { return "that invitation has already been accepted." }
+        if message.contains("token-expired") { return "that invitation has expired." }
+        if message.contains("cannot-connect-to-self") { return "that link is yours." }
+        return "something went wrong on our end."
     }
 
     // MARK: - Session Event Writes

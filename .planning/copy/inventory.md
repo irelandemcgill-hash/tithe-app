@@ -35,9 +35,8 @@ Strings added or changed in Wave 2 that have not had a brand pass. CMO clears by
 |---------|------|--------|
 | Dashboard | `DashboardAuditCard` strings (3 states × 2 lines + chevron) | `cleared` — 6 strings rewritten by CMO, 5 approved as-is, shipped in next commit |
 | SessionCompleteView | Fitness terminal copy (hero words + detail lines, both variants) | `cleared` — 4 strings rewritten by CMO, shipped |
-| InviteLinkView | Cap-exhausted state ("No invites remaining", "Extend an Invitation", "Complete an Algorithm Audit to earn another invitation") | `pending-brand-review` |
-| InviteLinkView | Remaining-invites caption format ("N of 3 invitations remaining") | `pending-brand-review` |
-| Community toast (error) | Five invite error strings | `pending-brand-review` |
+| InviteLinkView | Cap-exhausted button + default Generate label + a11y hint + caption | `cleared` — 4 strings rewritten by CMO (incl. mechanic-correction on a11y hint), 1 approved as-is, a11y label consistency carry-over applied |
+| Community toast (error) | Six invite error strings | `cleared` — all 6 rewritten by CMO with intentional button-vs-toast distinction preserved |
 | Settings | "Session Sounds" toggle label | `pending-brand-review` |
 | Settings | "Session Reminders" toggle label (renamed from "Consistency") | `pending-brand-review` |
 | ConsequenceConfirmationView | Title + detail per outcome | `cleared` — 5 strings rewritten by CMO (3 titles + 2 details), 3 strings approved as-is (fallback title + empty detail + Continue button). One open: `.owed` detail held pending CMO revision (mechanic verification surfaced). |
@@ -519,12 +518,13 @@ The second tab. Two main sections per `CommunityView.swift`: aggregate stats ("T
 |---------|---------|--------|--------|--------|
 | Headline | On appear | `inline @ InviteLinkView.swift:31` | `current` | "Invite to Your Table" |
 | Body | On appear | `inline @ InviteLinkView.swift:37` | `current` | "Share a private link with someone who takes their focus seriously. The connection is mutual and immediate." |
-| Remaining-invites caption (variable, singular/plural) | When loaded | `inline @ InviteLinkView.swift:165` (`remainingInvitesText`) | `pending-brand-review` | "\(remaining) of \(limit) invitation\|invitations remaining" |
-| Generate button label (default) | Cap available | `inline @ InviteLinkView.swift:119` | `pending-brand-review` | "Extend an Invitation" |
-| Generate button label (exhausted) | Cap at 0 | `inline @ InviteLinkView.swift:116` | `pending-brand-review` | "No invites remaining" |
+| Remaining-invites caption (variable, singular/plural) | When loaded | `inline @ InviteLinkView.swift:168` (`remainingInvitesText`) | `current` (rewritten by CMO — dropped "remaining") | "\(remaining) of \(limit) invitation\|invitations" |
+| Generate button label (default) | Cap available | `inline @ InviteLinkView.swift:122` | `current` (CMO approved as-is) | "Extend an Invitation" |
+| Generate button label (exhausted) | Cap at 0 | `inline @ InviteLinkView.swift:119` | `current` (rewritten by CMO) | "no invitations to extend" |
 | Share button label | After generation | `inline @ InviteLinkView.swift:86` | `current` | "Share Invite" |
 | Share message prefix | iOS share sheet content | `inline @ InviteLinkView.swift:149` | `current` | "Join me on Tithe. \(url)" |
-| A11y hint (exhausted) | VoiceOver | `inline @ InviteLinkView.swift:134` | `pending-brand-review` | "Complete an Algorithm Audit to earn another invitation" |
+| A11y label (exhausted) | VoiceOver — mirrors visual button label | `inline @ InviteLinkView.swift:138` | `current` (consistency carry-over to match rewritten visual) | "no invitations to extend" |
+| A11y hint (exhausted) | VoiceOver — mechanic-corrected | `inline @ InviteLinkView.swift:145` | `current` (rewritten by CMO — mechanic verified against F1 backend) | "when someone you invited completes their first session, this restores" |
 | Generate button label (legacy fallback) | Per `CopyBank.Community.inviteButtonTitle` (not currently used at site — *coverage note: confirm if dead*) | `CopyBank.Community.inviteButtonTitle` | `under-review` | "Generate Invite Link" |
 
 ### 7.4 Community error toasts (Wave 2 — B7)
@@ -535,12 +535,12 @@ The second tab. Two main sections per `CommunityView.swift`: aggregate stats ("T
 
 | Error code | Status | String |
 |------------|--------|--------|
-| `invite-limit-reached` | `pending-brand-review` | "No invites remaining." |
-| `invalid-token` | `pending-brand-review` | "That invite link isn't recognized." |
-| `token-already-used` | `pending-brand-review` | "That invite has already been used." |
-| `token-expired` | `pending-brand-review` | "That invite has expired." |
-| `cannot-connect-to-self` | `pending-brand-review` | "You can't invite yourself." |
-| Other / unknown | `pending-brand-review` | "Something went wrong. Try again." |
+| `invite-limit-reached` | `current` (rewritten by CMO) | "no invitations left to extend." |
+| `invalid-token` | `current` (rewritten by CMO) | "that link is not recognized." |
+| `token-already-used` | `current` (rewritten by CMO) | "that invitation has already been accepted." |
+| `token-expired` | `current` (rewritten by CMO) | "that invitation has expired." |
+| `cannot-connect-to-self` | `current` (rewritten by CMO) | "that link is yours." |
+| Other / unknown | `current` (rewritten by CMO) | "something went wrong on our end." |
 
 ---
 

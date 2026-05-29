@@ -113,7 +113,10 @@ struct InviteLinkView: View {
                             ProgressView()
                                 .tint(TitheColors.accentForeground)
                         } else if isExhausted {
-                            Text("No invites remaining")
+                            // Lowercase per brand register for the disabled state —
+                            // quieter than the Title Case default. Parallel to
+                            // "Extend an Invitation" without ceremonial weight.
+                            Text("no invitations to extend")
                                 .font(TitheTypography.labelMedium)
                         } else {
                             Text("Extend an Invitation")
@@ -130,8 +133,16 @@ struct InviteLinkView: View {
                     )
                 }
                 .disabled(buttonDisabled)
-                .accessibilityLabel(isExhausted ? "No invites remaining" : "Generate invite link")
-                .accessibilityHint(isExhausted ? "Complete an Algorithm Audit to earn another invitation" : "")
+                // A11y label mirrors the visual button label so VoiceOver users
+                // hear the same brand voice sighted users see.
+                .accessibilityLabel(isExhausted ? "no invitations to extend" : "Generate invite link")
+                // A11y hint, exhausted state: the prior copy named an inaccurate
+                // mechanic ("Complete an Algorithm Audit to earn another invitation").
+                // The actual backend replenishment fires when an invitee completes
+                // their first session — not on audit completion. F1 backend
+                // verified: onSessionEvent increments inviter's count by 1
+                // (capped at inviteLimit) when invitee's session count == 1.
+                .accessibilityHint(isExhausted ? "when someone you invited completes their first session, this restores" : "")
             }
 
             Spacer()
@@ -158,11 +169,14 @@ struct InviteLinkView: View {
     /// Caption line under the subtext. Format matches the brand voice:
     /// observational, no exclamation, no apology. Singular/plural handled
     /// inline rather than via a stringsdict — the count range is small.
+    /// "Remaining" dropped — the count is self-explanatory and the word
+    /// added accountant's quota-meter energy. The rouge color shift at 0
+    /// communicates exhaustion visually without editorializing.
     private var remainingInvitesText: String {
         let remaining = communityService.inviteCount
         let limit = communityService.inviteLimit
         let unit = remaining == 1 ? "invitation" : "invitations"
-        return "\(remaining) of \(limit) \(unit) remaining"
+        return "\(remaining) of \(limit) \(unit)"
     }
 
     /// Destructive color when the cap is exhausted so the line reads as
