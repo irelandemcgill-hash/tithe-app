@@ -26,6 +26,14 @@
     "founding_member_acknowledgment": {
       "concept": "A curated cohort of 50-100 people Ireland personally invites at launch. Per strategy doc 01_first_90_days.md lines 76-82: 'a private room, not a beta program'. They receive handwritten notes off-product and a quiet single-line in-product acknowledgment: 'you're here early. we'll remember that.' No perks list, no badges, no gamification — the restraint of the acknowledgment is the luxury.",
       "implementation_pattern": "Hybrid date-cutoff. Add TitheLaunchDate.publicLaunch constant. On first sign-in, if accountCreatedAt < publicLaunch AND hasSeenFoundingAcknowledgment == false, present a single FoundingAcknowledgmentView before tabview. Set hasSeenFoundingAcknowledgment = true to prevent re-fire. Honor-system, no server-side enforcement.",
+      "surface_design_locked_by_cmo": {
+        "shape": "Full-screen interstitial. Not a dashboard card. Not a banner. The user sits with the line for a beat before the product opens.",
+        "canvas": "Deep espresso (TitheColors.espressoDeep or espressoDeepest). NOT skye blue — skye reads as a welcome color; espresso reads as weight. The founding member moment is acknowledging, not welcoming.",
+        "typography": "Display typography. Single line, centered.",
+        "dismissal": "Gesture-initiated only — single tap anywhere on the canvas, or slow upward swipe. NO timed auto-dismiss (micro-notification pattern, brand refuses). NO 'Continue' button (instructional copy is the wrong register). The user controls the duration.",
+        "canonical_string": "you're here early. we'll remember that.",
+        "string_form_rationale": "Contracted form. Spelled-out version ('you are here early. we will remember that.') reads as oratorical, sounds like prepared remarks. Contracted matches the rest of the product voice. Canonical reference is 04_execution_doc.md line 102; the spelled-out form in 01_first_90_days.md line 219 is a draft-state variation that did not get harmonized."
+      }
       "marketing_motion_required_from_ireland": [
         "Draft the founding member list (50-100 names, not influencers, people whose relationship with attention you respect)",
         "Write and mail handwritten notes pointing to TestFlight invitations",
@@ -35,6 +43,14 @@
       "timing_gate": "before public TestFlight build is submitted",
       "status": "deferred — committed in concept, not yet implemented",
       "decision_rationale": "Committed to founding member because it acknowledges timing of arrival (not behavior), cannot be earned through usage, and creates no protection anticipation. The 'private room' framing has a clean purpose. Strategy doc treats it as a load-bearing brand signature."
+    },
+    "cmo_strategy_recommendations_to_file": {
+      "q2_consecutive_days_signal": {
+        "source": "tithe-cmo agent, unprompted catch during the density-row resolution thread.",
+        "issue": "Strategy doc 04_execution_doc.md line 143 proposes a Q2 community signal: 'you have been present for 30 consecutive days.' The word 'consecutive' is structurally identical to a streak counter, regardless of how the signal is delivered. A user on day 28 anticipating a day-30 acknowledgment is doing the exact protection behavior the Algorithm Audit critiques on competing platforms.",
+        "cmo_recommendation": "When the Q2 signal comes up for implementation, replace the threshold mechanic. 'you have been here for 30 days' (non-consecutive, since signup) is a different statement. It marks time, not streak.",
+        "status": "Filed for whenever Q2 signal work begins. Do not implement the 'consecutive' version. The CMO has effectively retracted the original strategy phrasing on this signal."
+      }
     },
     "thirty_day_acknowledgment_scrapped": {
       "concept_from_strategy": "Strategy doc 04_execution_doc.md line 143 proposed (hedged with 'perhaps') a second community signal acknowledging a 30-day threshold: 'you have been present for 30 consecutive days.' Intended as a quiet sentence, not a badge.",
