@@ -36,7 +36,7 @@ struct FitnessGoal: Codable, Equatable {
 
 /// Records a single triggered consequence event.
 /// Append-only — consequences are never mutated after recording, only accumulated.
-struct ConsequenceRecord: Codable, Identifiable {
+struct ConsequenceRecord: Codable, Identifiable, Equatable {
     let id: UUID
     let triggeredAt: Date
     let method: TitheMethod
@@ -122,7 +122,14 @@ struct ConsequenceRecord: Codable, Identifiable {
     /// Preserves immutability — the original record is unchanged. Used by
     /// `ConsequenceService.checkPendingTransfers()` on app foreground to reconcile
     /// a Dwolla transfer's terminal state into a previously-pending record.
-    func updatingTransferStatus(_ newStatus: String, outcome newOutcome: ConsequenceOutcome) -> ConsequenceRecord {
+    ///
+    /// `clearSettled` is set when a previously-settled obligation's underlying
+    /// transfer later fails on the rail (Dwolla cancels / returns a failed status).
+    /// In that case the obligation isn't actually fulfilled — settlement is
+    /// integrity-bound to the money moving — and the record must revert to
+    /// outstanding. Default `false` preserves the existing fresh-tithe reconcile
+    /// behavior (never sets settledAt in the first place).
+    func updatingTransferStatus(_ newStatus: String, outcome newOutcome: ConsequenceOutcome, clearSettled: Bool = false) -> ConsequenceRecord {
         ConsequenceRecord(
             id: id,
             triggeredAt: triggeredAt,
@@ -132,7 +139,7 @@ struct ConsequenceRecord: Codable, Identifiable {
             outcome: newOutcome,
             transferId: transferId,
             transferStatus: newStatus,
-            settledAt: settledAt
+            settledAt: clearSettled ? nil : settledAt
         )
     }
 

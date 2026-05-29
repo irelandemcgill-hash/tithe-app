@@ -280,8 +280,14 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
                     $0.updatingTransferStatus("processed", outcome: .completed)
                 }
             case "failed", "cancelled":
+                // If the record was previously settled (settledAt != nil), this is
+                // a settlement attempt whose Dwolla transfer failed on the rail.
+                // Revert to outstanding so the obligation re-surfaces — settlement
+                // is integrity-bound: if the money didn't actually move, the price
+                // isn't real and the user owes again.
+                let wasSettled = record.settledAt != nil
                 consequenceStore.update(id: record.id) {
-                    $0.updatingTransferStatus(status, outcome: .owed)
+                    $0.updatingTransferStatus(status, outcome: .owed, clearSettled: wasSettled)
                 }
             default:
                 // "pending" or unknown — leave as-is, retry next foreground

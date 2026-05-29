@@ -79,6 +79,7 @@
 		AAA00091 /* FocusAuthorizationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00091 /* FocusAuthorizationService.swift */; };
 		AAA00092 /* ConsequenceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00092 /* ConsequenceRecord.swift */; };
 		AAA00093 /* ConsequenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00093 /* ConsequenceStore.swift */; };
+		AAA00250 /* SettlementService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00250 /* SettlementService.swift */; };
 		AAA00094 /* ConsequenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00094 /* ConsequenceService.swift */; };
 		AAA00095 /* FitnessConsequenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00095 /* FitnessConsequenceService.swift */; };
 		AAA00096 /* SavingsConsequenceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00096 /* SavingsConsequenceService.swift */; };
@@ -142,6 +143,7 @@
 		AAA50009 /* FocusEnforcementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50009 /* FocusEnforcementTests.swift */; };
 		AAA50010 /* ShieldBrandingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50010 /* ShieldBrandingTests.swift */; };
 		AAA50011 /* ConsequenceStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50011 /* ConsequenceStoreTests.swift */; };
+		AAA50100 /* SettlementServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50100 /* SettlementServiceTests.swift */; };
 		AAA50012 /* ConsequenceServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50012 /* ConsequenceServiceTests.swift */; };
 		AAA50013 /* HealthKitServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50013 /* HealthKitServiceTests.swift */; };
 		AAA50014 /* FitnessConsequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50014 /* FitnessConsequenceTests.swift */; };
@@ -323,6 +325,7 @@
 		BBB00091 /* FocusAuthorizationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusAuthorizationService.swift; path = Tithe/Services/FocusAuthorizationService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00092 /* ConsequenceRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceRecord.swift; path = Tithe/Models/ConsequenceRecord.swift; sourceTree = SOURCE_ROOT; };
 		BBB00093 /* ConsequenceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceStore.swift; path = Tithe/Services/ConsequenceStore.swift; sourceTree = SOURCE_ROOT; };
+		BBB00250 /* SettlementService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettlementService.swift; path = Tithe/Services/SettlementService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00094 /* ConsequenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceService.swift; path = Tithe/Services/ConsequenceService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00095 /* FitnessConsequenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FitnessConsequenceService.swift; path = Tithe/Services/FitnessConsequenceService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00096 /* SavingsConsequenceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SavingsConsequenceService.swift; path = Tithe/Services/SavingsConsequenceService.swift; sourceTree = SOURCE_ROOT; };
@@ -387,6 +390,7 @@
 		BBB50009 /* FocusEnforcementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusEnforcementTests.swift; sourceTree = "<group>"; };
 		BBB50010 /* ShieldBrandingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldBrandingTests.swift; sourceTree = "<group>"; };
 		BBB50011 /* ConsequenceStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsequenceStoreTests.swift; sourceTree = "<group>"; };
+		BBB50100 /* SettlementServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettlementServiceTests.swift; sourceTree = "<group>"; };
 		BBB50012 /* ConsequenceServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsequenceServiceTests.swift; sourceTree = "<group>"; };
 		BBB50013 /* HealthKitServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitServiceTests.swift; sourceTree = "<group>"; };
 		BBB50014 /* FitnessConsequenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessConsequenceTests.swift; sourceTree = "<group>"; };
@@ -694,6 +698,7 @@
 				BBB00500 /* ShieldEnforcementService.swift */,
 				BBB00091 /* FocusAuthorizationService.swift */,
 				BBB00093 /* ConsequenceStore.swift */,
+				BBB00250 /* SettlementService.swift */,
 				BBB00094 /* ConsequenceService.swift */,
 				BBB00095 /* FitnessConsequenceService.swift */,
 				BBB00096 /* SavingsConsequenceService.swift */,
@@ -775,6 +780,7 @@
 				BBB50009 /* FocusEnforcementTests.swift */,
 				BBB50010 /* ShieldBrandingTests.swift */,
 				BBB50011 /* ConsequenceStoreTests.swift */,
+				BBB50100 /* SettlementServiceTests.swift */,
 				BBB50012 /* ConsequenceServiceTests.swift */,
 				BBB50013 /* HealthKitServiceTests.swift */,
 				BBB50014 /* FitnessConsequenceTests.swift */,
@@ -1125,6 +1131,7 @@
 				BA0F0DD0F90D44B888C7C6A9 /* HabitCategory.swift in Sources */,
 				AAA00101 /* TitheMigrationPlan.swift in Sources */,
 				AAA00093 /* ConsequenceStore.swift in Sources */,
+				AAA00250 /* SettlementService.swift in Sources */,
 				AAA00094 /* ConsequenceService.swift in Sources */,
 				AAA00095 /* FitnessConsequenceService.swift in Sources */,
 				AAA00096 /* SavingsConsequenceService.swift in Sources */,
@@ -1219,6 +1226,7 @@
 				AAA50009 /* FocusEnforcementTests.swift in Sources */,
 				AAA50010 /* ShieldBrandingTests.swift in Sources */,
 				AAA50011 /* ConsequenceStoreTests.swift in Sources */,
+				AAA50100 /* SettlementServiceTests.swift in Sources */,
 				AAA50012 /* ConsequenceServiceTests.swift in Sources */,
 				AAA50013 /* HealthKitServiceTests.swift in Sources */,
 				AAA50014 /* FitnessConsequenceTests.swift in Sources */,

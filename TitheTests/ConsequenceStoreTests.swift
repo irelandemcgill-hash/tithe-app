@@ -174,6 +174,47 @@ final class ConsequenceStoreTests: XCTestCase {
         XCTAssertEqual(outstanding.first?.id, older.id, "Longest-standing obligation surfaces first")
     }
 
+    // MARK: - Un-settlement (rail failure of a settled record)
+
+    func testUpdatingTransferStatusPreservesSettledAtByDefault() {
+        // Default behavior for fresh-tithe reconcile path must not touch settledAt.
+        let original = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .future,
+            amountOrGoal: 10,
+            goalType: nil,
+            outcome: .pending,
+            transferId: "txn-1",
+            transferStatus: "pending",
+            settledAt: nil
+        )
+        let updated = original.updatingTransferStatus("processed", outcome: .completed)
+        XCTAssertNil(updated.settledAt, "Default reconcile path does not invent a settledAt")
+        XCTAssertEqual(updated.transferStatus, "processed")
+        XCTAssertEqual(updated.outcome, .completed)
+    }
+
+    func testUpdatingTransferStatusClearsSettledAtWhenRequested() {
+        // Settlement-revert path: a previously settled record whose underlying
+        // transfer later failed on the rail must revert to outstanding.
+        let settled = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .future,
+            amountOrGoal: 10,
+            goalType: nil,
+            outcome: .completed,
+            transferId: "txn-1",
+            transferStatus: "pending",
+            settledAt: Date()
+        )
+        let reverted = settled.updatingTransferStatus("failed", outcome: .owed, clearSettled: true)
+        XCTAssertNil(reverted.settledAt, "Failed-on-rail settlement must clear settledAt")
+        XCTAssertEqual(reverted.outcome, .owed)
+        XCTAssertTrue(reverted.isOutstanding, "Reverted record is once again outstanding")
+    }
+
     func testMarkingSettledIsBackwardCompatibleDecodable() {
         // A pre-Settlement record (no settledAt key) must decode with settledAt == nil.
         // method uses TitheMethod's rawValue ("Your Future"), not the case name.
