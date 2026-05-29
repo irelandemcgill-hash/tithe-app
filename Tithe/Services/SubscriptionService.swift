@@ -60,6 +60,23 @@ final class SubscriptionService: ObservableObject {
     static let monthlyProductID = "com.takeyourtithe.tithe.subscription.monthly"
     static let annualProductID  = "com.takeyourtithe.tithe.subscription.annual"
 
+    // MARK: - Fallback Prices
+
+    /// Fallback display string shown in paywall fine print when the StoreKit
+    /// product lookup fails (network failure, App Store sandbox issues,
+    /// products not yet propagated). Mirrors the canonical price configured
+    /// in App Store Connect.
+    ///
+    /// **Single source of truth.** Any consumer that needs to display the
+    /// price when `monthlyProduct` is nil should reference these constants
+    /// rather than hardcoding a literal — otherwise a regional price change,
+    /// promotional period, or future increase would surface stale figures.
+    ///
+    /// When App Store Connect pricing changes, update these in lockstep with
+    /// the `AppStoreMetadata.md` reconciliation.
+    static let fallbackMonthlyPrice = "$9.99"
+    static let fallbackAnnualPrice  = "$79.99"
+
     // MARK: - Published State
 
     /// All subscription products fetched from the App Store / local StoreKit config.

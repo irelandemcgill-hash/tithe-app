@@ -62,7 +62,7 @@ struct Screen13_Paywall: View {
                     // Monthly card
                     planCard(
                         title: "monthly",
-                        price: monthlyProduct?.displayPrice ?? "$9.99",
+                        price: monthlyProduct?.displayPrice ?? SubscriptionService.fallbackMonthlyPrice,
                         period: "/month",
                         detail: nil,
                         isSelected: selectedProduct?.id == SubscriptionService.monthlyProductID,
@@ -79,7 +79,7 @@ struct Screen13_Paywall: View {
                     // visible structurally ($79.99/year vs $9.99/month).
                     planCard(
                         title: "annual",
-                        price: annualProduct?.displayPrice ?? "$79.99",
+                        price: annualProduct?.displayPrice ?? SubscriptionService.fallbackAnnualPrice,
                         period: "/year",
                         detail: "for the decided",
                         isSelected: selectedProduct?.id == SubscriptionService.annualProductID,
@@ -193,20 +193,18 @@ struct Screen13_Paywall: View {
     /// matches how the product itself talks about money everywhere else
     /// (money moves to charity / to savings / as consequence).
     ///
-    /// Engineering note (CMO-flagged structural question 2): the fallback
-    /// branch hardcodes $9.99/month. If App Store Connect pricing ever
-    /// changes (regional, promotional, future increase), the fallback
-    /// displays stale. Filed as a separate engineering follow-up in
-    /// HANDOFF.json pre_testflight_deferred — the right fix is to pull
-    /// from a local pricing configuration so the fallback honors the
-    /// canonical price source, but that is independent of the copy work.
+    /// Pricing fallback now sources from `SubscriptionService.fallbackMonthlyPrice`
+    /// (and the matching annual constant) — closes the CMO-flagged structural
+    /// question 2 from the Paywall positioning review. If App Store Connect
+    /// pricing changes, update those constants once and every fallback
+    /// surface in the app honors the new figure.
     private var finePrintText: String {
         if let product = selectedProduct {
             let isAnnual = product.id == SubscriptionService.annualProductID
             let period = isAnnual ? "year" : "month"
             return "after 14 days, \(product.displayPrice)/\(period) moves. cancel before then in settings."
         }
-        return "after 14 days, $9.99/month moves. cancel before then in settings."
+        return "after 14 days, \(SubscriptionService.fallbackMonthlyPrice)/month moves. cancel before then in settings."
     }
 
     // MARK: - Plan Card
