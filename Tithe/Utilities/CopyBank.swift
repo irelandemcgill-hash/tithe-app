@@ -121,17 +121,6 @@ enum CopyBank {
         "Done.",
     ]
 
-    // MARK: - Consistency Milestones
-
-    static let consistencyMilestones: [Int: String] = [
-        3: "Three consecutive days.",
-        7: "Seven consecutive days.",
-        14: "Fourteen consecutive days.",
-        30: "Thirty consecutive days.",
-        60: "Sixty consecutive days.",
-        100: "One hundred consecutive days.",
-    ]
-
     // MARK: - Dashboard Greetings
 
     static let dashboardGreetings = [

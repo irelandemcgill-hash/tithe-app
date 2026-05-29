@@ -33,7 +33,7 @@ Strings added or changed in Wave 2 that have not had a brand pass. CMO clears by
 
 | Surface | Item | Status |
 |---------|------|--------|
-| Dashboard | `DashboardAuditCard` strings (3 states × 2 lines + chevron) | `pending-brand-review` |
+| Dashboard | `DashboardAuditCard` strings (3 states × 2 lines + chevron) | `cleared` — 6 strings rewritten by CMO, 5 approved as-is, shipped in next commit |
 | SessionCompleteView | Fitness terminal copy ("Goal met.", "Earned back through effort.", "Time expired.", "The deficit carries forward.") | `pending-brand-review` |
 | InviteLinkView | Cap-exhausted state ("No invites remaining", "Extend an Invitation", "Complete an Algorithm Audit to earn another invitation") | `pending-brand-review` |
 | InviteLinkView | Remaining-invites caption format ("N of 3 invitations remaining") | `pending-brand-review` |
@@ -223,20 +223,20 @@ The home tab. Renders Begin focus card → Worthy Habits card → Algorithm Audi
 
 | Element | State | Source | Status | String |
 |---------|-------|--------|--------|--------|
-| Header label | All states | `inline @ DashboardAuditCard.swift:67` | `pending-brand-review` | "ALGORITHM AUDIT" |
-| Primary (no-audit) | First view | `inline @ DashboardAuditCard.swift:102` | `pending-brand-review` | "Audit the algorithms that shape your attention." |
-| Subtitle (no-audit) | First view | `inline @ DashboardAuditCard.swift:129` | `pending-brand-review` | "Surface the mechanics. Set commitments. Notice what changes." |
-| Primary (due) | ≥30 days since last | `inline @ DashboardAuditCard.swift:107` | `pending-brand-review` | "Audit due." |
-| Subtitle (due) | Same | `inline @ DashboardAuditCard.swift:132` | `pending-brand-review` | "Last completed \(days) days ago." |
-| Primary (current — today) | <1 day since last | `inline @ DashboardAuditCard.swift:119` | `pending-brand-review` | "Audited today." |
-| Primary (current — yesterday) | 1 day since last | `inline @ DashboardAuditCard.swift:120` | `pending-brand-review` | "Audited yesterday." |
-| Primary (current — N days) | 2-29 days since last | `inline @ DashboardAuditCard.swift:121` | `pending-brand-review` | "Audited \(days) days ago." |
-| Primary (current — fallback) | days unknown | `inline @ DashboardAuditCard.swift:118` | `pending-brand-review` | "Audited recently." |
-| Subtitle (current) | Commitments present | `inline @ DashboardAuditCard.swift:140` | `pending-brand-review` | "\(kept) of \(total) commitment\|commitments kept." |
-| A11y label (no-audit) | VoiceOver | `inline @ DashboardAuditCard.swift:210` | `pending-brand-review` | "Algorithm Audit. Not yet completed." |
-| A11y label (due) | VoiceOver | `inline @ DashboardAuditCard.swift:213` | `pending-brand-review` | "Algorithm Audit due. Last completed \(days) days ago." |
-| A11y hint (no-audit/due) | VoiceOver | `inline @ DashboardAuditCard.swift:236` | `pending-brand-review` | "Double tap to begin the audit" |
-| A11y hint (current) | VoiceOver | `inline @ DashboardAuditCard.swift:238` | `pending-brand-review` | "Double tap to view your audit history" |
+| Header label | All states | `inline @ DashboardAuditCard.swift:67` | `current` (CMO approved as-is) | "ALGORITHM AUDIT" |
+| Primary (no-audit) | First view | `inline @ DashboardAuditCard.swift:102` | `current` (rewritten by CMO) | "The platforms you use are designed to keep you there." |
+| Subtitle (no-audit) | First view | `inline @ DashboardAuditCard.swift:129` | `current` (rewritten by CMO) | "This is how they do it." |
+| Primary (due) | ≥30 days since last | `inline @ DashboardAuditCard.swift:107` | `current` (CMO approved as-is) | "Audit due." |
+| Subtitle (due) | Same | `inline @ DashboardAuditCard.swift:132` | `current` (rewritten by CMO) | "The platforms have changed since your last one." |
+| Primary (current — today) | <1 day since last | `inline @ DashboardAuditCard.swift:119` | `current` (CMO approved as-is) | "Audited today." |
+| Primary (current — yesterday) | 1 day since last | `inline @ DashboardAuditCard.swift:120` | `current` (CMO approved as-is) | "Audited yesterday." |
+| Primary (current — N days) | 2-29 days since last | `inline @ DashboardAuditCard.swift:121` | `current` (CMO approved as-is) | "Audited \(days) days ago." |
+| Primary (current — fallback) | days unknown | `inline @ DashboardAuditCard.swift:118` | `current` (CMO approved as-is) | "Audited recently." |
+| Subtitle (current) | Commitments present | `inline @ DashboardAuditCard.swift:140` | `current` (rewritten by CMO) | "\(total) commitment\|commitments on record." |
+| A11y label (no-audit) | VoiceOver | `inline @ DashboardAuditCard.swift:210` | `current` (rewritten by CMO) | "Algorithm Audit. Not started." |
+| A11y label (due) | VoiceOver | `inline @ DashboardAuditCard.swift:213` | `current` (rewritten by CMO) | "Algorithm Audit due. The platforms have changed since your last one." |
+| A11y hint (no-audit/due) | VoiceOver | `inline @ DashboardAuditCard.swift:236` | `current` (CMO approved as-is) | "Double tap to begin the audit" |
+| A11y hint (current) | VoiceOver | `inline @ DashboardAuditCard.swift:238` | `current` (CMO approved as-is) | "Double tap to view your audit history" |
 
 ### 2.4 Stats section
 
@@ -679,20 +679,7 @@ All notification copy lives in `NotificationService.Copy`. Each fires with title
 
 ## 11. Dead or stale copy (recommended removals)
 
-### 11.1 `consistencyMilestones` — `CopyBank.swift:126-133`
-
-**Strings:**
-
-- 3: "Three consecutive days."
-- 7: "Seven consecutive days."
-- 14: "Fourteen consecutive days."
-- 30: "Thirty consecutive days."
-- 60: "Sixty consecutive days."
-- 100: "One hundred consecutive days."
-
-**Status:** `dead-code-recommended-removal`
-
-**Rationale:** No callers in the codebase (`grep -rn "consistencyMilestones" Tithe` returns only the definition). All references the same "consecutive days" framing the CMO retracted from the strategy in our Q2 catch. Keeping the dictionary as a tempting building block for future engineering work is a brand-drift risk. Recommend removal alongside the next CopyBank restructure.
+*This section is currently empty. `consistencyMilestones` was removed in the same commit that landed the Dashboard Audit Card rewrites — six dead-code strings using the "consecutive days" framing the CMO retracted from the strategy.*
 
 ---
 

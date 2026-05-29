@@ -99,7 +99,7 @@ struct DashboardAuditCard: View {
     private var primaryLine: some View {
         switch state {
         case .noAudit:
-            Text("Audit the algorithms that shape your attention.")
+            Text("The platforms you use are designed to keep you there.")
                 .font(TitheTypography.bodyMedium)
                 .foregroundColor(TitheColors.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -126,18 +126,20 @@ struct DashboardAuditCard: View {
     private var subtitleText: String? {
         switch state {
         case .noAudit:
-            return "Surface the mechanics. Set commitments. Notice what changes."
+            return "This is how they do it."
         case .due:
-            guard let days = daysSinceLastAudit else { return nil }
-            return "Last completed \(days) days ago."
+            // The number of days since the last audit is administrative;
+            // the platforms changing is the fact that earns the action.
+            return "The platforms have changed since your last one."
         case .current:
             guard let audit = auditHistory.first else { return nil }
             let commitments = audit.commitments
             guard !commitments.isEmpty else { return nil }
-            let kept = commitments.filter(\.isCompleted).count
+            // Tithe records. The user is the author. The "X of Y kept"
+            // framing was a pass/fail score; this is purely descriptive.
             let total = commitments.count
             let word = total == 1 ? "commitment" : "commitments"
-            return "\(kept) of \(total) \(word) kept."
+            return "\(total) \(word) on record."
         }
     }
 
@@ -207,17 +209,18 @@ struct DashboardAuditCard: View {
     private var accessibilityLabelText: String {
         switch state {
         case .noAudit:
-            return "Algorithm Audit. Not yet completed."
+            // "Not yet completed" carries a faint reproach; "Not started"
+            // is factual without valence.
+            return "Algorithm Audit. Not started."
         case .due:
-            let days = daysSinceLastAudit ?? 0
-            return "Algorithm Audit due. Last completed \(days) days ago."
+            return "Algorithm Audit due. The platforms have changed since your last one."
         case .current:
+            // Mirrors the visual subtitle: descriptive count, not pass/fail score.
             let days = daysSinceLastAudit ?? 0
-            let audit = auditHistory.first
-            let kept = audit?.commitments.filter(\.isCompleted).count ?? 0
-            let total = audit?.commitments.count ?? 0
+            let total = auditHistory.first?.commitments.count ?? 0
             if total > 0 {
-                return "Algorithm Audit. Last completed \(days) days ago. \(kept) of \(total) commitments kept."
+                let word = total == 1 ? "commitment" : "commitments"
+                return "Algorithm Audit. Last completed \(days) days ago. \(total) \(word) on record."
             }
             return "Algorithm Audit. Last completed \(days) days ago."
         }
