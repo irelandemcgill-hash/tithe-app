@@ -29,19 +29,22 @@ This document inventories every user-facing string surface in the app. It is the
 
 ## Pending brand review queue
 
-Strings added or changed in Wave 2 that have not had a brand pass. CMO clears by approving or rewriting.
+**This queue has moved.** Per CMO direction in the round 4 wrap-up: the inventory is a *record of what happened*; HANDOFF.json is the *live working surface*. The active queue now lives at `HANDOFF.json` → `pending_brand_review_queue.active`. Engineering adds entries when shipping new user-facing strings; CMO clears entries by approving or rewriting.
 
-| Surface | Item | Status |
-|---------|------|--------|
-| Dashboard | `DashboardAuditCard` strings (3 states × 2 lines + chevron) | `cleared` — 6 strings rewritten by CMO, 5 approved as-is, shipped in next commit |
-| SessionCompleteView | Fitness terminal copy (hero words + detail lines, both variants) | `cleared` — 4 strings rewritten by CMO, shipped |
-| InviteLinkView | Cap-exhausted button + default Generate label + a11y hint + caption | `cleared` — 4 strings rewritten by CMO (incl. mechanic-correction on a11y hint), 1 approved as-is, a11y label consistency carry-over applied |
-| Community toast (error) | Six invite error strings | `cleared` — all 6 rewritten by CMO with intentional button-vs-toast distinction preserved |
-| Settings | "Session Sounds" toggle label | `cleared` — CMO approved as-is (names the category accurately) |
-| Settings | notification toggle label | `cleared` — CMO revised "Session Reminders" → "Absence Notifications" ("reminder" is a nudge; "absence" names the real multi-day-gap trigger without implying frequency) |
-| ConsequenceConfirmationView | Title + detail per outcome | `cleared` — all outcomes rewritten/approved by CMO; `.owed` detail landed in a293536 after mechanic verification |
+Below is the historical archive of cleared queue items so the inventory remains a complete record. New entries do not get added here.
 
-**Queue status: empty.** All Wave 2 brand-review items cleared. New surfaces (e.g. Settlement feature) get added here as they're built.
+### Historical: cleared during the four-round Wave 2 cycle
+
+| Surface | Item | Resolution |
+|---------|------|------------|
+| Dashboard | `DashboardAuditCard` strings | round 1 — 6 strings rewritten by CMO, 5 approved as-is, dead `consistencyMilestones` removed alongside |
+| SessionCompleteView | Fitness terminal copy | round 2 — 4 strings rewritten by CMO |
+| ConsequenceConfirmationView | Title + detail per outcome | round 2 + 2.5 — all outcomes rewritten/approved; `.owed` detail held one round, landed in `a293536` after mechanic verification (no-auto-retry confirmed), later refined to `it's in your ledger.` after the Settlement path existed |
+| InviteLinkView | Cap-exhausted button + default Generate label + a11y hint + caption | round 3 — 4 rewritten (incl. mechanic-correction on a11y hint), 1 approved as-is, a11y label consistency carry-over applied |
+| Community toast (error) | Six invite error strings | round 3 — all 6 rewritten with intentional button-vs-toast distinction |
+| Settings | "Session Sounds" toggle label | CMO approved as-is |
+| Settings | "Session Reminders" → "Absence Notifications" | CMO revised — "reminder" is a nudge frame; "absence" names the multi-day-gap trigger without implying frequency |
+| Screen13 Paywall | Full surface (24 strings, 3 architectural shifts) | round 4 positioning pass — "No commitment" retired, trial timeline removed, "4 months free" → `for the decided`, fine print to brand register |
 
 ---
 
