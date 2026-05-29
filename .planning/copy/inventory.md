@@ -37,9 +37,11 @@ Strings added or changed in Wave 2 that have not had a brand pass. CMO clears by
 | SessionCompleteView | Fitness terminal copy (hero words + detail lines, both variants) | `cleared` — 4 strings rewritten by CMO, shipped |
 | InviteLinkView | Cap-exhausted button + default Generate label + a11y hint + caption | `cleared` — 4 strings rewritten by CMO (incl. mechanic-correction on a11y hint), 1 approved as-is, a11y label consistency carry-over applied |
 | Community toast (error) | Six invite error strings | `cleared` — all 6 rewritten by CMO with intentional button-vs-toast distinction preserved |
-| Settings | "Session Sounds" toggle label | `pending-brand-review` |
-| Settings | "Session Reminders" toggle label (renamed from "Consistency") | `pending-brand-review` |
-| ConsequenceConfirmationView | Title + detail per outcome | `cleared` — 5 strings rewritten by CMO (3 titles + 2 details), 3 strings approved as-is (fallback title + empty detail + Continue button). One open: `.owed` detail held pending CMO revision (mechanic verification surfaced). |
+| Settings | "Session Sounds" toggle label | `cleared` — CMO approved as-is (names the category accurately) |
+| Settings | notification toggle label | `cleared` — CMO revised "Session Reminders" → "Absence Notifications" ("reminder" is a nudge; "absence" names the real multi-day-gap trigger without implying frequency) |
+| ConsequenceConfirmationView | Title + detail per outcome | `cleared` — all outcomes rewritten/approved by CMO; `.owed` detail landed in a293536 after mechanic verification |
+
+**Queue status: empty.** All Wave 2 brand-review items cleared. New surfaces (e.g. Settlement feature) get added here as they're built.
 
 ---
 
@@ -467,10 +469,10 @@ Routes after user taps "Take My Tithe" during active session. Two paths: standar
 | Change destination | Tap | `inline @ SettingsView.swift:355` | `current` | "Change" |
 | Notifications denied warning | When `!isAuthorized` | `inline @ SettingsView.swift:530` | `current` | "Enable notifications in Settings to use these options." |
 | Notification toggle 1 | Tap | `inline @ SettingsView.swift:538` | `current` | "Reminders" |
-| Notification toggle 2 (renamed Wave 2) | Tap | `inline @ SettingsView.swift:547` | `pending-brand-review` | "Session Reminders" |
+| Notification toggle 2 (renamed Wave 2) | Tap | `inline @ SettingsView.swift:548` | `current` (CMO-revised) | "Absence Notifications" |
 | Notification toggle 3 | Tap | `inline @ SettingsView.swift:552` | `current` | "Summaries" |
 | Notification toggle 4 | Tap | `inline @ SettingsView.swift:561` | `current` | "Subscription" |
-| Sound toggle (new Wave 2) | Tap | `inline @ SettingsView.swift:576` | `pending-brand-review` | "Session Sounds" |
+| Sound toggle (new Wave 2) | Tap | `inline @ SettingsView.swift:577` | `current` (CMO approved) | "Session Sounds" |
 | Nav row 1 | Tap | `inline @ SettingsView.swift:582` | `current` | "Presets" |
 | Nav row 2 | Tap | `inline @ SettingsView.swift:588` | `current` | "Session History" |
 | Appearance pill 1 | Tap | `inline @ SettingsView.swift:599` | `current` | "System" |

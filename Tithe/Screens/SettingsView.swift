@@ -540,12 +540,14 @@ struct SettingsView: View {
 
                 sectionDivider
 
-                // "Consistency" implied streak preservation. The toggle now
-                // gates only the re-engagement reminder after a multi-day
-                // gap, so the name in Settings matches the actual behavior.
-                // The underlying UserDefaults key is unchanged to preserve
-                // existing users' opt-out state.
-                notifToggleRow(label: "Session Reminders", isOn: $notifStreaks)
+                // Labeled "Absence Notifications" per CMO: the toggle gates a
+                // re-engagement prompt that fires only after a multi-day gap,
+                // not a per-session reminder. "Reminder" is a nudge, and Tithe
+                // does not nudge — "absence" names the actual trigger condition
+                // without implying frequency or coaching. The underlying
+                // UserDefaults key is unchanged (notifStreaksEnabled) to
+                // preserve existing users' opt-out state.
+                notifToggleRow(label: "Absence Notifications", isOn: $notifStreaks)
                     .disabled(!notifications.isAuthorized)
 
                 sectionDivider
