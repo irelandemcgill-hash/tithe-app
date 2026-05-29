@@ -106,10 +106,16 @@ struct ConsequenceConfirmationView: View {
 
     private var titleText: String {
         switch currentOutcome {
+        // "Donation made" / "Transfer initiated" were receipt-language —
+        // belonged to a nonprofit's thank-you page or a bank confirmation.
+        // The fragment forms hold the gravity of the moment without
+        // performing gratitude (charity) or fintech process (savings).
         case .completed:
-            return isCharityMethod ? "Donation made" : "Transfer initiated"
+            return isCharityMethod ? "given." : "on its way."
+        // "Noted" softened the fact. The consequence did not complete;
+        // the copy states that plainly without scolding.
         case .owed:
-            return "Noted"
+            return "not completed."
         default:
             return "Done"
         }
@@ -117,10 +123,20 @@ struct ConsequenceConfirmationView: View {
 
     private var detailText: String {
         switch currentOutcome {
+        // Present tense, no hedging. Charity outcomes resolve immediately
+        // when this view appears (the donation deep link confirmed) —
+        // "on its way" implied in-progress, which was inaccurate.
         case .completed:
             return isCharityMethod
-                ? "Your contribution is on its way."
-                : "Your savings transfer is on its way."
+                ? "the donation is complete."
+                : "the transfer is in motion."
+        // TODO(copy/owed-detail): pending CMO revision. Their proposed
+        // "the amount carries to your next session." assumed an automatic
+        // retry mechanic that does not exist in the codebase — .owed
+        // financial records sit in ConsequenceStore but are not re-attempted
+        // at next session start (verified against ConsequenceService and
+        // SessionService). Holding current "Recorded." until a revised
+        // string lands that matches actual behavior.
         case .owed:
             return "Recorded."
         default:

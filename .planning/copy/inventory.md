@@ -34,13 +34,13 @@ Strings added or changed in Wave 2 that have not had a brand pass. CMO clears by
 | Surface | Item | Status |
 |---------|------|--------|
 | Dashboard | `DashboardAuditCard` strings (3 states × 2 lines + chevron) | `cleared` — 6 strings rewritten by CMO, 5 approved as-is, shipped in next commit |
-| SessionCompleteView | Fitness terminal copy ("Goal met.", "Earned back through effort.", "Time expired.", "The deficit carries forward.") | `pending-brand-review` |
+| SessionCompleteView | Fitness terminal copy (hero words + detail lines, both variants) | `cleared` — 4 strings rewritten by CMO, shipped |
 | InviteLinkView | Cap-exhausted state ("No invites remaining", "Extend an Invitation", "Complete an Algorithm Audit to earn another invitation") | `pending-brand-review` |
 | InviteLinkView | Remaining-invites caption format ("N of 3 invitations remaining") | `pending-brand-review` |
 | Community toast (error) | Five invite error strings | `pending-brand-review` |
 | Settings | "Session Sounds" toggle label | `pending-brand-review` |
 | Settings | "Session Reminders" toggle label (renamed from "Consistency") | `pending-brand-review` |
-| ConsequenceConfirmationView | Title + detail per outcome (Donation made / Transfer initiated / Noted / Done — and their detail lines) | `pending-brand-review` |
+| ConsequenceConfirmationView | Title + detail per outcome | `cleared` — 5 strings rewritten by CMO (3 titles + 2 details), 3 strings approved as-is (fallback title + empty detail + Continue button). One open: `.owed` detail held pending CMO revision (mechanic verification surfaced). |
 
 ---
 
@@ -168,13 +168,58 @@ Linear 14-screen flow. Skipping screens not yet documented here (most are permis
 
 ### 1.10 Screen 13 — Paywall (`Screen13_Paywall.swift`)
 
-**Surface:** Trial start. Brand-critical conversion moment. **CMO explicitly named as non-unilateral.**
+**Surface:** Trial start. Brand-critical conversion moment. **CMO explicitly named as non-unilateral. All strings on this surface require CMO review before TestFlight.**
+
+**Layout:** Headline → trial timeline (3-node visualization) → two inline plan cards → CTA → fine print → Restore Purchases link. Monthly pre-selected; annual shows "4 months free" detail. Trial duration: 14 days.
+
+#### 1.10.1 Headline
 
 | Element | Trigger | Source | Status | String |
 |---------|---------|--------|--------|--------|
-| Primary CTA | Tap to start trial | `inline @ Screen13_Paywall.swift:84` | `current` | "Start my free trial" |
-| Restore link | Tap | `inline @ Screen13_Paywall.swift:123` | `current` | "Restore purchases" |
-| *Headline, plan card labels, price strings, trial duration copy, value-prop bullets* | *Various* | *Coverage gap — see Coverage notes* | *Coverage gap* | *Not yet inventoried; needs full pass before TestFlight* |
+| Headline (two-line) | On appear | `inline @ Screen13_Paywall.swift:37` | `pending-brand-review` | "14 days. Full access.\nNo commitment." |
+
+#### 1.10.2 Trial timeline (3-node visual sequence)
+
+| Element | Source | Status | String |
+|---------|--------|--------|--------|
+| Node 1 title | `inline @ Screen13_Paywall.swift:177` | `pending-brand-review` | "Today" |
+| Node 1 subtitle | `inline @ Screen13_Paywall.swift:178` | `pending-brand-review` | "Full access begins" |
+| Node 2 title | `inline @ Screen13_Paywall.swift:187` | `pending-brand-review` | "Day 13" |
+| Node 2 subtitle | `inline @ Screen13_Paywall.swift:188` | `pending-brand-review` | "Reminder sent" |
+| Node 3 title | `inline @ Screen13_Paywall.swift:197` | `pending-brand-review` | "Day 14" |
+| Node 3 subtitle | `inline @ Screen13_Paywall.swift:198` | `pending-brand-review` | "Trial ends" |
+| Timeline a11y label (concatenated, VoiceOver) | `inline @ Screen13_Paywall.swift:203` | `pending-brand-review` | "Trial timeline: Today full access begins, Day 13 reminder sent, Day 14 trial ends" |
+
+#### 1.10.3 Plan cards (two inline cards, monthly pre-selected)
+
+| Card | Element | Source | Status | String |
+|------|---------|--------|--------|--------|
+| Monthly | Title | `inline @ Screen13_Paywall.swift:55` | `pending-brand-review` | "Monthly" |
+| Monthly | Price (dynamic from StoreKit, fallback shown) | `inline @ Screen13_Paywall.swift:56` | `pending-brand-review` | StoreKit `monthlyProduct.displayPrice` / fallback `"$9.99"` |
+| Monthly | Period suffix | `inline @ Screen13_Paywall.swift:57` | `pending-brand-review` | "/month" |
+| Monthly | Detail line (none) | n/a | n/a | (no detail string on monthly card) |
+| Annual | Title | `inline @ Screen13_Paywall.swift:65` | `pending-brand-review` | "Annual" |
+| Annual | Price (dynamic from StoreKit, fallback shown) | `inline @ Screen13_Paywall.swift:66` | `pending-brand-review` | StoreKit `annualProduct.displayPrice` / fallback `"$79.99"` |
+| Annual | Period suffix | `inline @ Screen13_Paywall.swift:67` | `pending-brand-review` | "/year" |
+| Annual | Detail line | `inline @ Screen13_Paywall.swift:68` | `pending-brand-review` | "4 months free" |
+| (Either) | A11y hint | `inline @ Screen13_Paywall.swift:285` | `pending-brand-review` | "Double tap to select this plan" |
+
+#### 1.10.4 Primary CTA + fine print + restore
+
+| Element | Trigger | Source | Status | String |
+|---------|---------|--------|--------|--------|
+| Primary CTA | Tap to purchase selected plan | `inline @ Screen13_Paywall.swift:84` | `pending-brand-review` | "Start my free trial" |
+| Fine print (with product) — *variable price + period* | Always visible | `inline @ Screen13_Paywall.swift:166` | `pending-brand-review` | "Your card will be charged \(price)/\(period) after 14 days. Cancel anytime in Settings before then." |
+| Fine print (fallback — when StoreKit product unavailable) | Conditional | `inline @ Screen13_Paywall.swift:168` | `pending-brand-review` | "Your card will be charged $9.99/month after 14 days. Cancel anytime in Settings before then." |
+| Restore link | Tap to restore prior purchase | `inline @ Screen13_Paywall.swift:123` | `pending-brand-review` | "Restore purchases" |
+
+#### 1.10.5 Purchase failure alert (system alert)
+
+| Element | Trigger | Source | Status | String |
+|---------|---------|--------|--------|--------|
+| Alert title | Purchase throws / returns error | `inline @ Screen13_Paywall.swift:147` | `pending-brand-review` | "Purchase Failed" |
+| Alert dismiss button | Tap | `inline @ Screen13_Paywall.swift:148` | `pending-brand-review` | "OK" |
+| Alert message body | Dynamic — `subscriptionService.purchaseError` or `error.localizedDescription` from StoreKit | `inline @ Screen13_Paywall.swift:150` | `pending-brand-review` | *system-provided StoreKit error text* — not a Tithe-authored string; surface is brand-touching but content is upstream |
 
 ### 1.11 Screen 14 — Celebration (`Screen14_Celebration.swift`)
 
@@ -335,11 +380,11 @@ Routes after user taps "Take My Tithe" during active session. Two paths: standar
 
 | State | Trigger | Source | Status | Title | Detail |
 |-------|---------|--------|--------|-------|--------|
-| Completed + savings | `outcome=.completed`, method=.future | `inline @ ConsequenceConfirmationView.swift:96,108` | `pending-brand-review` | "Transfer initiated" | "Your savings transfer is on its way." |
-| Completed + charity | `outcome=.completed`, method=.cause | `inline @ ConsequenceConfirmationView.swift:95,107` | `pending-brand-review` | "Donation made" | "Your contribution is on its way." |
-| Owed | `outcome=.owed` (any method) | `inline @ ConsequenceConfirmationView.swift:97,110` | `pending-brand-review` | "Noted" | "Recorded." |
-| Default fallback | Other | `inline @ ConsequenceConfirmationView.swift:99,112` | `pending-brand-review` | "Done" | "" |
-| Manual dismiss button | Tap | `inline @ ConsequenceConfirmationView.swift:50` | `current` | "Continue" |
+| Completed + savings | `outcome=.completed`, method=.future | `inline @ ConsequenceConfirmationView.swift:114,128` | `current` (rewritten by CMO) | "on its way." | "the transfer is in motion." |
+| Completed + charity | `outcome=.completed`, method=.cause | `inline @ ConsequenceConfirmationView.swift:114,127` | `current` (rewritten by CMO) | "given." | "the donation is complete." |
+| Owed | `outcome=.owed` (any method) | `inline @ ConsequenceConfirmationView.swift:118` (title) / `:138` (detail) | title `current` (rewritten by CMO); detail `held-pending-cmo-revision` — see open issues below | "not completed." | "Recorded." *(holding — CMO's proposed "the amount carries to your next session." was rejected because there is no automatic retry mechanic for .owed financial consequences in the codebase)* |
+| Default fallback | Other | `inline @ ConsequenceConfirmationView.swift:120,141` | `current` (CMO approved as-is) | "Done" | "" |
+| Manual dismiss button | Tap | `inline @ ConsequenceConfirmationView.swift:50` | `current` (CMO approved as-is) | "Continue" |
 
 ---
 
@@ -352,8 +397,8 @@ Routes after user taps "Take My Tithe" during active session. Two paths: standar
 | Phase | Trigger | Source | Status | String |
 |-------|---------|--------|--------|--------|
 | `.completed` (natural completion) | Timer reached zero | `inline @ SessionCompleteView.swift:122` | `current` | "Complete." |
-| `.fitnessConsequenceCompleted` (goal met) | Fitness goal achieved post-break | `inline @ SessionCompleteView.swift:123` | `pending-brand-review` | "Goal met." |
-| `.fitnessConsequenceExpired` (window closed) | Fitness window ended without completion | `inline @ SessionCompleteView.swift:124` | `pending-brand-review` | "Time expired." |
+| `.fitnessConsequenceCompleted` (goal met) | Fitness goal achieved post-break | `inline @ SessionCompleteView.swift:112` | `current` (rewritten by CMO) | "Cleared." |
+| `.fitnessConsequenceExpired` (window closed) | Fitness window ended without completion | `inline @ SessionCompleteView.swift:115` | `current` (rewritten by CMO) | "Carried." |
 | Default (early exit, tithe due) | Standard early exit | `inline @ SessionCompleteView.swift:125` | `current` | "Your tithe\nis due." |
 
 ### 5.2 Detail line (phase 2 reveal)
@@ -361,8 +406,8 @@ Routes after user taps "Take My Tithe" during active session. Two paths: standar
 | Phase | Trigger | Source | Status | String |
 |-------|---------|--------|--------|--------|
 | `.completed` (variable minutes) | Phase 2 | `inline @ SessionCompleteView.swift:132` | `current` | "\(minutes) minutes of focus earned back." |
-| `.fitnessConsequenceCompleted` | Phase 2 | `inline @ SessionCompleteView.swift:134` | `pending-brand-review` | "Earned back through effort." |
-| `.fitnessConsequenceExpired` | Phase 2 | `inline @ SessionCompleteView.swift:136` | `pending-brand-review` | "The deficit carries forward." |
+| `.fitnessConsequenceCompleted` | Phase 2 | `inline @ SessionCompleteView.swift:127` | `current` (rewritten by CMO) | "the deficit is closed." |
+| `.fitnessConsequenceExpired` | Phase 2 | `inline @ SessionCompleteView.swift:132` | `current` (rewritten by CMO) | "the window closed. the debt extends." |
 | Default (variable elapsed) | Phase 2 | `inline @ SessionCompleteView.swift:138` | `current` | "\(elapsed) of \(target) minutes" |
 
 ### 5.3 Script line (phase 2 reveal — completion and early exit only)
@@ -692,7 +737,6 @@ All notification copy lives in `NotificationService.Copy`. Each fires with title
 - Wave 2 additions clearly marked as `pending-brand-review`
 
 **Where this inventory has gaps:**
-- **Paywall (`Screen13_Paywall.swift`)** — only inventoried two strings. The plan card labels, price displays, value-prop bullets, trial duration copy all need a dedicated read. *Critical for pre-TestFlight.*
 - **Fitness exit option cards** — the two choice cards in `FitnessExitDecisionView` (charity vs carry-forward) not fully read.
 - **`AuditQuestionBank.swift`** — structural mention only. The per-platform question + context + commitment text is editorial-heavy and warrants its own pass.
 - **Permission denied / error states** — partial coverage. Bank linking errors, HealthKit denied state, etc.
@@ -701,4 +745,21 @@ All notification copy lives in `NotificationService.Copy`. Each fires with title
 - **Re-authorization modal** — `ReAuthorizationModalView` strings not inventoried (rare-surface, high-stakes).
 - **Subscription paywall labels and plan strings** — same gap as Paywall section above.
 
-**Recommended next pass:** Paywall + Worthy Habits + Audit question bank, in that order of priority for pre-TestFlight brand review.
+**Recommended next pass:** Worthy Habits + Audit question bank + Fitness exit option cards. Paywall coverage was closed in the same batch as the consequence cluster (Section 1.10 fully inventoried — every Paywall string now flagged `pending-brand-review` for CMO).
+
+---
+
+## Open issues
+
+### `ConsequenceConfirmationView` `.owed` detail string
+
+**Status:** `held-pending-cmo-revision`
+
+**Current product behavior** (verified against `ConsequenceService.swift` and `SessionService.swift`):
+- `.owed` records sit in `ConsequenceStore` as an append-only log.
+- There is **no automatic retry mechanic** for failed financial consequences. A failed ACH transfer or aborted donation does NOT re-attempt at next session start.
+- The only "carry-forward" mechanic in the codebase is the fitness debt (`FitnessDebt`, 3-day carry-forward for wellbeing sessions). That mechanic surfaces in `SessionCompleteView` for `.fitnessConsequenceExpired`, NOT in `ConsequenceConfirmationView`.
+
+**Why this matters:** the CMO's proposed `.owed` detail revision (`"the amount carries to your next session."`) assumed an automatic retry mechanic. That claim would ship inaccurate copy.
+
+**Action:** CMO has been sent the mechanic verification with a request for a revised string. Holding current `"Recorded."` until the revision lands. Inline `TODO(copy/owed-detail):` comment in source explains the hold.

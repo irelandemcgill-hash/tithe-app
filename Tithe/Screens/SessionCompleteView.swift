@@ -106,8 +106,13 @@ struct SessionCompleteView: View {
     private var heroWordText: String {
         switch sessionService.phase {
         case .completed: return "Complete."
-        case .fitnessConsequenceCompleted: return "Goal met."
-        case .fitnessConsequenceExpired: return "Time expired."
+        // "Goal" was fitness-app vocabulary. Tithe doesn't have goals;
+        // it has debts and their resolution. "Cleared." names what
+        // happened to the debt — final, factual, no competing category.
+        case .fitnessConsequenceCompleted: return "Cleared."
+        // The debt carries. One word. No scolding, no narration of
+        // failure. Reveal lands in silence (no audio, no haptic).
+        case .fitnessConsequenceExpired: return "Carried."
         default: return "Your tithe\nis due."
         }
     }
@@ -118,10 +123,15 @@ struct SessionCompleteView: View {
         switch sessionService.phase {
         case .completed:
             return "\(sessionService.lastSessionDurationSeconds / 60) minutes of focus earned back."
+        // "Earned back through effort" coached the action. The detail
+        // line should describe the mechanical reality, not editorialize.
         case .fitnessConsequenceCompleted:
-            return "Earned back through effort."
+            return "the deficit is closed."
+        // Two short declarative sentences. States what happened to time,
+        // then what happened to the debt. Zero editorializing, mechanically
+        // accurate to FitnessDebtManager extension behavior.
         case .fitnessConsequenceExpired:
-            return "The deficit carries forward."
+            return "the window closed. the debt extends."
         default:
             return "\(sessionService.lastSessionDurationSeconds / 60) of \(sessionService.durationMinutes) minutes"
         }
