@@ -22,6 +22,7 @@ struct TitheApp: App {
     @StateObject private var consequenceService: ConsequenceService
     @StateObject private var donationService: DonationService
     @StateObject private var fitnessConsequenceService: FitnessConsequenceService
+    @StateObject private var settlementService: SettlementService
     @StateObject private var sessionService: SessionService
     @StateObject private var communityService: CommunityService
     @StateObject private var auditService: AuditService
@@ -112,6 +113,20 @@ struct TitheApp: App {
         _fitnessConsequenceService = StateObject(wrappedValue: fitnessConsequenceSvc)
         _consequenceService = StateObject(wrappedValue: consequenceSvc)
         _sessionService = StateObject(wrappedValue: sessionSvc)
+
+        // SettlementService shares the real Dwolla rail (savingsSvc) and
+        // donation rail (donationSvc) with ConsequenceService. They split
+        // responsibilities by trigger: ConsequenceService for fresh
+        // session-driven consequences, SettlementService for ledger-driven
+        // fulfillment of owed obligations. They share the App Group state
+        // (settlingRecordId + awaitingDonation timestamps), so the deep-link
+        // return path in ConsequenceService can route to settlement.
+        let settlementSvc = SettlementService(
+            consequenceStore: ConsequenceStore(),
+            savingsService: savingsSvc,
+            donationService: donationSvc
+        )
+        _settlementService = StateObject(wrappedValue: settlementSvc)
 
         let calSvc = CalendarService()
         calSvc.configure(sessionService: sessionSvc)
@@ -286,6 +301,7 @@ struct TitheApp: App {
                     .environmentObject(focusAuthService)
                     .environmentObject(consequenceService)
                     .environmentObject(fitnessConsequenceService)
+                    .environmentObject(settlementService)
                     .environmentObject(subscriptionService)
                     .environmentObject(scheduleService)
                     .environmentObject(calendarService)

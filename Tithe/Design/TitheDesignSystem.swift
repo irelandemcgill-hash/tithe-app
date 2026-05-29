@@ -159,6 +159,20 @@ enum TitheColors {
         })
     }
 
+    /// Warm-neutral token for the Settlement "settled" badge and adjacent
+    /// receding surfaces. Per locked CMO Ruling 2, settled rows must
+    /// **recede**, not flip green — green celebrates, and a fulfilled
+    /// obligation is a closed chapter, not a win. The token sits between
+    /// `secondaryText` and `border` in voice: present, readable, but
+    /// visually downstream of an active item.
+    static var settled: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "D8D0C4").opacity(0.55))  // parchment, muted
+                : UIColor(Color(hex: "8C7E68"))                // warm earth taupe
+        })
+    }
+
     static var border: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark

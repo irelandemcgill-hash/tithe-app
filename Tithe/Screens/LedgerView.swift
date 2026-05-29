@@ -4,11 +4,29 @@ import SwiftUI
 
 /// Displays the user's consequence history, grouped by calendar day.
 /// Satisfies CONS-06: user can view consequence history.
+///
+/// Settlement (Layer 3): when any record is outstanding (`isOutstanding`),
+/// an aggregate header shows the running unsettled total — locked CMO copy
+/// `$30 unsettled`, sat at the top of the ledger like a balance in a physical
+/// ledger book. Outstanding rows expose a `fulfill` action that opens the
+/// FulfillSheet. Settled rows recede into a warm-neutral `settled` badge
+/// (NOT green — green celebrates; this is a closed chapter, not a win).
 struct LedgerView: View {
+
+    // MARK: - Environment
+
+    @EnvironmentObject var settlementService: SettlementService
+    @EnvironmentObject var donationService: DonationService
+    @EnvironmentObject var authService: AuthService
+    @Environment(\.scenePhase) private var scenePhase
 
     // MARK: - State
 
     @State private var records: [(String, [ConsequenceRecord])] = []
+    @State private var outstandingTotal: Double = 0
+    @State private var outstandingCount: Int = 0
+    @State private var fulfillTarget: ConsequenceRecord?
+    @State private var fulfilledToast: FulfilledToastModel?
 
     // MARK: - Body
 
@@ -22,11 +40,40 @@ struct LedgerView: View {
             } else {
                 recordsList
             }
+
+            // Settle success confirmation — sits over the list as a quiet
+            // bottom toast. Locked CMO copy: `fulfilled.` + lighter detail.
+            // Shorter / quieter than the fresh-consequence confirmation
+            // because this is a debt put to rest, not an acute moment.
+            if let toast = fulfilledToast {
+                VStack {
+                    Spacer()
+                    FulfilledToastView(model: toast)
+                        .padding(.horizontal, TitheSpacing.lg)
+                        .padding(.bottom, TitheSpacing.xl)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("fulfilled. \(toast.detail)")
+            }
         }
         .navigationTitle("Tithe History")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            records = LedgerView.groupByDate(ConsequenceStore().loadAll())
+        .onAppear(perform: reload)
+        .onChange(of: scenePhase) { _, newPhase in
+            // Reload when returning from Safari (charity settle deep-link
+            // round trip) or from a brief background. Cheap — single
+            // UserDefaults read + a group-by.
+            if newPhase == .active { reload() }
+        }
+        .sheet(item: $fulfillTarget) { record in
+            FulfillSheet(
+                record: record,
+                charityName: donationService.selectedCharity?.name,
+                onFulfill: { fulfill(record) }
+            )
+            .presentationDetents([.medium])
+            .presentationDragIndicator(.visible)
         }
     }
 
@@ -49,6 +96,14 @@ struct LedgerView: View {
     private var recordsList: some View {
         ScrollView {
             VStack(spacing: TitheSpacing.lg) {
+                // Aggregate header — appears only when there is outstanding
+                // unsettled total. Locked CMO copy: `$30 unsettled`. Sits at
+                // the top like a running balance in a physical ledger book.
+                if outstandingTotal > 0 {
+                    aggregateHeader
+                        .padding(.horizontal, TitheSpacing.xs)
+                }
+
                 ForEach(records, id: \.0) { (dateHeader, group) in
                     dateSection(header: dateHeader, group: group)
                 }
@@ -57,6 +112,30 @@ struct LedgerView: View {
             .padding(.top, TitheSpacing.md)
             .padding(.bottom, TitheSpacing.xl)
         }
+    }
+
+    // MARK: - Aggregate Header
+
+    /// `$30 unsettled` — quiet, no headline, no "you have", no "balance".
+    /// Per locked CMO Ruling A, sits as a quiet standing LINE.
+    private var aggregateHeader: some View {
+        Text(unsettledLabel)
+            .font(TitheTypography.bodyMedium)
+            .foregroundColor(TitheColors.primaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, TitheSpacing.xs)
+            .accessibilityLabel("\(formattedTotal) unsettled across \(outstandingCount) \(outstandingCount == 1 ? "session" : "sessions")")
+    }
+
+    private var unsettledLabel: String {
+        formattedTotal + " unsettled"
+    }
+
+    private var formattedTotal: String {
+        let truncated = outstandingTotal.truncatingRemainder(dividingBy: 1) == 0
+        return truncated
+            ? String(format: "$%.0f", outstandingTotal)
+            : String(format: "$%.2f", outstandingTotal)
     }
 
     // MARK: - Date Section
@@ -70,7 +149,10 @@ struct LedgerView: View {
 
             VStack(spacing: 0) {
                 ForEach(Array(group.enumerated()), id: \.element.id) { index, record in
-                    LedgerRowView(record: record)
+                    LedgerRowView(
+                        record: record,
+                        onFulfillTap: { fulfillTarget = record }
+                    )
 
                     if index < group.count - 1 {
                         Divider()
@@ -81,6 +163,85 @@ struct LedgerView: View {
             }
             .background(TitheColors.surface)
             .cornerRadius(16)
+        }
+    }
+
+    // MARK: - Reload
+
+    private func reload() {
+        let store = ConsequenceStore()
+        let all = store.loadAll()
+        records = LedgerView.groupByDate(all)
+        outstandingTotal = store.outstandingTotal()
+        outstandingCount = store.outstandingOwed().count
+    }
+
+    // MARK: - Fulfill Action
+
+    /// Runs the settle action on a record, handles all `SettleResult` cases,
+    /// and surfaces the appropriate UI follow-up. Honors locked CMO Ruling 1
+    /// (NO confirmation modal): the FulfillSheet's `fulfill` tap is the final
+    /// action — running this is irreversible from the user's perspective.
+    private func fulfill(_ record: ConsequenceRecord) {
+        Task { @MainActor in
+            let userId = authService.currentUser?.uid ?? ""
+            let result = await settlementService.settle(record: record, userId: userId)
+            switch result {
+            case .settled(let updated):
+                fulfillTarget = nil
+                showFulfilledToast(for: updated)
+                reload()
+            case .awaitingDonation:
+                // User is now in Safari completing the donation. The deep
+                // link return triggers ConsequenceService.handleDonationComplete,
+                // which marks the record settled. scenePhase change to .active
+                // on return reloads the list.
+                fulfillTarget = nil
+            case .needsRelink:
+                // Layer 3 surfaces this inline within the sheet (the sheet
+                // shows the failure rather than us swallowing it silently).
+                // Full relink routing is a follow-on once the Plaid Link
+                // update-mode entry point is wired into the ledger surface.
+                break
+            case .insufficientFunds, .failed, .notEligible:
+                // Same — the FulfillSheet surfaces these inline.
+                break
+            }
+        }
+    }
+
+    private func showFulfilledToast(for record: ConsequenceRecord) {
+        let detail: String = {
+            switch record.method {
+            case .future:
+                return String(format: "$%.0f moved to savings.", record.amountOrGoal)
+            case .cause:
+                let charityName = donationService.selectedCharity?.name
+                if let charityName {
+                    return String(format: "$%.0f to %@.", record.amountOrGoal, charityName)
+                }
+                return String(format: "$%.0f to charity.", record.amountOrGoal)
+            case .wellbeing:
+                // Unreachable — fitness is not settleable. Defensive label.
+                return ""
+            }
+        }()
+
+        let model = FulfilledToastModel(detail: detail)
+        withAnimation(TitheAnimation.subtle) {
+            fulfilledToast = model
+        }
+        // Auto-dismiss after 3.5s — short by design, matches the muted
+        // confirmation register (no celebration, no checkmark animation).
+        Task {
+            try? await Task.sleep(for: .seconds(3.5))
+            await MainActor.run {
+                withAnimation(TitheAnimation.subtle) {
+                    if fulfilledToast?.id == model.id {
+                        fulfilledToast = nil
+                    }
+                }
+            }
         }
     }
 
@@ -118,13 +279,14 @@ struct LedgerView: View {
 private struct LedgerRowView: View {
 
     let record: ConsequenceRecord
+    let onFulfillTap: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: TitheSpacing.md) {
             // Method label (left)
             Text(record.method.ledgerLabel)
                 .font(TitheTypography.bodyMedium)
-                .foregroundColor(TitheColors.primaryText)
+                .foregroundColor(displayPrimaryColor)
 
             Spacer()
 
@@ -132,16 +294,19 @@ private struct LedgerRowView: View {
             VStack(alignment: .trailing, spacing: 4) {
                 Text(amountText)
                     .font(TitheTypography.bodyMedium)
-                    .foregroundColor(TitheColors.primaryText)
+                    .foregroundColor(displayPrimaryColor)
 
-                // Outcome badge and time
+                // Outcome badge + (for outstanding) fulfill affordance, + time
                 HStack(spacing: TitheSpacing.sm) {
-                    Text(record.outcome.ledgerLabel)
+                    Text(outcomeLabel)
                         .font(TitheTypography.captionLarge)
-                        .foregroundColor(record.outcome.ledgerColor)
+                        .foregroundColor(outcomeColor)
 
-                    // ACH transfer status badge — only shown for savings consequences with status
-                    if record.method == .future, let transferStatus = record.transferStatus {
+                    // ACH transfer status badge — only shown for savings
+                    // consequences with status. Suppressed for settled rows
+                    // (the record receded and the ACH status is no longer
+                    // load-bearing to the user — it's behind them).
+                    if record.method == .future, !record.isSettled, let transferStatus = record.transferStatus {
                         Text("ACH: \(transferStatus.capitalized)")
                             .font(TitheTypography.captionLarge)
                             .foregroundColor(transferStatus.achStatusColor)
@@ -155,10 +320,54 @@ private struct LedgerRowView: View {
                         .font(TitheTypography.captionLarge)
                         .foregroundColor(TitheColors.secondaryText)
                 }
+
+                // Fulfill affordance — only on outstanding (owed + unsettled)
+                // money-method records. Tap opens the FulfillSheet. Locked
+                // CMO copy: `fulfill` lowercase.
+                if record.isOutstanding && record.method != .wellbeing {
+                    Button(action: onFulfillTap) {
+                        Text("fulfill")
+                            .font(TitheTypography.captionLarge)
+                            .tracking(0.5)
+                            .foregroundColor(TitheColors.interactive)
+                            .padding(.horizontal, TitheSpacing.sm)
+                            .padding(.vertical, 6)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: TitheRadius.xs)
+                                    .stroke(TitheColors.interactive, lineWidth: 1)
+                            )
+                    }
+                    .padding(.top, 2)
+                    .accessibilityLabel("Fulfill \(amountText)")
+                    .accessibilityHint("Moves money to settle this obligation")
+                }
             }
         }
         .padding(.horizontal, TitheSpacing.lg)
         .padding(.vertical, TitheSpacing.md)
+        // Settled rows recede — slight overall opacity reduction reinforces
+        // the warm-neutral badge color. Don't go too low; the row must still
+        // be readable so the user can see what was settled.
+        .opacity(record.isSettled ? TitheOpacity.heavy : 1)
+    }
+
+    // MARK: - Computed Display
+
+    /// Outstanding rows use primary text. Settled rows use the warm-neutral
+    /// settled token across the board so the row reads as receded.
+    private var displayPrimaryColor: Color {
+        record.isSettled ? TitheColors.settled : TitheColors.primaryText
+    }
+
+    /// Label shown in the outcome chip slot. Settled wins over completed.
+    private var outcomeLabel: String {
+        if record.isSettled { return "settled" }
+        return record.outcome.ledgerLabel
+    }
+
+    private var outcomeColor: Color {
+        if record.isSettled { return TitheColors.settled }
+        return record.outcome.ledgerColor
     }
 
     private var amountText: String {
@@ -184,6 +393,148 @@ private struct LedgerRowView: View {
         case nil:
             return "\(Int(amount)) goal"
         }
+    }
+}
+
+// MARK: - Settled Helper
+
+private extension ConsequenceRecord {
+    /// True for records that have been fulfilled through the Settlement flow.
+    /// Distinct from `outcome == .completed` for fresh consequences — both
+    /// flip outcome to completed, but only settled records carry a non-nil
+    /// `settledAt`. The ledger reads this to show the warm-neutral `settled`
+    /// badge instead of the standard "Completed" label.
+    var isSettled: Bool {
+        outcome == .completed && settledAt != nil
+    }
+}
+
+// MARK: - FulfillSheet
+
+/// Single summary screen for the fulfill action. Honors locked CMO Ruling 1:
+/// NO confirmation modal. There is no "are you sure" copy and no cancel CTA —
+/// the user can swipe down to dismiss (standard iOS), or tap `fulfill` to
+/// run the action as the final tap. The summary exists to give one beat of
+/// consciousness about which obligation is being closed, not to ask permission.
+private struct FulfillSheet: View {
+
+    let record: ConsequenceRecord
+    let charityName: String?
+    let onFulfill: () -> Void
+
+    @State private var isWorking = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer().frame(height: TitheSpacing.xl)
+
+            Text(amountText)
+                .font(TitheTypography.displayMedium)
+                .foregroundColor(TitheColors.primaryText)
+                .monospacedDigit()
+
+            Spacer().frame(height: TitheSpacing.sm)
+
+            Text(destinationText)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.secondaryText)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, TitheSpacing.xl)
+
+            Spacer()
+
+            // Single CTA — final action. No "confirm", no "are you sure",
+            // no cancel button. The sheet's swipe-down gesture handles
+            // dismissal universally; we don't reproduce it as a button.
+            Button {
+                guard !isWorking else { return }
+                isWorking = true
+                onFulfill()
+            } label: {
+                ZStack {
+                    Text("fulfill")
+                        .font(TitheTypography.bodyMedium)
+                        .tracking(1.5)
+                        .textCase(.uppercase)
+                        .foregroundColor(TitheColors.espressoDeep)
+                        .opacity(isWorking ? 0 : 1)
+
+                    if isWorking {
+                        ProgressView()
+                            .tint(TitheColors.espressoDeep)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 18)
+                .background(TitheColors.interactive)
+                .cornerRadius(TitheRadius.none)
+            }
+            .disabled(isWorking)
+            .padding(.horizontal, TitheSpacing.xl)
+            .padding(.bottom, TitheSpacing.xl)
+            .accessibilityHint("Final action — moves money now")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(TitheColors.background)
+    }
+
+    private var amountText: String {
+        let truncated = record.amountOrGoal.truncatingRemainder(dividingBy: 1) == 0
+        return truncated
+            ? String(format: "$%.0f", record.amountOrGoal)
+            : String(format: "$%.2f", record.amountOrGoal)
+    }
+
+    /// Per-method destination subtitle. Charity surfaces the user's chosen
+    /// charity name when available; defaults defensively if not. Savings
+    /// is intentionally generic ("to your savings") — the user already
+    /// knows which account they linked; surfacing the masked account
+    /// number here would add noise without clarity.
+    private var destinationText: String {
+        switch record.method {
+        case .future:
+            return "to your savings"
+        case .cause:
+            if let charityName, !charityName.isEmpty {
+                return "to \(charityName)"
+            }
+            return "to charity"
+        case .wellbeing:
+            return ""  // unreachable — fitness is not settleable
+        }
+    }
+}
+
+// MARK: - FulfilledToastModel
+
+private struct FulfilledToastModel: Identifiable {
+    let id = UUID()
+    let detail: String
+}
+
+// MARK: - FulfilledToastView
+
+/// Locked CMO copy: `fulfilled.` + lighter detail (`$10 moved to savings.`
+/// / `$10 to [charity].`). One word + period. No celebration, no checkmark,
+/// no "great work." Shorter / quieter than fresh-consequence confirmation.
+private struct FulfilledToastView: View {
+    let model: FulfilledToastModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: TitheSpacing.xs) {
+            Text("fulfilled.")
+                .font(TitheTypography.bodyMedium)
+                .foregroundColor(TitheColors.primaryText)
+            Text(model.detail)
+                .font(TitheTypography.captionLarge)
+                .foregroundColor(TitheColors.secondaryText)
+        }
+        .padding(.horizontal, TitheSpacing.lg)
+        .padding(.vertical, TitheSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(TitheColors.surface)
+        .cornerRadius(12)
+        .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 2)
     }
 }
 

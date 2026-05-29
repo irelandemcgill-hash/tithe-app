@@ -48,7 +48,15 @@ struct DashboardView: View {
     @State private var showAuditRetake = false
     @State private var showAuditHistory = false
 
+    // Settlement standing indicator — quiet line below the session card
+    // when outstanding owed > 0. Per locked CMO Ruling A: NOT a badge,
+    // NOT a banner, NOT a notification, NOT red. The standing visibility
+    // IS the accountability.
+    @State private var unsettledTotal: Double = 0
+    @State private var unsettledCount: Int = 0
+
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var dashboardScenePhase
 
     // MARK: - Body
 
@@ -90,6 +98,19 @@ struct DashboardView: View {
                         .offset(y: cardVisible ? 0 : 16)
 
                     Spacer().frame(height: 24)
+
+                    // Settlement standing indicator — quiet ledger-tone line.
+                    // Locked CMO copy: `$30 unsettled` / `$30 unsettled across
+                    // 3 sessions`. Hidden when nothing is outstanding so the
+                    // dashboard never carries phantom "you owe us" energy.
+                    // Tap routes to the ledger (the place a user goes to look),
+                    // matching the locked stance: "It does not come looking for
+                    // you" — the indicator is informational, not action-pushing.
+                    if unsettledTotal > 0 {
+                        unsettledStandingLine
+                            .padding(.horizontal, 28)
+                            .padding(.bottom, 24)
+                    }
 
                     // Density row removed. Surfacing a count of consecutive
                     // presence — even quietly — is structurally the same
@@ -225,6 +246,12 @@ struct DashboardView: View {
                 .environmentObject(sessionService)
                 .environmentObject(onboardingState)
         }
+        .onChange(of: dashboardScenePhase) { _, newPhase in
+            // Returning from Safari (charity settle deep-link) or any other
+            // background → active cycle should refresh the unsettled standing
+            // line so it reflects the just-completed fulfillment.
+            if newPhase == .active { loadUnsettledState() }
+        }
     }
 
     // MARK: - Data Loading
@@ -237,6 +264,17 @@ struct DashboardView: View {
             restoredAppNames = savedApps
         }
         savedPresets = PresetStore().load()
+        loadUnsettledState()
+    }
+
+    /// Reads outstanding owed total + count from `ConsequenceStore`. Cheap —
+    /// single UserDefaults decode + filter. Called on `.onAppear` (which
+    /// covers tab-switch reveals) and again on scenePhase `.active` (which
+    /// covers returns from Safari after a charity settle deep-link round trip).
+    private func loadUnsettledState() {
+        let store = ConsequenceStore()
+        unsettledTotal = store.outstandingTotal()
+        unsettledCount = store.outstandingOwed().count
     }
 
     /// Re-reads audit history and elapsed-days from AuditService into the local
@@ -273,6 +311,46 @@ struct DashboardView: View {
     private var backgroundLayer: some View {
         TitheColors.background
             .ignoresSafeArea()
+    }
+
+    // MARK: - Unsettled Standing Line
+
+    /// Locked CMO copy: `$30 unsettled` (single session) or `$30 unsettled
+    /// across 3 sessions` (multiple). Per locked Ruling A: NOT red, NOT a
+    /// badge, NOT a banner, NOT a notification. A quiet standing line.
+    /// Color is `secondaryText` so the line sits one tier down from the
+    /// session card above it — present without demanding attention.
+    private var unsettledStandingLine: some View {
+        Text(unsettledLineCopy)
+            .font(TitheTypography.bodySmall)
+            .foregroundColor(TitheColors.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel(unsettledAccessibilityLabel)
+    }
+
+    /// Pluralization branch per CMO copy spec. `across N sessions` only
+    /// appears for 2+ outstanding sessions (the single-session case reads
+    /// as a flat amount fact, not a count).
+    private var unsettledLineCopy: String {
+        let amount = formattedUnsettledAmount
+        if unsettledCount > 1 {
+            return "\(amount) unsettled across \(unsettledCount) sessions"
+        }
+        return "\(amount) unsettled"
+    }
+
+    private var unsettledAccessibilityLabel: String {
+        if unsettledCount > 1 {
+            return "\(formattedUnsettledAmount) unsettled across \(unsettledCount) sessions"
+        }
+        return "\(formattedUnsettledAmount) unsettled"
+    }
+
+    private var formattedUnsettledAmount: String {
+        let isWhole = unsettledTotal.truncatingRemainder(dividingBy: 1) == 0
+        return isWhole
+            ? String(format: "$%.0f", unsettledTotal)
+            : String(format: "$%.2f", unsettledTotal)
     }
 
     // MARK: - Top Bar
