@@ -23,6 +23,20 @@
     {"branch": "cleanup/metadata-and-audit-streak", "merge_commits": ["cc3e159", "91a8060", "fb17fd5", "fb7513b"], "scope": "C3 App Store metadata + investor overview pricing + trial fix + C4 AuditQuestionBank streak cleanup"}
   ],
   "pre_testflight_deferred": {
+    "paywall_fine_print_fallback_pricing_fragility": {
+      "concept": "Screen13_Paywall.swift line 191 — fine print fallback string hardcodes '$9.99/month' for the case where StoreKit products fail to load. If App Store Connect pricing ever changes (regional pricing, promotional period, future price increase), the fallback displays stale.",
+      "source_flagged_by": "tithe-cmo, structural question 2 of the Paywall positioning review",
+      "current_behavior": "When StoreKit returns no products, the user sees: 'after 14 days, $9.99/month moves. cancel before then in settings.' That price is hardcoded in the Swift source.",
+      "correct_fix": "Pull the fallback price from a local pricing configuration (e.g. a constant in SubscriptionService or a build-time injected value) so the fallback honors the canonical price source rather than a literal string in the view.",
+      "timing_gate": "before TestFlight submission — low-probability code path but consumer protection / legal exposure if it fires with stale price",
+      "status": "deferred — flagged, not yet implemented",
+      "estimated_effort_minutes": 15
+    },
+    "settings_notification_toggle_label": {
+      "concept": "Settings 'Session Reminders' toggle currently gates the re-engagement notification (multi-day gap). CMO revised the visible label to 'Absence Notifications' — 'reminder' is a nudge frame; 'absence' names the actual trigger (a gap in practice) without implying frequency.",
+      "status": "deferred — inventory marks this cleared, awaiting source-side application alongside the next Settings pass",
+      "estimated_effort_minutes": 5
+    },
     "founding_member_acknowledgment": {
       "concept": "A curated cohort of 50-100 people Ireland personally invites at launch. Per strategy doc 01_first_90_days.md lines 76-82: 'a private room, not a beta program'. They receive handwritten notes off-product and a quiet single-line in-product acknowledgment: 'you're here early. we'll remember that.' No perks list, no badges, no gamification — the restraint of the acknowledgment is the luxury.",
       "implementation_pattern": "Hybrid date-cutoff. Add TitheLaunchDate.publicLaunch constant. On first sign-in, if accountCreatedAt < publicLaunch AND hasSeenFoundingAcknowledgment == false, present a single FoundingAcknowledgmentView before tabview. Set hasSeenFoundingAcknowledgment = true to prevent re-fire. Honor-system, no server-side enforcement.",

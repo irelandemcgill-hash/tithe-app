@@ -34,25 +34,34 @@ struct Screen13_Paywall: View {
                 Spacer().frame(height: 100)
 
                 // Headline
-                Text("14 days. Full access.\nNo commitment.")
+                // Was: "14 days. Full access.\nNo commitment."
+                // The "No commitment" promise contradicted the entire onboarding
+                // arc — the user has just accepted real consequences, named
+                // problematic apps, and agreed to consequences for breaks. The
+                // reassurance framing belongs to a focus app, not to tithe.
+                // The revised headline frames the trial as the first 14 days
+                // of a commitment already made.
+                Text("14 days to find out\nwhat you already decided.")
                     .font(TitheTypography.titleLarge)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
                     .lineSpacing(6)
 
-                Spacer().frame(height: 32)
+                // Trial timeline removed. The countdown-style visualization
+                // existed to manage anxiety about a surprise charge — anxiety
+                // the prior "No commitment" headline manufactured. With the
+                // headline reframed, the timeline has nothing to manage.
+                // Trial expiration notifications still fire via NotificationService
+                // (upsellDay11..upsellDay14), which is the right surface for
+                // that functional reminder.
 
-                // Trial timeline
-                trialTimeline
-                    .padding(.horizontal, 48)
-
-                Spacer().frame(height: 36)
+                Spacer().frame(height: 48)
 
                 // Inline plan cards
                 VStack(spacing: 12) {
                     // Monthly card
                     planCard(
-                        title: "Monthly",
+                        title: "monthly",
                         price: monthlyProduct?.displayPrice ?? "$9.99",
                         period: "/month",
                         detail: nil,
@@ -61,11 +70,18 @@ struct Screen13_Paywall: View {
                     )
 
                     // Annual card
+                    // Detail line was: "4 months free"
+                    // Discount framing imported SaaS plan-comparison energy
+                    // into a brand that explicitly refuses it. The user choosing
+                    // annual is not making a math choice; they are choosing a
+                    // commitment shape. The new detail names that posture
+                    // without comparing prices. The price differential stays
+                    // visible structurally ($79.99/year vs $9.99/month).
                     planCard(
-                        title: "Annual",
+                        title: "annual",
                         price: annualProduct?.displayPrice ?? "$79.99",
                         period: "/year",
-                        detail: "4 months free",
+                        detail: "for the decided",
                         isSelected: selectedProduct?.id == SubscriptionService.annualProductID,
                         action: { selectedProduct = annualProduct }
                     )
@@ -76,12 +92,19 @@ struct Screen13_Paywall: View {
                 // CTA + fine print + restore
                 VStack(spacing: 16) {
                     // Primary CTA
+                    // Was: "Start my free trial"
+                    // "Free" was doing reassurance work alongside "No commitment"
+                    // — the trial is not free, it is 14 days before the
+                    // consequence begins. The new label names the action
+                    // without performing enthusiasm or borrowing standard
+                    // SaaS onboarding language. Renders as "BEGIN THE PRACTICE"
+                    // via .textCase(.uppercase).
                     Button {
                         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                         handlePurchase()
                     } label: {
                         ZStack {
-                            Text("Start my free trial")
+                            Text("begin the practice")
                                 .font(TitheTypography.bodyMedium)
                                 .tracking(1.5)
                                 .textCase(.uppercase)
@@ -144,7 +167,12 @@ struct Screen13_Paywall: View {
                     ?? products.first
             }
         }
-        .alert("Purchase Failed", isPresented: $showError) {
+        // Alert title was "Purchase Failed" — payment-terminal register. CMO
+        // revision names what happened without assigning failure to the user
+        // or performing alarm. Message body comes from StoreKit upstream and
+        // is not Tithe-authored. Dismiss button stays "OK" (universal, and
+        // making a dismissal precious would be the wrong move).
+        .alert("something interrupted", isPresented: $showError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errorMessage)
@@ -159,75 +187,26 @@ struct Screen13_Paywall: View {
 
     // MARK: - Fine Print
 
+    /// Fine print disclosure. Keeps all legally required substance — timing,
+    /// amount, period, cancellation path — but shifts the register from
+    /// contract notice to brand voice. "Moves" rather than "will be charged"
+    /// matches how the product itself talks about money everywhere else
+    /// (money moves to charity / to savings / as consequence).
+    ///
+    /// Engineering note (CMO-flagged structural question 2): the fallback
+    /// branch hardcodes $9.99/month. If App Store Connect pricing ever
+    /// changes (regional, promotional, future increase), the fallback
+    /// displays stale. Filed as a separate engineering follow-up in
+    /// HANDOFF.json pre_testflight_deferred — the right fix is to pull
+    /// from a local pricing configuration so the fallback honors the
+    /// canonical price source, but that is independent of the copy work.
     private var finePrintText: String {
         if let product = selectedProduct {
             let isAnnual = product.id == SubscriptionService.annualProductID
             let period = isAnnual ? "year" : "month"
-            return "Your card will be charged \(product.displayPrice)/\(period) after 14 days. Cancel anytime in Settings before then."
+            return "after 14 days, \(product.displayPrice)/\(period) moves. cancel before then in settings."
         }
-        return "Your card will be charged $9.99/month after 14 days. Cancel anytime in Settings before then."
-    }
-
-    // MARK: - Trial Timeline
-
-    private var trialTimeline: some View {
-        HStack(spacing: 0) {
-            // Node 1: Today
-            timelineNode(
-                title: "Today",
-                subtitle: "Full access begins",
-                isFirst: true
-            )
-
-            // Connecting line
-            timelineLine
-
-            // Node 2: Day 13
-            timelineNode(
-                title: "Day 13",
-                subtitle: "Reminder sent",
-                isFirst: false
-            )
-
-            // Connecting line
-            timelineLine
-
-            // Node 3: Day 14
-            timelineNode(
-                title: "Day 14",
-                subtitle: "Trial ends",
-                isFirst: false
-            )
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Trial timeline: Today full access begins, Day 13 reminder sent, Day 14 trial ends")
-    }
-
-    private func timelineNode(title: String, subtitle: String, isFirst: Bool) -> some View {
-        VStack(spacing: 8) {
-            // Dot
-            Circle()
-                .fill(isFirst ? TitheColors.interactive : TitheColors.cream.opacity(0.4))
-                .frame(width: 10, height: 10)
-
-            // Title
-            Text(title)
-                .font(TitheTypography.labelXSmall)
-                .foregroundColor(isFirst ? TitheColors.cream : TitheColors.cream.opacity(TitheOpacity.heavy))
-
-            // Subtitle
-            Text(subtitle)
-                .font(TitheTypography.captionSmall)
-                .foregroundColor(TitheColors.cream.opacity(0.35))
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var timelineLine: some View {
-        Rectangle()
-            .fill(TitheColors.interactive.opacity(TitheOpacity.medium))
-            .frame(height: 1)
-            .padding(.bottom, 44) // Align with dots
+        return "after 14 days, $9.99/month moves. cancel before then in settings."
     }
 
     // MARK: - Plan Card
@@ -282,7 +261,8 @@ struct Screen13_Paywall: View {
         .padding(.horizontal, 32)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint("Double tap to select this plan")
+        // "Choose" over "select" — human language vs software language.
+        .accessibilityHint("double tap to choose this plan")
         .animation(TitheAnimation.quick, value: isSelected)
     }
 

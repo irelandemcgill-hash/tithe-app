@@ -169,58 +169,50 @@ Linear 14-screen flow. Skipping screens not yet documented here (most are permis
 
 ### 1.10 Screen 13 — Paywall (`Screen13_Paywall.swift`)
 
-**Surface:** Trial start. Brand-critical conversion moment. **CMO explicitly named as non-unilateral. All strings on this surface require CMO review before TestFlight.**
+**Surface:** Trial start. Brand-critical conversion moment. **CMO-positioning-reviewed; all strings current as of the Paywall positioning pass.**
 
-**Layout:** Headline → trial timeline (3-node visualization) → two inline plan cards → CTA → fine print → Restore Purchases link. Monthly pre-selected; annual shows "4 months free" detail. Trial duration: 14 days.
+**Layout (post-positioning-pass):** Headline → two inline plan cards → CTA → fine print → Restore Purchases link. Monthly pre-selected; annual carries posture detail not price detail. Trial duration: 14 days. **Trial timeline removed** per CMO recommendation — the countdown visualization existed to manage anxiety the prior "No commitment" headline manufactured; with the headline reframed, the timeline had nothing to manage. Trial expiration notifications still fire functionally via NotificationService.
 
 #### 1.10.1 Headline
 
 | Element | Trigger | Source | Status | String |
 |---------|---------|--------|--------|--------|
-| Headline (two-line) | On appear | `inline @ Screen13_Paywall.swift:37` | `pending-brand-review` | "14 days. Full access.\nNo commitment." |
+| Headline (two-line) | On appear | `inline @ Screen13_Paywall.swift:44` | `current` (rewritten by CMO; "No commitment" retired) | "14 days to find out\nwhat you already decided." |
 
-#### 1.10.2 Trial timeline (3-node visual sequence)
+#### 1.10.2 Trial timeline — REMOVED
 
-| Element | Source | Status | String |
-|---------|--------|--------|--------|
-| Node 1 title | `inline @ Screen13_Paywall.swift:177` | `pending-brand-review` | "Today" |
-| Node 1 subtitle | `inline @ Screen13_Paywall.swift:178` | `pending-brand-review` | "Full access begins" |
-| Node 2 title | `inline @ Screen13_Paywall.swift:187` | `pending-brand-review` | "Day 13" |
-| Node 2 subtitle | `inline @ Screen13_Paywall.swift:188` | `pending-brand-review` | "Reminder sent" |
-| Node 3 title | `inline @ Screen13_Paywall.swift:197` | `pending-brand-review` | "Day 14" |
-| Node 3 subtitle | `inline @ Screen13_Paywall.swift:198` | `pending-brand-review` | "Trial ends" |
-| Timeline a11y label (concatenated, VoiceOver) | `inline @ Screen13_Paywall.swift:203` | `pending-brand-review` | "Trial timeline: Today full access begins, Day 13 reminder sent, Day 14 trial ends" |
+Per CMO positioning recommendation. Decision rationale lives inline as a comment in `Screen13_Paywall.swift`. Strings deleted: "Today" / "Full access begins" / "Day 13" / "Reminder sent" / "Day 14" / "Trial ends" / the concatenated a11y label. Computed properties `trialTimeline`, `timelineNode(...)`, and `timelineLine` removed from source.
 
 #### 1.10.3 Plan cards (two inline cards, monthly pre-selected)
 
 | Card | Element | Source | Status | String |
 |------|---------|--------|--------|--------|
-| Monthly | Title | `inline @ Screen13_Paywall.swift:55` | `pending-brand-review` | "Monthly" |
-| Monthly | Price (dynamic from StoreKit, fallback shown) | `inline @ Screen13_Paywall.swift:56` | `pending-brand-review` | StoreKit `monthlyProduct.displayPrice` / fallback `"$9.99"` |
-| Monthly | Period suffix | `inline @ Screen13_Paywall.swift:57` | `pending-brand-review` | "/month" |
+| Monthly | Title | `inline @ Screen13_Paywall.swift:65` | `current` (rewritten by CMO — lowercase) | "monthly" |
+| Monthly | Price (dynamic from StoreKit, fallback shown) | `inline @ Screen13_Paywall.swift:66` | `current` | StoreKit `monthlyProduct.displayPrice` / fallback `"$9.99"` |
+| Monthly | Period suffix | `inline @ Screen13_Paywall.swift:67` | `current` | "/month" |
 | Monthly | Detail line (none) | n/a | n/a | (no detail string on monthly card) |
-| Annual | Title | `inline @ Screen13_Paywall.swift:65` | `pending-brand-review` | "Annual" |
-| Annual | Price (dynamic from StoreKit, fallback shown) | `inline @ Screen13_Paywall.swift:66` | `pending-brand-review` | StoreKit `annualProduct.displayPrice` / fallback `"$79.99"` |
-| Annual | Period suffix | `inline @ Screen13_Paywall.swift:67` | `pending-brand-review` | "/year" |
-| Annual | Detail line | `inline @ Screen13_Paywall.swift:68` | `pending-brand-review` | "4 months free" |
-| (Either) | A11y hint | `inline @ Screen13_Paywall.swift:285` | `pending-brand-review` | "Double tap to select this plan" |
+| Annual | Title | `inline @ Screen13_Paywall.swift:83` | `current` (rewritten by CMO — lowercase) | "annual" |
+| Annual | Price (dynamic from StoreKit, fallback shown) | `inline @ Screen13_Paywall.swift:84` | `current` | StoreKit `annualProduct.displayPrice` / fallback `"$79.99"` |
+| Annual | Period suffix | `inline @ Screen13_Paywall.swift:85` | `current` | "/year" |
+| Annual | Detail line | `inline @ Screen13_Paywall.swift:86` | `current` (rewritten by CMO — discount frame retired) | "for the decided" |
+| (Either) | A11y hint | `inline @ Screen13_Paywall.swift:228` | `current` (rewritten by CMO — "choose" over "select") | "double tap to choose this plan" |
 
 #### 1.10.4 Primary CTA + fine print + restore
 
 | Element | Trigger | Source | Status | String |
 |---------|---------|--------|--------|--------|
-| Primary CTA | Tap to purchase selected plan | `inline @ Screen13_Paywall.swift:84` | `pending-brand-review` | "Start my free trial" |
-| Fine print (with product) — *variable price + period* | Always visible | `inline @ Screen13_Paywall.swift:166` | `pending-brand-review` | "Your card will be charged \(price)/\(period) after 14 days. Cancel anytime in Settings before then." |
-| Fine print (fallback — when StoreKit product unavailable) | Conditional | `inline @ Screen13_Paywall.swift:168` | `pending-brand-review` | "Your card will be charged $9.99/month after 14 days. Cancel anytime in Settings before then." |
-| Restore link | Tap to restore prior purchase | `inline @ Screen13_Paywall.swift:123` | `pending-brand-review` | "Restore purchases" |
+| Primary CTA | Tap to purchase selected plan | `inline @ Screen13_Paywall.swift:101` | `current` (rewritten by CMO — "free trial" reassurance frame retired) | "begin the practice" *(renders as "BEGIN THE PRACTICE" via .textCase(.uppercase))* |
+| Fine print (with product) — *variable price + period* | Always visible | `inline @ Screen13_Paywall.swift:189` | `current` (rewritten by CMO — contract register retired) | "after 14 days, \(price)/\(period) moves. cancel before then in settings." |
+| Fine print (fallback — when StoreKit product unavailable) | Conditional | `inline @ Screen13_Paywall.swift:191` | `current` (rewritten by CMO) — *engineering follow-up flagged for $9.99 hardcode (CMO structural question 2)* | "after 14 days, $9.99/month moves. cancel before then in settings." |
+| Restore link | Tap to restore prior purchase | `inline @ Screen13_Paywall.swift:140` | `current` (CMO approved as-is — App Store Review Guideline 3.1.1 requires this affordance, no brand revision needed) | "Restore purchases" |
 
 #### 1.10.5 Purchase failure alert (system alert)
 
 | Element | Trigger | Source | Status | String |
 |---------|---------|--------|--------|--------|
-| Alert title | Purchase throws / returns error | `inline @ Screen13_Paywall.swift:147` | `pending-brand-review` | "Purchase Failed" |
-| Alert dismiss button | Tap | `inline @ Screen13_Paywall.swift:148` | `pending-brand-review` | "OK" |
-| Alert message body | Dynamic — `subscriptionService.purchaseError` or `error.localizedDescription` from StoreKit | `inline @ Screen13_Paywall.swift:150` | `pending-brand-review` | *system-provided StoreKit error text* — not a Tithe-authored string; surface is brand-touching but content is upstream |
+| Alert title | Purchase throws / returns error | `inline @ Screen13_Paywall.swift:168` | `current` (rewritten by CMO — payment-terminal register retired) | "something interrupted" |
+| Alert dismiss button | Tap | `inline @ Screen13_Paywall.swift:169` | `current` (CMO approved as-is — universal dismiss, changing it would make a dismissal precious) | "OK" |
+| Alert message body | Dynamic — `subscriptionService.purchaseError` or `error.localizedDescription` from StoreKit | `inline @ Screen13_Paywall.swift:171` | `current` (upstream content from StoreKit — not Tithe-authored, no brand revision possible) | *system-provided StoreKit error text* |
 
 ### 1.11 Screen 14 — Celebration (`Screen14_Celebration.swift`)
 
