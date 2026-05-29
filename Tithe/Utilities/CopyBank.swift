@@ -1,12 +1,56 @@
 import Foundation
 
-/// Centralized copy for the Tithe app.
-/// Voice: observational, factual, quietly authoritative. The app notices. The app does not coach.
-/// Every string should pass the test: "Would a considered person find this patronizing?"
+// MARK: - CopyBank
+//
+// Centralized copy for the Tithe app, organized by surface to match the
+// structure of `.planning/copy/inventory.md`. New rewrites land here in
+// the section that corresponds to their inventory surface.
+//
+// Voice (from strategy docs + four rounds of CMO collaboration):
+//   - Observational, factual, quietly authoritative
+//   - The app notices. The app does not coach.
+//   - No em dashes, no exclamation points, no emoji, no bold (italics only)
+//   - "Invitation" not "invite" (register consistency)
+//   - Lowercase as default in long-form / disabled-state UI; sentence case
+//     acceptable in active UI labels
+//   - Banned vocabulary is a list of *thinking modes* to avoid, not just words
+//
+// Per-block status convention (CMO request, round 4 wrap-up):
+//   - `// approved` — current text is brand-approved, in production
+//   - `// pending review` — added or changed; needs a CMO pass (live queue
+//     in HANDOFF.json → pending_brand_review_queue.active)
+//   - `// deferred` — locked design but not yet shipped (e.g. founding
+//     member acknowledgment lives elsewhere when implemented)
+//
+// Test for every string: "Would a considered person find this patronizing?"
+
 enum CopyBank {
 
-    // MARK: - Block Screen Greetings (shown during active session)
+    // ============================================================
+    // MARK: 2. Dashboard
+    // ============================================================
+    // Inventory: section 2 (DashboardView.swift)
 
+    /// Rotating dashboard greetings selected via `randomDashboard()`.
+    /// Currently consumed by the `currentQuote` selection logic in DashboardView.
+    // approved
+    static let dashboardGreetings = [
+        "Ready when you are.",
+        "What will you protect today?",
+        "Your time. Your direction.",
+        "Whenever you are ready.",
+    ]
+
+    // ============================================================
+    // MARK: 3. Active Session (block screen)
+    // ============================================================
+    // Inventory: section 3.2 — rotating block-screen greetings.
+    // Rotates every 45s via Combine timer in ActiveSessionView; index
+    // randomized on appear; also consumed by DashboardView quote card.
+
+    /// Rotating block-screen greetings selected via `randomGreeting()`
+    /// or iterated by index in `ActiveSessionView.rotatingQuote`.
+    // approved
     static let blockScreenGreetings = [
         "Your attention is the most valuable thing you own.",
         "What you protect today compounds tomorrow.",
@@ -20,99 +64,17 @@ enum CopyBank {
         "The work you are not doing on your phone is the work that matters.",
     ]
 
-    // MARK: - Redirect Confirmation (warning step — before they commit)
+    // ============================================================
+    // MARK: 5. Session Complete
+    // ============================================================
+    // Inventory: section 5.3 — script line pool.
+    // SessionCompleteView selects one via `randomComplete()` for the
+    // .completed phase (natural completion). Fitness terminal states do
+    // not use this pool; their detail lines live inline.
 
-    static let redirectConfirmation = [
-        "You set this intention for a reason.",
-        "Your tithe was chosen before this moment.",
-        "This is the terms you agreed to.",
-        "The cost was set when you began.",
-    ]
-
-    // MARK: - Redirect Prompts (shown after confirming redirect)
-
-    static let redirectPrompts = [
-        "Redirect confirmed. The amount has been logged.",
-        "Your tithe goes where you directed it.",
-        "This is the system working as designed.",
-        "Logged. Your attention was redirected.",
-        "The redirect is on record.",
-    ]
-
-    // MARK: - Method-Specific Redirect Warning Messages
-
-    static func redirectWarningMessage(method: TitheMethod, amount: String, charityName: String?) -> String {
-        switch method {
-        case .future:
-            return "\(amount) moves to your savings."
-        case .cause:
-            if let name = charityName {
-                return "\(amount) goes to \(name)."
-            }
-            return "\(amount) goes to charity."
-        case .wellbeing:
-            return "Your apps unlock when the fitness threshold is met."
-        }
-    }
-
-    // MARK: - Method-Specific Redirect Button Labels
-
-    static func redirectButtonLabel(method: TitheMethod, amount: String) -> String {
-        switch method {
-        case .future:
-            return "Redirect \u{00B7} save \(amount)"
-        case .cause:
-            return "Redirect \u{00B7} donate \(amount)"
-        case .wellbeing:
-            return "Redirect \u{00B7} begin fitness"
-        }
-    }
-
-    // MARK: - Charity Redirect Prompts (post-confirmation, rotating)
-
-    static let charityRedirectPrompts = [
-        "Your redirect has been directed to the cause you chose.",
-        "Logged. The donation is in process.",
-        "Your attention was converted. The amount is on its way.",
-    ]
-
-    // MARK: - Fitness Progress (progress-based)
-
-    static func fitnessMessage(progress: Double) -> String {
-        let clamped = min(max(progress, 0), 1)
-        for (range, messages) in fitnessProgress {
-            if range.contains(clamped) {
-                return messages.randomElement() ?? messages[0]
-            }
-        }
-        return "In progress."
-    }
-
-    static let fitnessProgress: [ClosedRange<Double>: [String]] = [
-        0.0...0.25: [
-            "In progress.",
-            "Threshold: 25% met.",
-            "Moving.",
-        ],
-        0.25...0.50: [
-            "Threshold: halfway.",
-            "Progress is being tracked.",
-            "Continuing.",
-        ],
-        0.50...0.75: [
-            "Past halfway.",
-            "Threshold: 75% met.",
-            "The remainder is measurable.",
-        ],
-        0.75...1.0: [
-            "Nearly there.",
-            "Final stretch.",
-            "Threshold is close.",
-        ],
-    ]
-
-    // MARK: - Session Complete
-
+    /// Rotating script-line copy shown beneath the hero word on the
+    /// natural-completion screen.
+    // approved
     static let sessionComplete = [
         "Noted.",
         "On the record.",
@@ -121,46 +83,22 @@ enum CopyBank {
         "Done.",
     ]
 
-    // MARK: - Dashboard Greetings
+    // ============================================================
+    // MARK: 7. Community
+    // ============================================================
+    // Inventory: section 7 (CommunityView, FriendsListView,
+    // InviteLinkView, AggregateStatsView). The error-toast strings
+    // for invite flows live inline in CommunityService.swift; the
+    // remaining-invites caption + Generate-button labels live inline
+    // in InviteLinkView.swift. CMO cleared the entire Community tab
+    // in round 3 of the surface review cycle.
 
-    static let dashboardGreetings = [
-        "Ready when you are.",
-        "What will you protect today?",
-        "Your time. Your direction.",
-        "Whenever you are ready.",
-    ]
-
-    // MARK: - Helpers
-
-    static func randomGreeting() -> String {
-        blockScreenGreetings.randomElement() ?? blockScreenGreetings[0]
-    }
-
-    static func randomComplete() -> String {
-        sessionComplete.randomElement() ?? sessionComplete[0]
-    }
-
-    static func randomRedirectPrompt() -> String {
-        redirectPrompts.randomElement() ?? redirectPrompts[0]
-    }
-
-    static func randomRedirectConfirmation() -> String {
-        redirectConfirmation.randomElement() ?? redirectConfirmation[0]
-    }
-
-    static func randomDashboard() -> String {
-        dashboardGreetings.randomElement() ?? dashboardGreetings[0]
-    }
-
-    static func randomCharityRedirectPrompt() -> String {
-        charityRedirectPrompts.randomElement() ?? charityRedirectPrompts[0]
-    }
-
-    // MARK: - Community Tab
-
-    /// All copy for the Community tab.
-    /// Voice: observational, relational. Never algorithmic, never gamified.
+    /// All Community tab copy. Voice: observational, relational. Never
+    /// algorithmic, never gamified.
     enum Community {
+
+        // Empty state — FriendsListView
+        // approved (round 3)
 
         /// Empty state headline shown when user has no friends connected.
         static let emptyStateHeadline = "This is a members\u{2019} table."
@@ -168,7 +106,8 @@ enum CopyBank {
         /// Empty state subheadline — invite prompt.
         static let emptyStateSubheadline = "Invite someone worth sitting with."
 
-        /// Label for the generate invite link button.
+        /// Label for the generate-invite button in FriendsListView empty state
+        /// and the post-empty "Add" affordance (FriendsListView lines 210, 246).
         static let inviteButtonTitle = "Generate Invite Link"
 
         /// Prefix for the connection toast: "Connected with {name}".
@@ -176,6 +115,9 @@ enum CopyBank {
 
         /// Placeholder text for the username search field.
         static let searchPlaceholder = "Search by name"
+
+        // Aggregate stats — "The Collective" header
+        // approved (round 3)
 
         /// Header label for the global stats section.
         static let statsHeaderTitle = "The Collective"
@@ -198,6 +140,9 @@ enum CopyBank {
         /// Subtitle shown below "The Collective" header.
         static let statsSubtitle = "Community Focus Activity"
 
+        // Error + retry — surfaced via CommunityView toast
+        // approved
+
         /// Error message when community data fails to load.
         static let loadErrorMessage = "Could not load community data."
 
@@ -205,46 +150,20 @@ enum CopyBank {
         static let retryLabel = "Try again"
     }
 
-    // MARK: - Subscription Notifications
+    // ============================================================
+    // MARK: 8. Algorithm Audit
+    // ============================================================
+    // Inventory: section 8. All audit copy lives here EXCEPT the
+    // per-platform question content, which lives in AuditQuestionBank.swift
+    // (an editorial-heavy surface deferred to its own dedicated CMO pass
+    // per the round 4 wrap-up).
 
-    /// All subscription notification copy, centralized per project convention.
-    /// Voice: observational, factual. Identity-framed, never price-based.
-    enum SubscriptionCopy {
-
-        // MARK: Day 11-14 Trial Upsell — identity-framed, never motivational
-
-        /// Day 11 of the trial.
-        static let upsellDay11 = "Eleven days. The pattern is on the record."
-
-        /// Day 12 of the trial.
-        static let upsellDay12 = "Twelve days. This is no longer a trial."
-
-        /// Day 13 of the trial.
-        static let upsellDay13 = "Three days left. Your data is here when you decide."
-
-        /// Day 14 of the trial — last day.
-        static let upsellDay14 = "Last day. You already know."
-
-        // MARK: Post-Trial — factual, 1 per week for 30 days
-
-        /// Week 1 after trial ends.
-        static let postTrialWeek1 = "Your sessions are still on record."
-
-        /// Week 2 after trial ends.
-        static let postTrialWeek2 = "The hours you directed are still logged."
-
-        /// Week 3 after trial ends.
-        static let postTrialWeek3 = "Your history is here."
-
-        /// Week 4 / 30-day final message.
-        static let postTrialFinal = "Your data is still here."
-    }
-
-    // MARK: - Algorithm Audit
-
-    /// All copy for the Algorithm Audit feature.
-    /// Voice: observational, factual. The audit surfaces mechanisms, it does not judge usage.
+    /// All Algorithm Audit copy. Voice: observational, factual. The audit
+    /// surfaces mechanisms, it does not judge usage.
     enum AlgorithmAudit {
+
+        // Onboarding entry + platform selection
+        // approved
 
         /// Section title used in Settings and notification content.
         static let sectionTitle = "Algorithm Audit"
@@ -261,8 +180,14 @@ enum CopyBank {
         /// Platform selection subtitle.
         static let selectPlatformsSubtitle = "Select the ones you use most."
 
+        // Question flow
+        // approved
+
         /// Prefix shown before each question's context explanation.
         static let questionContextPrefix = "How it works: "
+
+        // Commitment review + completion
+        // approved
 
         /// Commitment review headline.
         static let commitmentTitle = "Your commitments"
@@ -273,8 +198,8 @@ enum CopyBank {
         /// Interstitial shown after audit completion.
         static let auditComplete = "Noted."
 
-        /// 30-day check-in notification body.
-        static let checkInPrompt = "It has been 30 days. Worth checking in."
+        // History + retake
+        // approved
 
         /// Audit history screen title.
         static let historyTitle = "Audit History"
@@ -285,7 +210,8 @@ enum CopyBank {
         /// Empty state for audit history.
         static let noAuditsYet = "No audits yet."
 
-        // MARK: Response Options
+        // Response options
+        // approved
 
         /// Response option: never.
         static let responseNever = "Never"
@@ -299,7 +225,11 @@ enum CopyBank {
         /// Response option: often.
         static let responseOften = "Often"
 
-        // MARK: Check-In Triggers
+        // Check-in triggers (modal copy)
+        // approved
+
+        /// 30-day check-in notification body.
+        static let checkInPrompt = "It has been 30 days. Worth checking in."
 
         /// Check-in header for redirect rate increase.
         static let checkInRedirectHeader = "Your redirect rate is up."
@@ -315,5 +245,80 @@ enum CopyBank {
 
         /// Check-in subtitle for 30-day periodic.
         static let checkInPeriodicSubtitle = "Your last audit was a while ago. Platforms change. Your awareness should keep pace."
+    }
+
+    // ============================================================
+    // MARK: 9. Notifications (subscription category only)
+    // ============================================================
+    // Inventory: section 9.5 + 9.6. Focus reminders, session summaries,
+    // redirect encouragement, and re-engagement live in
+    // NotificationService.Copy — they are functionally adjacent to the
+    // notification dispatch code and stay there. Only the subscription
+    // upsell / post-trial cadence sits here, since those are calendar-
+    // scheduled and gated on subscription state (not notification state).
+
+    /// Subscription notification copy. Voice: observational, factual.
+    /// Identity-framed, never price-based.
+    enum SubscriptionCopy {
+
+        // Day 11–14 trial upsell — identity-framed, never motivational
+        // approved
+
+        /// Day 11 of the trial.
+        static let upsellDay11 = "Eleven days. The pattern is on the record."
+
+        /// Day 12 of the trial.
+        static let upsellDay12 = "Twelve days. This is no longer a trial."
+
+        /// Day 13 of the trial.
+        static let upsellDay13 = "Three days left. Your data is here when you decide."
+
+        /// Day 14 of the trial — last day.
+        static let upsellDay14 = "Last day. You already know."
+
+        // Post-trial — factual, 1 per week for 30 days
+        // approved
+
+        /// Week 1 after trial ends.
+        static let postTrialWeek1 = "Your sessions are still on record."
+
+        /// Week 2 after trial ends.
+        static let postTrialWeek2 = "The hours you directed are still logged."
+
+        /// Week 3 after trial ends.
+        static let postTrialWeek3 = "Your history is here."
+
+        /// Week 4 / 30-day final message.
+        static let postTrialFinal = "Your data is still here."
+    }
+
+    // ============================================================
+    // MARK: Helpers — random selection
+    // ============================================================
+    // Preserved accessor APIs for rotating pools that are still in use.
+    // Note: `randomRedirectPrompt()`, `randomRedirectConfirmation()`, and
+    // `randomCharityRedirectPrompt()` were removed in the same commit
+    // that restructured this file — their underlying pools had zero
+    // callers anywhere in the codebase and used "consecutive days" /
+    // pass-fail framing the CMO retracted from the strategy.
+
+    /// Returns a random block-screen greeting. Used by ActiveSessionView
+    /// quote rotation and DashboardView quote card.
+    static func randomGreeting() -> String {
+        blockScreenGreetings.randomElement() ?? blockScreenGreetings[0]
+    }
+
+    /// Returns a random session-complete script line. Used by
+    /// SessionCompleteView's .completed phase (natural completion only).
+    static func randomComplete() -> String {
+        sessionComplete.randomElement() ?? sessionComplete[0]
+    }
+
+    /// Returns a random dashboard greeting. Reserved for surfaces that
+    /// choose to consume the dashboard greeting pool (DashboardView
+    /// currently selects via its own logic; this accessor is preserved
+    /// for parity with the other random pools).
+    static func randomDashboard() -> String {
+        dashboardGreetings.randomElement() ?? dashboardGreetings[0]
     }
 }
