@@ -376,7 +376,20 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     /// Writes a `.owed` record for an unresolved donation, clears persistence,
     /// and transitions the phase. Shared by the in-process timeout, the
     /// foreground stale-state check, and the cold-launch recovery path.
+    ///
+    /// Settlement branch: if `settlingRecordId` is set, this awaitingDonation
+    /// state belongs to a charity settlement attempt, not a fresh consequence.
+    /// The user abandoned the settle flow — clear the settling persistence
+    /// and leave the original record outstanding. Do NOT write a new owed
+    /// record (that would double-count the obligation in the ledger).
     private func recordDonationOwed(amount: Double) {
+        if AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId) != nil {
+            clearSettlingPersistence()
+            clearAwaitingDonationPersistence()
+            donationService?.reset()
+            return
+        }
+
         let record = ConsequenceRecord(
             id: UUID(),
             triggeredAt: Date(),
@@ -397,50 +410,96 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.awaitingDonationAmount)
     }
 
+    /// Removes the settling-state discriminator key. Called when a settle
+    /// attempt resolves (completed / exited / timed out). Mirror of the
+    /// helper in `SettlementService` — they share the App Group state.
+    private func clearSettlingPersistence() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.settlingRecordId)
+    }
+
     // MARK: - Foreground Recovery
 
-    /// Called from the scenePhase `.active` handler. Two recovery paths:
-    /// 1. If phase is `.awaitingDonation` and at least `donationTimeoutInterval` has elapsed
-    ///    since `triggerCharity`, record `.owed` immediately. Handles iOS suspending the
-    ///    in-process Task while backgrounded.
-    /// 2. If phase is `.idle` but persistence shows a stale `.awaitingDonation` (app was
-    ///    killed mid-flow and relaunched), record `.owed` from persisted amount.
+    /// Called from the scenePhase `.active` handler. Three recovery paths:
+    ///
+    /// 1. **Active fresh-consequence phase**: phase is `.awaitingDonation` and
+    ///    elapsed time exceeds the timeout. iOS suspended our in-process Task
+    ///    while backgrounded; record `.owed` now.
+    /// 2. **Settlement in progress**: `settlingRecordId` is set. Do NOT touch
+    ///    persistence while elapsed is under the timeout — the user may still
+    ///    return to Every.org and complete the donation. Only on timeout do
+    ///    we clear settling state; the original record stays outstanding.
+    /// 3. **Cold-launch with stale fresh-consequence flag**: no active phase,
+    ///    no settlement state. Existing eager-clear behavior: a fresh deep link
+    ///    that arrives after this clear no-ops (phase guard in handleDonationComplete).
     func recoverFromStaleAwaitingDonation() {
         let since = AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationSince)
         let amount = AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationAmount)
         guard since > 0 else { return }
         let elapsed = Date().timeIntervalSince1970 - since
+        let isSettlement = AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId) != nil
 
         if case .awaitingDonation = consequencePhase {
-            // Active-phase recovery: only if timeout has actually elapsed
+            // Path 1: active fresh-consequence — only on timeout.
             guard elapsed >= Self.donationTimeoutInterval else { return }
             donationTimeoutTask?.cancel()
             recordDonationOwed(amount: amount)
-        } else {
-            // Cold-launch recovery: stale flag with no live phase. Always reconcile —
-            // even if the donation actually completed, we never received the callback
-            // and the user's record-of-truth should reflect "owed" rather than
-            // a silent loss.
-            clearAwaitingDonationPersistence()
-            guard elapsed >= Self.donationTimeoutInterval else {
-                // Less than 5 minutes elapsed and no phase active — the user likely
-                // reopened the app quickly. Clear the flag and stay silent; if Every.org
-                // eventually fires the deep link the dedup logic in handleDonationComplete
-                // will still treat it correctly (phase is .idle, so it no-ops).
-                return
-            }
-            recordDonationOwed(amount: amount)
+            return
         }
+
+        if isSettlement {
+            // Path 2: settlement in progress. Leave persistence intact while
+            // the deep link might still arrive. On timeout, clear settling
+            // state but DON'T mark the record settled — the obligation stays
+            // outstanding because no money moved.
+            guard elapsed >= Self.donationTimeoutInterval else { return }
+            clearSettlingPersistence()
+            clearAwaitingDonationPersistence()
+            donationService?.reset()
+            return
+        }
+
+        // Path 3: cold-launch recovery for a stale fresh consequence. Always
+        // reconcile — even if the donation actually completed, we never
+        // received the callback and the user's record-of-truth should reflect
+        // "owed" rather than a silent loss.
+        clearAwaitingDonationPersistence()
+        guard elapsed >= Self.donationTimeoutInterval else {
+            // Less than 5 minutes elapsed and no phase / no settlement — the
+            // user likely reopened the app quickly. Clear and stay silent;
+            // a late deep link no-ops via the phase guard.
+            return
+        }
+        recordDonationOwed(amount: amount)
     }
 
     // MARK: - Donation Callbacks
 
     /// Called when the Every.org deep link returns tithe://donation-complete.
-    /// Records a .completed outcome for the pending charity consequence.
-    /// No-op if the phase has already moved past `.awaitingDonation` — the
-    /// timeout or a prior callback already wrote a record, and we must not
-    /// duplicate it.
+    ///
+    /// Routes by `settlingRecordId` presence:
+    ///   - **Settlement branch**: a previously outstanding charity owed record
+    ///     is marked settled. The settledAt timestamp closes the obligation.
+    ///     This branch bypasses the `.awaitingDonation` phase guard because
+    ///     the user initiated this from the ledger, not from a fresh
+    ///     consequence — there may be no active consequence phase at all.
+    ///   - **Fresh-consequence branch**: original behavior — write a new
+    ///     `.completed` record. Phase guard prevents double-write when the
+    ///     timeout or a prior callback already resolved.
     func handleDonationComplete() {
+        if let settlingId = AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId),
+           let recordId = UUID(uuidString: settlingId) {
+            donationTimeoutTask?.cancel()
+            consequenceStore.update(id: recordId) { record in
+                // No new transferId/transferStatus — charity has no Dwolla
+                // rail to reconcile against. settledAt is the sole closure.
+                record.markingSettled(at: Date())
+            }
+            clearSettlingPersistence()
+            clearAwaitingDonationPersistence()
+            donationService?.handleDonationComplete()
+            return
+        }
+
         guard case .awaitingDonation = consequencePhase else { return }
         donationTimeoutTask?.cancel()
         let amount = donationService?.pendingAmount ?? 0
@@ -460,9 +519,21 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     }
 
     /// Called when the user exits Every.org without donating (tithe://donation-exit).
-    /// Records the consequence as .owed.
-    /// Dedup guard: only writes if phase is still `.awaitingDonation`.
+    ///
+    /// Settlement branch: the user abandoned the fulfill flow. Clear the
+    /// settling persistence and leave the original record outstanding —
+    /// the obligation isn't fulfilled and stays visible in the ledger.
+    ///
+    /// Fresh-consequence branch: original behavior — record `.owed`.
     func handleDonationExit() {
+        if AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId) != nil {
+            donationTimeoutTask?.cancel()
+            clearSettlingPersistence()
+            clearAwaitingDonationPersistence()
+            donationService?.handleDonationExit()
+            return
+        }
+
         guard case .awaitingDonation = consequencePhase else { return }
         donationTimeoutTask?.cancel()
         let amount = donationService?.pendingAmount ?? 0

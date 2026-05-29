@@ -17,10 +17,14 @@ import Foundation
 //     the rail, `ConsequenceService.checkPendingTransfers()` reverts
 //     `settledAt` to nil so the obligation re-surfaces.
 //
-// Charity settlement (deep-link round trip) is the second sub-task of Layer 2
-// and is intentionally stubbed here — see `settleCharity(record:)`. Calling
-// `settle` on a charity owed record currently returns `.failed("…not yet
-// implemented")` to make the gap explicit until the deep-link work lands.
+// Charity settlement (deep-link round trip): `settleCharity(record:)` persists
+// the record id in App Group, writes the awaitingDonation timestamps that the
+// foreground/cold-launch recovery paths read, and opens Every.org. The deep
+// link comes back to `ConsequenceService.handleDonationComplete`, which now
+// branches on the persisted `settlingRecordId` to mark the original record
+// settled instead of writing a fresh `.completed` record. Exit / timeout /
+// recovery branches all clear the settling persistence without marking the
+// record settled — the obligation stays outstanding until money actually moves.
 
 @MainActor
 final class SettlementService: ObservableObject {
@@ -32,8 +36,15 @@ final class SettlementService: ObservableObject {
     /// failure). `notEligible` covers structural rejects (fitness records,
     /// already-settled records) and should never reach the user — it indicates
     /// the caller surfaced a settle affordance on a record that has none.
+    ///
+    /// `awaitingDonation` is the charity terminal outcome of `settle` — the
+    /// donation flow has been opened in Safari and the caller cannot know the
+    /// result synchronously. The actual fulfillment happens when the deep
+    /// link returns and `ConsequenceService.handleDonationComplete` flips the
+    /// record's `settledAt`. UI surfaces observe the store for the change.
     enum SettleResult: Equatable {
         case settled(ConsequenceRecord)
+        case awaitingDonation
         case needsRelink
         case insufficientFunds(available: Double)
         case failed(String)
@@ -56,9 +67,12 @@ final class SettlementService: ObservableObject {
 
     private let consequenceStore: ConsequenceStore
     private let savingsService: SavingsConsequenceService?
+    private let donationService: DonationService?
+    private let appGroupDefaults: UserDefaults
     private let now: () -> Date
     private let hasLinkedAccount: () -> Bool
     private let onInitiateSavingsTransfer: ((Double, String, String, String) async -> SavingsTransferOutcome)?
+    private let onOpenDonationFlow: ((Double) async -> Bool)?
 
     // MARK: - Init
 
@@ -69,6 +83,10 @@ final class SettlementService: ObservableObject {
     /// - Parameters:
     ///   - consequenceStore: store used to persist the `markingSettled` update.
     ///   - savingsService: live SavingsConsequenceService used in production.
+    ///   - donationService: live DonationService used in production.
+    ///   - appGroupDefaults: defaults suite for cross-process persistence
+    ///     (settlingRecordId + awaitingDonation timestamps). Production uses
+    ///     the real App Group; tests pass an isolated suite.
     ///   - now: clock injection for deterministic `settledAt` stamping.
     ///   - hasLinkedAccount: pre-flight check that short-circuits to
     ///     `.needsRelink` when no bank account is on file. Default reads from
@@ -76,18 +94,27 @@ final class SettlementService: ObservableObject {
     ///   - onInitiateSavingsTransfer: test-only closure that bypasses the live
     ///     SavingsConsequenceService and returns a SavingsTransferOutcome
     ///     directly. Production callers leave this nil.
+    ///   - onOpenDonationFlow: test-only closure that bypasses the live
+    ///     DonationService donation-flow open. Returns true if the flow
+    ///     opened successfully. Production callers leave this nil.
     init(
         consequenceStore: ConsequenceStore = ConsequenceStore(),
         savingsService: SavingsConsequenceService? = nil,
+        donationService: DonationService? = nil,
+        appGroupDefaults: UserDefaults = AppGroup.defaults,
         now: @escaping () -> Date = Date.init,
         hasLinkedAccount: @escaping () -> Bool = { LinkedAccountStore().load() != nil },
-        onInitiateSavingsTransfer: ((Double, String, String, String) async -> SavingsTransferOutcome)? = nil
+        onInitiateSavingsTransfer: ((Double, String, String, String) async -> SavingsTransferOutcome)? = nil,
+        onOpenDonationFlow: ((Double) async -> Bool)? = nil
     ) {
         self.consequenceStore = consequenceStore
         self.savingsService = savingsService
+        self.donationService = donationService
+        self.appGroupDefaults = appGroupDefaults
         self.now = now
         self.hasLinkedAccount = hasLinkedAccount
         self.onInitiateSavingsTransfer = onInitiateSavingsTransfer
+        self.onOpenDonationFlow = onOpenDonationFlow
     }
 
     // MARK: - Public API
@@ -111,11 +138,7 @@ final class SettlementService: ObservableObject {
         case .future:
             return await settleSavings(record: record, userId: userId)
         case .cause:
-            // Layer 2 second sub-task — deep-link round trip with persisted
-            // settling-record-id across app backgrounding. Stubbed until that
-            // pass lands so UI exercising this code path fails loudly rather
-            // than silently no-op'ing.
-            return .failed("Charity settlement not yet implemented")
+            return await settleCharity(record: record)
         case .wellbeing:
             // Fitness consequences never produce a money-owed state and are
             // architecturally outside settlement. Guard for defensiveness.
@@ -214,5 +237,61 @@ final class SettlementService: ObservableObject {
             // silently succeed here.
             return .failed("Transfer failed")
         }
+    }
+
+    // MARK: - Charity Path
+
+    /// Opens the Every.org donation flow to fulfill an outstanding charity
+    /// owed obligation. Persists the settling record id in the App Group so
+    /// the deep-link return path knows to mark the original record settled
+    /// rather than write a fresh `.completed` record.
+    ///
+    /// Persistence written here is the same shape used by the fresh-consequence
+    /// path (`awaitingDonationSince` / `awaitingDonationAmount`) so the existing
+    /// foreground-recovery and cold-launch-recovery machinery in
+    /// `ConsequenceService` handles abandonment correctly. The added
+    /// `settlingRecordId` key is the discriminator the deep-link handlers
+    /// branch on.
+    ///
+    /// Returns `.awaitingDonation` on success — the caller cannot synchronously
+    /// know the outcome. UI surfaces observe `ConsequenceStore` for the
+    /// resulting `settledAt` flip when the deep link returns.
+    private func settleCharity(record: ConsequenceRecord) async -> SettleResult {
+        // Persist the settling state first so a process-kill between persistence
+        // and donation flow open still leaves a recoverable state on relaunch.
+        appGroupDefaults.set(record.id.uuidString, forKey: AppGroup.Keys.settlingRecordId)
+        appGroupDefaults.set(now().timeIntervalSince1970, forKey: AppGroup.Keys.awaitingDonationSince)
+        appGroupDefaults.set(record.amountOrGoal, forKey: AppGroup.Keys.awaitingDonationAmount)
+
+        // Open the donation flow — closure path for tests, service path for
+        // production. A failed open clears the settling persistence so the
+        // user doesn't see a phantom "fulfilling…" state.
+        let opened: Bool
+        if let onOpenDonationFlow {
+            opened = await onOpenDonationFlow(record.amountOrGoal)
+        } else if let donationService, let charity = donationService.selectedCharity {
+            await donationService.startDonation(charity: charity, amount: record.amountOrGoal)
+            opened = true
+        } else {
+            opened = false
+        }
+
+        guard opened else {
+            clearSettlingPersistence()
+            return .failed("Could not open donation flow")
+        }
+
+        return .awaitingDonation
+    }
+
+    // MARK: - Persistence Helpers
+
+    /// Removes all settling-state keys. Called on settle completion (success
+    /// or exit), on flow-open failure, and by the recovery paths in
+    /// `ConsequenceService` when abandonment is detected.
+    private func clearSettlingPersistence() {
+        appGroupDefaults.removeObject(forKey: AppGroup.Keys.settlingRecordId)
+        appGroupDefaults.removeObject(forKey: AppGroup.Keys.awaitingDonationSince)
+        appGroupDefaults.removeObject(forKey: AppGroup.Keys.awaitingDonationAmount)
     }
 }

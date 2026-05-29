@@ -19,18 +19,23 @@ import XCTest
 final class SettlementServiceTests: XCTestCase {
 
     var testDefaults: UserDefaults!
+    var appGroupDefaults: UserDefaults!
     var store: ConsequenceStore!
 
     override func setUp() {
         super.setUp()
         testDefaults = UserDefaults(suiteName: "test.settlement.service")
         testDefaults.removePersistentDomain(forName: "test.settlement.service")
+        appGroupDefaults = UserDefaults(suiteName: "test.settlement.appgroup")
+        appGroupDefaults.removePersistentDomain(forName: "test.settlement.appgroup")
         store = ConsequenceStore(defaults: testDefaults)
     }
 
     override func tearDown() {
         testDefaults.removePersistentDomain(forName: "test.settlement.service")
+        appGroupDefaults.removePersistentDomain(forName: "test.settlement.appgroup")
         testDefaults = nil
+        appGroupDefaults = nil
         store = nil
         super.tearDown()
     }
@@ -57,9 +62,39 @@ final class SettlementServiceTests: XCTestCase {
         SettlementService(
             consequenceStore: store,
             savingsService: nil,
+            donationService: nil,
+            appGroupDefaults: appGroupDefaults,
             now: now,
             hasLinkedAccount: hasLinkedAccount,
             onInitiateSavingsTransfer: savingsOutcome
+        )
+    }
+
+    @MainActor
+    private func makeCharityService(
+        now: @escaping () -> Date = Date.init,
+        openOutcome: @escaping (Double) async -> Bool
+    ) -> SettlementService {
+        SettlementService(
+            consequenceStore: store,
+            savingsService: nil,
+            donationService: nil,
+            appGroupDefaults: appGroupDefaults,
+            now: now,
+            hasLinkedAccount: { true },
+            onInitiateSavingsTransfer: nil,
+            onOpenDonationFlow: openOutcome
+        )
+    }
+
+    private func makeOwedCharity(amount: Double = 10) -> ConsequenceRecord {
+        ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .cause,
+            amountOrGoal: amount,
+            goalType: nil,
+            outcome: .owed
         )
     }
 
@@ -103,26 +138,91 @@ final class SettlementServiceTests: XCTestCase {
         XCTAssertEqual(result, .notEligible)
     }
 
+    // MARK: - Charity Path
+
     @MainActor
-    func testSettleOnCharityRecordReturnsFailedUntilImplemented() async {
-        // The charity deep-link round trip is the second Layer 2 sub-task.
-        // This test pins the explicit-failure contract until then so a UI
-        // wiring mistake against the charity path surfaces loudly.
-        let charity = ConsequenceRecord(
-            id: UUID(),
-            triggeredAt: Date(),
-            method: .cause,
-            amountOrGoal: 10,
-            goalType: nil,
-            outcome: .owed
+    func testSettleCharitySuccessfulOpenReturnsAwaitingDonation() async {
+        let owed = makeOwedCharity(amount: 15)
+        store.append(owed)
+
+        let frozenNow = Date(timeIntervalSince1970: 1_800_000_000)
+        var openedAmount: Double?
+        let service = makeCharityService(now: { frozenNow }) { amount in
+            openedAmount = amount
+            return true
+        }
+
+        let result = await service.settle(record: owed, userId: "user")
+        XCTAssertEqual(result, .awaitingDonation)
+        XCTAssertEqual(openedAmount, 15, "Donation flow opens with the record's amount")
+
+        // Settlement persistence is written before the donation flow opens.
+        XCTAssertEqual(
+            appGroupDefaults.string(forKey: AppGroup.Keys.settlingRecordId),
+            owed.id.uuidString,
+            "settlingRecordId names the record being fulfilled"
         )
-        let service = makeService { _, _, _, _ in .success(transferId: "txn-x") }
-        let result = await service.settle(record: charity, userId: "user")
+        XCTAssertEqual(
+            appGroupDefaults.double(forKey: AppGroup.Keys.awaitingDonationSince),
+            frozenNow.timeIntervalSince1970,
+            accuracy: 0.001,
+            "awaitingDonationSince stamped from injected clock"
+        )
+        XCTAssertEqual(
+            appGroupDefaults.double(forKey: AppGroup.Keys.awaitingDonationAmount),
+            15,
+            accuracy: 0.001
+        )
+
+        // Record stays outstanding until the deep-link callback flips settledAt.
+        XCTAssertEqual(store.outstandingOwed().count, 1)
+        XCTAssertNil(store.outstandingOwed().first?.settledAt)
+    }
+
+    @MainActor
+    func testSettleCharityFailedOpenClearsPersistenceAndReturnsFailed() async {
+        let owed = makeOwedCharity(amount: 10)
+        store.append(owed)
+
+        let service = makeCharityService { _ in false }
+        let result = await service.settle(record: owed, userId: "user")
+
         if case .failed = result {
             // expected
         } else {
-            XCTFail("Charity settle should fail explicitly until deep-link path lands; got \(result)")
+            XCTFail("Expected .failed when donation flow could not open; got \(result)")
         }
+
+        // No orphaned settling state — if open fails, the user shouldn't see
+        // a phantom "fulfilling..." state on next foreground.
+        XCTAssertNil(appGroupDefaults.string(forKey: AppGroup.Keys.settlingRecordId))
+        XCTAssertEqual(appGroupDefaults.double(forKey: AppGroup.Keys.awaitingDonationSince), 0)
+        XCTAssertEqual(appGroupDefaults.double(forKey: AppGroup.Keys.awaitingDonationAmount), 0)
+    }
+
+    @MainActor
+    func testSettleCharityWithoutAnyDonationPathReturnsFailed() async {
+        // No closure injection, no donationService — misconfiguration.
+        let owed = makeOwedCharity()
+        store.append(owed)
+
+        let service = SettlementService(
+            consequenceStore: store,
+            savingsService: nil,
+            donationService: nil,
+            appGroupDefaults: appGroupDefaults,
+            hasLinkedAccount: { true },
+            onInitiateSavingsTransfer: nil,
+            onOpenDonationFlow: nil
+        )
+
+        let result = await service.settle(record: owed, userId: "user")
+        if case .failed = result {
+            // expected
+        } else {
+            XCTFail("Expected .failed when no charity rail is wired; got \(result)")
+        }
+        XCTAssertNil(appGroupDefaults.string(forKey: AppGroup.Keys.settlingRecordId))
     }
 
     // MARK: - Pre-flight: No Linked Account

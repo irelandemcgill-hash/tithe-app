@@ -174,6 +174,15 @@ enum AppGroup {
         /// Read on app-kill recovery so the .owed record carries the correct amount.
         static let awaitingDonationAmount = "tithe.consequence.awaitingDonationAmount"
 
+        /// String (UUID) — the id of the ConsequenceRecord currently being settled via
+        /// the charity deep-link round trip. Written by `SettlementService.settleCharity`
+        /// before opening Every.org; read by `ConsequenceService.handleDonationComplete`
+        /// to distinguish "settling an existing owed record" from "completing a fresh
+        /// consequence." Cleared on settle completion, settle exit, foreground recovery,
+        /// or timeout. The persistence is necessary because the deep link spans app
+        /// backgrounding and may even survive a process kill.
+        static let settlingRecordId = "tithe.settlement.settlingRecordId"
+
         // MARK: Fitness Debt (3-day carry-forward after fitness early exit)
 
         /// Data (JSON-encoded FitnessDebt) — active fitness debt from a broken wellbeing session.

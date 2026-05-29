@@ -26,8 +26,13 @@ final class ConsequenceServiceTests: XCTestCase {
         try await super.setUp()
         testDefaults = UserDefaults(suiteName: "test.consequence.service")
         testDefaults.removePersistentDomain(forName: "test.consequence.service")
-        // Clear dedup guard from AppGroup so each test starts with a clean slate
+        // Clear dedup guard and settlement / awaiting-donation flags from AppGroup
+        // so each test starts with a clean slate. ConsequenceService reads these
+        // from the real App Group; tests must purge them before each run.
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.settlingRecordId)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.awaitingDonationSince)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.awaitingDonationAmount)
         consequenceStore = ConsequenceStore(defaults: testDefaults)
         dispatcher = MockConsequenceDispatcher()
 
@@ -54,6 +59,11 @@ final class ConsequenceServiceTests: XCTestCase {
 
     override func tearDown() async throws {
         testDefaults.removePersistentDomain(forName: "test.consequence.service")
+        // Restore AppGroup to clean state for subsequent test suites.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.settlingRecordId)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.awaitingDonationSince)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.awaitingDonationAmount)
         testDefaults = nil
         consequenceStore = nil
         dispatcher = nil
@@ -186,5 +196,150 @@ final class ConsequenceServiceTests: XCTestCase {
         )
         let outcome = await service.lastOutcome
         XCTAssertEqual(outcome, .owed)
+    }
+
+    // MARK: - Settlement Deep-Link Branching
+    //
+    // These tests verify the handle*Donation* + recovery paths route correctly
+    // when `settlingRecordId` is present in the App Group (settlement attempt)
+    // vs absent (fresh consequence). The fresh-consequence behavior is
+    // unchanged from prior coverage; these focus on the settle branches.
+
+    @MainActor
+    func testHandleDonationCompleteWithSettlingRecordIdMarksRecordSettled() async {
+        // Seed an outstanding owed charity record and prime AppGroup with its id.
+        let owed = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .cause,
+            amountOrGoal: 12,
+            goalType: nil,
+            outcome: .owed
+        )
+        consequenceStore.append(owed)
+        AppGroup.defaults.set(owed.id.uuidString, forKey: AppGroup.Keys.settlingRecordId)
+        AppGroup.defaults.set(Date().timeIntervalSince1970, forKey: AppGroup.Keys.awaitingDonationSince)
+        AppGroup.defaults.set(12, forKey: AppGroup.Keys.awaitingDonationAmount)
+
+        // Fire the deep-link complete callback.
+        service.handleDonationComplete()
+
+        // Record is settled: outcome flipped to .completed, settledAt non-nil.
+        let updated = consequenceStore.loadAll().first(where: { $0.id == owed.id })
+        XCTAssertEqual(updated?.outcome, .completed)
+        XCTAssertNotNil(updated?.settledAt, "Settlement deep-link must stamp settledAt")
+        XCTAssertTrue(consequenceStore.outstandingOwed().isEmpty,
+                      "Settled record drops out of outstandingOwed()")
+
+        // Settling persistence cleared.
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId))
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationSince), 0)
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationAmount), 0)
+
+        // A second consequence record was NOT written — settle updates in
+        // place rather than appending. This is the key difference from the
+        // fresh-consequence branch.
+        XCTAssertEqual(consequenceStore.loadAll().count, 1,
+                       "Settle path must not append a duplicate record")
+    }
+
+    @MainActor
+    func testHandleDonationExitWithSettlingRecordIdClearsPersistenceLeavesOutstanding() async {
+        let owed = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .cause,
+            amountOrGoal: 10,
+            goalType: nil,
+            outcome: .owed
+        )
+        consequenceStore.append(owed)
+        AppGroup.defaults.set(owed.id.uuidString, forKey: AppGroup.Keys.settlingRecordId)
+        AppGroup.defaults.set(Date().timeIntervalSince1970, forKey: AppGroup.Keys.awaitingDonationSince)
+        AppGroup.defaults.set(10, forKey: AppGroup.Keys.awaitingDonationAmount)
+
+        service.handleDonationExit()
+
+        // Persistence cleared.
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId))
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationSince), 0)
+
+        // Original record still outstanding — exit means user abandoned the
+        // fulfill flow, no money moved, obligation persists.
+        let remaining = consequenceStore.outstandingOwed()
+        XCTAssertEqual(remaining.count, 1)
+        XCTAssertEqual(remaining.first?.id, owed.id)
+        XCTAssertNil(remaining.first?.settledAt)
+
+        // No new owed record was written — settle exit must not double-count.
+        XCTAssertEqual(consequenceStore.loadAll().count, 1)
+    }
+
+    @MainActor
+    func testRecoverFromStaleSettlementBeforeTimeoutLeavesPersistenceIntact() async {
+        // User opened donation, briefly switched back to Tithe before completing.
+        // The deep link may still arrive — recovery must not clear settling state.
+        let owed = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .cause,
+            amountOrGoal: 10,
+            goalType: nil,
+            outcome: .owed
+        )
+        consequenceStore.append(owed)
+        AppGroup.defaults.set(owed.id.uuidString, forKey: AppGroup.Keys.settlingRecordId)
+        // 30 seconds ago — well under the 5-minute timeout.
+        AppGroup.defaults.set(Date().timeIntervalSince1970 - 30, forKey: AppGroup.Keys.awaitingDonationSince)
+        AppGroup.defaults.set(10, forKey: AppGroup.Keys.awaitingDonationAmount)
+
+        service.recoverFromStaleAwaitingDonation()
+
+        // All persistence preserved — the user might still come back.
+        XCTAssertNotNil(AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId))
+        XCTAssertGreaterThan(AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationSince), 0)
+        XCTAssertEqual(consequenceStore.outstandingOwed().count, 1)
+        XCTAssertNil(consequenceStore.outstandingOwed().first?.settledAt)
+    }
+
+    @MainActor
+    func testRecoverFromStaleSettlementAfterTimeoutClearsAndLeavesOutstanding() async {
+        let owed = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .cause,
+            amountOrGoal: 10,
+            goalType: nil,
+            outcome: .owed
+        )
+        consequenceStore.append(owed)
+        AppGroup.defaults.set(owed.id.uuidString, forKey: AppGroup.Keys.settlingRecordId)
+        // 6 minutes ago — past the 5-minute timeout. User abandoned.
+        AppGroup.defaults.set(Date().timeIntervalSince1970 - 360, forKey: AppGroup.Keys.awaitingDonationSince)
+        AppGroup.defaults.set(10, forKey: AppGroup.Keys.awaitingDonationAmount)
+
+        service.recoverFromStaleAwaitingDonation()
+
+        // Settling state cleared on timeout.
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId))
+        XCTAssertEqual(AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationSince), 0)
+
+        // Original record still outstanding — never marked settled because
+        // no money moved.
+        XCTAssertEqual(consequenceStore.outstandingOwed().count, 1)
+        XCTAssertNil(consequenceStore.outstandingOwed().first?.settledAt)
+
+        // No new owed record appended.
+        XCTAssertEqual(consequenceStore.loadAll().count, 1)
+    }
+
+    @MainActor
+    func testHandleDonationCompleteWithoutSettlingFallsThroughToFreshConsequenceGuard() async {
+        // Phase is .idle (default), no settling state. Fresh consequence path
+        // should respect its guard and no-op rather than writing a record.
+        let countBefore = consequenceStore.loadAll().count
+        service.handleDonationComplete()
+        XCTAssertEqual(consequenceStore.loadAll().count, countBefore,
+                       "Idle phase + no settlement = no record written")
     }
 }
