@@ -22,6 +22,27 @@
     {"branch": "feat/invite-cap", "merge_commit": "588e0e3", "scope": "F1+F2 Cloud Functions: invite cap + replenishment", "deploy_gated_on": "B7 iOS invite error surfacing"},
     {"branch": "cleanup/metadata-and-audit-streak", "merge_commits": ["cc3e159", "91a8060", "fb17fd5", "fb7513b"], "scope": "C3 App Store metadata + investor overview pricing + trial fix + C4 AuditQuestionBank streak cleanup"}
   ],
+  "pre_testflight_deferred": {
+    "founding_member_acknowledgment": {
+      "concept": "A curated cohort of 50-100 people Ireland personally invites at launch. Per strategy doc 01_first_90_days.md lines 76-82: 'a private room, not a beta program'. They receive handwritten notes off-product and a quiet single-line in-product acknowledgment: 'you're here early. we'll remember that.' No perks list, no badges, no gamification — the restraint of the acknowledgment is the luxury.",
+      "implementation_pattern": "Hybrid date-cutoff. Add TitheLaunchDate.publicLaunch constant. On first sign-in, if accountCreatedAt < publicLaunch AND hasSeenFoundingAcknowledgment == false, present a single FoundingAcknowledgmentView before tabview. Set hasSeenFoundingAcknowledgment = true to prevent re-fire. Honor-system, no server-side enforcement.",
+      "marketing_motion_required_from_ireland": [
+        "Draft the founding member list (50-100 names, not influencers, people whose relationship with attention you respect)",
+        "Write and mail handwritten notes pointing to TestFlight invitations",
+        "Curate TestFlight access — Apple's invitation flow IS the gatekeeper, so the technical implementation just asks 'was this account created before public launch'"
+      ],
+      "estimated_product_work_minutes": 45,
+      "timing_gate": "before public TestFlight build is submitted",
+      "status": "deferred — committed in concept, not yet implemented",
+      "decision_rationale": "Committed to founding member because it acknowledges timing of arrival (not behavior), cannot be earned through usage, and creates no protection anticipation. The 'private room' framing has a clean purpose. Strategy doc treats it as a load-bearing brand signature."
+    },
+    "thirty_day_acknowledgment_scrapped": {
+      "concept_from_strategy": "Strategy doc 04_execution_doc.md line 143 proposed (hedged with 'perhaps') a second community signal acknowledging a 30-day threshold: 'you have been present for 30 consecutive days.' Intended as a quiet sentence, not a badge.",
+      "implementation_history": "C2 (commit 7f68f18) replaced the consecutive-day streak with a running density counter ('X of 30 days') on the dashboard. CMO flagged the implementation drifted from strategy (running counter vs. threshold acknowledgment).",
+      "resolution": "Removed entirely. Density row deleted from DashboardView. sessionsLast30Days computed property retained on SessionStore because SessionHistoryView uses it as an opt-in stat — that surface is data the user explicitly went looking for.",
+      "decision_rationale": "Acknowledging consecutive presence — quiet sentence or running counter — is structurally the same mechanic the Algorithm Audit critiques on Snapchat. A user on day 28 anticipating a day-30 acknowledgment is doing the exact protection behavior the audit names. The strategy doc itself hedged with 'perhaps' on this signal; it does not survive close reading against the rest of the brand."
+    }
+  },
   "deploy_gates": {
     "backend_cloud_functions": "UNBLOCKED. B7 shipped (0fb1dce) — iOS surfaces invite errors via destructive toast including the resource-exhausted cap-hit case. Backend can be deployed with: firebase deploy --only functions:generateInviteToken,functions:resolveInviteToken,functions:onSessionEvent"
   },

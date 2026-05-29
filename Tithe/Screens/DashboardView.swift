@@ -91,14 +91,20 @@ struct DashboardView: View {
 
                     Spacer().frame(height: 24)
 
-                    // Density row — quiet inline text. Only renders after at
-                    // least one completed session lands in the 30-day window.
-                    if sessionStore.sessionsLast30Days > 0 {
-                        daysActiveRow
-                            .padding(.horizontal, 28)
-                            .transition(.opacity)
-                        Spacer().frame(height: 24)
-                    }
+                    // Density row removed. Surfacing a count of consecutive
+                    // presence — even quietly — is structurally the same
+                    // mechanic the Algorithm Audit critiques on Snapchat
+                    // and Instagram, regardless of chrome. A user on day 28
+                    // who anticipates a day-30 acknowledgment is doing the
+                    // exact protection behavior the audit names. The "30-day
+                    // acknowledgment" proposed in 04_execution_doc.md was
+                    // hedged with "perhaps" for this reason and does not
+                    // survive close reading against the rest of the brand.
+                    // sessionsLast30Days computed property remains on
+                    // SessionStore because SessionHistoryView still uses it
+                    // as an opt-in stat — that surface is data the user
+                    // explicitly went looking for, not a passive dashboard
+                    // signal.
 
                     // Worthy Habits card — inline rows, not progress ring
                     DashboardHabitCard()
@@ -318,9 +324,11 @@ struct DashboardView: View {
 
     private var subtitleLine: String {
         if sessionStore.totalSessions == 0 { return "Whenever you are ready." }
-        // The "X consecutive days" line was removed alongside the streak
-        // mechanic. Density lives in daysActiveRow now; the greeting
-        // subtitle returns to the steady-state observation.
+        // Both the consecutive-day streak and the 30-day density signal
+        // were removed for the same reason: counting consecutive presence
+        // and surfacing it back to the user is the engagement mechanic
+        // the Algorithm Audit critiques on competing platforms. The
+        // steady-state greeting is the brand position.
         return "Your attention is yours to direct."
     }
 
@@ -489,19 +497,6 @@ struct DashboardView: View {
                         lineWidth: 1
                     )
             )
-    }
-
-    // MARK: - Density Row (formerly streak banner)
-    // Reads as a metric, not a coach. No italic commentary, no tiered
-    // milestone copy — those resembled the engagement mechanics the
-    // Algorithm Audit critiques on competing platforms.
-
-    private var daysActiveRow: some View {
-        let count = sessionStore.sessionsLast30Days
-        return Text("\(count) of 30 days")
-            .font(TitheTypography.bodyMedium)
-            .foregroundColor(TitheColors.primaryText.opacity(0.7))
-            .accessibilityLabel("\(count) of the last 30 days active")
     }
 
     // MARK: - Stats Section (hidden until earned)
