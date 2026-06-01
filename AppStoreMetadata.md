@@ -200,8 +200,21 @@ These notes address anticipated review flags.
 
   ENVIRONMENT GATE: the sandbox-vs-production posture below is keyed to the DEPLOYED
   DWOLLA_ENV / PLAID_ENV. The ACTIVE section reflects the recommended TestFlight/initial-review
-  posture (sandbox). A PRODUCTION variant is staged below it for the public-launch flip.
-  >>> BEFORE SUBMISSION: confirm the deployed env matches the ACTIVE section. <<<
+  posture: BOTH rails in sandbox, so the reviewer demo path (Plaid test creds
+  user_good/pass_good) works end-to-end and no real money moves.
+
+  >>> PRE-SUBMISSION CHECKLIST (confirm DEPLOYED values, not just local .env): <<<
+    [ ] DWOLLA_ENV = sandbox   (local .env @ May 14: sandbox ✅ — matches ACTIVE)
+    [ ] PLAID_ENV  = sandbox   (local .env @ May 14: PRODUCTION ⚠️ — MISMATCH)
+        ^ If Plaid stays production, the reviewer cannot complete the savings
+          demo (they will not link a real bank), and steps below break. Flip
+          PLAID_ENV=sandbox + redeploy, OR adopt the production-Plaid reviewer
+          workaround noted in "Demo Instructions" before submitting.
+    Gen-2 functions bake .env at deploy time; verify deployed values via the
+    Cloud Console (Functions > initiateDwollaTransfer > Variables) or gcloud,
+    since `firebase functions:config:get` does NOT read Gen-2 env vars.
+  A PRODUCTION variant of the financial section is staged below for the
+  public-launch flip (both rails production).
 -->
 
 ### Financial Mechanism / Savings Transfers — ACTIVE (sandbox posture)
@@ -266,10 +279,10 @@ Tithe uses StoreKit 2 with a 14-day free trial that auto-converts to a paid subs
 
 To test the full app:
 
-1. Launch the app and complete onboarding. Any tithe method may be selected:
-   - **Your Future** (savings): You will be prompted to connect a bank via Plaid. Select any sandbox institution (e.g., "First Platypus Bank"). Plaid Link sandbox institutions require username `user_good` and password `pass_good`.
-   - **A Worthy Cause** (charity): Browse and select a charity from the list.
-   - **Your Wellbeing** (fitness): Fitness goal will be configured automatically based on your HealthKit step data.
+1. Launch the app and complete onboarding. Any tithe method may be selected. **For the fastest review path, choose A Worthy Cause (charity) or Your Wellbeing (fitness) — neither requires linking a bank account.**
+   - **A Worthy Cause** (charity): Browse and select a charity from the list. No bank link required.
+   - **Your Wellbeing** (fitness): Fitness goal is configured automatically from HealthKit step data. No bank link required.
+   - **Your Future** (savings): You will be prompted to connect a bank via Plaid Link. This build runs Plaid in **sandbox** — select any sandbox institution (e.g., "First Platypus Bank") and use username `user_good`, password `pass_good`. No real bank credentials are needed and no real money moves (the Dwolla transfer rail is also in sandbox).
 
 2. From the Dashboard, use the scroll wheel to set a duration, then tap Start Focus to begin a session. Set any duration (minimum 1 minute for review purposes).
 
