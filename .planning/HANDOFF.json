@@ -1,13 +1,22 @@
 {
   "version": "1.0",
-  "timestamp": "2026-06-01T15:37:26Z",
-  "phase": "settlement-polish + starting-schedule-p1 + payments-integration-fixes",
-  "phase_name": "post-settlement: starting schedule + Plaid/Dwolla hardening + verification",
+  "timestamp": "2026-06-01T16:30:00Z",
+  "phase": "settlement-polish + starting-schedule-p1 + payments-fixes + typography (Inter)",
+  "phase_name": "post-settlement: starting schedule + Plaid/Dwolla hardening + interface font",
   "phase_dir": ".planning/features/ (feature-based, not numbered phases)",
   "plan": "multiple-threads",
   "task": 0,
   "total_tasks": 0,
-  "status": "paused-clean — tree clean at 9cf3c17, 282 tests passing, backend deployed. Plaid/Dwolla fixes shipped but NOT yet verified end-to-end (verification attempt blocked by simulator friction).",
+  "status": "clean at a4f1638, 282 tests passing, backend deployed. About to context-compact and shift to FUNDRAISING / investor-pitch discussion. Two big open engineering threads carried forward: (1) Plaid/Dwolla NOT verified end-to-end (sandbox masks failures); (2) Inter interface font integrated but per-application weight spec pending Ireland + needs device legibility verification.",
+  "typography_inter": {
+    "decision": "Interface/body font = Inter, LOCKED 2026-06-01 (CMO + UI/UX cross-functional review). Superseded an earlier Figtree lean once it emerged that ALL current fonts are placeholders (not real brand faces) and only the interface font is being chosen now — display font is a separate later branding decision Inter will pair with. With no brand equity to preserve + pairing-flexibility paramount, Inter won on pure UX (legibility, Dynamic Type, tabular figures, i18n, neutrality).",
+    "integrated_commits": ["adc597a decision record", "a2769b7 integration", "a4f1638 handoff note"],
+    "state": "Inter_18pt Regular/Medium/SemiBold/Light bundled (Tithe/Fonts/, OFL) + Info.plist UIAppFonts + project-wired. PostScript names Inter18pt-Regular/-Medium/-SemiBold/-Light (verified via name-table parse). Used the 18pt optical cut (right for 11-18pt UI). Body+Label+Caption tokens → Inter18pt-Regular (faithful 1:1 swap).",
+    "OPEN_ireland": "Ireland will specify EXACT per-application weights LATER. Current = Regular everywhere (deliberate: keeps device legibility test clean). Medium/SemiBold/Light bundled but UNREFERENCED, waiting on that spec. Do NOT guess the weight hierarchy.",
+    "needs_device_verify": "Inter legibility at 11-15pt incl. largest Dynamic Type in dark mode; and whether money/ledger amounts now render tabular figures (Inter has tnum; existing .monospacedDigit() should now apply — wire tnum explicitly if amounts still shift).",
+    "still_placeholder": "Display/accent faces (RomeluVomelu, RoyaleCouture-Serif, LuxuriousScript) pending branding team's display-font pick (CMO's desk)."
+  },
+  "font_decision_learnings": "When extracting candidates from the fonts-direction PDF via `strings` (no PDF renderer on machine), I wrongly listed Neue Haas Display (it was the deck's own header font, single weight = the tell) and was unsure about Figtree. Lesson: a PDF embedded-font table mixes showcased candidates WITH the deck's own typesetting fonts — can't separate them without seeing rendered pages. Actual candidates were DM Sans, Inter, Outfit, Poppins, Noto Sans, Figtree.",
   "session_context": "This session, newest-first: (1) shipped Settlement failure-messaging polish; (2) ran App Store listing copy via tithe-cmo agent (saved draft); (3) built Starting Schedule Phase 1 step 1 (pure builder); (4) AUDITED the Plaid/Dwolla backend integration, found + fixed 3 issues (CRITICAL account_id gap, idempotency, dead export), deployed to prod; (5) flipped PLAID_ENV to sandbox; (6) attempted end-to-end Dwolla verification in simulator — BLOCKED by environment friction (no customer fired, savings path skipped, StoreKit paywall blocks); (7) ran a code-level design-system audit (3 drift findings, user deferred). Tree clean, scheme restored to Debug.",
 
   "commits_this_session_newest_first": [
@@ -66,7 +75,9 @@
     {"action": "Apple Family Controls (Distribution) approval", "context": "Still blocks TestFlight upload. Request submitted; scheduled check-in 2026-06-03.", "blocking": false},
     {"action": "App Store listing decisions (7 open questions)", "context": "Draft at .planning/app-store-listing-draft.md. Subtitle period, Plaid privacy label, category, etc.", "blocking": false},
     {"action": "Founding-member marketing motion", "context": "List + handwritten notes + TestFlight curation. App infra shipped.", "blocking": false},
-    {"action": "Delete backend/functions/.env.bak-pre-plaid-flip", "context": "Backup from the Plaid sandbox flip; remove once confirmed good.", "blocking": false}
+    {"action": "Delete backend/functions/.env.bak-pre-plaid-flip", "context": "Backup from the Plaid sandbox flip; remove once confirmed good.", "blocking": false},
+    {"action": "Specify exact per-application Inter weights", "context": "Inter integrated at Regular everywhere; Medium/SemiBold/Light bundled+unreferenced. Ireland will give the detailed weight-per-surface spec; until then do NOT guess.", "blocking": false},
+    {"action": "Device-verify Inter (legibility + tabular figures)", "context": "Run app: Inter at 11-15pt + largest Dynamic Type, dark mode; confirm money amounts render tabular.", "blocking": false}
   ],
 
   "decisions_this_session": [
@@ -74,7 +85,8 @@
     {"decision": "Starting Schedule audit signal does NOT scale the schedule", "rationale": "Anti-escalation ruling — a heavier audit producing a heavier plan = app deciding the user's commitments. Enforced + tested."},
     {"decision": "Beta runs both rails in sandbox (DWOLLA_ENV+PLAID_ENV=sandbox)", "rationale": "Testers shouldn't lose real money; lowest App Store review risk; flip to production as a deliberate pre-public-launch gate."},
     {"decision": "Worthy Habits copy kept as-is (all 7 rewrites rejected)", "rationale": "Keeping 7 category names consistent vs a partial 4-of-7 lowercase rewrite."},
-    {"decision": "Reverted scheme Run config Release->Debug at pause", "rationale": "Release = live banking + paywall in every dev build = footgun. QA-mode should be a launch-arg toggle instead."}
+    {"decision": "Reverted scheme Run config Release->Debug at pause", "rationale": "Release = live banking + paywall in every dev build = footgun. QA-mode should be a launch-arg toggle instead."},
+    {"decision": "Interface font = Inter (superseded Figtree lean)", "rationale": "Premise changed: all fonts are placeholders + interface-only decision + pairing-flexibility paramount -> Inter wins on pure UX. See typography_inter block."}
   ],
 
   "blockers": [
