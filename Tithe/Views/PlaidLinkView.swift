@@ -11,7 +11,7 @@ struct PlaidLinkView: UIViewControllerRepresentable {
 
     let linkToken: String
     let bankService: BankConnectionService
-    let onSuccess: (String, String, String, String, String) -> Void  // publicToken, institution, accountName, mask, type
+    let onSuccess: (String, String, String, String, String, String) -> Void  // publicToken, institution, accountName, mask, type, accountId
     let onExit: () -> Void
 
     func makeUIViewController(context: Context) -> UIViewController {
@@ -29,8 +29,13 @@ struct PlaidLinkView: UIViewControllerRepresentable {
             let accountName = account?.name ?? "Account"
             let accountMask = account?.mask ?? "****"
             let accountType = account?.subtype.description ?? "checking"
+            // The Plaid account_id the user selected. Threaded all the way to the
+            // backend exchangePublicToken so the Dwolla funding source + identity
+            // match target this specific account. Empty string only if Link returns
+            // no account (should not happen for Auth product).
+            let accountId = account?.id ?? ""
 
-            onSuccess(publicToken, institutionName, accountName, accountMask, accountType)
+            onSuccess(publicToken, institutionName, accountName, accountMask, accountType, accountId)
         }
 
         linkConfiguration.onExit = { (linkExit: LinkExit) in

@@ -85,7 +85,7 @@ class BankConnectionService: ObservableObject {
 
     /// Called when the user successfully connects a bank account through Plaid Link.
     /// The publicToken is exchanged on the backend immediately and never persisted locally.
-    func handleSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String) {
+    func handleSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String, accountId: String = "") {
         let account = LinkedAccount(
             institutionName: institutionName,
             accountName: accountName,
@@ -98,10 +98,12 @@ class BankConnectionService: ObservableObject {
         linkState = .success(account)
         activeHandler = nil
 
-        // In live mode, exchange the public token on the backend
+        // In live mode, exchange the public token on the backend.
+        // accountId is the Plaid account_id the user selected — required server-side
+        // for Dwolla funding-source creation + identity match.
         if mode == .live {
             Task {
-                await exchangePublicToken(publicToken)
+                await exchangePublicToken(publicToken, accountId: accountId)
             }
         }
     }
@@ -277,7 +279,7 @@ class BankConnectionService: ObservableObject {
     /// Exchanges a Plaid public token for an access token on the backend.
     /// Passes the current `linkingPurpose` so the backend knows which account role this is.
     /// Internal visibility so Screen9B_LinkAccounts can call it for the destination account.
-    func exchangePublicToken(_ publicToken: String) async {
+    func exchangePublicToken(_ publicToken: String, accountId: String = "") async {
         let purposeString: String
         switch linkingPurpose {
         case .source: purposeString = "source"
@@ -286,12 +288,20 @@ class BankConnectionService: ObservableObject {
 
         do {
             let callable = Functions.functions().httpsCallable("exchangePublicToken")
-            let _ = try await callable.call([
+            // accountId is the Plaid account_id the user selected in Link. The backend
+            // persists it on the plaidItem doc; Dwolla funding-source creation and
+            // identity match both target this specific account. Omitted only if Link
+            // returned no account id (should not happen for the Auth product).
+            var payload: [String: Any] = [
                 "publicToken": publicToken,
                 "purpose": purposeString
-            ])
+            ]
+            if !accountId.isEmpty {
+                payload["accountId"] = accountId
+            }
+            let _ = try await callable.call(payload)
 
-            TitheLog.bank.info("Public token exchanged successfully (purpose: \(purposeString))")
+            TitheLog.bank.info("Public token exchanged successfully (purpose: \(purposeString), accountId: \(accountId.isEmpty ? "none" : "set"))")
 
         } catch {
             // Exchange failed, but account is already saved locally.

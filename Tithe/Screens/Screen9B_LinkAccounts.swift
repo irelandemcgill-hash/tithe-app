@@ -72,13 +72,14 @@ struct Screen9B_LinkAccounts: View {
                 PlaidLinkView(
                     linkToken: token,
                     bankService: bankService,
-                    onSuccess: { publicToken, institution, accountName, mask, type in
+                    onSuccess: { publicToken, institution, accountName, mask, type, accountId in
                         handleLinkSuccess(
                             publicToken: publicToken,
                             institutionName: institution,
                             accountName: accountName,
                             accountMask: mask,
-                            accountType: type
+                            accountType: type,
+                            accountId: accountId
                         )
                         showingPlaidLink = false
                     },
@@ -428,7 +429,7 @@ struct Screen9B_LinkAccounts: View {
 
     // MARK: - Plaid Link Handling
 
-    private func handleLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String) {
+    private func handleLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String, accountId: String = "") {
         let account = LinkedAccount(
             institutionName: institutionName,
             accountName: accountName,
@@ -445,7 +446,8 @@ struct Screen9B_LinkAccounts: View {
                 institutionName: institutionName,
                 accountName: accountName,
                 accountMask: accountMask,
-                accountType: accountType
+                accountType: accountType,
+                accountId: accountId
             )
             // Auto-advance to destination step after brief delay.
             // In live mode, also create the Dwolla funding source from the processor token.
@@ -470,7 +472,7 @@ struct Screen9B_LinkAccounts: View {
             state.linkedDestinationAccount = account
             if bankService.mode == .live {
                 Task {
-                    await bankService.exchangePublicToken(publicToken)
+                    await bankService.exchangePublicToken(publicToken, accountId: accountId)
                     // Create Dwolla funding source for destination account
                     let _ = await bankService.createDwollaFundingSource(
                         purpose: .destination,

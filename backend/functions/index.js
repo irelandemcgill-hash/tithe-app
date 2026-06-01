@@ -98,93 +98,11 @@ exports.createLinkToken = onCall(
   }
 );
 
-/**
- * Initiate a Plaid ACH transfer (debit) for a user's tithe consequence.
- *
- * Callable — Firebase Auth verified automatically.
- * Data: { amount: number, sessionId?: string, authorizationText?: string }
- * Response: { success: boolean, transferId?: string, error?: string }
- */
-exports.initiateTransfer = onCall(
-  { region: "us-central1" },
-  async (request) => {
-    if (!request.auth) {
-      throw new Error("unauthenticated");
-    }
-
-    const userId = request.auth.uid;
-    const { amount, sessionId, authorizationText } = request.data;
-    if (!amount) {
-      throw new Error("Missing amount");
-    }
-
-    try {
-      // Load access_token from Firestore
-      const itemsSnap = await admin
-        .firestore()
-        .collection("users")
-        .doc(userId)
-        .collection("plaidItems")
-        .limit(1)
-        .get();
-
-      if (itemsSnap.empty) {
-        return { success: false, error: "accessTokenNotFound" };
-      }
-
-      const accessToken = itemsSnap.docs[0].data().accessToken;
-      const accountId = itemsSnap.docs[0].data().accountId || "default";
-
-      let transferId;
-      try {
-        // Plaid sandbox transfer
-        const transferResponse = await plaidClient.transferCreate({
-          access_token: accessToken,
-          account_id: accountId,
-          type: "debit",
-          network: "ach",
-          amount: Number(amount).toFixed(2),
-          description: "Tithe focus consequence",
-          ach_class: "ppd",
-          user: { legal_name: "Tithe User" },
-        });
-        transferId = transferResponse.data.transfer.id;
-      } catch (transferError) {
-        // transferCreate not available in sandbox tier — use mock transfer ID
-        console.warn(
-          "[Tithe] transferCreate unavailable, using sandbox mock:",
-          transferError.message
-        );
-        transferId = `sandbox-mock-${Date.now()}`;
-      }
-
-      // Write Firestore transfer record for NACHA audit trail
-      try {
-        await db
-          .collection("users")
-          .doc(userId)
-          .collection("transfers")
-          .doc(transferId)
-          .set({
-            sessionId: sessionId || "unknown",
-            amount: Number(amount),
-            status: "pending",
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            authorizationText: authorizationText || "",
-            userId: userId,
-          });
-      } catch (firestoreError) {
-        // Firestore write failed — log but don't fail the transfer response
-        console.error("[Tithe] Firestore transfer record write failed:", firestoreError.message);
-      }
-
-      return { success: true, transferId };
-    } catch (error) {
-      console.error("[Tithe] Transfer error:", error.message);
-      return { success: false, error: error.message };
-    }
-  }
-);
+// NOTE: The legacy Plaid-based `initiateTransfer` export was removed (2026-05-31).
+// The live money-movement path is Dwolla me-to-me (`initiateDwollaTransfer` below),
+// which the iOS app calls. The old Plaid `transferCreate` function was never called
+// by the client and is intentionally deleted to remove a dead, auth'd money-path
+// endpoint. If a Plaid-direct transfer is ever needed again, restore from git history.
 
 /**
  * Exchange a public token for an access token and store it securely.
@@ -202,7 +120,7 @@ exports.exchangePublicToken = onCall(
     }
 
     const userId = request.auth.uid;
-    const { publicToken, purpose } = request.data;
+    const { publicToken, purpose, accountId } = request.data;
     if (!publicToken) {
       throw new Error("publicToken is required");
     }
@@ -215,8 +133,13 @@ exports.exchangePublicToken = onCall(
       const accessToken = response.data.access_token;
       const itemId = response.data.item_id;
 
-      // Store securely in Firestore — access_token never sent to client
-      // purpose: "source" (checking) or "destination" (savings) — used by Dwolla funding source creation
+      // Store securely in Firestore — access_token never sent to client.
+      // purpose: "source" (checking) or "destination" (savings) — used by Dwolla funding source creation.
+      // accountId: the Plaid account_id the user selected in Link. REQUIRED downstream —
+      // processorTokenCreate (Dwolla funding source) and identityMatch both target this
+      // specific account. itemPublicTokenExchange does NOT return it, so the client must
+      // send it from Link's onSuccess metadata. A missing accountId breaks funding-source
+      // creation in production (sandbox masks it via mock-token fallbacks).
       const itemData = {
         accessToken: accessToken,
         itemId: itemId,
@@ -224,6 +147,14 @@ exports.exchangePublicToken = onCall(
       };
       if (purpose) {
         itemData.purpose = purpose; // "source" or "destination"
+      }
+      if (accountId) {
+        itemData.accountId = accountId;
+      } else {
+        console.warn(
+          `[Tithe] exchangePublicToken: no accountId for user ${userId} (purpose=${purpose || "n/a"}). ` +
+          "Funding-source creation will fail in production."
+        );
       }
 
       await db.collection("users").doc(userId).collection("plaidItems").doc(itemId).set(itemData);
@@ -716,23 +647,40 @@ exports.initiateDwollaTransfer = onCall(
         }
       }
 
-      // 3. Initiate Dwolla transfer
+      // 3. Initiate Dwolla transfer.
+      //    Idempotency-Key prevents a duplicate ACH transfer if this callable is
+      //    retried (network blip, client retry, a double-tap that slips the
+      //    client-side dedup guard). The key is stable per logical transfer:
+      //    one session produces at most one transfer, and the client sends the
+      //    same sessionId on every retry (fresh consequence = session UUID;
+      //    settlement = "settle-<recordId>"). Dwolla treats a repeat POST with
+      //    the same key as the same transfer instead of creating a new one.
+      //    Falls back to a uid-scoped time-bucketed key only when sessionId is
+      //    absent (should not happen on real paths).
       let transferUrl;
+      const idempotencyKey =
+        sessionId && sessionId !== "unknown"
+          ? `tithe-transfer-${uid}-${sessionId}`
+          : `tithe-transfer-${uid}-${Number(amount).toFixed(2)}`;
       try {
-        const transferResponse = await dwollaClient.post("transfers", {
-          _links: {
-            source: { href: sourceUrl },
-            destination: { href: destUrl },
+        const transferResponse = await dwollaClient.post(
+          "transfers",
+          {
+            _links: {
+              source: { href: sourceUrl },
+              destination: { href: destUrl },
+            },
+            amount: {
+              currency: "USD",
+              value: Number(amount).toFixed(2),
+            },
+            metadata: {
+              sessionId: sessionId || "unknown",
+              app: "Tithe",
+            },
           },
-          amount: {
-            currency: "USD",
-            value: Number(amount).toFixed(2),
-          },
-          metadata: {
-            sessionId: sessionId || "unknown",
-            app: "Tithe",
-          },
-        });
+          { "Idempotency-Key": idempotencyKey }
+        );
         transferUrl = transferResponse.headers.get("Location");
       } catch (dwollaError) {
         console.error("[Tithe] Dwolla transfer error:", dwollaError.message);

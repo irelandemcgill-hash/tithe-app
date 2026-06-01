@@ -309,13 +309,14 @@ struct SettingsView: View {
                 PlaidLinkView(
                     linkToken: token,
                     bankService: bankService,
-                    onSuccess: { publicToken, institution, accountName, mask, type in
+                    onSuccess: { publicToken, institution, accountName, mask, type, accountId in
                         handleSettingsLinkSuccess(
                             publicToken: publicToken,
                             institutionName: institution,
                             accountName: accountName,
                             accountMask: mask,
-                            accountType: type
+                            accountType: type,
+                            accountId: accountId
                         )
                         showingPlaidLink = false
                     },
@@ -395,7 +396,7 @@ struct SettingsView: View {
 
     // MARK: - Settings Link Handling
 
-    private func handleSettingsLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String) {
+    private func handleSettingsLinkSuccess(publicToken: String, institutionName: String, accountName: String, accountMask: String, accountType: String, accountId: String = "") {
         let account = LinkedAccount(
             institutionName: institutionName,
             accountName: accountName,
@@ -411,12 +412,13 @@ struct SettingsView: View {
                 institutionName: institutionName,
                 accountName: accountName,
                 accountMask: accountMask,
-                accountType: accountType
+                accountType: accountType,
+                accountId: accountId
             )
         case .destination:
             onboardingState.linkedDestinationAccount = account
             if bankService.mode == .live {
-                Task { await bankService.exchangePublicToken(publicToken) }
+                Task { await bankService.exchangePublicToken(publicToken, accountId: accountId) }
             }
             bankService.activeHandler = nil
         }
