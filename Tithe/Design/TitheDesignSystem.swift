@@ -205,6 +205,30 @@ enum TitheColors {
 }
 
 // MARK: - Typography Tokens
+//
+// ⚠️ FONT DIRECTION (locked 2026-06-01, CMO + UI/UX cross-functional review):
+//
+//   INTERFACE FONT = Inter — LOCKED.
+//   The body / label / caption roles below (currently the RoyaleCouture-Sans
+//   placeholder) move to Inter: chosen on UX merits (best-in-class small-size
+//   legibility, Dynamic Type, tabular figures for money displays, broad i18n)
+//   and for maximal pairing flexibility with a display font chosen LATER.
+//
+//   ALL fonts named in this file today (RomeluVomelu, RoyaleCouture-Sans/Serif,
+//   LuxuriousScript) are PLACEHOLDERS pending final branding direction. The
+//   branding team is selecting the DISPLAY face separately; Inter (interface)
+//   will be paired with it. Do NOT treat the current display/accent fonts as
+//   final.
+//
+//   IMPLEMENTATION PENDING (blocked on font files — only addable in Xcode):
+//     1. Add Inter .ttf weights (Regular, Medium, SemiBold; + Light if needed)
+//        to the Tithe target and register them in Info.plist → UIAppFonts.
+//     2. Remap the Body + Label + Caption tokens below from RoyaleCouture-Sans
+//        to the Inter PostScript names.
+//     3. Wire tabular figures for numerals (the .monospacedDigit() on the
+//        current custom font is a likely no-op — verify Inter's tnum applies).
+//   Until step 1 lands, these tokens keep the RoyaleCouture-Sans placeholder
+//   (which silently falls back to the system font if the file is absent).
 
 struct TitheTypography {
     // Display — Romelu Vomelu (hero numbers, feature titles)
