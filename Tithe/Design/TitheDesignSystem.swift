@@ -220,15 +220,18 @@ enum TitheColors {
 //   will be paired with it. Do NOT treat the current display/accent fonts as
 //   final.
 //
-//   IMPLEMENTATION PENDING (blocked on font files — only addable in Xcode):
-//     1. Add Inter .ttf weights (Regular, Medium, SemiBold; + Light if needed)
-//        to the Tithe target and register them in Info.plist → UIAppFonts.
-//     2. Remap the Body + Label + Caption tokens below from RoyaleCouture-Sans
-//        to the Inter PostScript names.
-//     3. Wire tabular figures for numerals (the .monospacedDigit() on the
-//        current custom font is a likely no-op — verify Inter's tnum applies).
-//   Until step 1 lands, these tokens keep the RoyaleCouture-Sans placeholder
-//   (which silently falls back to the system font if the file is absent).
+//   IMPLEMENTED 2026-06-01:
+//     - Inter_18pt Regular/Medium/SemiBold/Light bundled (Tithe/Fonts/) +
+//       registered in Info.plist → UIAppFonts. PostScript names: Inter18pt-Regular,
+//       Inter18pt-Medium, Inter18pt-SemiBold, Inter18pt-Light.
+//     - Body + Label + Caption tokens below now use Inter18pt-Regular (faithful
+//       1:1 swap of the single-weight placeholder).
+//     - Medium/SemiBold/Light are bundled but RESERVED (not yet referenced) for
+//       the weight-hierarchy + display-pairing follow-up. Trim if unused after that.
+//     - Numerals: Inter supports tabular figures (tnum); existing .monospacedDigit()
+//       calls on money/ledger displays should now actually apply. VERIFY on device.
+//   STILL PLACEHOLDER: the display/accent faces above (RomeluVomelu, RoyaleCouture-
+//   Serif, LuxuriousScript) — pending the branding team's display-font decision.
 
 struct TitheTypography {
     // Display — Romelu Vomelu (hero numbers, feature titles)
@@ -253,19 +256,23 @@ struct TitheTypography {
     static let subtitleMedium = Font.custom("RomeluVomelu-Italic", size: 16, relativeTo: .subheadline)
     static let subtitleSmall = Font.custom("RomeluVomelu-Italic", size: 14, relativeTo: .footnote)
 
-    // Body — Royale Couture Sans
-    static let bodyLarge = Font.custom("RoyaleCouture-Sans", size: 18, relativeTo: .body)
-    static let bodyMedium = Font.custom("RoyaleCouture-Sans", size: 16, relativeTo: .body)
-    static let bodySmall = Font.custom("RoyaleCouture-Sans", size: 15, relativeTo: .subheadline)
-    static let bodyXSmall = Font.custom("RoyaleCouture-Sans", size: 14, relativeTo: .footnote)
+    // Body — Inter (interface font, 18pt optical cut). Locked 2026-06-01.
+    static let bodyLarge = Font.custom("Inter18pt-Regular", size: 18, relativeTo: .body)
+    static let bodyMedium = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body)
+    static let bodySmall = Font.custom("Inter18pt-Regular", size: 15, relativeTo: .subheadline)
+    static let bodyXSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
 
-    // Labels — Royale Couture Sans (same family, used at label sizes)
-    static let labelLarge = Font.custom("RoyaleCouture-Sans", size: 17, relativeTo: .callout)
-    static let labelMedium = Font.custom("RoyaleCouture-Sans", size: 15, relativeTo: .subheadline)
-    static let labelSmall = Font.custom("RoyaleCouture-Sans", size: 14, relativeTo: .footnote)
-    static let labelXSmall = Font.custom("RoyaleCouture-Sans", size: 13, relativeTo: .footnote)
-    static let captionLarge = Font.custom("RoyaleCouture-Sans", size: 12, relativeTo: .caption)
-    static let captionSmall = Font.custom("RoyaleCouture-Sans", size: 11, relativeTo: .caption2)
+    // Labels + Captions — Inter (interface font). Single weight (Regular) for now:
+    // a faithful 1:1 swap of the single-weight placeholder, so the on-device
+    // legibility test isolates Inter itself without conflating a new weight
+    // hierarchy. Medium/SemiBold/Light are bundled and RESERVED for the weight-
+    // hierarchy + display-pairing follow-up (device-validated), not yet referenced.
+    static let labelLarge = Font.custom("Inter18pt-Regular", size: 17, relativeTo: .callout)
+    static let labelMedium = Font.custom("Inter18pt-Regular", size: 15, relativeTo: .subheadline)
+    static let labelSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
+    static let labelXSmall = Font.custom("Inter18pt-Regular", size: 13, relativeTo: .footnote)
+    static let captionLarge = Font.custom("Inter18pt-Regular", size: 12, relativeTo: .caption)
+    static let captionSmall = Font.custom("Inter18pt-Regular", size: 11, relativeTo: .caption2)
 
     // CTA — Romelu Vomelu (for buttons and calls to action)
     static let ctaLarge = Font.custom("RomeluVomelu-Regular", size: 22, relativeTo: .title3)

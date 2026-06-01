@@ -12,6 +12,10 @@
 		2A68C79C5F073FBB619AD719 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F371F1276E865D95B3B2887C /* Foundation.framework */; };
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
 		3422CB2C67DA9B44E6AF33B0 /* Royale Couture Sans.otf in Resources */ = {isa = PBXBuildFile; fileRef = 62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */; };
+		1A7E40000000000000000001 /* Inter_18pt-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */; };
+		1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */; };
+		1A7E40000000000000000003 /* Inter_18pt-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */; };
+		1A7E40000000000000000004 /* Inter_18pt-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000004 /* Inter_18pt-Light.ttf */; };
 		440D8BEEE2F795B1660CB140 /* CommunityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 132AA72E5AEC335DBFD95266 /* CommunityService.swift */; };
 		D7A1F30E4B9C82A1F6E50004 /* AuditQuestionBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50001 /* AuditQuestionBank.swift */; };
 		D7A1F30E4B9C82A1F6E50005 /* AuditService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50002 /* AuditService.swift */; };
@@ -276,6 +280,10 @@
 		514E33B2BA3E1BB641671F83 /* ShieldActionExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
 		536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Royale Couture Sans.otf"; sourceTree = "<group>"; };
+		1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Regular.ttf"; sourceTree = "<group>"; };
+		1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Medium.ttf"; sourceTree = "<group>"; };
+		1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-SemiBold.ttf"; sourceTree = "<group>"; };
+		1A7E50000000000000000004 /* Inter_18pt-Light.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Light.ttf"; sourceTree = "<group>"; };
 		6F71224736125510F7AD342C /* LedgerViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerViewTests.swift; sourceTree = "<group>"; };
 		738726AB8AD04B49ADD3A1C9 /* SchemaV3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV3Tests.swift; sourceTree = "<group>"; };
 		7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleService.swift; sourceTree = "<group>"; };
@@ -512,6 +520,10 @@
 				33C8ACD1F739120F4CC98CAD /* Romelu Vomelu.otf */,
 				0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */,
 				62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */,
+				1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */,
+				1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */,
+				1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */,
+				1A7E50000000000000000004 /* Inter_18pt-Light.ttf */,
 				C56C0F7A884849848EFA86F8 /* LuxuriousScript-Regular.ttf */,
 				F6A7580782515667682DC684 /* Royale Couture Serif.otf */,
 			);
@@ -1010,6 +1022,10 @@
 				FE367FC02DA9F63E075E7DB4 /* Romelu Vomelu.otf in Resources */,
 				B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */,
 				3422CB2C67DA9B44E6AF33B0 /* Royale Couture Sans.otf in Resources */,
+				1A7E40000000000000000001 /* Inter_18pt-Regular.ttf in Resources */,
+				1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */,
+				1A7E40000000000000000003 /* Inter_18pt-SemiBold.ttf in Resources */,
+				1A7E40000000000000000004 /* Inter_18pt-Light.ttf in Resources */,
 				69CE675910A54C848C52E76F /* LuxuriousScript-Regular.ttf in Resources */,
 				84BBB032F09737925781C66E /* Royale Couture Serif.otf in Resources */,
 				AAA00103 /* GoogleService-Info.plist in Resources */,

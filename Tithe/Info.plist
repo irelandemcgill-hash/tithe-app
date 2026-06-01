@@ -2,18 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>UIAppFonts</key>
-	<array>
-		<string>Romelu Vomelu.otf</string>
-		<string>Romelu Vomelu Italic.otf</string>
-		<string>Royale Couture Sans.otf</string>
-		<string>LuxuriousScript-Regular.ttf</string>
-		<string>Royale Couture Serif.otf</string>
-	</array>
-	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Tithe uses your calendar to automatically start focus sessions when confirmed meetings begin.</string>
-	<key>NSHealthShareUsageDescription</key>
-	<string>Tithe reads your activity data to verify fitness goals when you redirect focus toward your wellbeing.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>tithe.calendar.rescan</string>
@@ -28,6 +16,22 @@
 				<string>tithe</string>
 			</array>
 		</dict>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Tithe uses your calendar to automatically start focus sessions when confirmed meetings begin.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Tithe reads your activity data to verify fitness goals when you redirect focus toward your wellbeing.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Romelu Vomelu.otf</string>
+		<string>Romelu Vomelu Italic.otf</string>
+		<string>Royale Couture Sans.otf</string>
+		<string>LuxuriousScript-Regular.ttf</string>
+		<string>Royale Couture Serif.otf</string>
+		<string>Inter_18pt-Regular.ttf</string>
+		<string>Inter_18pt-Medium.ttf</string>
+		<string>Inter_18pt-SemiBold.ttf</string>
+		<string>Inter_18pt-Light.ttf</string>
 	</array>
 </dict>
 </plist>
