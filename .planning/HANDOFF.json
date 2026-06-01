@@ -1,95 +1,90 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-29T22:11:23Z",
-  "phase": "settlement-feature + path-A-followthrough",
-  "phase_name": "settlement-layers-2-3 + testflight-prep",
-  "phase_dir": ".planning/features/settlement.md (feature-based, not a numbered phase)",
-  "plan": "settlement-complete-end-to-end",
+  "timestamp": "2026-06-01T15:37:26Z",
+  "phase": "settlement-polish + starting-schedule-p1 + payments-integration-fixes",
+  "phase_name": "post-settlement: starting schedule + Plaid/Dwolla hardening + verification",
+  "phase_dir": ".planning/features/ (feature-based, not numbered phases)",
+  "plan": "multiple-threads",
   "task": 0,
   "total_tasks": 0,
-  "status": "paused-clean — Settlement shipped end-to-end (L2+L3+failure messaging); TestFlight upload blocked on Apple FC Distribution approval; working tree clean at 502e272",
-  "session_context": "This session: (1) drove TestFlight build-prep to the upload gate and hit a hard Apple-side block; (2) shipped the Settlement feature end-to-end across 4 commits. Working tree clean, 264 tests passing. Two parallel-track items await Ireland: Worthy Habits CMO rewrites (a decision) and App Store listing copy (a build). Starting Schedule Phase 1 is the next sequenced feature.",
+  "status": "paused-clean — tree clean at 9cf3c17, 282 tests passing, backend deployed. Plaid/Dwolla fixes shipped but NOT yet verified end-to-end (verification attempt blocked by simulator friction).",
+  "session_context": "This session, newest-first: (1) shipped Settlement failure-messaging polish; (2) ran App Store listing copy via tithe-cmo agent (saved draft); (3) built Starting Schedule Phase 1 step 1 (pure builder); (4) AUDITED the Plaid/Dwolla backend integration, found + fixed 3 issues (CRITICAL account_id gap, idempotency, dead export), deployed to prod; (5) flipped PLAID_ENV to sandbox; (6) attempted end-to-end Dwolla verification in simulator — BLOCKED by environment friction (no customer fired, savings path skipped, StoreKit paywall blocks); (7) ran a code-level design-system audit (3 drift findings, user deferred). Tree clean, scheme restored to Debug.",
 
-  "settlement_feature_SHIPPED": {
-    "status": "COMPLETE end-to-end. Model + service + UI + failure messaging all shipped and tested.",
-    "source_of_truth": ".planning/features/settlement.md — locked CMO copy + 3 brand-risk rulings.",
-    "commits_newest_first": [
-      {"id": "settle-failures", "commit": "502e272", "subject": "surface rail-failure outcomes inline in FulfillSheet (needsRelink / insufficientFunds / failed)"},
-      {"id": "settle-L3", "commit": "f907973", "subject": "layer 3 ui — ledger aggregate header, fulfill chip, FulfillSheet, fulfilled. toast, settled-row recede, dashboard standing line"},
-      {"id": "settle-L2-charity", "commit": "d34c012", "subject": "layer 2 charity deep-link round trip with persisted settlingRecordId"},
-      {"id": "settle-L2-savings", "commit": "d24a81a", "subject": "layer 2 savings retry path + integrity-bound un-settlement"}
+  "commits_this_session_newest_first": [
+    {"commit": "9cf3c17", "subject": "fix(payments): persist Plaid account_id + Dwolla idempotency + drop dead export"},
+    {"commit": "6a64cb2", "subject": "docs(appstore): resolve Plaid env inconsistency in review notes"},
+    {"commit": "4caebee", "subject": "docs(appstore): correct review notes — Dwolla is the transfer rail, not Plaid"},
+    {"commit": "869c6ac", "subject": "feat(starting-schedule): phase 1 step 1 — pure builder + models"},
+    {"commit": "a4ce1e3", "subject": "docs: resolve Worthy Habits copy decision — keep all current copy"},
+    {"commit": "6052d58", "subject": "wip: settlement complete + testflight blocked — session handoff (prior pause)"},
+    {"commit": "502e272", "subject": "feat(settlement): surface rail-failure outcomes inline in FulfillSheet"}
+  ],
+
+  "CRITICAL_UNVERIFIED": {
+    "what": "Plaid + Dwolla integrations are NOT confirmed working end-to-end. Code is correct by inspection, deployed, builds green, 282 unit tests pass — but NO live transaction has ever run successfully against Plaid/Dwolla sandbox, and there is ZERO automated coverage of the Cloud Functions.",
+    "why_it_matters": "The savings consequence (real money rail) has never been exercised live. Sandbox fallbacks actively MASK failures — a green sandbox run can be the mock-token fallback succeeding while the real API call fails.",
+    "verification_required_before_trusting": [
+      "Deploy is done (this session). ✓",
+      "Run a REAL sandbox pass: link source+destination banks, trigger savings consequence, watch Firestore transfers record + Dwolla dashboard, poll to terminal.",
+      "Grep function logs for '[Tithe] Using sandbox mock' — ANY such line means the real Plaid/Dwolla call failed and sandbox masked it.",
+      "Verification checklist saved? Dwolla steps were walked through verbally this session (not saved to a file). App Store listing draft IS saved at .planning/app-store-listing-draft.md."
     ],
-    "architecture": {
-      "model": "ConsequenceRecord.settledAt + isOutstanding + markingSettled + updatingTransferStatus(clearSettled:). ConsequenceRecord now Equatable.",
-      "service": "SettlementService.settle(record:userId:) -> SettleResult { settled / awaitingDonation / needsRelink / insufficientFunds / failed / notEligible }. Savings re-runs Dwolla transfer; charity opens Every.org via deep-link round trip.",
-      "deep_link": "settlingRecordId persisted in App Group (AppGroup.Keys.settlingRecordId). ConsequenceService.handleDonationComplete/Exit + recoverFromStaleAwaitingDonation branch on it to settle existing record vs write fresh consequence. Reuses awaitingDonationSince/Amount keys for recovery machinery.",
-      "integrity": "settledAt stamped on transfer-initiate success; ConsequenceService.checkPendingTransfers reverts settledAt to nil if Dwolla later fails the transfer on the rail (clearSettled flag). An unfulfilled obligation never silently vanishes.",
-      "ui": "LedgerView: aggregate `$X unsettled` header, `fulfill` chip on outstanding money-method rows, FulfillSheet single-screen (NO confirmation modal per Ruling 1), `fulfilled.` bottom toast, settled rows recede via TitheColors.settled warm-neutral token (NOT green per Ruling 2). DashboardView: quiet standing line below session card (`$X unsettled` / `across N sessions`), NOT red/badge/banner/notification per Ruling A.",
-      "failure_ui": "FulfillSheet owns the settle call and renders needsRelink / insufficientFunds(available) / failed inline (secondaryText, not red; each ends 'it stays in your ledger' echoing Ruling B). CTA relabels to 'try again' after failure.",
-      "wiring": "SettlementService instantiated in TitheApp.init with live SavingsConsequenceService + DonationService, injected as EnvironmentObject. scenePhase.active reloads unsettled state in LedgerView + DashboardView to cover charity deep-link returns."
-    },
-    "test_coverage": "264 tests passing. SettlementServiceTests (12 cases: eligibility gates, savings success/relink/insufficient/failed, charity open-success/failed-open/no-rail). ConsequenceServiceTests +5 deep-link branching cases. ConsequenceStoreTests +2 clearSettled cases.",
-    "known_followon": "needsRelink currently points the user to settings rather than launching Plaid Link update-mode inline from the ledger. Wiring that entry point (spans Plaid Link flow + app-state round trip) is a deeper task, not done. User has clear feedback meanwhile."
+    "verification_blocked_by": "Simulator is a poor environment for this test — it stacks Sign-in-with-Apple, StoreKit paywall, and Plaid Link, all of which have simulator quirks. This session hit: Settings app crashes (Apple ID revoke), createDwollaCustomer didn't fire (gated on isNewUser; needs fresh account), savings/bank-linking path was skipped (savings method not selected), and the StoreKit paywall blocks progress (no purchase completes in sim Release run).",
+    "recommended_path": "Option A: physical device (Sign-in-with-Apple + StoreKit sandbox + Plaid Link all behave). Option B: targeted backend integration script calling deployed functions directly with a real auth token (tests backend money path + account_id fix, skips iOS UI). Option C: build a QA-mode launch-arg toggle (force live mode + skip paywall) so simulator testing stops fighting. Recommended A or B over C-then-retry-sim."
   },
 
-  "testflight_BLOCKED": {
-    "status": "Archive built + signed, distribution cert installed, 4 distribution profiles installed locally. BLOCKED on Apple approval.",
-    "block": "Family Controls (Distribution) entitlement (com.apple.developer.family-controls) not yet granted for com.takeyourtithe.tithe.deviceactivity. The other 3 bundle IDs (tithe, shieldaction, shieldconfig) have it; deviceactivity lost it when its App ID was deleted+recreated this session (Apple approval is per-bundle-ID, not team-wide).",
-    "request_submitted": "Ireland submitted the FC Distribution request to Apple via the pre-filled form (recognized as re-approval extension of existing team approvals). Typical turnaround 2-7 business days.",
-    "app_id_config_fixed": "deviceactivity App ID now has App Groups (group.com.takeyourtithe.tithe) enabled and 'Family Controls App and Website Usage' UNCHECKED (we do NOT want that one — it's the parental-monitoring usage-reporting entitlement, not what Tithe needs).",
-    "scheduled_checkin": "Scheduled task 'tithe-family-controls-distribution-check' fires 2026-06-03 10:00 PT (Wed) to check approval status and resume.",
-    "resume_when_approved": [
-      "Enable Family Controls (Distribution) on com.takeyourtithe.tithe.deviceactivity App ID",
-      "Regenerate the 'Tithe Device Activity - App Store' provisioning profile, download, install",
-      "Re-run: xcodebuild -exportArchive -archivePath /tmp/tithe-archive/Tithe.xcarchive -exportPath /tmp/tithe-archive/Export -exportOptionsPlist /tmp/tithe-archive/ExportOptions.plist (NO rebuild needed — ExportOptions.plist already configured for manual signing with correct profile mapping)",
-      "Upload via xcrun altool --upload-app (needs Ireland's app-specific Apple ID password)",
-      "Ireland configures TestFlight test groups in App Store Connect after processing (~15-30 min)"
-    ],
-    "archive_caveat": "If /tmp/tithe-archive was wiped, re-archive needed. Bundle IDs + signing in Tithe.xcodeproj/project.pbxproj (Team L3H8JK34PA, MARKETING_VERSION 2.0, CURRENT_PROJECT_VERSION 2)."
+  "payments_fixes_shipped_9cf3c17": {
+    "critical_account_id": "Plaid account_id was never captured/stored. iOS exchangePublicToken sent only publicToken+purpose; backend never persisted accountId; but createDwollaFundingSource (processorTokenCreate) + verifyAccountOwnership (identityMatch) both need it. In PRODUCTION this breaks funding-source creation (no transfer rail). Sandbox masked it via mock-token fallbacks. FIX: threaded account.id from PlaidLinkView onSuccess → Screen9B/SettingsView closures → BankConnectionService.handleSuccess/exchangePublicToken → backend persists accountId on plaidItem doc.",
+    "idempotency": "initiateDwollaTransfer now sends Idempotency-Key (tithe-transfer-<uid>-<sessionId>) on the Dwolla POST — prevents duplicate ACH on retry. Stable per session.",
+    "dead_export_removed": "Legacy Plaid initiateTransfer export deleted (iOS only calls initiateDwollaTransfer). Required firebase deploy --force to remove the orphaned cloud function — done this session.",
+    "deferred_low_priority": "(1) Auth guards throw plain Error not HttpsError (client gets opaque INTERNAL codes). (2) Identity Match is name||email>=70, non-blocking — decide whether to enforce before production. Both noted, NOT done."
   },
 
-  "pending_brand_review_queue": {
-    "doc": "Live working surface for strings added/changed needing a CMO pass. Format: queue_id -> { surface, source, current_string, change_origin, status, notes }.",
-    "active": {
-      "settlement_strings": {
-        "surface": "LedgerView + DashboardView settlement UI",
-        "source": "Shipped this session from locked copy in settlement.md",
-        "status": "LOCKED — already CMO-approved in settlement.md before implementation. No new review needed. fulfill / $X unsettled / fulfilled. / settled / failure copy ('it stays in your ledger') all derive from locked rulings.",
-        "notes": "The 3 inline failure-message strings (needsRelink/insufficientFunds/failed) were authored this session in brand register but were NOT pre-locked in settlement.md. Low-risk (restrained, lowercase, echoes Ruling B) but a CMO glance is optional polish if desired."
-      }
-    }
+  "provider_architecture_truth": {
+    "plaid": "Account LINKING + verification only — createLinkToken, exchangePublicToken, verifyAccountOwnership (Identity Match), createRelinkToken, plus a pre-transfer balance read. Does NOT move money.",
+    "dwolla": "The ACH money-movement rail — createDwollaCustomer, createDwollaFundingSource, initiateDwollaTransfer, getDwollaTransferStatus. iOS savings path calls initiateDwollaTransfer + getDwollaTransferStatus.",
+    "env_state": "Both DWOLLA_ENV=sandbox and PLAID_ENV=sandbox in backend/functions/.env (PLAID flipped from production this session). .env.bak-pre-plaid-flip backup left in backend/functions/ — delete after confirming. Backend project: tithe-app-192e5, Gen-2 functions, us-central1. NOTE: local .env reflects deploy intent; verify deployed values via Cloud Console (Functions > initiateDwollaTransfer > Variables) since firebase functions:config:get does NOT read Gen-2 env."
+  },
+
+  "starting_schedule_p1": {
+    "shipped_869c6ac": "Phase 1 step 1: pure builder + models. StartingSchedule.swift (IntakeAnswers, AttentionTiming, FocusAmount, DayCoverage, AuditSignal, StartingScheduleBlock) + StartingScheduleBuilder.swift (build(answers:signal:)). 18 tests. Enforces locked CMO rulings in code: 'considered starting point' (<=2 blocks/day, <=2h/day, never all-day) + anti-escalation (audit platform count does NOT scale the schedule).",
+    "remaining": "Phase 1 steps 2-5: intake UI (3 questions — CMO wording needed), reveal/review surface (locked copy 'a place to start.'), post-audit routing + Settings re-run entry, acceptance through ScheduleService. Then Phase 2 (DeviceActivityReport mirror extension). Source of truth: .planning/features/starting-schedule.md"
+  },
+
+  "design_system_audit": {
+    "verdict": "Healthy mature system. 10/10 color discipline (zero raw Color(hex:) across 87 screens), comprehensive adaptive tokens, a11y designed into tokens.",
+    "findings_DEFERRED_by_ireland": [
+      "Opacity scale doesn't match real usage: most-used literal 0.5 (25x) isn't a token; 0.7/0.8/0.2 also untokened — devs bypass TitheOpacity.",
+      "Card corner radius not standardized: 7 raw .cornerRadius() use 14/16 (not in TitheRadius). Settlement LedgerView contributed raw 16/12/4.",
+      "50 .font(.system) calls need SF-Symbol-vs-Text verification (Text usage = brand-font leak)."
+    ],
+    "status": "User dismissed the fix-scope question — deferred, do not action without new instruction. None blocks the beta. Visual layer (hierarchy/depth/motion) NOT assessed — needs /ios-design-review on device."
   },
 
   "human_actions_pending": [
-    {"action": "Worthy Habits CMO rewrites — approve / revise / reject 8 strings", "context": "8 string revisions parked awaiting Ireland's decision. List in SESSION-HANDOFF.md. Once decided, a small copy commit ships them. This is a DECISION only Ireland can make, not a build task.", "blocking": false},
-    {"action": "Submit/await Apple FC Distribution approval", "context": "Request submitted; awaiting Apple. Scheduled check-in 2026-06-03. Blocks TestFlight upload only — does not block any parallel feature work.", "blocking": false},
-    {"action": "Founding-member marketing motion", "context": "Draft 50-100 name list, mail handwritten notes pointing to TestFlight, curate TestFlight access. App-side infra already shipped (Wave 3). Before public Store build: update TitheLaunchDate.publicLaunch from placeholder 2030-01-01 to actual launch date.", "blocking": false}
+    {"action": "VERIFY Plaid/Dwolla end-to-end (see CRITICAL_UNVERIFIED)", "context": "Real money rail never run live. Pick device or backend-script path.", "blocking": false},
+    {"action": "Apple Family Controls (Distribution) approval", "context": "Still blocks TestFlight upload. Request submitted; scheduled check-in 2026-06-03.", "blocking": false},
+    {"action": "App Store listing decisions (7 open questions)", "context": "Draft at .planning/app-store-listing-draft.md. Subtitle period, Plaid privacy label, category, etc.", "blocking": false},
+    {"action": "Founding-member marketing motion", "context": "List + handwritten notes + TestFlight curation. App infra shipped.", "blocking": false},
+    {"action": "Delete backend/functions/.env.bak-pre-plaid-flip", "context": "Backup from the Plaid sandbox flip; remove once confirmed good.", "blocking": false}
   ],
 
-  "next_actions_in_order": [
-    "1. Worthy Habits CMO rewrites (#45) — quick Ireland decision, then small copy commit. Recommended first: unblocks a parked item, 5 min of Ireland's attention.",
-    "2. Starting Schedule Phase 1 (#50) — next sequenced feature. Fully designed in .planning/features/starting-schedule.md (3-5 multiple-choice intake, static schedule NO escalation, internal name StartingScheduleBuilder, mirror-not-guide framing, hard constraint: Screen Time API can't surface usage so generator runs off declared signal only, reveal copy already authored by CMO).",
-    "3. App Store listing copy (#49) — CMO #1 Q1 brand deliverable, longest pole for public submission. Run through tithe-cmo agent. Pair with screenshot direction once copy locked.",
-    "4. Settlement needsRelink inline Plaid Link wiring — the one known follow-on gap.",
-    "5. When Apple approves: resume TestFlight export+upload (see testflight_BLOCKED.resume_when_approved)."
-  ],
-
-  "decisions_made_this_session": [
-    {"decision": "Build Settlement Layer 2 in two commits — savings path first (simpler, synchronous), then charity deep-link round trip (the tricky cross-backgrounding piece)", "rationale": "Real money movement; separate commits isolate the savings rail from the charity state-machine complexity"},
-    {"decision": "settledAt stamped on transfer-INITIATE success, reverted on later rail failure via checkPendingTransfers", "rationale": "ACH is async; the user fulfilled their side at tap time, but settlement is integrity-bound — if money doesn't actually move, the obligation must re-surface, never silently vanish"},
-    {"decision": "Charity settle reuses awaitingDonationSince/Amount App Group keys + adds settlingRecordId discriminator", "rationale": "Reuses existing foreground/cold-launch recovery machinery; the discriminator lets deep-link handlers branch settle-existing vs write-fresh without duplicating recovery logic"},
-    {"decision": "FulfillSheet owns the settle call and renders failures inline rather than LedgerView swallowing them", "rationale": "Cleaner ownership — the surface that shows the action shows its result; closes the silent-failure gap for needsRelink/insufficientFunds/failed"},
-    {"decision": "TitheColors.settled warm-neutral token (NOT green) for settled rows", "rationale": "Locked CMO Ruling 2 — green celebrates; a fulfilled obligation is a closed chapter that should recede, not a win"},
-    {"decision": "Recreated deviceactivity App ID to try to surface FC Distribution toggle", "rationale": "Mistaken assumption that approval was team-wide; it is per-bundle-ID, so the recreated ID lost approval. Corrected by submitting the FC Distribution request form. Lesson logged: confirm approval scope before delete+recreate."}
+  "decisions_this_session": [
+    {"decision": "Settle failure outcomes render inline in FulfillSheet, not silently swallowed", "rationale": "needsRelink/insufficientFunds/failed each get brand-voice copy ending 'it stays in your ledger' (echoes Ruling B)."},
+    {"decision": "Starting Schedule audit signal does NOT scale the schedule", "rationale": "Anti-escalation ruling — a heavier audit producing a heavier plan = app deciding the user's commitments. Enforced + tested."},
+    {"decision": "Beta runs both rails in sandbox (DWOLLA_ENV+PLAID_ENV=sandbox)", "rationale": "Testers shouldn't lose real money; lowest App Store review risk; flip to production as a deliberate pre-public-launch gate."},
+    {"decision": "Worthy Habits copy kept as-is (all 7 rewrites rejected)", "rationale": "Keeping 7 category names consistent vs a partial 4-of-7 lowercase rewrite."},
+    {"decision": "Reverted scheme Run config Release->Debug at pause", "rationale": "Release = live banking + paywall in every dev build = footgun. QA-mode should be a launch-arg toggle instead."}
   ],
 
   "blockers": [
-    {"description": "Apple Family Controls (Distribution) approval for com.takeyourtithe.tithe.deviceactivity", "type": "external", "workaround": "Request submitted; scheduled check-in 2026-06-03. All other work proceeds in parallel — this blocks ONLY the TestFlight upload."}
+    {"description": "Plaid/Dwolla end-to-end verification", "type": "external", "workaround": "Use physical device or backend integration script; simulator stacks too many quirky systems."},
+    {"description": "Apple Family Controls (Distribution) approval for com.takeyourtithe.tithe.deviceactivity", "type": "external", "workaround": "Request submitted; check-in 2026-06-03. Blocks TestFlight upload only."}
   ],
 
   "uncommitted_files": [],
 
-  "next_action": "On resume: working tree is clean at 502e272, Settlement is feature-complete. Recommended next step is the Worthy Habits CMO rewrites decision (#45 — needs Ireland), then Starting Schedule Phase 1 (#50 — fully designed in .planning/features/starting-schedule.md). TestFlight upload stays blocked on Apple until ~2026-06-03; the scheduled check-in will prompt resumption.",
+  "next_action": "On resume: tree clean at 9cf3c17, 282 tests pass, scheme on Debug. Highest-value open item is VERIFYING Plaid/Dwolla actually work (never confirmed live) — recommend a physical device pass OR a backend integration script (see CRITICAL_UNVERIFIED.recommended_path). Other live threads: Starting Schedule Phase 1 steps 2-5 (intake UI, needs CMO wording), App Store listing decisions, design-system drift (deferred). TestFlight upload still gated on Apple approval (~Jun 3 check-in).",
 
-  "context_notes": "Settlement closed the .owed dead-end the CMO flagged — a consequence that failed to execute was logged with no path to make good, so 'the price wasn't real.' Now every owed obligation surfaces as a quiet standing fact (dashboard line + ledger aggregate) and can be fulfilled via the real rail. Stance B (persistent-visible, no nag) and only-fulfill-no-self-forgiveness are locked and honored. Watch-item (CMO, not code): settlement-as-loophole — if post-launch data shows frequent fulfilling without improving session-completion, the fix is friction at the BREAK decision, not the fulfill flow. The project uses a feature-based planning structure (.planning/features/*.md) + SESSION-HANDOFF.md, NOT numbered PLAN.md phases — that's why this handoff lives in HANDOFF.json + SESSION-HANDOFF.md rather than a .continue-here.md."
+  "context_notes": "The throughline of this session: the app's code is in good shape (Settlement done, Starting Schedule core done, payments bugs fixed), but the payments integration has NEVER been verified to actually run — and the sandbox fallbacks are designed to hide exactly the failures we'd want to catch. That gap is the single most important thing to close before trusting the money path. The simulator is the wrong tool for it. Also: this project uses feature-based planning (.planning/features/*.md) + SESSION-HANDOFF.md, NOT numbered PLAN.md phases."
 }
