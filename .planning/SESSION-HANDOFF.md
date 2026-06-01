@@ -70,15 +70,7 @@ Archive built + signed, distribution cert installed, all 4 distribution profiles
 
 ## Awaiting Ireland (parallel tracks, none block each other)
 
-1. **Worthy Habits CMO rewrites** — approve / revise / reject 8 strings. A DECISION, not a build:
-   - "Your habits live here." → "nothing yet."
-   - "Small, repeatable actions that compound…" → "the things you've decided to show up for, every day."
-   - "Add your first habit" → "add a habit"
-   - "Health & Movement" → "body"
-   - "Learning & Growth" → "learning"
-   - "Creative Expression" → "making"
-   - "Spiritual & Reflective" → "inner life"
-   - (8th string — confirm against inventory when implementing)
+1. ~~**Worthy Habits CMO rewrites**~~ — **RESOLVED 2026-05-31: keep all current copy, all 7 rewrites rejected.** Ireland reviewed the 3 empty-state strings + 4 category-name rewrites and chose to keep everything as currently written. Rationale: keeping all 7 category names consistent rather than shipping a partial 4-of-7 lowercase rewrite (mixed-style grid). No code change. Worthy Habits copy is now LOCKED as-is. Do not re-surface.
 2. **App Store listing copy** — CMO #1 Q1 brand deliverable, longest pole for public submission. Run through `tithe-cmo`.
 3. **Founding-member marketing motion** — name list, handwritten notes, TestFlight curation. App-side infra already shipped.
 
@@ -86,7 +78,7 @@ Archive built + signed, distribution cert installed, all 4 distribution profiles
 
 ## Clean next actions, in order
 
-1. **Worthy Habits CMO rewrites** (#45) — quick Ireland decision → small copy commit. Recommended first.
+1. ~~Worthy Habits CMO rewrites~~ — DONE (2026-05-31, kept current copy, all rewrites rejected).
 2. **Starting Schedule Phase 1** (#50) — next sequenced feature, fully designed in `starting-schedule.md`.
 3. **App Store listing copy** (#49) — via `tithe-cmo`.
 4. **Settlement needsRelink inline Plaid wiring** — the one known follow-on gap.
