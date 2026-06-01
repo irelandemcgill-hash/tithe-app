@@ -188,15 +188,46 @@ Tithe uses HTTPS (TLS) for network communication only. This qualifies for the st
 
 These notes address anticipated review flags.
 
-### Financial Mechanism / Savings Transfers
+<!--
+  PROVIDER ARCHITECTURE (source of truth, confirmed against backend/functions/index.js):
+    - PLAID = account linking + verification ONLY. createLinkToken / exchangePublicToken /
+      verifyAccountOwnership (Identity Match) / createRelinkToken, plus a pre-transfer
+      balance read (/accounts/balance/get).
+    - DWOLLA = the ACH money-movement rail. createDwollaCustomer / createDwollaFundingSource /
+      initiateDwollaTransfer / getDwollaTransferStatus. The iOS app's live savings path calls
+      initiateDwollaTransfer + getDwollaTransferStatus.
+  The legacy Plaid `initiateTransfer` export is dead (not called by the app) — cleanup candidate.
+
+  ENVIRONMENT GATE: the sandbox-vs-production posture below is keyed to the DEPLOYED
+  DWOLLA_ENV / PLAID_ENV. The ACTIVE section reflects the recommended TestFlight/initial-review
+  posture (sandbox). A PRODUCTION variant is staged below it for the public-launch flip.
+  >>> BEFORE SUBMISSION: confirm the deployed env matches the ACTIVE section. <<<
+-->
+
+### Financial Mechanism / Savings Transfers — ACTIVE (sandbox posture)
 
 The consequence system is user-configured during onboarding. The user explicitly chooses their tithe method (savings, charity, or fitness) before any session begins. No action is taken without prior consent.
 
 Tithe is not a loan product, a penalty system, or a product that charges users without their knowledge. The user selects a consequence and acknowledges it. The consequence is triggered only if the user breaks focus early, and only if they confirm the early exit through a separate confirmation step.
 
-The savings transfer feature in v1.0 uses Plaid Sandbox exclusively. No real ACH transfers are processed. The backend Cloud Function initiates mock transfers within Plaid's sandbox environment only. No live banking credentials are used. No real money moves.
+The savings transfer flow uses two providers. **Plaid** links and verifies the user's bank account (institution name, masked account number, account-ownership Identity Match, and a balance check). **Dwolla** is the ACH transfer rail that moves money between the user's own accounts.
 
-Plaid is used solely to display the user's linked institution name and masked account number. No account balance data is read. No transaction data is accessed.
+In this build, the Dwolla transfer rail runs in **sandbox** (`DWOLLA_ENV=sandbox`). No real ACH transfers are processed and no real money moves — transfers are executed against Dwolla's sandbox with mock funding sources. No live banking credentials are used to move funds.
+
+Plaid reads the linked account's institution name, masked account number, account-ownership signal (Identity Match), and available balance (used to confirm sufficient funds before a transfer is attempted). No transaction history is accessed.
+
+<!--
+### Financial Mechanism / Savings Transfers — PRODUCTION VARIANT (paste over ACTIVE when DWOLLA_ENV=production)
+
+The consequence system is user-configured during onboarding. The user explicitly chooses their tithe method (savings, charity, or fitness) before any session begins. No action is taken without prior consent.
+
+Tithe is not a loan product, a penalty system, or a product that charges users without their knowledge. The user selects a consequence and acknowledges it. The consequence is triggered only if the user breaks focus early, and only if they confirm the early exit through a separate confirmation step.
+
+The savings transfer flow moves real money between the user's own linked accounts via ACH. **Plaid** links and verifies the bank account (institution name, masked account number, account-ownership Identity Match, and a pre-transfer balance check). **Dwolla**, a licensed money-transfer provider, executes the ACH transfer. Every transfer carries NACHA Proof of Authorization (user UID, session ID, amount, timestamp, and the authorization text the user accepted), recorded server-side in Firestore.
+
+Real ACH transfers are processed (`DWOLLA_ENV=production`). Money moves only after: (1) the user pre-selected the savings method and amount, (2) the user broke a focus session early, and (3) the user confirmed the early exit through a separate confirmation step. The app never charges the user without this chain of explicit, prior, user-initiated consent.
+-->
+
 
 ### Screen Time / Family Controls Entitlement
 
@@ -206,13 +237,13 @@ The user selects which of their own apps to block during focus sessions using th
 
 Session monitoring begins when the user taps Start and ends when the session completes or the user confirms an early exit. The app does not monitor activity outside of explicitly started focus sessions.
 
-### Plaid Integration
+### Bank Linking & Transfers (Plaid + Dwolla)
 
 - The Plaid Link flow runs client-side using the official Plaid Link iOS SDK.
 - The public token returned by Plaid Link is sent to the app's Firebase Cloud Function backend for server-side exchange.
 - The access token is never returned to the client. It is stored only in the secure backend environment.
-- The Plaid Transfer product is sandbox-only in v1.0. No live transfers are executed.
-- A production Plaid application with Auth and Transfer product approval will be obtained before v2.0 launch.
+- Plaid is used for account linking and verification: institution name, masked account number, account-ownership Identity Match, and a pre-transfer available-balance check. Plaid does not move money in this app.
+- Dwolla is the ACH transfer rail that moves funds between the user's own accounts. In this build the Dwolla rail runs in **sandbox** (`DWOLLA_ENV=sandbox`) — no live transfers execute and no real money moves. (For the production launch, `DWOLLA_ENV=production` enables real ACH with NACHA Proof of Authorization recorded server-side; see the production variant in the Financial Mechanism section.)
 
 ### Community Tab
 
@@ -246,7 +277,7 @@ To test the full app:
 
 4. During an active session, open a blocked app to see the branded shield with a rotating quote. Long press to reveal the "Take My Tithe" CTA. Tap to trigger the consequence flow. Confirm the early exit.
 
-5. The consequence is triggered. For the savings method, a sandbox transfer record is created. For charity, a donation entry is logged. For fitness, a HealthKit step goal is set.
+5. The consequence is triggered. For the savings method, a Dwolla sandbox transfer record is created (no real money moves). For charity, a donation entry is logged. For fitness, a HealthKit step goal is set.
 
 6. Navigate to Settings > Session History to view past sessions grouped by date.
 
@@ -254,6 +285,6 @@ To test the full app:
 
 8. Tap the invite button to generate an invite link and test the share sheet.
 
-The app will not charge any real money. Plaid Sandbox is used exclusively. Family Controls authorization is required to enable app blocking. Please approve the Screen Time prompt when it appears.
+The app will not charge any real money in this build — the Dwolla transfer rail runs in sandbox. Plaid is used only to link and verify the bank account. Family Controls authorization is required to enable app blocking. Please approve the Screen Time prompt when it appears.
 
 Contact: support@takeyourtithe.com
