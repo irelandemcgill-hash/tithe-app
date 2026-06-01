@@ -2,7 +2,26 @@
 
 **Written:** end of the Settlement-polish + Starting-Schedule + payments-hardening session.
 **For:** the next session picking this up.
-**Tree state at handoff:** clean, build green, 282 tests passing, `main` @ `9cf3c17`. Scheme restored to Debug.
+**Tree state at handoff:** clean, build green, 282 tests passing, `main` @ `a2769b7`. Scheme on Debug.
+
+---
+
+## TYPOGRAPHY — Inter locked + integrated (2026-06-01)
+
+**Decision:** interface/body font = **Inter**, locked after CMO + UI/UX cross-functional review. Recorded in-code at the `TitheTypography` section of `TitheDesignSystem.swift`.
+
+**Why Inter (not the earlier Figtree lean):** the premise changed mid-decision — ALL current fonts are PLACEHOLDERS (not real brand faces), and only the *interface* font is being chosen now (the display font is a separate, later branding decision that Inter will pair with). With no brand equity to preserve and pairing-flexibility paramount, Inter won on pure UX: best small-size legibility, Dynamic Type, tabular figures, i18n, and maximal neutrality (safest partner for a TBD display face).
+
+**What's integrated (commits `adc597a` decision record, `a2769b7` integration):**
+- `Inter_18pt` Regular/Medium/SemiBold/Light bundled in `Tithe/Fonts/` (OFL), registered in `Info.plist` UIAppFonts, wired into the project. PostScript names: `Inter18pt-Regular/-Medium/-SemiBold/-Light` (verified by parsing the name table).
+- Used the **18pt optical cut** (right for 11–18pt UI text; not the 24/28pt display cuts).
+- Body + Label + Caption tokens → `Inter18pt-Regular` — a faithful 1:1 swap of the single-weight placeholder.
+
+**⚠️ OPEN — Ireland to specify exact weights per application LATER.** Current state is Regular everywhere (deliberate: keeps the device legibility test clean, no weight-hierarchy conflation). Medium/SemiBold/Light are bundled but **not yet referenced** — they're waiting on Ireland's detailed per-application weight spec (which token/surface gets which weight). Do NOT guess the weight hierarchy; wait for Ireland's direction.
+
+**Still placeholder:** display/accent faces (RomeluVomelu, RoyaleCouture-Serif, LuxuriousScript) — pending the branding team's DISPLAY-font decision (that's the CMO's desk).
+
+**Needs device verification:** run the app and check (a) legibility of Inter at 11–15pt incl. largest Dynamic Type in dark mode; (b) whether money/ledger amounts now render with **tabular figures** (Inter supports `tnum`; existing `.monospacedDigit()` calls should finally apply — if amounts still shift, wire tnum explicitly).
 
 ---
 
