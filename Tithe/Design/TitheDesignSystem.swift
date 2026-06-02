@@ -206,42 +206,42 @@ enum TitheColors {
 
 // MARK: - Typography Tokens
 //
-// INTERFACE TYPEFACE = Inter (Inter_18pt optical cut), used across the ENTIRE
-// interface. Adopted app-wide 2026-06-02: RomeluVomelu, RoyaleCouture-Serif,
-// RoyaleCouture-Sans, and LuxuriousScript have been REMOVED from the app
-// (token references migrated + font files unbundled from Info.plist/pbxproj).
+// TWO-TIER TYPE SYSTEM (Ireland's direction, 2026-06-02):
+//   - DISPLAY TIER = Figtree — display / headline / title / CTA. Carries warmth
+//     and brand character where type is seen big.
+//   - TEXT + DATA TIER = Inter (Inter_18pt) — body / label / caption / subtitle
+//     and every number that matters (ledger, money, timer digits). Chosen for
+//     small-size legibility, Dynamic Type, and tabular figures (tnum) so amounts
+//     stay aligned and unambiguous on a money app.
+//   - SCRIPT accent = Inter Italic — quotes / celebration; the one italic role.
 //
-// Weight hierarchy (Ireland's direction, 2026-06-02):
-//   - Display (hero: timer, big numbers)   → SemiBold
-//   - Headline / Title / CTA               → Medium
-//   - Body / Label / Caption / Subtitle    → Regular
-//   - Script (quotes, celebration accent)  → Regular Italic
+// RomeluVomelu, RoyaleCouture-Serif/Sans, and LuxuriousScript were removed
+// (token refs migrated + font files unbundled from Info.plist/pbxproj).
 //
-// Italics: the former italic display/subtitle tokens render UPRIGHT now. Only
-// the `script*` tokens use italics, via the real Inter italic cut
-// (Inter18pt-Italic) — a bundled face, not a synthetic slant.
+// Weights: Display → Figtree SemiBold; Headline / Title / CTA → Figtree Medium;
+//   Body / Label / Caption / Subtitle / serif-accent → Inter Regular;
+//   Script → Inter Italic. Former italic display/subtitle tokens render UPRIGHT.
 //
 // Bundled faces (Tithe/Fonts/, registered in Info.plist → UIAppFonts):
-//   Inter18pt-Regular, -Medium, -SemiBold, -Light, -Italic.
-// `relativeTo:` on every token preserves Dynamic Type scaling. Inter supports
-// tabular figures (tnum); existing .monospacedDigit() calls on money/ledger
-// displays apply correctly.
+//   Inter18pt-Regular, -Medium, -SemiBold, -Light, -Italic; Figtree-SemiBold, -Medium.
+// `relativeTo:` on every token preserves Dynamic Type. Inter's tnum applies to
+// .monospacedDigit() money/ledger displays.
 
 struct TitheTypography {
-    // Display — Inter SemiBold (hero numbers, feature titles). 72 > 56 > 48.
-    static let displayLarge = Font.custom("Inter18pt-SemiBold", size: 72, relativeTo: .largeTitle)
-    static let displayMedium = Font.custom("Inter18pt-SemiBold", size: 56, relativeTo: .largeTitle)
-    static let displaySmall = Font.custom("Inter18pt-SemiBold", size: 48, relativeTo: .largeTitle)
+    // Display — Figtree SemiBold (hero numbers, feature titles). 72 > 56 > 48.
+    static let displayLarge = Font.custom("Figtree-SemiBold", size: 72, relativeTo: .largeTitle)
+    static let displayMedium = Font.custom("Figtree-SemiBold", size: 56, relativeTo: .largeTitle)
+    static let displaySmall = Font.custom("Figtree-SemiBold", size: 48, relativeTo: .largeTitle)
 
-    // Headlines — Inter Medium (section titles, screen headers).
-    static let headlineLarge = Font.custom("Inter18pt-Medium", size: 32, relativeTo: .title)
-    static let headlineMedium = Font.custom("Inter18pt-Medium", size: 28, relativeTo: .title2)
-    static let headlineSmall = Font.custom("Inter18pt-Medium", size: 24, relativeTo: .title3)
-    // Was RomeluVomelu-Italic; now upright Inter Medium (token kept for source compatibility).
-    static let headlineItalic = Font.custom("Inter18pt-Medium", size: 32, relativeTo: .title)
+    // Headlines — Figtree Medium (section titles, screen headers).
+    static let headlineLarge = Font.custom("Figtree-Medium", size: 32, relativeTo: .title)
+    static let headlineMedium = Font.custom("Figtree-Medium", size: 28, relativeTo: .title2)
+    static let headlineSmall = Font.custom("Figtree-Medium", size: 24, relativeTo: .title3)
+    // Was RomeluVomelu-Italic; now upright Figtree Medium (token kept for source compatibility).
+    static let headlineItalic = Font.custom("Figtree-Medium", size: 32, relativeTo: .title)
 
-    // Titles — Inter Medium (priming screens, sub-section headers).
-    static let titleLarge = Font.custom("Inter18pt-Medium", size: 26, relativeTo: .title2)
+    // Titles — Figtree Medium (priming screens, sub-section headers).
+    static let titleLarge = Font.custom("Figtree-Medium", size: 26, relativeTo: .title2)
 
     // Subtitles — Inter Regular (descriptive, secondary emphasis). Upright now
     // (were RomeluVomelu-Italic).
@@ -263,9 +263,9 @@ struct TitheTypography {
     static let captionLarge = Font.custom("Inter18pt-Regular", size: 12, relativeTo: .caption)
     static let captionSmall = Font.custom("Inter18pt-Regular", size: 11, relativeTo: .caption2)
 
-    // CTA — Inter Medium (buttons and calls to action).
-    static let ctaLarge = Font.custom("Inter18pt-Medium", size: 22, relativeTo: .title3)
-    static let ctaMedium = Font.custom("Inter18pt-Medium", size: 20, relativeTo: .title3)
+    // CTA — Figtree Medium (buttons and calls to action).
+    static let ctaLarge = Font.custom("Figtree-Medium", size: 22, relativeTo: .title3)
+    static let ctaMedium = Font.custom("Figtree-Medium", size: 20, relativeTo: .title3)
 
     // Script — Inter Italic (quotes, celebrations, sparingly). The one
     // expressive accent: real Inter italics carry the flourish LuxuriousScript

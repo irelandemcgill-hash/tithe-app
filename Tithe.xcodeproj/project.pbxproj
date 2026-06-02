@@ -12,6 +12,8 @@
 		2A68C79C5F073FBB619AD719 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F371F1276E865D95B3B2887C /* Foundation.framework */; };
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
 		1A7E40000000000000000001 /* Inter_18pt-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */; };
+		CCCC00000000000000000001 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000001 /* Figtree-SemiBold.ttf */; };
+		CCCC00000000000000000002 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
 		1A7E40000000000000000005 /* Inter_18pt-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */; };
 		1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */; };
 		1A7E40000000000000000003 /* Inter_18pt-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */; };
@@ -274,6 +276,8 @@
 		514E33B2BA3E1BB641671F83 /* ShieldActionExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
 		536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Regular.ttf"; sourceTree = "<group>"; };
+		DDDD00000000000000000001 /* Figtree-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-SemiBold.ttf"; sourceTree = "<group>"; };
+		DDDD00000000000000000002 /* Figtree-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-Medium.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Italic.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Medium.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-SemiBold.ttf"; sourceTree = "<group>"; };
@@ -510,6 +514,8 @@
 			isa = PBXGroup;
 			children = (
 				1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */,
+				DDDD00000000000000000001 /* Figtree-SemiBold.ttf */,
+				DDDD00000000000000000002 /* Figtree-Medium.ttf */,
 				1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */,
 				1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */,
 				1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */,
@@ -1008,6 +1014,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				1A7E40000000000000000001 /* Inter_18pt-Regular.ttf in Resources */,
+				CCCC00000000000000000001 /* Figtree-SemiBold.ttf in Resources */,
+				CCCC00000000000000000002 /* Figtree-Medium.ttf in Resources */,
 				1A7E40000000000000000005 /* Inter_18pt-Italic.ttf in Resources */,
 				1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */,
 				1A7E40000000000000000003 /* Inter_18pt-SemiBold.ttf in Resources */,
