@@ -11,6 +11,7 @@ struct SessionSetupView: View {
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @Environment(\.dismiss) var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Local State
 
@@ -94,7 +95,7 @@ struct SessionSetupView: View {
             }
 
             Button(action: {
-                withAnimation(TitheAnimation.default) {
+                withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
                     if !showWheelPicker {
                         pickerHours = durationMinutes / 60
                         pickerMinutes = durationMinutes % 60
@@ -164,6 +165,12 @@ struct SessionSetupView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Apps to Block")
                 .font(TitheTypography.labelSmall)
+                .foregroundColor(TitheColors.secondaryText)
+
+            // Quiet helper line (CMO copy, UI-10) — states what selecting apps
+            // does, without selling. Sits between the field label and picker.
+            Text("these apps go quiet for the duration.")
+                .font(TitheTypography.captionLarge)
                 .foregroundColor(TitheColors.secondaryText)
 
             Button(action: {

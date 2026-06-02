@@ -20,6 +20,8 @@ struct DashboardView: View {
     @EnvironmentObject var auditService: AuditService
     @ObservedObject var healthKit: HealthKitService
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @StateObject private var sessionStore = SessionStore()
 
     @State private var focusDurationMinutes: Int = 25
@@ -290,16 +292,16 @@ struct DashboardView: View {
     // MARK: - Staggered Entrance Animation
 
     private func animateEntrance() {
-        withAnimation(TitheAnimation.entrance.delay(0.1)) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.entrance.delay(0.1), reduceMotion: reduceMotion)) {
             greetingVisible = true
         }
-        withAnimation(TitheAnimation.entrance.delay(0.3)) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.entrance.delay(0.3), reduceMotion: reduceMotion)) {
             cardVisible = true
         }
-        withAnimation(.easeOut(duration: 0.5).delay(0.5)) {
+        withAnimation(TitheAnimation.motion(.easeOut(duration: 0.5).delay(0.5), reduceMotion: reduceMotion)) {
             statsVisible = true
         }
-        withAnimation(.easeOut(duration: 0.5).delay(0.7)) {
+        withAnimation(TitheAnimation.motion(.easeOut(duration: 0.5).delay(0.7), reduceMotion: reduceMotion)) {
             quoteVisible = true
         }
     }
@@ -389,8 +391,36 @@ struct DashboardView: View {
                 .font(TitheTypography.bodyLarge)
                 .foregroundColor(TitheColors.secondaryText)
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+            // Presence line (UI-9, CMO-sanctioned austere form): lifetime hours
+            // framed as identity, not a score. Quiet third line, never the
+            // anchor. Gated to >= 5 sessions and >= 1 full hour, and suppressed
+            // whenever an unsettled standing is showing so the greeting never
+            // carries two history signals at once.
+            if showPresenceLine {
+                Text(presenceText)
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
+            }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// Lifetime focus hours, rounded down. Drives the presence line.
+    private var presenceHours: Int { sessionStore.totalFocusMinutes / 60 }
+
+    /// The presence line earns its place only once use is demonstrated
+    /// (>= 5 sessions) and there is at least a full hour to name. It yields to
+    /// the unsettled-standing line so the greeting never stacks two history
+    /// signals.
+    private var showPresenceLine: Bool {
+        sessionStore.totalSessions >= 5 && presenceHours >= 1 && unsettledTotal <= 0
+    }
+
+    private var presenceText: String {
+        "\(presenceHours) \(presenceHours == 1 ? "hour" : "hours") present."
     }
 
     private var greetingLine: String {
@@ -440,7 +470,7 @@ struct DashboardView: View {
             .foregroundColor(
                 colorScheme == .dark
                     ? TitheColors.secondaryText
-                    : TitheColors.rouge.opacity(0.7)
+                    : TitheColors.rouge.opacity(TitheOpacity.strong)
             )
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.bottom, 20)
@@ -475,7 +505,7 @@ struct DashboardView: View {
         let activeColor = colorScheme == .dark ? TitheColors.skye : TitheColors.rouge
 
         return Button {
-            withAnimation(TitheAnimation.default) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
                 focusDurationMinutes = mins
             }
             UISelectionFeedbackGenerator().selectionChanged()
@@ -490,7 +520,7 @@ struct DashboardView: View {
                 )
                 .overlay(
                     Capsule().strokeBorder(
-                        isActive ? activeColor.opacity(0.2) : activeColor.opacity(0.08),
+                        isActive ? activeColor.opacity(TitheOpacity.faint) : activeColor.opacity(0.08),
                         lineWidth: 1
                     )
                 )
@@ -554,7 +584,7 @@ struct DashboardView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
                 .background(TitheColors.accent)
-                .cornerRadius(14)
+                .cornerRadius(TitheRadius.card)
         }
         .buttonStyle(TithePrimaryButtonStyle())
     }
@@ -617,7 +647,7 @@ struct DashboardView: View {
                 .fill(
                     colorScheme == .dark
                         ? TitheColors.skye.opacity(0.04)
-                        : Color.white.opacity(0.4)
+                        : Color.white.opacity(TitheOpacity.disabled)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 14)
@@ -640,12 +670,12 @@ struct DashboardView: View {
         VStack(spacing: 20) {
             // Thin centered divider
             Rectangle()
-                .fill(TitheColors.secondaryText.opacity(0.2))
+                .fill(TitheColors.secondaryText.opacity(TitheOpacity.faint))
                 .frame(width: 32, height: 1)
 
             Text(currentQuote)
                 .font(TitheTypography.scriptMedium)
-                .foregroundColor(TitheColors.secondaryText.opacity(colorScheme == .dark ? 0.5 : 0.7))
+                .foregroundColor(TitheColors.secondaryText)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)

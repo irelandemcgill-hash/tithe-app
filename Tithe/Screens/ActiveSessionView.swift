@@ -17,6 +17,8 @@ struct ActiveSessionView: View {
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     // MARK: - Local State
 
     @State private var quoteIndex: Int = 0
@@ -38,16 +40,13 @@ struct ActiveSessionView: View {
                 sessionContext
                     .opacity(appeared ? 1 : 0)
 
-                Spacer().frame(height: 32)
+                Spacer().frame(height: 40)
 
-                // The timer — hero element, nothing else matters
-                timeDisplay
-                    .opacity(appeared ? 1 : 0)
-
-                Spacer().frame(height: 12)
-
-                // Subtle progress bar
-                progressBar
+                // The timer — hero element, wrapped in a faint progress ring.
+                // The ring subsumes the old horizontal bar: one emotional
+                // anchor, one progress signal. On-brand austere version of the
+                // Stoic / Tiimo countdown dial.
+                timerRing
                     .opacity(appeared ? 1 : 0)
 
                 Spacer().frame(height: 48)
@@ -73,12 +72,12 @@ struct ActiveSessionView: View {
         }
         .onAppear {
             quoteIndex = Int.random(in: 0..<CopyBank.blockScreenGreetings.count)
-            withAnimation(.easeOut(duration: 0.8).delay(0.2)) {
+            withAnimation(TitheAnimation.motion(.easeOut(duration: 0.8).delay(0.2), reduceMotion: reduceMotion)) {
                 appeared = true
             }
         }
         .onReceive(quoteTimer) { _ in
-            withAnimation(.easeInOut(duration: 0.8)) {
+            withAnimation(TitheAnimation.motion(.easeInOut(duration: 0.8), reduceMotion: reduceMotion)) {
                 quoteIndex = (quoteIndex + 1) % CopyBank.blockScreenGreetings.count
             }
         }
@@ -103,6 +102,8 @@ struct ActiveSessionView: View {
             .font(TitheTypography.displayLarge)
             .foregroundColor(TitheColors.immersiveText)
             .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .multilineTextAlignment(.center)
             .contentTransition(.numericText())
             .accessibilityLabel("Time remaining")
@@ -110,31 +111,45 @@ struct ActiveSessionView: View {
             .accessibilityAddTraits(.updatesFrequently)
     }
 
-    // MARK: - Progress Bar
-    // Oura-style: thin, understated, gives spatial awareness without demanding attention.
+    // MARK: - Timer Ring
+    // Oura/Stoic-style countdown dial: a faint full circle (track) with a thin
+    // progress arc that fills clockwise from the top. Gives spatial awareness
+    // without demanding attention; the countdown sits at the center as the sole
+    // anchor. Replaces the old horizontal bar so there is one progress signal.
 
-    private var progressBar: some View {
+    private var timerRing: some View {
         let total = Double(sessionService.durationMinutes * 60)
         let remaining = Double(max(0, sessionService.remainingSeconds))
         let progress = total > 0 ? (total - remaining) / total : 0
+        let lineWidth: CGFloat = 3
 
-        return GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                // Track
-                Capsule()
-                    .fill(TitheColors.immersiveText.opacity(TitheOpacity.subtle))
-                    .frame(height: 2)
+        return ZStack {
+            // Track — barely-there full ring
+            Circle()
+                .stroke(
+                    TitheColors.immersiveText.opacity(TitheOpacity.subtle),
+                    lineWidth: lineWidth
+                )
 
-                // Fill
-                Capsule()
-                    .fill(TitheColors.skye.opacity(0.4))
-                    .frame(width: geo.size.width * progress, height: 2)
-                    .animation(.linear(duration: 1), value: progress)
-            }
+            // Progress — fills clockwise from 12 o'clock
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(
+                    TitheColors.skye.opacity(TitheOpacity.disabled),
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .animation(
+                    TitheAnimation.motion(.linear(duration: 1), reduceMotion: reduceMotion),
+                    value: progress
+                )
+
+            // The countdown — hero, centered within the ring
+            timeDisplay
+                .padding(36)
         }
-        .frame(height: 2)
-        .padding(.horizontal, 40)
-        .accessibilityHidden(true)
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: 300)
     }
 
     // MARK: - Rotating Quote
