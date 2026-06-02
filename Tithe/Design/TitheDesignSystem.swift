@@ -317,6 +317,10 @@ enum TitheSpacing {
 
 enum TitheRadius {
     static let none: CGFloat = 0
+    /// Inner badge / chip radius (e.g. the ACH status badge in LedgerView).
+    /// Tighter than `xs` (6pt) for small inset elements. Replaces raw
+    /// `cornerRadius(4)` flagged by the design-system drift audit.
+    static let xxs: CGFloat = 4
     /// Extra-small corner radius. Use for tight UI elements like checkbox
     /// indicators or compact pill backgrounds where `sm` (8pt) feels too
     /// pillowy. Referenced by `DashboardHabitCard` checkbox per the
@@ -327,6 +331,16 @@ enum TitheRadius {
     static let lg: CGFloat = 20
     static let pill: CGFloat = 24
     static let circle: CGFloat = 9999
+
+    /// Standard card surface radius. Unifies the raw `14` and `16` values
+    /// that drifted across cards (Dashboard quote card, SessionComplete,
+    /// Ledger groups, Upsell modal, non-recommended paywall plan). The
+    /// design-system drift audit found these used interchangeably; this
+    /// token standardizes them at 16.
+    static let card: CGFloat = 16
+    /// Emphasized card radius for the recommended/selected card in a set
+    /// (e.g. the recommended paywall plan). Replaces raw `18`.
+    static let cardEmphasis: CGFloat = 18
 }
 
 // MARK: - Animation Tokens
@@ -372,6 +386,32 @@ enum TitheAnimation {
 
     /// Gentle spring for subtle shifts.
     static let gentleSpring = Animation.spring(response: 0.5, dampingFraction: 0.85)
+
+    // MARK: Reduce Motion
+
+    /// Returns `base`, or `nil` when Reduce Motion is enabled — so the
+    /// surrounding `withAnimation` collapses to an instant, motionless state
+    /// change. Centralizes accessibility compliance for every imperative
+    /// `withAnimation` call site.
+    ///
+    /// `withAnimation`'s animation argument is `Animation?`; passing `nil`
+    /// performs the state change with no animation. Read the environment's
+    /// `accessibilityReduceMotion` flag in the view and pass it here:
+    ///
+    /// ```swift
+    /// @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// // ...
+    /// withAnimation(TitheAnimation.motion(.standard, reduceMotion: reduceMotion)) {
+    ///     isExpanded.toggle()
+    /// }
+    /// ```
+    ///
+    /// Prefer this over a bare `withAnimation(.standard)` everywhere so that
+    /// new animations respect Reduce Motion by default and the half-wired
+    /// state that the design audit found (E1) cannot recur.
+    static func motion(_ base: Animation, reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : base
+    }
 }
 
 // MARK: - Opacity Scale
@@ -383,6 +423,10 @@ enum TitheOpacity {
 
     /// Light wash — selection backgrounds, inactive states.
     static let light: Double = 0.15
+
+    /// Faint but present — subtle fills/overlays that need more body than
+    /// `light`. Tokenizes the raw `0.2` that recurred across views.
+    static let faint: Double = 0.2
 
     /// Softer than `medium`, audible but distinctly subordinate. Used for
     /// secondary text that is softer than `heavy` body copy but more
@@ -399,8 +443,20 @@ enum TitheOpacity {
     /// agent's E3 sweep, formerly inline as `.opacity(0.4)`.
     static let disabled: Double = 0.4
 
+    /// Half — mid-emphasis scrims and overlays. Tokenizes the raw `0.5`,
+    /// the most common loose literal per the design-system drift audit.
+    static let half: Double = 0.5
+
     /// Clearly present — secondary text, placeholder content.
     static let heavy: Double = 0.6
+
+    /// Strong — near-prominent overlays and high-contrast subtext on dark
+    /// surfaces. Tokenizes the raw `0.7`.
+    static let strong: Double = 0.7
+
+    /// Intense — heaviest non-opaque tint (e.g. cream subtext on espresso).
+    /// Tokenizes the raw `0.8`.
+    static let intense: Double = 0.8
 
     /// Fully opaque.
     static let full: Double = 1.0
