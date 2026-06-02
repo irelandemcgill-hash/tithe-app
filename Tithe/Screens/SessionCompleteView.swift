@@ -6,7 +6,7 @@ import SwiftUI
 // Design alignment with dashboard research:
 // • Restraint (Equinox) — calm acknowledgment, not celebration
 // • Intentional Friction (Hinge) — no confetti, no badges, just a quiet fact
-// • Display typography (RomeluVomelu) — consistent hero text across all screens
+// • Display typography (Inter SemiBold) — consistent hero text across all screens
 // Presented via fullScreenCover from DashboardView (Plan 03).
 //
 // Phase D1 — Two-Phase Reveal (Session Completion Ritual)

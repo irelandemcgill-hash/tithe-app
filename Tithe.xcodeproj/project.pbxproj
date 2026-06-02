@@ -11,8 +11,8 @@
 		1452617268D4935158F96666 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 85CE81397BB34C5C62600E51 /* FirebaseFunctions */; };
 		2A68C79C5F073FBB619AD719 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F371F1276E865D95B3B2887C /* Foundation.framework */; };
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
-		3422CB2C67DA9B44E6AF33B0 /* Royale Couture Sans.otf in Resources */ = {isa = PBXBuildFile; fileRef = 62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */; };
 		1A7E40000000000000000001 /* Inter_18pt-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */; };
+		1A7E40000000000000000005 /* Inter_18pt-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */; };
 		1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */; };
 		1A7E40000000000000000003 /* Inter_18pt-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */; };
 		1A7E40000000000000000004 /* Inter_18pt-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000004 /* Inter_18pt-Light.ttf */; };
@@ -38,9 +38,7 @@
 		5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */; };
 		541A236F88E647E7A88C9CAB /* SchemaV3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3160E811D90845EAABF2BC17 /* SchemaV3.swift */; };
 		6901CD615974F9DF07D96D33 /* CommunityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB6294A07D518CADFC361285 /* CommunityModels.swift */; };
-		69CE675910A54C848C52E76F /* LuxuriousScript-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C56C0F7A884849848EFA86F8 /* LuxuriousScript-Regular.ttf */; };
 		787E4D3CC4D99273E86C15D3 /* TitheScreenWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */; };
-		84BBB032F09737925781C66E /* Royale Couture Serif.otf in Resources */ = {isa = PBXBuildFile; fileRef = F6A7580782515667682DC684 /* Royale Couture Serif.otf */; };
 		8E602D82ADEAA5826D2D76A1 /* LedgerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */; };
 		A1B2C3D400000002 /* LegalWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000001 /* LegalWebView.swift */; };
 		A1B2C3D400000004 /* TitheLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000003 /* TitheLogger.swift */; };
@@ -166,7 +164,6 @@
 		AAA50024 /* CommunityServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50024 /* CommunityServiceTests.swift */; };
 		AAA50025 /* Screen9B_LinkAccounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50025 /* Screen9B_LinkAccounts.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
-		B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */ = {isa = PBXBuildFile; fileRef = 0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */; };
 		BA0F0DD0F90D44B888C7C6A9 /* HabitCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9534BB48AD94C349C06B0DE /* HabitCategory.swift */; };
 		BAE2CFA8354BD413A3B077CC /* TermsOfServiceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */; };
 		BBB00170 /* CommunityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00171 /* CommunityView.swift */; };
@@ -184,7 +181,6 @@
 		EFA779B80B02B64F64578298 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4D1B691302A0D34786BCB38 /* HealthKit.framework */; };
 		F62CB49E0DF032E7F5BB43F3 /* TitheSelectionPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30EF06556474E89A7BB2B0B9 /* TitheSelectionPill.swift */; };
 		FBE0669A3744D0B7721014ED /* LedgerViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F71224736125510F7AD342C /* LedgerViewTests.swift */; };
-		FE367FC02DA9F63E075E7DB4 /* Romelu Vomelu.otf in Resources */ = {isa = PBXBuildFile; fileRef = 33C8ACD1F739120F4CC98CAD /* Romelu Vomelu.otf */; };
 		FIRE0003 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = FIRE0002 /* FirebaseAuth */; };
 		FIRE0005 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = FIRE0004 /* FirebaseFirestore */; };
 		HB100001 /* HabitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000001 /* HabitsView.swift */; };
@@ -270,17 +266,15 @@
 		D7A1F30E4B9C82A1F6E50028 /* AmbientPresenceBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AmbientPresenceBackground.swift; path = Tithe/Screens/Community/AmbientPresenceBackground.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheLaunchDate.swift; path = Tithe/Models/TitheLaunchDate.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E5002B /* FoundingAcknowledgmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoundingAcknowledgmentView.swift; path = Tithe/Screens/FoundingAcknowledgmentView.swift; sourceTree = SOURCE_ROOT; };
-		0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Romelu Vomelu Italic.otf"; sourceTree = "<group>"; };
 		11FB9B1139C33BA415B1EDF9 /* TitheInfoSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheInfoSheet.swift; sourceTree = "<group>"; };
 		132AA72E5AEC335DBFD95266 /* CommunityService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityService.swift; path = Tithe/Services/CommunityService.swift; sourceTree = SOURCE_ROOT; };
 		2012C52E78B4006C8D3B04C4 /* ShieldActionExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ShieldActionExtension.entitlements; sourceTree = "<group>"; };
 		30EF06556474E89A7BB2B0B9 /* TitheSelectionPill.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSelectionPill.swift; sourceTree = "<group>"; };
 		3160E811D90845EAABF2BC17 /* SchemaV3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV3.swift; sourceTree = "<group>"; };
-		33C8ACD1F739120F4CC98CAD /* Romelu Vomelu.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Romelu Vomelu.otf"; sourceTree = "<group>"; };
 		514E33B2BA3E1BB641671F83 /* ShieldActionExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
 		536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Royale Couture Sans.otf"; sourceTree = "<group>"; };
 		1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Regular.ttf"; sourceTree = "<group>"; };
+		1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Italic.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Medium.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-SemiBold.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000004 /* Inter_18pt-Light.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Light.ttf"; sourceTree = "<group>"; };
@@ -416,7 +410,6 @@
 		BBB50023 /* CommunityModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityModelsTests.swift; sourceTree = "<group>"; };
 		BBB50024 /* CommunityServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommunityServiceTests.swift; sourceTree = "<group>"; };
 		BBB50025 /* Screen9B_LinkAccounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen9B_LinkAccounts.swift; sourceTree = "<group>"; };
-		C56C0F7A884849848EFA86F8 /* LuxuriousScript-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "LuxuriousScript-Regular.ttf"; sourceTree = "<group>"; };
 		C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Tithe/Screens/DashboardView.swift; sourceTree = SOURCE_ROOT; };
 		CCC00001 /* Tithe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tithe.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -430,7 +423,6 @@
 		E713040001000001 /* InviteLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteLinkView.swift; sourceTree = "<group>"; };
 		E713050001000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F371F1276E865D95B3B2887C /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		F6A7580782515667682DC684 /* Royale Couture Serif.otf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Royale Couture Serif.otf"; sourceTree = "<group>"; };
 		F73143907BA0FECB912480FF /* UserNotifications.framework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.framework; name = UserNotifications.framework; path = System/Library/Frameworks/UserNotifications.framework; sourceTree = SDKROOT; };
 		HB000001 /* HabitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitsView.swift; path = Tithe/Screens/Habits/HabitsView.swift; sourceTree = SOURCE_ROOT; };
 		HB000002 /* AddHabitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddHabitSheet.swift; path = Tithe/Screens/Habits/AddHabitSheet.swift; sourceTree = SOURCE_ROOT; };
@@ -517,15 +509,11 @@
 		8D558966B4100AF62A10EA26 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
-				33C8ACD1F739120F4CC98CAD /* Romelu Vomelu.otf */,
-				0B48F2816736483A5A1337B5 /* Romelu Vomelu Italic.otf */,
-				62692D2AFAA65B9CC13FD8E7 /* Royale Couture Sans.otf */,
 				1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */,
+				1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */,
 				1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */,
 				1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */,
 				1A7E50000000000000000004 /* Inter_18pt-Light.ttf */,
-				C56C0F7A884849848EFA86F8 /* LuxuriousScript-Regular.ttf */,
-				F6A7580782515667682DC684 /* Royale Couture Serif.otf */,
 			);
 			path = Fonts;
 			sourceTree = "<group>";
@@ -1019,15 +1007,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FE367FC02DA9F63E075E7DB4 /* Romelu Vomelu.otf in Resources */,
-				B16485DF0AA315EE4C423642 /* Romelu Vomelu Italic.otf in Resources */,
-				3422CB2C67DA9B44E6AF33B0 /* Royale Couture Sans.otf in Resources */,
 				1A7E40000000000000000001 /* Inter_18pt-Regular.ttf in Resources */,
+				1A7E40000000000000000005 /* Inter_18pt-Italic.ttf in Resources */,
 				1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */,
 				1A7E40000000000000000003 /* Inter_18pt-SemiBold.ttf in Resources */,
 				1A7E40000000000000000004 /* Inter_18pt-Light.ttf in Resources */,
-				69CE675910A54C848C52E76F /* LuxuriousScript-Regular.ttf in Resources */,
-				84BBB032F09737925781C66E /* Royale Couture Serif.otf in Resources */,
 				AAA00103 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

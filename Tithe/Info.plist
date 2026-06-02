@@ -23,15 +23,11 @@
 	<string>Tithe reads your activity data to verify fitness goals when you redirect focus toward your wellbeing.</string>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Romelu Vomelu.otf</string>
-		<string>Romelu Vomelu Italic.otf</string>
-		<string>Royale Couture Sans.otf</string>
-		<string>LuxuriousScript-Regular.ttf</string>
-		<string>Royale Couture Serif.otf</string>
 		<string>Inter_18pt-Regular.ttf</string>
 		<string>Inter_18pt-Medium.ttf</string>
 		<string>Inter_18pt-SemiBold.ttf</string>
 		<string>Inter_18pt-Light.ttf</string>
+		<string>Inter_18pt-Italic.ttf</string>
 	</array>
 </dict>
 </plist>

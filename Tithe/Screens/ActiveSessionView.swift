@@ -94,7 +94,7 @@ struct ActiveSessionView: View {
     }
 
     // MARK: - Time Display
-    // RomeluVomelu display — consistent hero numbers across all screens.
+    // Inter SemiBold display — consistent hero numbers across all screens.
     // Monospaced digit keeps the layout stable as numbers change.
 
     private var timeDisplay: some View {

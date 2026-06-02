@@ -206,67 +206,56 @@ enum TitheColors {
 
 // MARK: - Typography Tokens
 //
-// ⚠️ FONT DIRECTION (locked 2026-06-01, CMO + UI/UX cross-functional review):
+// INTERFACE TYPEFACE = Inter (Inter_18pt optical cut), used across the ENTIRE
+// interface. Adopted app-wide 2026-06-02: RomeluVomelu, RoyaleCouture-Serif,
+// RoyaleCouture-Sans, and LuxuriousScript have been REMOVED from the app
+// (token references migrated + font files unbundled from Info.plist/pbxproj).
 //
-//   INTERFACE FONT = Inter — LOCKED.
-//   The body / label / caption roles below (currently the RoyaleCouture-Sans
-//   placeholder) move to Inter: chosen on UX merits (best-in-class small-size
-//   legibility, Dynamic Type, tabular figures for money displays, broad i18n)
-//   and for maximal pairing flexibility with a display font chosen LATER.
+// Weight hierarchy (Ireland's direction, 2026-06-02):
+//   - Display (hero: timer, big numbers)   → SemiBold
+//   - Headline / Title / CTA               → Medium
+//   - Body / Label / Caption / Subtitle    → Regular
+//   - Script (quotes, celebration accent)  → Regular Italic
 //
-//   ALL fonts named in this file today (RomeluVomelu, RoyaleCouture-Sans/Serif,
-//   LuxuriousScript) are PLACEHOLDERS pending final branding direction. The
-//   branding team is selecting the DISPLAY face separately; Inter (interface)
-//   will be paired with it. Do NOT treat the current display/accent fonts as
-//   final.
+// Italics: the former italic display/subtitle tokens render UPRIGHT now. Only
+// the `script*` tokens use italics, via the real Inter italic cut
+// (Inter18pt-Italic) — a bundled face, not a synthetic slant.
 //
-//   IMPLEMENTED 2026-06-01:
-//     - Inter_18pt Regular/Medium/SemiBold/Light bundled (Tithe/Fonts/) +
-//       registered in Info.plist → UIAppFonts. PostScript names: Inter18pt-Regular,
-//       Inter18pt-Medium, Inter18pt-SemiBold, Inter18pt-Light.
-//     - Body + Label + Caption tokens below now use Inter18pt-Regular (faithful
-//       1:1 swap of the single-weight placeholder).
-//     - Medium/SemiBold/Light are bundled but RESERVED (not yet referenced) for
-//       the weight-hierarchy + display-pairing follow-up. Trim if unused after that.
-//     - Numerals: Inter supports tabular figures (tnum); existing .monospacedDigit()
-//       calls on money/ledger displays should now actually apply. VERIFY on device.
-//   STILL PLACEHOLDER: the display/accent faces above (RomeluVomelu, RoyaleCouture-
-//   Serif, LuxuriousScript) — pending the branding team's display-font decision.
+// Bundled faces (Tithe/Fonts/, registered in Info.plist → UIAppFonts):
+//   Inter18pt-Regular, -Medium, -SemiBold, -Light, -Italic.
+// `relativeTo:` on every token preserves Dynamic Type scaling. Inter supports
+// tabular figures (tnum); existing .monospacedDigit() calls on money/ledger
+// displays apply correctly.
 
 struct TitheTypography {
-    // Display — Romelu Vomelu (hero numbers, feature titles)
-    //
-    // Hierarchy: Large (72pt) > Medium (56pt) > Small (48pt)
-    // `relativeTo:` enables Dynamic Type scaling for each custom font.
-    static let displayLarge = Font.custom("RomeluVomelu-Regular", size: 72, relativeTo: .largeTitle)
-    static let displayMedium = Font.custom("RomeluVomelu-Regular", size: 56, relativeTo: .largeTitle)
-    static let displaySmall = Font.custom("RomeluVomelu-Regular", size: 48, relativeTo: .largeTitle)
+    // Display — Inter SemiBold (hero numbers, feature titles). 72 > 56 > 48.
+    static let displayLarge = Font.custom("Inter18pt-SemiBold", size: 72, relativeTo: .largeTitle)
+    static let displayMedium = Font.custom("Inter18pt-SemiBold", size: 56, relativeTo: .largeTitle)
+    static let displaySmall = Font.custom("Inter18pt-SemiBold", size: 48, relativeTo: .largeTitle)
 
-    // Headlines — Romelu Vomelu (section titles, screen headers)
-    static let headlineLarge = Font.custom("RomeluVomelu-Regular", size: 32, relativeTo: .title)
-    static let headlineMedium = Font.custom("RomeluVomelu-Regular", size: 28, relativeTo: .title2)
-    static let headlineSmall = Font.custom("RomeluVomelu-Regular", size: 24, relativeTo: .title3)
-    static let headlineItalic = Font.custom("RomeluVomelu-Italic", size: 32, relativeTo: .title)
+    // Headlines — Inter Medium (section titles, screen headers).
+    static let headlineLarge = Font.custom("Inter18pt-Medium", size: 32, relativeTo: .title)
+    static let headlineMedium = Font.custom("Inter18pt-Medium", size: 28, relativeTo: .title2)
+    static let headlineSmall = Font.custom("Inter18pt-Medium", size: 24, relativeTo: .title3)
+    // Was RomeluVomelu-Italic; now upright Inter Medium (token kept for source compatibility).
+    static let headlineItalic = Font.custom("Inter18pt-Medium", size: 32, relativeTo: .title)
 
-    // Titles — Romelu Vomelu (priming screens, sub-section headers)
-    static let titleLarge = Font.custom("RomeluVomelu-Regular", size: 26, relativeTo: .title2)
+    // Titles — Inter Medium (priming screens, sub-section headers).
+    static let titleLarge = Font.custom("Inter18pt-Medium", size: 26, relativeTo: .title2)
 
-    // Subtitles — Romelu Vomelu Italic (descriptive, secondary emphasis)
-    static let subtitleLarge = Font.custom("RomeluVomelu-Italic", size: 17, relativeTo: .subheadline)
-    static let subtitleMedium = Font.custom("RomeluVomelu-Italic", size: 16, relativeTo: .subheadline)
-    static let subtitleSmall = Font.custom("RomeluVomelu-Italic", size: 14, relativeTo: .footnote)
+    // Subtitles — Inter Regular (descriptive, secondary emphasis). Upright now
+    // (were RomeluVomelu-Italic).
+    static let subtitleLarge = Font.custom("Inter18pt-Regular", size: 17, relativeTo: .subheadline)
+    static let subtitleMedium = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .subheadline)
+    static let subtitleSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
 
-    // Body — Inter (interface font, 18pt optical cut). Locked 2026-06-01.
+    // Body — Inter Regular (interface font, 18pt optical cut).
     static let bodyLarge = Font.custom("Inter18pt-Regular", size: 18, relativeTo: .body)
     static let bodyMedium = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body)
     static let bodySmall = Font.custom("Inter18pt-Regular", size: 15, relativeTo: .subheadline)
     static let bodyXSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
 
-    // Labels + Captions — Inter (interface font). Single weight (Regular) for now:
-    // a faithful 1:1 swap of the single-weight placeholder, so the on-device
-    // legibility test isolates Inter itself without conflating a new weight
-    // hierarchy. Medium/SemiBold/Light are bundled and RESERVED for the weight-
-    // hierarchy + display-pairing follow-up (device-validated), not yet referenced.
+    // Labels + Captions — Inter Regular.
     static let labelLarge = Font.custom("Inter18pt-Regular", size: 17, relativeTo: .callout)
     static let labelMedium = Font.custom("Inter18pt-Regular", size: 15, relativeTo: .subheadline)
     static let labelSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
@@ -274,18 +263,21 @@ struct TitheTypography {
     static let captionLarge = Font.custom("Inter18pt-Regular", size: 12, relativeTo: .caption)
     static let captionSmall = Font.custom("Inter18pt-Regular", size: 11, relativeTo: .caption2)
 
-    // CTA — Romelu Vomelu (for buttons and calls to action)
-    static let ctaLarge = Font.custom("RomeluVomelu-Regular", size: 22, relativeTo: .title3)
-    static let ctaMedium = Font.custom("RomeluVomelu-Regular", size: 20, relativeTo: .title3)
+    // CTA — Inter Medium (buttons and calls to action).
+    static let ctaLarge = Font.custom("Inter18pt-Medium", size: 22, relativeTo: .title3)
+    static let ctaMedium = Font.custom("Inter18pt-Medium", size: 20, relativeTo: .title3)
 
-    // Script — Luxurious Script (quotes, celebrations, sparingly)
-    static let scriptLarge = Font.custom("LuxuriousScript-Regular", size: 28, relativeTo: .title2)
-    static let scriptMedium = Font.custom("LuxuriousScript-Regular", size: 22, relativeTo: .title3)
-    static let scriptSmall = Font.custom("LuxuriousScript-Regular", size: 18, relativeTo: .body)
+    // Script — Inter Italic (quotes, celebrations, sparingly). The one
+    // expressive accent: real Inter italics carry the flourish LuxuriousScript
+    // used to provide.
+    static let scriptLarge = Font.custom("Inter18pt-Italic", size: 28, relativeTo: .title2)
+    static let scriptMedium = Font.custom("Inter18pt-Italic", size: 22, relativeTo: .title3)
+    static let scriptSmall = Font.custom("Inter18pt-Italic", size: 18, relativeTo: .body)
 
-    // Serif accent — Royale Couture Serif (available for special labels)
-    static let serifAccentLarge = Font.custom("RoyaleCouture-Serif", size: 20, relativeTo: .callout)
-    static let serifAccentMedium = Font.custom("RoyaleCouture-Serif", size: 16, relativeTo: .subheadline)
+    // Serif accent — Inter Regular (special labels). Was RoyaleCouture-Serif;
+    // token name retained for source compatibility (no serif in use anymore).
+    static let serifAccentLarge = Font.custom("Inter18pt-Regular", size: 20, relativeTo: .callout)
+    static let serifAccentMedium = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .subheadline)
 }
 
 // MARK: - Spacing Tokens
