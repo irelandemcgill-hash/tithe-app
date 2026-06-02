@@ -120,3 +120,42 @@ Visual layer (hierarchy/depth/motion) NOT assessed — needs `/ios-design-review
 ## Watch-item (still live)
 
 Settlement-as-loophole: if post-launch data shows frequent fulfilling without improving session-completion, the fix is friction at the *break decision*, not the fulfill flow. Metric to watch; nothing to build now.
+
+---
+
+## SESSION CLOSE — 2026-06-02 (UI/UX audit + typography day)
+
+**Branch:** `ui-ux-audit-polish` (NOT merged to main; no git remote configured → no PR yet).
+**State:** build + full test suite green; working tree clean.
+
+### Shipped today (commits on `ui-ux-audit-polish`, newest first)
+- `f858d9c` **Two-tier type system** — Figtree display tier (SemiBold display, Medium
+  headline/title/CTA) + Inter text/data tier (body/labels/captions/subtitles + ALL
+  numbers; tabular figures for money) + Inter Italic script. SUPERSEDES the earlier
+  "Inter everywhere" call.
+- `a66a22e` (superseded) Inter everywhere + removed legacy faces (RomeluVomelu,
+  RoyaleCouture Serif/Sans, LuxuriousScript) — font files unbundled.
+- `e800bbf` Paywall stuck-after-purchase fix (advance when already entitled).
+  VERIFIED live in sim — user reached dashboard.
+- `9c04adf` / `8f16c40` / `6f27377` / `71acece` UI/UX audit pass: reduce-motion
+  wiring (~46 sites + OnboardingState), contrast fixes, VoiceOver labels, 44pt
+  targets, radius + opacity token sweeps, Active Session timer ring, dashboard
+  "N hours present" line (gated ≥5 sessions/≥1h), setup helper line.
+
+**Typography source of truth = `TitheDesignSystem.swift` → TitheTypography.** All type
+flows through tokens (zero `Font.custom` elsewhere). Bundled: Inter 5 faces +
+Figtree SemiBold/Medium. (`Inter_18pt-Light` bundled but unreferenced — droppable.)
+
+### Tomorrow — prioritized
+1. **Apple FC Distribution check-in (TIME-SENSITIVE).** Was scheduled ~Jun 3. If
+   approved → TestFlight export + upload (task #44 blocker).
+2. **Plaid/Dwolla end-to-end verification** — still the #1 risk; money rail never
+   verified live (physical device or backend script).
+3. **Typography on-device pass** — two-tier across screens not yet seen: script-italic
+   quotes (Active Session, session-complete), dashboard/ledger, largest Dynamic Type,
+   dark mode.
+4. **Pinned sim captures** — timer ring (UI-8), setup line (UI-10), presence line
+   (UI-9, needs 5+ sessions/1h) live.
+5. Lower: App Store listing 7 questions; Starting Schedule Phase 1 steps 2–5 (needs
+   CMO wording); 20 deferred opacity stragglers; drop unreferenced Inter Light;
+   set up git remote → PR; delete `backend/functions/.env.bak-pre-plaid-flip`.
