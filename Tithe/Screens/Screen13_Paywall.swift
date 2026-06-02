@@ -20,6 +20,12 @@ struct Screen13_Paywall: View {
     /// The product selected for purchase. Defaults to monthly.
     @State private var selectedProduct: Product? = nil
 
+    /// Guards against advancing past the paywall more than once. Several
+    /// success paths can fire (already-entitled on entry, purchase success,
+    /// the isSubscribed onChange, restore); all funnel through
+    /// advancePastPaywall() so the user never skips a screen or gets stranded.
+    @State private var hasAdvanced = false
+
     private var monthlyProduct: Product? {
         subscriptionService.products.first(where: { $0.id == SubscriptionService.monthlyProductID })
     }
@@ -139,7 +145,7 @@ struct Screen13_Paywall: View {
                             isLoading = false
                             // If restore reveals an active subscription, advance
                             if subscriptionService.isSubscribed {
-                                state.advance()
+                                advancePastPaywall()
                             }
                         }
                     } label: {
@@ -155,6 +161,14 @@ struct Screen13_Paywall: View {
         .task {
             if subscriptionService.products.isEmpty {
                 await subscriptionService.setup()
+            }
+            // If the user already holds an active entitlement when they reach
+            // this screen (common on re-entry — StoreKit sandbox/sim persists a
+            // prior trial), isSubscribed is already true and its onChange will
+            // never fire. Advance immediately so they are not stranded here.
+            if subscriptionService.isSubscribed {
+                advancePastPaywall()
+                return
             }
             // Default to monthly
             if selectedProduct == nil {
@@ -180,7 +194,7 @@ struct Screen13_Paywall: View {
         // Auto-advance if subscription becomes active
         .onChange(of: subscriptionService.isSubscribed) { _, isSubscribed in
             if isSubscribed {
-                state.advance()
+                advancePastPaywall()
             }
         }
     }
@@ -273,12 +287,30 @@ struct Screen13_Paywall: View {
         Task {
             do {
                 try await subscriptionService.purchase(product)
+                // Advance directly on success. Do NOT rely solely on the
+                // isSubscribed onChange: if the user already held an
+                // entitlement (re-test against a persisted sandbox trial),
+                // isSubscribed never transitions, the onChange never fires,
+                // and they are stranded on the paywall. This was the root
+                // cause of the recurring "stuck after purchase" bug.
+                if subscriptionService.isSubscribed {
+                    advancePastPaywall()
+                }
             } catch {
                 errorMessage = subscriptionService.purchaseError ?? error.localizedDescription
                 showError = true
             }
             isLoading = false
         }
+    }
+
+    /// Leaves the paywall exactly once. Several success paths can trigger this
+    /// (already-entitled on entry, purchase success, isSubscribed onChange,
+    /// restore); the guard prevents advancing more than one screen.
+    private func advancePastPaywall() {
+        guard !hasAdvanced else { return }
+        hasAdvanced = true
+        state.advance()
     }
 }
 
