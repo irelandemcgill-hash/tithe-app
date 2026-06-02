@@ -27,7 +27,7 @@ struct QuizScreen1_WhatMatters: View {
             // Subtitle
             Text("Choose 2 to 4.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.5))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.half))
 
             Spacer().frame(height: 32)
 

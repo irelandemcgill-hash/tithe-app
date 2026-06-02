@@ -45,7 +45,7 @@ struct Screen7_FamilyControlsPriming: View {
             Spacer().frame(height: 140)
 
             // Small mark
-            TitheLogo(size: 24, color: TitheColors.cream.opacity(0.4))
+            TitheLogo(size: 24, color: TitheColors.cream.opacity(TitheOpacity.disabled))
                 .accessibilityHidden(true)
 
             Spacer().frame(height: 40)
@@ -62,7 +62,7 @@ struct Screen7_FamilyControlsPriming: View {
             // Body
             Text("Apple requires your consent before any app can block other apps. This permission is what makes Tithe possible. Nothing is sent anywhere. No data leaves your device.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.7))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
                 .multilineTextAlignment(.center)
                 .lineSpacing(5)
                 .padding(.horizontal, 40)
@@ -98,7 +98,7 @@ struct Screen7_FamilyControlsPriming: View {
                 Button(action: { showWhyModal = true }) {
                     Text("Why this matters")
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.interactive.opacity(0.8))
+                        .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
                 }
 
                 // Escape hatch — subtle, low-prominence

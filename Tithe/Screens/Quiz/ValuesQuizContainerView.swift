@@ -49,6 +49,7 @@ struct ValuesQuizContainerView: View {
                             .font(.system(size: 14, weight: .medium))
                             .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                     }
+                    .accessibilityLabel("Close")
                 }
             }
         }

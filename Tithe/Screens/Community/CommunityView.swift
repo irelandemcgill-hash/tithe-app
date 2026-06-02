@@ -15,6 +15,7 @@ struct CommunityView: View {
     @EnvironmentObject var communityService: CommunityService
     @EnvironmentObject var authService: AuthService
     @Environment(\.scenePhase) var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Toast State
 
@@ -153,11 +154,11 @@ struct CommunityView: View {
             guard let toast = communityService.connectionToast, !toast.isEmpty else { return }
             toastMessage = toast
             toastIsError = false
-            withAnimation(.spring(duration: 0.35)) {
+            withAnimation(TitheAnimation.motion(.spring(duration: 0.35), reduceMotion: reduceMotion)) {
                 toastVisible = true
             }
             try? await Task.sleep(for: .seconds(3))
-            withAnimation(TitheAnimation.standard) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
                 toastVisible = false
             }
             // Clear the service's toast so re-triggering on same name works
@@ -177,11 +178,11 @@ struct CommunityView: View {
             }
             toastMessage = error
             toastIsError = true
-            withAnimation(.spring(duration: 0.35)) {
+            withAnimation(TitheAnimation.motion(.spring(duration: 0.35), reduceMotion: reduceMotion)) {
                 toastVisible = true
             }
             try? await Task.sleep(for: .seconds(4))
-            withAnimation(TitheAnimation.standard) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
                 toastVisible = false
             }
             try? await Task.sleep(for: .seconds(0.3))
@@ -204,7 +205,7 @@ struct CommunityView: View {
                     .frame(height: 80)
                     .overlay(
                         RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                            .strokeBorder(TitheColors.border.opacity(0.5), lineWidth: 0.5)
+                            .strokeBorder(TitheColors.border.opacity(TitheOpacity.half), lineWidth: 0.5)
                     )
                     .redacted(reason: .placeholder)
             }

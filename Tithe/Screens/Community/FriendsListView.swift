@@ -51,10 +51,10 @@ struct FriendsListView: View {
                     }
                     .background(
                         RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                            .fill(TitheColors.surface.opacity(0.5))
+                            .fill(TitheColors.surface.opacity(TitheOpacity.half))
                             .overlay(
                                 RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                                    .strokeBorder(TitheColors.border.opacity(0.4), lineWidth: 0.5)
+                                    .strokeBorder(TitheColors.border.opacity(TitheOpacity.disabled), lineWidth: 0.5)
                             )
                     )
                     .clipShape(RoundedRectangle(cornerRadius: TitheSpacing.radiusMd))
@@ -83,10 +83,10 @@ struct FriendsListView: View {
                     }
                     .background(
                         RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                            .fill(TitheColors.surface.opacity(0.5))
+                            .fill(TitheColors.surface.opacity(TitheOpacity.half))
                             .overlay(
                                 RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                                    .strokeBorder(TitheColors.border.opacity(0.4), lineWidth: 0.5)
+                                    .strokeBorder(TitheColors.border.opacity(TitheOpacity.disabled), lineWidth: 0.5)
                             )
                     )
                     .clipShape(RoundedRectangle(cornerRadius: TitheSpacing.radiusMd))
@@ -134,6 +134,7 @@ struct FriendsListView: View {
                         .font(.system(size: 14))
                         .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.heavy))
                 }
+                .accessibilityLabel("Clear search")
             }
         }
         .padding(.horizontal, 14)
@@ -143,7 +144,7 @@ struct FriendsListView: View {
                 .fill(TitheColors.surface.opacity(TitheOpacity.heavy))
                 .overlay(
                     RoundedRectangle(cornerRadius: TitheSpacing.radiusSm)
-                        .strokeBorder(TitheColors.border.opacity(0.5), lineWidth: 0.5)
+                        .strokeBorder(TitheColors.border.opacity(TitheOpacity.half), lineWidth: 0.5)
                 )
         )
     }

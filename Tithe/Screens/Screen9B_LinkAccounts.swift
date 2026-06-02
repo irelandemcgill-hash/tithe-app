@@ -12,6 +12,8 @@ struct Screen9B_LinkAccounts: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var bankService: BankConnectionService
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var contentVisible = false
 
     /// Tracks which linking step we're on within this screen.
@@ -63,7 +65,7 @@ struct Screen9B_LinkAccounts: View {
                 linkStep = .linkDestination
             }
 
-            withAnimation(TitheAnimation.entrance.delay(0.2)) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.entrance.delay(0.2), reduceMotion: reduceMotion)) {
                 contentVisible = true
             }
         }
@@ -159,7 +161,7 @@ struct Screen9B_LinkAccounts: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint("Double tap to select")
-        .animation(TitheAnimation.default, value: isSelected)
+        .animation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion), value: isSelected)
     }
 
     // MARK: - Step 2: Link Checking
@@ -249,7 +251,7 @@ struct Screen9B_LinkAccounts: View {
                         .foregroundColor(TitheColors.interactive)
                     Text(source.displayName)
                         .font(TitheTypography.labelSmall)
-                        .foregroundColor(TitheColors.cream.opacity(0.5))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.half))
                 }
             }
         }
@@ -297,7 +299,7 @@ struct Screen9B_LinkAccounts: View {
         HStack(spacing: 12) {
             Text(label)
                 .font(TitheTypography.labelSmall)
-                .foregroundColor(TitheColors.cream.opacity(0.5))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.half))
                 .frame(width: 36, alignment: .trailing)
 
             Text(account.displayName)
@@ -320,7 +322,7 @@ struct Screen9B_LinkAccounts: View {
                     .foregroundColor(TitheColors.cream)
                 Text("Connected")
                     .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.cream.opacity(0.5))
+                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.half))
             }
 
             Spacer()
@@ -363,7 +365,7 @@ struct Screen9B_LinkAccounts: View {
             switch linkStep {
             case .chooseDestination:
                 TitheContinueButton(title: "Continue") {
-                    withAnimation(TitheAnimation.subtle) {
+                    withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                         linkStep = .linkChecking
                     }
                 }
@@ -372,7 +374,7 @@ struct Screen9B_LinkAccounts: View {
             case .linkChecking:
                 if state.linkedAccount != nil {
                     TitheContinueButton(title: "Continue") {
-                        withAnimation(TitheAnimation.subtle) {
+                        withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                             linkStep = .linkDestination
                         }
                         bankService.reset()
@@ -385,7 +387,7 @@ struct Screen9B_LinkAccounts: View {
             case .linkDestination:
                 if state.linkedDestinationAccount != nil {
                     TitheContinueButton(title: "Continue") {
-                        withAnimation(TitheAnimation.subtle) {
+                        withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                             linkStep = .complete
                         }
                     }
@@ -409,7 +411,7 @@ struct Screen9B_LinkAccounts: View {
         } label: {
             Text("I'll do this later")
                 .font(TitheTypography.labelSmall)
-                .foregroundColor(TitheColors.cream.opacity(0.4))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.disabled))
         }
     }
 
@@ -461,7 +463,7 @@ struct Screen9B_LinkAccounts: View {
                     let _ = await bankService.verifyAccountOwnership(purpose: .source)
                 }
                 try? await Task.sleep(for: .seconds(0.8))
-                withAnimation(TitheAnimation.subtle) {
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                     linkStep = .linkDestination
                 }
                 bankService.reset()
@@ -484,7 +486,7 @@ struct Screen9B_LinkAccounts: View {
             // Auto-advance to complete step after brief delay
             Task {
                 try? await Task.sleep(for: .seconds(0.8))
-                withAnimation(TitheAnimation.subtle) {
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                     linkStep = .complete
                 }
             }

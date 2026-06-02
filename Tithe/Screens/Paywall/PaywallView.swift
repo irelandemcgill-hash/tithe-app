@@ -213,8 +213,8 @@ struct PaywallView: View {
                 .foregroundColor(TitheColors.secondaryText)
         }
         .padding(isRecommended ? 20 : 16)
-        .background(TitheColors.surface.opacity(0.4))
-        .cornerRadius(isRecommended ? 18 : 14)
+        .background(TitheColors.surface.opacity(TitheOpacity.disabled))
+        .cornerRadius(isRecommended ? TitheRadius.cardEmphasis : TitheRadius.card)
         .redacted(reason: .placeholder)
     }
 
@@ -273,18 +273,18 @@ struct PaywallView: View {
                 Button(action: { showTerms = true }) {
                     Text("Terms of Service")
                         .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.secondaryText.opacity(0.7))
+                        .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.strong))
                 }
                 .buttonStyle(.plain)
 
                 Text("·")
                     .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.secondaryText.opacity(0.4))
+                    .foregroundColor(TitheColors.secondaryText)
 
                 Button(action: { showPrivacy = true }) {
                     Text("Privacy Policy")
                         .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.secondaryText.opacity(0.7))
+                        .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.strong))
                 }
                 .buttonStyle(.plain)
             }

@@ -18,6 +18,7 @@ struct AuditOnboardingView: View {
     @State private var showInterstitial = false
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -67,8 +68,8 @@ struct AuditOnboardingView: View {
                     .transition(.opacity)
             }
         }
-        .animation(TitheAnimation.standard, value: currentStep)
-        .animation(TitheAnimation.standard, value: showInterstitial)
+        .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: currentStep)
+        .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: showInterstitial)
         .onChange(of: scenePhase) { _, newPhase in
             handleScenePhaseChange(newPhase)
         }
@@ -97,20 +98,20 @@ struct AuditOnboardingView: View {
     private func beginQuestions() {
         let platforms = Array(selectedPlatforms).sorted(by: { $0.rawValue < $1.rawValue })
         auditService.startAudit(platforms: platforms)
-        withAnimation(TitheAnimation.standard) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             currentStep = .questions
         }
     }
 
     private func moveToCommitments() {
-        withAnimation(TitheAnimation.standard) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             currentStep = .commitments
         }
     }
 
     private func returnToPlatformSelection() {
         auditService.cancelAudit()
-        withAnimation(TitheAnimation.standard) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             currentStep = .platformSelection
         }
     }
@@ -119,13 +120,13 @@ struct AuditOnboardingView: View {
         auditService.completeAudit(selectedCommitments: selectedCommitments)
 
         // Show "Noted." interstitial
-        withAnimation(TitheAnimation.standard) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             showInterstitial = true
         }
 
         // Hold for 1.5 seconds, then advance to sign-in
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            withAnimation(TitheAnimation.standard) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
                 showInterstitial = false
             }
             state.advance()

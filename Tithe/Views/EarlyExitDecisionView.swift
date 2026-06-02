@@ -11,6 +11,8 @@ struct EarlyExitDecisionView: View {
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     // MARK: - Local State
 
     @State private var slideOffset: CGFloat = 0
@@ -137,7 +139,7 @@ struct EarlyExitDecisionView: View {
                                     if slideOffset >= maxOffset * 0.85 {
                                         // Threshold reached — confirm exit
                                         slideCompleted = true
-                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                                        withAnimation(TitheAnimation.motion(.spring(response: 0.3, dampingFraction: 0.8), reduceMotion: reduceMotion)) {
                                             slideOffset = maxOffset
                                         }
                                         UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
@@ -145,7 +147,7 @@ struct EarlyExitDecisionView: View {
                                         UINotificationFeedbackGenerator().notificationOccurred(.warning)
                                     } else {
                                         // Snap back
-                                        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+                                        withAnimation(TitheAnimation.motion(.spring(response: 0.4, dampingFraction: 0.7), reduceMotion: reduceMotion)) {
                                             slideOffset = 0
                                         }
                                     }

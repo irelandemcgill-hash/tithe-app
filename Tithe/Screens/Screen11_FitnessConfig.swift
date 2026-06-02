@@ -121,7 +121,7 @@ struct Screen11_FitnessConfig: View {
                 .overlay(
                     Rectangle()
                         .strokeBorder(
-                            isSelected ? TitheColors.interactive : TitheColors.cream.opacity(0.2),
+                            isSelected ? TitheColors.interactive : TitheColors.cream.opacity(TitheOpacity.faint),
                             lineWidth: 1
                         )
                 )
@@ -156,7 +156,7 @@ struct Screen11_FitnessConfig: View {
                 .overlay(
                     Rectangle()
                         .strokeBorder(
-                            isSelected ? TitheColors.cream : TitheColors.cream.opacity(0.2),
+                            isSelected ? TitheColors.cream : TitheColors.cream.opacity(TitheOpacity.faint),
                             lineWidth: 1
                         )
                 )

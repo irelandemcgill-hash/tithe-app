@@ -17,6 +17,7 @@ struct TrialBannerCardView: View {
     @State private var showPaywall = false
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isDismissed: Bool {
         dismissedForDays == subscriptionService.trialDaysRemaining
@@ -35,7 +36,7 @@ struct TrialBannerCardView: View {
             HStack(spacing: 12) {
                 // Indicator dot
                 Circle()
-                    .fill(TitheColors.interactive.opacity(0.8))
+                    .fill(TitheColors.interactive.opacity(TitheOpacity.intense))
                     .frame(width: 6, height: 6)
 
                 // Copy
@@ -56,7 +57,7 @@ struct TrialBannerCardView: View {
 
                 // Dismiss X
                 Button(action: {
-                    withAnimation(.easeOut(duration: 0.2)) {
+                    withAnimation(TitheAnimation.motion(.easeOut(duration: 0.2), reduceMotion: reduceMotion)) {
                         dismissedForDays = subscriptionService.trialDaysRemaining
                     }
                 }) {
@@ -66,6 +67,7 @@ struct TrialBannerCardView: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss")
                 .accessibilityLabel("Dismiss trial ending banner")
             }
             .padding(.horizontal, 16)
@@ -74,12 +76,12 @@ struct TrialBannerCardView: View {
                 RoundedRectangle(cornerRadius: 14)
                     .fill(
                         colorScheme == .dark
-                            ? TitheColors.surface.opacity(0.5)
+                            ? TitheColors.surface.opacity(TitheOpacity.half)
                             : TitheColors.surface.opacity(0.85)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 14)
-                            .strokeBorder(TitheColors.interactive.opacity(0.2), lineWidth: 0.75)
+                            .strokeBorder(TitheColors.interactive.opacity(TitheOpacity.faint), lineWidth: 0.75)
                     )
             )
             .sheet(isPresented: $showPaywall) {

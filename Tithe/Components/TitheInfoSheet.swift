@@ -78,7 +78,7 @@ struct TitheInfoSheet: View {
 
             Text(text)
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.8))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.intense))
                 .lineSpacing(4)
         }
     }

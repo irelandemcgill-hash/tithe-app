@@ -11,6 +11,8 @@ struct WorthyHabitPrompt: View {
     @Query(filter: #Predicate<SchemaV3.WorthyHabit> { $0.isActive == true })
     private var activeHabits: [SchemaV3.WorthyHabit]
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var completedIDs: Set<UUID> = []
 
     var body: some View {
@@ -19,7 +21,7 @@ struct WorthyHabitPrompt: View {
             VStack(spacing: 16) {
                 Text("Do something worthy.")
                     .font(TitheTypography.subtitleLarge)
-                    .foregroundColor(TitheColors.immersiveText.opacity(0.7))
+                    .foregroundColor(TitheColors.immersiveText.opacity(TitheOpacity.strong))
 
                 VStack(spacing: 8) {
                     ForEach(suggestions) { habit in
@@ -74,7 +76,7 @@ struct WorthyHabitPrompt: View {
             completion.habit = habit
             modelContext.insert(completion)
             try? modelContext.save()
-            withAnimation(TitheAnimation.subtle) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                 completedIDs.insert(habit.id)
             }
         } label: {
@@ -87,7 +89,7 @@ struct WorthyHabitPrompt: View {
                 Text(habit.name)
                     .font(TitheTypography.bodySmall)
                     .foregroundColor(justCompleted ? TitheColors.immersiveSubtle : TitheColors.immersiveText)
-                    .strikethrough(justCompleted, color: TitheColors.immersiveSubtle.opacity(0.5))
+                    .strikethrough(justCompleted, color: TitheColors.immersiveSubtle.opacity(TitheOpacity.half))
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 if justCompleted {

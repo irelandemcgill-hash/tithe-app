@@ -21,11 +21,11 @@ struct PlanCardView: View {
 
     private var borderColor: Color {
         if isSelected && isRecommended {
-            return TitheColors.interactive.opacity(0.8)
+            return TitheColors.interactive.opacity(TitheOpacity.intense)
         } else if isSelected {
             return TitheColors.border
         } else if isRecommended {
-            return TitheColors.interactive.opacity(0.4)
+            return TitheColors.interactive.opacity(TitheOpacity.disabled)
         }
         return TitheColors.border
     }
@@ -37,8 +37,8 @@ struct PlanCardView: View {
                 : TitheColors.surface.opacity(0.9)
         }
         return colorScheme == .dark
-            ? TitheColors.surface.opacity(0.35)
-            : TitheColors.surface.opacity(0.5)
+            ? TitheColors.surface.opacity(TitheOpacity.muted)
+            : TitheColors.surface.opacity(TitheOpacity.half)
     }
 
     private var trialSubcopy: String {
@@ -109,7 +109,7 @@ struct PlanCardView: View {
                 .padding(isRecommended ? 20 : 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(backgroundColor)
-                .cornerRadius(isRecommended ? 18 : 14)
+                .cornerRadius(isRecommended ? TitheRadius.cardEmphasis : TitheRadius.card)
                 .overlay(
                     RoundedRectangle(cornerRadius: isRecommended ? 18 : 14)
                         .strokeBorder(borderColor, lineWidth: isSelected ? 1.5 : 0.75)

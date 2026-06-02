@@ -22,7 +22,7 @@ struct InviteLinkView: View {
 
             // Drag indicator
             RoundedRectangle(cornerRadius: 2)
-                .fill(TitheColors.border.opacity(0.5))
+                .fill(TitheColors.border.opacity(TitheOpacity.half))
                 .frame(width: 40, height: 4)
 
             Spacer().frame(height: 8)

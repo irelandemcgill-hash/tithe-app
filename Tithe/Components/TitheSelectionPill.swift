@@ -74,7 +74,7 @@ struct TitheSelectionPill<Content: View>: View {
                 .foregroundColor(
                     isSelected && fillsOnSelect
                         ? TitheColors.espressoDeep
-                        : TitheColors.cream.opacity(0.7)
+                        : TitheColors.cream.opacity(TitheOpacity.strong)
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)

@@ -57,6 +57,7 @@ struct OnboardingContainerView: View {
                             .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                             .frame(width: 44, height: 44)
                     }
+                    .accessibilityLabel("Back")
                 } else {
                     Spacer().frame(width: 44)
                 }

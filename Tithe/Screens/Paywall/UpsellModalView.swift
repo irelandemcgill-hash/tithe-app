@@ -183,7 +183,7 @@ struct UpsellModalView: View {
                 .padding(.vertical, 6)
                 .background(
                     RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
-                        .strokeBorder(TitheColors.interactive.opacity(0.4), lineWidth: 0.75)
+                        .strokeBorder(TitheColors.interactive.opacity(TitheOpacity.disabled), lineWidth: 0.75)
                 )
 
             Spacer().frame(height: 8)
@@ -227,8 +227,8 @@ struct UpsellModalView: View {
             projectionRow(label: "9 months", months: 9)
             projectionRow(label: "12 months", months: 12, isLast: true)
         }
-        .background(TitheColors.surface.opacity(0.5))
-        .cornerRadius(16)
+        .background(TitheColors.surface.opacity(TitheOpacity.half))
+        .cornerRadius(TitheRadius.card)
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .strokeBorder(TitheColors.border, lineWidth: 0.75)

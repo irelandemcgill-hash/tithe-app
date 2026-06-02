@@ -19,6 +19,7 @@ struct LedgerView: View {
     @EnvironmentObject var donationService: DonationService
     @EnvironmentObject var authService: AuthService
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - State
 
@@ -177,7 +178,7 @@ struct LedgerView: View {
                 }
             }
             .background(TitheColors.surface)
-            .cornerRadius(16)
+            .cornerRadius(TitheRadius.card)
         }
     }
 
@@ -211,7 +212,7 @@ struct LedgerView: View {
         }()
 
         let model = FulfilledToastModel(detail: detail)
-        withAnimation(TitheAnimation.subtle) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
             fulfilledToast = model
         }
         // Auto-dismiss after 3.5s — short by design, matches the muted
@@ -219,7 +220,7 @@ struct LedgerView: View {
         Task {
             try? await Task.sleep(for: .seconds(3.5))
             await MainActor.run {
-                withAnimation(TitheAnimation.subtle) {
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                     if fulfilledToast?.id == model.id {
                         fulfilledToast = nil
                     }
@@ -296,7 +297,7 @@ private struct LedgerRowView: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(transferStatus.achStatusColor.opacity(TitheOpacity.light))
-                            .cornerRadius(4)
+                            .cornerRadius(TitheRadius.xxs)
                     }
 
                     Text(record.triggeredAt.formatted(date: .omitted, time: .shortened))
@@ -415,6 +416,8 @@ private struct FulfillSheet: View {
     @State private var isWorking = false
     @State private var failure: FulfillFailure?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     // MARK: - Failure Surface
 
     /// Inline failure states the sheet renders without dismissing. Copy stays
@@ -521,7 +524,7 @@ private struct FulfillSheet: View {
 
     private func runSettle() {
         isWorking = true
-        withAnimation(TitheAnimation.subtle) { failure = nil }
+        withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = nil }
         Task { @MainActor in
             let result = await performSettle()
             isWorking = false
@@ -531,11 +534,11 @@ private struct FulfillSheet: View {
             case .awaitingDonation:
                 onAwaitingDonation()
             case .needsRelink:
-                withAnimation(TitheAnimation.subtle) { failure = .needsRelink }
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .needsRelink }
             case .insufficientFunds(let available):
-                withAnimation(TitheAnimation.subtle) { failure = .insufficientFunds(available: available) }
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .insufficientFunds(available: available) }
             case .failed, .notEligible:
-                withAnimation(TitheAnimation.subtle) { failure = .generic }
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .generic }
             }
         }
     }
@@ -595,7 +598,7 @@ private struct FulfilledToastView: View {
         .padding(.vertical, TitheSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(TitheColors.surface)
-        .cornerRadius(12)
+        .cornerRadius(TitheRadius.md)
         .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 2)
     }
 }

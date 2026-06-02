@@ -11,6 +11,7 @@ struct SettingsView: View {
     @EnvironmentObject var auditService: AuditService
     @ObservedObject var notifications = NotificationService.shared
     @Environment(\.dismiss) var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var calendarSyncEnabled: Bool = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
     @State private var showDeleteConfirmation = false
@@ -631,7 +632,7 @@ struct SettingsView: View {
 
     private func appearancePill(_ label: String, index: Int) -> some View {
         Button(action: {
-            withAnimation(TitheAnimation.default) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
                 appearanceMode = index
             }
         }) {

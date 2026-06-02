@@ -76,7 +76,10 @@ struct PresetsManagementView: View {
                 Image(systemName: "pencil")
                     .font(.system(size: 14))
                     .foregroundColor(TitheColors.secondaryText)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Edit \(preset.name)")
 
             // Delete button
             Button {
@@ -85,8 +88,10 @@ struct PresetsManagementView: View {
                 Image(systemName: "trash")
                     .font(.system(size: 14))
                     .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.heavy))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .padding(.leading, 12)
+            .accessibilityLabel("Delete \(preset.name)")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

@@ -8,6 +8,7 @@ import SwiftData
 struct AddHabitSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Query(filter: #Predicate<SchemaV3.WorthyHabit> { $0.isActive == true })
     private var activeHabits: [SchemaV3.WorthyHabit]
@@ -54,7 +55,7 @@ struct AddHabitSheet: View {
         HStack(spacing: 0) {
             ForEach(AddHabitTab.allCases, id: \.self) { tab in
                 Button {
-                    withAnimation(TitheAnimation.default) {
+                    withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
                         selectedTab = tab
                     }
                 } label: {
@@ -134,7 +135,7 @@ struct AddHabitSheet: View {
                     if let desc = curated.description {
                         Text(desc)
                             .font(TitheTypography.captionLarge)
-                            .foregroundColor(TitheColors.secondaryText.opacity(0.7))
+                            .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.strong))
                     }
                 }
 

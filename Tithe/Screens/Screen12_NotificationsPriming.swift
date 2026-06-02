@@ -15,7 +15,7 @@ struct Screen12_NotificationsPriming: View {
             Spacer().frame(height: 140)
 
             // Small mark
-            TitheLogo(size: 24, color: TitheColors.cream.opacity(0.4))
+            TitheLogo(size: 24, color: TitheColors.cream.opacity(TitheOpacity.disabled))
                 .accessibilityHidden(true)
 
             Spacer().frame(height: 40)
@@ -32,7 +32,7 @@ struct Screen12_NotificationsPriming: View {
             // Body
             Text("A note when a session starts. A note when it ends. A line when your attention redirects somewhere worthy. Nothing more.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.7))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
                 .multilineTextAlignment(.center)
                 .lineSpacing(5)
                 .padding(.horizontal, 40)
@@ -64,7 +64,7 @@ struct Screen12_NotificationsPriming: View {
                 Button(action: { showWhatModal = true }) {
                     Text("What Tithe sends")
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.interactive.opacity(0.8))
+                        .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
                 }
             }
             .padding(.horizontal, 32)

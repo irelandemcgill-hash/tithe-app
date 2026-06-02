@@ -12,6 +12,7 @@ import SwiftUI
 struct AuditRetakeView: View {
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject var auditService: AuditService
 
     @State private var currentStep: RetakeStep = .platformSelection
@@ -84,8 +85,8 @@ struct AuditRetakeView: View {
                 .accessibilityLabel("Audit complete")
             }
         }
-        .animation(TitheAnimation.standard, value: currentStep)
-        .animation(TitheAnimation.standard, value: showInterstitial)
+        .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: currentStep)
+        .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: showInterstitial)
     }
 
     // MARK: - Navigation
@@ -93,20 +94,20 @@ struct AuditRetakeView: View {
     private func beginQuestions() {
         let platforms = Array(selectedPlatforms).sorted(by: { $0.rawValue < $1.rawValue })
         auditService.startAudit(platforms: platforms)
-        withAnimation(TitheAnimation.standard) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             currentStep = .questions
         }
     }
 
     private func moveToCommitments() {
-        withAnimation(TitheAnimation.standard) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             currentStep = .commitments
         }
     }
 
     private func returnToPlatformSelection() {
         auditService.cancelAudit()
-        withAnimation(TitheAnimation.standard) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             currentStep = .platformSelection
         }
     }
@@ -114,7 +115,7 @@ struct AuditRetakeView: View {
     private func finishAudit(selectedCommitments: [SchemaV1.AuditCommitment]) {
         auditService.completeAudit(selectedCommitments: selectedCommitments)
 
-        withAnimation(TitheAnimation.standard) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             showInterstitial = true
         }
 

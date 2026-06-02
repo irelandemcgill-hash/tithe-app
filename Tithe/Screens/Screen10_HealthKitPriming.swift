@@ -16,7 +16,7 @@ struct Screen10_HealthKitPriming: View {
             Spacer().frame(height: 140)
 
             // Small mark
-            TitheLogo(size: 24, color: TitheColors.cream.opacity(0.4))
+            TitheLogo(size: 24, color: TitheColors.cream.opacity(TitheOpacity.disabled))
                 .accessibilityHidden(true)
 
             Spacer().frame(height: 40)
@@ -33,7 +33,7 @@ struct Screen10_HealthKitPriming: View {
             // Body (em-dash-free per brand rules)
             Text("Tithe reads only what it needs. The metric you chose, during the hours you chose. Nothing is stored off your device. Nothing is shared.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.7))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
                 .multilineTextAlignment(.center)
                 .lineSpacing(5)
                 .padding(.horizontal, 40)
@@ -65,7 +65,7 @@ struct Screen10_HealthKitPriming: View {
                 Button(action: { showWhatModal = true }) {
                     Text("What Tithe reads")
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.interactive.opacity(0.8))
+                        .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
                 }
             }
             .padding(.horizontal, 32)

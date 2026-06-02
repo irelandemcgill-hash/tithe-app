@@ -10,6 +10,7 @@ struct SessionHistoryView: View {
     // MARK: - Environment
 
     @Environment(\.modelContext) private var context
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - State
 
@@ -148,7 +149,7 @@ struct SessionHistoryView: View {
         VStack(spacing: 0) {
             // Compact row
             Button(action: {
-                withAnimation(TitheAnimation.default) {
+                withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
                     if expandedSessionId == session.id {
                         expandedSessionId = nil
                     } else {

@@ -128,7 +128,7 @@ struct AggregateStatsView: View {
             .fill(TitheColors.surface.opacity(TitheOpacity.heavy))
             .overlay(
                 RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                    .strokeBorder(TitheColors.border.opacity(0.5), lineWidth: 0.5)
+                    .strokeBorder(TitheColors.border.opacity(TitheOpacity.half), lineWidth: 0.5)
             )
     }
 }

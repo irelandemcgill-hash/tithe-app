@@ -41,7 +41,7 @@ struct Screen14_Celebration: View {
                 Spacer()
 
                 // Small mark
-                TitheLogo(size: 28, color: TitheColors.cream.opacity(0.5))
+                TitheLogo(size: 28, color: TitheColors.cream.opacity(TitheOpacity.half))
                     .opacity(markVisible ? 1 : 0)
                     .accessibilityHidden(true)
 

@@ -27,7 +27,7 @@ struct QuizScreen3_Pace: View {
             // Subtitle
             Text("You can always change this.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.5))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.half))
 
             Spacer().frame(height: 48)
 
@@ -43,7 +43,7 @@ struct QuizScreen3_Pace: View {
                                 .font(TitheTypography.bodyMedium)
                             Text(pace.subtitle)
                                 .font(TitheTypography.captionLarge)
-                                .opacity(0.7)
+                                .opacity(TitheOpacity.strong)
                         }
                     }
                 }

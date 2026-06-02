@@ -10,6 +10,8 @@ import FamilyControls
 struct Screen8_AppSelection: View {
     @EnvironmentObject var state: OnboardingState
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var activitySelection = FamilyActivitySelection()
     @State private var showPicker = false
     @State private var hasSelected = false
@@ -30,7 +32,7 @@ struct Screen8_AppSelection: View {
                     .transition(.opacity)
             }
         }
-        .animation(TitheAnimation.slow, value: hasSelected)
+        .animation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion), value: hasSelected)
         .familyActivityPicker(
             isPresented: $showPicker,
             selection: $activitySelection
@@ -44,7 +46,7 @@ struct Screen8_AppSelection: View {
                 if let data = try? JSONEncoder().encode(newSelection) {
                     AppGroup.defaults.set(data, forKey: AppGroup.Keys.blockedAppsData)
                 }
-                withAnimation(TitheAnimation.slow) {
+                withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
                     hasSelected = true
                 }
             }
@@ -127,7 +129,7 @@ struct Screen8_AppSelection: View {
                 } label: {
                     Text("Edit selection")
                         .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.interactive.opacity(0.8))
+                        .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
                 }
             }
             .padding(.horizontal, 32)

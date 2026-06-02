@@ -43,7 +43,7 @@ struct ConsequenceConfirmationView: View {
                 // Detail
                 Text(detailText)
                     .font(TitheTypography.bodyMedium)
-                    .foregroundColor(TitheColors.cream.opacity(0.8))
+                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.intense))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, TitheSpacing.onboardingHorizontal)
 
@@ -59,7 +59,7 @@ struct ConsequenceConfirmationView: View {
                 .padding(.horizontal, TitheSpacing.xxxl)
                 .overlay(
                     RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
-                        .stroke(TitheColors.cream.opacity(0.4), lineWidth: 1)
+                        .stroke(TitheColors.cream.opacity(TitheOpacity.disabled), lineWidth: 1)
                 )
                 .padding(.bottom, TitheSpacing.safeBottom)
             }

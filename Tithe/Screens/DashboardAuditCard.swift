@@ -88,7 +88,7 @@ struct DashboardAuditCard: View {
             return TitheColors.destructive
         case .noAudit, .current:
             return colorScheme == .dark
-                ? TitheColors.skye.opacity(0.7)
+                ? TitheColors.skye.opacity(TitheOpacity.strong)
                 : TitheColors.rouge
         }
     }
@@ -154,7 +154,7 @@ struct DashboardAuditCard: View {
                     .overlay(
                         shape.strokeBorder(
                             state == .due
-                                ? TitheColors.destructive.opacity(0.4)
+                                ? TitheColors.destructive.opacity(TitheOpacity.disabled)
                                 : TitheColors.skye.opacity(0.08),
                             lineWidth: 1
                         )
@@ -165,7 +165,7 @@ struct DashboardAuditCard: View {
                     .overlay(
                         shape.strokeBorder(
                             state == .due
-                                ? TitheColors.destructive.opacity(0.5)
+                                ? TitheColors.destructive.opacity(TitheOpacity.half)
                                 : Color.black.opacity(0.04),
                             lineWidth: 1
                         )

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Destination Type
 
@@ -299,27 +300,27 @@ class OnboardingState: ObservableObject {
             isOnboardingComplete = true
             return
         }
-        withAnimation(TitheAnimation.slow) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             currentScreen = next
         }
     }
 
     func goBack() {
         guard let prev = previousScreen(before: currentScreen) else { return }
-        withAnimation(TitheAnimation.slow) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             currentScreen = prev
         }
     }
 
     func completeOnboarding() {
-        withAnimation(.easeInOut(duration: 0.5)) {
+        withAnimation(TitheAnimation.motion(.easeInOut(duration: 0.5), reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             isOnboardingComplete = true
         }
     }
 
     /// Skips the algorithm audit and advances directly to sign-in.
     func skipAlgorithmAudit() {
-        withAnimation(TitheAnimation.slow) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             currentScreen = .signIn
         }
     }

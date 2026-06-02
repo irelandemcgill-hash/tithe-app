@@ -149,6 +149,8 @@ private struct CommitmentToggleRow: View {
     @State private var isCompleted: Bool
     @State private var saveError = false
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     init(commitment: SchemaV1.AuditCommitment, auditService: AuditService) {
         self.commitment = commitment
         self.auditService = auditService
@@ -197,7 +199,7 @@ private struct CommitmentToggleRow: View {
         saveError = false
 
         // Optimistic update
-        withAnimation(TitheAnimation.standard) {
+        withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             isCompleted = newState
         }
 
@@ -216,7 +218,7 @@ private struct CommitmentToggleRow: View {
             // Revert on failure
             commitment.isCompleted = !newState
             commitment.completedAt = newState ? nil : Date()
-            withAnimation(TitheAnimation.standard) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
                 isCompleted = !newState
                 saveError = true
             }

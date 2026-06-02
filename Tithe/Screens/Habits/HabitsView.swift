@@ -15,6 +15,7 @@ struct HabitsView: View {
     @State private var expandedCategory: HabitCategory?
     @State private var showAddHabit = false
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -58,7 +59,7 @@ struct HabitsView: View {
 
             Image(systemName: "leaf")
                 .font(.system(size: 36, weight: .ultraLight))
-                .foregroundColor(TitheColors.secondaryText.opacity(0.5))
+                .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.half))
 
             Text("Your habits live here.")
                 .font(TitheTypography.headlineSmall)
@@ -146,7 +147,7 @@ struct HabitsView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .animation(TitheAnimation.standard, value: expandedCategory)
+        .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: expandedCategory)
     }
 
     // MARK: - Category Card
@@ -157,7 +158,7 @@ struct HabitsView: View {
 
         return Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            withAnimation {
+            withAnimation(TitheAnimation.motion(.default, reduceMotion: reduceMotion)) {
                 expandedCategory = isExpanded ? nil : category
             }
         } label: {
@@ -171,7 +172,7 @@ struct HabitsView: View {
 
                     Text("\(completedCount)/\(habits.count)")
                         .font(TitheTypography.captionLarge)
-                        .foregroundColor(isExpanded ? TitheColors.accentForeground.opacity(0.7) : TitheColors.secondaryText)
+                        .foregroundColor(isExpanded ? TitheColors.accentForeground.opacity(TitheOpacity.strong) : TitheColors.secondaryText)
                 }
 
                 Text(category.displayName)
@@ -183,7 +184,7 @@ struct HabitsView: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 1)
-                            .fill(isExpanded ? TitheColors.accentForeground.opacity(0.2) : TitheColors.divider)
+                            .fill(isExpanded ? TitheColors.accentForeground.opacity(TitheOpacity.faint) : TitheColors.divider)
                             .frame(height: 2)
                         RoundedRectangle(cornerRadius: 1)
                             .fill(isExpanded ? TitheColors.accentForeground : TitheColors.interactive)
@@ -196,7 +197,7 @@ struct HabitsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 14)
-                    .fill(isExpanded ? TitheColors.accent : (colorScheme == .dark ? TitheColors.surface.opacity(0.25) : TitheColors.surface.opacity(0.5)))
+                    .fill(isExpanded ? TitheColors.accent : (colorScheme == .dark ? TitheColors.surface.opacity(0.25) : TitheColors.surface.opacity(TitheOpacity.half)))
             )
         }
         // Combine the visual elements so VoiceOver hears one element instead
@@ -264,13 +265,13 @@ struct HabitsView: View {
                     Text(habit.name)
                         .font(TitheTypography.bodySmall)
                         .foregroundColor(completed ? TitheColors.secondaryText : TitheColors.primaryText)
-                        .strikethrough(completed, color: TitheColors.secondaryText.opacity(0.5))
+                        .strikethrough(completed, color: TitheColors.secondaryText.opacity(TitheOpacity.half))
 
                     // Quiet progress
                     if habit.daysActive > 0 {
                         Text("\(habit.daysActive) days active")
                             .font(TitheTypography.captionLarge)
-                            .foregroundColor(TitheColors.secondaryText.opacity(0.7))
+                            .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.strong))
                     }
                 }
 
@@ -285,7 +286,7 @@ struct HabitsView: View {
         .accessibilityValue(completed ? "Completed" : "Not completed")
         .accessibilityAddTraits(completed ? .isSelected : [])
         .accessibilityHint(completed ? "" : "Double tap to mark complete")
-        .animation(TitheAnimation.default, value: completed)
+        .animation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion), value: completed)
     }
 
     // MARK: - Add Habit Button

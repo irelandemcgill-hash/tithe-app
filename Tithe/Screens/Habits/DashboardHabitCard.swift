@@ -14,6 +14,7 @@ struct DashboardHabitCard: View {
 
     @State private var completedIDs: Set<UUID> = []
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if !activeHabits.isEmpty {
@@ -55,7 +56,7 @@ struct DashboardHabitCard: View {
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(
                     colorScheme == .dark
-                        ? TitheColors.skye.opacity(0.7)
+                        ? TitheColors.skye.opacity(TitheOpacity.strong)
                         : TitheColors.rouge
                 )
         }
@@ -87,7 +88,7 @@ struct DashboardHabitCard: View {
             completion.habit = habit
             modelContext.insert(completion)
             try? modelContext.save()
-            withAnimation(TitheAnimation.subtle) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                 completedIDs.insert(habit.id)
             }
         } label: {
@@ -115,7 +116,7 @@ struct DashboardHabitCard: View {
                             ? TitheColors.secondaryText
                             : TitheColors.primaryText
                     )
-                    .strikethrough(isDone, color: TitheColors.secondaryText.opacity(0.5))
+                    .strikethrough(isDone, color: TitheColors.secondaryText.opacity(TitheOpacity.half))
 
                 HStack(spacing: 4) {
                     Circle()
@@ -155,8 +156,8 @@ struct DashboardHabitCard: View {
                     isDone
                         ? Color.clear
                         : (colorScheme == .dark
-                            ? TitheColors.skye.opacity(0.2)
-                            : Color.black.opacity(0.15)),
+                            ? TitheColors.skye.opacity(TitheOpacity.faint)
+                            : Color.black.opacity(TitheOpacity.light)),
                     lineWidth: 1.5
                 )
                 .frame(width: 20, height: 20)
@@ -179,7 +180,7 @@ struct DashboardHabitCard: View {
         }
         .frame(width: TitheLayout.minTapTarget, height: TitheLayout.minTapTarget)
         .contentShape(Rectangle())
-        .animation(TitheAnimation.default, value: isDone)
+        .animation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion), value: isDone)
         .accessibilityHidden(true)
     }
 

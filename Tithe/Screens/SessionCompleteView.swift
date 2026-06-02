@@ -223,7 +223,7 @@ struct SessionCompleteView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
                 .background(TitheColors.accent)
-                .cornerRadius(14)
+                .cornerRadius(TitheRadius.card)
         }
         .buttonStyle(TithePrimaryButtonStyle())
     }

@@ -49,8 +49,8 @@ struct PresetPillsRow: View {
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 8)
                                 .background(TitheColors.surface)
-                                .cornerRadius(24)
-                                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(TitheColors.border, lineWidth: 1))
+                                .cornerRadius(TitheRadius.pill)
+                                .overlay(RoundedRectangle(cornerRadius: TitheRadius.lg).strokeBorder(TitheColors.border, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }

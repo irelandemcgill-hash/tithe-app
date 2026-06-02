@@ -64,11 +64,11 @@ struct Screen9_Amount: View {
                 HStack {
                     Text("$1")
                         .font(TitheTypography.labelXSmall)
-                        .foregroundColor(TitheColors.cream.opacity(0.4))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.disabled))
                     Spacer()
                     Text("$100")
                         .font(TitheTypography.labelXSmall)
-                        .foregroundColor(TitheColors.cream.opacity(0.4))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.disabled))
                 }
                 .padding(.horizontal, 44)
                 .accessibilityHidden(true)

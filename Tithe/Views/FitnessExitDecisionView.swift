@@ -16,6 +16,8 @@ struct FitnessExitDecisionView: View {
     @EnvironmentObject var consequenceService: ConsequenceService
     @EnvironmentObject var onboardingState: OnboardingState
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     // MARK: - Local State
 
     @State private var selectedOption: FitnessExitOption?
@@ -138,7 +140,7 @@ struct FitnessExitDecisionView: View {
 
     private func optionCard(option: FitnessExitOption, title: String, subtitle: String, icon: String) -> some View {
         Button {
-            withAnimation(TitheAnimation.default) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
                 selectedOption = option
             }
         } label: {

@@ -8,6 +8,8 @@ struct QuizScreen4_Results: View {
     @ObservedObject var viewModel: QuizViewModel
     var onConfirm: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var contentVisible = false
 
     var body: some View {
@@ -32,7 +34,7 @@ struct QuizScreen4_Results: View {
                 // Subtitle
                 Text("Based on what you told us. Add more anytime.")
                     .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.cream.opacity(0.5))
+                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.half))
 
                 Spacer().frame(height: 32)
 
@@ -61,7 +63,7 @@ struct QuizScreen4_Results: View {
         }
         .navigationBarBackButtonHidden(false)
         .onAppear {
-            withAnimation(TitheAnimation.entrance.delay(0.2)) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.entrance.delay(0.2), reduceMotion: reduceMotion)) {
                 contentVisible = true
             }
         }
@@ -83,7 +85,7 @@ struct QuizScreen4_Results: View {
             HStack(spacing: 14) {
                 Image(systemName: habit.category.systemImage)
                     .font(.system(size: 14))
-                    .foregroundColor(isIncluded ? TitheColors.espressoDeep : TitheColors.cream.opacity(0.4))
+                    .foregroundColor(isIncluded ? TitheColors.espressoDeep : TitheColors.cream.opacity(TitheOpacity.disabled))
                     .frame(width: 24)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -95,7 +97,7 @@ struct QuizScreen4_Results: View {
                             .opacity(TitheOpacity.heavy)
                     }
                 }
-                .foregroundColor(isIncluded ? TitheColors.espressoDeep : TitheColors.cream.opacity(0.5))
+                .foregroundColor(isIncluded ? TitheColors.espressoDeep : TitheColors.cream.opacity(TitheOpacity.half))
 
                 Spacer()
 
@@ -118,6 +120,6 @@ struct QuizScreen4_Results: View {
         .accessibilityLabel(habit.name)
         .accessibilityValue(isIncluded ? "Included" : "Excluded")
         .accessibilityHint("Double tap to \(isIncluded ? "exclude" : "include") this habit")
-        .animation(TitheAnimation.quick, value: isIncluded)
+        .animation(TitheAnimation.motion(TitheAnimation.quick, reduceMotion: reduceMotion), value: isIncluded)
     }
 }

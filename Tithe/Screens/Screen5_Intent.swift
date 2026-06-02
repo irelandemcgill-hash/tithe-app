@@ -39,7 +39,7 @@ struct Screen5_Intent: View {
             // Instruction
             Text("Select all that apply.")
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(0.5))
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.half))
 
             Spacer().frame(height: 32)
 

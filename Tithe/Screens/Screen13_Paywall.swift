@@ -230,7 +230,7 @@ struct Screen13_Paywall: View {
                     if let detail = detail {
                         Text(detail)
                             .font(TitheTypography.captionLarge)
-                            .foregroundColor(TitheColors.interactive.opacity(0.8))
+                            .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
                     }
                 }
 
@@ -243,7 +243,7 @@ struct Screen13_Paywall: View {
 
                     Text(period)
                         .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.cream.opacity(0.4))
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.disabled))
                 }
             }
             .padding(.horizontal, 20)

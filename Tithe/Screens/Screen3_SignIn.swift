@@ -9,6 +9,8 @@ struct Screen3_SignIn: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var authService: AuthService
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var showWhyModal = false
     @State private var headlineVisible = false
     @State private var subtextVisible = false
@@ -34,7 +36,7 @@ struct Screen3_SignIn: View {
                 // Subtext
                 Text("Tithe uses Sign in with Apple. Your name\nand email stay on your device unless\nyou say otherwise.")
                     .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.cream.opacity(0.7))
+                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
                     .opacity(subtextVisible ? 1 : 0)
@@ -64,7 +66,7 @@ struct Screen3_SignIn: View {
                     Button(action: { showWhyModal = true }) {
                         Text("Why Sign in with Apple?")
                             .font(TitheTypography.bodyXSmall)
-                            .foregroundColor(TitheColors.interactive.opacity(0.8))
+                            .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
                     }
 
                     // Error message
@@ -87,7 +89,7 @@ struct Screen3_SignIn: View {
 
             // Loading overlay
             if authService.isLoading {
-                Color.black.opacity(0.4).ignoresSafeArea()
+                Color.black.opacity(TitheOpacity.disabled).ignoresSafeArea()
                     .accessibilityHidden(true)
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: TitheColors.cream))
@@ -101,13 +103,13 @@ struct Screen3_SignIn: View {
                 state.advance()
                 return
             }
-            withAnimation(.easeOut(duration: 0.8).delay(0.3)) {
+            withAnimation(TitheAnimation.motion(.easeOut(duration: 0.8).delay(0.3), reduceMotion: reduceMotion)) {
                 headlineVisible = true
             }
-            withAnimation(.easeOut(duration: 0.8).delay(0.8)) {
+            withAnimation(TitheAnimation.motion(.easeOut(duration: 0.8).delay(0.8), reduceMotion: reduceMotion)) {
                 subtextVisible = true
             }
-            withAnimation(TitheAnimation.entrance.delay(1.3)) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.entrance.delay(1.3), reduceMotion: reduceMotion)) {
                 ctaVisible = true
             }
         }

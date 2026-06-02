@@ -110,7 +110,7 @@ private struct PlatformChip: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(
-                        isSelected ? TitheColors.interactive.opacity(0.4) : TitheColors.parchment.opacity(TitheOpacity.medium),
+                        isSelected ? TitheColors.interactive.opacity(TitheOpacity.disabled) : TitheColors.parchment.opacity(TitheOpacity.medium),
                         lineWidth: 1
                     )
             )

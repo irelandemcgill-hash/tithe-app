@@ -14,6 +14,8 @@ struct AuditCommitmentView: View {
     @State private var isGenerating = true
     @State private var generatedCommitments: [SchemaV1.AuditCommitment] = []
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 24) {
@@ -99,7 +101,7 @@ struct AuditCommitmentView: View {
             generatedCommitments = commitments
             // All selected by default
             selectedCommitments = Set(commitments.map { $0.id })
-            withAnimation(TitheAnimation.standard) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
                 isGenerating = false
             }
         }
