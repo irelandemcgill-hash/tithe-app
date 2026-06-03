@@ -29,6 +29,10 @@ struct Screen9B_LinkAccounts: View {
     /// Whether a Plaid Link sheet is actively presented.
     @State private var showingPlaidLink = false
 
+    /// Nacha/Dwolla require the user to authorize debits of their account. Captured
+    /// on the complete step, where the source/destination accounts and amount are known.
+    @State private var hasAuthorizedDebit = false
+
     var body: some View {
         ZStack {
             TitheColors.espressoDeep.ignoresSafeArea()
@@ -259,6 +263,16 @@ struct Screen9B_LinkAccounts: View {
 
     // MARK: - Complete
 
+    /// The exact ACH debit authorization shown to and accepted by the user. Written
+    /// verbatim to `tithe.poa.authorizationText` — the key SettlementService and
+    /// ConsequenceService already send to Dwolla on every transfer.
+    private var achAuthorizationText: String {
+        let amount = Int(state.titheAmount)
+        let source = state.linkedAccount?.displayName ?? "my linked checking account"
+        let destination = state.linkedDestinationAccount?.displayName ?? "my linked \(state.destinationType.label) account"
+        return "I authorize Tithe to debit \(source) $\(amount) each time I end a focus session early, and to transfer that amount to \(destination). This authorization remains in effect until I revoke it in Settings."
+    }
+
     private var completeContent: some View {
         VStack(spacing: 0) {
             Text("Linked.")
@@ -292,6 +306,20 @@ struct Screen9B_LinkAccounts: View {
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
+
+            Spacer().frame(height: 28)
+
+            TitheConsentRow(
+                isOn: $hasAuthorizedDebit,
+                accessibilityLabel: achAuthorizationText,
+                onDark: true
+            ) {
+                Text(achAuthorizationText)
+                    .font(TitheTypography.captionSmall)
+                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 32)
         }
     }
 
@@ -398,9 +426,16 @@ struct Screen9B_LinkAccounts: View {
 
             case .complete:
                 TitheContinueButton(title: "Continue") {
+                    // Persist the exact authorization shown — consumed by SettlementService:168
+                    // and ConsequenceService:224 on every transfer.
+                    UserDefaults.standard.set(achAuthorizationText, forKey: "tithe.poa.authorizationText")
+                    UserDefaults.standard.set(Date(), forKey: "tithe.poa.authorizationAcceptedAt")
                     state.advance()
                 }
                 .padding(.horizontal, 32)
+                .opacity(hasAuthorizedDebit ? 1 : TitheOpacity.disabled)
+                .disabled(!hasAuthorizedDebit)
+                .animation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion), value: hasAuthorizedDebit)
             }
         }
     }

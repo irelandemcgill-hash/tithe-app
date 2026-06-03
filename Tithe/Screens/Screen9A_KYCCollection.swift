@@ -32,6 +32,12 @@ struct Screen9A_KYCCollection: View {
     @State private var isSubmitting = false
     @State private var errorMessage: String?
 
+    // Dwolla requires the end user to accept Dwolla's ToS + Privacy when a verified
+    // customer is created. Gated, not pre-checked.
+    @State private var hasAcceptedDwollaTerms = false
+    @State private var showDwollaTerms = false
+    @State private var showDwollaPrivacy = false
+
     private static let defaultDOB: Date = {
         // Default the picker ~25 years back so it lands in a plausible range.
         Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()
@@ -124,6 +130,26 @@ struct Screen9A_KYCCollection: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isStaticText)
                     }
+
+                    TitheConsentRow(
+                        isOn: $hasAcceptedDwollaTerms,
+                        accessibilityLabel: "I agree to Dwolla's Terms of Service and Privacy Policy"
+                    ) {
+                        VStack(alignment: .leading, spacing: TitheSpacing.xs) {
+                            Text("Tithe moves money through Dwolla, our payments partner. By continuing, you agree to Dwolla's Terms of Service and Privacy Policy.")
+                                .font(TitheTypography.captionSmall)
+                                .foregroundColor(TitheColors.secondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
+                            HStack(spacing: TitheSpacing.sm) {
+                                Button("Dwolla Terms") { showDwollaTerms = true }
+                                Text("·").foregroundColor(TitheColors.secondaryText)
+                                Button("Dwolla Privacy") { showDwollaPrivacy = true }
+                            }
+                            .font(TitheTypography.captionLarge)
+                            .foregroundColor(TitheColors.accent)
+                        }
+                    }
+                    .padding(.top, TitheSpacing.xs)
                 }
                 .padding(.horizontal, TitheSpacing.xl)
                 .padding(.bottom, TitheSpacing.lg)
@@ -134,11 +160,28 @@ struct Screen9A_KYCCollection: View {
             }
             .padding(.horizontal, TitheSpacing.xl)
             .padding(.bottom, TitheSpacing.xl)
-            .opacity(isFormValid && !isSubmitting ? 1 : TitheOpacity.disabled)
-            .disabled(!isFormValid || isSubmitting)
-            .animation(TitheAnimation.motion(.easeInOut, reduceMotion: reduceMotion), value: isFormValid)
+            .opacity(canSubmit && !isSubmitting ? 1 : TitheOpacity.disabled)
+            .disabled(!canSubmit || isSubmitting)
+            .animation(TitheAnimation.motion(.easeInOut, reduceMotion: reduceMotion), value: canSubmit)
+        }
+        .sheet(isPresented: $showDwollaTerms) {
+            NavigationStack {
+                LegalWebView(url: LegalLinks.dwollaTerms)
+                    .navigationTitle("Dwolla Terms")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+        .sheet(isPresented: $showDwollaPrivacy) {
+            NavigationStack {
+                LegalWebView(url: LegalLinks.dwollaPrivacy)
+                    .navigationTitle("Dwolla Privacy")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
         }
     }
+
+    /// Continue is enabled only when identity is valid AND Dwolla's terms are accepted.
+    private var canSubmit: Bool { isFormValid && hasAcceptedDwollaTerms }
 
     // MARK: - Field helpers
 
@@ -170,7 +213,7 @@ struct Screen9A_KYCCollection: View {
     // MARK: - Submission
 
     private func submit() {
-        guard isFormValid, !isSubmitting else { return }
+        guard canSubmit, !isSubmitting else { return }
         isSubmitting = true
         errorMessage = nil
 
@@ -201,6 +244,9 @@ struct Screen9A_KYCCollection: View {
             await MainActor.run {
                 isSubmitting = false
                 if ok {
+                    // Record Dwolla ToS acceptance for retention / dispute defense.
+                    UserDefaults.standard.set(Date(), forKey: "tithe.dwolla.tosAcceptedAt")
+                    UserDefaults.standard.set("dwolla-tos-v1", forKey: "tithe.dwolla.tosVersion")
                     state.advance()
                 } else {
                     // NOTE (production hardening): sandbox auto-verifies, so success here
