@@ -220,9 +220,26 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         // Use the session dedup UUID as sessionId; fall back to a fresh UUID if not set
         let sessionId = AppGroup.defaults.string(forKey: AppGroup.Keys.consequenceTriggeredSessionId) ?? UUID().uuidString
 
-        // Use POA text stored during account linking; fall back to static NACHA text if missing
-        let authorizationText = UserDefaults.standard.string(forKey: "tithe.poa.authorizationText")
-            ?? "I authorize Tithe to transfer funds from my linked account for focus session consequences."
+        // Compliance: never debit on a generic/absent authorization. If the POA text
+        // the user accepted is missing, record the obligation as .owed (it stands and
+        // can be settled later once authorization is re-established) rather than
+        // debiting on boilerplate text, which would be a non-compliant ACH authorization.
+        guard let authorizationText = UserDefaults.standard.string(forKey: "tithe.poa.authorizationText"),
+              !authorizationText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            TitheLog.savings.warning("Missing debit authorization — recording savings consequence as .owed")
+            let record = ConsequenceRecord(
+                id: UUID(),
+                triggeredAt: Date(),
+                method: .future,
+                amountOrGoal: amount,
+                goalType: nil,
+                outcome: .owed
+            )
+            consequenceStore.append(record)
+            lastOutcome = .owed
+            consequencePhase = .confirmed(.owed)
+            return
+        }
 
         let transferResult = await savingsService.initiateTransfer(
             userId: userId,

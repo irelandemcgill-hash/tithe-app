@@ -270,7 +270,7 @@ struct Screen9B_LinkAccounts: View {
         let amount = Int(state.titheAmount)
         let source = state.linkedAccount?.displayName ?? "my linked checking account"
         let destination = state.linkedDestinationAccount?.displayName ?? "my linked \(state.destinationType.label) account"
-        return "I authorize Tithe to debit \(source) $\(amount) each time I end a focus session early, and to transfer that amount to \(destination). This authorization remains in effect until I revoke it in Settings."
+        return "I authorize Tithe to debit \(source) $\(amount) each time I end a focus session early, and to transfer that amount to \(destination). This authorization stays in effect until I revoke it by emailing support@takeyourtithe.com."
     }
 
     private var completeContent: some View {

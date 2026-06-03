@@ -73,7 +73,7 @@ HOW IT WORKS
 
 Before you begin a focus session, you choose three destinations: personal savings, charitable giving, or physical movement.
 
-If you're tempted to break focus early, your attention doesn't disappear into the void. It redirects. A transfer to your savings account via Plaid. A donation to a cause you believe in through Every.org. A fitness activity logged through Apple HealthKit.
+If you're tempted to break focus early, your attention doesn't disappear into the void. It redirects. A transfer to your own savings account. A donation to a cause you believe in through Every.org. A fitness activity logged through Apple HealthKit.
 
 The mechanic is simple. The effect compounds. Over time, distraction stops being a leak and becomes a redirect toward something you've chosen to value.
 
@@ -112,7 +112,7 @@ Privacy Policy: https://app.takeyourtithe.com/privacy
 - Focus sessions with a clean countdown timer
 - App blocking during active sessions (via Screen Time)
 - Three tithe methods: savings, charity, fitness
-- Bank connection via Plaid for automatic savings transfers
+- Bank linking via Plaid (verification); savings transfers via Dwolla (ACH)
 - Curated nonprofit selection through Every.org
 - HealthKit integration for workout-based tithes
 - Scheduled focus windows with per-day-of-week recurrence

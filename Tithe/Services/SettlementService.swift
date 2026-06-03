@@ -165,8 +165,15 @@ final class SettlementService: ObservableObject {
         // NOT re-prompt. The user already authorized debits for focus session
         // consequences — this is the same authorization being honored late,
         // not a fresh consent.
-        let authText = UserDefaults.standard.string(forKey: "tithe.poa.authorizationText")
-            ?? "I authorize Tithe to transfer funds from my linked account for focus session consequences."
+        // Compliance: never debit on a generic/absent authorization. If the POA text
+        // the user accepted is missing (e.g. account linked before POA capture, or
+        // UserDefaults cleared), route to re-link so authorization is re-established —
+        // do NOT fall back to boilerplate, which would be a non-compliant ACH
+        // authorization (no specific account/amount, no revocation contact).
+        guard let authText = UserDefaults.standard.string(forKey: "tithe.poa.authorizationText"),
+              !authText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return .needsRelink
+        }
 
         let outcome: SavingsTransferOutcome
         if let onInitiateSavingsTransfer {

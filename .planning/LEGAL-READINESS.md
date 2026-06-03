@@ -1,0 +1,40 @@
+# Real-Money Go-Live — Legal/Compliance Readiness Tracker
+
+> From the `tithe-legal-compliance` assessment, 2026-06-03. **Not legal advice** — items in "Needs qualified counsel" must be reviewed by a licensed attorney / payments compliance professional / Dwolla's compliance team before real money moves.
+
+**Overall: NO-GO** until the blockers below clear. Hard external gate: **Dwolla production approval not yet issued** — no real money can move without it.
+
+## Domain verdicts
+| Domain | Call | Core blockers |
+|---|---|---|
+| Dwolla / Nacha | NO-GO | prod approval (gate) · ACH auth gaps · no server-side acceptance record |
+| App Store | NO-GO (prod-rails build) | Guideline 3.2.1(viii) submission-entity · 4.10 Screen Time monetization · listing accuracy |
+| Privacy / ToS | NO-GO | SSN undisclosed · incomplete Dwolla categories · no CCPA · revocation promise unmet |
+| Family Controls | CONDITIONAL | undisclosed 3-strike subscription-termination · prod entitlement unconfirmed |
+
+## Fixed this session (committed)
+- [x] **Hard-fail on missing ACH authorization** — removed the generic fallback string in `SettlementService` (→ `.needsRelink`) and `ConsequenceService` (→ records `.owed`). No debit ever proceeds on boilerplate auth text.
+- [x] **ACH authorization text** now names a real revocation contact (support@takeyourtithe.com) instead of promising a Settings action that doesn't exist (`Screen9B_LinkAccounts.swift`).
+- [x] **App Store description** corrected — no longer claims transfers happen "via Plaid" (Dwolla moves money; Plaid verifies) (`AppStoreMetadata.md`).
+- [x] **Privacy-policy clauses drafted** for the website (SSN, Dwolla data, retention, CCPA) — see `PRIVACY-POLICY-DRAFT-CLAUSES.md`. Founder publishes after counsel review.
+
+## Remaining engineering / product (founder-actionable, sequenced)
+- [ ] **Server-side acceptance records** — write Dwolla ToS acceptance (Screen9A) and POA acceptance (Screen9B) to Firestore at consent time (uid, timestamp, version, customerUrl). Currently `UserDefaults`-only, which isn't an auditable record. *(Note: per-transfer `authorizationText` is already written server-side in `index.js:746`; this adds the consent-time record.)*
+- [ ] **Revoke / remove-account action in Settings** — build the action the auth text + Nacha imply; on removal, clear POA + delete the Dwolla funding source. Then extend the auth text to also cite "remove your linked account in Settings."
+- [ ] **3-strike disclosure** — disclose on `Screen7_FamilyControlsPriming` and in ToS that revoking Family Controls 3× during sessions terminates the subscription.
+- [ ] **KYC status handling** — surface Dwolla `retry` / `document` / `suspended` as distinct states in `Screen9A` (not a generic error); production KYC does not auto-verify like sandbox.
+- [ ] **Tighten Family Controls disclosure** — scope "no data leaves your device" to Screen Time / app-selection data specifically.
+- [ ] **Confirm production provisioning profile** includes `com.apple.developer.family-controls`.
+- [ ] **Audit Cloud Functions logs** — ensure SSN last-4 is never written to any `console.log`/`console.error` in `createDwollaCustomer`.
+- [ ] **Unify ToS URL** across App Store listing, `LegalConsentView.swift`, `TermsOfServiceView.swift`.
+- [ ] **App Store review notes** — add the 4.10 (Screen Time) and 3.2.1(viii) (submission entity) responses; distinguish the me-to-me ACH consequence from a payment for the service.
+
+## Needs qualified counsel (external track — founder)
+1. **State money-transmitter licensing** — does Tithe itself need a license even with Dwolla as the licensed mover? (the big one)
+2. GLBA Safeguards Rule applicability.
+3. Regulation E applicability + enforceability of the ToS liability waiver.
+4. Dwolla Platform Agreement: consent language, "auditable manner" record, ToS version-tracking, SSN-transit security.
+5. App Store Guideline 3.2.1(viii) submission-entity risk (+ engage Apple Developer Relations).
+6. CCPA / multi-state privacy-policy authorship (the drafted clauses need legal sign-off).
+7. Nacha WEB authorization sufficiency (ODFI may have its own template).
+8. Legality of the 3-strike subscription-termination tied to an OS permission (auto-renewal / consumer-protection law).
