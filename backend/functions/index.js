@@ -356,15 +356,23 @@ exports.createRelinkToken = onCall(
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * createDwollaCustomer — Creates an unverified Dwolla Customer for the user.
+ * createDwollaCustomer — Creates (or upgrades) the user's Dwolla Customer.
  *
- * Called once during onboarding (after Sign in with Apple).
- * Unverified customers can receive ACH transfers — sufficient for me-to-me savings.
- * Stores the Dwolla customer URL on the user's Firestore doc.
+ * SCOPED KYC: the customer TYPE depends on which consequence method the user
+ * needs, signalled by whether KYC fields are supplied:
+ *   - KYC present (address/DOB/SSN-last4) → VERIFIED personal customer. REQUIRED
+ *     for me-to-me ACH (the savings/.future consequence). Unverified customers
+ *     hit "Restricted: Account or customer restricted" on me-to-me transfers.
+ *   - KYC absent → UNVERIFIED customer. Sufficient for charity (.cause) sends.
+ * Upgrade: a charity-first user who later chooses savings re-calls with KYC and
+ * the existing unverified customer is upgraded in place to verified.
+ *
+ * Backward compatible: the current app sends only name/email → unverified, same
+ * as before, until the iOS KYC screen ships.
  *
  * Callable — Firebase Auth verified automatically.
- * Data: { firstName: string, lastName: string, email: string }
- * Response: { success: boolean, customerUrl?: string }
+ * Data: { firstName, lastName, email, address1?, city?, state?, postalCode?, dateOfBirth?, ssn? }
+ * Response: { success, customerUrl?, status?, verified?, error? }
  */
 exports.createDwollaCustomer = onCall(
   { region: "us-central1" },
@@ -374,58 +382,79 @@ exports.createDwollaCustomer = onCall(
     }
 
     const uid = request.auth.uid;
-    const { firstName, lastName, email } = request.data;
+    const {
+      firstName, lastName, email,
+      address1, city, state, postalCode, dateOfBirth, ssn,
+    } = request.data;
 
     if (!firstName || !lastName || !email) {
       throw new Error("firstName, lastName, and email are required");
     }
 
+    const hasKyc = !!(address1 && city && state && postalCode && dateOfBirth && ssn);
+    const ip = request.rawRequest?.ip || "127.0.0.1";
+    const verifiedBody = {
+      firstName, lastName, email, type: "personal",
+      address1, city, state, postalCode, dateOfBirth, ssn, ipAddress: ip,
+    };
+    const unverifiedBody = { firstName, lastName, email, type: "unverified", ipAddress: ip };
+
+    const readStatus = async (url) => {
+      try { const c = await dwollaClient.get(url); return { status: c.body.status, type: c.body.type }; }
+      catch { return { status: null, type: null }; }
+    };
+    const persist = (url, status, type) =>
+      db.collection("users").doc(uid).set(
+        { dwollaCustomerUrl: url, dwollaCustomerStatus: status || null, dwollaCustomerType: type || null },
+        { merge: true }
+      );
+
     try {
-      // Check if customer already exists
+      // Existing customer?
       const userDoc = await db.collection("users").doc(uid).get();
-      if (userDoc.exists && userDoc.data().dwollaCustomerUrl) {
-        return { success: true, customerUrl: userDoc.data().dwollaCustomerUrl };
+      const existingUrl = userDoc.exists ? userDoc.data().dwollaCustomerUrl : null;
+      if (existingUrl) {
+        const cur = await readStatus(existingUrl);
+        // Upgrade unverified → verified when KYC is now supplied.
+        if (hasKyc && cur.type !== "personal") {
+          await dwollaClient.post(existingUrl, verifiedBody);
+          const after = await readStatus(existingUrl);
+          await persist(existingUrl, after.status, after.type);
+          console.log(`[Tithe] Dwolla customer upgraded to verified for ${uid} (status=${after.status})`);
+          return { success: true, customerUrl: existingUrl, status: after.status, verified: after.status === "verified" };
+        }
+        await persist(existingUrl, cur.status, cur.type);
+        return { success: true, customerUrl: existingUrl, status: cur.status, verified: cur.status === "verified" };
       }
 
-      // Create unverified customer in Dwolla
-      const customerResponse = await dwollaClient.post("customers", {
-        firstName: firstName,
-        lastName: lastName,
-        email: email,
-        type: "unverified",
-        ipAddress: request.rawRequest?.ip || "127.0.0.1",
-      });
+      // Create new customer — verified if KYC supplied, else unverified.
+      const resp = await dwollaClient.post("customers", hasKyc ? verifiedBody : unverifiedBody);
+      const customerUrl = resp.headers.get("Location");
+      const { status, type } = await readStatus(customerUrl);
+      await persist(customerUrl, status, type);
 
-      const customerUrl = customerResponse.headers.get("Location");
-
-      // Store Dwolla customer URL on user doc
-      await db.collection("users").doc(uid).set({
-        dwollaCustomerUrl: customerUrl,
-      }, { merge: true });
-
-      console.log(`[Tithe] Dwolla customer created for ${uid}: ${customerUrl}`);
-      return { success: true, customerUrl: customerUrl };
+      console.log(`[Tithe] Dwolla ${hasKyc ? "verified" : "unverified"} customer created for ${uid}: ${customerUrl} (status=${status})`);
+      return { success: true, customerUrl, status, verified: status === "verified" };
     } catch (error) {
       console.error("[Tithe] createDwollaCustomer error:", error.message);
 
       // Handle duplicate customer (Dwolla returns 400 with existing email)
       if (error.body && error.body._embedded && error.body._embedded.errors) {
-        const dupError = error.body._embedded.errors.find(
-          (e) => e.code === "Duplicate"
-        );
+        const dupError = error.body._embedded.errors.find((e) => e.code === "Duplicate");
         if (dupError) {
-          // Search for existing customer by email
           try {
-            const searchResponse = await dwollaClient.get("customers", {
-              email: email,
-            });
+            const searchResponse = await dwollaClient.get("customers", { email: email });
             const customers = searchResponse.body._embedded.customers;
             if (customers.length > 0) {
-              const existingUrl = customers[0]._links.self.href;
-              await db.collection("users").doc(uid).set({
-                dwollaCustomerUrl: existingUrl,
-              }, { merge: true });
-              return { success: true, customerUrl: existingUrl };
+              const existing = customers[0];
+              const existingUrl = existing._links.self.href;
+              if (hasKyc && existing.type !== "personal") {
+                try { await dwollaClient.post(existingUrl, verifiedBody); }
+                catch (upErr) { console.error("[Tithe] upgrade-on-duplicate error:", upErr.message); }
+              }
+              const { status, type } = await readStatus(existingUrl);
+              await persist(existingUrl, status, type);
+              return { success: true, customerUrl: existingUrl, status, verified: status === "verified" };
             }
           } catch (searchErr) {
             console.error("[Tithe] Dwolla customer search error:", searchErr.message);
@@ -674,10 +703,9 @@ exports.initiateDwollaTransfer = onCall(
               currency: "USD",
               value: Number(amount).toFixed(2),
             },
-            metadata: {
-              sessionId: sessionId || "unknown",
-              app: "Tithe",
-            },
+            // NOTE: no `metadata` — Dwolla rejects it for this transfer type
+            // ("Metadata not supported for this type of transfer"). sessionId is
+            // persisted on the Firestore transfer record below instead.
           },
           { "Idempotency-Key": idempotencyKey }
         );
