@@ -385,6 +385,24 @@ class BankConnectionService: ObservableObject {
         }
     }
 
+    /// Full ACH revocation: removes the user's Dwolla funding sources server-side and
+    /// records the revocation. On success the caller clears local linked-account + POA
+    /// state. Returns false if the backend call fails (caller leaves state intact).
+    func revokeBankAuthorization() async -> Bool {
+        do {
+            let result = try await Functions.functions().httpsCallable("revokeBankAuthorization").call([:])
+            guard let data = result.data as? [String: Any],
+                  let success = data["success"] as? Bool, success else {
+                TitheLog.bank.error("revokeBankAuthorization returned failure")
+                return false
+            }
+            return true
+        } catch {
+            TitheLog.bank.error("revokeBankAuthorization failed: \(error.localizedDescription)")
+            return false
+        }
+    }
+
     /// Creates a Dwolla customer for the authenticated user.
     /// Called once during onboarding after account creation.
     func createDwollaCustomer(

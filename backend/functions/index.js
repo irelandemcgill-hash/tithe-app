@@ -1176,6 +1176,62 @@ exports.recordConsent = onCall(
   }
 );
 
+/**
+ * revokeBankAuthorization — full ACH revocation (Nacha: the user can stop debits).
+ *
+ * Removes the user's Dwolla funding sources (POST removed:true) so no further debit
+ * can resolve, clears the stored funding URLs, and writes an auditable revocation
+ * record. The verified Customer is left intact so the user can re-link later. Does
+ * NOT touch already-owed obligations — revocation stops FUTURE debits only.
+ */
+exports.revokeBankAuthorization = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign-in required");
+    }
+
+    const uid = request.auth.uid;
+    const userRef = db.collection("users").doc(uid);
+    const userDoc = await userRef.get();
+    const data = userDoc.exists ? userDoc.data() : {};
+
+    // Remove funding sources at Dwolla — best-effort per source.
+    for (const field of ["dwollaSourceFundingUrl", "dwollaDestFundingUrl"]) {
+      const url = data[field];
+      if (url) {
+        try {
+          await dwollaClient.post(url, { removed: true });
+        } catch (err) {
+          console.warn(`[revokeBankAuthorization] remove ${field} failed:`, err.message);
+        }
+      }
+    }
+
+    // Clear the stored funding URLs so no transfer path can resolve them.
+    await userRef.set(
+      {
+        dwollaSourceFundingUrl: admin.firestore.FieldValue.delete(),
+        dwollaDestFundingUrl: admin.firestore.FieldValue.delete(),
+      },
+      { merge: true }
+    );
+
+    // Auditable revocation record.
+    const ip =
+      request.rawRequest?.ip ||
+      request.rawRequest?.headers?.["x-forwarded-for"] ||
+      null;
+    await userRef.collection("consents").add({
+      type: "ach_revocation",
+      ip,
+      acceptedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    return { success: true };
+  }
+);
+
 exports.deleteAccount = onCall(
   { region: "us-central1" },
   async (request) => {

@@ -19,6 +19,8 @@ struct SettingsView: View {
     @State private var showingPlaidLink = false
     @State private var showValuesQuiz = false
     @State private var showRetakeAudit = false
+    @State private var showingRevokeConfirm = false
+    @State private var isRevoking = false
 
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
@@ -281,6 +283,34 @@ struct SettingsView: View {
                     }
                 }
 
+                // Revoke ACH authorization + remove linked accounts (Nacha revocation).
+                if onboardingState.linkedAccount != nil || onboardingState.linkedDestinationAccount != nil {
+                    sectionDivider
+                    Button(role: .destructive) {
+                        showingRevokeConfirm = true
+                    } label: {
+                        HStack {
+                            Text(isRevoking ? "Removing…" : "Remove linked accounts")
+                                .font(TitheTypography.bodySmall)
+                                .foregroundColor(TitheColors.destructive)
+                            Spacer()
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .disabled(isRevoking)
+                    .accessibilityLabel("Remove linked accounts and revoke debit authorization")
+                    .confirmationDialog(
+                        "Remove your linked accounts?",
+                        isPresented: $showingRevokeConfirm,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Remove", role: .destructive) { revokeBankAuthorization() }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("This revokes your authorization for Tithe to debit your account and removes both linked accounts. Any tithe you already owe still stands. You can re-link anytime.")
+                    }
+                }
+
                 if let charity = onboardingState.selectedCharity {
                     sectionDivider
                     settingsRow(
@@ -326,6 +356,27 @@ struct SettingsView: View {
                         showingPlaidLink = false
                     }
                 )
+            }
+        }
+    }
+
+    // MARK: - Revoke
+
+    /// Full revoke: removes Dwolla funding sources server-side, then clears local
+    /// linked-account + POA state. Already-owed obligations are left intact.
+    private func revokeBankAuthorization() {
+        guard !isRevoking else { return }
+        isRevoking = true
+        Task {
+            let ok = await bankService.revokeBankAuthorization()
+            await MainActor.run {
+                isRevoking = false
+                guard ok else { return }
+                onboardingState.linkedAccount = nil
+                onboardingState.linkedDestinationAccount = nil
+                UserDefaults.standard.removeObject(forKey: "tithe.poa.authorizationText")
+                UserDefaults.standard.removeObject(forKey: "tithe.poa.authorizationAcceptedAt")
+                bankService.reset()
             }
         }
     }
