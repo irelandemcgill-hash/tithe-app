@@ -120,6 +120,7 @@
 		AAA00207 /* Screen7_FamilyControlsPriming.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00207 /* Screen7_FamilyControlsPriming.swift */; };
 		AAA00208 /* Screen8_AppSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00208 /* Screen8_AppSelection.swift */; };
 		AAA00209 /* Screen9_Amount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00209 /* Screen9_Amount.swift */; };
+		AAA00261 /* Screen9A_KYCCollection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00261 /* Screen9A_KYCCollection.swift */; };
 		AAA00210 /* Screen10_HealthKitPriming.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00210 /* Screen10_HealthKitPriming.swift */; };
 		AAA00211 /* Screen11_FitnessConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00211 /* Screen11_FitnessConfig.swift */; };
 		AAA00212 /* Screen12_NotificationsPriming.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00212 /* Screen12_NotificationsPriming.swift */; };
@@ -374,6 +375,7 @@
 		BBB00207 /* Screen7_FamilyControlsPriming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen7_FamilyControlsPriming.swift; sourceTree = "<group>"; };
 		BBB00208 /* Screen8_AppSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen8_AppSelection.swift; sourceTree = "<group>"; };
 		BBB00209 /* Screen9_Amount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen9_Amount.swift; sourceTree = "<group>"; };
+		BBB00261 /* Screen9A_KYCCollection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen9A_KYCCollection.swift; sourceTree = "<group>"; };
 		BBB00210 /* Screen10_HealthKitPriming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen10_HealthKitPriming.swift; sourceTree = "<group>"; };
 		BBB00211 /* Screen11_FitnessConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen11_FitnessConfig.swift; sourceTree = "<group>"; };
 		BBB00212 /* Screen12_NotificationsPriming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen12_NotificationsPriming.swift; sourceTree = "<group>"; };
@@ -587,6 +589,7 @@
 				BBB00207 /* Screen7_FamilyControlsPriming.swift */,
 				BBB00208 /* Screen8_AppSelection.swift */,
 				BBB00209 /* Screen9_Amount.swift */,
+				BBB00261 /* Screen9A_KYCCollection.swift */,
 				BBB50025 /* Screen9B_LinkAccounts.swift */,
 				BBB00210 /* Screen10_HealthKitPriming.swift */,
 				BBB00211 /* Screen11_FitnessConfig.swift */,
@@ -1099,6 +1102,7 @@
 				AAA00207 /* Screen7_FamilyControlsPriming.swift in Sources */,
 				AAA00208 /* Screen8_AppSelection.swift in Sources */,
 				AAA00209 /* Screen9_Amount.swift in Sources */,
+				AAA00261 /* Screen9A_KYCCollection.swift in Sources */,
 				AAA50025 /* Screen9B_LinkAccounts.swift in Sources */,
 				AAA00210 /* Screen10_HealthKitPriming.swift in Sources */,
 				AAA00211 /* Screen11_FitnessConfig.swift in Sources */,

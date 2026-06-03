@@ -28,6 +28,8 @@ struct OnboardingContainerView: View {
                     Screen8_AppSelection()
                 case .amount:
                     Screen9_Amount()
+                case .kycCollection:
+                    Screen9A_KYCCollection()
                 case .linkAccounts:
                     Screen9B_LinkAccounts()
                 case .healthKitPriming:

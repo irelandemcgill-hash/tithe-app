@@ -371,14 +371,40 @@ class BankConnectionService: ObservableObject {
 
     /// Creates a Dwolla customer for the authenticated user.
     /// Called once during onboarding after account creation.
-    func createDwollaCustomer(firstName: String, lastName: String, email: String) async -> Bool {
+    func createDwollaCustomer(
+        firstName: String,
+        lastName: String,
+        email: String,
+        address1: String? = nil,
+        city: String? = nil,
+        state: String? = nil,
+        postalCode: String? = nil,
+        dateOfBirth: String? = nil,
+        ssn: String? = nil
+    ) async -> Bool {
         do {
-            let callable = Functions.functions().httpsCallable("createDwollaCustomer")
-            let result = try await callable.call([
+            var payload: [String: Any] = [
                 "firstName": firstName,
                 "lastName": lastName,
                 "email": email
-            ])
+            ]
+            // KYC fields are sent only when ALL are present. The backend then creates
+            // (or upgrades an existing unverified customer) to a VERIFIED Dwolla customer,
+            // which is required for the savings me-to-me ACH consequence. Absent → unverified
+            // (sufficient for charity). SSN is passed through to Dwolla, never persisted by us.
+            if let address1, let city, let state, let postalCode, let dateOfBirth, let ssn,
+               !address1.isEmpty, !city.isEmpty, !state.isEmpty,
+               !postalCode.isEmpty, !dateOfBirth.isEmpty, !ssn.isEmpty {
+                payload["address1"] = address1
+                payload["city"] = city
+                payload["state"] = state
+                payload["postalCode"] = postalCode
+                payload["dateOfBirth"] = dateOfBirth
+                payload["ssn"] = ssn
+            }
+
+            let callable = Functions.functions().httpsCallable("createDwollaCustomer")
+            let result = try await callable.call(payload)
 
             guard let data = result.data as? [String: Any],
                   let success = data["success"] as? Bool, success else {

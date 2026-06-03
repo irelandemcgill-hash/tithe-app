@@ -70,6 +70,7 @@ enum OnboardingScreen: Int, CaseIterable {
     case familyControls
     case appSelection
     case amount            // conditional: savings/charity only
+    case kycCollection     // conditional: savings (.future) only — KYC for a verified Dwolla customer
     case linkAccounts      // conditional: savings (.future) only
     case healthKitPriming  // conditional: fitness only
     case fitnessConfig     // conditional: fitness only
@@ -92,7 +93,7 @@ enum OnboardingScreen: Int, CaseIterable {
     /// All screens in the progress bar range (intent through notifications).
     static let configScreens: [OnboardingScreen] = [
         .intent, .redirect, .algorithmAudit, .signIn, .familyControls, .appSelection,
-        .amount, .linkAccounts, .healthKitPriming, .fitnessConfig, .notifications
+        .amount, .kycCollection, .linkAccounts, .healthKitPriming, .fitnessConfig, .notifications
     ]
 }
 
@@ -353,11 +354,14 @@ class OnboardingState: ObservableObject {
                 return .amount
             }
         case .amount:
-            // After amount: savings (.future) → linkAccounts, charity (.cause) → notifications
+            // After amount: savings (.future) → KYC, charity (.cause) → notifications
             if selectedMethod == .future {
-                return .linkAccounts
+                return .kycCollection
             }
             return .notifications
+        case .kycCollection:
+            // After KYC (savings only): link the bank accounts
+            return .linkAccounts
         case .linkAccounts:
             // After account linking: skip healthKit + fitness → notifications
             return .notifications
@@ -377,7 +381,10 @@ class OnboardingState: ObservableObject {
         case .thesis:
             return nil
         case .linkAccounts:
-            // Going back from account linking → amount
+            // Going back from account linking → KYC
+            return .kycCollection
+        case .kycCollection:
+            // Going back from KYC → amount
             return .amount
         case .notifications:
             // Going back from notifications: future → linkAccounts, fitness → fitnessConfig, cause → amount
