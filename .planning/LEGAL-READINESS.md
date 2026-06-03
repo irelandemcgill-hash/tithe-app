@@ -19,8 +19,8 @@
 - [x] **Privacy-policy clauses drafted** for the website (SSN, Dwolla data, retention, CCPA) — see `PRIVACY-POLICY-DRAFT-CLAUSES.md`. Founder publishes after counsel review.
 
 ## Remaining engineering / product (founder-actionable, sequenced)
-- [ ] **Server-side acceptance records** — write Dwolla ToS acceptance (Screen9A) and POA acceptance (Screen9B) to Firestore at consent time (uid, timestamp, version, customerUrl). Currently `UserDefaults`-only, which isn't an auditable record. *(Note: per-transfer `authorizationText` is already written server-side in `index.js:746`; this adds the consent-time record.)*
-- [ ] **Revoke / remove-account action in Settings** — build the action the auth text + Nacha imply; on removal, clear POA + delete the Dwolla funding source. Then extend the auth text to also cite "remove your linked account in Settings."
+- [x] **Server-side acceptance records (L1, done — commit 9f61202)** — `recordConsent` Cloud Function writes `users/{uid}/consents` with IP + server timestamp; Screen9A records `dwolla_tos`, Screen9B records `ach_authorization`. Deployed to sandbox. (Device-local copies + per-transfer `authorizationText` retained as fallbacks.)
+- [x] **Revoke / remove-account action in Settings (L2, done — commit 6ab9372)** — `revokeBankAuthorization` Cloud Function removes both Dwolla funding sources + clears stored URLs + writes an `ach_revocation` record; Settings has a destructive "Remove linked accounts" action that also clears POA. Auth text updated to cite the Settings path. Deployed to sandbox. Already-owed obligations left intact.
 - [ ] **3-strike disclosure** — disclose on `Screen7_FamilyControlsPriming` and in ToS that revoking Family Controls 3× during sessions terminates the subscription.
 - [ ] **KYC status handling** — surface Dwolla `retry` / `document` / `suspended` as distinct states in `Screen9A` (not a generic error); production KYC does not auto-verify like sandbox.
 - [ ] **Tighten Family Controls disclosure** — scope "no data leaves your device" to Screen Time / app-selection data specifically.
