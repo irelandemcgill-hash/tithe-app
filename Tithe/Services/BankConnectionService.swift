@@ -369,6 +369,22 @@ class BankConnectionService: ObservableObject {
 
     // MARK: - Dwolla Integration
 
+    /// Records an auditable consent event server-side (Firestore via the `recordConsent`
+    /// Cloud Function), capturing IP + a server timestamp. Best-effort and non-blocking —
+    /// the consent UX proceeds regardless; the device-local copy and the per-transfer
+    /// authorization record remain as fallbacks. Used for Dwolla ToS acceptance and ACH
+    /// debit authorization.
+    func recordConsent(type: String, version: String? = nil, text: String? = nil) async {
+        var payload: [String: Any] = ["type": type]
+        if let version { payload["version"] = version }
+        if let text { payload["text"] = text }
+        do {
+            _ = try await Functions.functions().httpsCallable("recordConsent").call(payload)
+        } catch {
+            TitheLog.bank.error("recordConsent(\(type)) failed: \(error.localizedDescription)")
+        }
+    }
+
     /// Creates a Dwolla customer for the authenticated user.
     /// Called once during onboarding after account creation.
     func createDwollaCustomer(

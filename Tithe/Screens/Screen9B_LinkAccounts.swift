@@ -426,10 +426,13 @@ struct Screen9B_LinkAccounts: View {
 
             case .complete:
                 TitheContinueButton(title: "Continue") {
-                    // Persist the exact authorization shown — consumed by SettlementService:168
-                    // and ConsequenceService:224 on every transfer.
-                    UserDefaults.standard.set(achAuthorizationText, forKey: "tithe.poa.authorizationText")
+                    let authText = achAuthorizationText
+                    // Persist the exact authorization shown — consumed by SettlementService
+                    // and ConsequenceService on every transfer — plus an auditable
+                    // server-side consent record (IP + timestamp).
+                    UserDefaults.standard.set(authText, forKey: "tithe.poa.authorizationText")
                     UserDefaults.standard.set(Date(), forKey: "tithe.poa.authorizationAcceptedAt")
+                    Task { await bankService.recordConsent(type: "ach_authorization", text: authText) }
                     state.advance()
                 }
                 .padding(.horizontal, 32)

@@ -241,12 +241,17 @@ struct Screen9A_KYCCollection: View {
                 ssn: ssn
             )
 
+            if ok {
+                // Record Dwolla ToS acceptance for retention / dispute defense:
+                // a device-local copy plus an auditable server-side record (IP + timestamp).
+                UserDefaults.standard.set(Date(), forKey: "tithe.dwolla.tosAcceptedAt")
+                UserDefaults.standard.set("dwolla-tos-v1", forKey: "tithe.dwolla.tosVersion")
+                await bankService.recordConsent(type: "dwolla_tos", version: "dwolla-tos-v1")
+            }
+
             await MainActor.run {
                 isSubmitting = false
                 if ok {
-                    // Record Dwolla ToS acceptance for retention / dispute defense.
-                    UserDefaults.standard.set(Date(), forKey: "tithe.dwolla.tosAcceptedAt")
-                    UserDefaults.standard.set("dwolla-tos-v1", forKey: "tithe.dwolla.tosVersion")
                     state.advance()
                 } else {
                     // NOTE (production hardening): sandbox auto-verifies, so success here

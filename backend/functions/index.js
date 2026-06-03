@@ -1134,6 +1134,48 @@ exports.keepAliveReviewer = onSchedule(
  * Full account deletion: Plaid itemRemove, Firestore subcollections + user doc, Firebase Auth.
  * Required by Apple App Store Review Guidelines (5.1.1) and Plaid production requirements.
  */
+/**
+ * recordConsent — writes an auditable, server-authoritative consent record.
+ *
+ * Captures the request IP and a server timestamp so the record cannot be forged
+ * or lost the way device-local UserDefaults can (the "auditable manner" the Dwolla
+ * Platform Agreement / federal e-signature expectations call for). Written via the
+ * Admin SDK, so it does not depend on client Firestore rules.
+ *
+ * Used for Dwolla ToS acceptance (Screen9A) and ACH debit authorization (Screen9B).
+ * Data: { type: "dwolla_tos" | "ach_authorization", version?: string, text?: string }
+ */
+exports.recordConsent = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign-in required");
+    }
+
+    const uid = request.auth.uid;
+    const { type, version, text } = request.data || {};
+
+    if (type !== "dwolla_tos" && type !== "ach_authorization") {
+      throw new HttpsError("invalid-argument", "Unknown consent type");
+    }
+
+    const ip =
+      request.rawRequest?.ip ||
+      request.rawRequest?.headers?.["x-forwarded-for"] ||
+      null;
+
+    await db.collection("users").doc(uid).collection("consents").add({
+      type,
+      version: version || null,
+      text: text || null,
+      ip,
+      acceptedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    return { success: true };
+  }
+);
+
 exports.deleteAccount = onCall(
   { region: "us-central1" },
   async (request) => {
