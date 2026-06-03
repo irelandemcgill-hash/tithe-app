@@ -7,15 +7,20 @@ enum TitheColors {
     // MARK: Raw Palette — NVA Brand Identity (May 2026)
     //
     // Four-color system: Skye (blue), Rouge (red), Cream, Espresso (dark).
+    // Base values aligned to the 2026 brand deck (Baby Blue #A8C8E6, Vibrant Red
+    // #D32929, Warm Butter Cream #FFF6D0, Light Gray #F1F1EB, Deep Charcoal #1E1515).
+    // Ramp/contrast helpers (skyeMid/Deep, rougeDark/Warm, espresso variants) are
+    // derived for WCAG AA and re-verified against the new bases — every guaranteed
+    // pairing still clears 4.5:1 (text) / 3:1 (UI). Adjust bases here only.
     // Replaces the previous green/chartreuse palette.
 
     // Skye — calm, confident blue. Primary brand color.
-    static let skye = Color(hex: "C8D4E5")          // light — accent on dark, highlights
+    static let skye = Color(hex: "A8C8E6")          // light — accent on dark, highlights
     static let skyeMid = Color(hex: "6F94B4")        // mid — tints, decorative
     static let skyeDeep = Color(hex: "3D5A73")       // deep — accent in light mode
 
     // Rouge — consequence, weight, action.
-    static let rouge = Color(hex: "9B332A")          // mid — primary red
+    static let rouge = Color(hex: "D32929")          // mid — primary red
     static let rougeDark = Color(hex: "69161D")      // deep — dark contexts
     // Lighter warm-coral variant of rouge, introduced for the dark-mode
     // destructive token. Standard rouge on espressoDeep gives ~1.83:1 —
@@ -26,19 +31,19 @@ enum TitheColors {
     static let rougeWarm = Color(hex: "D5847A")      // light — dark-mode destructive
 
     // Cream — warmth, light backgrounds, body.
-    static let cream = Color(hex: "FAF6EE")
+    static let cream = Color(hex: "FFF6D0")
     static let warmWhite = Color(hex: "FFFAF5")      // lightest — dark mode text
 
     // Espresso — dark backgrounds, light mode text.
     static let espresso = Color(hex: "2A2025")
-    static let espressoDeep = Color(hex: "1E1A17")   // deepest dark bg
+    static let espressoDeep = Color(hex: "1E1515")   // deepest dark bg
 
     // Neutrals
     static let stone = Color(hex: "8E8B87")          // warm gray — secondary text
     static let parchment = Color(hex: "D8D0C4")      // light borders
 
     // Extended Palette (derived, documented for semantic token backing)
-    static let creamDark = Color(hex: "F0EDE7")      // cream variant — light mode surface
+    static let creamDark = Color(hex: "F1F1EB")      // cream variant — light mode surface
     static let espressoMid = Color(hex: "2D2824")     // espresso variant — dark mode surface
     static let espressoDeepest = Color(hex: "151210") // deepest — immersive session bg
 
@@ -74,8 +79,8 @@ enum TitheColors {
     static var background: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "1E1A17"))   // espressoDeep
-                : UIColor(Color(hex: "FAF6EE"))   // cream
+                ? UIColor(Color(hex: "1E1515"))   // espressoDeep
+                : UIColor(Color(hex: "FFF6D0"))   // cream
         })
     }
 
@@ -83,7 +88,7 @@ enum TitheColors {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(Color(hex: "2D2824"))    // espressoMid
-                : UIColor(Color(hex: "F0EDE7"))    // creamDark
+                : UIColor(Color(hex: "F1F1EB"))    // creamDark
         })
     }
 
@@ -106,7 +111,7 @@ enum TitheColors {
     static var accent: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "C8D4E5"))    // skye
+                ? UIColor(Color(hex: "A8C8E6"))    // skye
                 : UIColor(Color(hex: "2A2025"))    // espresso
         })
     }
@@ -115,7 +120,7 @@ enum TitheColors {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(Color(hex: "2A2025"))    // espresso
-                : UIColor(Color(hex: "FAF6EE"))    // cream
+                : UIColor(Color(hex: "FFF6D0"))    // cream
         })
     }
 
@@ -124,8 +129,8 @@ enum TitheColors {
     static var interactive: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "C8D4E5"))    // skye
-                : UIColor(Color(hex: "9B332A"))    // rouge
+                ? UIColor(Color(hex: "A8C8E6"))    // skye
+                : UIColor(Color(hex: "D32929"))    // rouge
         })
     }
 
@@ -134,7 +139,7 @@ enum TitheColors {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(Color(hex: "2A2025"))    // espresso on skye
-                : UIColor(Color(hex: "FAF6EE"))    // cream on rouge
+                : UIColor(Color(hex: "FFF6D0"))    // cream on rouge
         })
     }
 
@@ -154,7 +159,7 @@ enum TitheColors {
     static var success: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "C8D4E5"))    // skye
+                ? UIColor(Color(hex: "A8C8E6"))    // skye
                 : UIColor(Color(hex: "3D5A73"))    // skyeDeep
         })
     }
@@ -176,7 +181,7 @@ enum TitheColors {
     static var border: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(Color(hex: "C8D4E5").opacity(0.20))  // skye 20%
+                ? UIColor(Color(hex: "A8C8E6").opacity(0.20))  // skye 20%
                 : UIColor(Color(hex: "D8D0C4"))               // parchment
         })
     }
@@ -192,7 +197,7 @@ enum TitheColors {
     // MARK: Immersive (active session, always dark)
 
     static let immersiveBackground = Color(hex: "151210")  // espressoDeepest
-    static let immersiveSurface = Color(hex: "1E1A17")     // espressoDeep
+    static let immersiveSurface = Color(hex: "1E1515")     // espressoDeep
     static let immersiveText = Color(hex: "FFFAF5")        // warmWhite
     // immersiveSubtle is the dominant secondary-text token in the active session,
     // early-exit, and fitness-exit views. At stone × 0.60 on espressoDeepest the
@@ -201,7 +206,7 @@ enum TitheColors {
     // "Slide to confirm your exit"). Raised to 0.75 gives ~4.7:1 while preserving
     // the quiet visual restraint that distinguishes these screens.
     static let immersiveSubtle = Color(hex: "8E8B87").opacity(0.75) // stone 75%
-    static let holdProgress = Color(hex: "C8D4E5")         // skye
+    static let holdProgress = Color(hex: "A8C8E6")         // skye
 }
 
 // MARK: - Typography Tokens
