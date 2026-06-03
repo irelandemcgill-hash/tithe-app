@@ -1,102 +1,55 @@
 {
   "version": "1.0",
-  "timestamp": "2026-06-01T16:30:00Z",
-  "phase": "settlement-polish + starting-schedule-p1 + payments-fixes + typography (Inter)",
-  "phase_name": "post-settlement: starting schedule + Plaid/Dwolla hardening + interface font",
-  "phase_dir": ".planning/features/ (feature-based, not numbered phases)",
-  "plan": "multiple-threads",
-  "task": 0,
-  "total_tasks": 0,
-  "status": "clean at a4f1638, 282 tests passing, backend deployed. About to context-compact and shift to FUNDRAISING / investor-pitch discussion. Two big open engineering threads carried forward: (1) Plaid/Dwolla NOT verified end-to-end (sandbox masks failures); (2) Inter interface font integrated but per-application weight spec pending Ireland + needs device legibility verification.",
-  "typography_inter": {
-    "decision": "Interface/body font = Inter, LOCKED 2026-06-01 (CMO + UI/UX cross-functional review). Superseded an earlier Figtree lean once it emerged that ALL current fonts are placeholders (not real brand faces) and only the interface font is being chosen now — display font is a separate later branding decision Inter will pair with. With no brand equity to preserve + pairing-flexibility paramount, Inter won on pure UX (legibility, Dynamic Type, tabular figures, i18n, neutrality).",
-    "integrated_commits": ["adc597a decision record", "a2769b7 integration", "a4f1638 handoff note"],
-    "state": "Inter_18pt Regular/Medium/SemiBold/Light bundled (Tithe/Fonts/, OFL) + Info.plist UIAppFonts + project-wired. PostScript names Inter18pt-Regular/-Medium/-SemiBold/-Light (verified via name-table parse). Used the 18pt optical cut (right for 11-18pt UI). Body+Label+Caption tokens → Inter18pt-Regular (faithful 1:1 swap).",
-    "OPEN_ireland": "Ireland will specify EXACT per-application weights LATER. Current = Regular everywhere (deliberate: keeps device legibility test clean). Medium/SemiBold/Light bundled but UNREFERENCED, waiting on that spec. Do NOT guess the weight hierarchy.",
-    "needs_device_verify": "Inter legibility at 11-15pt incl. largest Dynamic Type in dark mode; and whether money/ledger amounts now render tabular figures (Inter has tnum; existing .monospacedDigit() should now apply — wire tnum explicitly if amounts still shift).",
-    "still_placeholder": "Display/accent faces (RomeluVomelu, RoyaleCouture-Serif, LuxuriousScript) pending branding team's display-font pick (CMO's desk)."
-  },
-  "font_decision_learnings": "When extracting candidates from the fonts-direction PDF via `strings` (no PDF renderer on machine), I wrongly listed Neue Haas Display (it was the deck's own header font, single weight = the tell) and was unsure about Figtree. Lesson: a PDF embedded-font table mixes showcased candidates WITH the deck's own typesetting fonts — can't separate them without seeing rendered pages. Actual candidates were DM Sans, Inter, Outfit, Poppins, Noto Sans, Figtree.",
-  "session_context": "This session, newest-first: (1) shipped Settlement failure-messaging polish; (2) ran App Store listing copy via tithe-cmo agent (saved draft); (3) built Starting Schedule Phase 1 step 1 (pure builder); (4) AUDITED the Plaid/Dwolla backend integration, found + fixed 3 issues (CRITICAL account_id gap, idempotency, dead export), deployed to prod; (5) flipped PLAID_ENV to sandbox; (6) attempted end-to-end Dwolla verification in simulator — BLOCKED by environment friction (no customer fired, savings path skipped, StoreKit paywall blocks); (7) ran a code-level design-system audit (3 drift findings, user deferred). Tree clean, scheme restored to Debug.",
-
-  "commits_this_session_newest_first": [
-    {"commit": "9cf3c17", "subject": "fix(payments): persist Plaid account_id + Dwolla idempotency + drop dead export"},
-    {"commit": "6a64cb2", "subject": "docs(appstore): resolve Plaid env inconsistency in review notes"},
-    {"commit": "4caebee", "subject": "docs(appstore): correct review notes — Dwolla is the transfer rail, not Plaid"},
-    {"commit": "869c6ac", "subject": "feat(starting-schedule): phase 1 step 1 — pure builder + models"},
-    {"commit": "a4ce1e3", "subject": "docs: resolve Worthy Habits copy decision — keep all current copy"},
-    {"commit": "6052d58", "subject": "wip: settlement complete + testflight blocked — session handoff (prior pause)"},
-    {"commit": "502e272", "subject": "feat(settlement): surface rail-failure outcomes inline in FulfillSheet"}
+  "timestamp": "2026-06-03T21:34:41.829Z",
+  "phase": "launch-hardening",
+  "phase_name": "Launch hardening — payments compliance + 2026 brand alignment",
+  "phase_dir": ".planning (cross-cutting; not a single GSD phase)",
+  "branch": "ui-ux-audit-polish",
+  "status": "paused",
+  "completed_tasks": [
+    {"id": "KYC", "name": "KYC-for-savings onboarding screen (verified Dwolla customer)", "status": "done", "commit": "40d3364"},
+    {"id": "consent", "name": "Dwolla Customer ToS + ACH debit authorization consent", "status": "done", "commit": "6ce5395"},
+    {"id": "audit-intro", "name": "Algorithm Audit intro screen (cherry-pick from audit-tuning)", "status": "done", "commit": "aad362c"},
+    {"id": "compliance-fixes", "name": "Hard-fail on missing ACH auth + consent/listing accuracy", "status": "done", "commit": "57e34aa"},
+    {"id": "counsel-handoff", "name": "Counsel hand-off brief + legal-readiness tracker + privacy clause drafts", "status": "done", "commit": "7e58290"},
+    {"id": "L1", "name": "Legal L1 — server-side auditable consent records (recordConsent fn, deployed to sandbox)", "status": "done", "commit": "9f61202", "task_id": 52},
+    {"id": "L2", "name": "Legal L2 — Settings revoke / ACH revocation (revokeBankAuthorization fn, deployed to sandbox)", "status": "done", "commit": "6ab9372", "task_id": 53},
+    {"id": "brand-color", "name": "Brand palette aligned to 2026 deck (exact values, WCAG re-verified)", "status": "done", "commit": "9386d34"}
   ],
-
-  "CRITICAL_UNVERIFIED": {
-    "what": "Plaid + Dwolla integrations are NOT confirmed working end-to-end. Code is correct by inspection, deployed, builds green, 282 unit tests pass — but NO live transaction has ever run successfully against Plaid/Dwolla sandbox, and there is ZERO automated coverage of the Cloud Functions.",
-    "why_it_matters": "The savings consequence (real money rail) has never been exercised live. Sandbox fallbacks actively MASK failures — a green sandbox run can be the mock-token fallback succeeding while the real API call fails.",
-    "verification_required_before_trusting": [
-      "Deploy is done (this session). ✓",
-      "Run a REAL sandbox pass: link source+destination banks, trigger savings consequence, watch Firestore transfers record + Dwolla dashboard, poll to terminal.",
-      "Grep function logs for '[Tithe] Using sandbox mock' — ANY such line means the real Plaid/Dwolla call failed and sandbox masked it.",
-      "Verification checklist saved? Dwolla steps were walked through verbally this session (not saved to a file). App Store listing draft IS saved at .planning/app-store-listing-draft.md."
-    ],
-    "verification_blocked_by": "Simulator is a poor environment for this test — it stacks Sign-in-with-Apple, StoreKit paywall, and Plaid Link, all of which have simulator quirks. This session hit: Settings app crashes (Apple ID revoke), createDwollaCustomer didn't fire (gated on isNewUser; needs fresh account), savings/bank-linking path was skipped (savings method not selected), and the StoreKit paywall blocks progress (no purchase completes in sim Release run).",
-    "recommended_path": "Option A: physical device (Sign-in-with-Apple + StoreKit sandbox + Plaid Link all behave). Option B: targeted backend integration script calling deployed functions directly with a real auth token (tests backend money path + account_id fix, skips iOS UI). Option C: build a QA-mode launch-arg toggle (force live mode + skip paywall) so simulator testing stops fighting. Recommended A or B over C-then-retry-sim."
-  },
-
-  "payments_fixes_shipped_9cf3c17": {
-    "critical_account_id": "Plaid account_id was never captured/stored. iOS exchangePublicToken sent only publicToken+purpose; backend never persisted accountId; but createDwollaFundingSource (processorTokenCreate) + verifyAccountOwnership (identityMatch) both need it. In PRODUCTION this breaks funding-source creation (no transfer rail). Sandbox masked it via mock-token fallbacks. FIX: threaded account.id from PlaidLinkView onSuccess → Screen9B/SettingsView closures → BankConnectionService.handleSuccess/exchangePublicToken → backend persists accountId on plaidItem doc.",
-    "idempotency": "initiateDwollaTransfer now sends Idempotency-Key (tithe-transfer-<uid>-<sessionId>) on the Dwolla POST — prevents duplicate ACH on retry. Stable per session.",
-    "dead_export_removed": "Legacy Plaid initiateTransfer export deleted (iOS only calls initiateDwollaTransfer). Required firebase deploy --force to remove the orphaned cloud function — done this session.",
-    "deferred_low_priority": "(1) Auth guards throw plain Error not HttpsError (client gets opaque INTERNAL codes). (2) Identity Match is name||email>=70, non-blocking — decide whether to enforce before production. Both noted, NOT done."
-  },
-
-  "provider_architecture_truth": {
-    "plaid": "Account LINKING + verification only — createLinkToken, exchangePublicToken, verifyAccountOwnership (Identity Match), createRelinkToken, plus a pre-transfer balance read. Does NOT move money.",
-    "dwolla": "The ACH money-movement rail — createDwollaCustomer, createDwollaFundingSource, initiateDwollaTransfer, getDwollaTransferStatus. iOS savings path calls initiateDwollaTransfer + getDwollaTransferStatus.",
-    "env_state": "Both DWOLLA_ENV=sandbox and PLAID_ENV=sandbox in backend/functions/.env (PLAID flipped from production this session). .env.bak-pre-plaid-flip backup left in backend/functions/ — delete after confirming. Backend project: tithe-app-192e5, Gen-2 functions, us-central1. NOTE: local .env reflects deploy intent; verify deployed values via Cloud Console (Functions > initiateDwollaTransfer > Variables) since firebase functions:config:get does NOT read Gen-2 env."
-  },
-
-  "starting_schedule_p1": {
-    "shipped_869c6ac": "Phase 1 step 1: pure builder + models. StartingSchedule.swift (IntakeAnswers, AttentionTiming, FocusAmount, DayCoverage, AuditSignal, StartingScheduleBlock) + StartingScheduleBuilder.swift (build(answers:signal:)). 18 tests. Enforces locked CMO rulings in code: 'considered starting point' (<=2 blocks/day, <=2h/day, never all-day) + anti-escalation (audit platform count does NOT scale the schedule).",
-    "remaining": "Phase 1 steps 2-5: intake UI (3 questions — CMO wording needed), reveal/review surface (locked copy 'a place to start.'), post-audit routing + Settings re-run entry, acceptance through ScheduleService. Then Phase 2 (DeviceActivityReport mirror extension). Source of truth: .planning/features/starting-schedule.md"
-  },
-
-  "design_system_audit": {
-    "verdict": "Healthy mature system. 10/10 color discipline (zero raw Color(hex:) across 87 screens), comprehensive adaptive tokens, a11y designed into tokens.",
-    "findings_DEFERRED_by_ireland": [
-      "Opacity scale doesn't match real usage: most-used literal 0.5 (25x) isn't a token; 0.7/0.8/0.2 also untokened — devs bypass TitheOpacity.",
-      "Card corner radius not standardized: 7 raw .cornerRadius() use 14/16 (not in TitheRadius). Settlement LedgerView contributed raw 16/12/4.",
-      "50 .font(.system) calls need SF-Symbol-vs-Text verification (Text usage = brand-font leak)."
-    ],
-    "status": "User dismissed the fix-scope question — deferred, do not action without new instruction. None blocks the beta. Visual layer (hierarchy/depth/motion) NOT assessed — needs /ios-design-review on device."
-  },
-
-  "human_actions_pending": [
-    {"action": "VERIFY Plaid/Dwolla end-to-end (see CRITICAL_UNVERIFIED)", "context": "Real money rail never run live. Pick device or backend-script path.", "blocking": false},
-    {"action": "Apple Family Controls (Distribution) approval", "context": "Still blocks TestFlight upload. Request submitted; scheduled check-in 2026-06-03.", "blocking": false},
-    {"action": "App Store listing decisions (7 open questions)", "context": "Draft at .planning/app-store-listing-draft.md. Subtitle period, Plaid privacy label, category, etc.", "blocking": false},
-    {"action": "Founding-member marketing motion", "context": "List + handwritten notes + TestFlight curation. App infra shipped.", "blocking": false},
-    {"action": "Delete backend/functions/.env.bak-pre-plaid-flip", "context": "Backup from the Plaid sandbox flip; remove once confirmed good.", "blocking": false},
-    {"action": "Specify exact per-application Inter weights", "context": "Inter integrated at Regular everywhere; Medium/SemiBold/Light bundled+unreferenced. Ireland will give the detailed weight-per-surface spec; until then do NOT guess.", "blocking": false},
-    {"action": "Device-verify Inter (legibility + tabular figures)", "context": "Run app: Inter at 11-15pt + largest Dynamic Type, dark mode; confirm money amounts render tabular.", "blocking": false}
+  "remaining_tasks": [
+    {"id": 54, "name": "Legal L3 — disclose 3-strike subscription termination (Screen7 + ToS)", "status": "not_started"},
+    {"id": 55, "name": "Legal L4 — Dwolla KYC status handling (retry/document/suspended) in Screen9A", "status": "not_started"},
+    {"id": 56, "name": "Legal L5 — hygiene bundle (FC wording, prod entitlement, log-sanitization, ToS URL)", "status": "not_started"},
+    {"id": 57, "name": "Legal L6 — App Store review notes (4.10 + 3.2.1(viii))", "status": "not_started"},
+    {"id": 58, "name": "Legal L7 — publish privacy clauses to website (counsel-gated)", "status": "blocked"},
+    {"id": "brand-spec", "name": "Capture 2026 brand deck spec into a strategy doc (e.g. 06_brand_identity_spec.md)", "status": "not_started"},
+    {"id": "brand-type", "name": "Verify app type scale vs deck (16px body min; 12-14/18-20/22-28/32-48)", "status": "not_started"},
+    {"id": "brand-logo", "name": "Logo/icon/font implementation — BLOCKED on exported assets (SVG/wordmark/font files)", "status": "blocked"},
+    {"id": "brand-visualqa", "name": "Visual QA of the new bolder palette across key screens (sim or /ios-design-review)", "status": "not_started"},
+    {"id": "routing-test", "name": "Parked: OnboardingState routing unit test for the kycCollection screen", "status": "not_started"},
+    {"id": "consent-copy-cmo", "name": "Parked: route consent + audit-intro copy through tithe-cmo (clear/warm register)", "status": "not_started"},
+    {"id": 49, "name": "App Store listing copy — CMO Q1 deliverable", "status": "not_started"},
+    {"id": 50, "name": "Starting Schedule Phase 1", "status": "not_started"}
   ],
-
-  "decisions_this_session": [
-    {"decision": "Settle failure outcomes render inline in FulfillSheet, not silently swallowed", "rationale": "needsRelink/insufficientFunds/failed each get brand-voice copy ending 'it stays in your ledger' (echoes Ruling B)."},
-    {"decision": "Starting Schedule audit signal does NOT scale the schedule", "rationale": "Anti-escalation ruling — a heavier audit producing a heavier plan = app deciding the user's commitments. Enforced + tested."},
-    {"decision": "Beta runs both rails in sandbox (DWOLLA_ENV+PLAID_ENV=sandbox)", "rationale": "Testers shouldn't lose real money; lowest App Store review risk; flip to production as a deliberate pre-public-launch gate."},
-    {"decision": "Worthy Habits copy kept as-is (all 7 rewrites rejected)", "rationale": "Keeping 7 category names consistent vs a partial 4-of-7 lowercase rewrite."},
-    {"decision": "Reverted scheme Run config Release->Debug at pause", "rationale": "Release = live banking + paywall in every dev build = footgun. QA-mode should be a launch-arg toggle instead."},
-    {"decision": "Interface font = Inter (superseded Figtree lean)", "rationale": "Premise changed: all fonts are placeholders + interface-only decision + pairing-flexibility paramount -> Inter wins on pure UX. See typography_inter block."}
-  ],
-
   "blockers": [
-    {"description": "Plaid/Dwolla end-to-end verification", "type": "external", "workaround": "Use physical device or backend integration script; simulator stacks too many quirky systems."},
-    {"description": "Apple Family Controls (Distribution) approval for com.takeyourtithe.tithe.deviceactivity", "type": "external", "workaround": "Request submitted; check-in 2026-06-03. Blocks TestFlight upload only."}
+    {"description": "Dwolla production approval not yet issued — the hard gate for all real money", "type": "external", "workaround": "everything stays on sandbox; Ireland owns the application"},
+    {"description": "Logo/icon/font implementation needs exported asset files (not in the brand PDF)", "type": "human_action", "workaround": "color track done from the deck; assets likely in the remaining 1/3 of the deck"},
+    {"description": "8 counsel items unresolved (state money-transmitter licensing is #1)", "type": "external", "workaround": "self-contained brief ready at .planning/COUNSEL-HANDOFF.md"},
+    {"description": "TestFlight upload blocked on Apple Family Controls (Distribution) approval (task #44)", "type": "external", "workaround": "none"}
   ],
-
-  "uncommitted_files": [],
-
-  "next_action": "On resume: tree clean at 9cf3c17, 282 tests pass, scheme on Debug. Highest-value open item is VERIFYING Plaid/Dwolla actually work (never confirmed live) — recommend a physical device pass OR a backend integration script (see CRITICAL_UNVERIFIED.recommended_path). Other live threads: Starting Schedule Phase 1 steps 2-5 (intake UI, needs CMO wording), App Store listing decisions, design-system drift (deferred). TestFlight upload still gated on Apple approval (~Jun 3 check-in).",
-
-  "context_notes": "The throughline of this session: the app's code is in good shape (Settlement done, Starting Schedule core done, payments bugs fixed), but the payments integration has NEVER been verified to actually run — and the sandbox fallbacks are designed to hide exactly the failures we'd want to catch. That gap is the single most important thing to close before trusting the money path. The simulator is the wrong tool for it. Also: this project uses feature-based planning (.planning/features/*.md) + SESSION-HANDOFF.md, NOT numbered PLAN.md phases."
+  "human_actions_pending": [
+    {"action": "Submit + track Dwolla production application", "context": "#1 launch gate; days-to-weeks external review", "blocking": true},
+    {"action": "Engage counsel with .planning/COUNSEL-HANDOFF.md (esp. state money-transmitter licensing)", "context": "required before real money moves", "blocking": true},
+    {"action": "Obtain logo/icon SVG + wordmark + named font files from the design team", "context": "needed to implement the logo/typography tracks of the brand deck", "blocking": false},
+    {"action": "Review untracked BRAND_STRATEGY.md (225 lines, repo root) and decide whether to commit", "context": "appeared this session; not authored by this handoff", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Adopt the 2026 brand deck's 5 colors EXACTLY (A8C8E6/FFF6D0/D32929/F1F1EB/1E1515)", "rationale": "Ireland chose exact adoption; WCAG re-verified — all guaranteed pairings still clear AA"},
+    {"decision": "Live app palette (blue/red/cream/charcoal) confirmed canonical; the Desktop audit-tuning green/gold is off-brand", "rationale": "brand deck matches the live direction"},
+    {"decision": "L2 revoke = FULL revoke (both funding sources + POA); owed obligations left standing", "rationale": "Nacha revocation stops future debits only; honest not to erase an incurred obligation"},
+    {"decision": "Consent records written server-side via the recordConsent Cloud Function for auditability", "rationale": "UserDefaults is not an auditable record per the compliance review"}
+  ],
+  "uncommitted_files": ["BRAND_STRATEGY.md (untracked, repo root — not authored by this handoff)"],
+  "next_action": "Resume the brand-deck audit: (a) visual QA of the new palette in the simulator / via /ios-design-review, (b) capture the deck spec into a strategy doc, or (c) continue Legal L3 (3-strike disclosure). All build-green; sandbox functions deployed.",
+  "context_notes": "Long session. Two parallel tracks: payments-compliance (L1/L2 done, L3-L7 queued, counsel brief out) and 2026 brand-deck adoption (color track DONE this session — exact values + WCAG verified; typography/logo tracks pending assets). App builds green; e2e money rail 7/0 sandbox; recordConsent + revokeBankAuthorization live in sandbox (project tithe-app-192e5). Production deploys remain gated on explicit authorization. Brand deck rendered to /tmp/tithe_brand/*.png via PyMuPDF (poppler absent). Source PDF: ~/Downloads/TITHE OPEN FILE.pdf.pdf (20 pages = ~2/3 of full guidelines)."
 }
