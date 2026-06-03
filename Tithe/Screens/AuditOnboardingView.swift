@@ -13,7 +13,7 @@ struct AuditOnboardingView: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var auditService: AuditService
 
-    @State private var currentStep: AuditStep = .platformSelection
+    @State private var currentStep: AuditStep = .intro
     @State private var selectedPlatforms: Set<AuditPlatform> = []
     @State private var showInterstitial = false
 
@@ -25,6 +25,9 @@ struct AuditOnboardingView: View {
             // Sub-step content
             Group {
                 switch currentStep {
+                case .intro:
+                    auditIntro
+
                 case .platformSelection:
                     AuditPlatformSelectionView(
                         selectedPlatforms: $selectedPlatforms,
@@ -48,8 +51,9 @@ struct AuditOnboardingView: View {
             .transition(.opacity)
             .id(currentStep)
 
-            // Skip button (visible on all sub-steps, not during interstitial)
-            if !showInterstitial {
+            // Skip button (visible on all sub-steps except the intro, which carries
+            // its own Begin + Skip actions; never during the interstitial)
+            if !showInterstitial && currentStep != .intro {
                 VStack {
                     Spacer()
                     Button(action: skipAudit) {
@@ -76,6 +80,56 @@ struct AuditOnboardingView: View {
         .onAppear {
             restoreIfNeeded()
         }
+    }
+
+    // MARK: - Intro
+
+    /// Dedicated entry screen for the audit — gives the flow a calm, observational
+    /// opening before platform selection. Carries its own Begin + Skip actions.
+    private var auditIntro: some View {
+        VStack(spacing: TitheSpacing.xl) {
+            Spacer()
+
+            VStack(spacing: TitheSpacing.lg) {
+                Text(CopyBank.AlgorithmAudit.introTitle)
+                    .font(TitheTypography.displayLarge)
+                    .foregroundStyle(TitheColors.primaryText)
+                    .multilineTextAlignment(.center)
+
+                Text(CopyBank.AlgorithmAudit.introBody)
+                    .font(TitheTypography.bodyLarge)
+                    .foregroundStyle(TitheColors.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(CopyBank.AlgorithmAudit.introSubtext)
+                    .font(TitheTypography.captionLarge)
+                    .foregroundStyle(TitheColors.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, TitheSpacing.xl)
+
+            Spacer()
+
+            VStack(spacing: TitheSpacing.md) {
+                TitheContinueButton(title: CopyBank.AlgorithmAudit.beginLabel) {
+                    withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
+                        currentStep = .platformSelection
+                    }
+                }
+
+                Button(action: skipAudit) {
+                    Text(CopyBank.AlgorithmAudit.onboardingSkip)
+                        .font(TitheTypography.captionLarge)
+                        .foregroundStyle(TitheColors.secondaryText)
+                }
+                .accessibilityLabel("Skip the algorithm audit")
+            }
+            .padding(.horizontal, TitheSpacing.xl)
+            .padding(.bottom, TitheSpacing.xxl)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: - Interstitial
@@ -164,6 +218,7 @@ struct AuditOnboardingView: View {
 // MARK: - AuditStep
 
 private enum AuditStep: Int, CaseIterable {
+    case intro
     case platformSelection
     case questions
     case commitments

@@ -2,6 +2,11 @@
 
 > Working tracker. Strategy lives in `~/Desktop/Tithe/strategy/`. Approved 2026-06-03.
 
+## Parked items (pick up end-of-day)
+
+- **OnboardingState routing unit test** for the new `kycCollection` screen (Dwolla consent work): assert `.future` routes amount → kycCollection → linkAccounts (and back), and `.cause`/`.wellbeing` skip it. Drive via `OnboardingState.advance()`/`goBack()` + `currentScreen` (XCTest, like `OnboardingStoreTests`). Add the test file to the TitheTests target in pbxproj.
+- **Consent copy → tithe-cmo:** Dwolla ToS line (Screen9A) + ACH authorization paragraph (Screen9B) + audit intro copy (`CopyBank.AlgorithmAudit.introTitle/introSubtext/beginLabel`) are clear-/warm-register DRAFTS pending tithe-cmo + legal review.
+
 ## Context / decisions (locked with Ireland)
 
 - **Money scope:** all three consequence methods live at arrival (savings + charity + fitness).

@@ -171,6 +171,16 @@ enum CopyBank {
         /// Onboarding intro headline.
         static let onboardingIntro = "The platforms you use are designed to keep you scrolling. This is how."
 
+        // Audit intro screen — DRAFT, pending tithe-cmo review (warm register).
+        /// Intro screen title.
+        static let introTitle = "A clear look at your feeds."
+        /// Intro screen body (observational, non-judgmental). Reuses onboardingIntro framing.
+        static let introBody = onboardingIntro
+        /// Intro screen subtext.
+        static let introSubtext = "A few minutes, one platform at a time."
+        /// Intro screen primary CTA.
+        static let beginLabel = "Begin"
+
         /// Skip button label shown on all audit sub-steps during onboarding.
         static let onboardingSkip = "Skip for now"
 
