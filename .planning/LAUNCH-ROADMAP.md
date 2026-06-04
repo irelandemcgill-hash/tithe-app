@@ -21,14 +21,18 @@
 ## Critical path
 
 ```
-Dwolla PROD application (Jun 3, Ireland) → approval [EXTERNAL, days–weeks] ← THE GATE
+Dwolla PROD application (Jun 3, Ireland) → approval [EXTERNAL, days–weeks] ← GATE 1
   → production cutover (Plaid prod secret + Dwolla prod keys + env→prod + redeploy + re-verify $1)
   → founder real-money smoke test → real money live
-parallel: branding-deck UI + voice v2 copy + KYC screen + on-device QA
+Apple Family Controls (Distribution) approval [EXTERNAL] ← GATE 2 → TestFlight + release (#44)
+Google OAuth verification [EXTERNAL, days–weeks] ← GATE 3 → Google Calendar at launch
+  depends on: privacy policy w/ Calendar+Limited-Use clause PUBLISHED + website homepage live
+  → console config + verification submission (Ireland) → verified consent screen
+parallel: branding-deck UI + voice v2 copy + KYC screen + Google Calendar build + on-device QA
   → production build → App Store submit → Apple review [financial+FC scrutiny] → release
 ```
 
-**Risks:** (1) Dwolla approval timing (gate). (2) Apple review scrutiny. (3) Scope vs 4-week runway. (4) production ≠ sandbox — smoke test before users.
+**Risks:** (1) Dwolla approval timing (gate 1). (2) Apple FC distribution approval (gate 2). (3) **Google OAuth verification timing (gate 3) — NEW; routes through website + counsel, not just eng; can't submit until the privacy clause is drafted and the site is live.** (4) Apple review scrutiny. (5) Scope vs 4-week runway. (6) production ≠ sandbox — smoke test before users.
 
 ## Tracks & owners
 - **A · Payments + compliance (critical path)** — me + Ireland (accounts).
@@ -53,8 +57,15 @@ parallel: branding-deck UI + voice v2 copy + KYC screen + on-device QA
 
 ## Decision gates
 - **Dwolla approval not in by ~Jun 20** → slip arrival (soft date). Do NOT rush real money.
+- **Google OAuth verification not cleared by arrival** → Calendar is a launch must-have on the verified path, so this gates arrival too. Mitigation: start the console + verification track NOW; the website homepage + privacy-policy Calendar clause must publish early to unblock submission. If it can't clear in time, the founder's fallback options are: slip arrival, or (reversing the locked call) ship Calendar in Google "testing mode" for the ≤100 founding cohort and verify in parallel. See spec `.planning/specs/google-calendar-integration.md`.
 - **Apple review flags** → fix/resubmit; arrival slips, scope doesn't.
-- **Scope compresses** → drop in order: token stragglers → Starting Schedule P1 → audit fine-tuning. Never drop: production-payments correctness, KYC, on-device QA of the money flows.
+- **Scope compresses** → drop in order: token stragglers → audit fine-tuning → Starting Schedule P1. Never drop: production-payments correctness, KYC, on-device QA of the money flows. Google Calendar is launch must-have (founder call) — if the gate slips, slip the date rather than cut, unless the founder reverses.
+
+## Google Calendar track (new — launch must-have, GATE 3)
+Full spec: `.planning/specs/google-calendar-integration.md`. Substrate: direct Google Calendar API v3, server-side (Cloud Functions). Two-way · dedicated "Tithe" calendar · per-block stakes (template + override, Settings toggle) · in-flight lock · feeds Starting Schedule (#50).
+- **Phase 0 (external, START NOW):** Google Cloud console + scopes + verification submission (Ireland); Calendar privacy clause draft (copywriter) → counsel; website homepage + privacy live (design team).
+- **Phases 1–7 (eng):** connect+tokens+Tithe calendar → Google→Tithe sync → Tithe→Google write-back → conflict + in-flight lock → stakes → Starting Schedule seam → polish/revoke/a11y.
+- Tasks: #59 (eng epic), #60 (OAuth verification, Ireland), #61 (privacy clause + Limited Use, copywriter/counsel/design).
 
 ## Definition of "arrived"
 - App live (production payments, all 3 methods). Founder real-money smoke test passed. Website live; essay 1 published. `e2e-money-path.js` green against production ($1 amounts); `firebase functions:log` shows no `mock` fallbacks.

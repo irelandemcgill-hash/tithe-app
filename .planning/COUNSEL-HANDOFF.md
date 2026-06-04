@@ -51,6 +51,9 @@ Confirm our ACH debit authorization text (it names the source account, amount, t
 ### 8. 3-strike subscription-termination legality
 The app terminates a user's paid subscription if they revoke the Family Controls (OS-level) permission three times during active sessions. Is conditioning a paid subscription on maintaining an OS permission — and terminating it on revocation — permissible under California's auto-renewal law, New York consumer-protection statutes, and general consumer-protection principles?
 
+### 9. Google Calendar data handling + Google "Limited Use" disclosure (NEW)
+Tithe will add a two-way Google Calendar integration (direct Google Calendar API; a dedicated "Tithe" calendar whose events become committed focus sessions). To pass Google OAuth verification for sensitive Calendar scopes, the published privacy policy must (a) disclose what Google Calendar data Tithe accesses, stores, and transmits, and (b) include a **Google API Services "Limited Use" disclosure** (Calendar data not sold, not used for ads, not used to train generalized models, accessed only to provide the user-facing feature, with deletion on disconnect). Please: review/author the Calendar privacy clause + Limited Use statement; confirm our data handling (server-side refresh-token storage in Firestore; synced event metadata) is accurately and adequately disclosed; and confirm the connect/disconnect data-deletion flow meets Limited Use deletion expectations. Spec: `.planning/specs/google-calendar-integration.md`. Draft clause forthcoming in `PRIVACY-POLICY-DRAFT-CLAUSES.md`.
+
 ---
 
 ## 3. What is already in place (so counsel can review actuals, not assumptions)
