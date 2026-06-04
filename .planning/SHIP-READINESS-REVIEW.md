@@ -3,6 +3,8 @@
 > 2026-06-04. Consolidated from parallel security-reviewer + code-reviewer passes over `git diff main...HEAD`, then verified against the live repo. This is the launch-hardening body of work (payments, KYC, consent, haptics).
 > **Verdict: NOT ship-ready for real money yet.** The Swift/app layer is solid (no crash or data-loss risks). The blockers are all in the **backend money surface** (`backend/functions/index.js`, `backend/firestore.rules`). None block sandbox; all block production real-money.
 > **Do not deploy backend to production until the CRITICAL + regulatory-HIGH items clear.** Production deploys remain founder-authorized.
+>
+> **UPDATE 2026-06-04 (commit e93759b — committed locally, NOT deployed):** Fixed in code — **C1** (firestore.rules block-list), **C2** (server amount cap), **H2** (deleteAccount consents), **H3** (consents deny rule), **H4** (error-code mapping), **H5** (HttpsError). Still open — **C3** webhook verification (deferred, needs `jose` dep → task #64), **H1** Settings funding-source (app-side → task #65), **M1** cross-user read (deferred, needs community public-subdoc refactor). Validate by deploying to **sandbox** + re-running `e2e-money-path.js` (keep test amounts ≤ $100 — the new cap rejects above that), then founder-authorize the production deploy.
 
 ## Clean bills (earned — verified, not assumed)
 - **SSN never persisted on-device or logged server-side** — verified in Screen9A, BankConnectionService, and index.js. Lives only in `@State`, snapshotted to a local constant for the Dwolla call, never stored/logged.
