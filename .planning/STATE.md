@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
-status: Phase 11 Algorithm Audit un-deferred into v2.0. Margot UI polish complete. CONTEXT.md shipped. Phase 11 is the last feature phase before App Store submission.
-stopped_at: T12/T13 roadmap decisions complete. Phase 11 planning next.
-last_updated: "2026-05-28T00:00:00.000Z"
-last_activity: 2026-05-28 — T12 (Community ships as-is), T13 (Algorithm Audit un-deferred), CONTEXT.md created, 4 Margot refinements committed
+status: LAUNCH HARDENING toward ~July 1 soft arrival. All feature phases (incl. Algorithm Audit) shipped in-app; GSD phase 04/11 SUMMARY backfill skipped as low-value. Real source of truth = .planning root docs (LAUNCH-ROADMAP.md, HANDOFF.json) + the task tracker, not the GSD phase folders.
+stopped_at: Google Calendar integration speced (#59-61); compliance L1-L6 done; brand color+type aligned. Next eng = flow QA then brand-UI + motion/haptics pass.
+last_updated: "2026-06-04T00:00:00.000Z"
+last_activity: 2026-06-04 — Google Calendar two-way spec + OAuth verification assets; compliance L1-L6; 2026 brand palette/type alignment; website audit; 5-agent team
 progress:
   total_phases: 15
   completed_phases: 14
@@ -21,24 +21,26 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-01)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
-**Current focus:** Phase 11 (Algorithm Audit) un-deferred into v2.0 as final feature phase. Then launch prep: version bump, App Store metadata, TestFlight, device QA.
+**Current focus:** LAUNCH HARDENING toward ~July 1 soft arrival. All feature work shipped; remaining is hardening + one new launch feature (Google Calendar) + external gates.
+
+> **NOTE (2026-06-04): GSD phase tracker is intentionally behind reality.** The Algorithm Audit (GSD phase 11) and Focus Enforcement (phase 04) shipped in-app; their SUMMARY.md files were never backfilled, so `/gsd:progress` mis-reports them as unstarted. We steer by the `.planning/` ROOT docs + the task tracker, not the GSD phase folders. SUMMARY backfill was deliberately skipped as low-value this close to launch.
 
 ## Current Position
 
-Phase: 14 of 15 phases code complete. Phase 11 (Algorithm Audit) un-deferred — 0/4 plans, not started.
-Phase 13 (Community): Code complete, ships as-is in v2.0 (13-05 visual QA deferred to post-launch)
-Phase 15 (Worthy Habits): 4/5 plans complete (Plan 5 Visual QA deferred to post-launch)
-Margot UI polish: Complete (4 Tier 3 refinements committed 2026-05-28)
-CONTEXT.md: Created (Tier 1 brand bedrock file, committed 2026-05-28)
-Pre-launch hardening: 12/12 items complete
-Security hardening: 8/8 items complete (2 policy items deferred)
-Phase 9 UAT: 8/8 tests pass
-Plaid production onboarding: APPROVED (production keys configured)
-Tests: 241 passing
-Status: Phase 11 (Algorithm Audit) is the remaining feature work before App Store submission.
-Last activity: 2026-05-28 — Roadmap decisions, CONTEXT.md, Margot refinements
+**Source of truth:** `.planning/LAUNCH-ROADMAP.md` (3 external gates + tracks), `.planning/HANDOFF.json` + `.continue-here.md` (live checkpoint), and the task tracker (#44–#61).
 
-Progress: [█████████░] 96% (v2.0 milestone — Phase 11 Algorithm Audit remaining, then launch prep)
+Launch-hardening status (the real work):
+- **Compliance L1–L6 done** (server-side consent, Settings revoke, 3-strike disclosure, KYC states, hygiene, App Store review notes; sandbox-deployed). L7 = counsel-gated (#58).
+- **2026 brand alignment:** palette + type scale aligned to official guidelines; brand identity spec recorded. Logo/fonts blocked on design-team exports.
+- **Google Calendar two-way integration:** speced (direct Google API, launch must-have, verify before launch) — `.planning/specs/google-calendar-integration.md` + OAuth verification assets. Tasks #59 (eng), #60 (OAuth verification, Ireland), #61 (privacy clause).
+- **Money rail:** Plaid prod approved; Dwolla sandbox e2e 7/0; Dwolla PRODUCTION approval still pending (gate 1).
+- All earlier feature phases (audit, community, worthy habits, paywall, savings) shipped in-app.
+
+Next eng (founder-prioritized): **flow QA** (`/ios-qa`) → **brand-UI + motion/haptics** pass (`/ios-design-review`) → Calendar build (#59), with the Calendar OAuth gate (#60/#61) running in parallel.
+
+Last activity: 2026-06-04 — Google Calendar spec + OAuth assets; compliance L1–L6; brand palette/type alignment; website audit.
+
+Progress: [█████████░] ~95% feature-complete (v2.0) — launch hardening + Google Calendar + 3 external gates remain.
 
 ## Recent Changes (2026-05-18)
 
@@ -145,14 +147,18 @@ Progress: [█████████░] 96% (v2.0 milestone — Phase 11 Algo
 - 1 pending — /gsd:check-todos to review
 - **Comprehensive UI UX audit and improvement** (ui) — multi-pass audit of all screens against NVA brand identity, UX best practices, design system compliance, copy voice, and accessibility
 
-### Blockers/Concerns
+### Blockers/Concerns (2026-06-04)
 
-- **Branding agency deliverables**: Blocks UI polish pass (Phase 3.1). Expected ~mid May 2026.
-- ~~**Plaid production approval**~~: APPROVED (2026-05-13)
-- **11 moderate/low npm vulnerabilities**: All in upstream Firebase transitive deps (uuid, @tootallnate/once). Awaiting Firebase team fix. No action possible.
+Three external launch gates (see LAUNCH-ROADMAP.md):
+- **Dwolla PRODUCTION approval** (gate 1) — the hard gate for real money.
+- **Apple Family Controls distribution approval** (gate 2, #44) — blocks TestFlight upload.
+- **Google OAuth verification** (gate 3, NEW) — blocks Google Calendar at launch; itself blocked on the website going live + the Calendar privacy clause (#60/#61).
+- **8 counsel items** unresolved (.planning/COUNSEL-HANDOFF.md; state money-transmitter licensing is #1).
+- **Logo/icon/font assets** from the design team — blocks brand logo/font implementation.
+- ~~Plaid production approval~~ APPROVED. ~~Branding deliverables for color/type~~ done (logo/fonts still pending).
 
 ## Session Continuity
 
-Last session: 2026-05-05
-Stopped at: Security hardening complete. Delete Account shipped. Plaid production onboarding submitted.
-Resume file: .planning/HANDOFF.json + .planning/.continue-here.md
+Last session: 2026-06-04
+Stopped at: Google Calendar speced + OAuth assets; compliance L1–L6; brand color/type aligned. Next = flow QA, then brand-UI + motion/haptics.
+Resume file: .planning/HANDOFF.json + .planning/.continue-here.md (both current)
