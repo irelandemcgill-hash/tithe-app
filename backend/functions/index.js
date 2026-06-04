@@ -2,6 +2,7 @@ require("dotenv").config();
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentWritten, onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const crypto = require("crypto");
 const admin = require("firebase-admin");
 
 // App Store reviewer UID — kept perpetually in-session for demo purposes.
@@ -1334,12 +1335,92 @@ exports.deleteAccount = onCall(
  *
  * URL: https://us-central1-tithe-app-192e5.cloudfunctions.net/plaidWebhook
  */
+// In-memory cache of Plaid webhook verification keys (JWKs) by key_id. Warm
+// instances reuse keys; Plaid rotates them infrequently and rate-limits the
+// lookup endpoint, so caching avoids a network call on every webhook.
+const plaidWebhookKeyCache = new Map();
+
+async function getPlaidVerificationKey(keyId) {
+  if (plaidWebhookKeyCache.has(keyId)) return plaidWebhookKeyCache.get(keyId);
+  const resp = await plaidClient.webhookVerificationKeyGet({ key_id: keyId });
+  const key = resp.data.key;
+  // Only cache active (non-expired) keys.
+  if (key && !key.expired_at) plaidWebhookKeyCache.set(keyId, key);
+  return key;
+}
+
+/**
+ * verifyPlaidWebhook — confirm a webhook genuinely came from Plaid.
+ *
+ * Plaid signs every webhook (all environments) with an ES256 JWS in the
+ * `Plaid-Verification` header. We verify the signature against Plaid's public
+ * key, confirm the body hash matches the EXACT raw bytes received, and reject
+ * stale tokens (replay guard). Uses Node's built-in crypto — no JWT dependency.
+ * Returns true only when every check passes; fails closed on any error.
+ */
+async function verifyPlaidWebhook(req) {
+  try {
+    const token = req.headers["plaid-verification"];
+    if (!token || typeof token !== "string") return false;
+
+    const [headerB64, payloadB64, sigB64] = token.split(".");
+    if (!headerB64 || !payloadB64 || !sigB64) return false;
+
+    const header = JSON.parse(Buffer.from(headerB64, "base64url").toString("utf8"));
+    // Reject anything that isn't ES256 (prevents alg-confusion attacks).
+    if (header.alg !== "ES256" || !header.kid) return false;
+
+    const jwk = await getPlaidVerificationKey(header.kid);
+    if (!jwk) return false;
+
+    const publicKey = crypto.createPublicKey({
+      key: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y },
+      format: "jwk",
+    });
+
+    // JWS signatures are IEEE P1363 (r||s); tell Node so verification matches.
+    const signatureValid = crypto.verify(
+      "sha256",
+      Buffer.from(`${headerB64}.${payloadB64}`),
+      { key: publicKey, dsaEncoding: "ieee-p1363" },
+      Buffer.from(sigB64, "base64url")
+    );
+    if (!signatureValid) return false;
+
+    const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8"));
+
+    // Replay guard: token must have been issued within the last 5 minutes.
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (typeof payload.iat !== "number" || nowSec - payload.iat > 5 * 60) return false;
+
+    // Body integrity: SHA-256 of the EXACT raw bytes Plaid sent must match the
+    // claim. Use req.rawBody (Firebase provides it) — never a re-stringified body.
+    if (!req.rawBody) return false;
+    const bodyHash = crypto.createHash("sha256").update(req.rawBody).digest("hex");
+    if (bodyHash !== payload.request_body_sha256) return false;
+
+    return true;
+  } catch (e) {
+    console.error("[plaidWebhook] verification error:", e.message);
+    return false;
+  }
+}
+
 exports.plaidWebhook = onRequest(
   { region: "us-central1" },
   async (req, res) => {
     // Plaid sends POST requests only
     if (req.method !== "POST") {
       res.status(405).send("Method not allowed");
+      return;
+    }
+
+    // Authenticity gate — reject anything that fails Plaid signature verification
+    // so a forged POST cannot flag users for re-link or disconnect (spoof/DoS).
+    const verified = await verifyPlaidWebhook(req);
+    if (!verified) {
+      console.warn("[plaidWebhook] Rejected: invalid or missing Plaid-Verification signature");
+      res.status(401).send("Invalid webhook signature");
       return;
     }
 

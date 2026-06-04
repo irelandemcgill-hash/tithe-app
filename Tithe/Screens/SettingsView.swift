@@ -470,7 +470,17 @@ struct SettingsView: View {
         case .destination:
             onboardingState.linkedDestinationAccount = account
             if bankService.mode == .live {
-                Task { await bankService.exchangePublicToken(publicToken, accountId: accountId) }
+                Task {
+                    await bankService.exchangePublicToken(publicToken, accountId: accountId)
+                    // Recreate the Dwolla destination funding source from the new
+                    // processor token. Without this, dwollaDestFundingUrl stays pointed
+                    // at the OLD account, so transfers credit a stale/wrong account.
+                    // Mirrors the onboarding path in Screen9B_LinkAccounts.
+                    let _ = await bankService.createDwollaFundingSource(
+                        purpose: .destination,
+                        accountName: "\(institutionName) \(accountName)"
+                    )
+                }
             }
             bankService.activeHandler = nil
         }
