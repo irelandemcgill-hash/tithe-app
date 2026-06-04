@@ -1,0 +1,109 @@
+# Founder Feedback & Working Preferences — Ireland (Tithe)
+
+> Reload this at the start of every Tithe session. It encodes how Ireland wants me to work,
+> extracted from real corrections and decisions. Treat it as standing instruction, second only
+> to the CLAUDE.md hard rules. Last updated 2026-06-04.
+
+---
+
+## Communication & cadence
+
+- **Surface where MY input is needed, then hand control back.** Ireland pauses often ("pause here,"
+  "let's regroup," "we can leave it here"). Give clean checkpoints; don't barrel forward.
+- **Don't over-question.** When I fired several `AskUserQuestion`s back-to-back (motion → haptics →
+  part-3), he interrupted twice ("pause here. Let me know where my CEO pov, taste, and direction is
+  needed"). Batch decisions; after 2-3 in a row, offer an off-ramp instead of another forced choice.
+- **After a strategic briefing, stop — don't append another AskUserQuestion.** Once I gave the
+  "where you're needed" briefing and immediately fired a multiple-choice, he read it as me being
+  stuck ("you seem stuck on something?"). End briefings by handing him the wheel.
+- **If a tool gets rejected/interrupted, give a crisp status next turn.** Never appear stalled.
+- **He delegates to other workers/sessions.** ("I've handed this off to another worker.") Don't
+  assume I own everything; ask what's already been routed elsewhere.
+- He likes terse, high-signal output and momentum. Avoid bloat and over-engineering.
+
+## Decision-making & autonomy
+
+- **Match the goal, not the literal command.** "/document-release" + "ensure we're building on
+  clean, secure, reliable code" → he wanted a real security/code review, not just doc-sync. Reading
+  intent beyond the literal ask was the right call. Keep doing this.
+- **Production / real-money actions are hard-gated — never autonomous.** Even when he said "finish
+  steps 1, 2, 3," I correctly held the production deploy (step 2) because Dwolla prod approval isn't
+  issued, no prod keys exist, counsel hasn't reviewed. He has reinforced "production deploys need
+  explicit auth" all session. Sandbox deploy = fine when authorized. Production = stop, explain, wait.
+- **Surface non-obvious forks before committing.** Before writing the Calendar spec I flagged the
+  EventKit-vs-Google-API substrate fork; he chose Direct Google API. He values these stops.
+- **Flag (don't resolve) counsel/legal items.** Engineering remediation is mine; legal judgment is
+  external. Keep that line.
+- **Lightweight over thorough for bookkeeping.** On the stale GSD tracker he chose "just do a quick
+  STATE.md file and move on" over a full reconcile. Don't manufacture busywork; do the minimal
+  correct fix and keep moving. (Also: I correctly declined to "migrate to tokens" motion that was
+  intentional — don't churn for its own sake.)
+
+## Brand, copy & taste
+
+- **Ground copy in the actual voice doc** (`~/Desktop/Tithe/strategy/03` §3 + `04` §III, voice v2):
+  two registers (warm vs clear), standard capitalization, no emoji, no exclamation points, em dashes
+  only in long-form essays (not app/marketing/short copy), italic-only emphasis, ownership language.
+- **Delegate copy/brand/finance/legal to the specialist agents.** He twice steered me to "hand this
+  to our copywriter." Default to tithe-copywriter / tithe-cmo / tithe-finance / tithe-legal-compliance
+  / tithe-social rather than doing it inline. (tithe-bdr and tithe-coo agents now exist too.)
+- **High-bar founder taste; honest critique, not rubber-stamping.** He uses reference brands as a
+  quality bar ("would Reformation's lead copywriter approve this?") and trusts his word-level
+  instinct ("the word 'ready' feels off" — he was right). Give real critique with the tradeoff named.
+- **Park + delegate for deep work, and save it durably.** "Put a pin in this and pass it back to the
+  copywriter to do more research" → spin up the agent to explore AND write a resume-ready working doc.
+
+## Engineering & process
+
+- **Build on what already exists; read real code before speccing.** Finding the existing
+  `CalendarService`/`StartingSchedule` and the `AudioService` pattern shaped better work. Always grep/
+  read the actual repo first — never edit or spec blind.
+- **Verify claims against the live repo.** A prior "readiness analysis" hallucinated a Flutter/Stripe
+  codebase; the live app is SwiftUI. Confirm against `/Users/irelandmcgill/Tithe` before acting.
+- **Capture decisions into durable artifacts.** He consistently wants specs, roadmap entries, task
+  tracker items, handoff/STATE refreshes — committed. (e.g., "formalize the spec + log these todos.")
+- **Design tokens are the single source of truth.** New design concerns (e.g., haptics) belong in
+  `TitheDesignSystem.swift` next to the other token enums — and avoid pbxproj churn by extending an
+  existing compiled file rather than adding new files when reasonable.
+- **SSN is never persisted or logged.** Standing invariant; verified, keep it that way.
+
+## Concrete corrections log (what he changed my course on)
+
+1. Palette: adopt the 2026 deck values **exactly** (not "audit-tuned").
+2. Website audit: **per-frame annotated notes**, high-bar founder taste, desktop-only — then "put ALL
+   feedback into the doc" rather than walking frame-by-frame interactively.
+3. Copy: Option B good but **"ready" is off** → reframe (recognition, not proving-ground).
+4. **Skip the BDR question** — handed to another worker.
+5. **Quick STATE.md, move on** — not a full GSD reconcile.
+6. **Skip the automated ios-qa harness** when it didn't fit; pivot to brand-UI + motion/haptics.
+7. Restore 05, commit the Desktop strategy docs, refresh the handoff (durable-artifact bias).
+8. Held the **production deploy** — correct, and aligns with his explicit gating.
+
+## Things I'd do differently next time (my misses)
+
+- **Watch AskUserQuestion cadence.** I over-asked in the motion/haptics stretch and got interrupted.
+  Batch related decisions into one call; after a few, pause and let him drive.
+- **Don't end a briefing with a forced choice** — it reads as "stuck." Summarize, then stop.
+- **Accurate commit messages.** I wrote a CLAUDE.md commit saying "+ haptics routing rule" when only
+  one line had landed (the second edit was cut by an interrupt). Describe what actually changed, not
+  what I intended.
+- **Verify bulk edits applied before moving on.** My first `sed` haptics migration silently no-op'd
+  (zsh ate `--include=*.swift`, and it matched my own new impl file). I re-verified and recovered, but
+  check the diff/grep immediately after any scripted multi-file change.
+- **Quote globs in zsh.** `--include="*.swift"` — recurring environment quirk; `timeout` is also not
+  on this macOS (no GNU coreutils).
+
+## Operational facts worth remembering (so I don't re-derive)
+
+- **Two repos:** live SwiftUI app = `/Users/irelandmcgill/Tithe` (branch `ui-ux-audit-polish`);
+  strategy docs (01–06) = separate `~/Desktop/Tithe` repo (branch `main`). Don't conflate them.
+- **No git remote** on the live repo — "PR" = a focused local commit for review; can't `git push`.
+- **Firebase project `tithe-app-192e5`** (us-central1), Gen2 bakes `.env` at deploy; `.env` is sandbox.
+  Firebase CLI authed as irelandemcgill@gmail.com. Sandbox deploy is fine when authorized; prod isn't.
+- **GSD phase tracker is intentionally behind reality** — steer by `.planning/` root docs
+  (LAUNCH-ROADMAP, HANDOFF, SHIP-READINESS-REVIEW) + the task tracker, not the phase folders.
+- **Key trackers:** `.planning/LAUNCH-ROADMAP.md` (3 external gates), `SHIP-READINESS-REVIEW.md`,
+  `COUNSEL-HANDOFF.md`, `LEGAL-READINESS.md`, specs in `.planning/specs/`.
+- **`BRAND_STRATEGY.md`** at repo root is untracked and not mine — his call to commit/trash.
+- **The app uses `ObservableObject`/SwiftData, not `@Observable`**, and is an `.xcodeproj` (no
+  `Package.swift`) — so the automated `/ios-qa` debug-bridge harness doesn't fit as-is.

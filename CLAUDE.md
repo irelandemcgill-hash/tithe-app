@@ -1,5 +1,8 @@
 # Tithe iOS — Claude Code Instructions
 
+> **Read `.planning/FOUNDER-FEEDBACK.md` first** — founder working preferences, corrections, and
+> cadence learnings from prior sessions. Honor it alongside the rules below.
+
 ## Project Overview
 
 SwiftUI iOS app. iPhone-only, portrait, iOS 17+. Feature-complete, pre-launch QA phase.
