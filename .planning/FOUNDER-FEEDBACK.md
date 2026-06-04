@@ -107,7 +107,12 @@
     uncommitted churn a bare `git add -A` would wrongly sweep). Verified clean as of 2026-06-04 (no
     Tithe artifacts leaked into the Claude Code dir), but the cwd mismatch is a standing hazard.
     Cleanest fix: open/launch Tithe sessions from `/Users/irelandmcgill/Tithe`.
-- **No git remote** on the live repo — "PR" = a focused local commit for review; can't `git push`.
+- **Private GitHub remotes now exist (2026-06-04):** `tithe-app` (live app) + `tithe-strategy`
+  (Desktop docs), both private under `irelandemcgill-hash`, pushed + verified (local SHAs = remote).
+  Off-machine backup risk closed; `/ship`/PR workflows now unblocked. **The agent is blocked from
+  bulk-pushing by an anti-exfiltration guardrail — `git push` is the founder's to run** (or add a
+  Bash permission rule). `gh` is installed userspace at `~/.local/bin/gh` (no Homebrew). When the
+  founder authenticates a new shell, `gh auth setup-git` is required for git pushes to authenticate.
 - **Firebase project `tithe-app-192e5`** (us-central1), Gen2 bakes `.env` at deploy; `.env` is sandbox.
   Firebase CLI authed as irelandemcgill@gmail.com. Sandbox deploy is fine when authorized; prod isn't.
 - **GSD phase tracker is intentionally behind reality** — steer by `.planning/` root docs
