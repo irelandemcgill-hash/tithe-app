@@ -286,7 +286,7 @@ struct SessionSetupView: View {
                 showAuthAlert = true
                 return
             }
-            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            TitheHaptics.commit()
             focusAuthService.resetStrikes()  // per-session strike reset policy
             sessionService.startSession(
                 durationMinutes: durationMinutes,

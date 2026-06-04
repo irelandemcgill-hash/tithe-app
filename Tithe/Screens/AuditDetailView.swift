@@ -211,8 +211,7 @@ private struct CommitmentToggleRow: View {
         do {
             try commitment.modelContext?.save()
             if newState {
-                let generator = UIImpactFeedbackGenerator(style: .light)
-                generator.impactOccurred()
+                TitheHaptics.tap()
             }
         } catch {
             // Revert on failure

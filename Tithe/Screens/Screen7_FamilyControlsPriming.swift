@@ -73,7 +73,7 @@ struct Screen7_FamilyControlsPriming: View {
             VStack(spacing: 16) {
                 // CTA
                 Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    TitheHaptics.action()
                     permissionRequested = true
                     Task {
                         await focusAuthService.requestAuthorization()

@@ -55,7 +55,7 @@ struct Screen9_Amount: View {
                         let rounded = Int(newValue)
                         // Haptic at $5 intervals
                         if rounded % 5 == 0 && rounded != lastTickValue {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            TitheHaptics.tap()
                             lastTickValue = rounded
                         }
                     }

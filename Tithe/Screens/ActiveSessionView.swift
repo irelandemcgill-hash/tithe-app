@@ -172,7 +172,7 @@ struct ActiveSessionView: View {
 
     private var takeTitheButton: some View {
         Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             sessionService.requestEarlyExit()
         } label: {
             Text("Take My Tithe")

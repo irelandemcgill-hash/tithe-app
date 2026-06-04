@@ -43,7 +43,7 @@ struct Screen10_HealthKitPriming: View {
             VStack(spacing: 16) {
                 // CTA
                 Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    TitheHaptics.action()
                     Task {
                         await healthKitService.requestAuthorization()
                         state.advance()

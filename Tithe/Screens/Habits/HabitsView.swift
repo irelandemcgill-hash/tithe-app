@@ -157,7 +157,7 @@ struct HabitsView: View {
         let isExpanded = expandedCategory == category
 
         return Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             withAnimation(TitheAnimation.motion(.default, reduceMotion: reduceMotion)) {
                 expandedCategory = isExpanded ? nil : category
             }
@@ -237,7 +237,7 @@ struct HabitsView: View {
         let completed = habit.isCompletedToday
 
         return Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             if !completed {
                 let completion = SchemaV3.HabitCompletion()
                 completion.habit = habit

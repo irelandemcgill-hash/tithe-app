@@ -106,7 +106,7 @@ struct Screen13_Paywall: View {
                     // SaaS onboarding language. Renders as "BEGIN THE PRACTICE"
                     // via .textCase(.uppercase).
                     Button {
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        TitheHaptics.action()
                         handlePurchase()
                     } label: {
                         ZStack {
@@ -232,7 +232,7 @@ struct Screen13_Paywall: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             action()
         }) {
             HStack {

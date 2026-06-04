@@ -187,7 +187,7 @@ struct FitnessExitDecisionView: View {
     private var confirmButton: some View {
         Button {
             guard let option = selectedOption else { return }
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            TitheHaptics.action()
             switch option {
             case .charity:
                 sessionService.chooseFitnessCharity()

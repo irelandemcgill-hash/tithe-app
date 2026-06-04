@@ -56,7 +56,8 @@ struct TitheApp: App {
         // only seeds keys that have never been written, so this is safe to call
         // on every launch and never overrides an existing user preference.
         UserDefaults.standard.register(defaults: [
-            AudioPreferenceKeys.enabled: true
+            AudioPreferenceKeys.enabled: true,
+            HapticPreferenceKeys.enabled: true
         ])
 
         do {

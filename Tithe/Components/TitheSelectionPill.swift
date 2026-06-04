@@ -30,8 +30,9 @@ struct TitheSelectionPill<Content: View>: View {
     let action: () -> Void
     @ViewBuilder let content: () -> Content
 
-    /// Haptic style — `.light` for multi-select pills, `.medium` for single-select cards.
-    var hapticStyle: UIImpactFeedbackGenerator.FeedbackStyle = .light
+    /// Haptic feel fired on tap. Defaults to `.selection` (choosing an option
+    /// in a set); override per call site if a pill warrants a different feel.
+    var haptic: TitheHaptics.Feel = .selection
 
     /// When true, the entire pill fills with `interactive` color when selected.
     /// When false, only the border changes (card-style selection).
@@ -43,7 +44,7 @@ struct TitheSelectionPill<Content: View>: View {
     init(
         isSelected: Bool,
         isDisabled: Bool = false,
-        hapticStyle: UIImpactFeedbackGenerator.FeedbackStyle = .light,
+        haptic: TitheHaptics.Feel = .selection,
         fillsOnSelect: Bool = true,
         accessibilityHint: String? = nil,
         action: @escaping () -> Void,
@@ -51,7 +52,7 @@ struct TitheSelectionPill<Content: View>: View {
     ) {
         self.isSelected = isSelected
         self.isDisabled = isDisabled
-        self.hapticStyle = hapticStyle
+        self.haptic = haptic
         self.fillsOnSelect = fillsOnSelect
         self.accessibilityHintText = accessibilityHint
         self.action = action
@@ -60,7 +61,7 @@ struct TitheSelectionPill<Content: View>: View {
 
     var body: some View {
         Button {
-            UIImpactFeedbackGenerator(style: hapticStyle).impactOccurred()
+            TitheHaptics.play(haptic)
             action()
         } label: {
             content()
@@ -114,7 +115,7 @@ struct TitheSelectionCard<Content: View>: View {
 
     var body: some View {
         Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             action()
         } label: {
             content()

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Color Tokens
 
@@ -409,6 +410,95 @@ enum TitheAnimation {
     static func motion(_ base: Animation, reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : base
     }
+}
+
+// MARK: - Haptics
+
+/// Centralized haptic vocabulary. Mirrors `AudioService`: every physical
+/// feedback in the app routes through one place, so the *feel* is deliberate
+/// and tunable in a single switch rather than ad hoc at ~34 call sites.
+///
+/// Voice match (same restraint as `AudioService`): haptics mark a state change
+/// and let the user *feel* a real consequence — they never punish or celebrate
+/// gratuitously. A tap is barely there; the break moment is weighty.
+///
+/// Map intent (`Feel`), not raw UIKit styles, so the whole app can be retuned
+/// here. Gated on `tithe.haptics.enabled` (default `true`, registered in
+/// `TitheApp.init`, surfaced in Settings beside "Session Sounds"). Generators
+/// degrade silently on devices without a Taptic Engine.
+enum TitheHaptics {
+
+    /// Semantic feedback events. The previous raw style each replaced is noted
+    /// so the migration is auditable.
+    enum Feel {
+        /// Moving between options in a set — pills, pickers, toggles. (was: `selectionChanged`)
+        case selection
+        /// Soft acknowledgment of a secondary tap. (was: `.light` impact)
+        case tap
+        /// A primary action / advancing the flow — CTAs, Continue. (was: `.medium` impact)
+        case action
+        /// A weighty, deliberate commitment — beginning a focus session. (was: `.heavy` impact)
+        case commit
+        /// The felt-cost moment — a real consequence landed, or the user is
+        /// breaking a commitment early. (was: `.heavy` impact + `.warning` notification)
+        case consequence
+        /// Something completed well — session complete, celebration, results.
+        case success
+        /// Gentle caution.
+        case warning
+        /// A failure the user must notice.
+        case error
+    }
+
+    /// Read the gate fresh at every call (the Settings toggle writes
+    /// synchronously to `UserDefaults.standard`) — no publisher needed.
+    private static var enabled: Bool {
+        UserDefaults.standard.bool(forKey: HapticPreferenceKeys.enabled)
+    }
+
+    /// Fire a semantic haptic. No-op when haptics are disabled.
+    static func play(_ feel: Feel) {
+        guard enabled else { return }
+        switch feel {
+        case .selection:
+            UISelectionFeedbackGenerator().selectionChanged()
+        case .tap:
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        case .action:
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        case .commit:
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        case .consequence:
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        case .success:
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        case .warning:
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        case .error:
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+        }
+    }
+
+    // Convenience one-liners for the common call sites.
+    static func selection() { play(.selection) }
+    static func tap() { play(.tap) }
+    static func action() { play(.action) }
+    static func commit() { play(.commit) }
+    static func consequence() { play(.consequence) }
+    static func success() { play(.success) }
+    static func warning() { play(.warning) }
+    static func error() { play(.error) }
+}
+
+// MARK: - Haptic Preferences
+
+enum HapticPreferenceKeys {
+    /// Bool — whether haptic feedback fires. Default `true`, registered via
+    /// `UserDefaults.standard.register(defaults:)` in `TitheApp.init`.
+    /// Surfaced in Settings as "Haptics". MUST be registered or the gate
+    /// reads `false` and silently disables all haptics.
+    static let enabled = "tithe.haptics.enabled"
 }
 
 // MARK: - Opacity Scale

@@ -89,7 +89,7 @@ struct Screen8_AppSelection: View {
             Spacer()
 
             TitheContinueButton(title: "Name them") {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                TitheHaptics.action()
                 showPicker = true
             }
             .accessibilityHint("Opens the app picker to select which apps Tithe will block")

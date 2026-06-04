@@ -75,7 +75,7 @@ struct QuizScreen4_Results: View {
         let isIncluded = !viewModel.deselectedHabitIDs.contains(habit.id)
 
         return Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             if isIncluded {
                 viewModel.deselectedHabitIDs.insert(habit.id)
             } else {

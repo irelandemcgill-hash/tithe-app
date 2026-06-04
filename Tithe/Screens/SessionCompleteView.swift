@@ -203,7 +203,7 @@ struct SessionCompleteView: View {
     private func playArrivalCueIfNeeded() {
         switch sessionService.phase {
         case .completed, .fitnessConsequenceCompleted:
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             AudioService.shared.playSessionComplete()
         default:
             break

@@ -71,7 +71,7 @@ struct WorthyHabitPrompt: View {
 
         return Button {
             guard !justCompleted else { return }
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             let completion = SchemaV3.HabitCompletion()
             completion.habit = habit
             modelContext.insert(completion)

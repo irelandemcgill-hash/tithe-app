@@ -121,7 +121,7 @@ struct AddHabitSheet: View {
     private func libraryRow(_ curated: CuratedHabit, alreadyAdded: Bool) -> some View {
         Button {
             guard !alreadyAdded else { return }
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             let habit = SchemaV3.WorthyHabit(from: curated)
             modelContext.insert(habit)
             try? modelContext.save()
@@ -218,7 +218,7 @@ struct AddHabitSheet: View {
             // Save button
             Button {
                 guard !customName.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                TitheHaptics.action()
                 let habit = SchemaV3.WorthyHabit(
                     name: customName.trimmingCharacters(in: .whitespaces),
                     categoryRawValue: customCategory.rawValue,

@@ -195,7 +195,7 @@ struct DashboardAuditCard: View {
     // MARK: - Tap
 
     private func handleTap() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        TitheHaptics.tap()
         switch state {
         case .noAudit, .due:
             onTapTakeAudit()

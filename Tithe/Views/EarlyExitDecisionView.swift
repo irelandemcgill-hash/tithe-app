@@ -142,9 +142,8 @@ struct EarlyExitDecisionView: View {
                                         withAnimation(TitheAnimation.motion(.spring(response: 0.3, dampingFraction: 0.8), reduceMotion: reduceMotion)) {
                                             slideOffset = maxOffset
                                         }
-                                        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                                        TitheHaptics.consequence()
                                         sessionService.confirmEarlyExit()
-                                        UINotificationFeedbackGenerator().notificationOccurred(.warning)
                                     } else {
                                         // Snap back
                                         withAnimation(TitheAnimation.motion(.spring(response: 0.4, dampingFraction: 0.7), reduceMotion: reduceMotion)) {
@@ -163,7 +162,7 @@ struct EarlyExitDecisionView: View {
             .accessibilityAction {
                 guard !slideCompleted else { return }
                 slideCompleted = true
-                UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+                TitheHaptics.consequence()
                 sessionService.confirmEarlyExit()
             }
         }

@@ -129,7 +129,7 @@ struct Screen9B_LinkAccounts: View {
         let isSelected = state.destinationType == type
 
         return Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             state.destinationType = type
         } label: {
             VStack(alignment: .leading, spacing: 8) {

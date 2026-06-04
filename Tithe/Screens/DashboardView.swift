@@ -508,7 +508,7 @@ struct DashboardView: View {
             withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
                 focusDurationMinutes = mins
             }
-            UISelectionFeedbackGenerator().selectionChanged()
+            TitheHaptics.selection()
         } label: {
             Text("\(mins)")
                 .font(TitheTypography.bodySmall)
@@ -566,7 +566,7 @@ struct DashboardView: View {
     private var focusCardBeginButton: some View {
         let loadedAppNames = SessionPreferencesStore().loadSelectedApps() ?? []
         return Button {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            TitheHaptics.action()
             AudioService.shared.playSessionStart()
             if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
                let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
@@ -720,7 +720,7 @@ struct DashboardView: View {
                 .foregroundColor(TitheColors.secondaryText)
 
                 Button("Save") {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    TitheHaptics.tap()
                     let preset = SessionPreset(
                         id: UUID(),
                         name: presetNameInput.trimmingCharacters(in: .whitespaces).isEmpty

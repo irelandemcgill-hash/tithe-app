@@ -108,7 +108,7 @@ struct Screen11_FitnessConfig: View {
     private func metricPill(_ metric: FitnessMetric) -> some View {
         let isSelected = selectedMetric == metric
         return Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             selectedMetric = metric
         } label: {
             Text(metric.rawValue)
@@ -143,7 +143,7 @@ struct Screen11_FitnessConfig: View {
         }()
 
         return Button {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            TitheHaptics.tap()
             selectedThreshold = value
         } label: {
             Text(label)

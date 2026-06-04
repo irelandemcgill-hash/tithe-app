@@ -42,7 +42,7 @@ struct Screen12_NotificationsPriming: View {
             VStack(spacing: 16) {
                 // CTA
                 Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    TitheHaptics.action()
                     Task {
                         await NotificationService.shared.requestAuthorization()
                         state.advance()

@@ -69,7 +69,7 @@ struct Screen14_Celebration: View {
 
                 // CTA
                 Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    TitheHaptics.action()
                     state.completeOnboarding()
                 } label: {
                     Text("Lock in")
