@@ -233,8 +233,8 @@ enum TitheColors {
 // .monospacedDigit() money/ledger displays.
 
 struct TitheTypography {
-    // Display — Figtree SemiBold (hero numbers, feature titles). 72 > 56 > 48.
-    static let displayLarge = Font.custom("Figtree-SemiBold", size: 72, relativeTo: .largeTitle)
+    // Display — Figtree SemiBold (hero numbers, feature titles). 64 > 56 > 48.
+    static let displayLarge = Font.custom("Figtree-SemiBold", size: 64, relativeTo: .largeTitle)  // 64 = brand special max
     static let displayMedium = Font.custom("Figtree-SemiBold", size: 56, relativeTo: .largeTitle)
     static let displaySmall = Font.custom("Figtree-SemiBold", size: 48, relativeTo: .largeTitle)
 
@@ -257,7 +257,7 @@ struct TitheTypography {
     // Body — Inter Regular (interface font, 18pt optical cut).
     static let bodyLarge = Font.custom("Inter18pt-Regular", size: 18, relativeTo: .body)
     static let bodyMedium = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body)
-    static let bodySmall = Font.custom("Inter18pt-Regular", size: 15, relativeTo: .subheadline)
+    static let bodySmall = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .subheadline)  // 16 = brand body minimum
     static let bodyXSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
 
     // Labels + Captions — Inter Regular.
@@ -266,7 +266,7 @@ struct TitheTypography {
     static let labelSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
     static let labelXSmall = Font.custom("Inter18pt-Regular", size: 13, relativeTo: .footnote)
     static let captionLarge = Font.custom("Inter18pt-Regular", size: 12, relativeTo: .caption)
-    static let captionSmall = Font.custom("Inter18pt-Regular", size: 11, relativeTo: .caption2)
+    static let captionSmall = Font.custom("Inter18pt-Regular", size: 12, relativeTo: .caption2)  // 12 = brand UI-scale floor
 
     // CTA — Figtree Medium (buttons and calls to action).
     static let ctaLarge = Font.custom("Figtree-Medium", size: 22, relativeTo: .title3)
