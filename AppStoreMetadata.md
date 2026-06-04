@@ -101,8 +101,8 @@ Annual: $79.99/year (save 33%)
 
 Payment is charged to your Apple ID account at confirmation of purchase. Subscription automatically renews unless canceled at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage and cancel your subscriptions in your Account Settings on the App Store after purchase.
 
-Terms of Service: https://app.takeyourtithe.com/terms
-Privacy Policy: https://app.takeyourtithe.com/privacy
+Terms of Service: https://takeyourtithe.com/terms
+Privacy Policy: https://takeyourtithe.com/privacy
 ```
 
 ---
@@ -180,7 +180,7 @@ Tithe uses HTTPS (TLS) for network communication only. This qualifies for the st
 |-------|-----|
 | Support | https://app.takeyourtithe.com |
 | Marketing | https://app.takeyourtithe.com |
-| Privacy Policy | https://app.takeyourtithe.com/privacy |
+| Privacy Policy | https://takeyourtithe.com/privacy |
 
 ---
 
@@ -249,6 +249,14 @@ Family Controls is used for the user's own device, by the user, for the user. Th
 The user selects which of their own apps to block during focus sessions using the standard FamilyActivitySelection picker. Blocking applies only to the user's active session on their own device. The app is designed for adults who want self-imposed accountability.
 
 Session monitoring begins when the user taps Start and ends when the session completes or the user confirms an early exit. The app does not monitor activity outside of explicitly started focus sessions.
+
+### Guideline 4.10 — Monetizing built-in capabilities (Screen Time API)
+
+Tithe's subscription does not monetize Apple's Screen Time / Family Controls API. The subscription ($9.99/month or $79.99/year) pays for the full Tithe service: the focus-session system, the consequence engine (savings via ACH, charitable giving, and Apple HealthKit-verified fitness), the Algorithm Audit, scheduling, and the invite-only community. App blocking via the Screen Time API is one mechanism within that service — used on the user's own device for self-imposed accountability — not a standalone paid feature. The API is free to use within the app; the subscription is for the surrounding product and content.
+
+### Guideline 3.2.1(viii) — Financial-services submission entity
+
+Tithe is a technology platform, not the financial institution that performs money movement. ACH transfers are executed by **Dwolla, Inc.**, a licensed money-transfer provider; bank linking and verification are performed by **Plaid**. Tithe never holds, custodies, or moves user funds directly. The savings consequence is a **me-to-me ACH transfer between the user's own two linked accounts** (checking → savings) via Dwolla; charitable giving routes to the recipient via Dwolla. Tithe provides no loans, investing, trading, or management of third-party funds. (If review requires the submitting entity to be the licensed institution, we will engage Apple Developer Relations; state money-transmitter licensing is under separate counsel review.)
 
 ### Bank Linking & Transfers (Plaid + Dwolla)
 

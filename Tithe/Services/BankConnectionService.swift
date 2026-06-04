@@ -403,6 +403,18 @@ class BankConnectionService: ObservableObject {
         }
     }
 
+    /// Outcome of a Dwolla customer create/upgrade. `.verified` is required for the
+    /// savings me-to-me ACH path; the other states surface Dwolla's KYC adjudication
+    /// (production does not auto-verify like sandbox).
+    enum DwollaCustomerResult: Equatable {
+        case verified
+        case unverified     // created, but not verified (e.g. charity-only, or KYC not conclusive)
+        case retry          // KYC data mismatch — the user can correct and resubmit
+        case needsDocument  // Dwolla requires a document to verify (handled out of app)
+        case suspended      // account restricted/suspended
+        case failed         // the call itself failed
+    }
+
     /// Creates a Dwolla customer for the authenticated user.
     /// Called once during onboarding after account creation.
     func createDwollaCustomer(
@@ -415,7 +427,7 @@ class BankConnectionService: ObservableObject {
         postalCode: String? = nil,
         dateOfBirth: String? = nil,
         ssn: String? = nil
-    ) async -> Bool {
+    ) async -> DwollaCustomerResult {
         do {
             var payload: [String: Any] = [
                 "firstName": firstName,
@@ -443,14 +455,25 @@ class BankConnectionService: ObservableObject {
             guard let data = result.data as? [String: Any],
                   let success = data["success"] as? Bool, success else {
                 TitheLog.bank.error("createDwollaCustomer returned failure")
-                return false
+                return .failed
             }
 
-            TitheLog.bank.info("Dwolla customer created successfully")
-            return true
+            // Map Dwolla's KYC adjudication. Sandbox auto-verifies; production may
+            // return retry / document / suspended on a created-but-unverified customer.
+            let status = (data["status"] as? String)?.lowercased() ?? ""
+            let outcome: DwollaCustomerResult
+            switch status {
+            case "verified": outcome = .verified
+            case "retry": outcome = .retry
+            case "document": outcome = .needsDocument
+            case "suspended", "deactivated": outcome = .suspended
+            default: outcome = (data["verified"] as? Bool) == true ? .verified : .unverified
+            }
+            TitheLog.bank.info("Dwolla customer created (status=\(status.isEmpty ? "nil" : status))")
+            return outcome
         } catch {
             TitheLog.bank.error("createDwollaCustomer error: \(error.localizedDescription)")
-            return false
+            return .failed
         }
     }
 

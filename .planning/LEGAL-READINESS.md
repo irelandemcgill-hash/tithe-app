@@ -21,13 +21,13 @@
 ## Remaining engineering / product (founder-actionable, sequenced)
 - [x] **Server-side acceptance records (L1, done — commit 9f61202)** — `recordConsent` Cloud Function writes `users/{uid}/consents` with IP + server timestamp; Screen9A records `dwolla_tos`, Screen9B records `ach_authorization`. Deployed to sandbox. (Device-local copies + per-transfer `authorizationText` retained as fallbacks.)
 - [x] **Revoke / remove-account action in Settings (L2, done — commit 6ab9372)** — `revokeBankAuthorization` Cloud Function removes both Dwolla funding sources + clears stored URLs + writes an `ach_revocation` record; Settings has a destructive "Remove linked accounts" action that also clears POA. Auth text updated to cite the Settings path. Deployed to sandbox. Already-owed obligations left intact.
-- [ ] **3-strike disclosure** — disclose on `Screen7_FamilyControlsPriming` and in ToS that revoking Family Controls 3× during sessions terminates the subscription.
-- [ ] **KYC status handling** — surface Dwolla `retry` / `document` / `suspended` as distinct states in `Screen9A` (not a generic error); production KYC does not auto-verify like sandbox.
-- [ ] **Tighten Family Controls disclosure** — scope "no data leaves your device" to Screen Time / app-selection data specifically.
-- [ ] **Confirm production provisioning profile** includes `com.apple.developer.family-controls`.
-- [ ] **Audit Cloud Functions logs** — ensure SSN last-4 is never written to any `console.log`/`console.error` in `createDwollaCustomer`.
-- [ ] **Unify ToS URL** across App Store listing, `LegalConsentView.swift`, `TermsOfServiceView.swift`.
-- [ ] **App Store review notes** — add the 4.10 (Screen Time) and 3.2.1(viii) (submission entity) responses; distinguish the me-to-me ACH consequence from a payment for the service.
+- [x] **L3 — 3-strike disclosure (done)** — `Screen7_FamilyControlsPriming` "Why this matters" sheet now discloses that revoking the permission during an active session = a strike, and three strikes revokes membership. ToS clause drafted for the website in `PRIVACY-POLICY-DRAFT-CLAUSES.md` (pending counsel on the billing consequence).
+- [x] **L4 — KYC status handling (done)** — `BankConnectionService.createDwollaCustomer` now returns a `DwollaCustomerResult` (verified/unverified/retry/needsDocument/suspended/failed); `Screen9A` only advances on `.verified` and surfaces each state with distinct copy.
+- [x] **L5.1 — tightened FC disclosure (done)** — Screen7 "no data leaves your device" scoped to app-selection data ("Your app selections stay on your device — Tithe never sees them").
+- [ ] **L5.2 — production provisioning profile** — entitlement `com.apple.developer.family-controls` is declared in all four `.entitlements` files ✅; **manual check still needed**: confirm the App Store *distribution* provisioning profile grants it (Apple Developer portal / Xcode signing).
+- [x] **L5.3 — Cloud Functions log audit (PASS, no change)** — `createDwollaCustomer` logs only `uid` / `status` / `error.message`; SSN is never written to `console.log`/`console.error`.
+- [x] **L5.4 — ToS/privacy URL unified (done)** — App Store metadata changed `app.takeyourtithe.com/{terms,privacy}` → `takeyourtithe.com/{terms,privacy}` to match the in-app links (`TermsOfServiceView`/`PrivacyPolicyView`/`LegalConsentView`). *Team: confirm the pages actually resolve at `takeyourtithe.com`.*
+- [x] **L6 — App Store review notes (done)** — added Guideline 4.10 (Screen Time not monetized; subscription = whole service) and 3.2.1(viii) (Tithe is a tech platform; Dwolla moves money; me-to-me ACH) responses to `AppStoreMetadata.md`.
 
 ## Needs qualified counsel (external track — founder)
 1. **State money-transmitter licensing** — does Tithe itself need a license even with Dwolla as the licensed mover? (the big one)

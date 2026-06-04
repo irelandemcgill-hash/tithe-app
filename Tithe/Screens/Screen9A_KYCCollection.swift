@@ -229,7 +229,7 @@ struct Screen9A_KYCCollection: View {
         let ssn = ssnLast4
 
         Task {
-            let ok = await bankService.createDwollaCustomer(
+            let result = await bankService.createDwollaCustomer(
                 firstName: firstName,
                 lastName: lastName,
                 email: email,
@@ -241,7 +241,7 @@ struct Screen9A_KYCCollection: View {
                 ssn: ssn
             )
 
-            if ok {
+            if result == .verified {
                 // Record Dwolla ToS acceptance for retention / dispute defense:
                 // a device-local copy plus an auditable server-side record (IP + timestamp).
                 UserDefaults.standard.set(Date(), forKey: "tithe.dwolla.tosAcceptedAt")
@@ -251,14 +251,19 @@ struct Screen9A_KYCCollection: View {
 
             await MainActor.run {
                 isSubmitting = false
-                if ok {
+                // Savings me-to-me ACH requires a VERIFIED customer. Sandbox auto-verifies;
+                // production adjudicates, so surface each Dwolla KYC state distinctly.
+                switch result {
+                case .verified:
                     state.advance()
-                } else {
-                    // NOTE (production hardening): sandbox auto-verifies, so success here
-                    // means verified. Real KYC can return retry/document/suspended even on
-                    // a created customer — see PRODUCTION-CUTOVER.md. Surfacing that distinct
-                    // state is a follow-up before real-money go-live.
-                    errorMessage = "We couldn't verify those details. Double-check them and try again."
+                case .retry, .unverified:
+                    errorMessage = "We couldn't verify those details. Double-check your name, address, date of birth, and the last 4 of your SSN, then try again."
+                case .needsDocument:
+                    errorMessage = "We need another way to verify your identity. Email support@takeyourtithe.com and we'll help you finish."
+                case .suspended:
+                    errorMessage = "There's a problem with this account that we can't resolve here. Email support@takeyourtithe.com."
+                case .failed:
+                    errorMessage = "Something went wrong. Check your connection and try again."
                 }
             }
         }

@@ -71,3 +71,15 @@ If you are a California resident, the CCPA and CPRA give you these rights:
 3. Firebase (Cloud Functions, Firestore) as an additional processor requiring disclosure.
 4. Other state privacy laws (CO, VA, TX, etc.) that may require their own rights sections.
 5. Review the FULL existing policy, not only these inserts, for other missing disclosures.
+
+---
+
+## Terms of Service — additions (DRAFT, pending counsel)
+
+*Belongs in the website Terms of Service (takeyourtithe.com/terms), grouped here as the home for website-bound legal copy.*
+
+### Membership & the Screen Time permission
+
+Tithe's core function requires Apple's Screen Time (Family Controls) permission, which you grant on your device. If you revoke this permission while a focus session is active, it is recorded as a "strike." After three strikes, your Tithe membership is revoked.
+
+*Counsel: define precisely what "membership is revoked" means for billing — whether app access ends immediately, whether the auto-renewing subscription is cancelled, and whether any refund applies — and confirm that conditioning a paid subscription on maintaining an OS-level permission is enforceable under California's auto-renewal law and applicable consumer-protection statutes (counsel hand-off item 8).*

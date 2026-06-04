@@ -31,7 +31,8 @@ struct Screen7_FamilyControlsPriming: View {
                 title: "Why this matters",
                 bullets: [
                     "Tithe uses Apple's Screen Time framework to block apps during your focus sessions.",
-                    "This permission stays on your device. It is never shared with Tithe or any third party.",
+                    "Your blocked-app selections stay on your device. Tithe never sees them, and they are never shared with any third party.",
+                    "Revoking this permission during an active session counts as a strike. After three strikes, your Tithe membership is revoked.",
                     "You can revoke it anytime in Settings."
                 ]
             )
@@ -60,7 +61,7 @@ struct Screen7_FamilyControlsPriming: View {
             Spacer().frame(height: 24)
 
             // Body
-            Text("Apple requires your consent before any app can block other apps. This permission is what makes Tithe possible. Nothing is sent anywhere. No data leaves your device.")
+            Text("Apple requires your consent before any app can block other apps. This permission is what makes Tithe possible. Your app selections stay on your device — Tithe never sees them.")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
                 .multilineTextAlignment(.center)
