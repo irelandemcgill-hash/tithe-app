@@ -3,7 +3,7 @@
 ## Project Overview
 
 SwiftUI iOS app. iPhone-only, portrait, iOS 17+. Feature-complete, pre-launch QA phase.
-Design system: TitheDesignSystem.swift (TitheColors, TitheTypography). Brand: NVA identity.
+Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnimation, TitheHaptics, plus radius/spacing/opacity tokens). Brand: NVA identity.
 
 ## Design System Rules
 
