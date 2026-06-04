@@ -95,8 +95,18 @@
 
 ## Operational facts worth remembering (so I don't re-derive)
 
-- **Two repos:** live SwiftUI app = `/Users/irelandmcgill/Tithe` (branch `ui-ux-audit-polish`);
-  strategy docs (01–06) = separate `~/Desktop/Tithe` repo (branch `main`). Don't conflate them.
+- **Three locations — and the session cwd is NOT Tithe (footgun):**
+  - `/Users/irelandmcgill/Tithe` (branch `ui-ux-audit-polish`) — the live SwiftUI app. All eng + `.planning/`.
+  - `~/Desktop/Tithe` (branch `main`) — strategy docs (01–06 + FOUNDER-FEEDBACK mirror).
+  - `/Users/irelandmcgill/Claude Code` (branch `main`) — an UNRELATED project (a photobooth/web
+    theme: memento-booth, sections/, snippets/, LUT files). This is the session's default cwd.
+  - **Consequence:** the auto-loaded CLAUDE.md at session start is the *Claude Code* project's, NOT
+    Tithe's — so Tithe's CLAUDE.md (and this file's pointer) does NOT auto-load unless the session is
+    launched from inside `/Users/irelandmcgill/Tithe`. **Always use absolute paths or `git -C` for
+    Tithe** — never a bare `git`/`ls`/`grep` (it targets the photobooth repo, which also has
+    uncommitted churn a bare `git add -A` would wrongly sweep). Verified clean as of 2026-06-04 (no
+    Tithe artifacts leaked into the Claude Code dir), but the cwd mismatch is a standing hazard.
+    Cleanest fix: open/launch Tithe sessions from `/Users/irelandmcgill/Tithe`.
 - **No git remote** on the live repo — "PR" = a focused local commit for review; can't `git push`.
 - **Firebase project `tithe-app-192e5`** (us-central1), Gen2 bakes `.env` at deploy; `.env` is sandbox.
   Firebase CLI authed as irelandemcgill@gmail.com. Sandbox deploy is fine when authorized; prod isn't.
