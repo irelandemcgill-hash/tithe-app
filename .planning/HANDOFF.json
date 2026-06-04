@@ -1,55 +1,55 @@
 {
   "version": "1.0",
-  "timestamp": "2026-06-03T21:34:41.829Z",
+  "timestamp": "2026-06-03T22:30:00Z",
   "phase": "launch-hardening",
-  "phase_name": "Launch hardening — payments compliance + 2026 brand alignment",
+  "phase_name": "Launch hardening — payments compliance (L1–L6 done) + 2026 brand alignment",
   "phase_dir": ".planning (cross-cutting; not a single GSD phase)",
   "branch": "ui-ux-audit-polish",
   "status": "paused",
   "completed_tasks": [
-    {"id": "KYC", "name": "KYC-for-savings onboarding screen (verified Dwolla customer)", "status": "done", "commit": "40d3364"},
-    {"id": "consent", "name": "Dwolla Customer ToS + ACH debit authorization consent", "status": "done", "commit": "6ce5395"},
-    {"id": "audit-intro", "name": "Algorithm Audit intro screen (cherry-pick from audit-tuning)", "status": "done", "commit": "aad362c"},
+    {"id": "KYC", "name": "KYC-for-savings screen", "status": "done", "commit": "40d3364"},
+    {"id": "consent", "name": "Dwolla Customer ToS + ACH authorization consent", "status": "done", "commit": "6ce5395"},
+    {"id": "audit-intro", "name": "Algorithm Audit intro screen", "status": "done", "commit": "aad362c"},
     {"id": "compliance-fixes", "name": "Hard-fail on missing ACH auth + consent/listing accuracy", "status": "done", "commit": "57e34aa"},
-    {"id": "counsel-handoff", "name": "Counsel hand-off brief + legal-readiness tracker + privacy clause drafts", "status": "done", "commit": "7e58290"},
-    {"id": "L1", "name": "Legal L1 — server-side auditable consent records (recordConsent fn, deployed to sandbox)", "status": "done", "commit": "9f61202", "task_id": 52},
-    {"id": "L2", "name": "Legal L2 — Settings revoke / ACH revocation (revokeBankAuthorization fn, deployed to sandbox)", "status": "done", "commit": "6ab9372", "task_id": 53},
-    {"id": "brand-color", "name": "Brand palette aligned to 2026 deck (exact values, WCAG re-verified)", "status": "done", "commit": "9386d34"}
+    {"id": "counsel", "name": "Counsel hand-off brief + legal-readiness tracker + privacy clause drafts", "status": "done", "commit": "7e58290"},
+    {"id": "L1", "name": "Legal L1 — server-side consent records (recordConsent fn, sandbox)", "status": "done", "commit": "9f61202", "task_id": 52},
+    {"id": "L2", "name": "Legal L2 — Settings revoke / ACH revocation (revokeBankAuthorization fn, sandbox)", "status": "done", "commit": "6ab9372", "task_id": 53},
+    {"id": "brand-color", "name": "Brand palette aligned to 2026 deck (exact values, WCAG re-verified)", "status": "done", "commit": "9386d34"},
+    {"id": "brand-type", "name": "Brand type scale aligned (captionSmall 11->12, bodySmall 15->16, displayLarge 72->64)", "status": "done", "commit": "a31724c"},
+    {"id": "L3-L6", "name": "Legal L3 (3-strike disclosure), L4 (KYC status states), L5 (hygiene), L6 (App Store review notes)", "status": "done", "commit": "1b5c9d1", "task_id": "54-57"},
+    {"id": "agents", "name": "Hired 5 specialist agents (cmo + social/copywriter/finance/legal-compliance), voice v2 refresh", "status": "done"},
+    {"id": "brand-spec", "name": "Recorded official brand identity spec (06) + agent operating guide (05) in strategy repo", "status": "done", "commit": "a20e3e3 (Desktop repo)"},
+    {"id": "website-audit", "name": "Website prototype design audit (frame-by-frame + Google Doc)", "status": "done", "commit": "<WEBSITE-AUDIT.md committed>"}
   ],
   "remaining_tasks": [
-    {"id": 54, "name": "Legal L3 — disclose 3-strike subscription termination (Screen7 + ToS)", "status": "not_started"},
-    {"id": 55, "name": "Legal L4 — Dwolla KYC status handling (retry/document/suspended) in Screen9A", "status": "not_started"},
-    {"id": 56, "name": "Legal L5 — hygiene bundle (FC wording, prod entitlement, log-sanitization, ToS URL)", "status": "not_started"},
-    {"id": 57, "name": "Legal L6 — App Store review notes (4.10 + 3.2.1(viii))", "status": "not_started"},
-    {"id": 58, "name": "Legal L7 — publish privacy clauses to website (counsel-gated)", "status": "blocked"},
-    {"id": "brand-spec", "name": "Capture 2026 brand deck spec into a strategy doc (e.g. 06_brand_identity_spec.md)", "status": "not_started"},
-    {"id": "brand-type", "name": "Verify app type scale vs deck (16px body min; 12-14/18-20/22-28/32-48)", "status": "not_started"},
-    {"id": "brand-logo", "name": "Logo/icon/font implementation — BLOCKED on exported assets (SVG/wordmark/font files)", "status": "blocked"},
-    {"id": "brand-visualqa", "name": "Visual QA of the new bolder palette across key screens (sim or /ios-design-review)", "status": "not_started"},
-    {"id": "routing-test", "name": "Parked: OnboardingState routing unit test for the kycCollection screen", "status": "not_started"},
-    {"id": "consent-copy-cmo", "name": "Parked: route consent + audit-intro copy through tithe-cmo (clear/warm register)", "status": "not_started"},
-    {"id": 49, "name": "App Store listing copy — CMO Q1 deliverable", "status": "not_started"},
-    {"id": 50, "name": "Starting Schedule Phase 1", "status": "not_started"}
+    {"id": 58, "name": "Legal L7 — publish privacy clauses to website (BLOCKED — counsel)", "status": "blocked"},
+    {"id": "L5.2", "name": "Confirm production distribution provisioning profile grants com.apple.developer.family-controls (manual Apple/Xcode check)", "status": "manual"},
+    {"id": "brand-assets", "name": "Logo/icon SVG + wordmark + font files from design team; then implement logo/fonts in app + fill website app-screenshots", "status": "blocked"},
+    {"id": "website-followups", "name": "Website audit open items: lock sans wordmark, one CTA system, source the stats, request MOBILE/responsive frames", "status": "not_started"},
+    {"id": 49, "name": "App Store listing copy (CMO Q1 deliverable)", "status": "not_started"},
+    {"id": 50, "name": "Starting Schedule Phase 1", "status": "not_started"},
+    {"id": "routing-test", "name": "Parked: OnboardingState routing unit test for kycCollection screen", "status": "not_started"},
+    {"id": "visual-qa", "name": "On-device visual QA of the new palette + type scale", "status": "not_started"}
   ],
   "blockers": [
-    {"description": "Dwolla production approval not yet issued — the hard gate for all real money", "type": "external", "workaround": "everything stays on sandbox; Ireland owns the application"},
-    {"description": "Logo/icon/font implementation needs exported asset files (not in the brand PDF)", "type": "human_action", "workaround": "color track done from the deck; assets likely in the remaining 1/3 of the deck"},
-    {"description": "8 counsel items unresolved (state money-transmitter licensing is #1)", "type": "external", "workaround": "self-contained brief ready at .planning/COUNSEL-HANDOFF.md"},
-    {"description": "TestFlight upload blocked on Apple Family Controls (Distribution) approval (task #44)", "type": "external", "workaround": "none"}
+    {"description": "Dwolla production approval not issued — the hard gate for real money", "type": "external", "workaround": "everything stays on sandbox; Ireland owns the application"},
+    {"description": "8 counsel items unresolved (state money-transmitter licensing #1)", "type": "external", "workaround": ".planning/COUNSEL-HANDOFF.md ready to send"},
+    {"description": "Logo/icon/font assets + mobile website frames needed from the design team", "type": "human_action", "workaround": "color + type tracks done; logo/fonts blocked"},
+    {"description": "TestFlight upload blocked on Apple Family Controls (Distribution) approval (#44)", "type": "external", "workaround": "none"}
   ],
   "human_actions_pending": [
-    {"action": "Submit + track Dwolla production application", "context": "#1 launch gate; days-to-weeks external review", "blocking": true},
-    {"action": "Engage counsel with .planning/COUNSEL-HANDOFF.md (esp. state money-transmitter licensing)", "context": "required before real money moves", "blocking": true},
-    {"action": "Obtain logo/icon SVG + wordmark + named font files from the design team", "context": "needed to implement the logo/typography tracks of the brand deck", "blocking": false},
-    {"action": "Review untracked BRAND_STRATEGY.md (225 lines, repo root) and decide whether to commit", "context": "appeared this session; not authored by this handoff", "blocking": false}
+    {"action": "Submit/track Dwolla production application", "context": "#1 launch gate", "blocking": true},
+    {"action": "Engage counsel with .planning/COUNSEL-HANDOFF.md", "context": "required before real money", "blocking": true},
+    {"action": "Set Google Doc sharing for the website audit (currently private) before sending the design team", "context": "Drive doc", "blocking": false},
+    {"action": "Confirm prod provisioning profile has the Family Controls entitlement", "context": "L5.2 manual check", "blocking": false},
+    {"action": "Decide on untracked BRAND_STRATEGY.md (repo root) — commit or trash", "context": "not authored by this session", "blocking": false}
   ],
   "decisions": [
-    {"decision": "Adopt the 2026 brand deck's 5 colors EXACTLY (A8C8E6/FFF6D0/D32929/F1F1EB/1E1515)", "rationale": "Ireland chose exact adoption; WCAG re-verified — all guaranteed pairings still clear AA"},
-    {"decision": "Live app palette (blue/red/cream/charcoal) confirmed canonical; the Desktop audit-tuning green/gold is off-brand", "rationale": "brand deck matches the live direction"},
-    {"decision": "L2 revoke = FULL revoke (both funding sources + POA); owed obligations left standing", "rationale": "Nacha revocation stops future debits only; honest not to erase an incurred obligation"},
-    {"decision": "Consent records written server-side via the recordConsent Cloud Function for auditability", "rationale": "UserDefaults is not an auditable record per the compliance review"}
+    {"decision": "Adopt the 2026 brand deck colors EXACTLY + align the 3 deviating type tokens to the UI scale", "rationale": "official guidelines confirmed; WCAG re-verified"},
+    {"decision": "Compliance build track L1–L6 complete; L7 + the counsel list are the only remaining legal items", "rationale": "everything else is external/counsel-gated"},
+    {"decision": "5-agent marketing/finance/legal team live (user-level, read strategy docs at runtime)", "rationale": "fixes the tithe-cmo voice-drift problem"}
   ],
-  "uncommitted_files": ["BRAND_STRATEGY.md (untracked, repo root — not authored by this handoff)"],
-  "next_action": "Resume the brand-deck audit: (a) visual QA of the new palette in the simulator / via /ios-design-review, (b) capture the deck spec into a strategy doc, or (c) continue Legal L3 (3-strike disclosure). All build-green; sandbox functions deployed.",
-  "context_notes": "Long session. Two parallel tracks: payments-compliance (L1/L2 done, L3-L7 queued, counsel brief out) and 2026 brand-deck adoption (color track DONE this session — exact values + WCAG verified; typography/logo tracks pending assets). App builds green; e2e money rail 7/0 sandbox; recordConsent + revokeBankAuthorization live in sandbox (project tithe-app-192e5). Production deploys remain gated on explicit authorization. Brand deck rendered to /tmp/tithe_brand/*.png via PyMuPDF (poppler absent). Source PDF: ~/Downloads/TITHE OPEN FILE.pdf.pdf (20 pages = ~2/3 of full guidelines)."
+  "uncommitted_files": ["BRAND_STRATEGY.md (untracked, live repo root — not authored by this session; user to decide)"],
+  "next_action": "External/counsel track dominates: Dwolla prod application + counsel engagement + design-team assets. In-repo, the actionable picks are the website-audit follow-ups, #49 App Store listing copy (via tithe-cmo), #50 Starting Schedule P1, the kycCollection routing test, or on-device visual QA of the new palette/type.",
+  "context_notes": "Long multi-day session. Live app repo (/Users/irelandmcgill/Tithe, branch ui-ux-audit-polish) fully committed. Compliance L1–L6 done; L1/L2 Cloud Functions (recordConsent, revokeBankAuthorization) deployed to SANDBOX (project tithe-app-192e5); production deploys remain gated on explicit auth. Brand: color + type aligned to the official 2026 guidelines; logo/fonts blocked on assets. Strategy docs (01–06) committed in the SEPARATE Desktop repo ~/Desktop/Tithe (branch main, commit a20e3e3). Website design audit in .planning/WEBSITE-AUDIT.md + a Google Doc (private). e2e money rail 7/0 sandbox. Trackers: .planning/LEGAL-READINESS.md, LAUNCH-ROADMAP.md, COUNSEL-HANDOFF.md, PRIVACY-POLICY-DRAFT-CLAUSES.md, WEBSITE-AUDIT.md."
 }
