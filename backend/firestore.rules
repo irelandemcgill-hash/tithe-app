@@ -8,7 +8,14 @@ service cloud.firestore {
         && !request.resource.data.keys().hasAny([
           'isInSession',
           'plaidNeedsRelink', 'plaidRelinkItemId', 'plaidRelinkReason', 'plaidRelinkAt',
-          'plaidPendingDisconnect', 'plaidDisconnectReason', 'plaidDisconnectTime', 'plaidDisconnectItemId'
+          'plaidPendingDisconnect', 'plaidDisconnectReason', 'plaidDisconnectTime', 'plaidDisconnectItemId',
+          // Server-managed payment + KYC fields — written ONLY by Cloud Functions
+          // (Admin SDK). Blocking client writes prevents a client from pointing
+          // a transfer at a funding source they do not own: initiateDwollaTransfer
+          // reads dwollaSourceFundingUrl / dwollaDestFundingUrl from this doc.
+          'dwollaCustomerUrl', 'dwollaCustomerStatus', 'dwollaCustomerType',
+          'dwollaSourceFundingUrl', 'dwollaDestFundingUrl',
+          'identityVerified', 'identityMatchScores'
         ]);
 
       // Session events — owner can create (Cloud Function triggers on write)
@@ -37,6 +44,14 @@ service cloud.firestore {
       match /transfers/{transferId} {
         allow read: if request.auth.uid == uid;
         allow write: if false;
+      }
+
+      // Consents — auditable Dwolla ToS / ACH authorization trail. Written ONLY by
+      // Cloud Functions (recordConsent / revokeBankAuthorization) via the Admin SDK,
+      // which bypasses these rules. Deny ALL client access so the consent record
+      // cannot be back-dated, altered, or deleted from a client.
+      match /consents/{consentId} {
+        allow read, write: if false;
       }
     }
 

@@ -63,7 +63,7 @@ exports.createLinkToken = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const userId = request.auth.uid;
@@ -116,7 +116,7 @@ exports.exchangePublicToken = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const userId = request.auth.uid;
@@ -186,7 +186,7 @@ exports.verifyAccountOwnership = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const uid = request.auth.uid;
@@ -293,7 +293,7 @@ exports.verifyAccountOwnership = onCall(
         return { success: true, scores: null, isMatch: null, sandbox: true };
       }
 
-      return { success: false, error: error.message };
+      return { success: false, error: "requestFailed" };
     }
   }
 );
@@ -309,7 +309,7 @@ exports.createRelinkToken = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const userId = request.auth.uid;
@@ -378,7 +378,7 @@ exports.createDwollaCustomer = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const uid = request.auth.uid;
@@ -462,7 +462,7 @@ exports.createDwollaCustomer = onCall(
         }
       }
 
-      return { success: false, error: error.message };
+      return { success: false, error: "requestFailed" };
     }
   }
 );
@@ -481,7 +481,7 @@ exports.createDwollaFundingSource = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const uid = request.auth.uid;
@@ -556,7 +556,7 @@ exports.createDwollaFundingSource = onCall(
           fundingSourceUrl = `https://api-sandbox.dwolla.com/funding-sources/mock-${purpose}-${Date.now()}`;
           console.warn("[Tithe] Using sandbox mock funding source URL");
         } else {
-          return { success: false, error: dwollaError.message };
+          return { success: false, error: "requestFailed" };
         }
       }
 
@@ -575,7 +575,7 @@ exports.createDwollaFundingSource = onCall(
       return { success: true, fundingSourceUrl: fundingSourceUrl };
     } catch (error) {
       console.error("[Tithe] createDwollaFundingSource error:", error.message);
-      return { success: false, error: error.message };
+      return { success: false, error: "requestFailed" };
     }
   }
 );
@@ -595,14 +595,22 @@ exports.initiateDwollaTransfer = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const uid = request.auth.uid;
     const { amount, sessionId, authorizationText } = request.data;
 
+    // Server-side amount bounds. The client slider caps at $100, but that limit
+    // is client-only — without a server cap a forged callable request could
+    // initiate an arbitrarily large ACH debit. Mirror the Screen9_Amount ceiling
+    // here; raise MAX_TRANSFER_AMOUNT if the product max ever changes.
+    const MAX_TRANSFER_AMOUNT = 100;
     if (!amount || amount <= 0) {
-      throw new Error("A positive amount is required");
+      throw new HttpsError("invalid-argument", "A positive amount is required");
+    }
+    if (Number(amount) > MAX_TRANSFER_AMOUNT) {
+      throw new HttpsError("invalid-argument", "Amount exceeds the maximum allowed");
     }
 
     try {
@@ -721,7 +729,7 @@ exports.initiateDwollaTransfer = onCall(
           transferUrl = `https://api-sandbox.dwolla.com/transfers/mock-${Date.now()}`;
           console.warn("[Tithe] Using sandbox mock transfer URL");
         } else {
-          return { success: false, error: dwollaError.message };
+          return { success: false, error: "requestFailed" };
         }
       }
 
@@ -751,7 +759,7 @@ exports.initiateDwollaTransfer = onCall(
       return { success: true, transferId: transferId };
     } catch (error) {
       console.error("[Tithe] initiateDwollaTransfer error:", error.message);
-      return { success: false, error: error.message };
+      return { success: false, error: "requestFailed" };
     }
   }
 );
@@ -770,7 +778,7 @@ exports.getDwollaTransferStatus = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const uid = request.auth.uid;
@@ -814,7 +822,7 @@ exports.getDwollaTransferStatus = onCall(
           dwollaStatus = "processed";
           console.warn("[Tithe] Using sandbox mock transfer status");
         } else {
-          return { success: false, error: dwollaError.message };
+          return { success: false, error: "requestFailed" };
         }
       }
 
@@ -829,7 +837,7 @@ exports.getDwollaTransferStatus = onCall(
       return { success: true, status: dwollaStatus };
     } catch (error) {
       console.error("[Tithe] getDwollaTransferStatus error:", error.message);
-      return { success: false, error: error.message };
+      return { success: false, error: "requestFailed" };
     }
   }
 );
@@ -998,7 +1006,7 @@ exports.generateInviteToken = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const uid = request.auth.uid;
@@ -1056,7 +1064,7 @@ exports.resolveInviteToken = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const toUid = request.auth.uid;
@@ -1236,7 +1244,7 @@ exports.deleteAccount = onCall(
   { region: "us-central1" },
   async (request) => {
     if (!request.auth) {
-      throw new Error("unauthenticated");
+      throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
     const uid = request.auth.uid;
@@ -1277,7 +1285,7 @@ exports.deleteAccount = onCall(
     }
 
     // 3. Delete all Firestore subcollections
-    const subcollections = ["plaidItems", "transfers", "sessionEvents", "connections", "consequences"];
+    const subcollections = ["plaidItems", "transfers", "sessionEvents", "connections", "consequences", "consents"];
     for (const sub of subcollections) {
       try {
         const snap = await userRef.collection(sub).get();
