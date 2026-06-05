@@ -267,6 +267,59 @@ enum CopyBank {
     // upsell / post-trial cadence sits here, since those are calendar-
     // scheduled and gated on subscription state (not notification state).
 
+    // MARK: - Starting Schedule
+    //
+    // Reveal copy is LOCKED (CMO-authored — spec: .planning/features/
+    // starting-schedule.md). Intake question/option wording + the Settings entry
+    // label are PLACEHOLDERS pending CMO finalization (a CMO involvement point).
+    // Naming constraint: never "propose / recommend / suggest" — the app hands the
+    // user a draft built from their own answers; it does not advise.
+    enum StartingSchedule {
+        // Intake — PLACEHOLDER copy (CMO owns final wording)
+        static let intakeTitle = "A few questions."
+        static let intakeSubtitle = "Your answers become a starting schedule you can change."
+        static let intakeContinue = "Build it"
+        static let notNow = "Not now"
+
+        static let timingQuestion = "When does your attention slip most?"
+        static let amountQuestion = "How much focused time feels right to start?"
+        static let daysQuestion = "Which days?"
+
+        static func timingLabel(_ timing: AttentionTiming) -> String {
+            switch timing {
+            case .morning:   return "Mornings"
+            case .workday:   return "During the workday"
+            case .evening:   return "Evenings"
+            case .lateNight: return "Late at night"
+            }
+        }
+
+        static func amountLabel(_ amount: FocusAmount) -> String {
+            switch amount {
+            case .oneShortBlock: return "One short block"
+            case .coupleBlocks:  return "A couple of blocks"
+            case .structuredDay: return "A more structured day"
+            }
+        }
+
+        static func daysLabel(_ days: DayChoice) -> String {
+            switch days {
+            case .everyDay: return "Every day"
+            case .weekdays: return "Weekdays"
+            case .weekends: return "Weekends"
+            }
+        }
+
+        // Reveal — LOCKED copy (do not change without CMO)
+        static let revealHeadline = "a place to start."
+        static let revealSupporting = "this schedule is built from what you told us. it's not a goal. adjust it until it's yours."
+        static let revealAccept = "Make it mine"
+        static let revealEmpty = "Pick at least one day to build a schedule."
+
+        // Settings entry — PLACEHOLDER label (CMO)
+        static let settingsEntry = "Build a starting schedule"
+    }
+
     /// Subscription notification copy. Voice: observational, factual.
     /// Identity-framed, never price-based.
     enum SubscriptionCopy {

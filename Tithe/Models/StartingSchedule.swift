@@ -65,6 +65,27 @@ enum DayCoverage: Equatable {
     case custom([Int])
 }
 
+// MARK: - DayChoice
+
+/// The day options offered in the intake UI. Maps to the builder's `DayCoverage`.
+/// Phase 1 offers the three common cases; a freeform custom-day picker is a later
+/// nicety. Weekends = Saturday + Sunday in the Calendar convention (1=Sun…7=Sat).
+enum DayChoice: String, CaseIterable, Identifiable {
+    case everyDay
+    case weekdays
+    case weekends
+
+    var id: String { rawValue }
+
+    var coverage: DayCoverage {
+        switch self {
+        case .everyDay: return .everyDay
+        case .weekdays: return .weekdays
+        case .weekends: return .custom([1, 7])
+        }
+    }
+}
+
 // MARK: - IntakeAnswers
 
 /// The 3 core intake answers. A 4th/5th question (platform priority, purpose)

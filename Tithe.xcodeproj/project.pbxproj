@@ -106,6 +106,7 @@
 		AAA00133 /* TrialBannerCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00133 /* TrialBannerCardView.swift */; };
 		AAA00140 /* ScheduleListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00140 /* ScheduleListView.swift */; };
 		AAA00141 /* ScheduleEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00141 /* ScheduleEditorView.swift */; };
+		AAA000S1 /* StartingScheduleFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000S1 /* StartingScheduleFlowView.swift */; };
 		AAA00150 /* CalendarEventProxy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00150 /* CalendarEventProxy.swift */; };
 		AAA00151 /* CalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00151 /* CalendarService.swift */; };
 		AAA00152 /* CalendarChooserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00152 /* CalendarChooserView.swift */; };
@@ -360,6 +361,7 @@
 		BBB00133 /* TrialBannerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrialBannerCardView.swift; path = Tithe/Views/TrialBannerCardView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00140 /* ScheduleListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleListView.swift; path = Tithe/Screens/Schedules/ScheduleListView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00141 /* ScheduleEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleEditorView.swift; path = Tithe/Screens/Schedules/ScheduleEditorView.swift; sourceTree = SOURCE_ROOT; };
+		BBB000S1 /* StartingScheduleFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StartingScheduleFlowView.swift; path = Tithe/Screens/Schedules/StartingScheduleFlowView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00150 /* CalendarEventProxy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarEventProxy.swift; path = Tithe/Models/CalendarEventProxy.swift; sourceTree = SOURCE_ROOT; };
 		BBB00151 /* CalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarService.swift; path = Tithe/Services/CalendarService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00152 /* CalendarChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarChooserView.swift; path = Tithe/Views/CalendarChooserView.swift; sourceTree = SOURCE_ROOT; };
@@ -619,6 +621,7 @@
 				939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */,
 				BBB00140 /* ScheduleListView.swift */,
 				BBB00141 /* ScheduleEditorView.swift */,
+				BBB000S1 /* StartingScheduleFlowView.swift */,
 				BBB00160 /* SessionHistoryView.swift */,
 				EEE00013 /* Community */,
 				QZ200001 /* Quiz */,
@@ -1179,6 +1182,7 @@
 				AAA00133 /* TrialBannerCardView.swift in Sources */,
 				AAA00140 /* ScheduleListView.swift in Sources */,
 				AAA00141 /* ScheduleEditorView.swift in Sources */,
+				AAA000S1 /* StartingScheduleFlowView.swift in Sources */,
 				AAA00150 /* CalendarEventProxy.swift in Sources */,
 				AAA00151 /* CalendarService.swift in Sources */,
 				AAA00152 /* CalendarChooserView.swift in Sources */,

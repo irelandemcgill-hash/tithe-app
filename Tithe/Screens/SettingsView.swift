@@ -19,6 +19,7 @@ struct SettingsView: View {
     @State private var showingPlaidLink = false
     @State private var showValuesQuiz = false
     @State private var showRetakeAudit = false
+    @State private var showStartingSchedule = false
     @State private var showingRevokeConfirm = false
     @State private var isRevoking = false
     @State private var destinationRelinkError: String?
@@ -73,9 +74,30 @@ struct SettingsView: View {
 
     private var schedulesSection: some View {
         settingsGroup(title: "FOCUS SCHEDULES") {
-            NavigationLink(destination: ScheduleListView().environmentObject(scheduleService)) {
-                settingsNavRow(label: "My Schedules")
+            VStack(spacing: 0) {
+                NavigationLink(destination: ScheduleListView().environmentObject(scheduleService)) {
+                    settingsNavRow(label: "My Schedules")
+                }
+
+                sectionDivider
+
+                Button {
+                    showStartingSchedule = true
+                } label: {
+                    HStack {
+                        Text(CopyBank.StartingSchedule.settingsEntry)
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.interactive)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                }
+                .buttonStyle(.plain)
             }
+        }
+        .fullScreenCover(isPresented: $showStartingSchedule) {
+            StartingScheduleFlowView()
         }
     }
 
