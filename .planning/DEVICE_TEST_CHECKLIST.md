@@ -297,6 +297,35 @@ total_items: 14
 
 ---
 
+## Phase 8: Money Destinations — Savings + Investments
+
+### 8.1 Investments Destination — Brokerage Link + ACH Credit
+| Field | Value |
+|-------|-------|
+| Phase | 8 |
+| Req ID | PAY-DEST-01 |
+| Why manual | Real brokerage ACH routability + Plaid Auth + Dwolla funding-source creation can't be unit-tested |
+
+**Context:** The Investments destination (`Screen9B_LinkAccounts` `destinationCard(.investments)`) reuses the me-to-me ACH rail — no new payments code. ACH credit to a brokerage works ONLY if the chosen account exposes routing/account numbers that Plaid Auth returns and Dwolla can build a funding source from. Brokerage **cash-management / sweep** accounts (Fidelity CMA, Schwab Bank, Robinhood spending, Wealthfront Cash) are `depository` in Plaid and work; **pure `investment` holding accounts usually do NOT.**
+
+**Steps:**
+1. Onboarding → choose "Investments" as the destination.
+2. Plaid Link → connect a brokerage account in your own name. Test BOTH: a cash-management/ACH-capable account AND a pure investment account.
+3. Confirm a Dwolla destination funding source is created (`dwollaDestFundingUrl` populated; `firebase functions:log` shows `createDwollaFundingSource` success).
+4. Run a focus session, break early; confirm the consequence ACH credit lands in the brokerage account (sandbox first; then a small real-money smoke test pre-launch).
+5. Settings → change the Investments account; confirm it re-links AND recreates the funding source (the H1 fix, commit cffb036).
+
+**Expected result:** An ACH-capable brokerage account links, the funding source is created, and the tithe credits the brokerage on early exit. A **non-ACH-routable account fails gracefully** with a clear message (not a silent dead end), ideally hinting to pick the brokerage's cash/banking account.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+### 8.2 Savings Destination — Regression
+**Steps:** repeat 8.1 with "Savings" selected, to confirm the original checking→savings path still works end to end.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
 ## Summary
 
 | Phase | Automated Tests | Manual Items | Manual Status |
@@ -308,7 +337,8 @@ total_items: 14
 | 5 | 4 | 2 | [ ] Tested |
 | 6 | 33 | 0 | N/A |
 | 7 | 16 | 1 | [ ] Tested |
-| **Total** | **134** | **14** | |
+| 8 | 0 | 2 | [ ] Tested |
+| **Total** | **134** | **16** | |
 
 **Testing device:** _______________
 **iOS version:** _______________
