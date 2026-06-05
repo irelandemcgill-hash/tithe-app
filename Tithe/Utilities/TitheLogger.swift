@@ -14,6 +14,7 @@ enum TitheLog {
     static let session   = Logger(subsystem: subsystem, category: "session")
     static let community = Logger(subsystem: subsystem, category: "community")
     static let schedule  = Logger(subsystem: subsystem, category: "schedule")
+    static let calendar  = Logger(subsystem: subsystem, category: "calendar")
     static let migration = Logger(subsystem: subsystem, category: "migration")
     static let plaid     = Logger(subsystem: subsystem, category: "plaid")
     static let audit     = Logger(subsystem: subsystem, category: "audit")

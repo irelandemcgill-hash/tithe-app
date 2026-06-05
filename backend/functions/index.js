@@ -1325,6 +1325,10 @@ exports.deleteAccount = onCall(
  * getGoogleAccessToken — mint a fresh access token from the user's stored refresh
  * token. Used by calendar operations (Phase 1 create; Phases 2-3 sync). Throws if
  * the user has no Google integration.
+ *
+ * SECURITY: `uid` MUST come from `request.auth.uid` — never from `request.data`.
+ * This dereferences the caller's stored refresh token; a client-supplied uid
+ * would expose another user's Google access.
  */
 async function getGoogleAccessToken(uid) {
   const snap = await db.collection("users").doc(uid)
@@ -1342,7 +1346,10 @@ async function getGoogleAccessToken(uid) {
   });
   const data = await resp.json();
   if (!resp.ok || !data.access_token) {
-    throw new Error(`google_token_refresh_failed: ${data.error || resp.status}`);
+    // Log Google's error detail server-side only; throw an opaque message so a
+    // future caller's catch cannot surface the raw OAuth error code to a client.
+    console.error(`[getGoogleAccessToken] refresh failed for ${uid}: ${data.error || resp.status}`);
+    throw new Error("google_token_refresh_failed");
   }
   return data.access_token;
 }
@@ -1399,37 +1406,65 @@ exports.connectGoogleCalendar = onCall(
         return { success: false, error: "noRefreshToken" };
       }
 
-      // 2. Create the dedicated "Tithe" calendar.
-      const calResp = await fetch("https://www.googleapis.com/calendar/v3/calendars", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ summary: "Tithe" }),
-      });
-      const cal = await calResp.json();
-      if (!calResp.ok || !cal.id) {
-        console.error(`[connectGoogleCalendar] calendar create failed for ${uid}: ${(cal.error && cal.error.message) || calResp.status}`);
-        return { success: false, error: "calendarCreateFailed" };
+      // 2. Reuse the existing Tithe calendar if this user already connected once.
+      //    Idempotent: a reconnect (e.g. after app restart, where the client's
+      //    in-memory connected state was lost) must NOT orphan a second "Tithe"
+      //    calendar in the user's Google account.
+      const integrationRef = db.collection("users").doc(uid)
+        .collection("integrations").doc("googleCalendar");
+      const existing = await integrationRef.get();
+      let titheCalendarId = existing.exists ? existing.data().titheCalendarId : null;
+      let calendarCreated = false;
+
+      if (!titheCalendarId) {
+        const calResp = await fetch("https://www.googleapis.com/calendar/v3/calendars", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ summary: "Tithe" }),
+        });
+        const cal = await calResp.json();
+        if (!calResp.ok || !cal.id) {
+          console.error(`[connectGoogleCalendar] calendar create failed for ${uid}: ${(cal.error && cal.error.message) || calResp.status}`);
+          return { success: false, error: "calendarCreateFailed" };
+        }
+        titheCalendarId = cal.id;
+        calendarCreated = true;
       }
 
       // 3. Store the integration server-side (refresh token never leaves the backend).
-      await db.collection("users").doc(uid)
-        .collection("integrations").doc("googleCalendar")
-        .set({
-          refreshToken,
-          titheCalendarId: cal.id,
-          scope: tokens.scope || "",
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-        }, { merge: true });
+      await integrationRef.set({
+        refreshToken,
+        titheCalendarId,
+        scope: tokens.scope || "",
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+      }, { merge: true });
 
-      console.log(`[connectGoogleCalendar] connected ${uid}, calendar ${cal.id}`);
-      return { success: true, calendarCreated: true };
+      console.log(`[connectGoogleCalendar] connected ${uid} (calendarCreated=${calendarCreated})`);
+      return { success: true, calendarCreated };
     } catch (error) {
       console.error("[connectGoogleCalendar] error:", error.message);
       return { success: false, error: "requestFailed" };
     }
+  }
+);
+
+/**
+ * getGoogleCalendarStatus — lightweight check of whether the user has a live
+ * Google Calendar integration, so the client can hydrate its connect state on
+ * launch without exposing the token. Callable. Response: { connected: boolean }.
+ */
+exports.getGoogleCalendarStatus = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign-in required");
+    }
+    const snap = await db.collection("users").doc(request.auth.uid)
+      .collection("integrations").doc("googleCalendar").get();
+    return { connected: snap.exists && !!snap.data().titheCalendarId };
   }
 );
 

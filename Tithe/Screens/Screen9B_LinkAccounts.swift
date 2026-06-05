@@ -38,6 +38,7 @@ struct Screen9B_LinkAccounts: View {
     /// step so the user can pick an ACH-capable account instead of silently
     /// advancing into a broken setup.
     @State private var destinationLinkError: String?
+    @State private var isVerifyingDestination = false
 
     var body: some View {
         ZStack {
@@ -236,6 +237,17 @@ struct Screen9B_LinkAccounts: View {
 
             if let account = state.linkedDestinationAccount {
                 linkedAccountBadge(account)
+            } else if isVerifyingDestination {
+                // Live destination linking holds here until the Dwolla funding
+                // source is confirmed — the account isn't "linked" until then.
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .tint(TitheColors.cream)
+                    Text("Setting up transfers…")
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
             } else {
                 linkAccountButton(label: "Connect \(state.destinationType == .savings ? "Savings" : "Investment") Account") {
                     destinationLinkError = nil
@@ -525,15 +537,16 @@ struct Screen9B_LinkAccounts: View {
             }
 
         case .destination:
-            state.linkedDestinationAccount = account
             bankService.activeHandler = nil
             destinationLinkError = nil
             if bankService.mode == .live {
-                // Live: advance only once the Dwolla destination funding source is
-                // actually created. A non-ACH-routable account (common for pure
-                // investment/brokerage holding accounts) returns false here — clear
-                // the optimistic link and surface guidance instead of advancing into
-                // a silently broken setup.
+                // Live: do NOT link optimistically. A non-ACH-routable account
+                // (common for pure investment/brokerage holding accounts) fails
+                // funding-source creation; commit the link + advance ONLY once the
+                // Dwolla destination funding source actually exists. Holding the
+                // link until success keeps the Continue button from appearing mid-
+                // verification (it gates on linkedDestinationAccount != nil).
+                isVerifyingDestination = true
                 Task {
                     await bankService.exchangePublicToken(publicToken, accountId: accountId)
                     let ok = await bankService.createDwollaFundingSource(
@@ -541,18 +554,20 @@ struct Screen9B_LinkAccounts: View {
                         accountName: "\(institutionName) \(accountName)"
                     )
                     await MainActor.run {
+                        isVerifyingDestination = false
                         if ok {
+                            state.linkedDestinationAccount = account
                             withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                                 linkStep = .complete
                             }
                         } else {
-                            state.linkedDestinationAccount = nil
                             destinationLinkError = "We couldn't set up transfers to that account. For investments, connect your brokerage's cash or spending account (the one with a routing and account number), or choose savings instead."
                         }
                     }
                 }
             } else {
-                // Mock mode: no backend wiring — advance after a brief beat.
+                // Mock mode: no backend wiring — link + advance after a brief beat.
+                state.linkedDestinationAccount = account
                 Task {
                     try? await Task.sleep(for: .seconds(0.8))
                     withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {

@@ -58,6 +58,11 @@ struct SettingsView: View {
         .background(TitheColors.background.ignoresSafeArea())
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            // Hydrate Google Calendar connect state from the backend so the row
+            // reflects reality after an app restart (the service is in-memory).
+            await googleCalendar.refreshStatus()
+        }
     }
 
     // MARK: - Schedules

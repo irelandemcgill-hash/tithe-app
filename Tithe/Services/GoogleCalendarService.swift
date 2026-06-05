@@ -35,11 +35,33 @@ final class GoogleCalendarService: NSObject, ObservableObject {
 
     private var authSession: ASWebAuthenticationSession?
 
+    // MARK: - Status
+
+    /// Hydrate connection state from the backend (call on appear) so the connect
+    /// button reflects reality after an app restart. Non-fatal on failure: leaves
+    /// the current state untouched if the check can't complete.
+    func refreshStatus() async {
+        do {
+            let callable = Functions.functions().httpsCallable("getGoogleCalendarStatus")
+            let result = try await callable.call()
+            if let data = result.data as? [String: Any],
+               let connected = data["connected"] as? Bool {
+                isConnected = connected
+            }
+        } catch {
+            TitheLog.calendar.error("getGoogleCalendarStatus failed: \(error.localizedDescription)")
+        }
+    }
+
     // MARK: - Connect
 
     /// Launch the Google consent flow, then hand the code to the backend.
     func connect() {
         guard !isConnecting else { return }
+        // Tear down any prior session before starting a new one so a stale
+        // session can't fire its callback into this attempt.
+        authSession?.cancel()
+        authSession = nil
         isConnecting = true
         connectError = nil
 
@@ -66,23 +88,32 @@ final class GoogleCalendarService: NSObject, ObservableObject {
             url: authURL,
             callbackURLScheme: redirectScheme
         ) { [weak self] callbackURL, error in
-            guard let self else { return }
-            if let error {
-                let nsError = error as NSError
-                if nsError.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
-                    Task { @MainActor in self.isConnecting = false }   // user cancelled — not an error
-                } else {
-                    Task { @MainActor in self.finish(error: "Google sign-in didn't complete.") }
+            // The callback fires on an arbitrary queue; hop to the main actor for
+            // all state changes, and release the session in every path.
+            Task { @MainActor in
+                guard let self else { return }
+                self.authSession = nil
+                if let error {
+                    let nsError = error as NSError
+                    // Only swallow a genuine user cancel. Guard on the domain so
+                    // an unrelated error sharing code 1 isn't misread as a cancel.
+                    if nsError.domain == ASWebAuthenticationSessionErrorDomain,
+                       nsError.code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+                        self.isConnecting = false   // user cancelled — not an error
+                    } else {
+                        TitheLog.calendar.error("ASWebAuthenticationSession failed: \(nsError.domain)#\(nsError.code)")
+                        self.finish(error: "Google sign-in didn't complete.")
+                    }
+                    return
                 }
-                return
+                guard let callbackURL,
+                      let code = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false)?
+                          .queryItems?.first(where: { $0.name == "code" })?.value else {
+                    self.finish(error: "Google sign-in didn't return a code.")
+                    return
+                }
+                await self.exchange(code: code, verifier: verifier)
             }
-            guard let callbackURL,
-                  let code = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false)?
-                      .queryItems?.first(where: { $0.name == "code" })?.value else {
-                Task { @MainActor in self.finish(error: "Google sign-in didn't return a code.") }
-                return
-            }
-            Task { @MainActor in await self.exchange(code: code, verifier: verifier) }
         }
         session.presentationContextProvider = self
         authSession = session
@@ -104,13 +135,14 @@ final class GoogleCalendarService: NSObject, ObservableObject {
                 finish(error: mapError(data?["error"] as? String ?? "unknown"))
             }
         } catch {
+            TitheLog.calendar.error("connectGoogleCalendar call failed: \(error.localizedDescription)")
             finish(error: "We couldn't finish connecting. Try again.")
         }
     }
 
     private func mapError(_ code: String) -> String {
         switch code {
-        case "noRefreshToken":      return "Google didn't grant offline access. Try connecting again."
+        case "noRefreshToken":       return "Google didn't grant offline access. Try connecting again."
         case "calendarCreateFailed": return "We couldn't create your Tithe calendar. Try again."
         case "notConfigured":        return "Google Calendar isn't configured yet."
         default:                     return "We couldn't connect Google Calendar. Try again."
@@ -140,10 +172,15 @@ final class GoogleCalendarService: NSObject, ObservableObject {
 
 extension GoogleCalendarService: ASWebAuthenticationPresentationContextProviding {
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let window = scenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow
-            ?? scenes.first?.keyWindow
-        return window ?? ASPresentationAnchor()
+        // Return the best real window across all scenes. The detached-anchor
+        // fallback only ever triggers if no window exists (app not on screen),
+        // which can't happen for a user-initiated connect from a visible view.
+        let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+        return windows.first(where: { $0.isKeyWindow })
+            ?? windows.first
+            ?? ASPresentationAnchor()
     }
 }
 
