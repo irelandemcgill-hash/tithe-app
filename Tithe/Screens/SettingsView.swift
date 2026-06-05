@@ -22,6 +22,7 @@ struct SettingsView: View {
     @State private var showingRevokeConfirm = false
     @State private var isRevoking = false
     @State private var destinationRelinkError: String?
+    @State private var isDestinationLinking = false
 
     @StateObject private var googleCalendar = GoogleCalendarService()
 
@@ -422,6 +423,7 @@ struct SettingsView: View {
                 guard ok else { return }
                 onboardingState.linkedAccount = nil
                 onboardingState.linkedDestinationAccount = nil
+                destinationRelinkError = nil
                 UserDefaults.standard.removeObject(forKey: "tithe.poa.authorizationText")
                 UserDefaults.standard.removeObject(forKey: "tithe.poa.authorizationAcceptedAt")
                 bankService.reset()
@@ -449,7 +451,8 @@ struct SettingsView: View {
 
                 Spacer()
 
-                if case .loading = bankService.linkState, bankService.linkingPurpose == purpose {
+                if (bankService.linkState == .loading && bankService.linkingPurpose == purpose)
+                    || (purpose == .destination && isDestinationLinking) {
                     ProgressView()
                         .tint(TitheColors.secondaryText)
                 } else {
@@ -462,7 +465,7 @@ struct SettingsView: View {
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .disabled(bankService.linkState == .loading)
+        .disabled(bankService.linkState == .loading || (purpose == .destination && isDestinationLinking))
     }
 
     /// Displays a "Link account" button for accounts not yet connected.
@@ -523,9 +526,13 @@ struct SettingsView: View {
                 // Show the new account optimistically, but REVERT to the prior one
                 // if the funding source can't be created (e.g. a non-ACH-routable
                 // brokerage account) so the displayed account always matches the rail.
+                // isDestinationLinking disables the Change control for the duration so
+                // a second concurrent re-link can't race this one and leave the shown
+                // account out of sync with dwollaDestFundingUrl.
                 let previous = onboardingState.linkedDestinationAccount
                 onboardingState.linkedDestinationAccount = account
                 destinationRelinkError = nil
+                isDestinationLinking = true
                 Task {
                     await bankService.exchangePublicToken(publicToken, accountId: accountId)
                     let ok = await bankService.createDwollaFundingSource(
@@ -533,6 +540,7 @@ struct SettingsView: View {
                         accountName: "\(institutionName) \(accountName)"
                     )
                     await MainActor.run {
+                        isDestinationLinking = false
                         if !ok {
                             onboardingState.linkedDestinationAccount = previous
                             destinationRelinkError = "We couldn't set up transfers to that account. For investments, connect your brokerage's cash or spending account (the one with a routing and account number), or choose savings instead."

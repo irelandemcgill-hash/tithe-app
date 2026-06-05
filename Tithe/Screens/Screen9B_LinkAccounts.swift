@@ -451,7 +451,12 @@ struct Screen9B_LinkAccounts: View {
                     .padding(.horizontal, 32)
                 }
 
-                skipButton
+                // Hide skip while a destination link is verifying — otherwise the
+                // in-flight Task could set linkedDestinationAccount after the user
+                // has already advanced past this screen.
+                if !isVerifyingDestination {
+                    skipButton
+                }
 
             case .complete:
                 TitheContinueButton(title: "Continue") {
