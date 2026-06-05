@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
 status: LAUNCH HARDENING toward ~July 1 soft arrival. All feature phases (incl. Algorithm Audit) shipped in-app; GSD phase 04/11 SUMMARY backfill skipped as low-value. Real source of truth = .planning root docs (LAUNCH-ROADMAP.md, HANDOFF.json) + the task tracker, not the GSD phase folders.
-stopped_at: Google Calendar integration speced (#59-61); compliance L1-L6 done; brand color+type aligned. Next eng = flow QA then brand-UI + motion/haptics pass.
-last_updated: "2026-06-04T00:00:00.000Z"
-last_activity: 2026-06-04 — Google Calendar two-way spec + OAuth verification assets; compliance L1-L6; 2026 brand palette/type alignment; website audit; 5-agent team
+stopped_at: PAUSED 2026-06-05 — GCal Phase 1 review-hardened + deployed (sandbox); investments graceful failure across all 4 bank-link paths (#69/#74); investment copy+ToS drafted (counsel-gated, #70); Starting Schedule Phase 1 built incl. end-of-onboarding placement (#50). Branch 14 ahead, UNPUSHED. Next = founder push + counsel + on-device Phase 8/9.
+last_updated: "2026-06-05T19:19:17.000Z"
+last_activity: 2026-06-05 — GCal P1 hardening (idempotent connect + getGoogleCalendarStatus, sandbox); investments destination graceful failure (#69/#74, independent review caught a re-link race); investment legal+copy review + ToS draft; Starting Schedule P1 (flow + Settings + onboarding beat)
 progress:
   total_phases: 15
   completed_phases: 14
@@ -36,9 +36,11 @@ Launch-hardening status (the real work):
 - **Money rail:** Plaid prod approved; Dwolla sandbox e2e 7/0; Dwolla PRODUCTION approval still pending (gate 1).
 - All earlier feature phases (audit, community, worthy habits, paywall, savings) shipped in-app.
 
-Next eng (founder-prioritized): **flow QA** (`/ios-qa`) → **brand-UI + motion/haptics** pass (`/ios-design-review`) → Calendar build (#59), with the Calendar OAuth gate (#60/#61) running in parallel.
+Recent eng (2026-06-05, all build-green on ui-ux-audit-polish, UNPUSHED — 14 ahead): GCal **Phase 1 shipped** (#71/#72) + review-hardened (#73, sandbox-deployed: connectGoogleCalendar idempotent + getGoogleCalendarStatus); **investments destination** graceful failure across all 4 bank-link paths (#69 onboarding source/dest, #74 Settings source, #65 Settings dest); **Starting Schedule Phase 1** built (#50: flow + Settings + end-of-onboarding beat). Investment copy + ToS drafted, counsel-gated (#70).
 
-Last activity: 2026-06-04 — Google Calendar spec + OAuth assets; compliance L1–L6; brand palette/type alignment; website audit.
+Next: founder pushes the branch → routes ToS + investment-copy drafts to counsel → runs DEVICE_TEST_CHECKLIST Phase 8 (money destinations) + 9 (Starting Schedule). In-repo autonomous: GCal Phase 2 (needs go-ahead — Phase 1 only was scoped), apply blessed copy (#70/#75), #49 listing, or #51 Inter font. OAuth gate (#60/#61) + Dwolla prod run in parallel.
+
+Last activity: 2026-06-05 — GCal P1 hardening + sandbox deploy; investments graceful failure; investment legal/copy + ToS; Starting Schedule P1.
 
 Progress: [█████████░] ~95% feature-complete (v2.0) — launch hardening + Google Calendar + 3 external gates remain.
 
@@ -159,6 +161,7 @@ Three external launch gates (see LAUNCH-ROADMAP.md):
 
 ## Session Continuity
 
-Last session: 2026-06-04
-Stopped at: Google Calendar speced + OAuth assets; compliance L1–L6; brand color/type aligned. Next = flow QA, then brand-UI + motion/haptics.
-Resume file: .planning/HANDOFF.json + .planning/.continue-here.md (both current)
+Last session: 2026-06-05 (resumed same day)
+Stopped at: PAUSED after GCal Phase 1 hardening + sandbox deploy, investments graceful failure (all 4 link paths), investment copy/ToS drafts (counsel-gated), and Starting Schedule Phase 1 (flow + Settings + end-of-onboarding placement). Branch ui-ux-audit-polish 14 commits ahead of origin, UNPUSHED.
+Resume file: .planning/HANDOFF.json + .planning/.continue-here.md (both refreshed 2026-06-05)
+Next: founder pushes; routes ToS+copy to counsel; runs DEVICE_TEST_CHECKLIST Phase 8 (money) + 9 (Starting Schedule). In-repo: GCal Phase 2 (needs go-ahead), apply blessed copy (#70/#75), #49, or #51.
