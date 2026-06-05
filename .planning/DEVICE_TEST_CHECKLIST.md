@@ -313,9 +313,11 @@ total_items: 14
 2. Plaid Link → connect a brokerage account in your own name. Test BOTH: a cash-management/ACH-capable account AND a pure investment account.
 3. Confirm a Dwolla destination funding source is created (`dwollaDestFundingUrl` populated; `firebase functions:log` shows `createDwollaFundingSource` success).
 4. Run a focus session, break early; confirm the consequence ACH credit lands in the brokerage account (sandbox first; then a small real-money smoke test pre-launch).
-5. Settings → change the Investments account; confirm it re-links AND recreates the funding source (the H1 fix, commit cffb036).
+5. Settings → change the Investments account; confirm it re-links AND recreates the destination funding source (#65). On a non-ACH-routable choice, confirm the shown account REVERTS to the prior one + an error appears (it does not silently keep a broken account).
+6. Settings → change the **Checking (source)** account; confirm it re-links AND recreates the SOURCE funding source (#74). Then run a transfer and confirm it debits the **NEW** checking account, not the old one.
+7. Onboarding graceful failure: during BOTH the checking-source and the destination links, confirm the flow shows "Setting up transfers…" and only advances once the funding source succeeds; on failure it shows a retry error and does NOT advance (#69).
 
-**Expected result:** An ACH-capable brokerage account links, the funding source is created, and the tithe credits the brokerage on early exit. A **non-ACH-routable account fails gracefully** with a clear message (not a silent dead end), ideally hinting to pick the brokerage's cash/banking account.
+**Expected result:** An ACH-capable brokerage account links, the funding source is created, and the tithe credits the brokerage on early exit. A **non-ACH-routable account fails gracefully** with a clear message (not a silent dead end), ideally hinting to pick the brokerage's cash/banking account. Source and destination re-links in Settings always leave the displayed account matching the actual Dwolla funding source (no stale-account debits/credits).
 
 - [ ] **PASS** / **FAIL** -- Notes: _______________
 
