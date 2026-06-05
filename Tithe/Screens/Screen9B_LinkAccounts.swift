@@ -39,6 +39,8 @@ struct Screen9B_LinkAccounts: View {
     /// advancing into a broken setup.
     @State private var destinationLinkError: String?
     @State private var isVerifyingDestination = false
+    @State private var sourceLinkError: String?
+    @State private var isVerifyingSource = false
 
     var body: some View {
         ZStack {
@@ -197,8 +199,19 @@ struct Screen9B_LinkAccounts: View {
             if let account = state.linkedAccount {
                 // Already linked — show confirmation
                 linkedAccountBadge(account)
+            } else if isVerifyingSource {
+                // Holds here until the Dwolla source funding source is confirmed.
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .tint(TitheColors.cream)
+                    Text("Setting up transfers…")
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
             } else {
                 linkAccountButton(label: "Connect Checking") {
+                    sourceLinkError = nil
                     bankService.linkingPurpose = .source
                     Task { await bankService.fetchLinkToken() }
                 }
@@ -211,6 +224,16 @@ struct Screen9B_LinkAccounts: View {
                         }
                     }
                 }
+            }
+
+            if let sourceLinkError {
+                Spacer().frame(height: 16)
+                Text(sourceLinkError)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.destructive)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .padding(.horizontal, 32)
             }
         }
     }
@@ -439,7 +462,9 @@ struct Screen9B_LinkAccounts: View {
                     .padding(.horizontal, 32)
                 }
 
-                skipButton
+                if !isVerifyingSource {
+                    skipButton
+                }
 
             case .linkDestination:
                 if state.linkedDestinationAccount != nil {
@@ -513,8 +538,8 @@ struct Screen9B_LinkAccounts: View {
 
         switch bankService.linkingPurpose {
         case .source:
-            // Use existing BankConnectionService flow — saves account, exchanges token
-            state.linkedAccount = account
+            // Use existing BankConnectionService flow — saves account, exchanges token.
+            sourceLinkError = nil
             bankService.handleSuccess(
                 publicToken: publicToken,
                 institutionName: institutionName,
@@ -523,22 +548,42 @@ struct Screen9B_LinkAccounts: View {
                 accountType: accountType,
                 accountId: accountId
             )
-            // Auto-advance to destination step after brief delay.
-            // In live mode, also create the Dwolla funding source from the processor token.
-            Task {
-                if bankService.mode == .live {
-                    let _ = await bankService.createDwollaFundingSource(
+            if bankService.mode == .live {
+                // Live: commit the linked-account state + advance ONLY once the Dwolla
+                // SOURCE funding source actually exists. If it can't be created, the
+                // rail has no account to debit, so surface an error and let the user
+                // retry rather than advancing into a silently broken setup. Identity-
+                // match verification stays non-blocking — it's a fraud signal, not a gate.
+                isVerifyingSource = true
+                Task {
+                    let ok = await bankService.createDwollaFundingSource(
                         purpose: .source,
                         accountName: "\(institutionName) \(accountName)"
                     )
-                    // Verify account ownership via Plaid Identity Match (non-blocking)
                     let _ = await bankService.verifyAccountOwnership(purpose: .source)
+                    await MainActor.run {
+                        isVerifyingSource = false
+                        if ok {
+                            state.linkedAccount = account
+                            withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
+                                linkStep = .linkDestination
+                            }
+                        } else {
+                            sourceLinkError = "We couldn't set up transfers from that account. Make sure it's a checking account that supports transfers, then try again."
+                        }
+                        bankService.reset()
+                    }
                 }
-                try? await Task.sleep(for: .seconds(0.8))
-                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
-                    linkStep = .linkDestination
+            } else {
+                // Mock mode: no backend wiring — link + advance after a brief beat.
+                state.linkedAccount = account
+                Task {
+                    try? await Task.sleep(for: .seconds(0.8))
+                    withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
+                        linkStep = .linkDestination
+                    }
+                    bankService.reset()
                 }
-                bankService.reset()
             }
 
         case .destination:
