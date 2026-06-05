@@ -53,6 +53,13 @@ service cloud.firestore {
       match /consents/{consentId} {
         allow read, write: if false;
       }
+
+      // Integrations (Google Calendar, etc.) — OAuth refresh tokens + calendar IDs.
+      // Written ONLY by Cloud Functions via the Admin SDK. Deny ALL client access;
+      // the refresh token must never be readable from a client.
+      match /integrations/{integrationId} {
+        allow read, write: if false;
+      }
     }
 
     // Invite tokens — authenticated users can read (to verify); writes by Cloud Functions only

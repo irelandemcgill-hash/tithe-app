@@ -1317,6 +1317,123 @@ exports.deleteAccount = onCall(
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Google Calendar (Phase 1 — connect + tokens + dedicated "Tithe" calendar)
+// Direct REST (no googleapis dependency). iOS public client + PKCE => no secret.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * getGoogleAccessToken — mint a fresh access token from the user's stored refresh
+ * token. Used by calendar operations (Phase 1 create; Phases 2-3 sync). Throws if
+ * the user has no Google integration.
+ */
+async function getGoogleAccessToken(uid) {
+  const snap = await db.collection("users").doc(uid)
+    .collection("integrations").doc("googleCalendar").get();
+  const refreshToken = snap.exists ? snap.data().refreshToken : null;
+  if (!refreshToken) throw new Error("no_google_integration");
+  const resp = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: process.env.GOOGLE_OAUTH_IOS_CLIENT_ID,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token",
+    }),
+  });
+  const data = await resp.json();
+  if (!resp.ok || !data.access_token) {
+    throw new Error(`google_token_refresh_failed: ${data.error || resp.status}`);
+  }
+  return data.access_token;
+}
+
+/**
+ * connectGoogleCalendar — exchange a PKCE auth code for tokens, store the refresh
+ * token server-side (never on device), and create the user's dedicated "Tithe"
+ * calendar. Callable. Data: { authCode, codeVerifier }.
+ * Response: { success, calendarCreated?, error? }.
+ */
+exports.connectGoogleCalendar = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign-in required");
+    }
+    const uid = request.auth.uid;
+    const { authCode, codeVerifier } = request.data || {};
+    if (!authCode || !codeVerifier) {
+      throw new HttpsError("invalid-argument", "Missing authorization code");
+    }
+
+    const clientId = process.env.GOOGLE_OAUTH_IOS_CLIENT_ID;
+    const redirectUri = process.env.GOOGLE_OAUTH_REDIRECT_URI;
+    if (!clientId || !redirectUri) {
+      console.error("[connectGoogleCalendar] Missing GOOGLE_OAUTH_* env");
+      return { success: false, error: "notConfigured" };
+    }
+
+    try {
+      // 1. Exchange the auth code (PKCE — no client secret) for tokens.
+      const tokenResp = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: clientId,
+          code: authCode,
+          code_verifier: codeVerifier,
+          grant_type: "authorization_code",
+          redirect_uri: redirectUri,
+        }),
+      });
+      const tokens = await tokenResp.json();
+      if (!tokenResp.ok) {
+        console.error(`[connectGoogleCalendar] token exchange failed for ${uid}: ${tokens.error || tokenResp.status}`);
+        return { success: false, error: "authFailed" };
+      }
+      const refreshToken = tokens.refresh_token;
+      const accessToken = tokens.access_token;
+      if (!refreshToken) {
+        // No offline access granted (or a silent re-consent). The client must
+        // re-run the grant with prompt=consent + access_type=offline.
+        console.warn(`[connectGoogleCalendar] no refresh token for ${uid}`);
+        return { success: false, error: "noRefreshToken" };
+      }
+
+      // 2. Create the dedicated "Tithe" calendar.
+      const calResp = await fetch("https://www.googleapis.com/calendar/v3/calendars", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ summary: "Tithe" }),
+      });
+      const cal = await calResp.json();
+      if (!calResp.ok || !cal.id) {
+        console.error(`[connectGoogleCalendar] calendar create failed for ${uid}: ${(cal.error && cal.error.message) || calResp.status}`);
+        return { success: false, error: "calendarCreateFailed" };
+      }
+
+      // 3. Store the integration server-side (refresh token never leaves the backend).
+      await db.collection("users").doc(uid)
+        .collection("integrations").doc("googleCalendar")
+        .set({
+          refreshToken,
+          titheCalendarId: cal.id,
+          scope: tokens.scope || "",
+          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        }, { merge: true });
+
+      console.log(`[connectGoogleCalendar] connected ${uid}, calendar ${cal.id}`);
+      return { success: true, calendarCreated: true };
+    } catch (error) {
+      console.error("[connectGoogleCalendar] error:", error.message);
+      return { success: false, error: "requestFailed" };
+    }
+  }
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Plaid Webhooks
 // ─────────────────────────────────────────────────────────────────────────────
 
