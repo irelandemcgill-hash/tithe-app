@@ -33,6 +33,12 @@ struct Screen9B_LinkAccounts: View {
     /// on the complete step, where the source/destination accounts and amount are known.
     @State private var hasAuthorizedDebit = false
 
+    /// Set when the destination funding source could not be created (most often a
+    /// non-ACH-routable brokerage/investment account). Surfaced on the destination
+    /// step so the user can pick an ACH-capable account instead of silently
+    /// advancing into a broken setup.
+    @State private var destinationLinkError: String?
+
     var body: some View {
         ZStack {
             TitheColors.espressoDeep.ignoresSafeArea()
@@ -232,6 +238,7 @@ struct Screen9B_LinkAccounts: View {
                 linkedAccountBadge(account)
             } else {
                 linkAccountButton(label: "Connect \(state.destinationType == .savings ? "Savings" : "Investment") Account") {
+                    destinationLinkError = nil
                     bankService.linkingPurpose = .destination
                     Task { await bankService.fetchLinkToken() }
                 }
@@ -244,6 +251,16 @@ struct Screen9B_LinkAccounts: View {
                         }
                     }
                 }
+            }
+
+            if let destinationLinkError {
+                Spacer().frame(height: 16)
+                Text(destinationLinkError)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.destructive)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .padding(.horizontal, 32)
             }
 
             // Show checking confirmation above
@@ -508,24 +525,39 @@ struct Screen9B_LinkAccounts: View {
             }
 
         case .destination:
-            // Save destination account and exchange its token on the backend
             state.linkedDestinationAccount = account
+            bankService.activeHandler = nil
+            destinationLinkError = nil
             if bankService.mode == .live {
+                // Live: advance only once the Dwolla destination funding source is
+                // actually created. A non-ACH-routable account (common for pure
+                // investment/brokerage holding accounts) returns false here — clear
+                // the optimistic link and surface guidance instead of advancing into
+                // a silently broken setup.
                 Task {
                     await bankService.exchangePublicToken(publicToken, accountId: accountId)
-                    // Create Dwolla funding source for destination account
-                    let _ = await bankService.createDwollaFundingSource(
+                    let ok = await bankService.createDwollaFundingSource(
                         purpose: .destination,
                         accountName: "\(institutionName) \(accountName)"
                     )
+                    await MainActor.run {
+                        if ok {
+                            withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
+                                linkStep = .complete
+                            }
+                        } else {
+                            state.linkedDestinationAccount = nil
+                            destinationLinkError = "We couldn't set up transfers to that account. For investments, connect your brokerage's cash or spending account (the one with a routing and account number), or choose savings instead."
+                        }
+                    }
                 }
-            }
-            bankService.activeHandler = nil
-            // Auto-advance to complete step after brief delay
-            Task {
-                try? await Task.sleep(for: .seconds(0.8))
-                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
-                    linkStep = .complete
+            } else {
+                // Mock mode: no backend wiring — advance after a brief beat.
+                Task {
+                    try? await Task.sleep(for: .seconds(0.8))
+                    withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
+                        linkStep = .complete
+                    }
                 }
             }
         }
