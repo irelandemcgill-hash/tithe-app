@@ -23,6 +23,8 @@ struct SettingsView: View {
     @State private var isRevoking = false
     @State private var destinationRelinkError: String?
     @State private var isDestinationLinking = false
+    @State private var sourceRelinkError: String?
+    @State private var isSourceLinking = false
 
     @StateObject private var googleCalendar = GoogleCalendarService()
 
@@ -307,6 +309,13 @@ struct SettingsView: View {
                 } else if onboardingState.selectedMethod == .future {
                     linkAccountRow(label: "Link checking account", purpose: .source)
                 }
+                if let sourceRelinkError {
+                    Text(sourceRelinkError)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.destructive)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8)
+                }
 
                 // Destination account (savings/investment) — only for .future method
                 if onboardingState.selectedMethod == .future {
@@ -433,6 +442,12 @@ struct SettingsView: View {
 
     // MARK: - Account Rows
 
+    /// True while a re-link's funding-source call is in flight for this purpose —
+    /// disables the row so a second concurrent re-link can't race the first.
+    private func isRelinking(_ purpose: BankConnectionService.LinkingPurpose) -> Bool {
+        (purpose == .destination && isDestinationLinking) || (purpose == .source && isSourceLinking)
+    }
+
     /// Displays a linked account with a "Change" action to re-link via Plaid.
     private func accountRow(label: String, account: LinkedAccount, purpose: BankConnectionService.LinkingPurpose) -> some View {
         Button {
@@ -452,7 +467,7 @@ struct SettingsView: View {
                 Spacer()
 
                 if (bankService.linkState == .loading && bankService.linkingPurpose == purpose)
-                    || (purpose == .destination && isDestinationLinking) {
+                    || isRelinking(purpose) {
                     ProgressView()
                         .tint(TitheColors.secondaryText)
                 } else {
@@ -465,7 +480,7 @@ struct SettingsView: View {
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
-        .disabled(bankService.linkState == .loading || (purpose == .destination && isDestinationLinking))
+        .disabled(bankService.linkState == .loading || isRelinking(purpose))
     }
 
     /// Displays a "Link account" button for accounts not yet connected.
@@ -509,7 +524,16 @@ struct SettingsView: View {
 
         switch bankService.linkingPurpose {
         case .source:
+            // Recreate the Dwolla SOURCE funding source from the new processor token.
+            // handleSuccess only exchanges the token; without recreating the funding
+            // source, dwollaSourceFundingUrl stays pointed at the OLD checking account
+            // and debits pull from a stale/wrong account. Mirrors the destination
+            // re-link (#65) + the onboarding source path. Show the new account
+            // optimistically; REVERT on failure so the displayed account always matches
+            // the rail. isSourceLinking blocks a concurrent re-link race.
+            let previousSource = onboardingState.linkedAccount
             onboardingState.linkedAccount = account
+            sourceRelinkError = nil
             bankService.handleSuccess(
                 publicToken: publicToken,
                 institutionName: institutionName,
@@ -518,6 +542,22 @@ struct SettingsView: View {
                 accountType: accountType,
                 accountId: accountId
             )
+            if bankService.mode == .live {
+                isSourceLinking = true
+                Task {
+                    let ok = await bankService.createDwollaFundingSource(
+                        purpose: .source,
+                        accountName: "\(institutionName) \(accountName)"
+                    )
+                    await MainActor.run {
+                        isSourceLinking = false
+                        if !ok {
+                            onboardingState.linkedAccount = previousSource
+                            sourceRelinkError = "We couldn't set up transfers from that account. Make sure it's a checking account that supports transfers, then try again."
+                        }
+                    }
+                }
+            }
         case .destination:
             if bankService.mode == .live {
                 // Recreate the Dwolla destination funding source from the new
