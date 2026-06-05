@@ -55,6 +55,7 @@
 		AAA00020 /* LinkedAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00020 /* LinkedAccount.swift */; };
 		AAA00021 /* LinkedAccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00021 /* LinkedAccountStore.swift */; };
 		AAA00022 /* BankConnectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00022 /* BankConnectionService.swift */; };
+		AAA000G1 /* GoogleCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000G1 /* GoogleCalendarService.swift */; };
 		AAA00023 /* PlaidConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00023 /* PlaidConfiguration.swift */; };
 		AAA00024 /* CopyBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00024 /* CopyBank.swift */; };
 		AAA00025 /* Charity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00025 /* Charity.swift */; };
@@ -308,6 +309,7 @@
 		BBB00020 /* LinkedAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccount.swift; sourceTree = "<group>"; };
 		BBB00021 /* LinkedAccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedAccountStore.swift; sourceTree = "<group>"; };
 		BBB00022 /* BankConnectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankConnectionService.swift; sourceTree = "<group>"; };
+		BBB000G1 /* GoogleCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleCalendarService.swift; sourceTree = "<group>"; };
 		BBB00023 /* PlaidConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidConfiguration.swift; sourceTree = "<group>"; };
 		BBB00024 /* CopyBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopyBank.swift; sourceTree = "<group>"; };
 		BBB00025 /* Charity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Charity.swift; sourceTree = "<group>"; };
@@ -704,6 +706,7 @@
 				BBB00021 /* LinkedAccountStore.swift */,
 				BBB00051 /* OnboardingStore.swift */,
 				BBB00022 /* BankConnectionService.swift */,
+				BBB000G1 /* GoogleCalendarService.swift */,
 				BBB00023 /* PlaidConfiguration.swift */,
 				BBB00026 /* DonationService.swift */,
 				B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */,
@@ -1116,6 +1119,7 @@
 				AAA00020 /* LinkedAccount.swift in Sources */,
 				AAA00021 /* LinkedAccountStore.swift in Sources */,
 				AAA00022 /* BankConnectionService.swift in Sources */,
+				AAA000G1 /* GoogleCalendarService.swift in Sources */,
 				AAA00023 /* PlaidConfiguration.swift in Sources */,
 				AAA00024 /* CopyBank.swift in Sources */,
 				A1B2C3D400000004 /* TitheLogger.swift in Sources */,

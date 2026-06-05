@@ -16,6 +16,14 @@
 				<string>tithe</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.googleusercontent.apps.912601660098-t5cf9vn2dh3f8n67h4c4qg6gau2ek0er</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.912601660098-t5cf9vn2dh3f8n67h4c4qg6gau2ek0er</string>
+			</array>
+		</dict>
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Tithe uses your calendar to automatically start focus sessions when confirmed meetings begin.</string>

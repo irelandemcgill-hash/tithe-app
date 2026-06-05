@@ -22,6 +22,8 @@ struct SettingsView: View {
     @State private var showingRevokeConfirm = false
     @State private var isRevoking = false
 
+    @StateObject private var googleCalendar = GoogleCalendarService()
+
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
 
@@ -97,6 +99,39 @@ struct SettingsView: View {
                     NavigationLink(destination: CalendarChooserView()) {
                         settingsNavRow(label: "Choose Calendars")
                     }
+                }
+
+                sectionDivider
+
+                Button {
+                    googleCalendar.connect()
+                } label: {
+                    HStack {
+                        Text(googleCalendar.isConnected
+                             ? "Google Calendar connected"
+                             : (googleCalendar.isConnecting ? "Connecting" : "Connect Google Calendar"))
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(googleCalendar.isConnected ? TitheColors.secondaryText : TitheColors.primaryText)
+                        Spacer()
+                        if googleCalendar.isConnected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 16))
+                                .foregroundColor(TitheColors.interactive)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .contentShape(Rectangle())
+                }
+                .disabled(googleCalendar.isConnecting || googleCalendar.isConnected)
+
+                if let googleErr = googleCalendar.connectError {
+                    Text(googleErr)
+                        .font(TitheTypography.labelSmall)
+                        .foregroundColor(TitheColors.destructive)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
                 }
             }
         }
