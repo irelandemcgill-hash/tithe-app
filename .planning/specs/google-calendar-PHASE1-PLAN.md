@@ -4,11 +4,9 @@
 > Goal of Phase 1: a user connects their Google account once → Tithe creates a dedicated "Tithe" calendar in their account → connection state is stored server-side. No sync yet (that's Phase 2+).
 
 ## HARD PREREQUISITE — task #60 (founder, Google Cloud Console)
-Phase 1 cannot be tested end-to-end until #60 delivers **two OAuth client IDs** from the Google Cloud console (project `tithe-app-192e5`):
-- **Web/server client** → `client_id` + `client_secret` → go into Cloud Functions `.env` (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`) for the server-side token exchange.
-- **iOS client** → gives the reversed-client-ID **URL scheme** → goes into `Info.plist` for the OAuth callback.
+Phase 1 cannot be tested end-to-end until #60 delivers **one iOS OAuth client ID** from the Google Cloud console (project `tithe-app-192e5`, bundle ID `com.takeyourtithe.tithe`). Native apps use **PKCE**, so there is **no client secret** — the iOS `client_id` is the only credential. It provides: the `client_id` (the server uses it + the PKCE `code_verifier` for the token exchange) and the reversed-client-ID **URL scheme** for `Info.plist`. The OAuth **consent screen** must also be configured (External, scope `calendar.app.created`, your account added as a test user).
 
-The **code/scaffolding below is buildable now in parallel**; only the live OAuth exchange + calendar creation need #60's credentials to run.
+The **code/scaffolding below is buildable now in parallel**; only the live OAuth exchange + calendar creation need #60's client ID + configured consent screen to run.
 
 ## Proposed implementation decisions (my recommendation — adjust if you disagree)
 1. **Google API access: the `googleapis` npm SDK** (needs one `npm install` in `backend/functions`). Cleaner token refresh + Calendar API + (later) `events.watch` than hand-rolled REST. *Alt:* direct REST to `oauth2.googleapis.com/token` + Calendar v3 (no dependency, like the webhook-verification approach, but more code). Recommend the SDK for a flagship feature that makes many Calendar calls across Phases 2–7.
@@ -18,9 +16,9 @@ The **code/scaffolding below is buildable now in parallel**; only the live OAuth
 ## Build items
 
 ### Backend (`backend/functions/index.js` + `firestore.rules`)
-- **`connectGoogleCalendar` (onCall)** — receives the OAuth auth code from the device → exchanges for access + refresh tokens (server-side, using the web client_id/secret) → stores the **refresh token** in `users/{uid}/integrations/googleCalendar` (server-only, via Admin SDK) → calls `calendars.insert` to create the dedicated **"Tithe"** secondary calendar → stores `titheCalendarId`. Returns `{ success, calendarCreated, accountEmail? }`. Use `HttpsError` for auth (match the L5 pattern). Log only uid/status — never the token (match the SSN log-hygiene discipline).
+- **`connectGoogleCalendar` (onCall)** — receives `{ authCode, codeVerifier }` from the device → exchanges for access + refresh tokens server-side using the **iOS client_id + PKCE code_verifier (no secret)**, with `access_type=offline` for a refresh token → stores the **refresh token** in `users/{uid}/integrations/googleCalendar` (server-only, via Admin SDK) → calls `calendars.insert` to create the dedicated **"Tithe"** secondary calendar → stores `titheCalendarId`. Returns `{ success, calendarCreated, accountEmail? }`. Use `HttpsError` for auth (match the L5 pattern). Log only uid/status — never the token (match the SSN log-hygiene discipline).
 - **`getGoogleAccessToken(uid)` helper** — mint a fresh access token from the stored refresh token (used here for calendar creation; reused by Phases 2–3).
-- **`.env`** — add `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` (from #60). Gen2 bakes these at deploy.
+- **`.env`** — add `GOOGLE_OAUTH_IOS_CLIENT_ID` and `GOOGLE_OAUTH_REDIRECT_URI` (the reversed-client-ID scheme). **No client secret** (PKCE public client). Gen2 bakes these at deploy.
 - **`firestore.rules`** — add `match /users/{uid}/integrations/{doc} { allow read, write: if false; }` (server-only, mirrors the `plaidItems` / `consents` deny rules). The refresh token must never be client-readable.
 
 ### iOS
