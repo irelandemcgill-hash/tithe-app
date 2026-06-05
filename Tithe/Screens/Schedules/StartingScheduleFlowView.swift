@@ -13,6 +13,11 @@ import Foundation
 // answers, never measured usage. Static — no escalation. The user owns it from the
 // first moment and edits freely in the Schedules UI afterward.
 //
+// Two contexts:
+//   - Settings re-run (light app theme): onDark = false.
+//   - End-of-onboarding final beat (espresso theme): onDark = true, onFinish advances
+//     the onboarding flow.
+//
 // Intake question/option wording is a CMO involvement point — those strings live in
 // CopyBank.StartingSchedule and are PLACEHOLDERS. The reveal copy IS locked.
 
@@ -24,8 +29,11 @@ struct StartingScheduleFlowView: View {
     @EnvironmentObject private var state: OnboardingState
     @EnvironmentObject private var auditService: AuditService
 
-    /// Optional hook so a host (e.g. a post-audit entry point) can react when the
-    /// flow finishes — whether the user accepted or dismissed. Defaults to no-op.
+    /// Espresso theme for the onboarding context; light app theme for Settings.
+    var onDark: Bool = false
+
+    /// Optional hook so a host can react when the flow finishes — whether the user
+    /// accepted or dismissed. Onboarding passes `state.advance`. Defaults to no-op.
     var onFinish: () -> Void = {}
 
     private enum Step { case intake, reveal }
@@ -38,7 +46,7 @@ struct StartingScheduleFlowView: View {
 
     var body: some View {
         ZStack {
-            TitheColors.background.ignoresSafeArea()
+            bgColor.ignoresSafeArea()
             switch step {
             case .intake: intakeView
             case .reveal: revealView
@@ -46,6 +54,13 @@ struct StartingScheduleFlowView: View {
         }
         .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: step)
     }
+
+    // MARK: - Theme
+
+    private var bgColor: Color { onDark ? TitheColors.espressoDeep : TitheColors.background }
+    private var titleColor: Color { onDark ? TitheColors.cream : TitheColors.primaryText }
+    private var secondaryColor: Color { onDark ? TitheColors.cream.opacity(TitheOpacity.heavy) : TitheColors.secondaryText }
+    private var surfaceColor: Color { onDark ? TitheColors.espresso : TitheColors.surface }
 
     // MARK: - Intake
 
@@ -116,7 +131,7 @@ struct StartingScheduleFlowView: View {
                     if draft.isEmpty {
                         Text(CopyBank.StartingSchedule.revealEmpty)
                             .font(TitheTypography.bodySmall)
-                            .foregroundColor(TitheColors.secondaryText)
+                            .foregroundColor(secondaryColor)
                             .multilineTextAlignment(.center)
                             .padding(.top, TitheSpacing.xl)
                     } else {
@@ -191,16 +206,16 @@ struct StartingScheduleFlowView: View {
         VStack(spacing: TitheSpacing.md) {
             Text(title)
                 .font(TitheTypography.headlineMedium)
-                .foregroundColor(TitheColors.primaryText)
+                .foregroundColor(titleColor)
                 .multilineTextAlignment(.center)
             Text(subtitle)
                 .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.secondaryText)
+                .foregroundColor(secondaryColor)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 24)
-        .padding(.top, TitheSpacing.xxl)
+        .padding(.top, TitheSpacing.xxxl)
         .padding(.bottom, TitheSpacing.lg)
     }
 
@@ -208,7 +223,7 @@ struct StartingScheduleFlowView: View {
         VStack(alignment: .leading, spacing: TitheSpacing.md) {
             Text(question)
                 .font(TitheTypography.bodyLarge)
-                .foregroundColor(TitheColors.primaryText)
+                .foregroundColor(titleColor)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: TitheSpacing.sm) {
                 content()
@@ -221,15 +236,15 @@ struct StartingScheduleFlowView: View {
             HStack {
                 Text(label)
                     .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.primaryText)
+                    .foregroundColor(titleColor)
                 Spacer()
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 18))
-                    .foregroundColor(isSelected ? TitheColors.accent : TitheColors.secondaryText)
+                    .foregroundColor(isSelected ? TitheColors.accent : secondaryColor)
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .background(TitheColors.surface)
+            .background(surfaceColor)
             .overlay(
                 RoundedRectangle(cornerRadius: TitheRadius.md)
                     .stroke(isSelected ? TitheColors.accent : Color.clear, lineWidth: 1)
@@ -245,21 +260,21 @@ struct StartingScheduleFlowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(dayName(block.dayOfWeek))
                     .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.primaryText)
+                    .foregroundColor(titleColor)
                 Text(timeRange(block))
                     .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.secondaryText)
+                    .foregroundColor(secondaryColor)
             }
             Spacer()
             if let consequence = consequenceLabel(block) {
                 Text(consequence)
                     .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.secondaryText)
+                    .foregroundColor(secondaryColor)
             }
         }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .background(TitheColors.surface)
+        .background(surfaceColor)
         .cornerRadius(TitheRadius.md)
     }
 
@@ -276,7 +291,7 @@ struct StartingScheduleFlowView: View {
         Button(action: finish) {
             Text(label)
                 .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.secondaryText)
+                .foregroundColor(secondaryColor)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.plain)

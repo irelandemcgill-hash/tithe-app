@@ -258,6 +258,7 @@ struct TitheApp: App {
                         .environmentObject(subscriptionService)
                         .environmentObject(healthKitService)
                         .environmentObject(auditService)
+                        .environmentObject(scheduleService)
                 } else if authService.currentUser == nil {
                     // Gate 2: Auth safety net — catches returning users who signed out post-onboarding
                     SignInView()

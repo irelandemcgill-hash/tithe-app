@@ -76,6 +76,7 @@ enum OnboardingScreen: Int, CaseIterable {
     case fitnessConfig     // conditional: fitness only
     case notifications
     case paywall
+    case startingSchedule  // end-of-onboarding: hand the user a draft starting schedule
     case celebration
 
     /// Screens that show the progress bar (intent through notifications).
@@ -87,7 +88,7 @@ enum OnboardingScreen: Int, CaseIterable {
     /// Screens that allow back navigation.
     /// Algorithm audit manages its own internal back navigation.
     var showsBackButton: Bool {
-        self != .thesis && self != .algorithmAudit
+        self != .thesis && self != .algorithmAudit && self != .startingSchedule
     }
 
     /// All screens in the progress bar range (intent through notifications).
@@ -398,6 +399,10 @@ class OnboardingState: ObservableObject {
         case .healthKitPriming:
             // Going back from healthKit priming: skip amount + linkAccounts → appSelection
             return .appSelection
+        case .celebration:
+            // Skip back over the starting-schedule beat so it can't be re-entered —
+            // re-accepting would write duplicate schedules.
+            return .paywall
         default:
             guard let prev = OnboardingScreen(rawValue: screen.rawValue - 1) else { return nil }
             return prev

@@ -40,6 +40,8 @@ struct OnboardingContainerView: View {
                     Screen12_NotificationsPriming()
                 case .paywall:
                     Screen13_Paywall()
+                case .startingSchedule:
+                    StartingScheduleFlowView(onDark: true, onFinish: { state.advance() })
                 case .celebration:
                     Screen14_Celebration()
                 }
