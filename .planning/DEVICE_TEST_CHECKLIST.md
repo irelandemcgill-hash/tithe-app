@@ -328,6 +328,33 @@ total_items: 14
 
 ---
 
+## Phase 9: Starting Schedule (#50)
+
+### 9.1 Onboarding — final-beat placement
+| Field | Value |
+|-------|-------|
+| Phase | 9 |
+| Req ID | SS-ONB-01 |
+| Why manual | Full onboarding run + Family Controls app-selection reuse can't be sim-tested |
+
+**Steps:**
+1. Run a fresh onboarding to the end (any method). After the paywall, confirm the Starting Schedule appears as the final beat **before** the celebration screen, in the espresso theme (matches the rest of onboarding; check the top safe-area inset / notch).
+2. Answer the 3 questions (timing / amount / days); confirm "Build it" stays disabled until all three are picked.
+3. On the reveal, confirm the locked copy ("a place to start.") and the draft blocks (correct days, times, per-block consequence). "Make it mine" → confirm schedules appear in Settings → Focus Schedules → My Schedules, with the onboarding app selection attached, and that you land on celebration.
+4. "Not now" path: confirm it skips to celebration with no schedules written.
+5. Confirm you cannot navigate back into the step from celebration (no duplicate schedules).
+
+**Expected:** the step themes correctly, gates on all 3 answers, writes correct editable schedules on accept, and is one-shot.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+### 9.2 Settings re-run
+**Steps:** Settings → Focus Schedules → "Build a starting schedule" (light theme). Run intake → reveal → "Make it mine"; confirm new schedules are added (and editable) without disturbing existing ones. Confirm "Not now" writes nothing.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+---
+
 ## Summary
 
 | Phase | Automated Tests | Manual Items | Manual Status |
@@ -340,7 +367,8 @@ total_items: 14
 | 6 | 33 | 0 | N/A |
 | 7 | 16 | 1 | [ ] Tested |
 | 8 | 0 | 2 | [ ] Tested |
-| **Total** | **134** | **16** | |
+| 9 | 1 | 2 | [ ] Tested |
+| **Total** | **135** | **18** | |
 
 **Testing device:** _______________
 **iOS version:** _______________
