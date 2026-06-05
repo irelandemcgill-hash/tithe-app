@@ -21,6 +21,7 @@ struct SettingsView: View {
     @State private var showRetakeAudit = false
     @State private var showingRevokeConfirm = false
     @State private var isRevoking = false
+    @State private var destinationRelinkError: String?
 
     @StateObject private var googleCalendar = GoogleCalendarService()
 
@@ -321,6 +322,13 @@ struct SettingsView: View {
                             purpose: .destination
                         )
                     }
+                    if let destinationRelinkError {
+                        Text(destinationRelinkError)
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.destructive)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 8)
+                    }
                 }
 
                 // Revoke ACH authorization + remove linked accounts (Nacha revocation).
@@ -508,19 +516,31 @@ struct SettingsView: View {
                 accountId: accountId
             )
         case .destination:
-            onboardingState.linkedDestinationAccount = account
             if bankService.mode == .live {
+                // Recreate the Dwolla destination funding source from the new
+                // processor token. Without this, dwollaDestFundingUrl stays pointed
+                // at the OLD account, so transfers credit a stale/wrong account.
+                // Show the new account optimistically, but REVERT to the prior one
+                // if the funding source can't be created (e.g. a non-ACH-routable
+                // brokerage account) so the displayed account always matches the rail.
+                let previous = onboardingState.linkedDestinationAccount
+                onboardingState.linkedDestinationAccount = account
+                destinationRelinkError = nil
                 Task {
                     await bankService.exchangePublicToken(publicToken, accountId: accountId)
-                    // Recreate the Dwolla destination funding source from the new
-                    // processor token. Without this, dwollaDestFundingUrl stays pointed
-                    // at the OLD account, so transfers credit a stale/wrong account.
-                    // Mirrors the onboarding path in Screen9B_LinkAccounts.
-                    let _ = await bankService.createDwollaFundingSource(
+                    let ok = await bankService.createDwollaFundingSource(
                         purpose: .destination,
                         accountName: "\(institutionName) \(accountName)"
                     )
+                    await MainActor.run {
+                        if !ok {
+                            onboardingState.linkedDestinationAccount = previous
+                            destinationRelinkError = "We couldn't set up transfers to that account. For investments, connect your brokerage's cash or spending account (the one with a routing and account number), or choose savings instead."
+                        }
+                    }
                 }
+            } else {
+                onboardingState.linkedDestinationAccount = account
             }
             bankService.activeHandler = nil
         }
