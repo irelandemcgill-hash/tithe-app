@@ -56,8 +56,8 @@
           },
           "localizations" : [
             {
-              "description" : "",
-              "displayName" : "",
+              "description" : "Unlimited focus sessions with real consequences.",
+              "displayName" : "Tithe Monthly",
               "locale" : "en_US"
             }
           ],
@@ -88,8 +88,8 @@
           },
           "localizations" : [
             {
-              "description" : "",
-              "displayName" : "",
+              "description" : "Unlimited focus sessions with real consequences. Best value.",
+              "displayName" : "Tithe Annual",
               "locale" : "en_US"
             }
           ],

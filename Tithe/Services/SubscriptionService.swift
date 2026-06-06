@@ -188,7 +188,19 @@ final class SubscriptionService: ObservableObject {
     ///
     /// - Parameter product: The `Product` to purchase (monthly or annual).
     /// - Throws: `VerificationResult.VerificationError` if the transaction fails JWS verification.
-    func purchase(_ product: Product) async throws {
+    /// Outcome of a purchase attempt, so callers can give the right feedback
+    /// instead of a silent dead-end. A `.pending` purchase (Ask to Buy / SCA)
+    /// previously did nothing visible; callers can now tell the user it will
+    /// complete on its own (the Transaction.updates listener flips isSubscribed
+    /// on approval).
+    enum PurchaseOutcome {
+        case subscribed   // entitlement is active now
+        case pending      // awaiting external approval; resolves via Transaction.updates
+        case cancelled    // user dismissed the purchase sheet
+    }
+
+    @discardableResult
+    func purchase(_ product: Product) async throws -> PurchaseOutcome {
         purchaseError = nil
         let result = try await product.purchase()
         switch result {
@@ -228,15 +240,20 @@ final class SubscriptionService: ObservableObject {
             if isSubscribed && !isInTrial {
                 NotificationService.shared.cancelAllSubscriptionNotifications()
             }
+            return .subscribed
 
         case .userCancelled:
-            break
+            return .cancelled
 
         case .pending:
-            break
+            // Awaiting external approval (Ask to Buy / SCA). The
+            // Transaction.updates listener will catch the approval and refresh
+            // entitlement state; callers surface an interim message so the user
+            // isn't left on a dead spinner.
+            return .pending
 
         @unknown default:
-            break
+            return .cancelled
         }
     }
 

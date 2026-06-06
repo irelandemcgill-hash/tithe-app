@@ -293,15 +293,21 @@ struct Screen13_Paywall: View {
         isLoading = true
         Task {
             do {
-                try await subscriptionService.purchase(product)
-                // Advance directly on success. Do NOT rely solely on the
-                // isSubscribed onChange: if the user already held an
-                // entitlement (re-test against a persisted sandbox trial),
-                // isSubscribed never transitions, the onChange never fires,
-                // and they are stranded on the paywall. This was the root
-                // cause of the recurring "stuck after purchase" bug.
-                if subscriptionService.isSubscribed {
+                let outcome = try await subscriptionService.purchase(product)
+                switch outcome {
+                case .subscribed:
+                    // Advance directly — do NOT rely solely on the isSubscribed
+                    // onChange, which never fires if the user already held an
+                    // entitlement. advancePastPaywall() is idempotent (guarded).
                     advancePastPaywall()
+                case .pending:
+                    // Awaiting approval (Ask to Buy / SCA). Tell the user it will
+                    // finish on its own — the updates listener flips isSubscribed
+                    // on approval and the onChange advances them automatically.
+                    errorMessage = "Your purchase needs approval before it can finish. You'll continue automatically once it's confirmed. No need to buy again."
+                    showError = true
+                case .cancelled:
+                    break
                 }
             } catch {
                 errorMessage = subscriptionService.purchaseError ?? error.localizedDescription

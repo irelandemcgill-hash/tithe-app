@@ -298,7 +298,14 @@ struct PaywallView: View {
         isLoading = true
         Task {
             do {
-                try await subscriptionService.purchase(product)
+                let outcome = try await subscriptionService.purchase(product)
+                // On .subscribed the trial-expired gate flips reactively
+                // (isSubscribed becomes true) and dismisses this paywall — no
+                // explicit advance needed. .cancelled: stay. .pending: tell them.
+                if case .pending = outcome {
+                    errorMessage = "Your purchase needs approval before it can finish. You'll continue automatically once it's confirmed. No need to buy again."
+                    showError = true
+                }
             } catch {
                 errorMessage = subscriptionService.purchaseError ?? error.localizedDescription
                 showError = true
