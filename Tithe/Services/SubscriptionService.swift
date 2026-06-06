@@ -60,6 +60,10 @@ final class SubscriptionService: ObservableObject {
     static let monthlyProductID = "com.takeyourtithe.tithe.subscription.monthly"
     static let annualProductID  = "com.takeyourtithe.tithe.subscription.annual"
 
+    /// Free-trial length in days. Must match the P2W intro offer configured in
+    /// App Store Connect (and Tithe-SK.storekit for local testing).
+    static let trialDurationDays = 14
+
     // MARK: - Fallback Prices
 
     /// Fallback display string shown in paywall fine print when the StoreKit
@@ -301,15 +305,26 @@ final class SubscriptionService: ObservableObject {
             }
         }
 
-        let trialEverStarted = AppGroup.defaults.object(forKey: AppGroup.Keys.trialStartDate) != nil
-        let newlyExpired = !subscribed && trialEverStarted
+        // "Trial expired" must require the 14-day trial WINDOW to have actually
+        // elapsed — not merely that a trial was once started and no entitlement is
+        // currently detected. Otherwise a user who JUST started a trial during
+        // onboarding (or a transient entitlement-detection gap right afterward) is
+        // falsely flagged expired and hard-paywalled the instant they finish
+        // onboarding, before ever reaching the dashboard.
+        let trialStart = AppGroup.defaults.object(forKey: AppGroup.Keys.trialStartDate) as? Double
+        let trialWindowElapsed: Bool = {
+            guard let trialStart else { return false }
+            let trialEnd = Date(timeIntervalSince1970: trialStart).addingTimeInterval(TimeInterval(Self.trialDurationDays * 24 * 60 * 60))
+            return Date() >= trialEnd
+        }()
+        let newlyExpired = !subscribed && trialWindowElapsed
 
         self.isSubscribed = subscribed
         self.isInTrial = subscribed && inTrial
 
-        // trialExpired: no active entitlement AND App Group sentinel confirms trial was started.
-        // This distinguishes post-trial users (show expired paywall) from brand-new users
-        // (show new-user paywall with trial offer).
+        // trialExpired: no active entitlement AND the 14-day trial window has elapsed.
+        // Distinguishes genuinely-post-trial users (show the expired paywall) from
+        // brand-new users AND just-started-trial users (who must NOT be paywalled).
         self.trialExpired = newlyExpired
         self.trialExpirationDate = expirationDate
 
