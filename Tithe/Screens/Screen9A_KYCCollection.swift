@@ -133,7 +133,8 @@ struct Screen9A_KYCCollection: View {
 
                     TitheConsentRow(
                         isOn: $hasAcceptedDwollaTerms,
-                        accessibilityLabel: "I agree to Dwolla's Terms of Service and Privacy Policy"
+                        accessibilityLabel: "I agree to Dwolla's Terms of Service and Privacy Policy",
+                        onDark: true
                     ) {
                         VStack(alignment: .leading, spacing: TitheSpacing.xs) {
                             Text("Tithe moves money through Dwolla, our payments partner. By continuing, you agree to Dwolla's Terms of Service and Privacy Policy.")
@@ -153,6 +154,19 @@ struct Screen9A_KYCCollection: View {
                 }
                 .padding(.horizontal, TitheSpacing.xl)
                 .padding(.bottom, TitheSpacing.lg)
+            }
+
+            // When identity is filled but the terms box is unchecked, say so —
+            // otherwise the disabled Continue is a silent dead-end.
+            if isFormValid && !hasAcceptedDwollaTerms {
+                Text("Check the box above to agree to Dwolla's terms and continue.")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.accent)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, TitheSpacing.xl)
+                    .padding(.bottom, TitheSpacing.sm)
+                    .transition(.opacity)
             }
 
             TitheContinueButton(title: isSubmitting ? "Verifying…" : "Continue") {
