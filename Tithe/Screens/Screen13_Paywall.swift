@@ -161,11 +161,18 @@ struct Screen13_Paywall: View {
         .task {
             if subscriptionService.products.isEmpty {
                 await subscriptionService.setup()
+            } else {
+                // Products were already loaded (e.g. SubscriptionService.setup ran
+                // at launch), so the block above is skipped. Still refresh the
+                // entitlement state on entry — otherwise isSubscribed can be stale
+                // (false) for an already-entitled user, who then gets stranded on
+                // the paywall and hits StoreKit's "you're currently subscribed" wall.
+                await subscriptionService.refreshSubscriptionStatus()
             }
             // If the user already holds an active entitlement when they reach
-            // this screen (common on re-entry — StoreKit sandbox/sim persists a
-            // prior trial), isSubscribed is already true and its onChange will
-            // never fire. Advance immediately so they are not stranded here.
+            // this screen (common on re-entry — a reinstall/re-onboard with an
+            // active App Store subscription, or a persisted StoreKit-testing
+            // trial), advance immediately so they are not stranded here.
             if subscriptionService.isSubscribed {
                 advancePastPaywall()
                 return
