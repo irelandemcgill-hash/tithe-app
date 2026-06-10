@@ -22,6 +22,9 @@ struct AuditOnboardingView: View {
 
     var body: some View {
         ZStack {
+            // Suede wash ground — the audit sits in Act 3 (design reference).
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
+
             // Sub-step content
             Group {
                 switch currentStep {
@@ -58,10 +61,10 @@ struct AuditOnboardingView: View {
                     Spacer()
                     Button(action: skipAudit) {
                         Text(CopyBank.AlgorithmAudit.onboardingSkip)
-                            .font(TitheTypography.captionLarge)
-                            .foregroundStyle(TitheColors.secondaryText)
+                            .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
+                            .foregroundStyle(TitheColors.ink45)
                     }
-                    .padding(.bottom, 32)
+                    .padding(.bottom, 30)
                     .accessibilityLabel("Skip the algorithm audit")
                 }
             }
@@ -84,35 +87,49 @@ struct AuditOnboardingView: View {
 
     // MARK: - Intro
 
-    /// Dedicated entry screen for the audit — gives the flow a calm, observational
-    /// opening before platform selection. Carries its own Begin + Skip actions.
+    /// Dedicated entry screen for the audit (design step 0) — a calm,
+    /// observational opening: editorial image card, centered title block,
+    /// red Begin. PHOTOGRAPHY IS PLACEHOLDER (AuditPhoto imageset — flag F6).
     private var auditIntro: some View {
-        VStack(spacing: TitheSpacing.xl) {
+        VStack(spacing: 0) {
             Spacer()
 
-            VStack(spacing: TitheSpacing.lg) {
-                Text(CopyBank.AlgorithmAudit.introTitle)
-                    .font(TitheTypography.displayLarge)
-                    .foregroundStyle(TitheColors.primaryText)
-                    .multilineTextAlignment(.center)
+            // Image card — the one editorial image in the flow.
+            Image("AuditPhoto")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 236, height: 236)
+                .clipShape(RoundedRectangle(cornerRadius: 24))
+                .shadow(color: TitheColors.espressoDeep.opacity(0.18), radius: 15, x: 0, y: 10)
+                .accessibilityHidden(true)
 
-                Text(CopyBank.AlgorithmAudit.introBody)
-                    .font(TitheTypography.bodyLarge)
-                    .foregroundStyle(TitheColors.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+            Text(CopyBank.AlgorithmAudit.introTitle)
+                .font(Font.custom("Figtree-ExtraBold", size: 32, relativeTo: .title))
+                .tracking(-0.9)
+                .foregroundStyle(TitheColors.espressoDeep)
+                .multilineTextAlignment(.center)
+                .lineSpacing(2)
+                .padding(.top, 34)
 
-                Text(CopyBank.AlgorithmAudit.introSubtext)
-                    .font(TitheTypography.captionLarge)
-                    .foregroundStyle(TitheColors.secondaryText)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(.horizontal, TitheSpacing.xl)
+            Text(CopyBank.AlgorithmAudit.introBody)
+                .font(TitheTypography.suedeSub)
+                .foregroundStyle(TitheColors.ink70)
+                .multilineTextAlignment(.center)
+                .lineSpacing(7)
+                .padding(.top, 13)
+                .frame(maxWidth: 300)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(CopyBank.AlgorithmAudit.introSubtext)
+                .font(TitheTypography.suedeMicro)
+                .foregroundStyle(TitheColors.ink45)
+                .multilineTextAlignment(.center)
+                .padding(.top, 10)
 
             Spacer()
 
-            VStack(spacing: TitheSpacing.md) {
-                TitheContinueButton(title: CopyBank.AlgorithmAudit.beginLabel) {
+            VStack(spacing: 14) {
+                TitheSuedeCTA(title: CopyBank.AlgorithmAudit.beginLabel, kind: .red) {
                     withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
                         currentStep = .platformSelection
                     }
@@ -120,14 +137,14 @@ struct AuditOnboardingView: View {
 
                 Button(action: skipAudit) {
                     Text(CopyBank.AlgorithmAudit.onboardingSkip)
-                        .font(TitheTypography.captionLarge)
-                        .foregroundStyle(TitheColors.secondaryText)
+                        .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
+                        .foregroundStyle(TitheColors.ink45)
                 }
                 .accessibilityLabel("Skip the algorithm audit")
             }
-            .padding(.horizontal, TitheSpacing.xl)
-            .padding(.bottom, TitheSpacing.xxl)
+            .padding(.bottom, 38)
         }
+        .padding(.horizontal, 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
     }
@@ -135,15 +152,14 @@ struct AuditOnboardingView: View {
     // MARK: - Interstitial
 
     private var interstitialView: some View {
-        VStack {
-            Spacer()
+        ZStack {
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
             Text(CopyBank.AlgorithmAudit.auditComplete)
-                .font(TitheTypography.headlineLarge)
-                .foregroundStyle(TitheColors.primaryText)
+                .font(TitheTypography.suedeTerminal)
+                .tracking(-1.4)
+                .foregroundStyle(TitheColors.espressoDeep)
                 .multilineTextAlignment(.center)
-            Spacer()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityLabel("Audit complete")
     }
 

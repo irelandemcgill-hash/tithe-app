@@ -2,9 +2,10 @@ import SwiftUI
 
 // MARK: - AuditCommitmentView
 
-/// Final sub-step of the audit: commitment review.
-/// Shows generated commitments grouped by platform. The user can deselect
-/// commitments they do not want to keep. On continue, completes the audit.
+/// Final sub-step of the audit (design step 3, suede): commitment review.
+/// Generated commitments grouped by platform as suede pills (all selected by
+/// default); red Continue completes the audit.
+/// Copy: CopyBank.AlgorithmAudit (approved) — title + subtitle.
 struct AuditCommitmentView: View {
 
     @ObservedObject var auditService: AuditService
@@ -17,76 +18,81 @@ struct AuditCommitmentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 24) {
-                // Title
-                VStack(spacing: 12) {
-                    Text(CopyBank.AlgorithmAudit.commitmentTitle)
-                        .font(TitheTypography.headlineMedium)
-                        .foregroundStyle(TitheColors.primaryText)
-                        .multilineTextAlignment(.center)
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 96)
 
-                    Text(CopyBank.AlgorithmAudit.commitmentSubtitle)
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundStyle(TitheColors.secondaryText)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.top, 80)
+            Text(CopyBank.AlgorithmAudit.commitmentTitle)
+                .font(Font.custom("Figtree-ExtraBold", size: 27, relativeTo: .title))
+                .tracking(-0.7)
+                .foregroundStyle(TitheColors.espressoDeep)
+                .accessibilityAddTraits(.isHeader)
 
-                if isGenerating {
-                    // Skeleton shimmer while generating
-                    VStack(spacing: 12) {
-                        ForEach(0..<3, id: \.self) { _ in
-                            SkeletonRow()
+            Text(CopyBank.AlgorithmAudit.commitmentSubtitle)
+                .font(TitheTypography.suedeSub)
+                .foregroundStyle(TitheColors.ink70)
+                .lineSpacing(6)
+                .padding(.top, 8)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if isGenerating {
+                        // Skeleton shimmer while generating
+                        VStack(spacing: 8) {
+                            ForEach(0..<3, id: \.self) { _ in
+                                SkeletonRow()
+                            }
                         }
-                    }
-                    .padding(.top, 16)
-                } else if generatedCommitments.isEmpty {
-                    // Empty state
-                    Text("No commitments generated.")
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundStyle(TitheColors.secondaryText)
-                        .padding(.top, 24)
-                } else {
-                    // Commitments grouped by platform
-                    let grouped = groupedCommitments()
-                    ForEach(grouped.keys.sorted(by: { $0.rawValue < $1.rawValue }), id: \.self) { platform in
-                        if let commitments = grouped[platform] {
-                            VStack(alignment: .leading, spacing: 8) {
-                                // Platform header
-                                Text(platform.displayName)
-                                    .font(TitheTypography.subtitleMedium)
-                                    .foregroundStyle(TitheColors.secondaryText)
-                                    .padding(.top, 8)
-                                    .accessibilityAddTraits(.isHeader)
+                        .padding(.top, 4)
+                    } else if generatedCommitments.isEmpty {
+                        // Empty state
+                        Text("No commitments generated.")
+                            .font(TitheTypography.suedeSub)
+                            .foregroundStyle(TitheColors.ink70)
+                            .padding(.top, 12)
+                    } else {
+                        // Commitments grouped by platform
+                        let grouped = groupedCommitments()
+                        ForEach(grouped.keys.sorted(by: { $0.rawValue < $1.rawValue }), id: \.self) { platform in
+                            if let commitments = grouped[platform] {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    // Platform kicker
+                                    Text(platform.displayName)
+                                        .font(TitheTypography.suedeKicker)
+                                        .tracking(3.2)
+                                        .textCase(.uppercase)
+                                        .foregroundStyle(TitheColors.ink45)
+                                        .padding(.top, 14)
+                                        .accessibilityAddTraits(.isHeader)
 
-                                // Commitment rows
-                                ForEach(commitments, id: \.id) { commitment in
-                                    CommitmentRow(
-                                        commitment: commitment,
-                                        isSelected: selectedCommitments.contains(commitment.id),
-                                        onToggle: { toggleCommitment(commitment) }
-                                    )
+                                    ForEach(commitments, id: \.id) { commitment in
+                                        AuditPill(
+                                            label: commitment.actionDescription,
+                                            isSelected: selectedCommitments.contains(commitment.id),
+                                            onTap: { toggleCommitment(commitment) }
+                                        )
+                                        .accessibilityLabel("\(commitment.platform): \(commitment.actionDescription)")
+                                        .accessibilityValue(selectedCommitments.contains(commitment.id) ? "Included" : "Excluded")
+                                    }
                                 }
                             }
                         }
                     }
                 }
-
-                Spacer(minLength: 40)
-
-                // Continue action
-                Button(action: handleContinue) {
-                    Text("Continue")
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundStyle(TitheColors.interactive)
-                }
-                .accessibilityLabel("Complete audit with selected commitments")
-
-                Spacer(minLength: 60)
+                .padding(.vertical, 2)
             }
-            .padding(.horizontal, 24)
+            .padding(.top, 14)
+
+            Spacer(minLength: 12)
+
+            TitheSuedeCTA(title: "Continue", kind: .red) {
+                handleContinue()
+            }
+            .accessibilityLabel("Complete audit with selected commitments")
+            // Leaves room for the parent's "Skip for now" link below.
+            .padding(.bottom, 72)
         }
+        .padding(.horizontal, 22)
         .onAppear {
             generateCommitments()
         }
@@ -117,6 +123,7 @@ struct AuditCommitmentView: View {
     }
 
     private func toggleCommitment(_ commitment: SchemaV1.AuditCommitment) {
+        TitheHaptics.selection()
         if selectedCommitments.contains(commitment.id) {
             selectedCommitments.remove(commitment.id)
         } else {
@@ -130,35 +137,6 @@ struct AuditCommitmentView: View {
     }
 }
 
-// MARK: - CommitmentRow
-
-private struct CommitmentRow: View {
-    let commitment: SchemaV1.AuditCommitment
-    let isSelected: Bool
-    let onToggle: () -> Void
-
-    var body: some View {
-        Button(action: onToggle) {
-            HStack(spacing: 12) {
-                // Checkmark circle
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 20))
-                    .foregroundStyle(isSelected ? TitheColors.interactive : TitheColors.parchment)
-
-                Text(commitment.actionDescription)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(isSelected ? TitheColors.primaryText : TitheColors.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(minHeight: 44)
-        }
-        .accessibilityLabel("\(commitment.platform): \(commitment.actionDescription)")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityValue(isSelected ? "Included" : "Excluded")
-    }
-}
-
 // MARK: - SkeletonRow
 
 private struct SkeletonRow: View {
@@ -166,28 +144,21 @@ private struct SkeletonRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 12) {
-            Circle()
-                .fill(TitheColors.surface)
-                .frame(width: 20, height: 20)
-
-            RoundedRectangle(cornerRadius: 4)
-                .fill(TitheColors.surface)
-                .frame(height: 14)
-        }
-        .frame(minHeight: 44)
-        // Reduce Motion: hold the skeleton at a fixed mid-opacity rather than
-        // a forever-repeating pulse. The shimmer is decorative; users with
-        // vestibular sensitivity or attention triggers should not have a
-        // perpetually animating element on screen while content loads.
-        .opacity(reduceMotion ? 0.6 : (isAnimating ? 0.4 : 0.8))
-        .animation(
-            reduceMotion ? .none : .easeInOut(duration: 1.0).repeatForever(autoreverses: true),
-            value: isAnimating
-        )
-        .onAppear {
-            guard !reduceMotion else { return }
-            isAnimating = true
-        }
+        RoundedRectangle(cornerRadius: 25)
+            .fill(TitheColors.suedeFace.opacity(0.55))
+            .frame(height: 50)
+            // Reduce Motion: hold the skeleton at a fixed mid-opacity rather than
+            // a forever-repeating pulse. The shimmer is decorative; users with
+            // vestibular sensitivity or attention triggers should not have a
+            // perpetually animating element on screen while content loads.
+            .opacity(reduceMotion ? 0.6 : (isAnimating ? 0.4 : 0.8))
+            .animation(
+                reduceMotion ? .none : .easeInOut(duration: 1.0).repeatForever(autoreverses: true),
+                value: isAnimating
+            )
+            .onAppear {
+                guard !reduceMotion else { return }
+                isAnimating = true
+            }
     }
 }

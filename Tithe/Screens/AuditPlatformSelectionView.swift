@@ -2,77 +2,65 @@ import SwiftUI
 
 // MARK: - AuditPlatformSelectionView
 
-/// First sub-step of the audit: platform selection.
-/// Displays all 7 platforms as a selectable grid. The user must select at least one
-/// platform before the continue action appears.
+/// First sub-step of the audit: platform selection (design step 1, suede).
+/// Full-width selectable pills; red Continue with a live count, gated on >= 1.
+/// Copy: CopyBank.AlgorithmAudit (approved) — title + subtitle.
 struct AuditPlatformSelectionView: View {
 
     @Binding var selectedPlatforms: Set<AuditPlatform>
     let onContinue: () -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 32) {
-                // Title
-                VStack(spacing: 12) {
-                    Text(CopyBank.AlgorithmAudit.onboardingIntro)
-                        .font(TitheTypography.headlineMedium)
-                        .foregroundStyle(TitheColors.primaryText)
-                        .multilineTextAlignment(.center)
-                        .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer().frame(height: 96)
 
-                    Text(CopyBank.AlgorithmAudit.selectPlatformsSubtitle)
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundStyle(TitheColors.secondaryText)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.top, 80)
+            Text(CopyBank.AlgorithmAudit.selectPlatformsTitle)
+                .font(Font.custom("Figtree-ExtraBold", size: 27, relativeTo: .title))
+                .tracking(-0.7)
+                .foregroundStyle(TitheColors.espressoDeep)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
 
-                // Platform grid
-                let columns = usesSingleColumn
-                    ? [GridItem(.flexible())]
-                    : [GridItem(.flexible()), GridItem(.flexible())]
+            Text(CopyBank.AlgorithmAudit.selectPlatformsSubtitle)
+                .font(TitheTypography.suedeSub)
+                .foregroundStyle(TitheColors.ink70)
+                .padding(.top, 8)
 
-                LazyVGrid(columns: columns, spacing: 12) {
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 8) {
                     ForEach(AuditPlatform.allCases) { platform in
-                        PlatformChip(
-                            platform: platform,
+                        AuditPill(
+                            label: platform.displayName,
+                            icon: platform.iconName,
                             isSelected: selectedPlatforms.contains(platform),
                             onTap: { togglePlatform(platform) }
                         )
                     }
                 }
-                .padding(.horizontal, 4)
-
-                Spacer(minLength: 40)
-
-                // Continue action (visible when >= 1 platform selected)
-                if !selectedPlatforms.isEmpty {
-                    Button(action: onContinue) {
-                        Text("Continue")
-                            .font(TitheTypography.bodyMedium)
-                            .foregroundStyle(TitheColors.interactive)
-                    }
-                    .transition(.opacity)
-                    .accessibilityLabel("Continue to audit questions")
-                }
-
-                Spacer(minLength: 60)
+                .padding(.vertical, 2)
             }
-            .padding(.horizontal, 24)
+            .padding(.top, 18)
+
+            Spacer(minLength: 12)
+
+            TitheSuedeCTA(
+                title: selectedPlatforms.isEmpty ? "Continue" : "Continue (\(selectedPlatforms.count))",
+                kind: .red,
+                isEnabled: !selectedPlatforms.isEmpty
+            ) {
+                onContinue()
+            }
+            .animation(TitheAnimation.default, value: selectedPlatforms.isEmpty)
+            .accessibilityLabel("Continue to audit questions")
+            // Leaves room for the parent's "Skip for now" link below.
+            .padding(.bottom, 72)
         }
-    }
-
-    // MARK: - Private
-
-    /// Switch to single-column at accessibility text sizes.
-    private var usesSingleColumn: Bool {
-        dynamicTypeSize >= .accessibility1
+        .padding(.horizontal, 22)
     }
 
     private func togglePlatform(_ platform: AuditPlatform) {
+        TitheHaptics.selection()
         if selectedPlatforms.contains(platform) {
             selectedPlatforms.remove(platform)
         } else {
@@ -81,41 +69,52 @@ struct AuditPlatformSelectionView: View {
     }
 }
 
-// MARK: - PlatformChip
+// MARK: - AuditPill
 
-private struct PlatformChip: View {
-    let platform: AuditPlatform
+/// Suede selection pill (design AudPill): full-width, minH 50, r25; selected
+/// fills with the cream selection surface and shows a trailing check.
+struct AuditPill: View {
+    let label: String
+    var icon: String? = nil
     let isSelected: Bool
     let onTap: () -> Void
 
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 10) {
-                Image(systemName: platform.iconName)
-                    .font(.system(size: 16))
-                    .foregroundStyle(isSelected ? TitheColors.interactive : TitheColors.secondaryText)
-
-                Text(platform.displayName)
-                    .font(TitheTypography.labelMedium)
-                    .foregroundStyle(isSelected ? TitheColors.primaryText : TitheColors.secondaryText)
-
-                Spacer()
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(TitheColors.espressoDeep.opacity(isSelected ? 1 : 0.6))
+                }
+                Text(label)
+                    .font(Font.custom("Figtree-SemiBold", size: 17.5, relativeTo: .body))
+                    .foregroundStyle(TitheColors.espressoDeep)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(TitheColors.espressoDeep)
+                }
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 44)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? TitheColors.interactive.opacity(0.12) : TitheColors.surface)
-            )
+            .padding(.vertical, 12)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 50)
+            .background(isSelected ? TitheColors.selectionCream : TitheColors.suedeFace.opacity(0.62))
             .overlay(
-                RoundedRectangle(cornerRadius: 10)
+                RoundedRectangle(cornerRadius: 25)
                     .strokeBorder(
-                        isSelected ? TitheColors.interactive.opacity(TitheOpacity.disabled) : TitheColors.parchment.opacity(TitheOpacity.medium),
+                        isSelected ? TitheColors.espressoDeep.opacity(0.4) : TitheColors.inkLine,
                         lineWidth: 1
                     )
             )
+            .cornerRadius(25)
         }
-        .accessibilityLabel(platform.displayName)
+        .buttonStyle(.plain)
+        .animation(TitheAnimation.default, value: isSelected)
+        .accessibilityLabel(label)
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(isSelected ? "Selected" : "Not selected")
     }
