@@ -1,56 +1,73 @@
 import SwiftUI
 
-// MARK: - Screen 4 — Tagline
-// Philosophy beat two. Threshold crossed.
-// The locked welcome-screen tagline from the decision log,
-// repositioned as its own beat after auth.
-// No progress bar. Back button available.
+// MARK: - Screen 4 — Tagline (design 03 "Intent" — tagline alone over photo)
+// The locked tagline stands completely alone — no brand name, no support copy.
+// Ground: full-bleed photography over slateBase with a radial scrim
+// (PLACEHOLDER photo — flag F6; swap = replace the IntentPhoto imageset).
+// Copy: LOCKED v2 doc, split across two beats per the design.
 
 struct Screen4_Tagline: View {
     @EnvironmentObject var state: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var headlineVisible = false
+    @State private var leadVisible = false
+    @State private var tailVisible = false
     @State private var ctaVisible = false
 
     var body: some View {
         ZStack {
-            TitheColors.espressoDeep.ignoresSafeArea()
+            TithePhotoBackdrop(photo: "IntentPhoto", base: TitheColors.slateBase, flatScrim: 0.3)
+
+            // Radial scrim — darkens centre for the tagline, lifts at edges.
+            RadialGradient(
+                stops: [
+                    .init(color: TitheColors.slateBase.opacity(0.18), location: 0),
+                    .init(color: .clear, location: 0.55),
+                    .init(color: TitheColors.slateBase.opacity(0.34), location: 1),
+                ],
+                center: .center, startRadius: 0, endRadius: 520
+            )
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
 
             VStack(spacing: 0) {
                 Spacer()
 
-                Text("For those who know what\ntheir attention is worth.")
-                    .font(TitheTypography.headlineMedium)
-                    .foregroundColor(TitheColors.cream)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(6)
-                    .opacity(headlineVisible ? 1 : 0)
+                VStack(spacing: 2) {
+                    Text("For those who know")
+                        .opacity(leadVisible ? 1 : 0)
+                    Text("what their attention is worth.")
+                        .opacity(tailVisible ? 1 : 0)
+                }
+                .font(Font.custom("Figtree-Bold", size: 37, relativeTo: .largeTitle))
+                .tracking(-0.8)
+                .foregroundColor(TitheColors.bone)
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+                .padding(.horizontal, 32)
+                .accessibilityElement(children: .combine)
 
                 Spacer()
 
-                TitheContinueButton(title: "Continue") {
+                TitheGlassCTA(title: "Continue") {
                     state.advance()
                 }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 60)
                 .opacity(ctaVisible ? 1 : 0)
-                // Hide from VoiceOver during the fade-in delay.
                 .accessibilityHidden(!ctaVisible)
+                .padding(.horizontal, 30)
+                .padding(.bottom, 48)
             }
         }
         .onAppear {
             if reduceMotion {
-                headlineVisible = true
+                leadVisible = true
+                tailVisible = true
                 ctaVisible = true
                 return
             }
-            withAnimation(.easeOut(duration: 1.0).delay(0.4)) {
-                headlineVisible = true
-            }
-            withAnimation(TitheAnimation.entrance.delay(1.2)) {
-                ctaVisible = true
-            }
+            withAnimation(.easeOut(duration: 0.95).delay(0.5)) { leadVisible = true }
+            withAnimation(.easeOut(duration: 0.95).delay(1.25)) { tailVisible = true }
+            withAnimation(TitheAnimation.entrance.delay(2.2)) { ctaVisible = true }
         }
     }
 }

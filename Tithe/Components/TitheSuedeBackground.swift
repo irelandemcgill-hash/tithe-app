@@ -132,6 +132,72 @@ struct TitheSuedeCTA: View {
     }
 }
 
+// MARK: - TithePhotoBackdrop
+//
+// Full-bleed photo ground for the photo screens (Problem, tagline, Sign-in):
+// base color under a fill-cropped image and a flat scrim; screens layer their
+// own gradient scrims on top (each differs per the design).
+// PHOTOGRAPHY IS PLACEHOLDER (the designer's atmospheric stand-ins) — real
+// licensed photos swap in by replacing the imageset only (flag F6).
+struct TithePhotoBackdrop: View {
+    let photo: String
+    var base: Color = TitheColors.nightBase
+    var flatScrim: Double = 0.45
+
+    var body: some View {
+        ZStack {
+            base
+            GeometryReader { geo in
+                Image(photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+            }
+            base.opacity(flatScrim)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - TitheGlassCTA
+//
+// The photo-screen CTA: frosted glass rect (design §A4 glass kind) — material
+// blur + faint bone fill + hairline border, tracked uppercase bone label.
+struct TitheGlassCTA: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            TitheHaptics.action()
+            action()
+        } label: {
+            Text(title)
+                .font(TitheTypography.suedeCTA)
+                .tracking(2.3)
+                .textCase(.uppercase)
+                .foregroundColor(TitheColors.bone)
+                .frame(maxWidth: .infinity)
+                .frame(height: 58)
+                .background(
+                    RoundedRectangle(cornerRadius: TitheRadius.ctaRect)
+                        .fill(.ultraThinMaterial)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: TitheRadius.ctaRect)
+                                .fill(TitheColors.bone.opacity(0.08))
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: TitheRadius.ctaRect)
+                        .strokeBorder(TitheColors.bone.opacity(0.28), lineWidth: 1)
+                )
+        }
+        .buttonStyle(TithePrimaryButtonStyle())
+    }
+}
+
 // MARK: - Suede header (back + progress) colors
 //
 // On suede grounds the chrome is ink-on-light: chevron at half ink, slim bar

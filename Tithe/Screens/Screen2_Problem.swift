@@ -1,99 +1,175 @@
 import SwiftUI
 
+// MARK: - Screen 2 — Problem (design 02/02.5 — two tap-gated beats over photo)
+// Beat A: the indictment, lower-anchored. Beat B: the stat + the turn.
+// Ground: full-bleed photography over nightBase (PLACEHOLDER photo — flag F6;
+// swap = replace the ProblemPhoto imageset). Text in blueWash per the design.
+// Copy: LOCKED v2 doc — body line 1 split across Beat A; stat 205 + headline/
+// sub as numeral + caption on Beat B; body line 2 is the turn.
+// Stat source citation still to confirm pre-launch (flag F3).
+
 struct Screen2_Problem: View {
     @EnvironmentObject var state: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Beat { case indictment, stat }
+    @State private var beat: Beat = .indictment
+
+    // Staggered reveal state (per beat)
     @State private var line1Visible = false
     @State private var line2Visible = false
     @State private var line3Visible = false
-    @State private var line4Visible = false
     @State private var buttonVisible = false
 
     var body: some View {
         ZStack {
-            TitheColors.espressoDeep.ignoresSafeArea()
+            TithePhotoBackdrop(photo: "ProblemPhoto", base: TitheColors.nightBase, flatScrim: 0.5)
+
+            // Vertical scrim — darkens foot for text + CTA legibility.
+            LinearGradient(
+                stops: [
+                    .init(color: TitheColors.nightBase.opacity(0.12), location: 0),
+                    .init(color: .clear, location: 0.30),
+                    .init(color: .clear, location: 0.42),
+                    .init(color: TitheColors.nightBase.opacity(0.4), location: 0.74),
+                    .init(color: TitheColors.nightBase.opacity(0.62), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
 
             VStack(spacing: 0) {
-                Spacer()
+                Spacer().frame(height: 64)
 
-                VStack(alignment: .leading, spacing: 24) {
-                    // Headline — the count
-                    Text("205 times a day.")
-                        .font(TitheTypography.headlineLarge)
-                        .foregroundColor(TitheColors.cream)
-                        .lineSpacing(4)
-                        .opacity(line1Visible ? 1 : 0)
-                        .offset(y: line1Visible ? 0 : 16)
-
-                    // Subheadline — the echo
-                    Text("205 times you won't get back.")
-                        .font(TitheTypography.headlineSmall)
-                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
-                        .lineSpacing(4)
-                        .opacity(line2Visible ? 1 : 0)
-                        .offset(y: line2Visible ? 0 : 16)
-
-                    // Body line 1 — the indictment
-                    Text("Every app on your phone was designed by someone who knows exactly what your attention is worth.")
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
-                        .lineSpacing(4)
-                        .opacity(line3Visible ? 1 : 0)
-                        .offset(y: line3Visible ? 0 : 16)
-                        .padding(.top, TitheSpacing.sm)
-
-                    // Body line 2 — the turn
-                    Text("The world profits from your attention every day. This is the hour that profits you.")
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundColor(TitheColors.interactive)
-                        .lineSpacing(4)
-                        .opacity(line4Visible ? 1 : 0)
-                        .offset(y: line4Visible ? 0 : 16)
-                }
-                .padding(.horizontal, 36)
-                .accessibilityElement(children: .combine)
+                // Brand mark — icon, skye, centered (canvas instance).
+                Image("TitheIcon")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundColor(TitheColors.skye)
+                    .frame(height: 24)
+                    .accessibilityHidden(true)
 
                 Spacer()
 
-                TitheContinueButton(title: "Continue") {
-                    state.advance()
+                Group {
+                    if beat == .indictment {
+                        indictmentBeat
+                    } else {
+                        statBeat
+                    }
                 }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 60)
+                .transition(.opacity)
+
+                Spacer().frame(height: 26)
+
+                TitheGlassCTA(title: "Continue") {
+                    if beat == .indictment {
+                        withAnimation(TitheAnimation.motion(.easeInOut(duration: 0.65), reduceMotion: reduceMotion)) {
+                            beat = .stat
+                        }
+                        runReveals()
+                    } else {
+                        state.advance()
+                    }
+                }
                 .opacity(buttonVisible ? 1 : 0)
-                // VoiceOver excludes invisible buttons — prevents premature
-                // advance during the multi-second staggered entrance.
+                // Invisible buttons stay out of the accessibility tree.
                 .accessibilityHidden(!buttonVisible)
+
+                Spacer().frame(height: 48)
             }
+            .padding(.horizontal, 30)
         }
-        .onAppear {
-            // Reduce Motion: skip the 4.2-second staggered reveal entirely.
-            // The offset(y:) animation is the vestibular trigger; the delay
-            // is just a barrier for users who need to read at their own pace.
-            if reduceMotion {
-                line1Visible = true
-                line2Visible = true
-                line3Visible = true
-                line4Visible = true
-                buttonVisible = true
-                return
-            }
-            withAnimation(.easeOut(duration: 0.9).delay(0.4)) {
-                line1Visible = true
-            }
-            withAnimation(.easeOut(duration: 0.9).delay(1.3)) {
-                line2Visible = true
-            }
-            withAnimation(.easeOut(duration: 0.9).delay(2.4)) {
-                line3Visible = true
-            }
-            withAnimation(.easeOut(duration: 0.9).delay(3.4)) {
-                line4Visible = true
-            }
-            withAnimation(TitheAnimation.entrance.delay(4.4)) {
-                buttonVisible = true
-            }
+        .onAppear { runReveals() }
+    }
+
+    // MARK: Beat A — the indictment (locked body line 1, split)
+
+    private var indictmentBeat: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Every app on your phone was designed by someone")
+                .font(Font.custom("Figtree-SemiBold", size: 33, relativeTo: .title))
+                .tracking(-0.7)
+                .foregroundColor(TitheColors.suedeWash)
+                .lineSpacing(5)
+                .opacity(line1Visible ? 1 : 0)
+                .offset(y: line1Visible ? 0 : 16)
+
+            Text("who knows exactly what your attention is worth.")
+                .font(Font.custom("Figtree-SemiBold", size: 33, relativeTo: .title))
+                .tracking(-0.7)
+                .foregroundColor(TitheColors.suedeWash.opacity(0.62))
+                .lineSpacing(5)
+                .opacity(line2Visible ? 1 : 0)
+                .offset(y: line2Visible ? 0 : 16)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Beat B — the stat + the turn (locked: 205, headline/sub, body line 2)
+
+    private var statBeat: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("205")
+                .font(TitheTypography.suedeStatHero)
+                .tracking(-5.3)
+                .monospacedDigit()
+                .foregroundColor(TitheColors.suedeWash)
+                .opacity(line1Visible ? 1 : 0)
+                .offset(y: line1Visible ? 0 : 16)
+
+            (Text("times a day. ").foregroundColor(TitheColors.suedeWash.opacity(0.5))
+                + Text("times you won't get back.").foregroundColor(TitheColors.suedeWash))
+                .font(Font.custom("Figtree-Bold", size: 23, relativeTo: .title2))
+                .tracking(-0.2)
+                .lineSpacing(6)
+                .padding(.top, 10)
+                .opacity(line2Visible ? 1 : 0)
+                .offset(y: line2Visible ? 0 : 16)
+
+            // The turn — hairline-top block (locked body line 2).
+            VStack(alignment: .leading, spacing: 0) {
+                Rectangle()
+                    .fill(TitheColors.suedeWash.opacity(0.2))
+                    .frame(height: 1)
+                Text("The world profits from your attention every day. This is the hour that profits you.")
+                    .font(Font.custom("Figtree-SemiBold", size: 18.5, relativeTo: .body))
+                    .foregroundColor(TitheColors.suedeWash)
+                    .lineSpacing(7)
+                    .padding(.top, 20)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 22)
+            .opacity(line3Visible ? 1 : 0)
+            .offset(y: line3Visible ? 0 : 16)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: Reveals
+
+    private func runReveals() {
+        line1Visible = false
+        line2Visible = false
+        line3Visible = false
+        buttonVisible = false
+
+        if reduceMotion {
+            line1Visible = true
+            line2Visible = true
+            line3Visible = true
+            buttonVisible = true
+            return
+        }
+        withAnimation(.easeOut(duration: 0.9).delay(0.35)) { line1Visible = true }
+        withAnimation(.easeOut(duration: 0.9).delay(0.9)) { line2Visible = true }
+        withAnimation(.easeOut(duration: 1.0).delay(1.5)) { line3Visible = true }
+        withAnimation(TitheAnimation.entrance.delay(2.1)) { buttonVisible = true }
     }
 }
 

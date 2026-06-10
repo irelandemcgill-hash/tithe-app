@@ -1,11 +1,15 @@
 import SwiftUI
 
-// MARK: - Sign in with Apple (onboarding — after Select apps, before the stake setup)
-// Auth screen inside onboarding. Apple-only. No email/password path in V1.
-// Name captured if user permits (used on occasional dashboard headers).
-// Deferred to just-in-time (UX decision 2026-06-09): everything before this point
-// is account-free; the account is created right before the money/health setup
-// that needs it. After successful auth, advance() branches by selectedMethod
+// MARK: - Sign in with Apple (design B — brand moment over photo)
+// Deferred to just-in-time (after Select apps, before the stake setup —
+// UX decision 2026-06-09). The design drops the headline entirely: the brand
+// lockup IS the screen; one micro line + the Apple button carry the ask.
+// Ground: full-bleed photography over nightBase (PLACEHOLDER photo — flag F6).
+// Button label "Continue with Apple" — Apple-approved SIWA wording (ruling on
+// flag F5; design's "Create with Apple" was a rejection risk).
+// Micro copy is design-DRAFT (doc-silent surface) — routed to CMO; the prior
+// headline/subtext are parked in the gaps doc.
+// After successful auth, advance() branches by selectedMethod
 // (future/cause → amount, wellbeing → healthKitPriming).
 
 struct Screen3_SignIn: View {
@@ -15,41 +19,63 @@ struct Screen3_SignIn: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var showWhyModal = false
-    @State private var headlineVisible = false
-    @State private var subtextVisible = false
+    @State private var markVisible = false
+    @State private var microVisible = false
     @State private var ctaVisible = false
 
     var body: some View {
         ZStack {
-            TitheColors.espressoDeep.ignoresSafeArea()
+            TithePhotoBackdrop(photo: "SignInPhoto", base: TitheColors.nightBase, flatScrim: 0.4)
+
+            // Vertical scrim — heavier at the foot where the ask lives.
+            LinearGradient(
+                stops: [
+                    .init(color: TitheColors.nightBase.opacity(0.3), location: 0),
+                    .init(color: TitheColors.nightBase.opacity(0.12), location: 0.38),
+                    .init(color: TitheColors.nightBase.opacity(0.3), location: 0.66),
+                    .init(color: TitheColors.nightBase.opacity(0.78), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
 
             VStack(spacing: 0) {
                 Spacer()
 
-                // Headline
-                Text("Who's redirecting\ntheir attention?")
-                    .font(TitheTypography.headlineMedium)
-                    .foregroundColor(TitheColors.cream)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(6)
-                    .opacity(headlineVisible ? 1 : 0)
-
-                Spacer().frame(height: 20)
-
-                // Subtext
-                Text("Tithe uses Sign in with Apple. Your name\nand email stay on your device unless\nyou say otherwise.")
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .opacity(subtextVisible ? 1 : 0)
+                // The brand stack is the headline.
+                VStack(spacing: 26) {
+                    Image("TitheIcon")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundColor(TitheColors.cream)
+                        .frame(height: 64)
+                    Image("TitheLogo")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundColor(TitheColors.cream)
+                        .frame(height: 34)
+                }
+                .opacity(markVisible ? 1 : 0)
+                .accessibilityLabel("Tithe")
 
                 Spacer()
 
-                VStack(spacing: 16) {
-                    // Primary CTA. Already-authenticated users only see this screen
-                    // by navigating Back onto it — for them the button is a plain
-                    // Continue (re-running Apple auth would be confusing and useless).
+                VStack(spacing: 14) {
+                    // DRAFT micro (CMO queue) — the single trust line.
+                    Text("One tap. Nothing is shared without your permission.")
+                        .font(TitheTypography.suedeMicro)
+                        .foregroundColor(TitheColors.bone.opacity(0.72))
+                        .multilineTextAlignment(.center)
+                        .opacity(microVisible ? 1 : 0)
+
+                    // Sign in with Apple — glass pill, Apple-approved label.
+                    // Already-authenticated users only see this screen by
+                    // navigating Back onto it — for them the button is a plain
+                    // Continue (re-running Apple auth would be confusing, and
+                    // onChange may not re-fire for the same user).
                     Button(action: {
                         if authService.currentUser != nil {
                             state.advance()
@@ -57,49 +83,54 @@ struct Screen3_SignIn: View {
                             authService.startSignInWithApple()
                         }
                     }) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 10) {
                             if authService.currentUser == nil {
                                 Image(systemName: "apple.logo")
                                     .font(.system(size: 18, weight: .medium))
                                     .accessibilityHidden(true)
                             }
-                            Text(authService.currentUser == nil ? "Sign in with Apple" : "Continue")
-                                .font(TitheTypography.bodyMedium)
+                            Text(authService.currentUser == nil ? "Continue with Apple" : "Continue")
+                                .font(.system(size: 17.5, weight: .medium))
                         }
-                        .foregroundColor(TitheColors.espressoDeep)
+                        .foregroundColor(TitheColors.bone)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 54)
-                        .background(TitheColors.cream)
-                        .cornerRadius(TitheRadius.none)
+                        .frame(height: 56)
+                        .background(
+                            Capsule()
+                                .fill(.ultraThinMaterial)
+                                .overlay(Capsule().fill(TitheColors.nightBase.opacity(0.18)))
+                        )
+                        .overlay(
+                            Capsule().strokeBorder(TitheColors.bone.opacity(0.85), lineWidth: 1.5)
+                        )
                     }
-                    .accessibilityLabel(authService.currentUser == nil ? "Sign in with Apple" : "Continue")
+                    .buttonStyle(TithePrimaryButtonStyle())
+                    .accessibilityLabel(authService.currentUser == nil ? "Continue with Apple" : "Continue")
                     .accessibilityHint(authService.currentUser == nil
                         ? "Creates or signs into your Tithe account using Apple ID"
                         : "You are already signed in. Proceeds to the next step")
 
-                    // "Why Sign in with Apple?" link
+                    // Trust affordance retained from the previous screen design.
                     Button(action: { showWhyModal = true }) {
                         Text("Why Sign in with Apple?")
-                            .font(TitheTypography.bodyXSmall)
-                            .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
+                            .font(TitheTypography.suedeMicro)
+                            .foregroundColor(TitheColors.bone.opacity(0.55))
                     }
 
-                    // Error message
                     if let errorMsg = authService.errorMessage {
                         Text(errorMsg)
                             .font(TitheTypography.labelXSmall)
-                            .foregroundColor(TitheColors.destructive)
+                            .foregroundColor(TitheColors.rougeWarm)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 20)
                             .accessibilityLabel("Error: \(errorMsg)")
                     }
                 }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 60)
                 .opacity(ctaVisible ? 1 : 0)
-                // VoiceOver excludes Apple sign-in button + ancillary controls
-                // until visually present; prevents premature activation.
+                // VoiceOver excludes the ask until it is visually present.
                 .accessibilityHidden(!ctaVisible)
+                .padding(.horizontal, 26)
+                .padding(.bottom, 42)
             }
 
             // Loading overlay
@@ -124,15 +155,15 @@ struct Screen3_SignIn: View {
                 state.advance()
                 return
             }
-            withAnimation(TitheAnimation.motion(.easeOut(duration: 0.8).delay(0.3), reduceMotion: reduceMotion)) {
-                headlineVisible = true
-            }
-            withAnimation(TitheAnimation.motion(.easeOut(duration: 0.8).delay(0.8), reduceMotion: reduceMotion)) {
-                subtextVisible = true
-            }
-            withAnimation(TitheAnimation.motion(TitheAnimation.entrance.delay(1.3), reduceMotion: reduceMotion)) {
+            if reduceMotion {
+                markVisible = true
+                microVisible = true
                 ctaVisible = true
+                return
             }
+            withAnimation(.easeOut(duration: 0.9).delay(0.2)) { markVisible = true }
+            withAnimation(.easeOut(duration: 0.8).delay(0.6)) { microVisible = true }
+            withAnimation(TitheAnimation.entrance.delay(0.9)) { ctaVisible = true }
         }
         // Auto-advance when auth succeeds (fresh sign-in)
         .onChange(of: authService.currentUser) { _, newUser in
