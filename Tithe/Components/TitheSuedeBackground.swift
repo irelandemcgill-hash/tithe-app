@@ -119,7 +119,8 @@ struct TitheSuedeCTA: View {
                 .textCase(.uppercase)
                 .foregroundColor(isEnabled ? kind.label : TitheColors.espressoDeep.opacity(0.34))
                 .frame(maxWidth: .infinity)
-                .frame(height: shape == .rect ? 58 : 54)
+                // minHeight (not fixed height) so large Dynamic Type never clips.
+                .frame(minHeight: shape == .rect ? 58 : 54)
                 .background(isEnabled ? kind.fill : TitheColors.suedeFace.opacity(0.34))
                 .cornerRadius(shape == .rect ? TitheRadius.ctaRect : TitheRadius.ctaPill)
                 .shadow(
@@ -180,7 +181,7 @@ struct TitheGlassCTA: View {
                 .textCase(.uppercase)
                 .foregroundColor(TitheColors.bone)
                 .frame(maxWidth: .infinity)
-                .frame(height: 58)
+                .frame(minHeight: 58)
                 .background(
                     RoundedRectangle(cornerRadius: TitheRadius.ctaRect)
                         .fill(.ultraThinMaterial)
@@ -205,7 +206,11 @@ struct TitheGlassCTA: View {
 // container reads these for screens whose `usesSuedeChrome` is true.
 enum TitheSuedeChrome {
     static let back = TitheColors.espressoDeep.opacity(0.5)
-    static let progressTrack = Color(hex: "1E1515").opacity(0.14)
+    /// Documented contrast exception: the empty track reads ~1.6:1 against the
+    /// ground (below the 3:1 UI minimum), accepted because the ink FILL — which
+    /// carries the actual progress value — passes at ~12:1. Bumped from the
+    /// design's 0.14 for visibility.
+    static let progressTrack = Color(hex: "1E1515").opacity(0.22)
     static let progressFill = TitheColors.espressoDeep
 }
 

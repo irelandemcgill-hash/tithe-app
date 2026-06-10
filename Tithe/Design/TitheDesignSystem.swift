@@ -208,7 +208,9 @@ enum TitheColors {
     /// Lighter wash ground — Act 3 (The deal onward). The ground shift marks the act change.
     static let suedeWash = Color(hex: "D6E5F2")
     /// Deep slate-blue. CTA fill for low-stakes forward motion ("denim" in the design file).
-    static let denim = Color(hex: "5C82A6")
+    /// WCAG: design value #5C82A6 gave 3.61:1 with the bone label (fails AA for the
+    /// 14.5pt CTA text); darkened ×0.85 to 4.76:1 while staying in family.
+    static let denim = Color(hex: "4E6E8D")
     /// Near-white bone. Label color on denim/rouge CTAs; CTA fill on the stake screen.
     static let bone = Color(hex: "F4F2EC")
     /// Cream-tinted selected surface (audit pills, app rows).
@@ -228,10 +230,17 @@ enum TitheColors {
     static let inkLine = Color(hex: "1E1515").opacity(0.12)
     /// Disabled / inactive ink.
     static let ink28 = Color(hex: "1E1515").opacity(0.28)
-    /// Eyebrows, links, micro copy.
-    static let ink45 = Color(hex: "1E1515").opacity(0.45)
+    /// Eyebrows, links, micro copy. WCAG: the design's 0.45 alpha composited to
+    /// 2.69:1 on the powder ground — well below AA for the 11.5–13.5pt text this
+    /// role carries. Raised to 0.65 (4.71:1 on powder, the worst ground); the
+    /// micro tier stays subordinate via size, weight, and casing. Mirrors the
+    /// dark theme's immersiveSubtle raise (audit B1).
+    static let ink45 = Color(hex: "1E1515").opacity(0.65)
     /// Sub / body copy on suede.
     static let ink70 = Color(hex: "1E1515").opacity(0.66)
+    /// Unselected control strokes (radio rings, checkbox boxes) — UI components
+    /// need 3:1; ink28 gave 1.79:1. 0.55 composites to 3.54:1 on powder.
+    static let inkControl = Color(hex: "1E1515").opacity(0.55)
 
     // MARK: Immersive (active session, always dark)
 

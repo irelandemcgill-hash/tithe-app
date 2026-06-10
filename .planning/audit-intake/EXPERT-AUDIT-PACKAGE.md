@@ -60,6 +60,32 @@ batch-2 surfaces; the visual cliff after the stake screen is known.
 5. **Batch 2 scope** — designs for the tail screens (KYC → Ready, core loop, shell), or extend-by-system.
 6. **Per-screen polish list** — anything from spacing to motion; file findings per screen against the inventory names in `SCREEN-INVENTORY.md`.
 
+## FIRST AUDIT PASS — automated expert review (ui-ux-pro-max skill, 2026-06-11)
+
+Ran the skill's CRITICAL rule set (a11y contrast, touch targets, reduced motion, Dynamic Type)
+against the batch-1 build with computed WCAG ratios. **8 contrast failures + 7 sub-44pt text
+links + fixed-height CTAs found and FIXED same-day:**
+
+| Finding | Was | Now |
+|---|---|---|
+| ink45 micro/kicker/link text (11.5–13.5pt) | 2.69:1 ✗ | alpha .45→.65 → **4.71:1 ✓** (hierarchy via size/weight/case; mirrors dark-theme B1) |
+| Bone CTA label on denim | 3.61:1 ✗ | denim #5C82A6→**#4E6E8D** → 4.76:1 ✓ |
+| Welcome micro (rouge@50%) | 2.14:1 ✗ | espressoWarm → **10.6:1 ✓** |
+| "Edit selection" rouge link (13.5pt) | 3.97:1 ✗ | rougeDark → **9.43:1 ✓** |
+| Unselected radio stroke (ink28) | 1.79:1 ✗ | new `inkControl` (.55) → **3.54:1 ✓** |
+| Progress track (.14) | 1.32:1 | bumped to .22; **documented exception** (the ink fill carrying the value passes at ~12:1) |
+| 7 text links < 44pt (Skip ×2, Why this matters, Not now, Try again, Continue without blocking, Why SIWA, Edit selection) | ~20pt hit areas | **44pt min hit areas** |
+| CTAs fixed-height (58/54/56) | clips at huge Dynamic Type | **minHeight** (suede, glass, Welcome, Apple pill) |
+
+Verified passing (no change needed): ink70 body on both grounds (4.8–5.2), all headline pairs
+(7.6–11.9), bone-on-rouge CTAs (4.55), photo-screen text over flat base (4.4–14.7), espresso on
+cream/bone/skye fills (10–16), back chevron (3.08 UI), reduced-motion handling on every animated
+screen, Dynamic Type `relativeTo` on every custom font token.
+
+**The human expert pass remains valuable for what automation can't grade:** suede texture
+density on OLED (D1), motion *feel* vs the canvas curves (D5), photography direction, and overall
+composition taste. The D1–D12 deviations list above still stands.
+
 ## How findings come back
 
 Any format works (the intake pipeline normalizes), but per-screen notes tagged

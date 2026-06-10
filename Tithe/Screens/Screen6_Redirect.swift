@@ -114,11 +114,11 @@ struct Screen6_Redirect: View {
 
                 Spacer(minLength: 8)
 
-                // Radio indicator
+                // Radio indicator (unselected stroke must hit 3:1 — inkControl)
                 ZStack {
                     Circle()
                         .strokeBorder(
-                            isSelected ? TitheColors.espressoDeep : TitheColors.ink28,
+                            isSelected ? TitheColors.espressoDeep : TitheColors.inkControl,
                             lineWidth: 1.5
                         )
                         .background(Circle().fill(isSelected ? TitheColors.espressoDeep : .clear))

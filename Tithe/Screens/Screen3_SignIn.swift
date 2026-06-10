@@ -115,6 +115,7 @@ struct Screen3_SignIn: View {
                         Text("Why Sign in with Apple?")
                             .font(TitheTypography.suedeMicro)
                             .foregroundColor(TitheColors.bone.opacity(0.55))
+                            .frame(minHeight: 44)
                     }
 
                     if let errorMsg = authService.errorMessage {

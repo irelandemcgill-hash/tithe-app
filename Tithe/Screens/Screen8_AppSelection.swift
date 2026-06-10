@@ -129,9 +129,11 @@ struct Screen8_AppSelection: View {
                 Button {
                     showPicker = true
                 } label: {
+                    // rougeDark, not rouge — 13.5pt text needs 4.5:1 (rouge gave 3.97).
                     Text("Edit selection")
                         .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
-                        .foregroundColor(TitheColors.rouge)
+                        .foregroundColor(TitheColors.rougeDark)
+                        .frame(minHeight: 44)
                 }
             }
             .padding(.bottom, 38)

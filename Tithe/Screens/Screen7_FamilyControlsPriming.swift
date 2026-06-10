@@ -82,6 +82,7 @@ struct Screen7_FamilyControlsPriming: View {
                     Text("Why this matters")
                         .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
                         .foregroundColor(TitheColors.ink45)
+                        .frame(minHeight: 44)
                 }
 
                 // Escape hatch — subtle, low-prominence.
@@ -91,6 +92,7 @@ struct Screen7_FamilyControlsPriming: View {
                     Text("Not now")
                         .font(TitheTypography.suedeMicro)
                         .foregroundColor(TitheColors.ink45)
+                        .frame(minHeight: 44)
                 }
             }
             .padding(.bottom, 38)
@@ -142,6 +144,7 @@ struct Screen7_FamilyControlsPriming: View {
                     Text("Try again")
                         .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
                         .foregroundColor(TitheColors.ink45)
+                        .frame(minHeight: 44)
                 }
 
                 // Escape hatch — continue without blocking.
@@ -151,6 +154,7 @@ struct Screen7_FamilyControlsPriming: View {
                     Text("Continue without blocking")
                         .font(TitheTypography.suedeMicro)
                         .foregroundColor(TitheColors.ink45)
+                        .frame(minHeight: 44)
                 }
             }
             .padding(.bottom, 38)

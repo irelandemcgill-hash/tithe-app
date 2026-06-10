@@ -63,8 +63,9 @@ struct AuditOnboardingView: View {
                         Text(CopyBank.AlgorithmAudit.onboardingSkip)
                             .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
                             .foregroundStyle(TitheColors.ink45)
+                            .frame(minHeight: 44)
                     }
-                    .padding(.bottom, 30)
+                    .padding(.bottom, 16)
                     .accessibilityLabel("Skip the algorithm audit")
                 }
             }
@@ -139,6 +140,7 @@ struct AuditOnboardingView: View {
                     Text(CopyBank.AlgorithmAudit.onboardingSkip)
                         .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
                         .foregroundStyle(TitheColors.ink45)
+                        .frame(minHeight: 44)
                 }
                 .accessibilityLabel("Skip the algorithm audit")
             }

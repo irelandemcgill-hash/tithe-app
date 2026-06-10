@@ -66,7 +66,7 @@ struct Screen1_Thesis: View {
                         .textCase(.uppercase)
                         .foregroundColor(TitheColors.bone)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 58)
+                        .frame(minHeight: 58)
                         .background(TitheColors.espressoDeep)
                         .cornerRadius(TitheRadius.ctaRect)
                         .shadow(color: TitheColors.espressoDeep.opacity(0.14), radius: 2, x: 0, y: 1)
@@ -78,9 +78,11 @@ struct Screen1_Thesis: View {
                 .accessibilityHidden(!ctaVisible)
 
                 // Micro — sign-in is deferred; reassure up front.
+                // WCAG: the design's rouge@50% read 2.14:1; espressoWarm (the
+                // subline ink) reads 10.6:1 and keeps the warm register.
                 Text("No account needed yet.")
                     .font(TitheTypography.suedeMicro)
-                    .foregroundColor(TitheColors.rouge.opacity(TitheOpacity.half))
+                    .foregroundColor(TitheColors.espressoWarm)
                     .multilineTextAlignment(.center)
                     .padding(.top, 10)
                     .opacity(ctaVisible ? 1 : 0)
