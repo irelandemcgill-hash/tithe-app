@@ -102,7 +102,8 @@ enum OnboardingScreen: Int, CaseIterable {
         switch self {
         // Only screens whose suede reskin has LANDED — listing a still-dark
         // screen here renders an invisible ink chevron on espresso.
-        case .thesis, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal:
+        case .thesis, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal,
+             .familyControls, .appSelection, .amount:
             return true
         default:
             return false

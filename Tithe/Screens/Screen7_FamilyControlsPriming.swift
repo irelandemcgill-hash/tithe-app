@@ -1,11 +1,12 @@
 import SwiftUI
 
-// MARK: - Screen 7 — Family Controls Priming
-// Branded priming for the Family Controls system permission.
-// Follows the priming screen template: espresso background, serif headline, body copy,
-// interactive CTA that fires the system dialog, small link for detail modal.
-// If denied, shows a recovery screen with Open Settings CTA.
-// No progress bar. No auto-advance — waits for permission result.
+// MARK: - Screen 7 — Permission Priming (design 07, suede moment screen)
+// Branded priming for the Family Controls system permission. Left-aligned
+// moment layout (design §B 07): big headline, roomy body, red CTA.
+// Ground: suede wash. Copy: LOCKED v2 doc ("One quick step.").
+// KEPT vs the design's minimalism (compliance-first ruling): the "Why this
+// matters" sheet (3-strike disclosure) and the "Not now" escape hatch.
+// If denied, shows the recovery screen (07b) — never a dead end.
 
 struct Screen7_FamilyControlsPriming: View {
     @EnvironmentObject var state: OnboardingState
@@ -17,10 +18,11 @@ struct Screen7_FamilyControlsPriming: View {
 
     var body: some View {
         ZStack {
-            TitheColors.espressoDeep.ignoresSafeArea()
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
 
             if showDeniedRecovery {
                 deniedRecoveryView
+                    .transition(.opacity)
             } else {
                 primingView
                     .titheFadeIn()
@@ -39,154 +41,122 @@ struct Screen7_FamilyControlsPriming: View {
         }
     }
 
-    // MARK: - Priming View
+    // MARK: - Priming (07)
 
     private var primingView: some View {
-        VStack(spacing: 0) {
-            Spacer().frame(height: 140)
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer()
 
-            // Small mark
-            TitheLogo(size: 24, color: TitheColors.cream.opacity(TitheOpacity.disabled))
-                .accessibilityHidden(true)
-
-            Spacer().frame(height: 40)
-
-            // Headline
             Text("One quick step.")
-                .font(TitheTypography.titleLarge)
-                .foregroundColor(TitheColors.cream)
-                .multilineTextAlignment(.center)
-                .lineSpacing(6)
+                .font(TitheTypography.suedeMoment)
+                .tracking(-1.1)
+                .foregroundColor(TitheColors.espressoDeep)
+                .lineSpacing(2)
 
-            Spacer().frame(height: 24)
-
-            // Body
             Text("Tithe needs access to Screen Time to keep your chosen apps quiet during your commitment. Tap Allow on the next screen.")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
-                .multilineTextAlignment(.center)
-                .lineSpacing(5)
-                .padding(.horizontal, 40)
+                .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                .foregroundColor(TitheColors.ink70)
+                .lineSpacing(8)
+                .padding(.top, 22)
+                .frame(maxWidth: 320, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer()
 
-            VStack(spacing: 16) {
-                // CTA
-                Button {
-                    TitheHaptics.action()
+            VStack(spacing: 14) {
+                TitheSuedeCTA(title: "Continue", kind: .red) {
                     permissionRequested = true
                     Task {
                         await focusAuthService.requestAuthorization()
                         if focusAuthService.isAuthorized {
                             state.advance()
                         } else {
-                            showDeniedRecovery = true
+                            withAnimation(TitheAnimation.standard) {
+                                showDeniedRecovery = true
+                            }
                         }
                     }
-                } label: {
-                    Text("Continue")
-                        .font(TitheTypography.bodyMedium)
-                        .tracking(1.5)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.espressoDeep)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(TitheColors.interactive)
-                        .cornerRadius(TitheRadius.none)
                 }
 
-                // Link
                 Button(action: { showWhyModal = true }) {
                     Text("Why this matters")
-                        .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
+                        .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                        .foregroundColor(TitheColors.ink45)
                 }
 
-                // Escape hatch — subtle, low-prominence
+                // Escape hatch — subtle, low-prominence.
                 Button {
                     state.advance()
                 } label: {
                     Text("Not now")
-                        .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
+                        .font(TitheTypography.suedeMicro)
+                        .foregroundColor(TitheColors.ink45)
                 }
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.bottom, 38)
         }
+        .padding(.horizontal, 22)
     }
 
-    // MARK: - Denied Recovery
+    // MARK: - Denied Recovery (07b)
 
     private var deniedRecoveryView: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             Spacer()
 
             Text("No access, no commitment.")
-                .font(TitheTypography.titleLarge)
-                .foregroundColor(TitheColors.cream)
-                .multilineTextAlignment(.center)
-                .lineSpacing(6)
-
-            Spacer().frame(height: 20)
+                .font(TitheTypography.suedeMoment)
+                .tracking(-1.1)
+                .foregroundColor(TitheColors.espressoDeep)
+                .lineSpacing(2)
+                .frame(maxWidth: 300, alignment: .leading)
 
             Text("Tithe needs Screen Time permission to run. Without it, the app can't do what you came here for. It takes about 20 seconds to enable in Settings.")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
-                .padding(.horizontal, 40)
+                .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                .foregroundColor(TitheColors.ink70)
+                .lineSpacing(8)
+                .padding(.top, 22)
+                .frame(maxWidth: 320, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
 
-            Spacer().frame(height: 20)
-
-            // Path directions — designer: essential, do not remove
+            // Path directions — designer note: essential, do not remove.
             Text("Settings \u{2192} Screen Time \u{2192} Tithe \u{2192} Allow")
-                .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
-                .multilineTextAlignment(.center)
+                .font(TitheTypography.suedeMicro)
+                .foregroundColor(TitheColors.ink45)
+                .padding(.top, 20)
 
             Spacer()
 
-            VStack(spacing: 16) {
-                Button {
+            VStack(spacing: 14) {
+                TitheSuedeCTA(title: "Open Settings", kind: .red) {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
-                } label: {
-                    Text("Open Settings")
-                        .font(TitheTypography.bodyMedium)
-                        .tracking(1.5)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.espressoDeep)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(TitheColors.cream)
-                        .cornerRadius(TitheRadius.none)
                 }
 
                 Button {
-                    // Retry from priming
-                    showDeniedRecovery = false
+                    withAnimation(TitheAnimation.standard) {
+                        showDeniedRecovery = false
+                    }
                 } label: {
                     Text("Try again")
-                        .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                        .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                        .foregroundColor(TitheColors.ink45)
                 }
 
-                // Escape hatch — continue without blocking
+                // Escape hatch — continue without blocking.
                 Button {
                     state.advance()
                 } label: {
                     Text("Continue without blocking")
-                        .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
+                        .font(TitheTypography.suedeMicro)
+                        .foregroundColor(TitheColors.ink45)
                 }
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.bottom, 38)
         }
+        .padding(.horizontal, 22)
     }
-
 }
 
 #Preview {

@@ -1,109 +1,183 @@
 import SwiftUI
 
-// MARK: - Screen 9 — Amount
-// Conditional: shown if savings or charity selected.
-// Slider $1-$100, default $10, haptic tick at $5 intervals.
-// Register-holding copy replaces utility framing.
+// MARK: - Screen 9 — Your Tithe (design 09, suede moment screen)
+// The stake. Centered composition — a deliberate break from the left-aligned
+// moment screens: the number is the point. Custom dial per design §B 09
+// (ink track, rouge knob, whole-dollar snapping, haptic tick at $5).
+// Ground: suede wash. Copy: LOCKED v2 doc ("Set your tithe." + body + helper
+// + default note). Conditional: savings/charity only — fitness skips.
 
 struct Screen9_Amount: View {
     @EnvironmentObject var state: OnboardingState
 
-    @State private var sliderValue: Double = 10
+    @State private var amount: Double = 10
     @State private var lastTickValue: Int = 10
 
     var body: some View {
-        TitheOnboardingScreen {
-            Spacer().frame(height: 120)
+        ZStack {
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
 
-            // Headline
-            Text("Set your tithe.")
-                .font(TitheTypography.headlineMedium)
-                .foregroundColor(TitheColors.cream)
-                .multilineTextAlignment(.center)
+            VStack(spacing: 0) {
+                Spacer().frame(height: 110)
 
-            Spacer().frame(height: 16)
+                Text("Set your tithe.")
+                    .font(TitheTypography.suedeMomentLarge)
+                    .tracking(-1.3)
+                    .foregroundColor(TitheColors.espressoDeep)
 
-            // Body — names the moment of setting the value (v2 copy)
-            Text("Your attention has always had a price. This is the first time you're setting the value.")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
-                .multilineTextAlignment(.center)
-                .lineSpacing(5)
-                .padding(.horizontal, 32)
+                // The stake — $ rides high beside the numeral.
+                HStack(alignment: .top, spacing: 2) {
+                    Text("$")
+                        .font(Font.custom("Figtree-Bold", size: 38, relativeTo: .largeTitle))
+                        .foregroundColor(TitheColors.espressoDeep)
+                        .padding(.top, 12)
+                    Text("\(Int(amount))")
+                        .font(TitheTypography.suedeStakeAmount)
+                        .tracking(-3.7)
+                        .monospacedDigit()
+                        .foregroundColor(TitheColors.espressoDeep)
+                        .contentTransition(.numericText())
+                        .animation(TitheAnimation.quick, value: Int(amount))
+                }
+                .padding(.top, 30)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Tithe amount: \(Int(amount)) dollars")
 
-            Spacer().frame(height: 48)
+                Text("Your attention has always had a price. This is the first time you're setting the value.")
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(7)
+                    .padding(.top, 12)
+                    .frame(maxWidth: 300)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            // Amount display
-            Text("$\(Int(sliderValue))")
-                .font(TitheTypography.displayMedium)
-                .foregroundColor(TitheColors.cream)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .animation(TitheAnimation.quick, value: Int(sliderValue))
-                .accessibilityHidden(true)
-
-            Spacer().frame(height: 32)
-
-            // Slider
-            VStack(spacing: 12) {
-                Slider(value: $sliderValue, in: 1...100, step: 1)
-                    .tint(TitheColors.interactive)
-                    .padding(.horizontal, 40)
-                    .accessibilityLabel("Tithe amount")
-                    .accessibilityValue("$\(Int(sliderValue))")
-                    .accessibilityHint("Drag to set your redirect amount between 1 and 100 dollars")
-                    .onChange(of: sliderValue) { _, newValue in
-                        let rounded = Int(newValue)
-                        // Haptic at $5 intervals
-                        if rounded % 5 == 0 && rounded != lastTickValue {
+                // Dial
+                VStack(spacing: 13) {
+                    StakeDial(value: $amount, range: 1...100) { newValue in
+                        if newValue % 5 == 0 && newValue != lastTickValue {
                             TitheHaptics.tap()
-                            lastTickValue = rounded
+                            lastTickValue = newValue
+                        }
+                    }
+                    .frame(height: 30)
+                    .accessibilityLabel("Tithe amount")
+                    .accessibilityValue("$\(Int(amount))")
+                    .accessibilityAdjustableAction { direction in
+                        switch direction {
+                        case .increment: amount = min(100, amount + 1)
+                        case .decrement: amount = max(1, amount - 1)
+                        @unknown default: break
                         }
                     }
 
-                // Range labels
-                HStack {
-                    Text("$1")
-                        .font(TitheTypography.labelXSmall)
-                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.disabled))
-                    Spacer()
-                    Text("$100")
-                        .font(TitheTypography.labelXSmall)
-                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.disabled))
+                    HStack {
+                        Text("$1")
+                        Spacer()
+                        Text("$100")
+                    }
+                    .font(Font.custom("Inter18pt-Medium", size: 16, relativeTo: .callout))
+                    .foregroundColor(TitheColors.espressoDeep.opacity(TitheOpacity.half))
+                    .accessibilityHidden(true)
                 }
-                .padding(.horizontal, 44)
-                .accessibilityHidden(true)
+                .frame(maxWidth: 300)
+                .padding(.top, 34)
+
+                // Helper — understated (designer: small, grey, italic).
+                Text("Enough to sting. Not enough to break you.")
+                    .font(TitheTypography.suedeMicro)
+                    .italic()
+                    .foregroundColor(TitheColors.ink45)
+                    .padding(.top, 22)
+
+                Spacer()
+
+                // Default note — locked micro.
+                Text("This is your default. You can adjust it before any commitment.")
+                    .font(Font.custom("Inter18pt-Regular", size: 13, relativeTo: .footnote))
+                    .foregroundColor(TitheColors.ink45)
+                    .multilineTextAlignment(.center)
+                    .padding(.bottom, 16)
+                    .padding(.horizontal, 22)
+
+                TitheSuedeCTA(title: "Continue", kind: .bone) {
+                    state.titheAmount = amount
+                    state.advance()
+                }
+                .padding(.bottom, 38)
             }
-
-            Spacer().frame(height: 16)
-
-            // Helper — understated (designer: small, grey, italic)
-            Text("Enough to sting. Not enough to break you.")
-                .font(TitheTypography.captionLarge)
-                .italic()
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
-                .multilineTextAlignment(.center)
-
-            Spacer().frame(height: 8)
-
-            // Default note — adjustable before any commitment (v2 copy)
-            Text("This is your default. You can adjust it before any commitment.")
-                .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-
-            Spacer()
-
-            TitheContinueButton(title: "Continue") {
-                state.titheAmount = sliderValue
-                state.advance()
-            }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.horizontal, 22)
         }
         .onAppear {
-            sliderValue = state.titheAmount
+            amount = state.titheAmount
+            lastTickValue = Int(state.titheAmount)
+        }
+    }
+}
+
+// MARK: - StakeDial
+//
+// The design's custom slider: slim ink track (h5 r3), ink fill, rouge knob
+// (30pt, dark-red hairline, lifted). Snaps to whole dollars.
+private struct StakeDial: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var onChange: (Int) -> Void = { _ in }
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let knob: CGFloat = 30
+            let usable = width - knob
+            let fraction = (value - range.lowerBound) / (range.upperBound - range.lowerBound)
+            let x = usable * CGFloat(fraction)
+
+            ZStack(alignment: .leading) {
+                // Track
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(TitheColors.espressoDeep.opacity(0.16))
+                    .frame(height: 5)
+
+                // Fill
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(TitheColors.espressoDeep)
+                    .frame(width: x + knob / 2, height: 5)
+
+                // Knob
+                Circle()
+                    .fill(TitheColors.rouge)
+                    .frame(width: knob, height: knob)
+                    .overlay(
+                        Circle().strokeBorder(Color(hex: "781010").opacity(0.4), lineWidth: 1)
+                    )
+                    .overlay(
+                        Circle()
+                            .strokeBorder(Color.white.opacity(0.32), lineWidth: 1)
+                            .padding(1)
+                            .mask(
+                                LinearGradient(
+                                    colors: [.white, .clear],
+                                    startPoint: .top, endPoint: .center
+                                )
+                            )
+                    )
+                    .shadow(color: TitheColors.espressoDeep.opacity(0.3), radius: 3, x: 0, y: 2)
+                    .offset(x: x)
+            }
+            .frame(maxHeight: .infinity, alignment: .center)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        let clamped = min(max(gesture.location.x - knob / 2, 0), usable)
+                        let raw = range.lowerBound + Double(clamped / usable) * (range.upperBound - range.lowerBound)
+                        let snapped = raw.rounded()
+                        if snapped != value {
+                            value = snapped
+                            onChange(Int(snapped))
+                        }
+                    }
+            )
         }
     }
 }

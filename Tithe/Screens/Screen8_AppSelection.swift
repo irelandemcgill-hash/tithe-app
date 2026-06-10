@@ -1,11 +1,12 @@
 import SwiftUI
 import FamilyControls
 
-// MARK: - Screen 8 — App Selection
-// Naming act. "Name what's been taking more than it gives."
-// Single screen with two states (pre-picker and post-picker).
-// Crossfade transition between states. Typographic app list, no icons.
-// FamilyActivityPicker fires from CTA. Selections persisted to App Group.
+// MARK: - Screen 8 — Select Apps (design 08, suede moment screen)
+// Two states: the naming ask, then the terminal confirmation.
+// Ground: suede wash. Copy: LOCKED v2 doc title/body; the post-picker beat
+// ("Set." / "X apps will go quiet.") is app copy on a doc-silent surface
+// (flagged for CMO). The picker itself is the iOS system FamilyActivityPicker —
+// the design's custom sheet cannot replace it.
 
 struct Screen8_AppSelection: View {
     @EnvironmentObject var state: OnboardingState
@@ -23,7 +24,9 @@ struct Screen8_AppSelection: View {
     }
 
     var body: some View {
-        TitheOnboardingScreen {
+        ZStack {
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
+
             if hasSelected {
                 postPickerView
                     .transition(.opacity)
@@ -66,76 +69,74 @@ struct Screen8_AppSelection: View {
         }
     }
 
-    // MARK: - State A: Pre-Picker
+    // MARK: - State A: the naming ask
 
     private var prePickerView: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             Spacer()
 
             Text("Which apps take more than they give?")
-                .font(TitheTypography.headlineMedium)
-                .foregroundColor(TitheColors.cream)
-                .multilineTextAlignment(.center)
-                .lineSpacing(6)
-
-            Spacer().frame(height: 20)
+                .font(TitheTypography.suedeMomentCompact)
+                .tracking(-1.1)
+                .foregroundColor(TitheColors.espressoDeep)
+                .lineSpacing(2)
+                .frame(maxWidth: 320, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
 
             Text("These are the apps that go quiet when your commitment starts. Choose the ones that pull hardest. You can change this any time.")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
-                .padding(.horizontal, 32)
+                .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                .foregroundColor(TitheColors.ink70)
+                .lineSpacing(8)
+                .padding(.top, 20)
+                .frame(maxWidth: 320, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer()
 
-            TitheContinueButton(title: "Choose apps") {
-                TitheHaptics.action()
+            TitheSuedeCTA(title: "Choose apps", kind: .cream) {
                 showPicker = true
             }
             .accessibilityHint("Opens the app picker to select which apps Tithe will block")
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.bottom, 38)
         }
+        .padding(.horizontal, 22)
     }
 
-    // MARK: - State B: Post-Picker Confirmation
+    // MARK: - State B: terminal confirmation
 
     private var postPickerView: some View {
         VStack(spacing: 0) {
-            Spacer().frame(height: 120)
+            Spacer()
 
             Text("Set.")
-                .font(TitheTypography.headlineLarge)
-                .foregroundColor(TitheColors.cream)
+                .font(TitheTypography.suedeTerminal)
+                .tracking(-1.4)
+                .foregroundColor(TitheColors.espressoDeep)
 
-            Spacer().frame(height: 32)
-
-            // Count summary — echoes the v2 "goes quiet" framing
             Text("\(appCount) \(appCount == 1 ? "app" : "apps") will go quiet.")
                 .accessibilityLabel("\(appCount) app\(appCount == 1 ? "" : "s") will go quiet during your commitment")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                .font(Font.custom("Inter18pt-Regular", size: 16.5, relativeTo: .body))
+                .foregroundColor(TitheColors.ink70)
+                .padding(.top, 16)
 
             Spacer()
 
-            VStack(spacing: 16) {
-                TitheContinueButton(title: "Continue") {
+            VStack(spacing: 14) {
+                TitheSuedeCTA(title: "Continue", kind: .cream) {
                     state.advance()
                 }
 
-                // Edit selection link
                 Button {
                     showPicker = true
                 } label: {
                     Text("Edit selection")
-                        .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
+                        .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                        .foregroundColor(TitheColors.rouge)
                 }
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.bottom, 38)
         }
+        .padding(.horizontal, 22)
     }
 }
 
