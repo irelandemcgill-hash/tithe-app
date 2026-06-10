@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tithe — App Flow Chart</title>
+<style>/* latin-ext */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("b2a67857-f462-482f-89cf-d4ec90619331") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("78c6673d-8b98-4032-96d6-358b4c4b1104") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("b2a67857-f462-482f-89cf-d4ec90619331") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("78c6673d-8b98-4032-96d6-358b4c4b1104") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("b2a67857-f462-482f-89cf-d4ec90619331") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("78c6673d-8b98-4032-96d6-358b4c4b1104") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("b2a67857-f462-482f-89cf-d4ec90619331") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("78c6673d-8b98-4032-96d6-358b4c4b1104") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("b2a67857-f462-482f-89cf-d4ec90619331") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("78c6673d-8b98-4032-96d6-358b4c4b1104") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url("b2a67857-f462-482f-89cf-d4ec90619331") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url("78c6673d-8b98-4032-96d6-358b4c4b1104") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("c5e8d575-5b0f-4fe7-a01b-d54a70934ee6") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("b9a74416-cd1f-4dc8-adc3-05a2750a3224") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("4e6dfa76-55b1-44a8-b1a0-879f3f00ec20") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("28be8c89-f6fe-428d-a418-6b0adfe0ac61") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("acafedd6-9608-483f-87f3-87f6427a34c7") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("15f9a6fb-d595-4a67-8eac-b961c1c6171b") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("6a15ba32-3805-48f9-a6fd-f24d481cd69e") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("c5e8d575-5b0f-4fe7-a01b-d54a70934ee6") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("b9a74416-cd1f-4dc8-adc3-05a2750a3224") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("4e6dfa76-55b1-44a8-b1a0-879f3f00ec20") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("28be8c89-f6fe-428d-a418-6b0adfe0ac61") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("acafedd6-9608-483f-87f3-87f6427a34c7") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("15f9a6fb-d595-4a67-8eac-b961c1c6171b") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("6a15ba32-3805-48f9-a6fd-f24d481cd69e") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("c5e8d575-5b0f-4fe7-a01b-d54a70934ee6") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("b9a74416-cd1f-4dc8-adc3-05a2750a3224") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("4e6dfa76-55b1-44a8-b1a0-879f3f00ec20") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("28be8c89-f6fe-428d-a418-6b0adfe0ac61") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("acafedd6-9608-483f-87f3-87f6427a34c7") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("15f9a6fb-d595-4a67-8eac-b961c1c6171b") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("6a15ba32-3805-48f9-a6fd-f24d481cd69e") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("c5e8d575-5b0f-4fe7-a01b-d54a70934ee6") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("b9a74416-cd1f-4dc8-adc3-05a2750a3224") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("4e6dfa76-55b1-44a8-b1a0-879f3f00ec20") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("28be8c89-f6fe-428d-a418-6b0adfe0ac61") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("acafedd6-9608-483f-87f3-87f6427a34c7") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("15f9a6fb-d595-4a67-8eac-b961c1c6171b") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("6a15ba32-3805-48f9-a6fd-f24d481cd69e") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
+<style>
+  :root{
+    --paper:#F1F1EB; --cream:#FFF6D0; --card:#FBFAF4;
+    --ink:#1E1515; --ink70:rgba(30,21,21,.66); --ink45:rgba(30,21,21,.45); --ink28:rgba(30,21,21,.28);
+    --line:rgba(30,21,21,.12); --blue:#A8C8E6; --blueWash:#D6E5F2; --blueInk:#5C82A6; --blueTint:#EAF1F8;
+    --red:#D32929; --redTint:#FBEAE9; --ground:#C2D5E6; --gold:#C9A33B;
+    --flow:rgba(30,21,21,.3);
+    --display:"Figtree",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+
+    /* diagram geometry */
+    --gutter:60px;      /* left lane for the loop-back bracket */
+    --card-w:480px;     /* spine card width */
+    --gap:46px;         /* spine → detour gap */
+    --detour-w:300px;
+    --spine-cx:300px;   /* gutter + card-w/2 */
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);
+    -webkit-font-smoothing:antialiased;line-height:1.5;}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 28px 120px;}
+
+  /* ---- cover ---- */
+  .cover{padding:76px 0 30px;}
+  .mark{font-family:var(--display);font-weight:900;letter-spacing:.34em;text-indent:.34em;font-size:15px;color:var(--ink);opacity:.5;}
+  .cover h1{font-family:var(--display);font-weight:800;font-size:52px;line-height:1.02;letter-spacing:-.025em;margin:26px 0 0;}
+  .cover .lede{font-size:18px;line-height:1.55;color:var(--ink70);max-width:62ch;margin:20px 0 0;text-wrap:pretty;}
+  .meta{display:flex;gap:26px;flex-wrap:wrap;margin-top:32px;font-size:13px;color:var(--ink45);}
+  .meta b{display:block;font-family:var(--display);font-weight:600;font-size:15px;color:var(--ink);letter-spacing:0;}
+
+  /* ---- legend ---- */
+  .legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:30px;padding:18px 22px;background:var(--card);
+    border:1px solid var(--line);border-radius:16px;}
+  .leg{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink70);font-weight:500;}
+  .swatch{width:26px;height:18px;border-radius:5px;border:1px solid var(--line);flex:0 0 auto;}
+  .swatch.core{background:var(--card);border-left:3px solid var(--blueInk);}
+  .swatch.perm{background:var(--card);border-left:3px solid var(--ink);}
+  .swatch.money{background:var(--card);border-left:3px solid var(--red);}
+  .swatch.cond{background:repeating-linear-gradient(45deg,var(--card),var(--card) 4px,var(--blueTint) 4px,var(--blueTint) 8px);border:1px dashed var(--blueInk);}
+  .swatch.dec{background:var(--cream);border-left:3px solid var(--gold);}
+
+  /* ---- diagram scaffold ---- */
+  .diagram{width:calc(var(--gutter) + var(--card-w) + var(--gap) + var(--detour-w));margin:46px auto 0;position:relative;}
+  .phase{margin-left:var(--gutter);width:var(--card-w);padding-top:30px;margin-bottom:6px;border-top:1px solid var(--line);}
+  .phase:first-of-type{border-top:none;padding-top:6px;}
+  .phase .k{font-family:var(--body);font-weight:600;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink45);}
+  .phase .t{font-family:var(--display);font-weight:800;font-size:23px;letter-spacing:-.015em;margin-top:5px;}
+  .phase .d{font-size:13.5px;color:var(--ink70);margin-top:6px;max-width:46ch;}
+
+  .row{position:relative;margin-left:var(--gutter);width:var(--card-w);}
+
+  /* ---- node card ---- */
+  .node{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--blueInk);
+    border-radius:14px;padding:15px 18px 15px 17px;display:grid;grid-template-columns:34px 1fr;gap:0 14px;
+    box-shadow:0 1px 2px rgba(30,21,21,.04);}
+  .node.perm{border-left-color:var(--ink);}
+  .node.money{border-left-color:var(--red);}
+  .node.dec{border-left-color:var(--gold);background:#FCF7E6;}
+  .node.cond{border-left:none;border:1px dashed var(--blueInk);
+    background:repeating-linear-gradient(135deg,var(--card),var(--card) 7px,rgba(234,241,248,.5) 7px,rgba(234,241,248,.5) 14px);}
+  .num{font-family:var(--display);font-weight:800;font-size:16px;color:var(--ink28);padding-top:2px;let-spacing:0;}
+  .node.dec .num{color:var(--gold);}
+  .node.money .num{color:rgba(211,41,41,.5);}
+  .body .nm{font-family:var(--display);font-weight:700;font-size:17.5px;letter-spacing:-.012em;line-height:1.2;}
+  .body .pp{font-size:13.5px;color:var(--ink);margin-top:5px;line-height:1.5;}
+  .body .cx{font-size:12.5px;color:var(--ink45);margin-top:7px;line-height:1.45;}
+  .body .cx b{color:var(--ink70);font-weight:600;}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .chip{font-family:var(--body);font-weight:600;font-size:10.5px;letter-spacing:.04em;border-radius:6px;padding:3px 8px;white-space:nowrap;}
+  .chip.b{background:var(--blueTint);color:var(--blueInk);}
+  .chip.k{background:rgba(30,21,21,.06);color:var(--ink70);}
+  .chip.r{background:var(--redTint);color:var(--red);}
+
+  /* ---- interchangeable variant set (one slot, three faces) ---- */
+  .vset{width:var(--card-w);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    background:var(--card);box-shadow:0 1px 2px rgba(30,21,21,.04);}
+  .vhead{display:flex;align-items:center;gap:11px;padding:12px 16px;background:#FCF7E6;border-bottom:1px solid var(--line);}
+  .vhead .vnum{font-family:var(--display);font-weight:800;font-size:15px;color:var(--gold);}
+  .vhead .vtitle{font-family:var(--display);font-weight:700;font-size:16.5px;letter-spacing:-.012em;}
+  .vhead .vtag{margin-left:auto;font-family:var(--body);font-weight:700;font-size:9.5px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--ink45);background:rgba(30,21,21,.05);padding:4px 9px;border-radius:6px;white-space:nowrap;}
+  .vbody{display:grid;grid-template-columns:repeat(3,1fr);}
+  .vcard{padding:0 13px 15px;border-right:1px dashed var(--line);border-top:3px solid transparent;}
+  .vcard:last-child{border-right:none;}
+  .vcard.s{border-top-color:var(--blueInk);} .vcard.g{border-top-color:var(--red);} .vcard.f{border-top-color:var(--gold);}
+  .vcard .vk{font-family:var(--body);font-weight:700;font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;margin-top:12px;}
+  .vcard.s .vk{color:var(--blueInk);} .vcard.g .vk{color:var(--red);} .vcard.f .vk{color:var(--gold);}
+  .vcard .vnm{font-family:var(--display);font-weight:700;font-size:13.5px;letter-spacing:-.01em;line-height:1.18;margin-top:6px;}
+  .vcard .vpp{font-size:11px;color:var(--ink70);margin-top:6px;line-height:1.42;}
+  .vfoot{padding:10px 16px;border-top:1px solid var(--line);background:rgba(30,21,21,.015);
+    font-size:11.5px;color:var(--ink45);line-height:1.45;}
+  .vfoot b{color:var(--ink70);font-weight:600;}
+
+  /* ---- connectors ---- */
+  .link{position:relative;height:38px;margin-left:calc(var(--spine-cx) - 1px);width:2px;background:var(--flow);}
+  .link::after{content:'';position:absolute;left:-4px;bottom:-1px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--flow);}
+  .link .lab{position:absolute;left:13px;top:50%;transform:translateY(-50%);white-space:nowrap;
+    font-family:var(--body);font-weight:600;font-size:11px;letter-spacing:.02em;color:var(--ink45);
+    background:var(--paper);padding:2px 4px;}
+  .link.tall{height:256px;}
+  .link.dashed{background:none;background-image:linear-gradient(var(--blueInk) 60%,transparent 0);background-size:2px 9px;}
+  .link.dashed::after{border-top-color:var(--blueInk);}
+
+  /* ---- detour (branches off to the right of a row) ---- */
+  .detour{position:absolute;left:calc(var(--card-w) + var(--gap));top:0;width:var(--detour-w);}
+  .detour::before{content:'';position:absolute;left:calc(-1 * var(--gap));top:30px;width:var(--gap);height:2px;background:var(--flow);}
+  .detour::after{content:'';position:absolute;left:-7px;top:26px;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:7px solid var(--flow);}
+  .branch-lab{position:absolute;left:calc(-1 * var(--gap) - 4px);top:6px;white-space:nowrap;
+    font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;}
+  .branch-lab.r{color:var(--red);}
+  .branch-lab.b{color:var(--blueInk);}
+  .detour .sublink{height:20px;width:2px;margin-left:calc(var(--detour-w)/2 - 1px);background:var(--flow);position:relative;}
+  .detour .sublink::after{content:'';position:absolute;left:-4px;bottom:-1px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--flow);}
+  .rejoin{font-family:var(--body);font-weight:600;font-size:11.5px;color:var(--ink45);margin-top:10px;
+    display:flex;align-items:center;gap:7px;}
+  .rejoin svg{flex:0 0 auto;}
+
+  /* ---- core-loop wrapper + loop-back bracket ---- */
+  .loop{position:relative;}
+  .loopback{position:absolute;left:8px;width:38px;border:2px solid var(--blueInk);border-right:none;
+    border-radius:16px 0 0 16px;}
+  .loopback::after{content:'';position:absolute;right:-5px;top:-1px;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid var(--blueInk);}
+  .loopback .lp{position:absolute;left:-2px;top:50%;transform:translate(-100%,-50%) rotate(180deg);writing-mode:vertical-rl;
+    font-family:var(--body);font-weight:700;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--blueInk);white-space:nowrap;}
+
+  /* ---- enter / exit caps ---- */
+  .cap{margin-left:var(--gutter);width:var(--card-w);display:flex;align-items:center;justify-content:center;gap:10px;
+    font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink45);}
+  .cap .ln{flex:1;height:1px;background:var(--line);}
+
+  /* ---- steady-state shell ---- */
+  .shell{margin:18px auto 0;width:var(--card-w);margin-left:var(--gutter);}
+  .surfaces{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px;}
+  .surface{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px 16px;}
+  .surface .sn{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:-.01em;}
+  .surface .sp{font-size:12.5px;color:var(--ink70);margin-top:4px;line-height:1.45;}
+
+  @media print{
+    body{background:#fff;}
+    .wrap{max-width:none;padding:0;}
+    .link .lab,.branch-lab{background:#fff;}
+  }
+  @media(max-width:920px){
+    .diagram{transform:scale(.82);transform-origin:top left;}
+  }
+</style>
+</head>
+<body>
+<style>
+.node.exist{border-left-color:#2E7D5B;background:#EEF6F1;}
+.swatch.exist{background:#EEF6F1;border-left:3px solid #2E7D5B;}
+.vset.exist{box-shadow:inset 3px 0 0 #2E7D5B;}
+.surface.exist{box-shadow:inset 3px 0 0 #2E7D5B;}
+</style>
+
+<div class="wrap">
+
+  <header class="cover">
+    <div class="mark">TITHE</div>
+    <h1>App Flow Chart — Reconciled</h1>
+    <p class="lede">The v2 copy flow <b>merged with the screens actually built in the app</b>. The <b>spine</b> down the centre is the common path; <b>branches</b> peel off to the right. <b>Teal nodes exist in the app today but were missing from the v2 copy doc and this chart's first draft</b> — kept per compliance / feature-safety. Brand terms corrected to v2 rules: the institution is never named until linked, &ldquo;attention&rdquo; not &ldquo;focus&rdquo;, &ldquo;step away&rdquo; not &ldquo;leave early&rdquo;.</p>
+    <div class="meta">
+      <div><b>~30 screens</b>+ path variants &amp; shell</div>
+      <div><b>Scope</b>Onboarding · Core loop · App home</div>
+      <div><b>Reconciles</b>v2 Copy Handoff ↔ live OnboardingState</div>
+    </div>
+
+    <div class="legend">
+      <div class="leg"><span class="swatch core"></span>Core screen</div>
+      <div class="leg"><span class="swatch dec"></span>Branch / decision</div>
+      <div class="leg"><span class="swatch perm"></span>Permission gate</div>
+      <div class="leg"><span class="swatch money"></span>Money / consequence</div>
+      <div class="leg"><span class="swatch cond"></span>Conditional step</div>
+      <div class="leg"><span class="swatch exist"></span>In app today · not in v2 copy doc</div>
+    </div>
+  </header>
+
+  <div class="diagram">
+
+    <!-- ===================== ONBOARDING — ACT 1 ===================== -->
+    <div class="phase">
+      <div class="k">Onboarding · one-time, first run</div>
+      <div class="t">Act 1 — Sell the idea</div>
+      <div class="d">Earn belief before asking for anything. No money, no permissions, no account yet.</div>
+    </div>
+
+    <div class="row"><div class="node">
+      <div class="num">01</div><div class="body">
+        <div class="nm">Welcome</div>
+        <div class="pp">Brand and core promise — your attention has a price, and you set it.</div>
+        <div class="cx"><b>Context:</b> Very first screen. &ldquo;No account needed yet.&rdquo;</div>
+        <div class="chips"><span class="chip k">copy applied</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row"><div class="node">
+      <div class="num">02</div><div class="body">
+        <div class="nm">Problem</div>
+        <div class="pp">Make the cost felt — 205 pickups a day, almost none of them a choice.</div>
+        <div class="cx"><b>Context:</b> Builds the motivation onboarding spends. <b>Stat reconciled to 205</b> (chart draft said 183; copy v2 says 205 — confirm citation).</div>
+        <div class="chips"><span class="chip k">copy applied</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row"><div class="node">
+      <div class="num">03</div><div class="body">
+        <div class="nm">Intent — tagline</div>
+        <div class="pp">&ldquo;For those who know what their attention is worth.&rdquo; Stands completely alone.</div>
+        <div class="cx"><b>Context:</b> The emotional commitment beat.</div>
+        <div class="chips"><span class="chip k">copy applied (already matched)</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row"><div class="node exist">
+      <div class="num">03b</div><div class="body">
+        <div class="nm">What are you reclaiming?</div>
+        <div class="pp">Multi-select of what the user is taking back — mornings, deep work, the money that&rsquo;s theirs, their body, presence. Writes <i>declaredIntents</i>.</div>
+        <div class="cx"><b>Context:</b> In the app today (Screen5_Intent), between the tagline and the fork. <b>Not in the v2 copy doc</b> — KEEP (founder, 2026-06-09).</div>
+        <div class="chips"><span class="chip k">exists in app</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <!-- ===================== ACT 2 — THE BRANCH ===================== -->
+    <div class="phase">
+      <div class="k">Onboarding · the spine</div>
+      <div class="t">Act 2 — The branch</div>
+      <div class="d">One choice that threads through every screen after it.</div>
+    </div>
+
+    <div class="row"><div class="node">
+      <div class="num">04</div><div class="body">
+        <div class="nm">How it works</div>
+        <div class="pp">No choice yet — just the shape of the deal. The attention you keep gets redirected somewhere that matters, and there are three ways to aim it.</div>
+        <div class="cx"><b>Context:</b> A calm primer so the choice that follows confirms an idea instead of springing a cold fork.</div>
+        <div class="chips"><span class="chip b">new in v2 · to build</span></div>
+        <div class="chips"><span class="chip k">Save → your account</span><span class="chip k">Give → a cause</span><span class="chip k">Move → earn it back</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row"><div class="node dec">
+      <div class="num">05</div><div class="body">
+        <div class="nm">Choose your path</div>
+        <div class="pp">Pick where your attention goes when you step away. Sets the destination and makes all later copy method-aware.</div>
+        <div class="cx"><b>Context:</b> The decision the product pivots on. Path labels: <b>Future / Philanthropy / Fitness</b>. The institution is never named until the user links it.</div>
+        <div class="chips"><span class="chip k">Future → your linked account</span><span class="chip k">Philanthropy → a cause you choose</span><span class="chip k">Fitness → your fitness goals</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row"><div class="vset">
+      <div class="vhead">
+        <span class="vnum">05.5</span>
+        <span class="vtitle">Your path, made concrete</span>
+        <span class="vtag">Interchangeable · one of three · new in v2</span>
+      </div>
+      <div class="vbody">
+        <div class="vcard s">
+          <div class="vk">If Future</div>
+          <div class="vnm">Attention becomes savings</div>
+          <div class="vpp">What you&rsquo;d forfeit moves into your own linked account — yours, withdraw anytime. (Plaid links it; Dwolla moves it.)</div>
+        </div>
+        <div class="vcard g">
+          <div class="vk">If Philanthropy</div>
+          <div class="vnm">Attention becomes giving</div>
+          <div class="vpp">Forfeits go to a cause you choose as a real, receipted donation (via Every.org).</div>
+        </div>
+        <div class="vcard f">
+          <div class="vk">If Fitness</div>
+          <div class="vnm">Attention becomes movement</div>
+          <div class="vpp">No money staked — hitting your fitness goals is what unlocks attention back.</div>
+        </div>
+      </div>
+      <div class="vfoot"><b>One screen, shown per path</b> — matched to the choice at 05. This is the voice every screen after it speaks in.</div>
+    </div></div>
+    <div class="link"><span class="lab">all three paths continue ↓</span></div>
+
+    <!-- ===================== ACT 3 — EARN THE COMMITMENT ===================== -->
+    <div class="phase">
+      <div class="k">Onboarding · the deal &amp; setup</div>
+      <div class="t">Act 3 — Earn the commitment</div>
+      <div class="d">Land the mechanic, audit the feeds, create the account, then ask for permission, apps, and the stake.</div>
+    </div>
+
+    <div class="row"><div class="node">
+      <div class="num">06</div><div class="body">
+        <div class="nm">The deal</div>
+        <div class="pp">A felt explanation of the stake before any money or permission — &ldquo;$5 moves&rdquo; / &ldquo;movement unlocks.&rdquo;</div>
+        <div class="cx"><b>Context:</b> Method-aware. Makes every later ask feel earned, not sprung.</div>
+        <div class="chips"><span class="chip b">new in v2 · to build</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row"><div class="vset exist">
+      <div class="vhead">
+        <span class="vnum">A</span>
+        <span class="vtitle">Algorithm Audit</span>
+        <span class="vtag">In app today · shown in sequence · not in v2 copy doc</span>
+      </div>
+      <div class="vbody">
+        <div class="vcard s">
+          <div class="vk">1 · Intro</div>
+          <div class="vnm">A clear look at your feeds</div>
+          <div class="vpp">Frames the audit — the platforms you use are built to hold your attention; here&rsquo;s how.</div>
+        </div>
+        <div class="vcard g">
+          <div class="vk">2 · Choose platforms</div>
+          <div class="vnm">Which compete for your attention</div>
+          <div class="vpp">Select the platforms you use most.</div>
+        </div>
+        <div class="vcard f">
+          <div class="vk">3 · How each feeds you</div>
+          <div class="vnm">Questions, per platform</div>
+          <div class="vpp">Mechanism by mechanism, answered Never / Rarely / Sometimes / Often. <b>Repeats for each platform picked.</b></div>
+        </div>
+        <div class="vcard s">
+          <div class="vk">4 · Commitments</div>
+          <div class="vnm">Concrete changes you can make</div>
+          <div class="vpp">Pick the ones that fit. Ends on &ldquo;Noted.&rdquo;</div>
+        </div>
+      </div>
+      <div class="vfoot"><b>Signature feature.</b> A linear sub-flow with its own back navigation and a &ldquo;Skip for now&rdquo; on every step. Copy lives in CopyBank.AlgorithmAudit. Its Check-in, History &amp; Retake screens are steady-state — see the app shell.</div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row">
+      <div class="node perm">
+        <div class="num">07</div><div class="body">
+          <div class="nm">Permission priming</div>
+          <div class="pp">A designed pre-prompt before iOS&rsquo;s Screen Time consent — why it&rsquo;s needed. &ldquo;One quick step.&rdquo;</div>
+          <div class="cx"><b>Context:</b> Immediately precedes the system sheet to cut denials.</div>
+          <div class="chips"><span class="chip k">copy applied</span></div>
+        </div>
+      </div>
+      <div class="detour">
+        <span class="branch-lab r">If denied</span>
+        <div class="node money">
+          <div class="num">07b</div><div class="body">
+            <div class="nm">Denied recovery</div>
+            <div class="pp">Deep-link to Settings, plus a retry. &ldquo;No access, no commitment.&rdquo; Never a dead end.</div>
+            <div class="cx"><b>Context:</b> Without this grant the app can&rsquo;t function.</div>
+            <div class="chips"><span class="chip k">copy applied</span></div>
+          </div>
+        </div>
+        <div class="rejoin">
+          <svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1 5h13m0 0-3.5-3.5M14 5l-3.5 3.5" stroke="#5C82A6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          Re-prompts, then rejoins the spine
+        </div>
+      </div>
+    </div>
+    <div class="link"></div>
+
+    <div class="row"><div class="node">
+      <div class="num">08</div><div class="body">
+        <div class="nm">Select apps</div>
+        <div class="pp">&ldquo;Which apps take more than they give?&rdquo; Choose what goes quiet when a commitment starts.</div>
+        <div class="cx"><b>Context:</b> After consent. iOS system picker (FamilyActivityPicker) — no in-app search or per-row copy is possible.</div>
+        <div class="chips"><span class="chip k">copy applied</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row"><div class="node exist">
+      <div class="num">B</div><div class="body">
+        <div class="nm">Sign in with Apple</div>
+        <div class="pp">Create the account (Firebase Auth) right before it is first needed. Everything explored so far has been commitment-free; the account persists the setup and powers the money rail.</div>
+        <div class="cx"><b>Context:</b> <b>Deferred to just-in-time (UX best practice, 2026-06-09)</b> — moved here, immediately before the stake / money setup. Honors the Welcome promise (&ldquo;no account needed yet&rdquo;) as long as possible; auth must precede KYC, which derives identity from the signed-in user.</div>
+        <div class="chips"><span class="chip k">exists in app · auth · moved later</span></div>
+      </div>
+    </div></div>
+    <div class="link"><span class="lab">then branches by path ↓</span></div>
+
+    <!-- 09 + per-path setup -->
+    <div class="row">
+      <div class="node">
+        <div class="num">09</div><div class="body">
+          <div class="nm">Your tithe</div>
+          <div class="pp">Set the stake ($1–$100) — &ldquo;enough to sting, not enough to break you.&rdquo;</div>
+          <div class="cx"><b>Context:</b> <b>Future &amp; Philanthropy only.</b> Fitness skips this (no money staked).</div>
+          <div class="chips"><span class="chip k">copy applied</span></div>
+        </div>
+      </div>
+      <div class="detour">
+        <span class="branch-lab b">Fitness path · skips the stake</span>
+        <div class="node cond">
+          <div class="num">10</div><div class="body">
+            <div class="nm">Connect Apple Health</div>
+            <div class="pp">Read-only access to your fitness goals, so movement can unlock attention. Nothing else.</div>
+            <div class="cx"><b>Context:</b> Fitness path only.</div>
+            <div class="chips"><span class="chip k">copy applied</span></div>
+          </div>
+        </div>
+        <div class="sublink"></div>
+        <div class="node exist">
+          <div class="num">10b</div><div class="body">
+            <div class="nm">Fitness goals</div>
+            <div class="pp">Set the steps / calories benchmark that unlocks attention back.</div>
+            <div class="cx"><b>Context:</b> In the app today (Screen11_FitnessConfig). <b>KEEP as its own screen (UX best practice, 2026-06-09)</b> — a system-permission grant and a quantitative benchmark are two different primary actions; this is the fitness path&rsquo;s equivalent of &ldquo;Your tithe.&rdquo;</div>
+            <div class="chips"><span class="chip k">exists in app</span></div>
+          </div>
+        </div>
+        <div class="rejoin">
+          <svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1 5h13m0 0-3.5-3.5M14 5l-3.5 3.5" stroke="#5C82A6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          then rejoins before Notifications
+        </div>
+      </div>
+    </div>
+    <div class="link"><span class="lab">Future path adds money setup ↓ · Philanthropy skips to Notifications</span></div>
+
+    <div class="row"><div class="node exist">
+      <div class="num">09a</div><div class="body">
+        <div class="nm">Verify identity (KYC)</div>
+        <div class="pp">Legal name, address, DOB, last-4 SSN → a verified Dwolla customer. SSN never persisted on device or server beyond the one processor call.</div>
+        <div class="cx"><b>Context:</b> <b>Future / Savings path only.</b> Compliance — absent from the v2 copy doc; <b>cannot be cut</b>.</div>
+        <div class="chips"><span class="chip k">compliance · not in v2 doc</span></div>
+      </div>
+    </div></div>
+    <div class="link"><span class="lab">Future path only ↓</span></div>
+
+    <div class="row"><div class="node exist">
+      <div class="num">09b</div><div class="body">
+        <div class="nm">Link &amp; authorize</div>
+        <div class="pp">Link checking + destination via Plaid; authorize the ACH debit (Nacha). Records the exact authorization text the transfer path consumes.</div>
+        <div class="cx"><b>Context:</b> <b>Future path only.</b> Plaid links the accounts; Dwolla moves the money. Compliance — absent from v2 copy doc; <b>cannot be cut</b>.</div>
+        <div class="chips"><span class="chip k">compliance · not in v2 doc</span></div>
+      </div>
+    </div></div>
+    <div class="link"><span class="lab">all paths rejoin ↓</span></div>
+
+    <div class="row"><div class="node exist">
+      <div class="num">+1</div><div class="body">
+        <div class="nm">Notifications priming</div>
+        <div class="pp">Ask for notification permission — session reminders and the trial cadence.</div>
+        <div class="cx"><b>Context:</b> In the app today (Screen12). Not in v2 copy doc.</div>
+        <div class="chips"><span class="chip k">exists in app · permission</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row"><div class="node exist">
+      <div class="num">+2</div><div class="body">
+        <div class="nm">Paywall — free trial</div>
+        <div class="pp">14-day trial into subscription. Plan cards + a clear, non-first-person CTA with terms beside it.</div>
+        <div class="cx"><b>Context:</b> In the app today (Screen13). Not in v2 copy doc. <b>CTA decision (UX best practice, 2026-06-09):</b> drop first-person (&ldquo;Accept my invitation&rdquo; / &ldquo;begin the practice&rdquo;) for clear forward-motion + terms by the button — &ldquo;Start free trial&rdquo;, or on-voice &ldquo;Begin&rdquo; with &ldquo;14 days, then $X/mo · cancel anytime.&rdquo; Final wording → tithe-cmo.</div>
+        <div class="chips"><span class="chip k">CTA fix queued · CMO</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <div class="row"><div class="node exist">
+      <div class="num">+3</div><div class="body">
+        <div class="nm">Starting schedule</div>
+        <div class="pp">Hands the user a draft schedule built from a few answers. &ldquo;a place to start.&rdquo;</div>
+        <div class="cx"><b>Context:</b> In the app today (StartingScheduleFlowView), end of onboarding. Not in v2 copy doc. Reveal copy already locked; intake copy is placeholder.</div>
+        <div class="chips"><span class="chip k">exists in app</span></div>
+      </div>
+    </div></div>
+    <div class="link"></div>
+
+    <!-- ===================== ACT 4 — READY ===================== -->
+    <div class="phase">
+      <div class="k">Onboarding · launch</div>
+      <div class="t">Act 4 — Ready</div>
+    </div>
+
+    <div class="row"><div class="node dec">
+      <div class="num">11</div><div class="body">
+        <div class="nm">Ready</div>
+        <div class="pp">&ldquo;Welcome.&rdquo; A calm, method-aware confirmation of exactly what&rsquo;s staked and where it goes — then begin.</div>
+        <div class="cx"><b>Context:</b> The hand-off from onboarding into the repeating core loop.</div>
+        <div class="chips"><span class="chip k">copy applied</span></div>
+      </div>
+    </div></div>
+
+    <div class="cap" style="margin-top:14px;"><span class="ln"></span>Enters the core loop<span class="ln"></span></div>
+    <div class="link"></div>
+
+    <!-- ===================== CORE LOOP ===================== -->
+    <div class="phase">
+      <div class="k">The core loop · repeats every session</div>
+      <div class="t">Focus → step away or finish → proof</div>
+      <div class="d">The repeated heart of the app. A session ends one of two ways; both land in History.</div>
+    </div>
+
+    <div class="loop">
+      <div class="loopback" style="top:24px;bottom:96px;"><span class="lp">The loop repeats</span></div>
+
+      <div class="row">
+        <div class="node">
+          <div class="num">12</div><div class="body">
+            <div class="nm">Active Session</div>
+            <div class="pp">The timer — ring plus a text echo of time left and what&rsquo;s at stake, with an honest, always-available exit (&ldquo;Step away&rdquo;).</div>
+            <div class="cx"><b>Context:</b> The hub. Finish it, or step away.</div>
+            <div class="chips"><span class="chip b">accessible ring</span><span class="chip k">method-aware stake</span></div>
+          </div>
+        </div>
+        <div class="detour">
+          <span class="branch-lab r">Steps away</span>
+          <div class="node money">
+            <div class="num">13</div><div class="body">
+              <div class="nm">Exit · Warning</div>
+              <div class="pp">Restate the time left and the consequence; offer &ldquo;keep going.&rdquo; &ldquo;Either way, the decision is yours.&rdquo;</div>
+              <div class="cx"><b>Context:</b> Non-coercive. Staying and finishing are both free.</div>
+            </div>
+          </div>
+          <div class="sublink"></div>
+          <div class="node money">
+            <div class="num">14</div><div class="body">
+              <div class="nm">Exit · Confirm</div>
+              <div class="pp">Transparent charge: amount, destination, processor (Dwolla), timing — receipt promised. &ldquo;You set this consequence.&rdquo;</div>
+              <div class="cx"><b>Context:</b> Makes the cost legible at the exact decision point.</div>
+            </div>
+          </div>
+          <div class="rejoin">
+            <svg width="16" height="10" viewBox="0 0 16 10" fill="none"><path d="M1 5h13m0 0-3.5-3.5M14 5l-3.5 3.5" stroke="#5C82A6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            Charge moves, then → History
+          </div>
+        </div>
+      </div>
+      <div class="link tall"><span class="lab">completes on its own ↓</span></div>
+
+      <div class="row">
+        <div class="node">
+          <div class="num">15</div><div class="body">
+            <div class="nm">History</div>
+            <div class="pp">The money-transparency ledger — method-aware total, per-session rows, pending vs. settled.</div>
+            <div class="cx"><b>Context:</b> Where every session lands — finished or early. A steady-state surface.</div>
+            <div class="chips"><span class="chip k">Future · Philanthropy · Fitness</span></div>
+          </div>
+        </div>
+        <div class="detour">
+          <span class="branch-lab b">Open a redirect</span>
+          <div class="node money">
+            <div class="num">16</div><div class="body">
+              <div class="nm">Receipt</div>
+              <div class="pp">The proof artifact — real destination, processor, reference, settled state, and a dispute path.</div>
+              <div class="cx"><b>Context:</b> Drilled into from an early-exit row. The promise of #14, delivered.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cap" style="margin-top:30px;"><span class="ln"></span>Lives inside the app shell<span class="ln"></span></div>
+
+    <!-- ===================== APP SHELL ===================== -->
+    <div class="phase" style="border-top:none;padding-top:18px;">
+      <div class="k">Steady state · the surfaces the loop runs inside</div>
+      <div class="t">App home base</div>
+      <div class="d">The live app is a <b>two-tab</b> shell — Dashboard + Community. Session setup, History, Settings, Schedules and Habits are <b>pushed from Dashboard</b>, not tabs. (The v2 copy doc&rsquo;s &ldquo;Home · Session · History · Settings&rdquo; tab list does not match the build, and omits Community.)</div>
+    </div>
+
+    <div class="shell">
+      <div class="surfaces">
+        <div class="surface"><div class="sn">Dashboard · tab 1</div><div class="sp">Home. Today&rsquo;s status, the one-tap start, audit card, habits. Pushes to the surfaces below.</div></div>
+        <div class="surface"><div class="sn">Community · tab 2</div><div class="sp">Members table, your circle, the collective, invites. <b>A real tab — absent from the v2 copy doc.</b></div></div>
+        <div class="surface"><div class="sn">Session setup</div><div class="sp">Unified Quick + Custom. Pushed from Dashboard.</div></div>
+        <div class="surface"><div class="sn">History / Ledger</div><div class="sp">Screen 15 — pushed from Dashboard, not a standing tab.</div></div>
+        <div class="surface"><div class="sn">Settings</div><div class="sp">Method, stake, apps, permissions, schedules, legal. Pushed from Dashboard.</div></div>
+        <div class="surface exist"><div class="sn">Audit · Check-in</div><div class="sp">30-day prompt (notification-triggered) when your patterns shift. Steady-state.</div></div>
+        <div class="surface exist"><div class="sn">Audit · History &amp; Detail</div><div class="sp">Past audits and a per-platform breakdown, from the Dashboard audit card.</div></div>
+        <div class="surface exist"><div class="sn">Audit · Retake</div><div class="sp">Re-run the audit from Settings. Steady-state.</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body></html>
