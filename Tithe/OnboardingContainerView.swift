@@ -55,40 +55,64 @@ struct OnboardingContainerView: View {
             .transition(.opacity)
             .id(state.currentScreen)
 
-            // Top bar: back button + progress bar. Chrome adapts to the
-            // screen's ground — ink on suede (light), cream on dark.
-            HStack(spacing: 0) {
-                // Back button
-                if state.currentScreen.showsBackButton {
-                    Button {
-                        state.goBack()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(state.currentScreen.usesSuedeChrome
-                                ? TitheSuedeChrome.back
-                                : TitheColors.cream.opacity(TitheOpacity.heavy))
-                            .frame(width: 44, height: 44)
+            // Top chrome. Suede screens use the design's inline header row —
+            // back chevron + progress bar on one line at the 22pt gutter
+            // (audit D6); dark screens keep the original two-overlay chrome
+            // until their reskin lands.
+            if state.currentScreen.usesSuedeChrome {
+                if state.currentScreen.showsBackButton || state.currentScreen.showsProgressBar {
+                    HStack(spacing: 14) {
+                        if state.currentScreen.showsBackButton {
+                            Button {
+                                state.goBack()
+                            } label: {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 16, weight: .medium))
+                                    .foregroundColor(TitheSuedeChrome.back)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel("Back")
+                        }
+
+                        if state.currentScreen.showsProgressBar {
+                            OnboardingProgressBar(progress: state.configProgress, onSuede: true)
+                                .transition(.opacity)
+                        } else {
+                            Spacer()
+                        }
                     }
-                    .accessibilityLabel("Back")
-                } else {
-                    Spacer().frame(width: 44)
+                    .padding(.top, 54)
+                    .padding(.horizontal, 22)
                 }
+            } else {
+                HStack(spacing: 0) {
+                    // Back button
+                    if state.currentScreen.showsBackButton {
+                        Button {
+                            state.goBack()
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Back")
+                    } else {
+                        Spacer().frame(width: 44)
+                    }
 
-                Spacer()
-            }
-            .padding(.top, 56)
-            .padding(.horizontal, 16)
+                    Spacer()
+                }
+                .padding(.top, 56)
+                .padding(.horizontal, 16)
 
-            // Progress bar (config screens only)
-            if state.currentScreen.showsProgressBar {
-                OnboardingProgressBar(
-                    progress: state.configProgress,
-                    onSuede: state.currentScreen.usesSuedeChrome
-                )
-                .padding(.top, 52)
-                .padding(.horizontal, 60)
-                .transition(.opacity)
+                // Progress bar (config screens only)
+                if state.currentScreen.showsProgressBar {
+                    OnboardingProgressBar(progress: state.configProgress, onSuede: false)
+                        .padding(.top, 52)
+                        .padding(.horizontal, 60)
+                        .transition(.opacity)
+                }
             }
         }
         .animation(TitheAnimation.slow, value: state.currentScreen)

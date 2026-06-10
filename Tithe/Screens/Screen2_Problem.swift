@@ -166,10 +166,10 @@ struct Screen2_Problem: View {
             buttonVisible = true
             return
         }
-        withAnimation(.easeOut(duration: 0.9).delay(0.35)) { line1Visible = true }
-        withAnimation(.easeOut(duration: 0.9).delay(0.9)) { line2Visible = true }
-        withAnimation(.easeOut(duration: 1.0).delay(1.5)) { line3Visible = true }
-        withAnimation(TitheAnimation.entrance.delay(2.1)) { buttonVisible = true }
+        withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.35)) { line1Visible = true }
+        withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.9)) { line2Visible = true }
+        withAnimation(TitheAnimation.suedeEnter(1.0).delay(1.5)) { line3Visible = true }
+        withAnimation(TitheAnimation.suedeEnter(0.8).delay(2.1)) { buttonVisible = true }
     }
 }
 

@@ -104,7 +104,7 @@ struct Screen3_SignIn: View {
                             Capsule().strokeBorder(TitheColors.bone.opacity(0.85), lineWidth: 1.5)
                         )
                     }
-                    .buttonStyle(TithePrimaryButtonStyle())
+                    .buttonStyle(SuedePressStyle(cornerRadius: 28))
                     .accessibilityLabel(authService.currentUser == nil ? "Continue with Apple" : "Continue")
                     .accessibilityHint(authService.currentUser == nil
                         ? "Creates or signs into your Tithe account using Apple ID"
@@ -162,9 +162,9 @@ struct Screen3_SignIn: View {
                 ctaVisible = true
                 return
             }
-            withAnimation(.easeOut(duration: 0.9).delay(0.2)) { markVisible = true }
-            withAnimation(.easeOut(duration: 0.8).delay(0.6)) { microVisible = true }
-            withAnimation(TitheAnimation.entrance.delay(0.9)) { ctaVisible = true }
+            withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.2)) { markVisible = true }
+            withAnimation(TitheAnimation.suedeEnter(0.8).delay(0.6)) { microVisible = true }
+            withAnimation(TitheAnimation.suedeEnter(0.8).delay(0.9)) { ctaVisible = true }
         }
         // Auto-advance when auth succeeds (fresh sign-in)
         .onChange(of: authService.currentUser) { _, newUser in

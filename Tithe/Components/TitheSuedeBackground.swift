@@ -70,6 +70,25 @@ struct TitheSuedeBackground: View {
     }
 }
 
+// MARK: - SuedePressStyle
+//
+// The design's CTA pressed state (audit D4): fill darkened ~12%, scale .985,
+// settled inset shadow. The darken is an overlay clipped to the button shape
+// (which is why the corner radius is a parameter).
+struct SuedePressStyle: ButtonStyle {
+    var cornerRadius: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(Color.black.opacity(configuration.isPressed ? 0.12 : 0))
+            )
+            .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
+            .animation(TitheAnimation.quick, value: configuration.isPressed)
+    }
+}
+
 // MARK: - TitheSuedeCTA
 //
 // The suede-system CTA. Two geometry generations (design §A4): `rect` for Act 1
@@ -128,7 +147,7 @@ struct TitheSuedeCTA: View {
                     radius: 2, x: 0, y: 1
                 )
         }
-        .buttonStyle(TithePrimaryButtonStyle())
+        .buttonStyle(SuedePressStyle(cornerRadius: shape == .rect ? TitheRadius.ctaRect : TitheRadius.ctaPill))
         .disabled(!isEnabled)
     }
 }
@@ -195,7 +214,7 @@ struct TitheGlassCTA: View {
                         .strokeBorder(TitheColors.bone.opacity(0.28), lineWidth: 1)
                 )
         }
-        .buttonStyle(TithePrimaryButtonStyle())
+        .buttonStyle(SuedePressStyle(cornerRadius: TitheRadius.ctaRect))
     }
 }
 

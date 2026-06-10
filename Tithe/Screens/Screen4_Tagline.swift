@@ -65,9 +65,9 @@ struct Screen4_Tagline: View {
                 ctaVisible = true
                 return
             }
-            withAnimation(.easeOut(duration: 0.95).delay(0.5)) { leadVisible = true }
-            withAnimation(.easeOut(duration: 0.95).delay(1.25)) { tailVisible = true }
-            withAnimation(TitheAnimation.entrance.delay(2.2)) { ctaVisible = true }
+            withAnimation(TitheAnimation.suedeEnter(0.95).delay(0.5)) { leadVisible = true }
+            withAnimation(TitheAnimation.suedeEnter(0.95).delay(1.25)) { tailVisible = true }
+            withAnimation(TitheAnimation.suedeEnter(0.8).delay(2.2)) { ctaVisible = true }
         }
     }
 }

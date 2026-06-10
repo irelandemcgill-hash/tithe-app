@@ -71,7 +71,7 @@ struct Screen1_Thesis: View {
                         .cornerRadius(TitheRadius.ctaRect)
                         .shadow(color: TitheColors.espressoDeep.opacity(0.14), radius: 2, x: 0, y: 1)
                 }
-                .buttonStyle(TithePrimaryButtonStyle())
+                .buttonStyle(SuedePressStyle(cornerRadius: TitheRadius.ctaRect))
                 .opacity(ctaVisible ? 1 : 0)
                 // Exclude from the accessibility tree until visually present —
                 // otherwise VoiceOver can advance before the content is heard.
@@ -102,16 +102,16 @@ struct Screen1_Thesis: View {
                 ctaVisible = true
                 return
             }
-            withAnimation(.easeOut(duration: 1.0).delay(0.3)) {
+            withAnimation(TitheAnimation.suedeEnter(1.0).delay(0.3)) {
                 markVisible = true
             }
-            withAnimation(.easeOut(duration: 1.0).delay(1.0)) {
+            withAnimation(TitheAnimation.suedeEnter(1.0).delay(1.0)) {
                 headlineVisible = true
             }
-            withAnimation(.easeOut(duration: 0.8).delay(1.8)) {
+            withAnimation(TitheAnimation.suedeEnter(0.8).delay(1.8)) {
                 subtextVisible = true
             }
-            withAnimation(TitheAnimation.entrance.delay(2.6)) {
+            withAnimation(TitheAnimation.suedeEnter(0.8).delay(2.6)) {
                 ctaVisible = true
             }
         }
