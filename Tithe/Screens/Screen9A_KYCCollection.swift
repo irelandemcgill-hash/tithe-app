@@ -1,7 +1,7 @@
 import SwiftUI
 import FirebaseAuth
 
-/// Screen 9A — KYC collection for the savings (.future) method.
+/// Screen 9A — KYC collection for the savings (.future) method. (Suede form screen.)
 ///
 /// Moving money between the user's own bank accounts (me-to-me ACH) requires a
 /// *verified* Dwolla customer, which in turn requires identity details. We collect
@@ -15,6 +15,7 @@ import FirebaseAuth
 ///
 /// Copy here is the brand's *clear register* — plain, serious, no wit (this is a
 /// money/identity moment). Final wording to be confirmed via `tithe-cmo`.
+/// Design: suede wash form screen — fixed suede tokens only (TITHE-DESIGN-SYSTEM.md).
 struct Screen9A_KYCCollection: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var bankService: BankConnectionService
@@ -52,131 +53,142 @@ struct Screen9A_KYCCollection: View {
     }
 
     var body: some View {
-        TitheOnboardingScreen {
-            ScrollView {
-                VStack(alignment: .leading, spacing: TitheSpacing.lg) {
-                    Spacer().frame(height: TitheSpacing.xxl)
+        ZStack {
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
 
-                    VStack(alignment: .leading, spacing: TitheSpacing.sm) {
-                        Text("Verify your identity")
-                            .font(TitheTypography.titleLarge)
-                            .foregroundColor(TitheColors.primaryText)
+            VStack(spacing: 0) {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: TitheSpacing.lg) {
+                        Spacer().frame(height: 88)
 
-                        Text("Moving money into your own savings means your bank has to confirm it's really you. These details go straight to our payments partner to set that up. We don't store them.")
-                            .font(TitheTypography.bodyMedium)
-                            .foregroundColor(TitheColors.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                        VStack(alignment: .leading, spacing: TitheSpacing.sm) {
+                            Text("Verify your identity")
+                                .font(TitheTypography.suedeTitle)
+                                .tracking(-0.7)
+                                .foregroundColor(TitheColors.espressoDeep)
 
-                    field("LEGAL ADDRESS") {
-                        TextField("123 Main St", text: $address1)
-                            .textContentType(.fullStreetAddress)
-                            .autocorrectionDisabled()
-                    }
-
-                    field("CITY") {
-                        TextField("Brooklyn", text: $city)
-                            .textContentType(.addressCity)
-                            .autocorrectionDisabled()
-                    }
-
-                    HStack(spacing: TitheSpacing.md) {
-                        field("STATE") {
-                            TextField("NY", text: $usState)
-                                .textContentType(.addressState)
-                                .autocorrectionDisabled()
-                                .textInputAutocapitalization(.characters)
-                                .onChange(of: usState) { _, newValue in
-                                    let cleaned = newValue.uppercased().filter { $0.isLetter }
-                                    usState = String(cleaned.prefix(2))
-                                }
-                        }
-
-                        field("ZIP") {
-                            TextField("11201", text: $postalCode)
-                                .keyboardType(.numberPad)
-                                .textContentType(.postalCode)
-                                .onChange(of: postalCode) { _, newValue in
-                                    postalCode = String(newValue.filter(\.isNumber).prefix(5))
-                                }
-                        }
-                    }
-
-                    VStack(alignment: .leading, spacing: TitheSpacing.xs) {
-                        fieldLabel("DATE OF BIRTH")
-                        DatePicker(
-                            "",
-                            selection: $dateOfBirth,
-                            in: ...Date(),
-                            displayedComponents: .date
-                        )
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .tint(TitheColors.accent)
-                    }
-
-                    field("SSN (LAST 4)") {
-                        SecureField("1234", text: $ssnLast4)
-                            .keyboardType(.numberPad)
-                            .onChange(of: ssnLast4) { _, newValue in
-                                ssnLast4 = String(newValue.filter(\.isNumber).prefix(4))
-                            }
-                    }
-
-                    if let errorMessage {
-                        Text(errorMessage)
-                            .font(TitheTypography.captionSmall)
-                            .foregroundColor(TitheColors.destructive)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityAddTraits(.isStaticText)
-                    }
-
-                    TitheConsentRow(
-                        isOn: $hasAcceptedDwollaTerms,
-                        accessibilityLabel: "I agree to Dwolla's Terms of Service and Privacy Policy",
-                        onDark: true
-                    ) {
-                        VStack(alignment: .leading, spacing: TitheSpacing.xs) {
-                            Text("Tithe moves money through Dwolla, our payments partner. By continuing, you agree to Dwolla's Terms of Service and Privacy Policy.")
-                                .font(TitheTypography.captionSmall)
-                                .foregroundColor(TitheColors.secondaryText)
+                            Text("Moving money into your own savings means your bank has to confirm it's really you. These details go straight to our payments partner to set that up. We don't store them.")
+                                .font(TitheTypography.suedeSub)
+                                .foregroundColor(TitheColors.ink70)
+                                .lineSpacing(5)
                                 .fixedSize(horizontal: false, vertical: true)
-                            HStack(spacing: TitheSpacing.sm) {
-                                Button("Dwolla Terms") { showDwollaTerms = true }
-                                Text("·").foregroundColor(TitheColors.secondaryText)
-                                Button("Dwolla Privacy") { showDwollaPrivacy = true }
-                            }
-                            .font(TitheTypography.captionLarge)
-                            .foregroundColor(TitheColors.accent)
                         }
+
+                        SuedeField(label: "Legal address") {
+                            TextField("123 Main St", text: $address1)
+                                .textContentType(.fullStreetAddress)
+                                .autocorrectionDisabled()
+                        }
+
+                        SuedeField(label: "City") {
+                            TextField("Brooklyn", text: $city)
+                                .textContentType(.addressCity)
+                                .autocorrectionDisabled()
+                        }
+
+                        HStack(spacing: TitheSpacing.md) {
+                            SuedeField(label: "State") {
+                                TextField("NY", text: $usState)
+                                    .textContentType(.addressState)
+                                    .autocorrectionDisabled()
+                                    .textInputAutocapitalization(.characters)
+                                    .onChange(of: usState) { _, newValue in
+                                        let cleaned = newValue.uppercased().filter { $0.isLetter }
+                                        usState = String(cleaned.prefix(2))
+                                    }
+                            }
+
+                            SuedeField(label: "ZIP") {
+                                TextField("11201", text: $postalCode)
+                                    .keyboardType(.numberPad)
+                                    .textContentType(.postalCode)
+                                    .onChange(of: postalCode) { _, newValue in
+                                        postalCode = String(newValue.filter(\.isNumber).prefix(5))
+                                    }
+                            }
+                        }
+
+                        SuedeField(label: "Date of birth") {
+                            DatePicker(
+                                "",
+                                selection: $dateOfBirth,
+                                in: ...Date(),
+                                displayedComponents: .date
+                            )
+                            .labelsHidden()
+                            .datePickerStyle(.compact)
+                            .tint(TitheColors.espressoDeep)
+                        }
+
+                        SuedeField(label: "SSN (last 4)") {
+                            SecureField("1234", text: $ssnLast4)
+                                .keyboardType(.numberPad)
+                                .onChange(of: ssnLast4) { _, newValue in
+                                    ssnLast4 = String(newValue.filter(\.isNumber).prefix(4))
+                                }
+                        }
+
+                        if let errorMessage {
+                            // Errors on suede use rougeDark — the adaptive
+                            // .destructive token would flip illegible in dark mode.
+                            Text(errorMessage)
+                                .font(Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote))
+                                .foregroundColor(TitheColors.rougeDark)
+                                .lineSpacing(4)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityAddTraits(.isStaticText)
+                        }
+
+                        TitheConsentRow(
+                            isOn: $hasAcceptedDwollaTerms,
+                            accessibilityLabel: "I agree to Dwolla's Terms of Service and Privacy Policy",
+                            onSuede: true
+                        ) {
+                            VStack(alignment: .leading, spacing: TitheSpacing.xs) {
+                                Text("Tithe moves money through Dwolla, our payments partner. By continuing, you agree to Dwolla's Terms of Service and Privacy Policy.")
+                                    .font(Font.custom("Inter18pt-Regular", size: 13, relativeTo: .footnote))
+                                    .foregroundColor(TitheColors.ink70)
+                                    .lineSpacing(4)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                HStack(spacing: TitheSpacing.sm) {
+                                    Button("Dwolla Terms") { showDwollaTerms = true }
+                                        .frame(minHeight: 44)
+                                    Text("·").foregroundColor(TitheColors.ink45)
+                                    Button("Dwolla Privacy") { showDwollaPrivacy = true }
+                                        .frame(minHeight: 44)
+                                }
+                                .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
+                                .foregroundColor(TitheColors.rougeDark)
+                            }
+                        }
+                        .padding(.top, TitheSpacing.xs)
                     }
-                    .padding(.top, TitheSpacing.xs)
+                    .padding(.bottom, TitheSpacing.lg)
                 }
-                .padding(.horizontal, TitheSpacing.xl)
-                .padding(.bottom, TitheSpacing.lg)
-            }
 
-            // When identity is filled but the terms box is unchecked, say so —
-            // otherwise the disabled Continue is a silent dead-end.
-            if isFormValid && !hasAcceptedDwollaTerms {
-                Text("Check the box above to agree to Dwolla's terms and continue.")
-                    .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.accent)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, TitheSpacing.xl)
-                    .padding(.bottom, TitheSpacing.sm)
-                    .transition(.opacity)
-            }
+                // When identity is filled but the terms box is unchecked, say so —
+                // otherwise the disabled Continue is a silent dead-end.
+                if isFormValid && !hasAcceptedDwollaTerms {
+                    Text("Check the box above to agree to Dwolla's terms and continue.")
+                        .font(TitheTypography.suedeMicro)
+                        .foregroundColor(TitheColors.ink70)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, TitheSpacing.sm)
+                        .transition(.opacity)
+                }
 
-            TitheContinueButton(title: isSubmitting ? "Verifying…" : "Continue") {
-                submit()
+                TitheSuedeCTA(
+                    title: isSubmitting ? "Verifying…" : "Continue",
+                    kind: .red,
+                    isEnabled: canSubmit && !isSubmitting
+                ) {
+                    submit()
+                }
+                .animation(TitheAnimation.motion(.easeInOut, reduceMotion: reduceMotion), value: canSubmit)
+                .padding(.bottom, 38)
             }
-            .padding(.horizontal, TitheSpacing.xl)
-            .padding(.bottom, TitheSpacing.xl)
-            .opacity(canSubmit && !isSubmitting ? 1 : TitheOpacity.disabled)
-            .disabled(!canSubmit || isSubmitting)
-            .animation(TitheAnimation.motion(.easeInOut, reduceMotion: reduceMotion), value: canSubmit)
+            .padding(.horizontal, 22)
         }
         .sheet(isPresented: $showDwollaTerms) {
             NavigationStack {
@@ -196,33 +208,6 @@ struct Screen9A_KYCCollection: View {
 
     /// Continue is enabled only when identity is valid AND Dwolla's terms are accepted.
     private var canSubmit: Bool { isFormValid && hasAcceptedDwollaTerms }
-
-    // MARK: - Field helpers
-
-    @ViewBuilder
-    private func fieldLabel(_ text: String) -> some View {
-        Text(text)
-            .font(TitheTypography.captionLarge)
-            .foregroundColor(TitheColors.secondaryText)
-            .tracking(1.0)
-    }
-
-    @ViewBuilder
-    private func field<Content: View>(
-        _ label: String,
-        @ViewBuilder _ content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: TitheSpacing.xs) {
-            fieldLabel(label)
-            content()
-                .font(TitheTypography.bodyMedium)
-                .foregroundColor(TitheColors.primaryText)
-                .padding(TitheSpacing.md)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(TitheColors.surface)
-                .cornerRadius(TitheRadius.md)
-        }
-    }
 
     // MARK: - Submission
 
