@@ -18,13 +18,16 @@ enum LegalLinks {
 /// screen). The whole row is NOT a single Button so that inline link buttons in
 /// `content` remain independently tappable.
 ///
-/// `onDark` switches the checkbox palette for immersive dark backgrounds (e.g.
-/// Screen9B's espresso surface) where the adaptive colorScheme colors don't read.
+/// `onDark` switches the checkbox palette for immersive dark backgrounds;
+/// `onSuede` (takes precedence) switches it for the fixed-light suede grounds,
+/// where adaptive colorScheme colors would flip illegible in system dark mode.
+/// Palette table: TITHE-DESIGN-SYSTEM.md § Consent row.
 struct TitheConsentRow<Content: View>: View {
     @Binding var isOn: Bool
     /// Plain-text version of the disclosure, read by VoiceOver as the toggle's label.
     let accessibilityLabel: String
     var onDark: Bool = false
+    var onSuede: Bool = false
     @ViewBuilder var content: () -> Content
 
     @Environment(\.colorScheme) private var colorScheme
@@ -69,11 +72,14 @@ struct TitheConsentRow<Content: View>: View {
     // MARK: - Palette
 
     private var boxFill: Color {
+        if onSuede { return TitheColors.espressoDeep }
         if onDark { return TitheColors.interactive }
         return colorScheme == .dark ? TitheColors.skye : TitheColors.rouge
     }
 
     private var boxBorder: Color {
+        // Unselected checkbox stroke is a UI control — must hit 3:1 on suede.
+        if onSuede { return TitheColors.inkControl }
         if onDark { return TitheColors.cream.opacity(TitheOpacity.light) }
         return colorScheme == .dark
             ? TitheColors.skye.opacity(TitheOpacity.faint)
@@ -81,6 +87,7 @@ struct TitheConsentRow<Content: View>: View {
     }
 
     private var checkColor: Color {
+        if onSuede { return TitheColors.cream }
         if onDark { return TitheColors.espressoDeep }
         return colorScheme == .dark ? TitheColors.espressoDeep : .white
     }

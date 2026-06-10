@@ -1,3 +1,8 @@
+ > **SUPERSEDED (2026-06-11):** the canonical design system is now
+> **[TITHE-DESIGN-SYSTEM.md](TITHE-DESIGN-SYSTEM.md)** (suede system + use-case variation
+> tables). This file describes the pre-suede adaptive token set, which still governs the
+> MAIN APP surfaces (Dashboard/Settings/Community) until their post-launch pass.
+
 # Design Tokens & Components Cheat-Sheet
 
 The vocabulary to design and spec against. Source of truth: `Tithe/Design/TitheDesignSystem.swift`

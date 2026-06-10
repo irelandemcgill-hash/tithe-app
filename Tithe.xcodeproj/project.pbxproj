@@ -16,6 +16,7 @@
 		CCCC0000000000000000000B /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD0000000000000000000B /* Figtree-Bold.ttf */; };
 		CCCC0000000000000000000E /* Figtree-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD0000000000000000000E /* Figtree-ExtraBold.ttf */; };
 		AAA000SU01 /* TitheSuedeBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000SU01 /* TitheSuedeBackground.swift */; };
+		AAA000SU02 /* TitheSuedeControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000SU02 /* TitheSuedeControls.swift */; };
 		CCCC00000000000000000002 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
 		1A7E40000000000000000005 /* Inter_18pt-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */; };
 		1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */; };
@@ -291,6 +292,7 @@
 		DDDD0000000000000000000B /* Figtree-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-Bold.ttf"; sourceTree = "<group>"; };
 		DDDD0000000000000000000E /* Figtree-ExtraBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-ExtraBold.ttf"; sourceTree = "<group>"; };
 		BBB000SU01 /* TitheSuedeBackground.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSuedeBackground.swift; sourceTree = "<group>"; };
+		BBB000SU02 /* TitheSuedeControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSuedeControls.swift; sourceTree = "<group>"; };
 		DDDD00000000000000000002 /* Figtree-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-Medium.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Italic.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Medium.ttf"; sourceTree = "<group>"; };
@@ -520,6 +522,7 @@
 				11FB9B1139C33BA415B1EDF9 /* TitheInfoSheet.swift */,
 				846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */,
 				BBB000SU01 /* TitheSuedeBackground.swift */,
+				BBB000SU02 /* TitheSuedeControls.swift */,
 			);
 			name = Components;
 			path = Components;
@@ -1252,6 +1255,7 @@
 				BC8CDA63C66B9BE75427955C /* TitheInfoSheet.swift in Sources */,
 				787E4D3CC4D99273E86C15D3 /* TitheScreenWrapper.swift in Sources */,
 				AAA000SU01 /* TitheSuedeBackground.swift in Sources */,
+				AAA000SU02 /* TitheSuedeControls.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
