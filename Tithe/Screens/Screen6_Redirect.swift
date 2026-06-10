@@ -18,7 +18,14 @@ struct Screen6_Redirect: View {
         let description: String
     }
 
+    // Order (founder, 2026-06-10): Fitness → Savings/Future → Philanthropy on
+    // every surface that lists the three paths.
     private let cards: [PathCard] = [
+        PathCard(
+            method: .wellbeing,
+            title: "Fitness",
+            description: "Your attention protects your health goals. Every distraction becomes a reason to move."
+        ),
         PathCard(
             method: .future,
             title: "Future",
@@ -28,11 +35,6 @@ struct Screen6_Redirect: View {
             method: .cause,
             title: "Philanthropy",
             description: "Your attention funds something beyond yourself. Every distraction becomes a contribution."
-        ),
-        PathCard(
-            method: .wellbeing,
-            title: "Fitness",
-            description: "Your attention protects your health goals. Every distraction becomes a reason to move."
         ),
     ]
 

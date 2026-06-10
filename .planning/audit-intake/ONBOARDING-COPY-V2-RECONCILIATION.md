@@ -9,6 +9,12 @@
 > - **Expanded method-choice (04/05/05.5/06) + sign-in deferral:** **BUILT — green — 2026-06-09.** New screens `Screen5B_HowItWorks`, `Screen6B_PathConcrete`, `Screen6C_TheDeal`; `Screen6_Redirect` reworked into "Choose your path"; `OnboardingScreen` enum + routing updated; sign-in moved onto the common path after Select apps (branch now happens at sign-in). **Copy flags for tithe-cmo:** (a) Screen 04 uses "step away" / "see it through" where the locked doc literally wrote "leave early" / "stay focused" (applied the doc's own retired-terms rules); (b) 05.5 CTAs are "Continue" — the doc's "Connect account" / "Connect Health" assumed connection happened there, but our locked flow connects later in dedicated screens; (c) The Deal (Future) keeps "the financial account you've connected" though connection happens *after* this screen — tense runs ahead of the flow.
 > - Full "anything the spec missed" list lives in **`V2-GAPS-AND-OPEN-FLAGS.md`**.
 >
+> ### PATH ORDER — founder ruling (2026-06-10)
+> Everywhere the three paths are listed: **1. Fitness · 2. Savings/Future · 3. Charity/Philanthropy.**
+> Applied to the only two ordered listings in the app (How it works cards, Choose-path cards) and the
+> reconciled flow chart (04/05 chips + 05.5 variants). All other surfaces are method-aware single-path
+> displays; `TitheMethod.allCases` is not used for UI ordering anywhere.
+>
 > ### ROUTING REVIEW — swift-reviewer logic pass (2026-06-09)
 > Verdict WARN → both HIGHs fixed same day, build green. Forward/backward traces for all 3 methods verified correct; no compliance bypass; KYC always post-auth; method-switching leaves no stale routing.
 > - **H2 fixed:** Back from Family Controls re-entered a skipped audit → added `previousScreen` case: familyControls → theDeal (reviewer's suggested target `.appSelection` was wrong — that's *forward*; corrected to `.theDeal`).

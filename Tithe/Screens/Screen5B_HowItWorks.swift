@@ -16,10 +16,12 @@ struct Screen5B_HowItWorks: View {
     }
 
     // Locked pill copy, split verb / line at the arrow for the card layout.
+    // Order (founder, 2026-06-10): Fitness → Savings → Philanthropy on every
+    // surface that lists the three paths.
     private let cards: [HowCard] = [
+        HowCard(verb: "Move", line: "Your body doesn't negotiate with your feed.", icon: "figure.run"),
         HowCard(verb: "Save", line: "See it through, or fund your future either way.", icon: "building.columns.fill"),
         HowCard(verb: "Give", line: "See it through, or fund something worth leaving for.", icon: "heart.fill"),
-        HowCard(verb: "Move", line: "Your body doesn't negotiate with your feed.", icon: "figure.run"),
     ]
 
     var body: some View {
