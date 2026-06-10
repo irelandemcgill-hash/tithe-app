@@ -1,11 +1,13 @@
 import SwiftUI
 
-// MARK: - Screen 1 — Thesis
-// Philosophy beat one. Worldview declared.
-// Skye blue background — the brand's signature first impression.
-// Monogram mark centered at ~40% from top.
-// Slow fade-in: mark → headline → subtext → CTA.
-// No progress bar. No back button. CTA: "Begin" (ceremonial, used only here).
+// MARK: - Screen 1 — Welcome (design reference 01, artboard instance)
+// First contact, suede retheme: flat wash ground, rouge wordmark + headline,
+// warm-charcoal turn line, espresso CTA with bone label.
+// Layout/values from the designer's coded canvas (F_Welcome with the artboard
+// overrides: bg suedeWash, ink rouge, subInk espressoWarm, btn espressoDeep).
+// Copy: LOCKED v2 doc (identical strings on canvas + doc).
+// Spec: .planning/audit-intake/DESIGN-REFERENCE-SPEC.md
+// Staggered reveal: wordmark → headline → subtext → CTA. Reduce Motion skips it.
 
 struct Screen1_Thesis: View {
     @EnvironmentObject var state: OnboardingState
@@ -18,68 +20,79 @@ struct Screen1_Thesis: View {
 
     var body: some View {
         ZStack {
-            TitheColors.skyeMid.ignoresSafeArea()
+            // Welcome is deliberately FLAT (no suede texture) — the held brand
+            // instant; texture begins at the list screens.
+            TitheColors.suedeWash.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                Spacer()
-                    .frame(maxHeight: .infinity)
+                Spacer().frame(height: 74)
 
-                // Monogram mark (using TitheLogo as placeholder until monogram is designed)
-                TitheLogo(size: 40, color: TitheColors.warmWhite)
+                // Wordmark — real brand asset, rouge tint, design h≈37 (23 × 1.6).
+                Image("TitheLogo")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundColor(TitheColors.rouge)
+                    .frame(height: 37)
                     .opacity(markVisible ? 1 : 0)
                     .accessibilityLabel("Tithe")
 
-                Spacer().frame(height: 48)
+                // Hero couplet — the fact, then the lighter promise.
+                VStack(spacing: 20) {
+                    Text("Your attention has a price.")
+                        .font(TitheTypography.suedeHero)
+                        .tracking(-1.3)
+                        .foregroundColor(TitheColors.rouge)
+                        .multilineTextAlignment(.center)
+                        .opacity(headlineVisible ? 1 : 0)
 
-                // Headline
-                Text("Your attention has a price.")
-                    .font(TitheTypography.headlineMedium)
-                    .foregroundColor(TitheColors.rouge)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(6)
-                    .opacity(headlineVisible ? 1 : 0)
+                    Text("For once, you get to set it.")
+                        .font(Font.custom("Figtree-Medium", size: 19.5, relativeTo: .body))
+                        .foregroundColor(TitheColors.espressoWarm)
+                        .multilineTextAlignment(.center)
+                        .opacity(subtextVisible ? 1 : 0)
+                }
+                .frame(maxHeight: .infinity)
 
-                Spacer().frame(height: 20)
+                // CTA — design generation 1: rect h58 r14, tracked uppercase label.
+                // (Extracted into a shared suede CTA component during the full reskin.)
+                Button {
+                    TitheHaptics.action()
+                    state.advance()
+                } label: {
+                    Text("Begin")
+                        .font(TitheTypography.suedeCTA)
+                        .tracking(2.3)
+                        .textCase(.uppercase)
+                        .foregroundColor(TitheColors.bone)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 58)
+                        .background(TitheColors.espressoDeep)
+                        .cornerRadius(TitheRadius.ctaRect)
+                        .shadow(color: TitheColors.espressoDeep.opacity(0.14), radius: 2, x: 0, y: 1)
+                }
+                .buttonStyle(TithePrimaryButtonStyle())
+                .opacity(ctaVisible ? 1 : 0)
+                // Exclude from the accessibility tree until visually present —
+                // otherwise VoiceOver can advance before the content is heard.
+                .accessibilityHidden(!ctaVisible)
 
-                // Subtext
-                Text("For once, you get to set it.")
-                    .font(TitheTypography.subtitleLarge)
-                    .foregroundColor(TitheColors.warmWhite)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .opacity(subtextVisible ? 1 : 0)
-
-                Spacer()
-                    .frame(maxHeight: .infinity)
-
-                // Microcopy — sign-in is deferred; reassure up front (v2 copy)
+                // Micro — sign-in is deferred; reassure up front.
                 Text("No account needed yet.")
-                    .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.warmWhite.opacity(TitheOpacity.heavy))
+                    .font(TitheTypography.suedeMicro)
+                    .foregroundColor(TitheColors.rouge.opacity(TitheOpacity.half))
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 10)
                     .opacity(ctaVisible ? 1 : 0)
                     .accessibilityHidden(!ctaVisible)
 
-                Spacer().frame(height: 16)
-
-                // CTA
-                TitheContinueButton(title: "Begin") {
-                    state.advance()
-                }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 60)
-                .opacity(ctaVisible ? 1 : 0)
-                // Exclude from the accessibility tree until visually present.
-                // Otherwise VoiceOver activates the button during the fade-in
-                // delay and the user advances the screen before the content
-                // they're meant to read has appeared.
-                .accessibilityHidden(!ctaVisible)
+                Spacer().frame(height: 12)
             }
+            .padding(.horizontal, 30)
         }
         .onAppear {
-            // Reduce Motion: skip the 2.6-second staggered reveal and show
-            // everything at once. The CTA is otherwise unreachable for users
-            // with vestibular sensitivity who cannot sit through the fade
-            // chain. Content is identical; only the entrance timing changes.
+            // Reduce Motion: show everything at once — the CTA must not be
+            // gated behind a fade chain for users who can't sit through it.
             if reduceMotion {
                 markVisible = true
                 headlineVisible = true

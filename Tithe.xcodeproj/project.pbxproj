@@ -13,6 +13,9 @@
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
 		1A7E40000000000000000001 /* Inter_18pt-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */; };
 		CCCC00000000000000000001 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000001 /* Figtree-SemiBold.ttf */; };
+		CCCC0000000000000000000B /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD0000000000000000000B /* Figtree-Bold.ttf */; };
+		CCCC0000000000000000000E /* Figtree-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD0000000000000000000E /* Figtree-ExtraBold.ttf */; };
+		AAA000SU01 /* TitheSuedeBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000SU01 /* TitheSuedeBackground.swift */; };
 		CCCC00000000000000000002 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
 		1A7E40000000000000000005 /* Inter_18pt-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */; };
 		1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */; };
@@ -137,6 +140,7 @@
 		AAA20002 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
 		AAA20003 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20004 /* ManagedSettingsUI.framework */; };
 		AAA20006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BBB20006 /* Assets.xcassets */; };
+		AAA20007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BBB20007 /* Assets.xcassets */; };
 		AAA20050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
 		AAA30001 /* DeviceActivityMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB30001 /* DeviceActivityMonitorExtension.swift */; };
 		AAA30002 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB30003 /* DeviceActivity.framework */; };
@@ -284,6 +288,9 @@
 		536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Regular.ttf"; sourceTree = "<group>"; };
 		DDDD00000000000000000001 /* Figtree-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-SemiBold.ttf"; sourceTree = "<group>"; };
+		DDDD0000000000000000000B /* Figtree-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-Bold.ttf"; sourceTree = "<group>"; };
+		DDDD0000000000000000000E /* Figtree-ExtraBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-ExtraBold.ttf"; sourceTree = "<group>"; };
+		BBB000SU01 /* TitheSuedeBackground.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSuedeBackground.swift; sourceTree = "<group>"; };
 		DDDD00000000000000000002 /* Figtree-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-Medium.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Italic.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Medium.ttf"; sourceTree = "<group>"; };
@@ -400,6 +407,7 @@
 		BBB20004 /* ManagedSettingsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettingsUI.framework; path = System/Library/Frameworks/ManagedSettingsUI.framework; sourceTree = SDKROOT; };
 		BBB20005 /* ShieldConfigExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShieldConfigExtension.entitlements; sourceTree = "<group>"; };
 		BBB20006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BBB20007 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BBB30001 /* DeviceActivityMonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActivityMonitorExtension.swift; sourceTree = "<group>"; };
 		BBB30002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BBB30003 /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
@@ -511,6 +519,7 @@
 				30EF06556474E89A7BB2B0B9 /* TitheSelectionPill.swift */,
 				11FB9B1139C33BA415B1EDF9 /* TitheInfoSheet.swift */,
 				846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */,
+				BBB000SU01 /* TitheSuedeBackground.swift */,
 			);
 			name = Components;
 			path = Components;
@@ -529,6 +538,8 @@
 			children = (
 				1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */,
 				DDDD00000000000000000001 /* Figtree-SemiBold.ttf */,
+				DDDD0000000000000000000B /* Figtree-Bold.ttf */,
+				DDDD0000000000000000000E /* Figtree-ExtraBold.ttf */,
 				DDDD00000000000000000002 /* Figtree-Medium.ttf */,
 				1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */,
 				1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */,
@@ -569,6 +580,7 @@
 			children = (
 				BBB00013 /* Tithe.entitlements */,
 				BBB00014 /* Info.plist */,
+				BBB20007 /* Assets.xcassets */,
 				E713050001000001 /* PrivacyInfo.xcprivacy */,
 				BBB00103 /* GoogleService-Info.plist */,
 				BBB00001 /* TitheApp.swift */,
@@ -1036,12 +1048,15 @@
 			files = (
 				1A7E40000000000000000001 /* Inter_18pt-Regular.ttf in Resources */,
 				CCCC00000000000000000001 /* Figtree-SemiBold.ttf in Resources */,
+				CCCC0000000000000000000B /* Figtree-Bold.ttf in Resources */,
+				CCCC0000000000000000000E /* Figtree-ExtraBold.ttf in Resources */,
 				CCCC00000000000000000002 /* Figtree-Medium.ttf in Resources */,
 				1A7E40000000000000000005 /* Inter_18pt-Italic.ttf in Resources */,
 				1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */,
 				1A7E40000000000000000003 /* Inter_18pt-SemiBold.ttf in Resources */,
 				1A7E40000000000000000004 /* Inter_18pt-Light.ttf in Resources */,
 				AAA00103 /* GoogleService-Info.plist in Resources */,
+				AAA20007 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1236,6 +1251,7 @@
 				F62CB49E0DF032E7F5BB43F3 /* TitheSelectionPill.swift in Sources */,
 				BC8CDA63C66B9BE75427955C /* TitheInfoSheet.swift in Sources */,
 				787E4D3CC4D99273E86C15D3 /* TitheScreenWrapper.swift in Sources */,
+				AAA000SU01 /* TitheSuedeBackground.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

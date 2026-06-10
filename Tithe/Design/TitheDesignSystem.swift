@@ -195,6 +195,44 @@ enum TitheColors {
         })
     }
 
+    // MARK: Suede (onboarding retheme, always light — design reference 2026-06)
+    //
+    // The designer's coded canvas ("Tithe — All Screens" batch 1) moves onboarding
+    // to textured light blue grounds with espressoDeep as the text color. These
+    // are fixed (non-adaptive) like the immersive tokens: onboarding is always
+    // light, the way the active session is always dark. Spec:
+    // .planning/audit-intake/DESIGN-REFERENCE-SPEC.md
+
+    /// Powder-blue ground — Acts 1–2 (Welcome through Path made concrete).
+    static let suedePowder = Color(hex: "C2D5E6")
+    /// Lighter wash ground — Act 3 (The deal onward). The ground shift marks the act change.
+    static let suedeWash = Color(hex: "D6E5F2")
+    /// Deep slate-blue. CTA fill for low-stakes forward motion ("denim" in the design file).
+    static let denim = Color(hex: "5C82A6")
+    /// Near-white bone. Label color on denim/rouge CTAs; CTA fill on the stake screen.
+    static let bone = Color(hex: "F4F2EC")
+    /// Cream-tinted selected surface (audit pills, app rows).
+    static let selectionCream = Color(hex: "FBF3D6")
+    /// Card face for unselected options on suede grounds (white at varying alpha in views).
+    static let suedeFace = Color(hex: "FFFDF7")
+    /// Photo-screen bases (full-bleed photography sits over these).
+    static let nightBase = Color(hex: "0C1118")   // Problem, Sign-in
+    static let slateBase = Color(hex: "23282D")   // Intent
+
+    /// Warm charcoal — the Welcome subline ink on the designer's artboard
+    /// (independent of the rouge headline so the turn line stays grounded).
+    static let espressoWarm = Color(hex: "3A2A2A")
+
+    // Ink ramp on suede grounds (espressoDeep at the design file's exact alphas).
+    /// Hairline borders + progress track on suede.
+    static let inkLine = Color(hex: "1E1515").opacity(0.12)
+    /// Disabled / inactive ink.
+    static let ink28 = Color(hex: "1E1515").opacity(0.28)
+    /// Eyebrows, links, micro copy.
+    static let ink45 = Color(hex: "1E1515").opacity(0.45)
+    /// Sub / body copy on suede.
+    static let ink70 = Color(hex: "1E1515").opacity(0.66)
+
     // MARK: Immersive (active session, always dark)
 
     static let immersiveBackground = Color(hex: "151210")  // espressoDeepest
@@ -284,6 +322,50 @@ struct TitheTypography {
     // token name retained for source compatibility (no serif in use anymore).
     static let serifAccentLarge = Font.custom("Inter18pt-Regular", size: 20, relativeTo: .callout)
     static let serifAccentMedium = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .subheadline)
+
+    // MARK: Suede ramp (design reference 2026-06 — Figtree Bold/ExtraBold)
+    //
+    // The onboarding retheme leans on weights heavier than the original two-tier
+    // system. Tracking values from the design file are applied at call sites via
+    // .tracking() (em × size), since Font tokens can't carry letterSpacing.
+    // Spec: .planning/audit-intake/DESIGN-REFERENCE-SPEC.md §A1.
+
+    /// Welcome hero line ("Your attention has a price.") — 41/0.98.
+    static let suedeHero = Font.custom("Figtree-ExtraBold", size: 41, relativeTo: .largeTitle)
+    /// Moment-screen headline, large (Your tithe) — 40.
+    static let suedeMomentLarge = Font.custom("Figtree-ExtraBold", size: 40, relativeTo: .largeTitle)
+    /// Moment-screen headline (Permission) — 38.
+    static let suedeMoment = Font.custom("Figtree-ExtraBold", size: 38, relativeTo: .largeTitle)
+    /// Moment-screen headline, compact (Name apps) — 36.
+    static let suedeMomentCompact = Font.custom("Figtree-ExtraBold", size: 36, relativeTo: .largeTitle)
+    /// Terminal word ("Named.") — 46.
+    static let suedeTerminal = Font.custom("Figtree-ExtraBold", size: 46, relativeTo: .largeTitle)
+    /// Terminal phrase ("The door is held.") — 34.
+    static let suedeTerminalPhrase = Font.custom("Figtree-ExtraBold", size: 34, relativeTo: .title)
+    /// List-screen headline (Reclaim / How it works / Choose path) — 28/1.05.
+    static let suedeTitle = Font.custom("Figtree-ExtraBold", size: 28, relativeTo: .title)
+    /// Emphatic screen headline (Path made concrete) — 30/1.08.
+    static let suedeTitleEmphatic = Font.custom("Figtree-ExtraBold", size: 30, relativeTo: .title)
+    /// The Deal terms — Figtree SemiBold 24/1.34 (600; design says 600 = existing SemiBold).
+    static let suedeDealTerms = Font.custom("Figtree-SemiBold", size: 24, relativeTo: .title2)
+    /// The Deal close line — 26 ExtraBold.
+    static let suedeDealClose = Font.custom("Figtree-ExtraBold", size: 26, relativeTo: .title2)
+    /// Problem stat hero — 118/0.84 tabular (apply .monospacedDigit() at call site).
+    static let suedeStatHero = Font.custom("Figtree-ExtraBold", size: 118, relativeTo: .largeTitle)
+    /// Stake amount — 92/0.9 tabular.
+    static let suedeStakeAmount = Font.custom("Figtree-ExtraBold", size: 92, relativeTo: .largeTitle)
+    /// Card/option title (path cards) — Figtree Bold 19.
+    static let suedeCardTitle = Font.custom("Figtree-Bold", size: 19, relativeTo: .headline)
+    /// Selection pill label — Figtree SemiBold 18.
+    static let suedePill = Font.custom("Figtree-SemiBold", size: 18, relativeTo: .body)
+    /// Tracked-uppercase CTA label — Inter SemiBold 14.5/.16em (track at call site: ~2.3).
+    static let suedeCTA = Font.custom("Inter18pt-SemiBold", size: 14.5, relativeTo: .callout)
+    /// Kicker — Inter SemiBold 11.5/.28em uppercase (track ~3.2).
+    static let suedeKicker = Font.custom("Inter18pt-SemiBold", size: 11.5, relativeTo: .caption)
+    /// Micro under CTA — Inter Regular 12.5/1.45.
+    static let suedeMicro = Font.custom("Inter18pt-Regular", size: 12.5, relativeTo: .caption)
+    /// Sub / helper under headlines — Inter Regular 15.5/1.5 (sizes 14.5–16.5 in spec; one token).
+    static let suedeSub = Font.custom("Inter18pt-Regular", size: 15.5, relativeTo: .subheadline)
 }
 
 // MARK: - Spacing Tokens
@@ -339,6 +421,12 @@ enum TitheRadius {
     /// Emphasized card radius for the recommended/selected card in a set
     /// (e.g. the recommended paywall plan). Replaces raw `18`.
     static let cardEmphasis: CGFloat = 18
+
+    // MARK: Suede CTA generations (design reference 2026-06)
+    /// Act-1 / photo-screen CTA: rectangular, h58.
+    static let ctaRect: CGFloat = 14
+    /// Acts 2–3 CTA: full pill on a minHeight-54 button.
+    static let ctaPill: CGFloat = 27
 }
 
 // MARK: - Animation Tokens
