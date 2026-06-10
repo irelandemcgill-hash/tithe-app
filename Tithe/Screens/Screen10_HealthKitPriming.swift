@@ -1,9 +1,9 @@
 import SwiftUI
 
-// MARK: - Screen 10 — HealthKit Priming
+// MARK: - Screen 10 — HealthKit Priming (suede moment screen)
 // Conditional: shown if fitness selected.
-// Branded priming for HealthKit read authorization.
-// Follows the priming screen template. Denial advances gracefully.
+// Branded priming for HealthKit read authorization. Denial advances gracefully.
+// Design: moment-screen template (TITHE-DESIGN-SYSTEM.md) — fixed suede tokens.
 
 struct Screen10_HealthKitPriming: View {
     @EnvironmentObject var state: OnboardingState
@@ -12,67 +12,52 @@ struct Screen10_HealthKitPriming: View {
     @State private var showWhatModal = false
 
     var body: some View {
-        TitheOnboardingScreen {
-            Spacer().frame(height: 140)
+        ZStack {
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
 
-            // Small mark
-            TitheLogo(size: 24, color: TitheColors.cream.opacity(TitheOpacity.disabled))
-                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer()
 
-            Spacer().frame(height: 40)
+                Text("The bridge between your feed and your fitness.")
+                    .font(TitheTypography.suedeMoment)
+                    .tracking(-1.1)
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            // Headline
-            Text("The bridge between your feed and your fitness.")
-                .font(TitheTypography.titleLarge)
-                .foregroundColor(TitheColors.cream)
-                .multilineTextAlignment(.center)
-                .lineSpacing(6)
+                // Body — minimal per v2 spec (privacy detail lives in the sheet)
+                Text("Tithe connects to your health data to verify that you've hit your fitness goals.")
+                    .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                    .foregroundColor(TitheColors.ink70)
+                    .lineSpacing(8)
+                    .padding(.top, 22)
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Spacer().frame(height: 24)
+                Spacer()
 
-            // Body — minimal per v2 spec (privacy detail lives in the sheet)
-            Text("Tithe connects to your health data to verify that you've hit your fitness goals.")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
-                .multilineTextAlignment(.center)
-                .lineSpacing(5)
-                .padding(.horizontal, 40)
-
-            Spacer()
-
-            VStack(spacing: 16) {
-                // CTA
-                Button {
-                    TitheHaptics.action()
-                    Task {
-                        await healthKitService.requestAuthorization()
-                        state.advance()
+                VStack(spacing: 14) {
+                    TitheSuedeCTA(title: "Connect Health", kind: .red) {
+                        Task {
+                            await healthKitService.requestAuthorization()
+                            state.advance()
+                        }
                     }
-                } label: {
-                    Text("Connect Health")
-                        .font(TitheTypography.bodyMedium)
-                        .tracking(1.5)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.espressoDeep)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(TitheColors.interactive)
-                        .cornerRadius(TitheRadius.none)
-                }
-                .accessibilityHint("Requests permission to read your fitness data during sessions")
+                    .accessibilityHint("Requests permission to read your fitness data during sessions")
 
-                // Link
-                Button(action: { showWhatModal = true }) {
-                    Text("What Tithe reads")
-                        .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
+                    Button(action: { showWhatModal = true }) {
+                        Text("What Tithe reads")
+                            .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                            .foregroundColor(TitheColors.ink45)
+                            .frame(minHeight: 44)
+                    }
                 }
+                .padding(.bottom, 38)
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.horizontal, 22)
         }
         .sheet(isPresented: $showWhatModal) {
-            TitheInfoSheet(
+            SuedeInfoSheet(
                 title: "What Tithe reads",
                 bullets: [
                     "Step count during active sessions.",

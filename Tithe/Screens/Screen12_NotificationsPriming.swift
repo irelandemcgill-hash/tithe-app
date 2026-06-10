@@ -1,9 +1,9 @@
 import SwiftUI
 
-// MARK: - Screen 12 — Notifications Priming
-// Branded priming for push notifications.
-// Follows the priming screen template.
-// Denial advances to paywall without retry prompt.
+// MARK: - Screen 12 — Notifications Priming (suede moment screen)
+// Branded priming for push notifications. Denial advances without retry.
+// Design: moment-screen template; denim CTA (optional permission — the system
+// reserves red for money/commitment weight). Fixed suede tokens only.
 
 struct Screen12_NotificationsPriming: View {
     @EnvironmentObject var state: OnboardingState
@@ -11,67 +11,51 @@ struct Screen12_NotificationsPriming: View {
     @State private var showWhatModal = false
 
     var body: some View {
-        TitheOnboardingScreen {
-            Spacer().frame(height: 140)
+        ZStack {
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
 
-            // Small mark
-            TitheLogo(size: 24, color: TitheColors.cream.opacity(TitheOpacity.disabled))
-                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer()
 
-            Spacer().frame(height: 40)
+                Text("Tithe speaks quietly, and only when it matters.")
+                    .font(TitheTypography.suedeMomentCompact)
+                    .tracking(-1.1)
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            // Headline
-            Text("Tithe speaks quietly, and\nonly when it matters.")
-                .font(TitheTypography.titleLarge)
-                .foregroundColor(TitheColors.cream)
-                .multilineTextAlignment(.center)
-                .lineSpacing(6)
+                Text("A note when a session starts. A note when it ends. A line when your attention redirects somewhere worthy. Nothing more.")
+                    .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                    .foregroundColor(TitheColors.ink70)
+                    .lineSpacing(8)
+                    .padding(.top, 22)
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Spacer().frame(height: 24)
+                Spacer()
 
-            // Body
-            Text("A note when a session starts. A note when it ends. A line when your attention redirects somewhere worthy. Nothing more.")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
-                .multilineTextAlignment(.center)
-                .lineSpacing(5)
-                .padding(.horizontal, 40)
-
-            Spacer()
-
-            VStack(spacing: 16) {
-                // CTA
-                Button {
-                    TitheHaptics.action()
-                    Task {
-                        await NotificationService.shared.requestAuthorization()
-                        state.advance()
+                VStack(spacing: 14) {
+                    TitheSuedeCTA(title: "Allow notifications", kind: .denim) {
+                        Task {
+                            await NotificationService.shared.requestAuthorization()
+                            state.advance()
+                        }
                     }
-                } label: {
-                    Text("Allow notifications")
-                        .font(TitheTypography.bodyMedium)
-                        .tracking(1.5)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.espressoDeep)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(TitheColors.interactive)
-                        .cornerRadius(TitheRadius.none)
-                }
-                .accessibilityHint("Requests permission to send session and redirect notifications")
+                    .accessibilityHint("Requests permission to send session and redirect notifications")
 
-                // Link
-                Button(action: { showWhatModal = true }) {
-                    Text("What Tithe sends")
-                        .font(TitheTypography.bodyXSmall)
-                        .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
+                    Button(action: { showWhatModal = true }) {
+                        Text("What Tithe sends")
+                            .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                            .foregroundColor(TitheColors.ink45)
+                            .frame(minHeight: 44)
+                    }
                 }
+                .padding(.bottom, 38)
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.horizontal, 22)
         }
         .sheet(isPresented: $showWhatModal) {
-            TitheInfoSheet(
+            SuedeInfoSheet(
                 title: "What Tithe sends",
                 bullets: [
                     "Session start and end confirmations.",

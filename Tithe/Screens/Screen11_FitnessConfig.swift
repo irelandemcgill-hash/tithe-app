@@ -1,8 +1,10 @@
 import SwiftUI
 
-// MARK: - Screen 11 — Fitness Configuration
+// MARK: - Screen 11 — Fitness Configuration (suede list screen)
 // Conditional: shown if fitness selected.
 // Metric picker + threshold. Register-holding copy.
+// Design: list-screen template; AuditPill palette (selectionCream selected) on
+// the compact horizontal pill groups; denim CTA. Fixed suede tokens only.
 
 struct Screen11_FitnessConfig: View {
     @EnvironmentObject var state: OnboardingState
@@ -26,74 +28,82 @@ struct Screen11_FitnessConfig: View {
     @State private var selectedThreshold: Int = 5000
 
     var body: some View {
-        TitheOnboardingScreen {
-            Spacer().frame(height: 120)
+        ZStack {
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
 
-            // Headline
-            Text("Let your body unlock what\nyour mind wants.")
-                .font(TitheTypography.titleLarge)
-                .foregroundColor(TitheColors.cream)
-                .multilineTextAlignment(.center)
-                .lineSpacing(6)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer().frame(height: 96)
 
-            Spacer().frame(height: 12)
+                Text("Let your body unlock what your mind wants.")
+                    .font(TitheTypography.suedeTitle)
+                    .tracking(-0.7)
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            // Subtext
-            Text("Pick a metric. Set the threshold.\nYour focus returns when your body earns it.")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
+                Text("Pick a metric. Set the threshold. Your focus returns when your body earns it.")
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
+                    .lineSpacing(5)
+                    .padding(.top, 9)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Spacer().frame(height: 40)
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Metric")
+                            .font(TitheTypography.suedeKicker)
+                            .tracking(2.2)
+                            .textCase(.uppercase)
+                            .foregroundColor(TitheColors.ink45)
+                        HStack(spacing: 8) {
+                            ForEach(FitnessMetric.allCases, id: \.self) { metric in
+                                metricPill(metric)
+                            }
+                        }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel("Fitness metric")
+                    }
 
-            // Metric picker
-            VStack(spacing: 24) {
-                // Metric buttons
-                HStack(spacing: 12) {
-                    ForEach(FitnessMetric.allCases, id: \.self) { metric in
-                        metricPill(metric)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Threshold")
+                            .font(TitheTypography.suedeKicker)
+                            .tracking(2.2)
+                            .textCase(.uppercase)
+                            .foregroundColor(TitheColors.ink45)
+                        HStack(spacing: 8) {
+                            ForEach(thresholdOptions, id: \.self) { threshold in
+                                thresholdPill(threshold)
+                            }
+                        }
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel("Threshold amount")
                     }
                 }
-                .padding(.horizontal, 32)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("Fitness metric")
+                .padding(.top, 24)
 
-                // Threshold buttons
-                HStack(spacing: 12) {
-                    ForEach(thresholdOptions, id: \.self) { threshold in
-                        thresholdPill(threshold)
+                Text("Changeable in Settings")
+                    .font(TitheTypography.suedeMicro)
+                    .foregroundColor(TitheColors.ink45)
+                    .padding(.top, 18)
+
+                Spacer(minLength: 12)
+
+                TitheSuedeCTA(title: "Continue", kind: .denim) {
+                    // Persist selections
+                    switch selectedMetric {
+                    case .steps:
+                        state.stepsBenchmark = selectedThreshold
+                    case .activeCalories:
+                        state.caloriesBenchmark = selectedThreshold
+                    case .exerciseMinutes:
+                        // Store in App Group for now
+                        AppGroup.defaults.set(selectedThreshold, forKey: "tithe.fitness.exerciseMinutes")
                     }
+                    state.advance()
                 }
-                .padding(.horizontal, 32)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("Threshold amount")
+                .padding(.bottom, 38)
             }
-
-            Spacer().frame(height: 16)
-
-            // Changeable note
-            Text("Changeable in Settings")
-                .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
-
-            Spacer()
-
-            TitheContinueButton(title: "Continue") {
-                // Persist selections
-                switch selectedMetric {
-                case .steps:
-                    state.stepsBenchmark = selectedThreshold
-                case .activeCalories:
-                    state.caloriesBenchmark = selectedThreshold
-                case .exerciseMinutes:
-                    // Store in App Group for now
-                    AppGroup.defaults.set(selectedThreshold, forKey: "tithe.fitness.exerciseMinutes")
-                }
-                state.advance()
-            }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.horizontal, 22)
         }
         .onAppear {
             selectedThreshold = thresholdOptions[1] // sensible default (middle option)
@@ -103,34 +113,35 @@ struct Screen11_FitnessConfig: View {
         }
     }
 
-    // MARK: - Metric Pill
+    // MARK: - Pills (AuditPill palette, compact horizontal)
 
     private func metricPill(_ metric: FitnessMetric) -> some View {
         let isSelected = selectedMetric == metric
         return Button {
-            TitheHaptics.tap()
+            TitheHaptics.selection()
             selectedMetric = metric
         } label: {
             Text(metric.rawValue)
-                .font(TitheTypography.labelXSmall)
-                .foregroundColor(isSelected ? TitheColors.espressoDeep : TitheColors.cream.opacity(TitheOpacity.heavy))
-                .padding(.horizontal, 16)
+                .font(Font.custom("Inter18pt-Medium", size: 12.5, relativeTo: .caption))
+                .foregroundColor(TitheColors.espressoDeep)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 8)
                 .padding(.vertical, 12)
-                .frame(maxWidth: .infinity)
-                .background(isSelected ? TitheColors.interactive : .clear)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(isSelected ? TitheColors.selectionCream : TitheColors.suedeFace.opacity(0.55))
                 .overlay(
-                    Rectangle()
+                    RoundedRectangle(cornerRadius: 11)
                         .strokeBorder(
-                            isSelected ? TitheColors.interactive : TitheColors.cream.opacity(TitheOpacity.faint),
+                            isSelected ? TitheColors.espressoDeep.opacity(0.42) : TitheColors.inkLine,
                             lineWidth: 1
                         )
                 )
+                .cornerRadius(11)
         }
+        .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(TitheAnimation.quick, value: isSelected)
     }
-
-    // MARK: - Threshold Pill
 
     private func thresholdPill(_ value: Int) -> some View {
         let isSelected = selectedThreshold == value
@@ -143,24 +154,26 @@ struct Screen11_FitnessConfig: View {
         }()
 
         return Button {
-            TitheHaptics.tap()
+            TitheHaptics.selection()
             selectedThreshold = value
         } label: {
             Text(label)
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(isSelected ? TitheColors.espressoDeep : TitheColors.cream.opacity(TitheOpacity.heavy))
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-                .frame(maxWidth: .infinity)
-                .background(isSelected ? TitheColors.cream : .clear)
+                .font(Font.custom("Figtree-SemiBold", size: 16, relativeTo: .body))
+                .foregroundColor(TitheColors.espressoDeep)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 13)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(isSelected ? TitheColors.selectionCream : TitheColors.suedeFace.opacity(0.55))
                 .overlay(
-                    Rectangle()
+                    RoundedRectangle(cornerRadius: 11)
                         .strokeBorder(
-                            isSelected ? TitheColors.cream : TitheColors.cream.opacity(TitheOpacity.faint),
+                            isSelected ? TitheColors.espressoDeep.opacity(0.42) : TitheColors.inkLine,
                             lineWidth: 1
                         )
                 )
+                .cornerRadius(11)
         }
+        .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(TitheAnimation.quick, value: isSelected)
     }
