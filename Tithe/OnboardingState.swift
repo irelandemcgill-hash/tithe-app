@@ -94,6 +94,21 @@ enum OnboardingScreen: Int, CaseIterable {
         self != .thesis && self != .algorithmAudit && self != .startingSchedule
     }
 
+    /// Screens on the light suede grounds (design reference 2026-06). The
+    /// onboarding container renders ink chrome (back chevron + progress bar)
+    /// on these; everything else keeps the original cream-on-dark chrome
+    /// until its reskin lands.
+    var usesSuedeChrome: Bool {
+        switch self {
+        // Only screens whose suede reskin has LANDED — listing a still-dark
+        // screen here renders an invisible ink chevron on espresso.
+        case .thesis, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal:
+            return true
+        default:
+            return false
+        }
+    }
+
 }
 
 class OnboardingState: ObservableObject {

@@ -1,70 +1,92 @@
 import SwiftUI
 
-// MARK: - Screen 04 — How It Works (v2)
-// Primer before the fork: the shape of the deal, no choice yet. Three explainer
-// pills (non-interactive). Copy from the v2 Onboarding Copy Handoff.
-//
-// COPY FLAGS (the v2 doc's strings conflict with the v2 doc's own retired-terms
-// rules — confirm final wording with tithe-cmo):
-//   - Body: doc says "if you leave early"; "leave early" is retired -> using "step away".
-//   - Pills: doc says "stay focused"; "focus" is retired -> using "see it through".
+// MARK: - Screen 04 — How It Works (v2, suede)
+// Primer before the fork: the shape of the deal, no choice yet. Three
+// informational cards (design §B 04 — face cards, verb + line, no control).
+// Ground: suede powder. Copy: LOCKED v2 doc (retired-terms corrections applied
+// and flagged in the reconciliation doc — "step away", "see it through").
 
 struct Screen5B_HowItWorks: View {
     @EnvironmentObject var state: OnboardingState
 
-    private let pills: [String] = [
-        "Save \u{2192} see it through, or fund your future either way",
-        "Give \u{2192} see it through, or fund something worth leaving for",
-        "Move \u{2192} your body doesn't negotiate with your feed",
+    private struct HowCard {
+        let verb: String
+        let line: String
+        let icon: String
+    }
+
+    // Locked pill copy, split verb / line at the arrow for the card layout.
+    private let cards: [HowCard] = [
+        HowCard(verb: "Save", line: "See it through, or fund your future either way.", icon: "building.columns.fill"),
+        HowCard(verb: "Give", line: "See it through, or fund something worth leaving for.", icon: "heart.fill"),
+        HowCard(verb: "Move", line: "Your body doesn't negotiate with your feed.", icon: "figure.run"),
     ]
 
     var body: some View {
-        TitheOnboardingScreen {
-            Spacer().frame(height: 100)
+        ZStack {
+            TitheSuedeBackground(ground: TitheColors.suedePowder)
 
-            Text("Your attention has always had a price. Now you decide what it's worth.")
-                .font(TitheTypography.headlineMedium)
-                .foregroundColor(TitheColors.cream)
-                .multilineTextAlignment(.center)
-                .lineSpacing(6)
-                .padding(.horizontal, 32)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer().frame(height: 96)
 
-            Spacer().frame(height: 16)
+                Text("Your attention has always had a price. Now you decide what it's worth.")
+                    .font(TitheTypography.suedeTitle)
+                    .tracking(-0.7)
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Text("Set a session. Choose where your attention goes if you step away. Three destinations, all yours.")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
-                .padding(.horizontal, 32)
+                Text("Set a session. Choose where your attention goes if you step away. Three destinations, all yours.")
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
+                    .lineSpacing(5)
+                    .padding(.top, 9)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Spacer().frame(height: 32)
-
-            // Explainer pills — introduce the three destinations, not selectable.
-            VStack(spacing: 12) {
-                ForEach(pills, id: \.self) { pill in
-                    Text(pill)
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.cream)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, TitheSpacing.lg)
-                        .padding(.vertical, TitheSpacing.md)
+                // Informational cards — choices come on the next screen.
+                VStack(spacing: 10) {
+                    ForEach(cards, id: \.verb) { card in
+                        HStack(spacing: 14) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: TitheRadius.md)
+                                    .fill(TitheColors.skye.opacity(0.34))
+                                    .frame(width: 42, height: 42)
+                                Image(systemName: card.icon)
+                                    .font(.system(size: 18, weight: .medium))
+                                    .foregroundColor(TitheColors.espressoDeep)
+                            }
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(card.verb)
+                                    .font(TitheTypography.suedeCardTitle)
+                                    .foregroundColor(TitheColors.espressoDeep)
+                                Text(card.line)
+                                    .font(Font.custom("Inter18pt-Regular", size: 13.8, relativeTo: .footnote))
+                                    .foregroundColor(TitheColors.ink70)
+                                    .lineSpacing(4)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(16)
+                        .background(TitheColors.suedeFace.opacity(0.62))
                         .overlay(
-                            RoundedRectangle(cornerRadius: TitheRadius.md)
-                                .strokeBorder(TitheColors.cream.opacity(TitheOpacity.light), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 16)
+                                .strokeBorder(TitheColors.inkLine, lineWidth: 1.5)
                         )
+                        .cornerRadius(16)
+                    }
                 }
-            }
-            .padding(.horizontal, 32)
-            .accessibilityElement(children: .combine)
+                .padding(.top, 20)
+                .accessibilityElement(children: .combine)
 
-            Spacer()
+                Spacer(minLength: 12)
 
-            TitheContinueButton(title: "Continue") {
-                state.advance()
+                TitheSuedeCTA(title: "Continue", kind: .denim) {
+                    state.advance()
+                }
+                .padding(.bottom, 38)
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.horizontal, 22)
         }
     }
 }

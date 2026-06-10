@@ -70,10 +70,97 @@ struct TitheSuedeBackground: View {
     }
 }
 
+// MARK: - TitheSuedeCTA
+//
+// The suede-system CTA. Two geometry generations (design §A4): `rect` for Act 1
+// and photo screens (h58 r14), `pill` for everything from the list screens on
+// (minH54 r27). Kinds map to the design's fill/label pairs. Label renders
+// tracked uppercase per the spec.
+struct TitheSuedeCTA: View {
+    enum Shape { case rect, pill }
+    enum Kind {
+        case cream    // low-stakes forward motion
+        case denim    // list-screen Continue
+        case red      // consequence-adjacent moments
+        case bone     // the stake screen
+        case espresso // Welcome
+
+        var fill: Color {
+            switch self {
+            case .cream: return TitheColors.cream
+            case .denim: return TitheColors.denim
+            case .red: return TitheColors.rouge
+            case .bone: return TitheColors.bone
+            case .espresso: return TitheColors.espressoDeep
+            }
+        }
+        var label: Color {
+            switch self {
+            case .cream, .bone: return TitheColors.espressoDeep
+            case .denim, .red, .espresso: return TitheColors.bone
+            }
+        }
+    }
+
+    let title: String
+    var kind: Kind = .denim
+    var shape: Shape = .pill
+    var isEnabled: Bool = true
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            TitheHaptics.action()
+            action()
+        } label: {
+            Text(title)
+                .font(TitheTypography.suedeCTA)
+                .tracking(2.3)
+                .textCase(.uppercase)
+                .foregroundColor(isEnabled ? kind.label : TitheColors.espressoDeep.opacity(0.34))
+                .frame(maxWidth: .infinity)
+                .frame(height: shape == .rect ? 58 : 54)
+                .background(isEnabled ? kind.fill : TitheColors.suedeFace.opacity(0.34))
+                .cornerRadius(shape == .rect ? TitheRadius.ctaRect : TitheRadius.ctaPill)
+                .shadow(
+                    color: isEnabled ? TitheColors.espressoDeep.opacity(0.14) : .clear,
+                    radius: 2, x: 0, y: 1
+                )
+        }
+        .buttonStyle(TithePrimaryButtonStyle())
+        .disabled(!isEnabled)
+    }
+}
+
+// MARK: - Suede header (back + progress) colors
+//
+// On suede grounds the chrome is ink-on-light: chevron at half ink, slim bar
+// with an inkLine track and an espresso fill (design §A4). The onboarding
+// container reads these for screens whose `usesSuedeChrome` is true.
+enum TitheSuedeChrome {
+    static let back = TitheColors.espressoDeep.opacity(0.5)
+    static let progressTrack = Color(hex: "1E1515").opacity(0.14)
+    static let progressFill = TitheColors.espressoDeep
+}
+
 #Preview("Powder (Acts 1–2)") {
     TitheSuedeBackground(ground: TitheColors.suedePowder)
 }
 
 #Preview("Wash (Act 3)") {
     TitheSuedeBackground(ground: TitheColors.suedeWash)
+}
+
+#Preview("CTA kinds") {
+    ZStack {
+        TitheSuedeBackground()
+        VStack(spacing: 14) {
+            TitheSuedeCTA(title: "Begin", kind: .espresso, shape: .rect) {}
+            TitheSuedeCTA(title: "Continue", kind: .denim) {}
+            TitheSuedeCTA(title: "Continue", kind: .red) {}
+            TitheSuedeCTA(title: "Name them", kind: .cream) {}
+            TitheSuedeCTA(title: "Continue", kind: .denim, isEnabled: false) {}
+        }
+        .padding(.horizontal, 22)
+    }
 }

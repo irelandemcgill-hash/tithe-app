@@ -55,7 +55,8 @@ struct OnboardingContainerView: View {
             .transition(.opacity)
             .id(state.currentScreen)
 
-            // Top bar: back button + progress bar
+            // Top bar: back button + progress bar. Chrome adapts to the
+            // screen's ground — ink on suede (light), cream on dark.
             HStack(spacing: 0) {
                 // Back button
                 if state.currentScreen.showsBackButton {
@@ -64,7 +65,9 @@ struct OnboardingContainerView: View {
                     } label: {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                            .foregroundColor(state.currentScreen.usesSuedeChrome
+                                ? TitheSuedeChrome.back
+                                : TitheColors.cream.opacity(TitheOpacity.heavy))
                             .frame(width: 44, height: 44)
                     }
                     .accessibilityLabel("Back")
@@ -79,10 +82,13 @@ struct OnboardingContainerView: View {
 
             // Progress bar (config screens only)
             if state.currentScreen.showsProgressBar {
-                OnboardingProgressBar(progress: state.configProgress)
-                    .padding(.top, 52)
-                    .padding(.horizontal, 60)
-                    .transition(.opacity)
+                OnboardingProgressBar(
+                    progress: state.configProgress,
+                    onSuede: state.currentScreen.usesSuedeChrome
+                )
+                .padding(.top, 52)
+                .padding(.horizontal, 60)
+                .transition(.opacity)
             }
         }
         .animation(TitheAnimation.slow, value: state.currentScreen)
@@ -94,21 +100,22 @@ struct OnboardingContainerView: View {
 
 struct OnboardingProgressBar: View {
     let progress: Double
+    var onSuede: Bool = false
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(TitheColors.cream.opacity(TitheOpacity.light))
-                    .frame(height: 3)
+                    .fill(onSuede ? TitheSuedeChrome.progressTrack : TitheColors.cream.opacity(TitheOpacity.light))
+                    .frame(height: onSuede ? 5 : 3)
 
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(TitheColors.interactive)
-                    .frame(width: geometry.size.width * max(0.02, progress), height: 3)
+                    .fill(onSuede ? TitheSuedeChrome.progressFill : TitheColors.interactive)
+                    .frame(width: geometry.size.width * max(0.02, progress), height: onSuede ? 5 : 3)
                     .animation(TitheAnimation.subtle, value: progress)
             }
         }
-        .frame(height: 3)
+        .frame(height: onSuede ? 5 : 3)
     }
 }
 

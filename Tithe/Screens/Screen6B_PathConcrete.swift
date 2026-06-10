@@ -1,17 +1,26 @@
 import SwiftUI
 
-// MARK: - Screen 05.5 — Your Path, Made Concrete (v2)
-// Method-aware. One of three, matched to the choice at Screen 6 (Choose your path).
-// Copy from the v2 Onboarding Copy Handoff.
+// MARK: - Screen 05.5 — Your Path, Made Concrete (v2, suede)
+// Method-aware. Kicker row (icon chip + "YOUR PATH · {LABEL}") → emphatic
+// headline → body as one sentence per line (design §B 05.5).
+// Ground: suede powder. Copy: LOCKED v2 doc, split per the design's line breaks.
 //
-// FLOW NOTE: the v2 doc's 05.5 CTAs were "Connect account" / "Connect Health" (it
-// assumed connection happened here). Tithe's locked flow defers connection to its
-// dedicated, compliance-correct screens later (Sign in -> KYC + Link for Future;
-// HealthKit priming for Fitness), so this screen is voice-only and advances with
-// "Continue". (Confirmed via /ui-ux-pro-max placement decisions, 2026-06-09.)
+// FLOW NOTE: the doc/design CTAs ("Connect account" / "Connect Health") assume
+// connection happens here; Tithe's locked flow connects later in dedicated
+// compliance screens, so this screen advances with "Continue" (flagged in the
+// reconciliation doc for CMO).
 
 struct Screen6B_PathConcrete: View {
     @EnvironmentObject var state: OnboardingState
+
+    private var pathLabel: String {
+        switch state.selectedMethod {
+        case .future: return "Future"
+        case .cause: return "Philanthropy"
+        case .wellbeing: return "Fitness"
+        case .none: return "Yours"
+        }
+    }
 
     private var headline: String {
         switch state.selectedMethod {
@@ -22,46 +31,91 @@ struct Screen6B_PathConcrete: View {
         }
     }
 
-    private var bodyText: String {
+    private var bodyLines: [String] {
         switch state.selectedMethod {
         case .future:
-            return "Set an amount before each session. The moment you choose to step away, that amount moves directly into your financial account, whether that's savings, investments, or both. The apps still get your attention. But now, so do you."
+            return [
+                "Set an amount before each session.",
+                "The moment you choose to step away, that amount moves directly into your financial account, whether that's savings, investments, or both.",
+                "The apps still get your attention.",
+                "But now, so do you.",
+            ]
         case .wellbeing:
-            return "When you set a Tithe, you're making a commitment to yourself first. The apps that fuel your excuses go quiet until you hit your goals. The feed is yours again once you show up for yourself. Your goals don't compete with your screen time anymore. They come before it."
+            return [
+                "When you set a Tithe, you're making a commitment to yourself first.",
+                "The apps that fuel your excuses go quiet until you hit your goals.",
+                "The feed is yours again once you show up for yourself.",
+                "Your goals don't compete with your screen time anymore. They come before it.",
+            ]
         case .cause:
-            return "When you set a Tithe, you decide in advance what your distraction is worth. The moment you choose to step away, that amount goes directly to a cause you believe in. Every contribution is real, receipted, and yours to direct."
+            return [
+                "When you set a Tithe, you decide in advance what your distraction is worth.",
+                "The moment you choose to step away, that amount goes directly to a cause you believe in.",
+                "Every contribution is real, receipted, and yours to direct.",
+            ]
         case .none:
-            return "Your attention goes somewhere worthy the moment you choose to step away."
+            return ["Your attention goes somewhere worthy the moment you choose to step away."]
         }
     }
 
+    private var icon: String {
+        state.selectedMethod?.iconName ?? "building.columns.fill"
+    }
+
     var body: some View {
-        TitheOnboardingScreen {
-            Spacer()
+        ZStack {
+            TitheSuedeBackground(ground: TitheColors.suedePowder)
 
-            Text(headline)
-                .font(TitheTypography.headlineMedium)
-                .foregroundColor(TitheColors.cream)
-                .multilineTextAlignment(.center)
-                .lineSpacing(6)
-                .padding(.horizontal, 32)
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer().frame(height: 96)
 
-            Spacer().frame(height: 24)
+                // Kicker row
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: TitheRadius.md)
+                            .fill(TitheColors.skye.opacity(0.34))
+                            .frame(width: 44, height: 44)
+                        Image(systemName: icon)
+                            .font(.system(size: 19, weight: .medium))
+                            .foregroundColor(TitheColors.rouge)
+                    }
+                    Text("Your path · \(pathLabel)")
+                        .font(TitheTypography.suedeKicker)
+                        .tracking(3.2)
+                        .textCase(.uppercase)
+                        .foregroundColor(TitheColors.ink45)
+                }
+                .accessibilityElement(children: .combine)
 
-            Text(bodyText)
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
-                .multilineTextAlignment(.center)
-                .lineSpacing(5)
-                .padding(.horizontal, 32)
+                Text(headline)
+                    .font(TitheTypography.suedeTitleEmphatic)
+                    .tracking(-0.8)
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .lineSpacing(2)
+                    .padding(.top, 22)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Spacer()
+                // Body — one sentence per line, the design's reading rhythm.
+                VStack(alignment: .leading, spacing: 13) {
+                    ForEach(bodyLines, id: \.self) { line in
+                        Text(line)
+                            .font(TitheTypography.suedeSub)
+                            .foregroundColor(TitheColors.ink70)
+                            .lineSpacing(6)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, 16)
+                .accessibilityElement(children: .combine)
 
-            TitheContinueButton(title: "Continue") {
-                state.advance()
+                Spacer(minLength: 12)
+
+                TitheSuedeCTA(title: "Continue", kind: .red) {
+                    state.advance()
+                }
+                .padding(.bottom, 38)
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
+            .padding(.horizontal, 22)
         }
     }
 }
