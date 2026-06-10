@@ -22,7 +22,7 @@ struct Screen10_HealthKitPriming: View {
             Spacer().frame(height: 40)
 
             // Headline
-            Text("Your body keeps\nits own record.")
+            Text("The bridge between your feed and your fitness.")
                 .font(TitheTypography.titleLarge)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
@@ -30,8 +30,8 @@ struct Screen10_HealthKitPriming: View {
 
             Spacer().frame(height: 24)
 
-            // Body (em-dash-free per brand rules)
-            Text("Tithe reads only what it needs. The metric you chose, during the hours you chose. Nothing is stored off your device. Nothing is shared.")
+            // Body — minimal per v2 spec (privacy detail lives in the sheet)
+            Text("Tithe connects to your health data to verify that you've hit your fitness goals.")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
                 .multilineTextAlignment(.center)
@@ -49,7 +49,7 @@ struct Screen10_HealthKitPriming: View {
                         state.advance()
                     }
                 } label: {
-                    Text("Connect Apple Health")
+                    Text("Connect Health")
                         .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)

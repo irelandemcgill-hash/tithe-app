@@ -1,35 +1,37 @@
 import SwiftUI
 
-// MARK: - Screen 6 — Redirect Destination
-// System language introduced. The user chooses where their attention redirects.
-// Cards replace pills. Each card carries register-holding copy.
-// Selection does NOT auto-advance. User must tap Continue. Intentional friction.
-// No icons. Typographic labels only.
+// MARK: - Screen 6 — Choose Your Path  (v2 "What Do You Value?")
+// The method choice. Sets selectedMethod and makes all later copy method-aware.
+// Selectable cards; selection does NOT auto-advance (intentional friction).
+// Copy from the v2 Onboarding Copy Handoff (Screen 05).
+//
+// Path labels (Future / Fitness / Philanthropy) are DISPLAY-ONLY — the persisted
+// `TitheMethod` rawValues are unchanged, so stored data and money routing are safe.
 
 struct Screen6_Redirect: View {
     @EnvironmentObject var state: OnboardingState
 
-    private struct RedirectCard {
+    private struct PathCard {
         let method: TitheMethod
         let title: String
-        let subtitle: String
+        let description: String
     }
 
-    private let cards: [RedirectCard] = [
-        RedirectCard(
+    private let cards: [PathCard] = [
+        PathCard(
             method: .future,
-            title: "To your future self.",
-            subtitle: "The money you would have spent distracted, redirected to savings."
+            title: "Future",
+            description: "Your attention funds your financial future. Every distraction becomes a deposit."
         ),
-        RedirectCard(
-            method: .cause,
-            title: "To someone who needs it.",
-            subtitle: "The cost of your distraction, redirected to a cause you care about."
-        ),
-        RedirectCard(
+        PathCard(
             method: .wellbeing,
-            title: "To your body.",
-            subtitle: "Your focus unlocks when your body earns it."
+            title: "Fitness",
+            description: "Your attention protects your health goals. Every distraction becomes a reason to move."
+        ),
+        PathCard(
+            method: .cause,
+            title: "Philanthropy",
+            description: "Your attention funds something beyond yourself. Every distraction becomes a contribution."
         ),
     ]
 
@@ -37,24 +39,23 @@ struct Screen6_Redirect: View {
         TitheOnboardingScreen {
             Spacer().frame(height: 100)
 
-            // Headline
-            Text("Your attention redirects.")
+            // Framing question — carries visual weight.
+            Text("What Do You Value?")
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
 
             Spacer().frame(height: 12)
 
-            // Subtext
-            Text("When focus breaks, your attention goes to\none of three worthy places. Choose where\nyours goes.")
+            Text("Everyone's answer is different. Choose the one that feels like yours.")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
+                .padding(.horizontal, 32)
 
             Spacer().frame(height: 32)
 
-            // Cards
             VStack(spacing: 16) {
                 ForEach(cards, id: \.method) { card in
                     TitheSelectionCard(
@@ -66,7 +67,7 @@ struct Screen6_Redirect: View {
                                 .font(TitheTypography.ctaMedium)
                                 .foregroundColor(TitheColors.cream)
 
-                            Text(card.subtitle)
+                            Text(card.description)
                                 .font(TitheTypography.bodyXSmall)
                                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                                 .lineSpacing(3)
@@ -78,7 +79,6 @@ struct Screen6_Redirect: View {
 
             Spacer()
 
-            // CTA — disabled until selection
             TitheContinueButton(title: "Continue") {
                 state.advance()
             }
@@ -87,7 +87,7 @@ struct Screen6_Redirect: View {
             .opacity(state.selectedMethod == nil ? 0.3 : 1.0)
             .disabled(state.selectedMethod == nil)
             .animation(TitheAnimation.default, value: state.selectedMethod)
-            .accessibilityHint(state.selectedMethod == nil ? "Select a redirect path first" : "Proceeds to the next step")
+            .accessibilityHint(state.selectedMethod == nil ? "Choose a path first" : "Proceeds to the next step")
         }
     }
 }

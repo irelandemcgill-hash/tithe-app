@@ -247,7 +247,7 @@ struct TitheApp: App {
         WindowGroup {
             Group {
                 if !onboardingState.isOnboardingComplete {
-                    // Gate 1: Onboarding (15-screen flow including auth at Screen 3 and trial at Screen 13)
+                    // Gate 1: Onboarding (sign-in deferred to after app selection; trial paywall after notifications)
                     OnboardingContainerView()
                         .environmentObject(onboardingState)
                         .environmentObject(authService)

@@ -64,11 +64,14 @@ enum OnboardingScreen: Int, CaseIterable {
     case problem
     case tagline
     case intent
-    case redirect
-    case algorithmAudit    // Screen 3.5 — multi-step audit flow
-    case signIn
+    case howItWorks        // v2 04 — primer before the fork (no choice yet)
+    case redirect          // v2 05 — "Choose your path" (sets selectedMethod)
+    case pathConcrete      // v2 05.5 — method-aware "your path, made concrete"
+    case theDeal           // v2 06 — method-aware "Here's the deal."
+    case algorithmAudit    // multi-step audit flow
     case familyControls
     case appSelection
+    case signIn            // deferred (UX best practice): just before the money/stake setup
     case amount            // conditional: savings/charity only
     case kycCollection     // conditional: savings (.future) only — KYC for a verified Dwolla customer
     case linkAccounts      // conditional: savings (.future) only
@@ -91,11 +94,6 @@ enum OnboardingScreen: Int, CaseIterable {
         self != .thesis && self != .algorithmAudit && self != .startingSchedule
     }
 
-    /// All screens in the progress bar range (intent through notifications).
-    static let configScreens: [OnboardingScreen] = [
-        .intent, .redirect, .algorithmAudit, .signIn, .familyControls, .appSelection,
-        .amount, .kycCollection, .linkAccounts, .healthKitPriming, .fitnessConfig, .notifications
-    ]
 }
 
 class OnboardingState: ObservableObject {
@@ -103,6 +101,13 @@ class OnboardingState: ObservableObject {
     // MARK: - Published State
 
     @Published var currentScreen: OnboardingScreen = .thesis
+
+    /// True when the most recent navigation was backward (goBack). Screens that
+    /// auto-advance on appear (sign-in skips itself for authenticated users) must
+    /// not fire when the user deliberately navigated back onto them — otherwise
+    /// Back bounces forward and everything before that screen is unreachable.
+    /// Not @Published: read imperatively in onAppear, never drives rendering.
+    private(set) var lastNavigationWasBack = false
 
     @Published var selectedMethod: TitheMethod? {
         didSet { OnboardingStore().saveSelectedMethod(selectedMethod) }
@@ -298,6 +303,7 @@ class OnboardingState: ObservableObject {
     }
 
     func advance() {
+        lastNavigationWasBack = false
         guard let next = nextScreen(after: currentScreen) else {
             isOnboardingComplete = true
             return
@@ -309,6 +315,7 @@ class OnboardingState: ObservableObject {
 
     func goBack() {
         guard let prev = previousScreen(before: currentScreen) else { return }
+        lastNavigationWasBack = true
         withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             currentScreen = prev
         }
@@ -320,10 +327,11 @@ class OnboardingState: ObservableObject {
         }
     }
 
-    /// Skips the algorithm audit and advances directly to sign-in.
+    /// Skips the algorithm audit and advances to the next step (Family Controls).
     func skipAlgorithmAudit() {
+        lastNavigationWasBack = false
         withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
-            currentScreen = .signIn
+            currentScreen = .familyControls
         }
     }
 
@@ -347,8 +355,9 @@ class OnboardingState: ObservableObject {
     /// Determines the next screen, skipping conditional screens that don't apply.
     private func nextScreen(after screen: OnboardingScreen) -> OnboardingScreen? {
         switch screen {
-        case .appSelection:
-            // After app selection: savings/charity → amount, fitness → healthKit priming
+        case .signIn:
+            // Account created. Branch into the path-specific setup:
+            // savings/charity → amount, fitness → healthKit priming.
             if selectedMethod == .wellbeing {
                 return .healthKitPriming
             } else {
@@ -387,6 +396,11 @@ class OnboardingState: ObservableObject {
         case .kycCollection:
             // Going back from KYC → amount
             return .amount
+        case .familyControls:
+            // Skip back over the algorithm audit (it manages its own internal
+            // navigation and ends/skips forward) — mirroring skipAlgorithmAudit().
+            // Without this, a user who skipped the audit gets dropped back into it.
+            return .theDeal
         case .notifications:
             // Going back from notifications: future → linkAccounts, fitness → fitnessConfig, cause → amount
             if selectedMethod == .future {
@@ -397,8 +411,8 @@ class OnboardingState: ObservableObject {
                 return .amount
             }
         case .healthKitPriming:
-            // Going back from healthKit priming: skip amount + linkAccounts → appSelection
-            return .appSelection
+            // Fitness path is appSelection → signIn → healthKitPriming; back goes to signIn.
+            return .signIn
         case .celebration:
             // Skip back over the starting-schedule beat so it can't be re-entered —
             // re-accepting would write duplicate schedules.

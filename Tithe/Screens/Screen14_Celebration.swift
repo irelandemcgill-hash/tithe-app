@@ -17,20 +17,22 @@ struct Screen14_Celebration: View {
     @State private var subtextVisible = false
     @State private var ctaVisible = false
 
-    /// Extract first name from Firebase displayName.
-    /// Falls back gracefully if name is unavailable.
-    private var firstName: String? {
-        guard let fullName = authService.currentUser?.displayName,
-              !fullName.isEmpty else { return nil }
-        let first = fullName.components(separatedBy: " ").first ?? fullName
-        return first.isEmpty ? nil : first
-    }
-
-    private var headlineText: String {
-        if let name = firstName {
-            return "Your attention has\na home now, \(name)."
+    /// Method-aware stake summary shown on the Ready screen (spec Screen 11).
+    /// Names the concrete consequence the user just configured. The cause /
+    /// account label falls back gracefully until the destination is linked.
+    private var summaryText: String {
+        let amount = Int(state.titheAmount)
+        switch state.selectedMethod {
+        case .future:
+            return "Step away from your commitment: $\(amount) moves to your \(state.destinationType.label)."
+        case .cause:
+            let cause = state.selectedCharity?.name ?? "the cause you chose"
+            return "Step away from your commitment: $\(amount) goes to \(cause)."
+        case .wellbeing:
+            return "Step away from your commitment: hit your fitness goals to get back in."
+        case .none:
+            return "Step away from your commitment, and your tithe moves where you chose."
         }
-        return "Your attention has\na home now."
     }
 
     var body: some View {
@@ -48,7 +50,7 @@ struct Screen14_Celebration: View {
                 Spacer().frame(height: 48)
 
                 // Headline
-                Text(headlineText)
+                Text("Welcome.")
                     .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.cream)
                     .multilineTextAlignment(.center)
@@ -57,22 +59,44 @@ struct Screen14_Celebration: View {
 
                 Spacer().frame(height: 20)
 
-                // Subtext
-                Text("Every session starts here.\nEvery redirect goes somewhere worthy.")
+                // Subtext — the promise
+                Text("Your attention should always go somewhere worthy. Now it will.")
                     .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                     .multilineTextAlignment(.center)
                     .lineSpacing(5)
                     .opacity(subtextVisible ? 1 : 0)
+                    .padding(.horizontal, 36)
+
+                Spacer().frame(height: 16)
+
+                // Method-aware stake summary (spec Screen 11)
+                Text(summaryText)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.interactive)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .opacity(subtextVisible ? 1 : 0)
+                    .padding(.horizontal, 32)
 
                 Spacer()
+
+                // Body — final line before the CTA
+                Text("Everything is set. Take your Tithe.")
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                    .multilineTextAlignment(.center)
+                    .opacity(ctaVisible ? 1 : 0)
+                    .accessibilityHidden(!ctaVisible)
+
+                Spacer().frame(height: 16)
 
                 // CTA
                 Button {
                     TitheHaptics.action()
                     state.completeOnboarding()
                 } label: {
-                    Text("Lock in")
+                    Text("Begin")
                         .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
@@ -82,12 +106,11 @@ struct Screen14_Celebration: View {
                         .background(TitheColors.interactive)
                         .cornerRadius(TitheRadius.none)
                 }
-                .accessibilityLabel("Lock in")
+                .accessibilityLabel("Begin")
                 .accessibilityHint("Completes onboarding and opens the Tithe dashboard")
                 .opacity(ctaVisible ? 1 : 0)
-                // Lock-in button is the irreversible commitment that finishes
-                // onboarding — must not be activatable by VoiceOver before the
-                // user has heard the surrounding context.
+                // Final commitment that finishes onboarding. Must not be
+                // activatable by VoiceOver before the user has heard context.
                 .accessibilityHidden(!ctaVisible)
                 .padding(.horizontal, 32)
                 .padding(.bottom, 60)

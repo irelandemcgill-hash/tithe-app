@@ -52,7 +52,7 @@ struct Screen7_FamilyControlsPriming: View {
             Spacer().frame(height: 40)
 
             // Headline
-            Text("Tithe needs your permission\nto hold the door.")
+            Text("One quick step.")
                 .font(TitheTypography.titleLarge)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
@@ -61,7 +61,7 @@ struct Screen7_FamilyControlsPriming: View {
             Spacer().frame(height: 24)
 
             // Body
-            Text("Apple requires your consent before any app can block other apps. This permission is what makes Tithe possible. Your app selections stay on your device — Tithe never sees them.")
+            Text("Tithe needs access to Screen Time to keep your chosen apps quiet during your commitment. Tap Allow on the next screen.")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.strong))
                 .multilineTextAlignment(.center)
@@ -84,7 +84,7 @@ struct Screen7_FamilyControlsPriming: View {
                         }
                     }
                 } label: {
-                    Text("Grant access")
+                    Text("Continue")
                         .font(TitheTypography.bodyMedium)
                         .tracking(1.5)
                         .textCase(.uppercase)
@@ -122,7 +122,7 @@ struct Screen7_FamilyControlsPriming: View {
         VStack(spacing: 0) {
             Spacer()
 
-            Text("Tithe needs this permission\nto work.")
+            Text("No access, no commitment.")
                 .font(TitheTypography.titleLarge)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
@@ -130,11 +130,20 @@ struct Screen7_FamilyControlsPriming: View {
 
             Spacer().frame(height: 20)
 
-            Text("You can grant it in Settings\nwhenever you're ready.")
+            Text("Tithe needs Screen Time permission to run. Without it, the app can't do what you came here for. It takes about 20 seconds to enable in Settings.")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
+                .padding(.horizontal, 40)
+
+            Spacer().frame(height: 20)
+
+            // Path directions — designer: essential, do not remove
+            Text("Settings \u{2192} Screen Time \u{2192} Tithe \u{2192} Allow")
+                .font(TitheTypography.captionLarge)
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
+                .multilineTextAlignment(.center)
 
             Spacer()
 

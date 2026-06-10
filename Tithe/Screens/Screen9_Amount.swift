@@ -16,19 +16,20 @@ struct Screen9_Amount: View {
             Spacer().frame(height: 120)
 
             // Headline
-            Text("Your tithe.")
+            Text("Set your tithe.")
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
 
             Spacer().frame(height: 16)
 
-            // Subtext (em-dash-free per brand rules)
-            Text("The amount that would sting to lose.\nNot so much it breaks you.\nEnough that it matters.")
+            // Body — names the moment of setting the value (v2 copy)
+            Text("Your attention has always had a price. This is the first time you're setting the value.")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(5)
+                .padding(.horizontal, 32)
 
             Spacer().frame(height: 48)
 
@@ -76,10 +77,21 @@ struct Screen9_Amount: View {
 
             Spacer().frame(height: 16)
 
-            // Changeable note
-            Text("Changeable in Settings")
+            // Helper — understated (designer: small, grey, italic)
+            Text("Enough to sting. Not enough to break you.")
+                .font(TitheTypography.captionLarge)
+                .italic()
+                .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
+                .multilineTextAlignment(.center)
+
+            Spacer().frame(height: 8)
+
+            // Default note — adjustable before any commitment (v2 copy)
+            Text("This is your default. You can adjust it before any commitment.")
                 .font(TitheTypography.captionLarge)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 32)
 
             Spacer()
 

@@ -1,9 +1,12 @@
 import SwiftUI
 
-// MARK: - Screen 3 — Sign in with Apple
+// MARK: - Sign in with Apple (onboarding — after Select apps, before the stake setup)
 // Auth screen inside onboarding. Apple-only. No email/password path in V1.
-// Name captured if user permits (used on celebration screen + occasional dashboard headers).
-// After successful auth, auto-advances to tagline screen.
+// Name captured if user permits (used on occasional dashboard headers).
+// Deferred to just-in-time (UX decision 2026-06-09): everything before this point
+// is account-free; the account is created right before the money/health setup
+// that needs it. After successful auth, advance() branches by selectedMethod
+// (future/cause → amount, wellbeing → healthKitPriming).
 
 struct Screen3_SignIn: View {
     @EnvironmentObject var state: OnboardingState
@@ -44,13 +47,23 @@ struct Screen3_SignIn: View {
                 Spacer()
 
                 VStack(spacing: 16) {
-                    // Sign in with Apple button
-                    Button(action: { authService.startSignInWithApple() }) {
+                    // Primary CTA. Already-authenticated users only see this screen
+                    // by navigating Back onto it — for them the button is a plain
+                    // Continue (re-running Apple auth would be confusing and useless).
+                    Button(action: {
+                        if authService.currentUser != nil {
+                            state.advance()
+                        } else {
+                            authService.startSignInWithApple()
+                        }
+                    }) {
                         HStack(spacing: 8) {
-                            Image(systemName: "apple.logo")
-                                .font(.system(size: 18, weight: .medium))
-                                .accessibilityHidden(true)
-                            Text("Sign in with Apple")
+                            if authService.currentUser == nil {
+                                Image(systemName: "apple.logo")
+                                    .font(.system(size: 18, weight: .medium))
+                                    .accessibilityHidden(true)
+                            }
+                            Text(authService.currentUser == nil ? "Sign in with Apple" : "Continue")
                                 .font(TitheTypography.bodyMedium)
                         }
                         .foregroundColor(TitheColors.espressoDeep)
@@ -59,8 +72,10 @@ struct Screen3_SignIn: View {
                         .background(TitheColors.cream)
                         .cornerRadius(TitheRadius.none)
                     }
-                    .accessibilityLabel("Sign in with Apple")
-                    .accessibilityHint("Creates or signs into your Tithe account using Apple ID")
+                    .accessibilityLabel(authService.currentUser == nil ? "Sign in with Apple" : "Continue")
+                    .accessibilityHint(authService.currentUser == nil
+                        ? "Creates or signs into your Tithe account using Apple ID"
+                        : "You are already signed in. Proceeds to the next step")
 
                     // "Why Sign in with Apple?" link
                     Button(action: { showWhyModal = true }) {
@@ -98,8 +113,14 @@ struct Screen3_SignIn: View {
             }
         }
         .onAppear {
-            // If already signed in (Firebase persists auth in Keychain), skip this screen
-            if authService.currentUser != nil {
+            // If already signed in (Firebase persists auth in Keychain), skip this
+            // screen — but ONLY on forward arrival. When the user navigates Back
+            // onto this screen, auto-advancing would bounce them forward again and
+            // make every screen before sign-in unreachable. The direction flag
+            // lives on OnboardingState because this view is recreated per
+            // navigation (.id(currentScreen) in the container), so local @State
+            // cannot remember anything across appearances.
+            if authService.currentUser != nil && !state.lastNavigationWasBack {
                 state.advance()
                 return
             }

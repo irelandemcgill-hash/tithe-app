@@ -72,7 +72,7 @@ struct Screen8_AppSelection: View {
         VStack(spacing: 0) {
             Spacer()
 
-            Text("Name what's been taking\nmore than it gives.")
+            Text("Which apps take more than they give?")
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
@@ -80,15 +80,16 @@ struct Screen8_AppSelection: View {
 
             Spacer().frame(height: 20)
 
-            Text("Whatever you name here, Tithe\nwill hold at the door.")
+            Text("These are the apps that go quiet when your commitment starts. Choose the ones that pull hardest. You can change this any time.")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
+                .padding(.horizontal, 32)
 
             Spacer()
 
-            TitheContinueButton(title: "Name them") {
+            TitheContinueButton(title: "Choose apps") {
                 TitheHaptics.action()
                 showPicker = true
             }
@@ -104,15 +105,15 @@ struct Screen8_AppSelection: View {
         VStack(spacing: 0) {
             Spacer().frame(height: 120)
 
-            Text("Named.")
+            Text("Set.")
                 .font(TitheTypography.headlineLarge)
                 .foregroundColor(TitheColors.cream)
 
             Spacer().frame(height: 32)
 
-            // Count summary
-            Text("You named \(appCount).")
-                .accessibilityLabel("You named \(appCount) app\(appCount == 1 ? "" : "s")")
+            // Count summary — echoes the v2 "goes quiet" framing
+            Text("\(appCount) \(appCount == 1 ? "app" : "apps") will go quiet.")
+                .accessibilityLabel("\(appCount) app\(appCount == 1 ? "" : "s") will go quiet during your commitment")
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
 

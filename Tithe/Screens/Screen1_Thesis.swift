@@ -32,7 +32,7 @@ struct Screen1_Thesis: View {
                 Spacer().frame(height: 48)
 
                 // Headline
-                Text("Your attention is always\ngoing somewhere.")
+                Text("Your attention has a price.")
                     .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.rouge)
                     .multilineTextAlignment(.center)
@@ -42,7 +42,7 @@ struct Screen1_Thesis: View {
                 Spacer().frame(height: 20)
 
                 // Subtext
-                Text("Tithe makes sure it goes\nsomewhere worthy.")
+                Text("For once, you get to set it.")
                     .font(TitheTypography.subtitleLarge)
                     .foregroundColor(TitheColors.warmWhite)
                     .multilineTextAlignment(.center)
@@ -51,6 +51,15 @@ struct Screen1_Thesis: View {
 
                 Spacer()
                     .frame(maxHeight: .infinity)
+
+                // Microcopy — sign-in is deferred; reassure up front (v2 copy)
+                Text("No account needed yet.")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.warmWhite.opacity(TitheOpacity.heavy))
+                    .opacity(ctaVisible ? 1 : 0)
+                    .accessibilityHidden(!ctaVisible)
+
+                Spacer().frame(height: 16)
 
                 // CTA
                 TitheContinueButton(title: "Begin") {

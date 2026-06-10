@@ -12,20 +12,26 @@ struct OnboardingContainerView: View {
                     Screen1_Thesis()
                 case .problem:
                     Screen2_Problem()
-                case .signIn:
-                    Screen3_SignIn()
                 case .tagline:
                     Screen4_Tagline()
                 case .intent:
                     Screen5_Intent()
+                case .howItWorks:
+                    Screen5B_HowItWorks()
                 case .redirect:
                     Screen6_Redirect()
+                case .pathConcrete:
+                    Screen6B_PathConcrete()
+                case .theDeal:
+                    Screen6C_TheDeal()
                 case .algorithmAudit:
                     AuditOnboardingView()
                 case .familyControls:
                     Screen7_FamilyControlsPriming()
                 case .appSelection:
                     Screen8_AppSelection()
+                case .signIn:
+                    Screen3_SignIn()
                 case .amount:
                     Screen9_Amount()
                 case .kycCollection:
