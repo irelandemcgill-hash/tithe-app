@@ -1,59 +1,58 @@
 {
   "version": "1.0",
-  "timestamp": "2026-06-05T19:19:17Z",
-  "phase": "launch-hardening",
-  "phase_name": "Launch hardening — Google Calendar P1, investments destination, Starting Schedule P1",
-  "phase_dir": ".planning (root; GSD phase tracker intentionally behind reality — steer by the task tracker #6–#75 + root .planning docs)",
-  "branch": "ui-ux-audit-polish",
+  "timestamp": "2026-06-10T18:03:43.663Z",
+  "phase": "03.1",
+  "phase_name": "ui-design-audit-polish — design-reference batch 1 implementation",
+  "phase_dir": ".planning/phases/03.1-ui-design-audit-polish",
+  "plan": "design-reference-batch-1",
+  "task": 8,
+  "total_tasks": 8,
   "status": "paused",
+  "branch": "ui-ux-audit-polish",
   "completed_tasks": [
-    {"id": 71, "name": "GCal Phase 1 backend — connectGoogleCalendar (PKCE) + token refresh + integrations deny rule", "status": "done", "commit": "f04da4d"},
-    {"id": 72, "name": "GCal Phase 1 iOS — GoogleCalendarService (OAuth/PKCE) + Settings connect row + Info.plist scheme", "status": "done", "commit": "0348ec1"},
-    {"id": 49, "name": "App Store listing draft (tithe-cmo) — investment framing flagged for legal", "status": "in_progress", "commit": "71468a4"},
-    {"id": 73, "name": "Consolidated GCal+invest review fixes (H1/H2/H3/M1/M2/M4) + getGoogleCalendarStatus; deployed to sandbox", "status": "done", "commit": "2f7baa3"},
-    {"id": "invest-settings", "name": "Settings destination re-link reverts on funding-source failure", "status": "done", "commit": "20c34ed"},
-    {"id": "invest-race", "name": "Concurrent re-link race + hide skip during verify (independent swift-review H1/H2)", "status": "done", "commit": "335bfa3"},
-    {"id": 70, "name": "Investment copy — legal memo + copywriter rewrite spec (counsel-gated)", "status": "in_progress", "commit": "committed (INVESTMENT-COPY-COMPLIANCE-REVIEW.md + INVESTMENT-COPY-REWRITES.md)"},
-    {"id": "tos-invest", "name": "ToS investment-destination draft clauses + COUNSEL-HANDOFF #10 update (counsel's 'Fund Your Future' condition)", "status": "done", "commit": "committed (TOS-INVESTMENT-DRAFT-CLAUSES.md)"},
-    {"id": 69, "name": "Investments destination — onboarding SOURCE graceful failure (block advance until funding source succeeds)", "status": "in_progress", "commit": "committed", "note": "code done; device verification remains (Phase 8)"},
-    {"id": 74, "name": "Settings SOURCE (checking) re-link recreates Dwolla source funding source (SOURCE analogue of #65)", "status": "done", "commit": "committed"},
-    {"id": 50, "name": "Starting Schedule Phase 1 — intake -> builder -> reveal -> accept + Settings entry", "status": "in_progress", "commit": "916c1b4", "note": "code done; CMO copy (#75) + device verification (Phase 9) remain"},
-    {"id": "50-onb", "name": "Starting Schedule wired as final onboarding beat (espresso theme, one-shot)", "status": "done", "commit": "4bbdd66"}
+    {"id": 1, "name": "Onboarding v2: copy swaps + expanded method branch (How it works / Choose path / Concrete / Deal) + sign-in deferred just-in-time + swift-reviewer routing fixes (H2 audit back-skip, H3 direction-aware sign-in)", "status": "done", "commit": "f561b6e"},
+    {"id": 2, "name": "Suede design foundation: tokens (powder/wash/denim/bone/ink ramp), Figtree Bold+ExtraBold bundled, REAL brand wordmark/icon into asset catalog (TitheLogo text fallback retired), suede noise tiles + TitheSuedeBackground; FIXED: app Assets.xcassets was never registered in pbxproj (why TitheLogo fell back since March) + first-ever AppIcon (interim brand mark)", "status": "done", "commit": "d2e66ab"},
+    {"id": 3, "name": "Welcome reskin (artboard instance: wash ground, rouge wordmark+hero, espresso CTA) — verified live in simulator", "status": "done", "commit": "d2e66ab"},
+    {"id": 4, "name": "Act 2-3 spine reskin: Reclaim, How it works, Choose path (radio cards), Concrete (kicker+sentence lines), The deal (wash shift + close line); TitheSuedeCTA + adaptive container chrome", "status": "done", "commit": "e9052ab"},
+    {"id": 5, "name": "Photo screens with PLACEHOLDER photography: Problem (2 tap-gated beats, stat 205), tagline, Sign-in (brand lockup screen, 'Continue with Apple'); TithePhotoBackdrop + TitheGlassCTA", "status": "done", "commit": "1534430"},
+    {"id": 6, "name": "Moment screens: Permission (+denied, compliance affordances kept), Select apps ('Set.' beat), Your tithe (92pt stake numeral + custom StakeDial, VoiceOver-adjustable); path order ruling applied (Fitness/Future/Philanthropy everywhere)", "status": "done", "commit": "8845e4a + c1bd15a"},
+    {"id": 7, "name": "Algorithm Audit suede treatment (intro image card, AudPill platforms, kicker questions, commitments, 'Noted.') — all logic/persistence/recovery untouched", "status": "done", "commit": "a86e49f"},
+    {"id": 8, "name": "Expert audit (ui-ux-pro-max skill, computed WCAG): 8 contrast failures + 7 sub-44pt links + fixed-height CTAs FIXED (c0fb4d1); deviations D4 press-state / D5 motion curve / D6 inline header row CLOSED, D7 skipped w/ rationale (5c42887). Ledger in EXPERT-AUDIT-PACKAGE.md", "status": "done", "commit": "c0fb4d1 + 5c42887"}
   ],
   "remaining_tasks": [
-    {"id": 50, "name": "Starting Schedule P1 — finalize CMO intake copy (#75) + on-device verify (Phase 9)", "status": "code_done_gated"},
-    {"id": 69, "name": "Investments destination — on-device verify all 4 link paths (Phase 8)", "status": "code_done_gated"},
-    {"id": 70, "name": "Investment copy — counsel sign-off + apply blessed strings (gated on ToS publish)", "status": "blocked"},
-    {"id": 75, "name": "CMO finalize Starting Schedule intake copy (placeholder shipped)", "status": "not_started"},
-    {"id": 49, "name": "App Store listing — founder review + legal on investment framing", "status": "in_progress"},
-    {"id": 59, "name": "Google Calendar Phases 2–7 (two-way sync, in-flight lock, stakes, disconnect/deletion)", "status": "not_started"},
-    {"id": 60, "name": "Google OAuth verification — console config + submission (Ireland)", "status": "not_started"},
-    {"id": 61, "name": "GCal privacy clause + Limited Use disclosure (needs Phases 4+7 + counsel)", "status": "blocked"},
-    {"id": 58, "name": "Legal L7 — publish privacy clauses (counsel-gated)", "status": "blocked"},
-    {"id": 51, "name": "Adopt Inter as interface font (LOCKED)", "status": "not_started"},
-    {"id": 44, "name": "TestFlight upload — blocked on Apple Family Controls (Distribution) approval", "status": "blocked"}
+    {"id": 9, "name": "Tail screens reskin (KYC, Link accounts, Connect Health, Fitness goals, Notifications, Paywall, Starting schedule, Celebration/Ready) — awaiting designer batch 2 OR extend suede system by hand", "status": "not_started"},
+    {"id": 10, "name": "Core-loop + steady-state copy batch from LOCKED v2 doc (Active Session, Exit Warning/Confirm, Home greetings, History, Receipt)", "status": "not_started"},
+    {"id": 11, "name": "Human expert taste pass — scope slimmed by automated audit to: D1 suede texture density on OLED, D8 status bar, motion feel, photography, composition (EXPERT-AUDIT-PACKAGE.md ready)", "status": "not_started"},
+    {"id": 12, "name": "Deferred paywall-logic review items (PAYWALL-KYC-SWIFT-REVIEW.md): H1 PaywallView entry refresh, M2 hardcoded 14, H2 exhaustive switch", "status": "not_started"},
+    {"id": 13, "name": "Launch screen (design 01.0) — blocked on lockup PNG from designer", "status": "blocked"}
   ],
   "blockers": [
-    {"description": "Investment 'Fund Your Future' copy gated on publishing clear ToS covering the investment destination", "type": "human_action", "workaround": "TOS-INVESTMENT-DRAFT-CLAUSES.md drafted for counsel; once approved -> apply to terms/index.html -> firebase deploy --only hosting -> then ship copy"},
-    {"description": "Counsel items unresolved — investment destination written OK, GCal Limited Use, privacy clauses", "type": "external", "workaround": "COUNSEL-HANDOFF.md (#9, #10) + the two investment-copy/ToS docs ready to send"},
-    {"description": "On-device verification pending — money-rail graceful failure (Phase 8) + Starting Schedule (Phase 9)", "type": "human_action", "workaround": "DEVICE_TEST_CHECKLIST updated with exact steps"},
-    {"description": "Dwolla production approval — the hard gate for real money", "type": "external", "workaround": "everything stays on sandbox"}
+    {"description": "Real photography for 4 slots (Problem, tagline, Sign-in, Audit intro) — placeholders shipped; swap = replace imagesets only", "type": "human_action", "workaround": "designer's atmospheric placeholders in place"},
+    {"description": "Lockup PNG (668x568) not in design bundle — blocks Launch screen", "type": "human_action", "workaround": "none"},
+    {"description": "Official app icon — interim brand-mark icon shipped", "type": "human_action", "workaround": "interim icon fine for dev"},
+    {"description": "TestFlight upload blocked on Apple Family Controls (Distribution) approval (task #44)", "type": "external", "workaround": "local Xcode installs"}
   ],
   "human_actions_pending": [
-    {"action": "git push the ui-ux-audit-polish branch (13 commits ahead of origin)", "context": "agent is push-blocked on the money repo; founder pushes", "blocking": true},
-    {"action": "Route TOS-INVESTMENT-DRAFT-CLAUSES.md + INVESTMENT-COPY-REWRITES.md to counsel", "context": "clears the 'Fund Your Future' ToS condition + the 2 HIGH copy flags", "blocking": true},
-    {"action": "On-device sandbox test: DEVICE_TEST_CHECKLIST Phase 8 (money destinations) + Phase 9 (Starting Schedule)", "context": "the only remaining work on #69, #74, and #50 code", "blocking": false},
-    {"action": "Route Starting Schedule intake copy (#75) to copywriter -> CMO", "context": "placeholder shipped; reveal copy already locked", "blocking": false},
-    {"action": "Submit/track Dwolla production application + Google OAuth verification (#60)", "context": "launch gates", "blocking": true},
-    {"action": "Decide on untracked BRAND_STRATEGY.md + intelligence-briefs/ at repo root", "context": "not authored by this session (another worker)", "blocking": false}
+    {"action": "Commission designer batch 2 (tail screens KYC->Ready, core loop, app shell) or approve extend-by-system", "context": "gates the next build phase", "blocking": true},
+    {"action": "Source/approve real photography for the 4 photo slots (F6)", "context": "placeholders are atmospheric stand-ins", "blocking": false},
+    {"action": "Request lockup PNG + official app icon from designer", "context": "Launch screen + App Store", "blocking": false},
+    {"action": "Schedule human expert taste pass (scope in EXPERT-AUDIT-PACKAGE.md)", "context": "automated pass complete; only judgment items remain", "blocking": false},
+    {"action": "CMO queue: sign-in micro (DRAFT), Reclaim short-pill alternates, Select-apps post-picker copy, 05.5 micros, paywall CTA wording, Starting Schedule intake (#75)", "context": "doc-silent surfaces using drafts/app copy", "blocking": false},
+    {"action": "Push branch? 14 commits local-only (f561b6e..5c42887) on ui-ux-audit-polish", "context": "everything committed, nothing pushed", "blocking": false}
   ],
   "decisions": [
-    {"decision": "'Fund Your Future' approved by counsel CONDITIONED on clear ToS; found the ToS covers only the savings redirect -> drafted investment-destination ToS terms; all investment copy gated on ToS publish", "rationale": "honor the counsel condition before shipping the tagline"},
-    {"decision": "Starting Schedule first-run placement = END of onboarding (final beat between paywall & celebration), not literally post-audit", "rationale": "app selection happens AFTER the audit in onboarding, so a post-audit schedule would block nothing; end-of-onboarding has full data"},
-    {"decision": "Hardened all 4 bank-link paths for graceful failure (onboarding source+dest, Settings source+dest re-link)", "rationale": "money-correctness — UI must always match the actual Dwolla funding source; independent swift-review caught + we fixed a concurrent re-link race"},
-    {"decision": "Skipped review-M1 (@preconcurrency on the OAuth anchor)", "rationale": "build is clean of concurrency warnings today; adding it would only create a no-effect warning — revisit on a Swift 6 strict-concurrency toolchain"}
+    {"decision": "Locked v2 copy doc wins over design-canvas copy everywhere it speaks; doc-silent surfaces keep CMO-approved app copy", "rationale": "founder ruling 2026-06-10", "phase": "03.1"},
+    {"decision": "Path order everywhere: Fitness -> Savings/Future -> Philanthropy", "rationale": "founder ruling 2026-06-10; only 2 ordered listings existed (HowItWorks, ChoosePath) + flowchart", "phase": "03.1"},
+    {"decision": "Sign-in just-in-time (after Select apps); audit keeps pre-commit placement; fitness goals own screen; paywall CTA drops first-person", "rationale": "UX best-practice pass via /ui-ux-pro-max; founder deferred 2026-06-09", "phase": "03.1"},
+    {"decision": "SIWA button label = 'Continue with Apple'", "rationale": "Apple-approved label; design's 'Create with Apple' = App Review rejection risk (F5)", "phase": "03.1"},
+    {"decision": "ink45 role .45->.65, denim -> #4E6E8D, rouge small links -> rougeDark, control strokes .55", "rationale": "computed WCAG failures (2.69/3.61/3.97/1.79) -> all AA; mirrors dark-theme B1 precedent", "phase": "03.1"},
+    {"decision": "Audit responses stay vertical pills, not horizontal segmented (D2)", "rationale": "segmented crushes at accessibility type sizes", "phase": "03.1"},
+    {"decision": "Progress values stay computed; D7 skipped", "rationale": "canvas values assume 13-screen flow; ours continues past stake — hand-tuning breaks monotonicity", "phase": "03.1"}
   ],
-  "uncommitted_files": ["BRAND_STRATEGY.md (untracked, repo root — another worker)", "intelligence-briefs/ (untracked — another worker)"],
-  "next_action": "Founder track dominates: push the branch, route the ToS + investment-copy drafts to counsel, run the Phase 8 + Phase 9 device tests, and progress Dwolla prod + Google OAuth verification. In-repo autonomous picks while gated: Google Calendar Phase 2 (needs founder go-ahead — Phase 1 only was scoped), or apply CMO/counsel-blessed copy once it lands.",
-  "context_notes": "Session 2026-06-05 (live app repo /Users/irelandmcgill/Tithe, branch ui-ux-audit-polish, 13 commits ahead of origin, all build-green, NONE pushed). Shipped: (1) GCal Phase 1 review-hardening — connectGoogleCalendar made idempotent + opaque token-refresh errors + new getGoogleCalendarStatus, deployed to SANDBOX (tithe-app-192e5, us-central1); iOS OAuth session lifecycle + status hydration. (2) Investments destination graceful failure across all 4 link paths (#69 onboarding source/dest, #74 Settings source, #65 Settings dest) — an independent swift-reviewer caught a real concurrent re-link race which we fixed. (3) Investment copy legal memo + copywriter rewrite spec + ToS investment draft clauses (counsel 'Fund Your Future' condition). (4) Starting Schedule Phase 1 — full intake->builder->reveal->accept flow + Settings re-run + end-of-onboarding placement (espresso onDark theme). Sandbox only; no production; Dwolla prod is the launch gate. GSD phase tracker is intentionally BEHIND reality — steer by the task tracker (#6–#75) and root .planning docs (DEVICE_TEST_CHECKLIST, COUNSEL-HANDOFF, INVESTMENT-COPY-*, TOS-INVESTMENT-DRAFT-CLAUSES, AWAY-SESSION-HANDOFF, LAUNCH-ROADMAP). Pre-existing GSD phase docs under .planning/phases/* contain legacy TBD/placeholder text — not this session's work, ignore for resume."
+  "uncommitted_files": [
+    ".gitignore (M — pre-existing, not this work)",
+    "BRAND_STRATEGY.md, briefs/, intelligence-briefs/, .planning/COUNSEL-PACKET-investment-and-tos.pdf (untracked strays from other workstreams — deliberately not swept)"
+  ],
+  "next_action": "Founder picks: (a) designer batch 2 then tail-screen reskin, (b) extend suede system to tail screens by hand now, (c) core-loop copy batch, or (d) deferred paywall-logic fixes. Fresh build installed on simulator iPhone 17 Pro (UDID 4206FD84-D611-497B-BE90-272CE03199F1) — walk Welcome through Your tithe to review.",
+  "context_notes": "Branch ui-ux-audit-polish @ 5c42887, build green, simulator current. Batch-1 design reference (13 screens) 100% implemented + WCAG-audited + deviation-ledgered. Key artifacts: .planning/audit-intake/{DESIGN-REFERENCE-SPEC.md, EXPERT-AUDIT-PACKAGE.md, ONBOARDING-COPY-V2-RECONCILIATION.md, V2-GAPS-AND-OPEN-FLAGS.md, Tithe-Flow-Chart-v2-reconciled.html, design-assets/}. Design source components extracted at /tmp/tithe_screens/ (re-extractable from ~/Downloads/'Tithe - All Screens (offline).html' — wrapper line 168 = base64+gzip asset map). ui-ux-pro-max skill installed at '/Users/irelandmcgill/Claude Code/.claude/skills/ui-ux-pro-max' (CLI works; contrast math via python). Suede vocabulary: TitheSuedeBackground/TitheSuedeCTA/TitheGlassCTA/TithePhotoBackdrop/SuedePressStyle/AuditPill/StakeDial + suede* type ramp + TitheAnimation.suedeEnter. OnboardingScreen.usesSuedeChrome gates light vs dark container chrome — extend it as tail screens go light. Prior launch-hardening handoff content (GCal/investments/StartingSchedule, 2026-06-05) superseded here but device-verification items from it still pending: #69 Phase 8 money-path device test, #50/#75 Starting Schedule verify + CMO copy."
 }
