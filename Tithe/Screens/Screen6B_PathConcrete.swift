@@ -36,22 +36,22 @@ struct Screen6B_PathConcrete: View {
         case .future:
             return [
                 "Set an amount before each session.",
-                "The moment you choose to step away, that amount moves directly into your financial account, whether that's savings, investments, or both.",
+                "Step away early and that amount moves into your own savings or investments.",
                 "The apps still get your attention.",
                 "But now, so do you.",
             ]
         case .wellbeing:
             return [
-                "When you set a Tithe, you're making a commitment to yourself first.",
+                "A Tithe is a commitment to yourself first.",
                 "The apps that fuel your excuses go quiet until you hit your goals.",
-                "The feed is yours again once you show up for yourself.",
-                "Your goals don't compete with your screen time anymore. They come before it.",
+                "The feed is yours again once you show up.",
+                "Your goals don't compete with your screen time. They come first.",
             ]
         case .cause:
             return [
-                "When you set a Tithe, you decide in advance what your distraction is worth.",
-                "The moment you choose to step away, that amount goes directly to a cause you believe in.",
-                "Every contribution is real, receipted, and yours to direct.",
+                "You decide in advance what your distraction is worth.",
+                "Step away early and that amount goes to a cause you believe in.",
+                "Real, receipted, and yours to redirect.",
             ]
         case .none:
             return ["Your attention goes somewhere worthy the moment you choose to step away."]

@@ -3,6 +3,12 @@
 **Source:** `Tithe_Onboarding_Copy_UX_Handoff_v2.pdf` (LOCKED v2, June 2026, Ireland McGill).
 **Approach (locked 2026-06-09):** clean swaps now + this doc for the structural/compliance pieces. Build to spec screen-by-screen after each decision below.
 
+> ### COPY TIGHTENING R2 — founder on-device pass (2026-06-11)
+> Founder feedback after the TestFlight build-4 walkthrough: Path Made Concrete (`Screen6B`) and The Deal (`Screen6C`) read "way too wordy / hard to read." tithe-copywriter drafted Lean/Leanest cuts (`COPY-TIGHTENING-R2-DRAFTS.md`); founder approved the recommended set. **These tightened lines are now the source of truth — they supersede the v2-doc verbatim for these two screens.** Applied (all three paths each):
+> - **Path Made Concrete** — mechanic/preamble lines tightened; strong headlines kept. Savings L2 → "Step away early and that amount moves into your own savings or investments." ("your own" mandatory — keeps it me-to-me). Philanthropy L3 → "Real, receipted, and yours to redirect." (founder edit: "direct"→"redirect", our brand verb; "real, receipted" preserved for compliance).
+> - **The Deal** — term 1 "Before you begin, you make a commitment." → "First, you make a commitment." (all paths); term 2 lists compressed; **two prior flags from the 2026-06-09 note now RESOLVED:** (c) Future term 3 tense fixed → "the account you'll connect." (was "you've connected", ran ahead of flow); fitness close **"Tithe holds the line." → "You earn your way back."** (broke POV + faked an "Either way" fork that doesn't exist on the no-money fitness path).
+> - Compliance held on every cut (savings me-to-me, philanthropy recipient + "real receipted", fitness moves no money). Logo-as-close idea declined (would break one-of-three consistency). Build green.
+>
 > ### DECISIONS UPDATE — 2026-06-09
 > - **Compliance-first:** KYC (Screen9A), ACH authorization (Screen9B), and Sign-in (Screen3) are all **KEPT**. No compliance screen is cut. Exact placement (e.g. account-connect at 05.5 vs. link at 9B) to be settled by the incoming **UI flowchart**.
 > - **Intent screen "What are you reclaiming?" (Screen5):** **KEEP** — not cut.

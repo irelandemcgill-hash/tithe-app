@@ -15,22 +15,22 @@ struct Screen6C_TheDeal: View {
         switch state.selectedMethod {
         case .future:
             return [
-                "Before you begin, you make a commitment.",
-                "You choose which apps go quiet, how long they stay that way, and how much stepping away will cost you.",
-                "That amount moves directly into the financial account you've connected.",
+                "First, you make a commitment.",
+                "You choose which apps go quiet, for how long, and what stepping away costs you.",
+                "That amount moves into the account you'll connect.",
                 "If you see it through, nothing moves.",
             ]
         case .wellbeing:
             return [
-                "Before you begin, you make a commitment.",
-                "You choose which apps go quiet and how long they stay that way.",
-                "The only way back in is through the fitness goals you've already set for yourself.",
+                "First, you make a commitment.",
+                "You choose which apps go quiet, and for how long.",
+                "The only way back in is the fitness goals you've set.",
                 "Your wearable tracks the progress.",
             ]
         case .cause:
             return [
-                "Before you begin, you make a commitment.",
-                "You choose which apps go quiet, how long they stay that way, and how much stepping away will give to the cause you've chosen.",
+                "First, you make a commitment.",
+                "You choose which apps go quiet, for how long, and what stepping away gives to your cause.",
                 "If you see it through, nothing moves.",
             ]
         case .none:
@@ -46,7 +46,7 @@ struct Screen6C_TheDeal: View {
     private var close: String {
         switch state.selectedMethod {
         case .future:    return "Either way, you decided."
-        case .wellbeing: return "Tithe holds the line."
+        case .wellbeing: return "You earn your way back."
         case .cause:     return "Either way, something good happens."
         case .none:      return "Either way, you decided."
         }
