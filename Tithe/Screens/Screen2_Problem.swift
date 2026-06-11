@@ -110,40 +110,48 @@ struct Screen2_Problem: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    // MARK: Beat B — the stat + the turn (locked: 205, headline/sub, body line 2)
+    // MARK: Beat B — the stat + the turn, auto-played (founder R1)
+    // No tap between sub-beats: "205 / times a day." → "times you won't get
+    // back." → pause → the turn (two lines, no divider) → CTA. One screen,
+    // motion carries the rhythm. Reduce Motion shows everything at once.
 
     private var statBeat: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("205")
-                .font(TitheTypography.suedeStatHero)
-                .tracking(-5.3)
-                .monospacedDigit()
-                .foregroundColor(TitheColors.suedeWash)
-                .opacity(line1Visible ? 1 : 0)
-                .offset(y: line1Visible ? 0 : 16)
+            Group {
+                Text("205")
+                    .font(TitheTypography.suedeStatHero)
+                    .tracking(-5.3)
+                    .monospacedDigit()
+                    .foregroundColor(TitheColors.suedeWash)
 
-            (Text("times a day. ").foregroundColor(TitheColors.suedeWash.opacity(0.5))
-                + Text("times you won't get back.").foregroundColor(TitheColors.suedeWash))
+                Text("times a day.")
+                    .font(Font.custom("Figtree-Bold", size: 23, relativeTo: .title2))
+                    .tracking(-0.2)
+                    .foregroundColor(TitheColors.suedeWash.opacity(0.5))
+                    .padding(.top, 10)
+            }
+            .opacity(line1Visible ? 1 : 0)
+            .offset(y: line1Visible ? 0 : 16)
+
+            Text("times you won't get back.")
                 .font(Font.custom("Figtree-Bold", size: 23, relativeTo: .title2))
                 .tracking(-0.2)
-                .lineSpacing(6)
-                .padding(.top, 10)
+                .foregroundColor(TitheColors.suedeWash)
+                .padding(.top, 4)
                 .opacity(line2Visible ? 1 : 0)
                 .offset(y: line2Visible ? 0 : 16)
 
-            // The turn — hairline-top block (locked body line 2).
-            VStack(alignment: .leading, spacing: 0) {
-                Rectangle()
-                    .fill(TitheColors.suedeWash.opacity(0.2))
-                    .frame(height: 1)
-                Text("The world profits from your attention every day. This is the hour that profits you.")
-                    .font(Font.custom("Figtree-SemiBold", size: 18.5, relativeTo: .body))
+            // The turn — lands after the pause. No divider (founder R1).
+            VStack(alignment: .leading, spacing: 8) {
+                Text("The world profits from your attention every day.")
+                    .foregroundColor(TitheColors.suedeWash.opacity(0.7))
+                Text("This is the hour that profits you.")
                     .foregroundColor(TitheColors.suedeWash)
-                    .lineSpacing(7)
-                    .padding(.top, 20)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 22)
+            .font(Font.custom("Figtree-SemiBold", size: 18.5, relativeTo: .body))
+            .lineSpacing(7)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 30)
             .opacity(line3Visible ? 1 : 0)
             .offset(y: line3Visible ? 0 : 16)
         }
@@ -166,10 +174,18 @@ struct Screen2_Problem: View {
             buttonVisible = true
             return
         }
-        withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.35)) { line1Visible = true }
-        withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.9)) { line2Visible = true }
-        withAnimation(TitheAnimation.suedeEnter(1.0).delay(1.5)) { line3Visible = true }
-        withAnimation(TitheAnimation.suedeEnter(0.8).delay(2.1)) { buttonVisible = true }
+        if beat == .indictment {
+            withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.35)) { line1Visible = true }
+            withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.9)) { line2Visible = true }
+            line3Visible = true // unused on this beat
+            withAnimation(TitheAnimation.suedeEnter(0.8).delay(1.7)) { buttonVisible = true }
+        } else {
+            // The auto-played stat rhythm: stat → echo → PAUSE → the turn.
+            withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.35)) { line1Visible = true }
+            withAnimation(TitheAnimation.suedeEnter(0.9).delay(1.3)) { line2Visible = true }
+            withAnimation(TitheAnimation.suedeEnter(1.0).delay(2.8)) { line3Visible = true }
+            withAnimation(TitheAnimation.suedeEnter(0.8).delay(3.6)) { buttonVisible = true }
+        }
     }
 }
 

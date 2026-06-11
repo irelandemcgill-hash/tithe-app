@@ -31,6 +31,19 @@ struct Screen4_Tagline: View {
             .accessibilityHidden(true)
 
             VStack(spacing: 0) {
+                Spacer().frame(height: 64)
+
+                // Brand mark — icon continuity through the photo sequence
+                // (founder R1: "we lost the icon"). Mirrors Problem's placement.
+                Image("TitheIcon")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundColor(TitheColors.bone)
+                    .frame(height: 24)
+                    .opacity(leadVisible ? 1 : 0)
+                    .accessibilityHidden(true)
+
                 Spacer()
 
                 VStack(spacing: 2) {

@@ -1,27 +1,27 @@
 import SwiftUI
 
 // MARK: - Screen 5 — Intent Declaration ("What are you reclaiming?", suede)
-// User names what they are reclaiming. Multi-select suede pills, ascending-
-// stakes order. Selections stored on OnboardingState.declaredIntents.
-// Ground: suede powder (design 03b layout; this screen's copy is the app's
-// existing CMO-approved set — the v2 copy doc omits this screen, and the
-// design's short alternates are routed to CMO as options).
-// Order is intentional — do not randomize.
+// User names what they are reclaiming. Multi-select suede pills (the design's
+// short, centered set — adopted on founder direction R1 2026-06-11: "shorten
+// them, more visual interest"; the long-form set retired, CMO may polish).
+// Selections stored on OnboardingState.declaredIntents.
+// Small brand mark above the headline (founder R1: logo continuity).
 
 struct Screen5_Intent: View {
     @EnvironmentObject var state: OnboardingState
 
     @State private var selected: Set<String> = []
 
+    // Designer's short set (canvas 03b), founder-adopted. Do not randomize.
     private let intents: [String] = [
-        "My mornings.",
-        "The hours I lose to apps I don\u{2019}t respect.",
-        "Room to think clearly.",
-        "My capacity for deep work.",
-        "The money that\u{2019}s mine when my attention is.",
-        "My body, and what I can do with it.",
-        "The time I owe to the people in my life.",
-        "The version of me that is fully present.",
+        "my mornings",
+        "my evenings",
+        "deep work",
+        "the money that\u{2019}s mine",
+        "my body",
+        "my sleep",
+        "being present",
+        "my relationships",
     ]
 
     var body: some View {
@@ -29,7 +29,17 @@ struct Screen5_Intent: View {
             TitheSuedeBackground(ground: TitheColors.suedePowder)
 
             VStack(alignment: .leading, spacing: 0) {
-                Spacer().frame(height: 96)
+                Spacer().frame(height: 88)
+
+                // Brand mark — continuity from the photo screens (founder R1).
+                Image("TitheIcon")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundColor(TitheColors.ink45)
+                    .frame(height: 20)
+                    .accessibilityHidden(true)
+                    .padding(.bottom, 14)
 
                 Text("What are you reclaiming?")
                     .font(TitheTypography.suedeTitle)
@@ -41,8 +51,8 @@ struct Screen5_Intent: View {
                     .foregroundColor(TitheColors.ink70)
                     .padding(.top, 9)
 
-                // Intent pills — leading-aligned (the app's long-form intents
-                // need the room; the design's centered pills assume short labels).
+                // Intent pills — centered short labels per the design canvas
+                // (ReclaimPill: centered Figtree 600 18, check pinned right).
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 8) {
                         ForEach(intents, id: \.self) { intent in
@@ -83,22 +93,24 @@ struct Screen5_Intent: View {
                 selected.insert(intent)
             }
         } label: {
-            HStack(spacing: 10) {
-                Text(intent)
-                    .font(Font.custom("Figtree-SemiBold", size: 16, relativeTo: .body))
-                    .foregroundColor(TitheColors.espressoDeep)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(TitheColors.espressoDeep)
+            Text(intent)
+                .font(Font.custom("Figtree-SemiBold", size: 18, relativeTo: .body))
+                .tracking(-0.2)
+                .foregroundColor(TitheColors.espressoDeep)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .padding(.horizontal, 40)
+                .frame(minHeight: 52)
+                .overlay(alignment: .trailing) {
+                    if isSelected {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(TitheColors.espressoDeep)
+                            .padding(.trailing, 18)
+                    }
                 }
-            }
-            .padding(.vertical, 14)
-            .padding(.horizontal, 18)
-            .frame(minHeight: 52)
             .background(isSelected ? TitheColors.skye : TitheColors.suedeFace.opacity(0.66))
             .overlay(
                 RoundedRectangle(cornerRadius: 26)

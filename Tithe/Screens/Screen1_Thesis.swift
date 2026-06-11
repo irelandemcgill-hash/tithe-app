@@ -46,17 +46,22 @@ struct Screen1_Thesis: View {
                         .multilineTextAlignment(.center)
                         .opacity(headlineVisible ? 1 : 0)
 
+                    // Founder R1: bigger, single line, weightier face — the
+                    // promise shouldn't whisper under the fact.
                     Text("For once, you get to set it.")
-                        .font(Font.custom("Figtree-Medium", size: 19.5, relativeTo: .body))
+                        .font(Font.custom("Figtree-SemiBold", size: 26, relativeTo: .title2))
+                        .tracking(-0.4)
                         .foregroundColor(TitheColors.espressoWarm)
                         .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .opacity(subtextVisible ? 1 : 0)
                 }
                 .frame(maxHeight: .infinity)
 
-                // CTA — shared suede component (rect h58 r14, tracked uppercase
-                // label, action haptic built in).
-                TitheSuedeCTA(title: "Begin", kind: .espresso, shape: .rect) {
+                // CTA — pill (founder R1: rect read as "uninteresting"; full
+                // intro-motion treatment prototyped separately).
+                TitheSuedeCTA(title: "Begin", kind: .espresso, shape: .pill) {
                     state.advance()
                 }
                 .opacity(ctaVisible ? 1 : 0)
