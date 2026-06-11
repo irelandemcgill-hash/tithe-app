@@ -14,9 +14,9 @@ import Foundation
 // first moment and edits freely in the Schedules UI afterward.
 //
 // Two contexts:
-//   - Settings re-run (light app theme): onDark = false.
-//   - End-of-onboarding final beat (espresso theme): onDark = true, onFinish advances
-//     the onboarding flow.
+//   - Settings re-run (adaptive app theme): onSuede = false.
+//   - End-of-onboarding final beat (suede wash, fixed tokens): onSuede = true,
+//     onFinish advances the onboarding flow.
 //
 // Intake question/option wording is a CMO involvement point — those strings live in
 // CopyBank.StartingSchedule and are PLACEHOLDERS. The reveal copy IS locked.
@@ -29,8 +29,9 @@ struct StartingScheduleFlowView: View {
     @EnvironmentObject private var state: OnboardingState
     @EnvironmentObject private var auditService: AuditService
 
-    /// Espresso theme for the onboarding context; light app theme for Settings.
-    var onDark: Bool = false
+    /// Suede theme (fixed tokens) for the onboarding context; adaptive app
+    /// theme for Settings.
+    var onSuede: Bool = false
 
     /// Optional hook so a host can react when the flow finishes — whether the user
     /// accepted or dismissed. Onboarding passes `state.advance`. Defaults to no-op.
@@ -46,7 +47,11 @@ struct StartingScheduleFlowView: View {
 
     var body: some View {
         ZStack {
-            bgColor.ignoresSafeArea()
+            if onSuede {
+                TitheSuedeBackground(ground: TitheColors.suedeWash)
+            } else {
+                TitheColors.background.ignoresSafeArea()
+            }
             switch step {
             case .intake: intakeView
             case .reveal: revealView
@@ -56,11 +61,16 @@ struct StartingScheduleFlowView: View {
     }
 
     // MARK: - Theme
+    //
+    // Suede context uses FIXED tokens (TITHE-DESIGN-SYSTEM.md hard rule);
+    // Settings context keeps the adaptive app palette.
 
-    private var bgColor: Color { onDark ? TitheColors.espressoDeep : TitheColors.background }
-    private var titleColor: Color { onDark ? TitheColors.cream : TitheColors.primaryText }
-    private var secondaryColor: Color { onDark ? TitheColors.cream.opacity(TitheOpacity.heavy) : TitheColors.secondaryText }
-    private var surfaceColor: Color { onDark ? TitheColors.espresso : TitheColors.surface }
+    private var titleColor: Color { onSuede ? TitheColors.espressoDeep : TitheColors.primaryText }
+    private var secondaryColor: Color { onSuede ? TitheColors.ink70 : TitheColors.secondaryText }
+    private var surfaceColor: Color { onSuede ? TitheColors.suedeFace.opacity(0.62) : TitheColors.surface }
+    private var radioSelected: Color { onSuede ? TitheColors.espressoDeep : TitheColors.accent }
+    private var radioUnselected: Color { onSuede ? TitheColors.inkControl : TitheColors.secondaryText }
+    private var linkColor: Color { onSuede ? TitheColors.ink45 : TitheColors.secondaryText }
 
     // MARK: - Intake
 
@@ -104,11 +114,21 @@ struct StartingScheduleFlowView: View {
             }
 
             flowFooter {
-                TitheContinueButton(title: CopyBank.StartingSchedule.intakeContinue) {
-                    buildDraft()
+                if onSuede {
+                    TitheSuedeCTA(
+                        title: CopyBank.StartingSchedule.intakeContinue,
+                        kind: .denim,
+                        isEnabled: intakeComplete
+                    ) {
+                        buildDraft()
+                    }
+                } else {
+                    TitheContinueButton(title: CopyBank.StartingSchedule.intakeContinue) {
+                        buildDraft()
+                    }
+                    .disabled(!intakeComplete)
+                    .opacity(intakeComplete ? 1 : TitheOpacity.disabled)
                 }
-                .disabled(!intakeComplete)
-                .opacity(intakeComplete ? 1 : TitheOpacity.disabled)
 
                 dismissLink(CopyBank.StartingSchedule.notNow)
             }
@@ -145,11 +165,21 @@ struct StartingScheduleFlowView: View {
             }
 
             flowFooter {
-                TitheContinueButton(title: CopyBank.StartingSchedule.revealAccept) {
-                    acceptAll()
+                if onSuede {
+                    TitheSuedeCTA(
+                        title: CopyBank.StartingSchedule.revealAccept,
+                        kind: .denim,
+                        isEnabled: !draft.isEmpty
+                    ) {
+                        acceptAll()
+                    }
+                } else {
+                    TitheContinueButton(title: CopyBank.StartingSchedule.revealAccept) {
+                        acceptAll()
+                    }
+                    .disabled(draft.isEmpty)
+                    .opacity(draft.isEmpty ? TitheOpacity.disabled : 1)
                 }
-                .disabled(draft.isEmpty)
-                .opacity(draft.isEmpty ? TitheOpacity.disabled : 1)
 
                 dismissLink(CopyBank.StartingSchedule.notNow)
             }
@@ -205,17 +235,18 @@ struct StartingScheduleFlowView: View {
     private func flowHeader(title: String, subtitle: String) -> some View {
         VStack(spacing: TitheSpacing.md) {
             Text(title)
-                .font(TitheTypography.headlineMedium)
+                .font(onSuede ? TitheTypography.suedeTitle : TitheTypography.headlineMedium)
+                .tracking(onSuede ? -0.7 : 0)
                 .foregroundColor(titleColor)
                 .multilineTextAlignment(.center)
             Text(subtitle)
-                .font(TitheTypography.bodySmall)
+                .font(onSuede ? TitheTypography.suedeSub : TitheTypography.bodySmall)
                 .foregroundColor(secondaryColor)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 24)
-        .padding(.top, TitheSpacing.xxxl)
+        .padding(.top, 56)
         .padding(.bottom, TitheSpacing.lg)
     }
 
@@ -235,21 +266,26 @@ struct StartingScheduleFlowView: View {
         Button(action: action) {
             HStack {
                 Text(label)
-                    .font(TitheTypography.bodySmall)
+                    .font(onSuede ? Font.custom("Figtree-SemiBold", size: 16, relativeTo: .body) : TitheTypography.bodySmall)
                     .foregroundColor(titleColor)
                 Spacer()
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 18))
-                    .foregroundColor(isSelected ? TitheColors.accent : secondaryColor)
+                    .foregroundColor(isSelected ? radioSelected : radioUnselected)
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .background(surfaceColor)
             .overlay(
-                RoundedRectangle(cornerRadius: TitheRadius.md)
-                    .stroke(isSelected ? TitheColors.accent : Color.clear, lineWidth: 1)
+                RoundedRectangle(cornerRadius: onSuede ? 16 : TitheRadius.md)
+                    .strokeBorder(
+                        isSelected
+                            ? (onSuede ? TitheColors.espressoDeep.opacity(0.55) : TitheColors.accent)
+                            : (onSuede ? TitheColors.inkLine : Color.clear),
+                        lineWidth: isSelected ? 1.5 : 1
+                    )
             )
-            .cornerRadius(TitheRadius.md)
+            .cornerRadius(onSuede ? 16 : TitheRadius.md)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -275,7 +311,11 @@ struct StartingScheduleFlowView: View {
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .background(surfaceColor)
-        .cornerRadius(TitheRadius.md)
+        .overlay(
+            RoundedRectangle(cornerRadius: onSuede ? 16 : TitheRadius.md)
+                .strokeBorder(onSuede ? TitheColors.inkLine : Color.clear, lineWidth: 1)
+        )
+        .cornerRadius(onSuede ? 16 : TitheRadius.md)
     }
 
     private func flowFooter<Content: View>(@ViewBuilder content: () -> Content) -> some View {
@@ -290,8 +330,8 @@ struct StartingScheduleFlowView: View {
     private func dismissLink(_ label: String) -> some View {
         Button(action: finish) {
             Text(label)
-                .font(TitheTypography.captionLarge)
-                .foregroundColor(secondaryColor)
+                .font(onSuede ? Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote) : TitheTypography.captionLarge)
+                .foregroundColor(linkColor)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.plain)

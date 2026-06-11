@@ -104,7 +104,8 @@ enum OnboardingScreen: Int, CaseIterable {
         // screen here renders an invisible ink chevron on espresso.
         case .thesis, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal,
              .algorithmAudit, .familyControls, .appSelection, .amount,
-             .kycCollection, .linkAccounts:
+             .kycCollection, .linkAccounts, .healthKitPriming, .fitnessConfig,
+             .notifications, .paywall, .startingSchedule, .celebration:
             return true
         default:
             return false

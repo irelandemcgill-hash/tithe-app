@@ -35,9 +35,13 @@ struct Screen13_Paywall: View {
     }
 
     var body: some View {
-        TitheOnboardingScreen {
+        ZStack {
+            // Suede wash — the membership moment stays in the onboarding's
+            // design language (fixed suede tokens only; TITHE-DESIGN-SYSTEM.md).
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
+
             VStack(spacing: 0) {
-                Spacer().frame(height: 100)
+                Spacer().frame(height: 96)
 
                 // Headline
                 // Was: "14 days. Full access.\nNo commitment."
@@ -48,10 +52,11 @@ struct Screen13_Paywall: View {
                 // The revised headline frames the trial as the first 14 days
                 // of a commitment already made.
                 Text("14 days to find out\nwhat you already decided.")
-                    .font(TitheTypography.titleLarge)
-                    .foregroundColor(TitheColors.cream)
+                    .font(TitheTypography.suedeTitle)
+                    .tracking(-0.7)
+                    .foregroundColor(TitheColors.espressoDeep)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(6)
+                    .lineSpacing(4)
 
                 // Trial timeline removed. The countdown-style visualization
                 // existed to manage anxiety about a surprise charge — anxiety
@@ -96,7 +101,7 @@ struct Screen13_Paywall: View {
                 Spacer()
 
                 // CTA + fine print + restore
-                VStack(spacing: 16) {
+                VStack(spacing: 14) {
                     // Primary CTA
                     // Was: "Start my free trial"
                     // "Free" was doing reassurance work alongside "No commitment"
@@ -104,35 +109,38 @@ struct Screen13_Paywall: View {
                     // consequence begins. The new label names the action
                     // without performing enthusiasm or borrowing standard
                     // SaaS onboarding language. Renders as "BEGIN THE PRACTICE"
-                    // via .textCase(.uppercase).
+                    // via .textCase(.uppercase). (Custom button — TitheSuedeCTA
+                    // has no loading state; the commitment moment is red.)
                     Button {
                         TitheHaptics.action()
                         handlePurchase()
                     } label: {
                         ZStack {
                             Text("begin the practice")
-                                .font(TitheTypography.bodyMedium)
-                                .tracking(1.5)
+                                .font(TitheTypography.suedeCTA)
+                                .tracking(2.3)
                                 .textCase(.uppercase)
-                                .foregroundColor(TitheColors.espressoDeep)
+                                .foregroundColor(TitheColors.bone)
                                 .opacity(isLoading ? 0 : 1)
 
                             if isLoading {
                                 ProgressView()
-                                    .tint(TitheColors.espressoDeep)
+                                    .tint(TitheColors.bone)
                             }
                         }
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(TitheColors.interactive)
-                        .cornerRadius(TitheRadius.none)
+                        .frame(minHeight: 54)
+                        .background(TitheColors.rouge)
+                        .cornerRadius(TitheRadius.ctaPill)
+                        .shadow(color: TitheColors.espressoDeep.opacity(0.14), radius: 2, x: 0, y: 1)
                     }
+                    .buttonStyle(SuedePressStyle(cornerRadius: TitheRadius.ctaPill))
                     .disabled(isLoading)
 
                     // Fine print
                     Text(finePrintText)
-                        .font(TitheTypography.captionSmall)
-                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.muted))
+                        .font(TitheTypography.suedeMicro)
+                        .foregroundColor(TitheColors.ink45)
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
                         .padding(.horizontal, 8)
@@ -150,12 +158,13 @@ struct Screen13_Paywall: View {
                         }
                     } label: {
                         Text("Restore purchases")
-                            .font(TitheTypography.captionLarge)
-                            .foregroundColor(TitheColors.cream.opacity(TitheOpacity.medium))
+                            .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
+                            .foregroundColor(TitheColors.ink45)
+                            .frame(minHeight: 44)
                     }
                 }
-                .padding(.horizontal, 32)
-                .padding(.bottom, 48)
+                .padding(.horizontal, 22)
+                .padding(.bottom, 38)
             }
         }
         .task {
@@ -239,19 +248,19 @@ struct Screen13_Paywall: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: {
-            TitheHaptics.tap()
+            TitheHaptics.selection()
             action()
         }) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundColor(isSelected ? TitheColors.cream : TitheColors.cream.opacity(TitheOpacity.heavy))
+                        .font(TitheTypography.suedeCardTitle)
+                        .foregroundColor(TitheColors.espressoDeep)
 
                     if let detail = detail {
                         Text(detail)
-                            .font(TitheTypography.captionLarge)
-                            .foregroundColor(TitheColors.interactive.opacity(TitheOpacity.intense))
+                            .font(TitheTypography.suedeMicro)
+                            .foregroundColor(TitheColors.rougeDark)
                     }
                 }
 
@@ -259,30 +268,55 @@ struct Screen13_Paywall: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(price)
-                        .font(TitheTypography.ctaLarge)
-                        .foregroundColor(isSelected ? TitheColors.cream : TitheColors.cream.opacity(TitheOpacity.heavy))
+                        .font(Font.custom("Figtree-Bold", size: 22, relativeTo: .title3))
+                        .monospacedDigit()
+                        .foregroundColor(TitheColors.espressoDeep)
 
                     Text(period)
-                        .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.cream.opacity(TitheOpacity.disabled))
+                        .font(TitheTypography.suedeMicro)
+                        .foregroundColor(TitheColors.ink45)
                 }
+
+                // Radio indicator — selection is never color-alone.
+                ZStack {
+                    Circle()
+                        .strokeBorder(
+                            isSelected ? TitheColors.espressoDeep : TitheColors.inkControl,
+                            lineWidth: 1.5
+                        )
+                        .background(Circle().fill(isSelected ? TitheColors.espressoDeep : .clear))
+                        .frame(width: 21, height: 21)
+                    if isSelected {
+                        Circle()
+                            .fill(TitheColors.cream)
+                            .frame(width: 7, height: 7)
+                    }
+                }
+                .padding(.leading, 12)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 18)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 17)
+            .background(isSelected ? TitheColors.skye : TitheColors.suedeFace.opacity(0.62))
             .overlay(
-                Rectangle()
+                RoundedRectangle(cornerRadius: 16)
                     .strokeBorder(
-                        isSelected ? TitheColors.interactive : TitheColors.cream.opacity(TitheOpacity.light),
-                        lineWidth: isSelected ? 1.5 : 1
+                        isSelected ? TitheColors.espressoDeep.opacity(0.55) : TitheColors.inkLine,
+                        lineWidth: 1.5
                     )
             )
+            .cornerRadius(16)
+            .shadow(
+                color: isSelected ? TitheColors.espressoDeep.opacity(0.12) : .clear,
+                radius: 3, x: 0, y: 1
+            )
         }
-        .padding(.horizontal, 32)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 22)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         // "Choose" over "select" — human language vs software language.
         .accessibilityHint("double tap to choose this plan")
-        .animation(TitheAnimation.quick, value: isSelected)
+        .animation(TitheAnimation.default, value: isSelected)
     }
 
     // MARK: - Purchase

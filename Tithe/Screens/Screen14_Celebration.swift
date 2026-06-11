@@ -1,11 +1,10 @@
 import SwiftUI
 
-// MARK: - Screen 14 — Celebration
-// "Your attention has a home now, [Name]."
-// Personalized with first name from Sign in with Apple.
-// CTA: "Lock In" — completes onboarding, routes to dashboard.
-// No progress bar. No back button on this screen would be odd,
-// but the container allows it; the user can go back if needed.
+// MARK: - Screen 14 — Ready / Celebration (suede terminal beat)
+// "Welcome." + method-aware stake summary + "Begin" — the hand-off from
+// onboarding into the core loop. Copy: LOCKED v2 doc (Screen 11 "Ready").
+// Design: terminal-beat pattern on suede wash; red CTA (the commitment moment).
+// Staggered reveal: mark → headline → subtext/summary → CTA. Reduce Motion skips it.
 
 struct Screen14_Celebration: View {
     @EnvironmentObject var state: OnboardingState
@@ -17,9 +16,9 @@ struct Screen14_Celebration: View {
     @State private var subtextVisible = false
     @State private var ctaVisible = false
 
-    /// Method-aware stake summary shown on the Ready screen (spec Screen 11).
-    /// Names the concrete consequence the user just configured. The cause /
-    /// account label falls back gracefully until the destination is linked.
+    /// Method-aware stake summary (spec Screen 11). Names the concrete
+    /// consequence the user just configured; falls back gracefully until the
+    /// destination is linked.
     private var summaryText: String {
         let amount = Int(state.titheAmount)
         switch state.selectedMethod {
@@ -37,84 +36,78 @@ struct Screen14_Celebration: View {
 
     var body: some View {
         ZStack {
-            TitheColors.espressoDeep.ignoresSafeArea()
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
 
             VStack(spacing: 0) {
                 Spacer()
 
-                // Small mark
-                TitheLogo(size: 28, color: TitheColors.cream.opacity(TitheOpacity.half))
+                // Small mark — real wordmark, espresso tint.
+                Image("TitheLogo")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .frame(height: 22)
                     .opacity(markVisible ? 1 : 0)
                     .accessibilityHidden(true)
 
-                Spacer().frame(height: 48)
+                Spacer().frame(height: 40)
 
-                // Headline
+                // Headline — terminal word.
                 Text("Welcome.")
-                    .font(TitheTypography.headlineMedium)
-                    .foregroundColor(TitheColors.cream)
+                    .font(TitheTypography.suedeTerminal)
+                    .tracking(-1.4)
+                    .foregroundColor(TitheColors.espressoDeep)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(6)
                     .opacity(headlineVisible ? 1 : 0)
 
-                Spacer().frame(height: 20)
+                Spacer().frame(height: 18)
 
-                // Subtext — the promise
+                // Subtext — the promise.
                 Text("Your attention should always go somewhere worthy. Now it will.")
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(5)
+                    .lineSpacing(6)
                     .opacity(subtextVisible ? 1 : 0)
-                    .padding(.horizontal, 36)
+                    .frame(maxWidth: 300)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer().frame(height: 16)
 
-                // Method-aware stake summary (spec Screen 11)
+                // Method-aware stake summary (spec Screen 11).
                 Text(summaryText)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.interactive)
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.rouge)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(4)
+                    .lineSpacing(5)
                     .opacity(subtextVisible ? 1 : 0)
-                    .padding(.horizontal, 32)
+                    .frame(maxWidth: 320)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Spacer()
 
-                // Body — final line before the CTA
+                // Body — final line before the CTA.
                 Text("Everything is set. Take your Tithe.")
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
                     .multilineTextAlignment(.center)
                     .opacity(ctaVisible ? 1 : 0)
                     .accessibilityHidden(!ctaVisible)
 
                 Spacer().frame(height: 16)
 
-                // CTA
-                Button {
-                    TitheHaptics.action()
+                TitheSuedeCTA(title: "Begin", kind: .red) {
                     state.completeOnboarding()
-                } label: {
-                    Text("Begin")
-                        .font(TitheTypography.bodyMedium)
-                        .tracking(1.5)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.espressoDeep)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 18)
-                        .background(TitheColors.interactive)
-                        .cornerRadius(TitheRadius.none)
                 }
-                .accessibilityLabel("Begin")
                 .accessibilityHint("Completes onboarding and opens the Tithe dashboard")
                 .opacity(ctaVisible ? 1 : 0)
                 // Final commitment that finishes onboarding. Must not be
                 // activatable by VoiceOver before the user has heard context.
                 .accessibilityHidden(!ctaVisible)
-                .padding(.horizontal, 32)
-                .padding(.bottom, 60)
+                .padding(.bottom, 38)
             }
+            .padding(.horizontal, 22)
         }
         .onAppear {
             if reduceMotion {
@@ -124,17 +117,17 @@ struct Screen14_Celebration: View {
                 ctaVisible = true
                 return
             }
-            // Staggered fade-in sequence
-            withAnimation(TitheAnimation.entrance.delay(0.3)) {
+            // Staggered reveal — the suede entrance curve.
+            withAnimation(TitheAnimation.suedeEnter(0.8).delay(0.3)) {
                 markVisible = true
             }
-            withAnimation(TitheAnimation.entrance.delay(0.9)) {
+            withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.9)) {
                 headlineVisible = true
             }
-            withAnimation(TitheAnimation.entrance.delay(1.5)) {
+            withAnimation(TitheAnimation.suedeEnter(0.9).delay(1.5)) {
                 subtextVisible = true
             }
-            withAnimation(TitheAnimation.entrance.delay(2.2)) {
+            withAnimation(TitheAnimation.suedeEnter(0.8).delay(2.2)) {
                 ctaVisible = true
             }
         }

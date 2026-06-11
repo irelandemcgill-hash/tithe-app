@@ -47,7 +47,7 @@ struct OnboardingContainerView: View {
                 case .paywall:
                     Screen13_Paywall()
                 case .startingSchedule:
-                    StartingScheduleFlowView(onDark: true, onFinish: { state.advance() })
+                    StartingScheduleFlowView(onSuede: true, onFinish: { state.advance() })
                 case .celebration:
                     Screen14_Celebration()
                 }
