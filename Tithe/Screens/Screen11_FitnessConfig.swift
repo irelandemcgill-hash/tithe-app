@@ -3,8 +3,8 @@ import SwiftUI
 // MARK: - Screen 11 — Fitness Configuration (suede list screen)
 // Conditional: shown if fitness selected.
 // Metric picker + threshold. Register-holding copy.
-// Design: list-screen template; AuditPill palette (selectionCream selected) on
-// the compact horizontal pill groups; denim CTA. Fixed suede tokens only.
+// Design: list-screen template; shared AuditPill component (selectionCream
+// selected) in 2-column grids; denim CTA. Fixed suede tokens only.
 
 struct Screen11_FitnessConfig: View {
     @EnvironmentObject var state: OnboardingState
@@ -55,9 +55,13 @@ struct Screen11_FitnessConfig: View {
                             .tracking(2.2)
                             .textCase(.uppercase)
                             .foregroundColor(TitheColors.ink45)
-                        HStack(spacing: 8) {
+                        LazyVGrid(columns: pillColumns, spacing: 8) {
                             ForEach(FitnessMetric.allCases, id: \.self) { metric in
-                                metricPill(metric)
+                                AuditPill(
+                                    label: metric.rawValue,
+                                    isSelected: selectedMetric == metric,
+                                    onTap: { selectMetric(metric) }
+                                )
                             }
                         }
                         .accessibilityElement(children: .contain)
@@ -70,9 +74,13 @@ struct Screen11_FitnessConfig: View {
                             .tracking(2.2)
                             .textCase(.uppercase)
                             .foregroundColor(TitheColors.ink45)
-                        HStack(spacing: 8) {
+                        LazyVGrid(columns: pillColumns, spacing: 8) {
                             ForEach(thresholdOptions, id: \.self) { threshold in
-                                thresholdPill(threshold)
+                                AuditPill(
+                                    label: thresholdLabel(threshold),
+                                    isSelected: selectedThreshold == threshold,
+                                    onTap: { selectThreshold(threshold) }
+                                )
                             }
                         }
                         .accessibilityElement(children: .contain)
@@ -113,69 +121,30 @@ struct Screen11_FitnessConfig: View {
         }
     }
 
-    // MARK: - Pills (AuditPill palette, compact horizontal)
+    // MARK: - Pills (shared AuditPill, 2-column grid)
 
-    private func metricPill(_ metric: FitnessMetric) -> some View {
-        let isSelected = selectedMetric == metric
-        return Button {
-            TitheHaptics.selection()
-            selectedMetric = metric
-        } label: {
-            Text(metric.rawValue)
-                .font(Font.custom("Inter18pt-Medium", size: 12.5, relativeTo: .caption))
-                .foregroundColor(TitheColors.espressoDeep)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(isSelected ? TitheColors.selectionCream : TitheColors.suedeFace.opacity(0.55))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11)
-                        .strokeBorder(
-                            isSelected ? TitheColors.espressoDeep.opacity(0.42) : TitheColors.inkLine,
-                            lineWidth: 1
-                        )
-                )
-                .cornerRadius(11)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .animation(TitheAnimation.quick, value: isSelected)
+    /// Two-column grid keeps the AuditPill rows compact enough that the
+    /// screen still fits without scrolling on smaller devices.
+    private var pillColumns: [GridItem] {
+        [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
     }
 
-    private func thresholdPill(_ value: Int) -> some View {
-        let isSelected = selectedThreshold == value
-        let label: String = {
-            switch selectedMetric {
-            case .steps: return "\(value / 1000)k"
-            case .activeCalories: return "\(value) cal"
-            case .exerciseMinutes: return "\(value) min"
-            }
-        }()
+    private func selectMetric(_ metric: FitnessMetric) {
+        TitheHaptics.selection()
+        selectedMetric = metric
+    }
 
-        return Button {
-            TitheHaptics.selection()
-            selectedThreshold = value
-        } label: {
-            Text(label)
-                .font(Font.custom("Figtree-SemiBold", size: 16, relativeTo: .body))
-                .foregroundColor(TitheColors.espressoDeep)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 13)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(isSelected ? TitheColors.selectionCream : TitheColors.suedeFace.opacity(0.55))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11)
-                        .strokeBorder(
-                            isSelected ? TitheColors.espressoDeep.opacity(0.42) : TitheColors.inkLine,
-                            lineWidth: 1
-                        )
-                )
-                .cornerRadius(11)
+    private func selectThreshold(_ value: Int) {
+        TitheHaptics.selection()
+        selectedThreshold = value
+    }
+
+    private func thresholdLabel(_ value: Int) -> String {
+        switch selectedMetric {
+        case .steps: return "\(value / 1000)k"
+        case .activeCalories: return "\(value) cal"
+        case .exerciseMinutes: return "\(value) min"
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .animation(TitheAnimation.quick, value: isSelected)
     }
 }
 

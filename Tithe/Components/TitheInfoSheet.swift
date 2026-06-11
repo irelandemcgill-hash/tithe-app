@@ -2,10 +2,11 @@ import SwiftUI
 
 // MARK: - TitheInfoSheet
 
-/// Reusable bottom-sheet modal for informational "What Tithe does" disclosures.
+/// LEGACY dark-surface bottom sheet (espressoDeep ground, cream text).
 ///
-/// Used in HealthKit priming ("What Tithe reads"), Notifications priming ("What Tithe sends"),
-/// and any future priming screen that needs to explain data usage.
+/// ⚠️ Suede (light) screens must use `SuedeInfoSheet` instead — all onboarding
+/// priming surfaces have migrated. This component remains only for
+/// not-yet-reskinned dark surfaces (main app, session views).
 ///
 /// Built-in:
 /// - espressoDeep background with cream text

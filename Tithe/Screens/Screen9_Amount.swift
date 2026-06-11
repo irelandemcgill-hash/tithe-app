@@ -85,8 +85,7 @@ struct Screen9_Amount: View {
 
                 // Helper — understated (designer: small, grey, italic).
                 Text("Enough to sting. Not enough to break you.")
-                    .font(TitheTypography.suedeMicro)
-                    .italic()
+                    .font(Font.custom("Inter18pt-Italic", size: 12.5, relativeTo: .caption))
                     .foregroundColor(TitheColors.ink45)
                     .padding(.top, 22)
 
@@ -148,7 +147,7 @@ private struct StakeDial: View {
                     .fill(TitheColors.rouge)
                     .frame(width: knob, height: knob)
                     .overlay(
-                        Circle().strokeBorder(Color(hex: "781010").opacity(0.4), lineWidth: 1)
+                        Circle().strokeBorder(TitheColors.stakeKnobBorder.opacity(0.4), lineWidth: 1)
                     )
                     .overlay(
                         Circle()

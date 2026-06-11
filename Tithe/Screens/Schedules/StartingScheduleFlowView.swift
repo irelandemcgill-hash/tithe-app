@@ -85,7 +85,6 @@ struct StartingScheduleFlowView: View {
                         ForEach(AttentionTiming.allCases) { option in
                             optionRow(CopyBank.StartingSchedule.timingLabel(option),
                                       isSelected: timing == option) {
-                                TitheHaptics.selection()
                                 timing = option
                             }
                         }
@@ -94,7 +93,6 @@ struct StartingScheduleFlowView: View {
                         ForEach(FocusAmount.allCases) { option in
                             optionRow(CopyBank.StartingSchedule.amountLabel(option),
                                       isSelected: amount == option) {
-                                TitheHaptics.selection()
                                 amount = option
                             }
                         }
@@ -103,13 +101,12 @@ struct StartingScheduleFlowView: View {
                         ForEach(DayChoice.allCases) { option in
                             optionRow(CopyBank.StartingSchedule.daysLabel(option),
                                       isSelected: days == option) {
-                                TitheHaptics.selection()
                                 days = option
                             }
                         }
                     }
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, onSuede ? 22 : 24)
                 .padding(.vertical, TitheSpacing.lg)
             }
 
@@ -150,7 +147,7 @@ struct StartingScheduleFlowView: View {
                 VStack(spacing: TitheSpacing.md) {
                     if draft.isEmpty {
                         Text(CopyBank.StartingSchedule.revealEmpty)
-                            .font(TitheTypography.bodySmall)
+                            .font(onSuede ? TitheTypography.suedeSub : TitheTypography.bodySmall)
                             .foregroundColor(secondaryColor)
                             .multilineTextAlignment(.center)
                             .padding(.top, TitheSpacing.xl)
@@ -160,7 +157,7 @@ struct StartingScheduleFlowView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 24)
+                .padding(.horizontal, onSuede ? 22 : 24)
                 .padding(.vertical, TitheSpacing.lg)
             }
 
@@ -221,7 +218,12 @@ struct StartingScheduleFlowView: View {
             modelContext.insert(schedule)
             scheduleService.register(schedule)
         }
-        TitheHaptics.commit()
+        // Suede context: TitheSuedeCTA already fired .action on tap — a second
+        // haptic here would double-buzz. Settings context (TitheContinueButton)
+        // has no built-in haptic, so the commit feel stays.
+        if !onSuede {
+            TitheHaptics.commit()
+        }
         finish()
     }
 
@@ -232,29 +234,38 @@ struct StartingScheduleFlowView: View {
 
     // MARK: - Components
 
+    // Suede context follows the list-screen header pattern (top spacer 96,
+    // left-aligned suedeTitle — same as Screen5_Intent etc.); the Settings
+    // context keeps its centered top-56 header.
     private func flowHeader(title: String, subtitle: String) -> some View {
-        VStack(spacing: TitheSpacing.md) {
+        VStack(alignment: onSuede ? .leading : .center, spacing: onSuede ? 9 : TitheSpacing.md) {
             Text(title)
                 .font(onSuede ? TitheTypography.suedeTitle : TitheTypography.headlineMedium)
                 .tracking(onSuede ? -0.7 : 0)
                 .foregroundColor(titleColor)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(onSuede ? .leading : .center)
             Text(subtitle)
                 .font(onSuede ? TitheTypography.suedeSub : TitheTypography.bodySmall)
                 .foregroundColor(secondaryColor)
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(onSuede ? .leading : .center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 56)
+        .frame(maxWidth: .infinity, alignment: onSuede ? .leading : .center)
+        .padding(.horizontal, onSuede ? 22 : 24)
+        .padding(.top, onSuede ? 96 : 56)
         .padding(.bottom, TitheSpacing.lg)
     }
 
+    // Suede context: group labels speak in the suede kicker register
+    // (tracked uppercase, ink45) — the form-field label pattern of the
+    // design system. Settings context keeps bodyLarge.
     private func questionGroup<Content: View>(_ question: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: TitheSpacing.md) {
             Text(question)
-                .font(TitheTypography.bodyLarge)
-                .foregroundColor(titleColor)
+                .font(onSuede ? TitheTypography.suedeKicker : TitheTypography.bodyLarge)
+                .tracking(onSuede ? 3.2 : 0)
+                .textCase(onSuede ? .uppercase : nil)
+                .foregroundColor(onSuede ? TitheColors.ink45 : titleColor)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: TitheSpacing.sm) {
                 content()
@@ -262,49 +273,64 @@ struct StartingScheduleFlowView: View {
         }
     }
 
+    // Suede context adopts the shared SuedeRadioCard (custom 21pt ring,
+    // selection haptic built in); Settings context keeps the hand-rolled
+    // SF-symbol radio on the adaptive palette.
+    @ViewBuilder
     private func optionRow(_ label: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
+        if onSuede {
+            SuedeRadioCard(isSelected: isSelected, action: action) {
                 Text(label)
-                    .font(onSuede ? Font.custom("Figtree-SemiBold", size: 16, relativeTo: .body) : TitheTypography.bodySmall)
-                    .foregroundColor(titleColor)
-                Spacer()
-                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                    .font(.system(size: 18))
-                    .foregroundColor(isSelected ? radioSelected : radioUnselected)
+                    .font(Font.custom("Figtree-SemiBold", size: 16, relativeTo: .body))
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .background(surfaceColor)
-            .overlay(
-                RoundedRectangle(cornerRadius: onSuede ? 16 : TitheRadius.md)
-                    .strokeBorder(
-                        isSelected
-                            ? (onSuede ? TitheColors.espressoDeep.opacity(0.55) : TitheColors.accent)
-                            : (onSuede ? TitheColors.inkLine : Color.clear),
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            )
-            .cornerRadius(onSuede ? 16 : TitheRadius.md)
+        } else {
+            Button {
+                TitheHaptics.selection()
+                action()
+            } label: {
+                HStack {
+                    Text(label)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(titleColor)
+                    Spacer()
+                    Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                        .font(.system(size: 18))
+                        .foregroundColor(isSelected ? radioSelected : radioUnselected)
+                }
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .background(surfaceColor)
+                .overlay(
+                    RoundedRectangle(cornerRadius: TitheRadius.md)
+                        .strokeBorder(
+                            isSelected ? TitheColors.accent : Color.clear,
+                            lineWidth: isSelected ? 1.5 : 1
+                        )
+                )
+                .cornerRadius(TitheRadius.md)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     private func blockRow(_ block: StartingScheduleBlock) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(dayName(block.dayOfWeek))
-                    .font(TitheTypography.bodySmall)
+                    .font(onSuede ? TitheTypography.suedeSub : TitheTypography.bodySmall)
                     .foregroundColor(titleColor)
                 Text(timeRange(block))
-                    .font(TitheTypography.captionLarge)
+                    .font(onSuede ? TitheTypography.suedeMicro : TitheTypography.captionLarge)
                     .foregroundColor(secondaryColor)
             }
             Spacer()
             if let consequence = consequenceLabel(block) {
                 Text(consequence)
-                    .font(TitheTypography.captionLarge)
+                    .font(onSuede ? TitheTypography.suedeMicro : TitheTypography.captionLarge)
                     .foregroundColor(secondaryColor)
             }
         }
@@ -322,15 +348,15 @@ struct StartingScheduleFlowView: View {
         VStack(spacing: TitheSpacing.md) {
             content()
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, onSuede ? 22 : 24)
         .padding(.top, TitheSpacing.md)
-        .padding(.bottom, TitheSpacing.xxl)
+        .padding(.bottom, onSuede ? 38 : TitheSpacing.xxl)
     }
 
     private func dismissLink(_ label: String) -> some View {
         Button(action: finish) {
             Text(label)
-                .font(onSuede ? Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote) : TitheTypography.captionLarge)
+                .font(onSuede ? TitheTypography.suedeLink : TitheTypography.captionLarge)
                 .foregroundColor(linkColor)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }

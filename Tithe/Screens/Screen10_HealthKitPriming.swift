@@ -27,7 +27,7 @@ struct Screen10_HealthKitPriming: View {
 
                 // Body — minimal per v2 spec (privacy detail lives in the sheet)
                 Text("Tithe connects to your health data to verify that you've hit your fitness goals.")
-                    .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                    .font(TitheTypography.suedeBody)
                     .foregroundColor(TitheColors.ink70)
                     .lineSpacing(8)
                     .padding(.top, 22)
@@ -47,7 +47,7 @@ struct Screen10_HealthKitPriming: View {
 
                     Button(action: { showWhatModal = true }) {
                         Text("What Tithe reads")
-                            .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                            .font(TitheTypography.suedeLink)
                             .foregroundColor(TitheColors.ink45)
                             .frame(minHeight: 44)
                     }

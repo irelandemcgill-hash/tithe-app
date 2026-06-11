@@ -14,8 +14,6 @@ struct Screen9B_LinkAccounts: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var contentVisible = false
-
     /// Tracks which linking step we're on within this screen.
     enum LinkStep {
         case chooseDestination // Step 1: pick Savings vs Investments
@@ -67,9 +65,8 @@ struct Screen9B_LinkAccounts: View {
                 // Bottom actions
                 bottomActions
 
-                Spacer().frame(height: 60)
+                Spacer().frame(height: 38)
             }
-            .opacity(contentVisible ? 1 : 0)
         }
         .onAppear {
             // If user already chose and linked accounts (came back from later screen), restore state
@@ -77,10 +74,6 @@ struct Screen9B_LinkAccounts: View {
                 linkStep = .complete
             } else if state.linkedAccount != nil {
                 linkStep = .linkDestination
-            }
-
-            withAnimation(TitheAnimation.motion(TitheAnimation.entrance.delay(0.2), reduceMotion: reduceMotion)) {
-                contentVisible = true
             }
         }
         .sheet(isPresented: $showingPlaidLink) {
@@ -112,19 +105,24 @@ struct Screen9B_LinkAccounts: View {
 
     private var destinationChoiceContent: some View {
         VStack(spacing: 0) {
-            Text("Where does your\ntithe go?")
-                .font(TitheTypography.suedeTitle)
-                .tracking(-0.7)
-                .foregroundColor(TitheColors.espressoDeep)
-                .multilineTextAlignment(.center)
+            // Leading-aligned headline + sub, natural wrapping — matches the
+            // KYC sibling (Screen9A) pattern.
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Where does your tithe go?")
+                    .font(TitheTypography.suedeTitle)
+                    .tracking(-0.7)
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .multilineTextAlignment(.leading)
 
-            Spacer().frame(height: 12)
-
-            Text("Choose where your money redirects\nwhen focus breaks.")
-                .font(TitheTypography.suedeSub)
-                .foregroundColor(TitheColors.ink70)
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
+                Text("Choose where your money redirects when focus breaks.")
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
+                    .multilineTextAlignment(.leading)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 22)
 
             Spacer().frame(height: 32)
 
@@ -152,19 +150,24 @@ struct Screen9B_LinkAccounts: View {
 
     private var linkCheckingContent: some View {
         VStack(spacing: 0) {
-            Text("Link your\nchecking account.")
-                .font(TitheTypography.suedeTitle)
-                .tracking(-0.7)
-                .foregroundColor(TitheColors.espressoDeep)
-                .multilineTextAlignment(.center)
+            // Leading-aligned headline + sub, natural wrapping — matches the
+            // KYC sibling (Screen9A) pattern.
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Link your checking account.")
+                    .font(TitheTypography.suedeTitle)
+                    .tracking(-0.7)
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .multilineTextAlignment(.leading)
 
-            Spacer().frame(height: 12)
-
-            Text("This is where your tithe is drawn from\nwhen you break focus early.")
-                .font(TitheTypography.suedeSub)
-                .foregroundColor(TitheColors.ink70)
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
+                Text("This is where your tithe is drawn from when you break focus early.")
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
+                    .multilineTextAlignment(.leading)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 22)
 
             Spacer().frame(height: 40)
 
@@ -216,19 +219,24 @@ struct Screen9B_LinkAccounts: View {
     private var linkDestinationContent: some View {
         VStack(spacing: 0) {
             let label = state.destinationType.label
-            Text("Link your\n\(label) account.")
-                .font(TitheTypography.suedeTitle)
-                .tracking(-0.7)
-                .foregroundColor(TitheColors.espressoDeep)
-                .multilineTextAlignment(.center)
+            // Leading-aligned headline + sub, natural wrapping — matches the
+            // KYC sibling (Screen9A) pattern.
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Link your \(label) account.")
+                    .font(TitheTypography.suedeTitle)
+                    .tracking(-0.7)
+                    .foregroundColor(TitheColors.espressoDeep)
+                    .multilineTextAlignment(.leading)
 
-            Spacer().frame(height: 12)
-
-            Text("This is where your tithe lands\nwhen you break focus early.")
-                .font(TitheTypography.suedeSub)
-                .foregroundColor(TitheColors.ink70)
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
+                Text("This is where your tithe lands when you break focus early.")
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
+                    .multilineTextAlignment(.leading)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 22)
 
             Spacer().frame(height: 40)
 
@@ -397,30 +405,13 @@ struct Screen9B_LinkAccounts: View {
     }
 
     private func linkAccountButton(label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                if case .loading = bankService.linkState {
-                    ProgressView()
-                        .tint(TitheColors.bone)
-                } else {
-                    Image(systemName: "link")
-                        .font(.system(size: 14, weight: .medium))
-                }
-                Text(label)
-                    .font(TitheTypography.suedeCTA)
-                    .tracking(2.3)
-                    .textCase(.uppercase)
-            }
-            .foregroundColor(TitheColors.bone)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 54)
-            .background(TitheColors.rouge)
-            .cornerRadius(TitheRadius.ctaPill)
-            .shadow(color: TitheColors.espressoDeep.opacity(0.14), radius: 2, x: 0, y: 1)
-        }
-        .buttonStyle(SuedePressStyle(cornerRadius: TitheRadius.ctaPill))
+        TitheSuedeCTA(
+            title: label,
+            kind: .red,
+            isLoading: bankService.linkState == .loading,
+            action: action
+        )
         .padding(.horizontal, 22)
-        .disabled(bankService.linkState == .loading)
     }
 
     // MARK: - Bottom Actions
@@ -490,7 +481,7 @@ struct Screen9B_LinkAccounts: View {
             state.advance()
         } label: {
             Text("I'll do this later")
-                .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                .font(TitheTypography.suedeLink)
                 .foregroundColor(TitheColors.ink45)
                 .frame(minHeight: 44)
         }

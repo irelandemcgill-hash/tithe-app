@@ -2,6 +2,7 @@ import SwiftUI
 
 struct OnboardingContainerView: View {
     @EnvironmentObject var state: OnboardingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -115,7 +116,7 @@ struct OnboardingContainerView: View {
                 }
             }
         }
-        .animation(TitheAnimation.slow, value: state.currentScreen)
+        .animation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion), value: state.currentScreen)
         .statusBarHidden(true)
     }
 }
@@ -125,6 +126,8 @@ struct OnboardingContainerView: View {
 struct OnboardingProgressBar: View {
     let progress: Double
     var onSuede: Bool = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geometry in
@@ -136,7 +139,7 @@ struct OnboardingProgressBar: View {
                 RoundedRectangle(cornerRadius: 2)
                     .fill(onSuede ? TitheSuedeChrome.progressFill : TitheColors.interactive)
                     .frame(width: geometry.size.width * max(0.02, progress), height: onSuede ? 5 : 3)
-                    .animation(TitheAnimation.subtle, value: progress)
+                    .animation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion), value: progress)
             }
         }
         .frame(height: onSuede ? 5 : 3)

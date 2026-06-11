@@ -25,7 +25,7 @@ struct Screen12_NotificationsPriming: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text("A note when a session starts. A note when it ends. A line when your attention redirects somewhere worthy. Nothing more.")
-                    .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                    .font(TitheTypography.suedeBody)
                     .foregroundColor(TitheColors.ink70)
                     .lineSpacing(8)
                     .padding(.top, 22)
@@ -45,7 +45,7 @@ struct Screen12_NotificationsPriming: View {
 
                     Button(action: { showWhatModal = true }) {
                         Text("What Tithe sends")
-                            .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                            .font(TitheTypography.suedeLink)
                             .foregroundColor(TitheColors.ink45)
                             .frame(minHeight: 44)
                     }

@@ -125,6 +125,10 @@ struct TitheSuedeCTA: View {
     var kind: Kind = .denim
     var shape: Shape = .pill
     var isEnabled: Bool = true
+    /// Shows a spinner in place of the label and disables the button — for
+    /// async CTAs (Plaid link, purchase). Exists so screens never hand-roll
+    /// a loading CTA (the hand-rolls drifted and dropped the action haptic).
+    var isLoading: Bool = false
     let action: () -> Void
 
     var body: some View {
@@ -132,23 +136,31 @@ struct TitheSuedeCTA: View {
             TitheHaptics.action()
             action()
         } label: {
-            Text(title)
-                .font(TitheTypography.suedeCTA)
-                .tracking(2.3)
-                .textCase(.uppercase)
-                .foregroundColor(isEnabled ? kind.label : TitheColors.espressoDeep.opacity(0.34))
-                .frame(maxWidth: .infinity)
-                // minHeight (not fixed height) so large Dynamic Type never clips.
-                .frame(minHeight: shape == .rect ? 58 : 54)
-                .background(isEnabled ? kind.fill : TitheColors.suedeFace.opacity(0.34))
-                .cornerRadius(shape == .rect ? TitheRadius.ctaRect : TitheRadius.ctaPill)
-                .shadow(
-                    color: isEnabled ? TitheColors.espressoDeep.opacity(0.14) : .clear,
-                    radius: 2, x: 0, y: 1
-                )
+            ZStack {
+                Text(title)
+                    .font(TitheTypography.suedeCTA)
+                    .tracking(2.3)
+                    .textCase(.uppercase)
+                    .foregroundColor(isEnabled ? kind.label : TitheColors.espressoDeep.opacity(0.34))
+                    .opacity(isLoading ? 0 : 1)
+
+                if isLoading {
+                    ProgressView()
+                        .tint(kind.label)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            // minHeight (not fixed height) so large Dynamic Type never clips.
+            .frame(minHeight: shape == .rect ? 58 : 54)
+            .background(isEnabled ? kind.fill : TitheColors.suedeFace.opacity(0.34))
+            .cornerRadius(shape == .rect ? TitheRadius.ctaRect : TitheRadius.ctaPill)
+            .shadow(
+                color: isEnabled ? TitheColors.espressoDeep.opacity(0.14) : .clear,
+                radius: 2, x: 0, y: 1
+            )
         }
         .buttonStyle(SuedePressStyle(cornerRadius: shape == .rect ? TitheRadius.ctaRect : TitheRadius.ctaPill))
-        .disabled(!isEnabled)
+        .disabled(!isEnabled || isLoading)
     }
 }
 

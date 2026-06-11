@@ -41,7 +41,7 @@ struct AuditQuestionView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if let question = question {
                         Text(question.questionText)
-                            .font(Font.custom("Figtree-ExtraBold", size: 24, relativeTo: .title2))
+                            .font(TitheTypography.suedeQuestionTitle)
                             .tracking(-0.6)
                             .foregroundStyle(TitheColors.espressoDeep)
                             .lineSpacing(3)
@@ -103,6 +103,7 @@ struct AuditQuestionView: View {
     private func selectResponse(_ option: String, for question: AuditQuestion) {
         guard !isAutoAdvancing else { return }
 
+        TitheHaptics.selection()
         selectedResponse = option
         auditService.recordResponse(questionText: question.questionText, responseText: option)
 
@@ -126,7 +127,7 @@ struct AuditQuestionView: View {
     private func advanceToNext() {
         let hasMore = auditService.advanceToNextQuestion()
         if hasMore {
-            withAnimation(reduceMotion ? .none : TitheAnimation.standard) {
+            withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
                 selectedResponse = nil
             }
         } else {
@@ -161,17 +162,19 @@ struct AuditQuestionView: View {
 private struct AuditProgressBar: View {
     let progress: Double
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(TitheColors.inkLine)
+                    .fill(TitheSuedeChrome.progressTrack)
                     .frame(height: 5)
 
                 RoundedRectangle(cornerRadius: 3)
                     .fill(TitheColors.espressoDeep)
                     .frame(width: geometry.size.width * max(0.02, progress), height: 5)
-                    .animation(TitheAnimation.subtle, value: progress)
+                    .animation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion), value: progress)
             }
         }
         .frame(height: 5)

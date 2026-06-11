@@ -22,7 +22,7 @@ struct AuditCommitmentView: View {
             Spacer().frame(height: 96)
 
             Text(CopyBank.AlgorithmAudit.commitmentTitle)
-                .font(Font.custom("Figtree-ExtraBold", size: 27, relativeTo: .title))
+                .font(TitheTypography.suedeTitle)
                 .tracking(-0.7)
                 .foregroundStyle(TitheColors.espressoDeep)
                 .accessibilityAddTraits(.isHeader)

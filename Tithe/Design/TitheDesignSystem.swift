@@ -225,6 +225,10 @@ enum TitheColors {
     /// (independent of the rouge headline so the turn line stays grounded).
     static let espressoWarm = Color(hex: "3A2A2A")
 
+    /// Stake-dial knob hairline — the design's dark-red ring around the rouge
+    /// knob (rgba(120,16,16,.4)); apply `.opacity(0.4)` at the call site.
+    static let stakeKnobBorder = Color(hex: "781010")
+
     // Ink ramp on suede grounds (espressoDeep at the design file's exact alphas).
     /// Hairline borders + progress track on suede.
     static let inkLine = Color(hex: "1E1515").opacity(0.12)
@@ -375,6 +379,18 @@ struct TitheTypography {
     static let suedeMicro = Font.custom("Inter18pt-Regular", size: 12.5, relativeTo: .caption)
     /// Sub / helper under headlines — Inter Regular 15.5/1.5 (sizes 14.5–16.5 in spec; one token).
     static let suedeSub = Font.custom("Inter18pt-Regular", size: 15.5, relativeTo: .subheadline)
+    /// Moment-screen body — Inter Regular 16 (roomier than suedeSub; pair with
+    /// lineSpacing 8). The priming bodies (Permission, Select apps, Health,
+    /// Notifications) share this role.
+    static let suedeBody = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body)
+    /// Tertiary text link (Why this matters, Try again, Edit selection,
+    /// Restore purchases…) — Inter Medium 13.5, one size for the link tier.
+    static let suedeLink = Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote)
+    /// Audit intro headline — Figtree ExtraBold 32 (sits between screenTitle 28
+    /// and terminalPhrase 34 in the design file's ramp).
+    static let suedeTitleHero = Font.custom("Figtree-ExtraBold", size: 32, relativeTo: .title)
+    /// Audit question prompt — Figtree ExtraBold 24.
+    static let suedeQuestionTitle = Font.custom("Figtree-ExtraBold", size: 24, relativeTo: .title2)
 }
 
 // MARK: - Spacing Tokens

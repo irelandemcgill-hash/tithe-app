@@ -61,7 +61,7 @@ struct AuditOnboardingView: View {
                     Spacer()
                     Button(action: skipAudit) {
                         Text(CopyBank.AlgorithmAudit.onboardingSkip)
-                            .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
+                            .font(TitheTypography.suedeLink)
                             .foregroundStyle(TitheColors.ink45)
                             .frame(minHeight: 44)
                     }
@@ -105,7 +105,7 @@ struct AuditOnboardingView: View {
                 .accessibilityHidden(true)
 
             Text(CopyBank.AlgorithmAudit.introTitle)
-                .font(Font.custom("Figtree-ExtraBold", size: 32, relativeTo: .title))
+                .font(TitheTypography.suedeTitleHero)
                 .tracking(-0.9)
                 .foregroundStyle(TitheColors.espressoDeep)
                 .multilineTextAlignment(.center)
@@ -138,7 +138,7 @@ struct AuditOnboardingView: View {
 
                 Button(action: skipAudit) {
                     Text(CopyBank.AlgorithmAudit.onboardingSkip)
-                        .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
+                        .font(TitheTypography.suedeLink)
                         .foregroundStyle(TitheColors.ink45)
                         .frame(minHeight: 44)
                 }

@@ -82,10 +82,14 @@ enum OnboardingScreen: Int, CaseIterable {
     case startingSchedule  // end-of-onboarding: hand the user a draft starting schedule
     case celebration
 
-    /// Screens that show the progress bar (intent through notifications).
+    /// Screens that show the progress bar (intent through notifications),
+    /// minus two exceptions: sign-in is a photo brand moment (the design gives
+    /// photo screens no progress chrome), and the audit draws its own internal
+    /// progress — two stacked bars read as a defect.
     var showsProgressBar: Bool {
         rawValue >= OnboardingScreen.intent.rawValue &&
-        rawValue <= OnboardingScreen.notifications.rawValue
+        rawValue <= OnboardingScreen.notifications.rawValue &&
+        self != .signIn && self != .algorithmAudit
     }
 
     /// Screens that allow back navigation.

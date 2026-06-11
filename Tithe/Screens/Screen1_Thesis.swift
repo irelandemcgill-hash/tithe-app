@@ -54,24 +54,11 @@ struct Screen1_Thesis: View {
                 }
                 .frame(maxHeight: .infinity)
 
-                // CTA — design generation 1: rect h58 r14, tracked uppercase label.
-                // (Extracted into a shared suede CTA component during the full reskin.)
-                Button {
-                    TitheHaptics.action()
+                // CTA — shared suede component (rect h58 r14, tracked uppercase
+                // label, action haptic built in).
+                TitheSuedeCTA(title: "Begin", kind: .espresso, shape: .rect) {
                     state.advance()
-                } label: {
-                    Text("Begin")
-                        .font(TitheTypography.suedeCTA)
-                        .tracking(2.3)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.bone)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 58)
-                        .background(TitheColors.espressoDeep)
-                        .cornerRadius(TitheRadius.ctaRect)
-                        .shadow(color: TitheColors.espressoDeep.opacity(0.14), radius: 2, x: 0, y: 1)
                 }
-                .buttonStyle(SuedePressStyle(cornerRadius: TitheRadius.ctaRect))
                 .opacity(ctaVisible ? 1 : 0)
                 // Exclude from the accessibility tree until visually present —
                 // otherwise VoiceOver can advance before the content is heard.

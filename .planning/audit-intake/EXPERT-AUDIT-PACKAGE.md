@@ -87,9 +87,52 @@ Verified passing (no change needed): ink70 body on both grounds (4.8–5.2), all
 cream/bone/skye fills (10–16), back chevron (3.08 UI), reduced-motion handling on every animated
 screen, Dynamic Type `relativeTo` on every custom font token.
 
-**The human expert pass remains valuable for what automation can't grade:** suede texture
-density on OLED (D1), motion *feel* vs the canvas curves (D5), photography direction, and overall
-composition taste. The D1–D12 deviations list above still stands.
+**REFRAMED 2026-06-11 (founder): the "expert" is the internal UI/UX tooling, not a person.**
+The audit therefore runs as two tracks:
+- **Track 1 — comprehensive tool audit (agent-driven):** the remaining rule categories beyond
+  CRITICAL — style consistency, layout/spacing rhythm, typography, animation, forms/feedback,
+  navigation — applied per-screen against the reskinned code and TITHE-DESIGN-SYSTEM.md.
+- **Track 2 — founder on-device feel check (TestFlight v2.0(3)):** the judgments that need
+  eyes + hands on hardware: ① suede texture density on OLED (D1) ② staggered-reveal motion
+  feel (Welcome / Problem / tagline) ③ haptics across pills, dial ticks, CTAs ④ block-screen
+  button behavior (shield-action handler's first real load) ⑤ stake-dial drag feel.
+  Photography direction + composition taste remain founder/designer calls.
+
+## SECOND AUDIT PASS — comprehensive design-quality review + fixes (2026-06-11)
+
+Track 1 ran: an adversarial cross-screen review of all 24 reskinned screens against the
+design system across the remaining rule dimensions (token discipline, layout rhythm,
+typography, motion, forms/feedback, navigation). **7 HIGH + ~15 MEDIUM findings — ALL
+HIGHs and nearly all MEDIUMs fixed same-day** (foundation inline + 4 parallel fix agents,
+build green first try):
+
+- **Chrome:** double progress bars on the audit step killed (chrome bar suppressed;
+  internal bar kept); legacy cream bar no longer renders over the sign-in photo
+- **Functional:** Paywall auto-advance now back-navigation-guarded (prevents
+  Back-from-Celebration re-entering Starting Schedule → duplicate schedule writes)
+- **Contrast:** Celebration stake summary rouge→rougeDark (final-screen small-text fix)
+- **Component adoption:** SuedeInfoSheet on Screen7 (dark-sheet HIGH); AuditPill on
+  Fitness config; SuedeRadioCard on Starting Schedule intake + Paywall plan cards;
+  TitheSuedeCTA gains `isLoading:` — both hand-rolled loading CTAs retired (restoring
+  9B's missing action haptic); Welcome CTA componentized
+- **Tokens minted + adopted:** `suedeBody` (16), `suedeLink` (13.5 link tier),
+  `suedeTitleHero` (32), `suedeQuestionTitle` (24), `stakeKnobBorder`
+- **Motion:** every remaining bare `withAnimation`/`.animation` Reduce-Motion-gated
+  (Screen7, container chrome, both progress bars); entrance-policy unified (suede
+  screens appear instantly; photo/brand screens keep staggered reveals)
+- **Rhythm:** KYC 88→96; 9B left-aligned, de-`\n`'d, bottom 60→38; Starting Schedule
+  gutters 24→22 + footer→38 + double-haptic removed; Paywall headline gutter
+- **Haptics:** audit question selection + Apple sign-in button + celebration `.success`
+  added; vocabulary now uniform
+
+**Verified-consistent record (from the same review):** suede chrome list exact; tracking
+uniform across every token use; gutters 22/30/26/32 per spec; CTA kind mapping 100% per
+spec table; Reduce Motion correct on all staggered reveals; error/loading language
+identical across KYC + 9B; zero adaptive-token leaks on suede screens.
+
+Remaining LOW/deferred: `configProgress` ramp feel (design's hand-tuned .5→.92 vs
+computed — judgment call, documented as D7), raw `.easeInOut(0.65)` Problem crossfade
+(matches design value, un-tokenized), skeleton pulse duration un-tokenized.
 
 ## How findings come back
 

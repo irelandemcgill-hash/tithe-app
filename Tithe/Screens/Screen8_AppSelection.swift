@@ -84,7 +84,7 @@ struct Screen8_AppSelection: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Text("These are the apps that go quiet when your commitment starts. Choose the ones that pull hardest. You can change this any time.")
-                .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                .font(TitheTypography.suedeBody)
                 .foregroundColor(TitheColors.ink70)
                 .lineSpacing(8)
                 .padding(.top, 20)
@@ -115,7 +115,7 @@ struct Screen8_AppSelection: View {
 
             Text("\(appCount) \(appCount == 1 ? "app" : "apps") will go quiet.")
                 .accessibilityLabel("\(appCount) app\(appCount == 1 ? "" : "s") will go quiet during your commitment")
-                .font(Font.custom("Inter18pt-Regular", size: 16.5, relativeTo: .body))
+                .font(TitheTypography.suedeBody)
                 .foregroundColor(TitheColors.ink70)
                 .padding(.top, 16)
 
@@ -131,7 +131,7 @@ struct Screen8_AppSelection: View {
                 } label: {
                     // rougeDark, not rouge — 13.5pt text needs 4.5:1 (rouge gave 3.97).
                     Text("Edit selection")
-                        .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                        .font(TitheTypography.suedeLink)
                         .foregroundColor(TitheColors.rougeDark)
                         .frame(minHeight: 44)
                 }

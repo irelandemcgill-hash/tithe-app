@@ -57,6 +57,7 @@ struct Screen13_Paywall: View {
                     .foregroundColor(TitheColors.espressoDeep)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
+                    .padding(.horizontal, 22)
 
                 // Trial timeline removed. The countdown-style visualization
                 // existed to manage anxiety about a surprise charge — anxiety
@@ -109,33 +110,15 @@ struct Screen13_Paywall: View {
                     // consequence begins. The new label names the action
                     // without performing enthusiasm or borrowing standard
                     // SaaS onboarding language. Renders as "BEGIN THE PRACTICE"
-                    // via .textCase(.uppercase). (Custom button — TitheSuedeCTA
-                    // has no loading state; the commitment moment is red.)
-                    Button {
-                        TitheHaptics.action()
+                    // via TitheSuedeCTA's uppercase treatment. The commitment
+                    // moment is red; the action haptic is built into the CTA.
+                    TitheSuedeCTA(
+                        title: "begin the practice",
+                        kind: .red,
+                        isLoading: isLoading
+                    ) {
                         handlePurchase()
-                    } label: {
-                        ZStack {
-                            Text("begin the practice")
-                                .font(TitheTypography.suedeCTA)
-                                .tracking(2.3)
-                                .textCase(.uppercase)
-                                .foregroundColor(TitheColors.bone)
-                                .opacity(isLoading ? 0 : 1)
-
-                            if isLoading {
-                                ProgressView()
-                                    .tint(TitheColors.bone)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 54)
-                        .background(TitheColors.rouge)
-                        .cornerRadius(TitheRadius.ctaPill)
-                        .shadow(color: TitheColors.espressoDeep.opacity(0.14), radius: 2, x: 0, y: 1)
                     }
-                    .buttonStyle(SuedePressStyle(cornerRadius: TitheRadius.ctaPill))
-                    .disabled(isLoading)
 
                     // Fine print
                     Text(finePrintText)
@@ -158,7 +141,7 @@ struct Screen13_Paywall: View {
                         }
                     } label: {
                         Text("Restore purchases")
-                            .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
+                            .font(TitheTypography.suedeLink)
                             .foregroundColor(TitheColors.ink45)
                             .frame(minHeight: 44)
                     }
@@ -182,7 +165,11 @@ struct Screen13_Paywall: View {
             // this screen (common on re-entry — a reinstall/re-onboard with an
             // active App Store subscription, or a persisted StoreKit-testing
             // trial), advance immediately so they are not stranded here.
-            if subscriptionService.isSubscribed {
+            // Forward arrival only — auto-advancing when the user navigated
+            // Back onto the paywall would bounce them forward again and make
+            // every screen before the paywall unreachable (same pattern as
+            // Screen3_SignIn's onAppear guard).
+            if subscriptionService.isSubscribed && !state.lastNavigationWasBack {
                 advancePastPaywall()
                 return
             }
@@ -207,9 +194,13 @@ struct Screen13_Paywall: View {
         } message: {
             Text(errorMessage)
         }
-        // Auto-advance if subscription becomes active
+        // Auto-advance if subscription becomes active — forward flow only.
+        // After a Back navigation, the entitlement refresh in .task can flip
+        // isSubscribed and would otherwise bounce the user forward off the
+        // screen they intentionally returned to. (A fresh purchase from this
+        // screen still advances via handlePurchase → advancePastPaywall.)
         .onChange(of: subscriptionService.isSubscribed) { _, isSubscribed in
-            if isSubscribed {
+            if isSubscribed && !state.lastNavigationWasBack {
                 advancePastPaywall()
             }
         }
@@ -239,6 +230,10 @@ struct Screen13_Paywall: View {
 
     // MARK: - Plan Card
 
+    /// Plan option as a shared SuedeRadioCard — the card chrome, radio
+    /// indicator, selection haptic, animation, and accessibility all come
+    /// from the canonical component; only the title/detail + price content
+    /// is paywall-specific.
     private func planCard(
         title: String,
         price: String,
@@ -247,10 +242,7 @@ struct Screen13_Paywall: View {
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: {
-            TitheHaptics.selection()
-            action()
-        }) {
+        SuedeRadioCard(isSelected: isSelected, action: action) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
@@ -276,47 +268,9 @@ struct Screen13_Paywall: View {
                         .font(TitheTypography.suedeMicro)
                         .foregroundColor(TitheColors.ink45)
                 }
-
-                // Radio indicator — selection is never color-alone.
-                ZStack {
-                    Circle()
-                        .strokeBorder(
-                            isSelected ? TitheColors.espressoDeep : TitheColors.inkControl,
-                            lineWidth: 1.5
-                        )
-                        .background(Circle().fill(isSelected ? TitheColors.espressoDeep : .clear))
-                        .frame(width: 21, height: 21)
-                    if isSelected {
-                        Circle()
-                            .fill(TitheColors.cream)
-                            .frame(width: 7, height: 7)
-                    }
-                }
-                .padding(.leading, 12)
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 17)
-            .background(isSelected ? TitheColors.skye : TitheColors.suedeFace.opacity(0.62))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(
-                        isSelected ? TitheColors.espressoDeep.opacity(0.55) : TitheColors.inkLine,
-                        lineWidth: 1.5
-                    )
-            )
-            .cornerRadius(16)
-            .shadow(
-                color: isSelected ? TitheColors.espressoDeep.opacity(0.12) : .clear,
-                radius: 3, x: 0, y: 1
-            )
         }
-        .buttonStyle(.plain)
         .padding(.horizontal, 22)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        // "Choose" over "select" — human language vs software language.
-        .accessibilityHint("double tap to choose this plan")
-        .animation(TitheAnimation.default, value: isSelected)
     }
 
     // MARK: - Purchase

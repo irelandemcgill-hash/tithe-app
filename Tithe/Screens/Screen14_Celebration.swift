@@ -15,6 +15,7 @@ struct Screen14_Celebration: View {
     @State private var headlineVisible = false
     @State private var subtextVisible = false
     @State private var ctaVisible = false
+    @State private var didFireSuccessHaptic = false
 
     /// Method-aware stake summary (spec Screen 11). Names the concrete
     /// consequence the user just configured; falls back gracefully until the
@@ -76,9 +77,11 @@ struct Screen14_Celebration: View {
                 Spacer().frame(height: 16)
 
                 // Method-aware stake summary (spec Screen 11).
+                // rougeDark, not rouge — small text on the wash needs the
+                // deep variant to clear the 4.5:1 small-text contrast rule.
                 Text(summaryText)
                     .font(TitheTypography.suedeSub)
-                    .foregroundColor(TitheColors.rouge)
+                    .foregroundColor(TitheColors.rougeDark)
                     .multilineTextAlignment(.center)
                     .lineSpacing(5)
                     .opacity(subtextVisible ? 1 : 0)
@@ -110,6 +113,12 @@ struct Screen14_Celebration: View {
             .padding(.horizontal, 22)
         }
         .onAppear {
+            // Terminal moment of onboarding — one success haptic, guarded so a
+            // re-appearance (e.g. returning from a sheet) never repeats it.
+            if !didFireSuccessHaptic {
+                didFireSuccessHaptic = true
+                TitheHaptics.success()
+            }
             if reduceMotion {
                 markVisible = true
                 headlineVisible = true

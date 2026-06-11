@@ -77,6 +77,7 @@ struct Screen3_SignIn: View {
                     // Continue (re-running Apple auth would be confusing, and
                     // onChange may not re-fire for the same user).
                     Button(action: {
+                        TitheHaptics.action()
                         if authService.currentUser != nil {
                             state.advance()
                         } else {
@@ -94,7 +95,8 @@ struct Screen3_SignIn: View {
                         }
                         .foregroundColor(TitheColors.bone)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 56)
+                        // minHeight (not fixed) so large Dynamic Type never clips.
+                        .frame(minHeight: 56)
                         .background(
                             Capsule()
                                 .fill(.ultraThinMaterial)
@@ -120,7 +122,7 @@ struct Screen3_SignIn: View {
 
                     if let errorMsg = authService.errorMessage {
                         Text(errorMsg)
-                            .font(TitheTypography.labelXSmall)
+                            .font(TitheTypography.suedeMicro)
                             .foregroundColor(TitheColors.rougeWarm)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 20)

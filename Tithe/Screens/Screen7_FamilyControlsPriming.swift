@@ -11,6 +11,7 @@ import SwiftUI
 struct Screen7_FamilyControlsPriming: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var showWhyModal = false
     @State private var showDeniedRecovery = false
@@ -25,11 +26,11 @@ struct Screen7_FamilyControlsPriming: View {
                     .transition(.opacity)
             } else {
                 primingView
-                    .titheFadeIn()
+                    .transition(.opacity)
             }
         }
         .sheet(isPresented: $showWhyModal) {
-            TitheInfoSheet(
+            SuedeInfoSheet(
                 title: "Why this matters",
                 bullets: [
                     "Tithe uses Apple's Screen Time framework to block apps during your focus sessions.",
@@ -54,7 +55,7 @@ struct Screen7_FamilyControlsPriming: View {
                 .lineSpacing(2)
 
             Text("Tithe needs access to Screen Time to keep your chosen apps quiet during your commitment. Tap Allow on the next screen.")
-                .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                .font(TitheTypography.suedeBody)
                 .foregroundColor(TitheColors.ink70)
                 .lineSpacing(8)
                 .padding(.top, 22)
@@ -71,7 +72,7 @@ struct Screen7_FamilyControlsPriming: View {
                         if focusAuthService.isAuthorized {
                             state.advance()
                         } else {
-                            withAnimation(TitheAnimation.standard) {
+                            withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
                                 showDeniedRecovery = true
                             }
                         }
@@ -80,7 +81,7 @@ struct Screen7_FamilyControlsPriming: View {
 
                 Button(action: { showWhyModal = true }) {
                     Text("Why this matters")
-                        .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                        .font(TitheTypography.suedeLink)
                         .foregroundColor(TitheColors.ink45)
                         .frame(minHeight: 44)
                 }
@@ -114,7 +115,7 @@ struct Screen7_FamilyControlsPriming: View {
                 .frame(maxWidth: 300, alignment: .leading)
 
             Text("Tithe needs Screen Time permission to run. Without it, the app can't do what you came here for. It takes about 20 seconds to enable in Settings.")
-                .font(Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body))
+                .font(TitheTypography.suedeBody)
                 .foregroundColor(TitheColors.ink70)
                 .lineSpacing(8)
                 .padding(.top, 22)
@@ -137,12 +138,12 @@ struct Screen7_FamilyControlsPriming: View {
                 }
 
                 Button {
-                    withAnimation(TitheAnimation.standard) {
+                    withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
                         showDeniedRecovery = false
                     }
                 } label: {
                     Text("Try again")
-                        .font(Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote))
+                        .font(TitheTypography.suedeLink)
                         .foregroundColor(TitheColors.ink45)
                         .frame(minHeight: 44)
                 }

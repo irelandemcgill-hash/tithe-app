@@ -59,7 +59,7 @@ struct Screen9A_KYCCollection: View {
             VStack(spacing: 0) {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: TitheSpacing.lg) {
-                        Spacer().frame(height: 88)
+                        Spacer().frame(height: 96)
 
                         VStack(alignment: .leading, spacing: TitheSpacing.sm) {
                             Text("Verify your identity")
@@ -157,7 +157,7 @@ struct Screen9A_KYCCollection: View {
                                     Button("Dwolla Privacy") { showDwollaPrivacy = true }
                                         .frame(minHeight: 44)
                                 }
-                                .font(Font.custom("Inter18pt-Medium", size: 13, relativeTo: .footnote))
+                                .font(TitheTypography.suedeLink)
                                 .foregroundColor(TitheColors.rougeDark)
                             }
                         }
@@ -185,7 +185,7 @@ struct Screen9A_KYCCollection: View {
                 ) {
                     submit()
                 }
-                .animation(TitheAnimation.motion(.easeInOut, reduceMotion: reduceMotion), value: canSubmit)
+                .animation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion), value: canSubmit)
                 .padding(.bottom, 38)
             }
             .padding(.horizontal, 22)
