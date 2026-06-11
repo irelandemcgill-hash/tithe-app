@@ -29,6 +29,8 @@
 	<string>Tithe uses your calendar to automatically start focus sessions when confirmed meetings begin.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Tithe reads your activity data to verify fitness goals when you redirect focus toward your wellbeing.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Tithe never adds or changes your health data. Only read access is used, to verify your fitness goals.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Inter_18pt-Regular.ttf</string>
