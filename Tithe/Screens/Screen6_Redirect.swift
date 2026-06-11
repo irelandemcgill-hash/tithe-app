@@ -58,17 +58,27 @@ struct Screen6_Redirect: View {
                     .padding(.top, 9)
                     .fixedSize(horizontal: false, vertical: true)
 
+                // Founder R2: uniform card heights (descriptions wrap unevenly);
+                // on selection the chosen icon turns rouge and the other cards
+                // recede — visible, but clearly not chosen.
                 VStack(spacing: 10) {
                     ForEach(cards, id: \.method) { card in
                         SuedeRadioCard(
                             title: card.title,
                             subtitle: card.description,
                             icon: card.method.iconName,
+                            selectedIconColor: TitheColors.rouge,
+                            minContentHeight: 64,
                             isSelected: state.selectedMethod == card.method,
                             action: { state.selectedMethod = card.method }
                         )
+                        .opacity(
+                            state.selectedMethod == nil || state.selectedMethod == card.method
+                                ? 1 : 0.45
+                        )
                     }
                 }
+                .animation(TitheAnimation.default, value: state.selectedMethod)
                 .padding(.top, 20)
 
                 Spacer(minLength: 12)

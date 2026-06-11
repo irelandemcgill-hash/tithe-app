@@ -59,40 +59,30 @@ struct Screen6C_TheDeal: View {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer().frame(height: 96)
 
-                // Kicker row
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: TitheRadius.md)
-                            .fill(TitheColors.skye.opacity(0.34))
-                            .frame(width: 44, height: 44)
-                        Image(systemName: "checkmark.seal.fill")
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundColor(TitheColors.rouge)
-                    }
-                    Text("The deal")
-                        .font(TitheTypography.suedeKicker)
-                        .tracking(3.2)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.ink45)
-                }
-                .accessibilityElement(children: .combine)
+                // Locked headline restored (founder R2: the tracked-caps kicker
+                // replaced it and read as synthetic; the doc's headline wins).
+                Text("Here's the deal.")
+                    .font(TitheTypography.suedeTitle)
+                    .tracking(-0.7)
+                    .foregroundColor(TitheColors.espressoDeep)
 
-                // Terms — display treatment; first line carries full ink.
-                VStack(alignment: .leading, spacing: 16) {
+                // Terms — calm body reading (founder R2: the 24pt display
+                // treatment read messy across four paragraphs).
+                VStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(terms.enumerated()), id: \.offset) { index, line in
                         Text(line)
-                            .font(TitheTypography.suedeDealTerms)
-                            .tracking(-0.3)
+                            .font(TitheTypography.suedeBody)
                             .foregroundColor(
                                 index == 0
                                     ? TitheColors.espressoDeep
-                                    : TitheColors.espressoDeep.opacity(0.78)
+                                    : TitheColors.ink70
                             )
-                            .lineSpacing(7)
+                            .lineSpacing(8)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(.top, 24)
+                .padding(.top, 20)
+                .frame(maxWidth: 330, alignment: .leading)
                 .accessibilityElement(children: .combine)
 
                 Spacer(minLength: 12)

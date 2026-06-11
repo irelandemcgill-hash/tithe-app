@@ -69,7 +69,8 @@ struct Screen6B_PathConcrete: View {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer().frame(height: 96)
 
-                // Kicker row
+                // Path marker — plain label, no tracked caps, no separator dot
+                // (founder R2: the kicker treatment read as synthetic).
                 HStack(spacing: 12) {
                     ZStack {
                         RoundedRectangle(cornerRadius: TitheRadius.md)
@@ -79,13 +80,12 @@ struct Screen6B_PathConcrete: View {
                             .font(.system(size: 19, weight: .medium))
                             .foregroundColor(TitheColors.rouge)
                     }
-                    Text("Your path · \(pathLabel)")
-                        .font(TitheTypography.suedeKicker)
-                        .tracking(3.2)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.ink45)
+                    Text(pathLabel)
+                        .font(Font.custom("Figtree-SemiBold", size: 15, relativeTo: .subheadline))
+                        .foregroundColor(TitheColors.ink70)
                 }
                 .accessibilityElement(children: .combine)
+                .accessibilityLabel("Your path: \(pathLabel)")
 
                 Text(headline)
                     .font(TitheTypography.suedeTitleEmphatic)
@@ -95,17 +95,20 @@ struct Screen6B_PathConcrete: View {
                     .padding(.top, 22)
                     .fixedSize(horizontal: false, vertical: true)
 
-                // Body — one sentence per line, the design's reading rhythm.
-                VStack(alignment: .leading, spacing: 13) {
+                // Body — calmer reading (founder R2: hard to read). Copy is the
+                // LOCKED doc verbatim; if it still reads wordy on device, that's
+                // a copy-doc revision call (flagged).
+                VStack(alignment: .leading, spacing: 14) {
                     ForEach(bodyLines, id: \.self) { line in
                         Text(line)
-                            .font(TitheTypography.suedeSub)
+                            .font(TitheTypography.suedeBody)
                             .foregroundColor(TitheColors.ink70)
-                            .lineSpacing(6)
+                            .lineSpacing(8)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(.top, 16)
+                .padding(.top, 18)
+                .frame(maxWidth: 330, alignment: .leading)
                 .accessibilityElement(children: .combine)
 
                 Spacer(minLength: 12)

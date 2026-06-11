@@ -88,44 +88,40 @@ struct AuditOnboardingView: View {
 
     // MARK: - Intro
 
-    /// Dedicated entry screen for the audit (design step 0) — a calm,
-    /// observational opening: editorial image card, centered title block,
-    /// red Begin. PHOTOGRAPHY IS PLACEHOLDER (AuditPhoto imageset — flag F6).
+    /// Dedicated entry screen for the audit (founder R2 restructure): the grey
+    /// placeholder image card actively hurt the read and the screen didn't
+    /// signal "short guided audit" — moment layout now leads with the purpose
+    /// and a duration meta-line. (Editorial image returns with real
+    /// photography — flag F6.)
     private var auditIntro: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             Spacer()
-
-            // Image card — the one editorial image in the flow.
-            Image("AuditPhoto")
-                .resizable()
-                .scaledToFill()
-                .frame(width: 236, height: 236)
-                .clipShape(RoundedRectangle(cornerRadius: 24))
-                .shadow(color: TitheColors.espressoDeep.opacity(0.18), radius: 15, x: 0, y: 10)
-                .accessibilityHidden(true)
 
             Text(CopyBank.AlgorithmAudit.introTitle)
                 .font(TitheTypography.suedeTitleHero)
                 .tracking(-0.9)
                 .foregroundStyle(TitheColors.espressoDeep)
-                .multilineTextAlignment(.center)
                 .lineSpacing(2)
-                .padding(.top, 34)
-
-            Text(CopyBank.AlgorithmAudit.introBody)
-                .font(TitheTypography.suedeSub)
-                .foregroundStyle(TitheColors.ink70)
-                .multilineTextAlignment(.center)
-                .lineSpacing(7)
-                .padding(.top, 13)
-                .frame(maxWidth: 300)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text(CopyBank.AlgorithmAudit.introSubtext)
-                .font(TitheTypography.suedeMicro)
-                .foregroundStyle(TitheColors.ink45)
-                .multilineTextAlignment(.center)
-                .padding(.top, 10)
+            Text(CopyBank.AlgorithmAudit.introBody)
+                .font(TitheTypography.suedeBody)
+                .foregroundStyle(TitheColors.ink70)
+                .lineSpacing(8)
+                .padding(.top, 18)
+                .frame(maxWidth: 320, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            // The "what is this" meta line — clock signals a short, guided pass.
+            HStack(spacing: 8) {
+                Image(systemName: "clock")
+                    .font(.system(size: 13, weight: .medium))
+                    .accessibilityHidden(true)
+                Text(CopyBank.AlgorithmAudit.introSubtext)
+                    .font(TitheTypography.suedeLink)
+            }
+            .foregroundStyle(TitheColors.ink45)
+            .padding(.top, 16)
 
             Spacer()
 

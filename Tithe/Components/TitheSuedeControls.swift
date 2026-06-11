@@ -21,6 +21,11 @@ import SwiftUI
 struct SuedeRadioCard<Content: View>: View {
     let isSelected: Bool
     var icon: String? = nil
+    /// Icon tint when selected (founder R2: the chosen path's icon turns rouge).
+    var selectedIconColor: Color? = nil
+    /// Equalizes sibling card heights when descriptions wrap unevenly
+    /// (founder R2: choose-path spacing). nil = natural height.
+    var minContentHeight: CGFloat? = nil
     let action: () -> Void
     @ViewBuilder let content: () -> Content
 
@@ -37,7 +42,10 @@ struct SuedeRadioCard<Content: View>: View {
                             .frame(width: 40, height: 40)
                         Image(systemName: icon)
                             .font(.system(size: 17, weight: .medium))
-                            .foregroundColor(TitheColors.espressoDeep)
+                            .foregroundColor(
+                                isSelected ? (selectedIconColor ?? TitheColors.espressoDeep)
+                                           : TitheColors.espressoDeep
+                            )
                     }
                 }
 
@@ -61,6 +69,7 @@ struct SuedeRadioCard<Content: View>: View {
                     }
                 }
             }
+            .frame(minHeight: minContentHeight)
             .padding(.vertical, 15)
             .padding(.horizontal, 16)
             .background(isSelected ? TitheColors.skye : TitheColors.suedeFace.opacity(0.62))
@@ -91,10 +100,18 @@ extension SuedeRadioCard {
         title: String,
         subtitle: String? = nil,
         icon: String? = nil,
+        selectedIconColor: Color? = nil,
+        minContentHeight: CGFloat? = nil,
         isSelected: Bool,
         action: @escaping () -> Void
     ) where Content == SuedeRadioCardLabel {
-        self.init(isSelected: isSelected, icon: icon, action: action) {
+        self.init(
+            isSelected: isSelected,
+            icon: icon,
+            selectedIconColor: selectedIconColor,
+            minContentHeight: minContentHeight,
+            action: action
+        ) {
             SuedeRadioCardLabel(title: title, subtitle: subtitle)
         }
     }
