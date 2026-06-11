@@ -28,9 +28,14 @@ Path made concrete (×3 paths) · The deal (×3) · Algorithm Audit (intro → p
 → commitments → "Noted.") · Permission (+ denied recovery) · Select apps (+ "Set." beat) ·
 Your tithe (stake dial) · Sign-in (reachable on all paths after Select apps).
 
-**OUT (no designs yet — do not grade):** KYC, Link accounts, Connect Health, Fitness goals,
-Notifications, Paywall, Starting schedule, Ready/celebration, core loop, app shell. These are
-batch-2 surfaces; the visual cliff after the stake screen is known.
+**UPDATE 2026-06-11 — the tail is now IN scope.** The suede system was formalized
+(`TITHE-DESIGN-SYSTEM.md`) and extended to the entire tail: KYC, Link accounts, Connect
+Health, Fitness goals, Notifications, Paywall (layout only — copy verbatim), Starting
+schedule, Celebration. The visual cliff is gone; the full Welcome→Celebration flow is one
+language. These extend-by-system screens have no designer artboards — grade them against
+the design-system doc's patterns rather than canvas fidelity.
+
+**OUT (still):** core loop, app shell / main-app surfaces, Launch screen (lockup pending).
 
 ---
 

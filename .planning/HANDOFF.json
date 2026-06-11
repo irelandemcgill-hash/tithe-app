@@ -20,7 +20,7 @@
     {"id": 8, "name": "Expert audit (ui-ux-pro-max skill, computed WCAG): 8 contrast failures + 7 sub-44pt links + fixed-height CTAs FIXED (c0fb4d1); deviations D4 press-state / D5 motion curve / D6 inline header row CLOSED, D7 skipped w/ rationale (5c42887). Ledger in EXPERT-AUDIT-PACKAGE.md", "status": "done", "commit": "c0fb4d1 + 5c42887"}
   ],
   "remaining_tasks": [
-    {"id": 9, "name": "Tail screens reskin (KYC, Link accounts, Connect Health, Fitness goals, Notifications, Paywall, Starting schedule, Celebration/Ready) — awaiting designer batch 2 OR extend suede system by hand", "status": "not_started"},
+    {"id": 9, "name": "Tail screens reskin — DONE 2026-06-11 (extend-by-system): design system formalized (TITHE-DESIGN-SYSTEM.md + TitheSuedeControls) and ALL tail screens reskinned (KYC, Link, Health, Fitness, Notifications, Paywall layout-only, Schedule, Celebration). Commits d6077ce/784b6c0/4895875/873f272. Zero visual cliff Welcome->Celebration.", "status": "done"},
     {"id": 10, "name": "Core-loop + steady-state copy batch from LOCKED v2 doc (Active Session, Exit Warning/Confirm, Home greetings, History, Receipt)", "status": "not_started"},
     {"id": 11, "name": "Human expert taste pass — scope slimmed by automated audit to: D1 suede texture density on OLED, D8 status bar, motion feel, photography, composition (EXPERT-AUDIT-PACKAGE.md ready)", "status": "not_started"},
     {"id": 12, "name": "Deferred paywall-logic review items (PAYWALL-KYC-SWIFT-REVIEW.md): H1 PaywallView entry refresh, M2 hardcoded 14, H2 exhaustive switch", "status": "not_started"},
