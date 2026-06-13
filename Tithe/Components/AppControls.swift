@@ -1,0 +1,318 @@
+import SwiftUI
+
+// MARK: - App component kit (Dev Handoff Part 1, §2)
+//
+// The reusable control layer for the heritage-luxury editorial system. Every
+// component consumes ONLY AppColor / AppFont / Space / Radius tokens — no literal
+// colors, sizes, or fonts at the call site. Press feedback is always an opacity
+// change (easeOut 0.12), never a scale/spring (Hard Rule #6). Buttons are always
+// Capsules with UPPERCASE tracked labels (Hard Rule #3).
+
+// MARK: - Press feedback
+
+/// Opacity-only press feedback. No scale, no spring (Hard Rule #6).
+struct PressOpacityStyle: ButtonStyle {
+    var pressedOpacity: Double = 0.85
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? pressedOpacity : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Styled text helpers (display / eyebrow)
+//
+// Return `Text` so callers can still chain alignment/lineSpacing. Uppercasing +
+// tracking are applied here so screens never hand-write them.
+enum AppText {
+    static func eyebrow(_ s: String, color: Color = AppColor.ink40) -> Text {
+        Text(s.uppercased()).font(AppFont.eyebrow).tracking(AppFont.Track.eyebrow).foregroundColor(color)
+    }
+    static func displayHero(_ s: String, color: Color = AppColor.ink) -> Text {
+        Text(s.uppercased()).font(AppFont.displayHero).tracking(AppFont.Track.displayHero).foregroundColor(color)
+    }
+    static func displayTitle(_ s: String, color: Color = AppColor.ink) -> Text {
+        Text(s.uppercased()).font(AppFont.displayTitle).tracking(AppFont.Track.displayTitle).foregroundColor(color)
+    }
+    static func displaySection(_ s: String, color: Color = AppColor.ink) -> Text {
+        Text(s.uppercased()).font(AppFont.displaySection).tracking(AppFont.Track.displaySection).foregroundColor(color)
+    }
+}
+
+/// Light page surfaces vs dark/photographic covers — drives token inversion.
+enum AppSurface { case light, dark }
+
+// MARK: - Primary CTA (§2.3)
+
+/// Full-width ink Capsule with a cream uppercase label. On dark/photographic
+/// covers it inverts to a cream pill with an ink label.
+struct SolidPill: View {
+    let title: String
+    var surface: AppSurface = .light
+    var isEnabled: Bool = true
+    var isLoading: Bool = false
+    /// VoiceOver reads the human sentence, not the uppercased glyph string.
+    var voiceOverLabel: String? = nil
+    let action: () -> Void
+
+    private var fill: Color {
+        switch surface {
+        case .light: return isEnabled ? AppColor.ink : AppColor.ink.opacity(0.40)
+        case .dark:  return isEnabled ? AppColor.cream : AppColor.cream.opacity(0.40)
+        }
+    }
+    private var labelColor: Color {
+        switch surface {
+        case .light: return isEnabled ? AppColor.cream : AppColor.cream.opacity(0.60)
+        case .dark:  return isEnabled ? AppColor.ink : AppColor.ink.opacity(0.60)
+        }
+    }
+
+    var body: some View {
+        Button {
+            guard isEnabled, !isLoading else { return }
+            action()
+        } label: {
+            ZStack {
+                if isLoading {
+                    ProgressView().tint(labelColor)
+                } else {
+                    Text(title.uppercased())
+                        .font(AppFont.ctaLabel)
+                        .tracking(AppFont.Track.ctaLabel)
+                        .foregroundColor(labelColor)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .padding(.vertical, 17)
+            .background(fill)
+            .clipShape(Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PressOpacityStyle())
+        .disabled(!isEnabled || isLoading)
+        .accessibilityLabel(voiceOverLabel ?? title)
+    }
+}
+
+// MARK: - Secondary / Ghost CTA (§2.4)
+
+/// Transparent Capsule with a hairline border. Non-blocking actions
+/// ("Step away", "Continue", "Go back"); no loading state.
+struct GhostPill: View {
+    let title: String
+    var surface: AppSurface = .light
+    var isEnabled: Bool = true
+    var voiceOverLabel: String? = nil
+    let action: () -> Void
+
+    private var border: Color {
+        switch surface {
+        case .light: return isEnabled ? AppColor.ink.opacity(0.40) : AppColor.hair
+        case .dark:  return AppColor.cream72
+        }
+    }
+    private var labelColor: Color {
+        switch surface {
+        case .light: return isEnabled ? AppColor.ink : AppColor.ink40
+        case .dark:  return AppColor.cream
+        }
+    }
+
+    var body: some View {
+        Button {
+            guard isEnabled else { return }
+            action()
+        } label: {
+            Text(title.uppercased())
+                .font(AppFont.ctaLabel)
+                .tracking(AppFont.Track.ctaLabel)
+                .foregroundColor(labelColor)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .padding(.vertical, 15)
+                .overlay(Capsule().strokeBorder(border, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .disabled(!isEnabled)
+        .accessibilityLabel(voiceOverLabel ?? title)
+    }
+}
+
+// MARK: - Quiet action (§2.4, third tier)
+
+/// Borderless centered text button — "Go back" / "Skip". ≥44 target via padding.
+struct QuietAction: View {
+    let title: String
+    var surface: AppSurface = .light
+    let action: () -> Void
+
+    private var color: Color { surface == .light ? AppColor.ink62 : AppColor.cream72 }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(AppFont.bodyMedium)
+                .foregroundColor(color)
+                .frame(minHeight: 44)
+                .padding(.horizontal, Space.sm)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+    }
+}
+
+// MARK: - Page header (§2.5)
+
+/// Inline navigation chrome drawn at the top of a page — no UINavigationBar, no
+/// bar background, divider, or blur. Back chevron is a 44×44 target even though
+/// the glyph is small; centered wordmark or eyebrow step label; balanced trailing.
+struct PageHeader<Trailing: View>: View {
+    var surface: AppSurface = .light
+    /// When set, an eyebrow step label is centered instead of the wordmark.
+    var stepLabel: String? = nil
+    var showsWordmark: Bool = true
+    var onBack: (() -> Void)? = nil
+    @ViewBuilder var trailing: () -> Trailing
+
+    init(
+        surface: AppSurface = .light,
+        stepLabel: String? = nil,
+        showsWordmark: Bool = true,
+        onBack: (() -> Void)? = nil,
+        @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
+    ) {
+        self.surface = surface
+        self.stepLabel = stepLabel
+        self.showsWordmark = showsWordmark
+        self.onBack = onBack
+        self.trailing = trailing
+    }
+
+    private var tint: Color { surface == .light ? AppColor.ink : AppColor.cream72 }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            // Leading — back chevron or balancing spacer.
+            if let onBack {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
+                        .imageScale(.large)
+                        .foregroundColor(tint)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                .accessibilityLabel("Back")
+            } else {
+                Color.clear.frame(width: 44, height: 44)
+            }
+
+            Spacer(minLength: 0)
+
+            // Center — step label takes precedence over the wordmark.
+            if let stepLabel {
+                AppText.eyebrow(stepLabel, color: tint)
+            } else if showsWordmark {
+                Image("TitheLogo")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 18)
+                    .foregroundColor(tint)
+                    .accessibilityHidden(true)
+            }
+
+            Spacer(minLength: 0)
+
+            // Trailing — balanced to keep the center centered.
+            trailing().frame(minWidth: 44, alignment: .trailing)
+        }
+    }
+}
+
+// MARK: - Input field row (§2.8)
+
+/// Hairline-separated label/value row — no boxed field, no focus ring. The value
+/// slot holds the screen's actual TextField/value text. Error surfaces as an
+/// oxblood helper line below; the separator stays hair (never turn the field red).
+struct FieldRow<Value: View>: View {
+    let label: String
+    var showsTopHair: Bool = true
+    var error: String? = nil
+    @ViewBuilder var value: () -> Value
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if showsTopHair {
+                Rectangle().fill(AppColor.hair).frame(height: 1)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                Text(label.uppercased())
+                    .font(AppFont.fieldLabel)
+                    .tracking(AppFont.Track.fieldLabel)
+                    .foregroundColor(AppColor.ink40)
+                Spacer(minLength: 16)
+                value()
+                    .font(AppFont.body)
+                    .multilineTextAlignment(.trailing)
+            }
+            .padding(.vertical, 13)
+            .frame(minHeight: 44)
+
+            if let error {
+                HStack {
+                    Spacer(minLength: 0)
+                    Text(error)
+                        .font(AppFont.bodySmall)
+                        .foregroundColor(AppColor.oxblood)
+                        .multilineTextAlignment(.trailing)
+                }
+                .padding(.bottom, 8)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Empty state (§2.7)
+
+/// A spare, type-and-space empty screen — never an illustration or grey "no data"
+/// graphic (handoff anti-pattern). Mist ground, fades in on first appear.
+struct EmptyState: View {
+    let eyebrow: String
+    let title: String
+    let message: String
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
+
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: Space.md) {
+            Spacer()
+            AppText.eyebrow(eyebrow)
+            AppText.displayTitle(title).multilineTextAlignment(.center)
+            Text(message)
+                .font(AppFont.body)
+                .foregroundColor(AppColor.ink62)
+                .multilineTextAlignment(.center)
+                .lineSpacing(7)
+            if let actionTitle, let action {
+                SolidPill(title: actionTitle, action: action)
+                    .padding(.top, Space.sm)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, Space.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppColor.mist.ignoresSafeArea())
+        .opacity(shown ? 1 : 0)
+        .onAppear {
+            if reduceMotion { shown = true }
+            else { withAnimation(.easeIn(duration: 0.4)) { shown = true } }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

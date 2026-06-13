@@ -77,6 +77,7 @@ enum AppFont {
     static let labelStrong = Font.custom(mediumFace, size: 17,   relativeTo: .headline)   // ×1.10 — row/card names
     static let bodyLarge   = Font.custom(bodyFace,   size: 16.5, relativeTo: .body)       // ×1.50 — lead body
     static let body        = Font.custom(bodyFace,   size: 15,   relativeTo: .body)       // ×1.50 — body / reflective lines
+    static let bodyMedium  = Font.custom(mediumFace, size: 15,   relativeTo: .body)       // body weight Medium — QuietAction ("Go back" / "Skip")
     static let bodySmall   = Font.custom(bodyFace,   size: 13.5, relativeTo: .footnote)   // ×1.50 — supporting / legal
     static let eyebrow     = Font.custom(mediumFace, size: 11,   relativeTo: .caption)    // track +2.20, UPPER — over-line label
     static let fieldLabel  = Font.custom(mediumFace, size: 12.5, relativeTo: .caption)    // track +0.38, UPPER — form labels
