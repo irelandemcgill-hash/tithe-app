@@ -56,11 +56,13 @@ struct OnboardingContainerView: View {
             .transition(.opacity)
             .id(state.currentScreen)
 
-            // Top chrome. Suede screens use the design's inline header row —
-            // back chevron + progress bar on one line at the 22pt gutter
-            // (audit D6); dark screens keep the original two-overlay chrome
-            // until their reskin lands.
-            if state.currentScreen.usesSuedeChrome {
+            // Top chrome. Screens migrated to the 2026-06 Dev-Handoff system
+            // self-chrome via PageHeader (full-bleed cover) — the container draws
+            // NO overlay for them. Suede screens use the inline header row (audit
+            // D6); remaining dark screens keep the original two-overlay chrome.
+            if state.currentScreen.usesAppChrome {
+                EmptyView()
+            } else if state.currentScreen.usesSuedeChrome {
                 if state.currentScreen.showsBackButton || state.currentScreen.showsProgressBar {
                     HStack(spacing: 14) {
                         if state.currentScreen.showsBackButton {

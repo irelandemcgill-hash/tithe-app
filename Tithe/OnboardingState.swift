@@ -106,10 +106,24 @@ enum OnboardingScreen: Int, CaseIterable {
         switch self {
         // Only screens whose suede reskin has LANDED — listing a still-dark
         // screen here renders an invisible ink chevron on espresso.
-        case .thesis, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal,
+        // (Screens migrated to the 2026-06 Dev-Handoff system move OUT of this
+        // list and into usesAppChrome — they self-chrome via PageHeader.)
+        case .intent, .howItWorks, .redirect, .pathConcrete, .theDeal,
              .algorithmAudit, .familyControls, .appSelection, .amount,
              .kycCollection, .linkAccounts, .healthKitPriming, .fitnessConfig,
              .notifications, .paywall, .startingSchedule, .celebration:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Screens rebuilt in the 2026-06 "Dev Handoff Part 1" design system. Each
+    /// draws its own inline chrome (PageHeader) and full-bleed field, so the
+    /// container renders NO chrome overlay for them. Extend as screens migrate.
+    var usesAppChrome: Bool {
+        switch self {
+        case .thesis, .problem, .tagline:
             return true
         default:
             return false

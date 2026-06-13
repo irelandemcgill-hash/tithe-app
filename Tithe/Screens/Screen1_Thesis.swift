@@ -1,111 +1,72 @@
 import SwiftUI
 
-// MARK: - Screen 1 — Welcome (design reference 01, artboard instance)
-// First contact, suede retheme: flat wash ground, rouge wordmark + headline,
-// warm-charcoal turn line, espresso CTA with bone label.
-// Layout/values from the designer's coded canvas (F_Welcome with the artboard
-// overrides: bg suedeWash, ink rouge, subInk espressoWarm, btn espressoDeep).
-// Copy: LOCKED v2 doc (identical strings on canvas + doc).
-// Spec: .planning/audit-intake/DESIGN-REFERENCE-SPEC.md
-// Staggered reveal: wordmark → headline → subtext → CTA. Reduce Motion skips it.
+// MARK: - Screen 1 — Welcome (Dev Handoff Part 1, §3.1 — first cover moment)
+//
+// A solid BLUE field ("your world", the start of the temperature arc). Wordmark
+// at top via PageHeader; type lower-left; one low action. Display voice (Archivo
+// Black, UPPERCASE) carries the fact; quiet sentence-case body carries the
+// promise — the system's loud/quiet contrast. Copy: LOCKED v2 doc.
+// Calm opacity reveal (no spring, Hard Rule #6); Reduce Motion shows all at once.
 
 struct Screen1_Thesis: View {
     @EnvironmentObject var state: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var markVisible = false
-    @State private var headlineVisible = false
-    @State private var subtextVisible = false
-    @State private var ctaVisible = false
+    @State private var headlineShown = false
+    @State private var bodyShown = false
+    @State private var actionShown = false
 
     var body: some View {
         ZStack {
-            // Welcome is deliberately FLAT (no suede texture) — the held brand
-            // instant; texture begins at the list screens.
-            TitheColors.suedeWash.ignoresSafeArea()
+            AppColor.blue.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                Spacer().frame(height: 74)
+                PageHeader(surface: .light)
+                    .padding(.top, Space.top)
 
-                // Wordmark — real brand asset, rouge tint, design h≈37 (23 × 1.6).
-                Image("TitheLogo")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundColor(TitheColors.rouge)
-                    .frame(height: 37)
-                    .opacity(markVisible ? 1 : 0)
-                    .accessibilityLabel("Tithe")
+                Spacer()
 
-                // Hero couplet — the fact, then the lighter promise.
-                VStack(spacing: 20) {
-                    Text("Your attention has a price.")
-                        .font(TitheTypography.suedeHero)
-                        .tracking(-1.3)
-                        .foregroundColor(TitheColors.rouge)
-                        .multilineTextAlignment(.center)
-                        .opacity(headlineVisible ? 1 : 0)
+                VStack(alignment: .leading, spacing: Space.lg) {
+                    // The fact — loud register, lower-left.
+                    AppText.displayHero("Your attention has a price.")
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .minimumScaleFactor(0.75)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                        .opacity(headlineShown ? 1 : 0)
 
-                    // Founder R1: bigger, single line, weightier face — the
-                    // promise shouldn't whisper under the fact.
+                    // The promise — quiet sentence-case counterpoint.
                     Text("For once, you get to set it.")
-                        .font(Font.custom("Figtree-SemiBold", size: 26, relativeTo: .title2))
-                        .tracking(-0.4)
-                        .foregroundColor(TitheColors.espressoWarm)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .opacity(subtextVisible ? 1 : 0)
+                        .font(AppFont.bodyLarge)
+                        .foregroundColor(AppColor.ink62)
+                        .opacity(bodyShown ? 1 : 0)
+
+                    VStack(spacing: Space.sm) {
+                        SolidPill(title: "Begin") { state.advance() }
+                            .accessibilityHidden(!actionShown)
+                        // Sign-in is deferred — reassure up front.
+                        Text("No account needed yet.")
+                            .font(AppFont.bodySmall)
+                            .foregroundColor(AppColor.ink40)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .accessibilityHidden(!actionShown)
+                    }
+                    .padding(.top, Space.md)
+                    .opacity(actionShown ? 1 : 0)
                 }
-                .frame(maxHeight: .infinity)
-
-                // CTA — pill (founder R1: rect read as "uninteresting"; full
-                // intro-motion treatment prototyped separately).
-                TitheSuedeCTA(title: "Begin", kind: .espresso, shape: .pill) {
-                    state.advance()
-                }
-                .opacity(ctaVisible ? 1 : 0)
-                // Exclude from the accessibility tree until visually present —
-                // otherwise VoiceOver can advance before the content is heard.
-                .accessibilityHidden(!ctaVisible)
-
-                // Micro — sign-in is deferred; reassure up front.
-                // WCAG: the design's rouge@50% read 2.14:1; espressoWarm (the
-                // subline ink) reads 10.6:1 and keeps the warm register.
-                Text("No account needed yet.")
-                    .font(TitheTypography.suedeMicro)
-                    .foregroundColor(TitheColors.espressoWarm)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 10)
-                    .opacity(ctaVisible ? 1 : 0)
-                    .accessibilityHidden(!ctaVisible)
-
-                Spacer().frame(height: 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 30)
+            .padding(.horizontal, Space.xl)
+            .padding(.bottom, Space.xxl)
         }
         .onAppear {
-            // Reduce Motion: show everything at once — the CTA must not be
-            // gated behind a fade chain for users who can't sit through it.
             if reduceMotion {
-                markVisible = true
-                headlineVisible = true
-                subtextVisible = true
-                ctaVisible = true
+                headlineShown = true; bodyShown = true; actionShown = true
                 return
             }
-            withAnimation(TitheAnimation.suedeEnter(1.0).delay(0.3)) {
-                markVisible = true
-            }
-            withAnimation(TitheAnimation.suedeEnter(1.0).delay(1.0)) {
-                headlineVisible = true
-            }
-            withAnimation(TitheAnimation.suedeEnter(0.8).delay(1.8)) {
-                subtextVisible = true
-            }
-            withAnimation(TitheAnimation.suedeEnter(0.8).delay(2.6)) {
-                ctaVisible = true
-            }
+            withAnimation(.easeInOut(duration: 0.5).delay(0.2)) { headlineShown = true }
+            withAnimation(.easeInOut(duration: 0.5).delay(0.7)) { bodyShown = true }
+            withAnimation(.easeInOut(duration: 0.5).delay(1.1)) { actionShown = true }
         }
     }
 }
