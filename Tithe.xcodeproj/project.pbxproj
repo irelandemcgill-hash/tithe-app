@@ -15,6 +15,7 @@
 		CCCC00000000000000000001 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000001 /* Figtree-SemiBold.ttf */; };
 		CCCC0000000000000000000B /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD0000000000000000000B /* Figtree-Bold.ttf */; };
 		CCCC0000000000000000000E /* Figtree-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD0000000000000000000E /* Figtree-ExtraBold.ttf */; };
+		CCCC000000000000000000A0 /* ArchivoBlack-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD000000000000000000A0 /* ArchivoBlack-Regular.ttf */; };
 		AAA000SU01 /* TitheSuedeBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000SU01 /* TitheSuedeBackground.swift */; };
 		AAA000SU02 /* TitheSuedeControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000SU02 /* TitheSuedeControls.swift */; };
 		CCCC00000000000000000002 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
@@ -84,6 +85,7 @@
 		AAA00073 /* ActiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00073 /* ActiveSessionView.swift */; };
 		AAA00074 /* SessionCompleteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00074 /* SessionCompleteView.swift */; };
 		AAA00080 /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
+		AAA00081 /* AppDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00081 /* AppDesignSystem.swift */; };
 		AAA00090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		AAA00091 /* FocusAuthorizationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00091 /* FocusAuthorizationService.swift */; };
 		AAA00092 /* ConsequenceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00092 /* ConsequenceRecord.swift */; };
@@ -291,6 +293,7 @@
 		DDDD00000000000000000001 /* Figtree-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-SemiBold.ttf"; sourceTree = "<group>"; };
 		DDDD0000000000000000000B /* Figtree-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-Bold.ttf"; sourceTree = "<group>"; };
 		DDDD0000000000000000000E /* Figtree-ExtraBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-ExtraBold.ttf"; sourceTree = "<group>"; };
+		DDDD000000000000000000A0 /* ArchivoBlack-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "ArchivoBlack-Regular.ttf"; sourceTree = "<group>"; };
 		BBB000SU01 /* TitheSuedeBackground.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSuedeBackground.swift; sourceTree = "<group>"; };
 		BBB000SU02 /* TitheSuedeControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSuedeControls.swift; sourceTree = "<group>"; };
 		DDDD00000000000000000002 /* Figtree-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-Medium.ttf"; sourceTree = "<group>"; };
@@ -347,6 +350,7 @@
 		BBB00073 /* ActiveSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ActiveSessionView.swift; path = Tithe/Screens/ActiveSessionView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00074 /* SessionCompleteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionCompleteView.swift; path = Tithe/Screens/SessionCompleteView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00080 /* TitheDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheDesignSystem.swift; sourceTree = "<group>"; };
+		BBB00081 /* AppDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDesignSystem.swift; sourceTree = "<group>"; };
 		BBB00090 /* ManagedSettingsStore+Tithe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManagedSettingsStore+Tithe.swift"; sourceTree = "<group>"; };
 		BBB00091 /* FocusAuthorizationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusAuthorizationService.swift; path = Tithe/Services/FocusAuthorizationService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00092 /* ConsequenceRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceRecord.swift; path = Tithe/Models/ConsequenceRecord.swift; sourceTree = SOURCE_ROOT; };
@@ -543,6 +547,7 @@
 				DDDD00000000000000000001 /* Figtree-SemiBold.ttf */,
 				DDDD0000000000000000000B /* Figtree-Bold.ttf */,
 				DDDD0000000000000000000E /* Figtree-ExtraBold.ttf */,
+				DDDD000000000000000000A0 /* ArchivoBlack-Regular.ttf */,
 				DDDD00000000000000000002 /* Figtree-Medium.ttf */,
 				1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */,
 				1A7E50000000000000000002 /* Inter_18pt-Medium.ttf */,
@@ -800,6 +805,7 @@
 			isa = PBXGroup;
 			children = (
 				BBB00080 /* TitheDesignSystem.swift */,
+				BBB00081 /* AppDesignSystem.swift */,
 			);
 			path = Design;
 			sourceTree = "<group>";
@@ -1053,6 +1059,7 @@
 				CCCC00000000000000000001 /* Figtree-SemiBold.ttf in Resources */,
 				CCCC0000000000000000000B /* Figtree-Bold.ttf in Resources */,
 				CCCC0000000000000000000E /* Figtree-ExtraBold.ttf in Resources */,
+				CCCC000000000000000000A0 /* ArchivoBlack-Regular.ttf in Resources */,
 				CCCC00000000000000000002 /* Figtree-Medium.ttf in Resources */,
 				1A7E40000000000000000005 /* Inter_18pt-Italic.ttf in Resources */,
 				1A7E40000000000000000002 /* Inter_18pt-Medium.ttf in Resources */,
@@ -1127,6 +1134,7 @@
 				AAA00051 /* OnboardingStore.swift in Sources */,
 				AAA00003 /* Theme.swift in Sources */,
 				AAA00080 /* TitheDesignSystem.swift in Sources */,
+				AAA00081 /* AppDesignSystem.swift in Sources */,
 				AAA00004 /* OnboardingContainerView.swift in Sources */,
 				AAA00005 /* HomeView.swift in Sources */,
 				AAA00202 /* Screen1_Thesis.swift in Sources */,
