@@ -42,6 +42,32 @@ extension View {
     }
 }
 
+// MARK: - Commitment cover (mockup: the espresso commitment register)
+
+/// The dusk-espresso ground for the commitment covers (05.5 Path Made Concrete,
+/// 06 The Deal) — a 168° espresso gradient with a soft cream radial glow top-right.
+/// Spec: mockup AltPath055 / TheDeal.
+struct CommitmentCover: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                stops: [
+                    .init(color: Color(hex: "#34251F"), location: 0),
+                    .init(color: Color(hex: "#271B1B"), location: 0.56),
+                    .init(color: Color(hex: "#1D1413"), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            RadialGradient(
+                colors: [AppColor.cream.opacity(0.07), .clear],
+                center: UnitPoint(x: 0.75, y: 0.10),
+                startRadius: 0, endRadius: 300
+            )
+        }
+        .ignoresSafeArea()
+    }
+}
+
 // MARK: - Breathing wash (§2.1 / §4)
 
 /// The breathing gradient layered over the session cover image — two `blueDeep`

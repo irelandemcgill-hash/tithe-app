@@ -1,26 +1,17 @@
 import SwiftUI
 
-// MARK: - Screen 05.5 — Your Path, Made Concrete (Dev Handoff system)
+// MARK: - Screen 05.5 — Your Path, Made Concrete (mockup: dusk-espresso COVER)
 //
-// Method-aware moment on the mist canvas: eyebrow path label → display title
-// headline → body lines (the R2-tightened copy) → ink Continue pill. Type-forward
-// (no icon chip). Copy: LOCKED v2 doc + R2 tightening.
+// The commitment register: a dusk-espresso cover (matches The Deal), blue display
+// headline, cream body, cream-ghost CTA. Method-aware. Lower-anchored composition.
+// Spec: mockup AltPath055 (espresso gradient 168°, headline T.blue 32, body cream@.9).
+// Copy: LOCKED v2 doc + R2 tightening (kept over the mockup's longer copy).
 //
-// FLOW NOTE: the doc/design CTAs ("Connect account" / "Connect Health") assume
-// connection happens here; Tithe's locked flow connects later in dedicated
-// compliance screens, so this screen advances with "Continue".
+// FLOW NOTE: mockup CTAs ("Connect account" / "Connect Health") assume connection
+// happens here; our locked flow connects later, so this advances with "Continue".
 
 struct Screen6B_PathConcrete: View {
     @EnvironmentObject var state: OnboardingState
-
-    private var pathLabel: String {
-        switch state.selectedMethod {
-        case .future: return "Future"
-        case .cause: return "Philanthropy"
-        case .wellbeing: return "Fitness"
-        case .none: return "Yours"
-        }
-    }
 
     private var headline: String {
         switch state.selectedMethod {
@@ -60,40 +51,42 @@ struct Screen6B_PathConcrete: View {
 
     var body: some View {
         ZStack {
-            AppColor.mist.ignoresSafeArea()
+            CommitmentCover()
 
             VStack(alignment: .leading, spacing: 0) {
-                PageHeader(surface: .light, onBack: { state.goBack() })
+                PageHeader(surface: .dark, showsWordmark: false, onBack: { state.goBack() })
                     .padding(.top, Space.top)
 
-                VStack(alignment: .leading, spacing: Space.md) {
-                    AppText.eyebrow(pathLabel)
-                    AppText.displayTitle(headline)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .minimumScaleFactor(0.8)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                }
-                .padding(.top, Space.lg)
+                Spacer()
+
+                Text(headline.uppercased())
+                    .font(.custom(AppFont.blackFace, size: 32))
+                    .tracking(-0.64) // −0.02em × 32
+                    .foregroundColor(AppColor.blue)
+                    .lineSpacing(1)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 300, alignment: .leading)
+                    .minimumScaleFactor(0.8)
 
                 VStack(alignment: .leading, spacing: Space.sm) {
                     ForEach(bodyLines, id: \.self) { line in
                         Text(line)
-                            .font(AppFont.body)
-                            .foregroundColor(AppColor.ink62)
+                            .font(AppFont.bodyLarge)
+                            .foregroundColor(AppColor.cream.opacity(0.9))
                             .lineSpacing(6)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(.top, Space.lg)
+                .padding(.top, 32)
                 .frame(maxWidth: 330, alignment: .leading)
                 .accessibilityElement(children: .combine)
 
-                Spacer(minLength: Space.md)
+                Spacer()
 
-                SolidPill(title: "Continue") { state.advance() }
-                    .padding(.bottom, Space.xxl)
+                GhostPill(title: "Continue", surface: .dark) { state.advance() }
             }
             .padding(.horizontal, Space.xl)
+            .padding(.bottom, Space.xxl)
         }
     }
 }
