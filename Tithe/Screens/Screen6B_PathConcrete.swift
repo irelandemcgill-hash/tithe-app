@@ -1,14 +1,14 @@
 import SwiftUI
 
-// MARK: - Screen 05.5 — Your Path, Made Concrete (v2, suede)
-// Method-aware. Kicker row (icon chip + "YOUR PATH · {LABEL}") → emphatic
-// headline → body as one sentence per line (design §B 05.5).
-// Ground: suede powder. Copy: LOCKED v2 doc, split per the design's line breaks.
+// MARK: - Screen 05.5 — Your Path, Made Concrete (Dev Handoff system)
+//
+// Method-aware moment on the mist canvas: eyebrow path label → display title
+// headline → body lines (the R2-tightened copy) → ink Continue pill. Type-forward
+// (no icon chip). Copy: LOCKED v2 doc + R2 tightening.
 //
 // FLOW NOTE: the doc/design CTAs ("Connect account" / "Connect Health") assume
 // connection happens here; Tithe's locked flow connects later in dedicated
-// compliance screens, so this screen advances with "Continue" (flagged in the
-// reconciliation doc for CMO).
+// compliance screens, so this screen advances with "Continue".
 
 struct Screen6B_PathConcrete: View {
     @EnvironmentObject var state: OnboardingState
@@ -58,67 +58,42 @@ struct Screen6B_PathConcrete: View {
         }
     }
 
-    private var icon: String {
-        state.selectedMethod?.iconName ?? "building.columns.fill"
-    }
-
     var body: some View {
         ZStack {
-            TitheSuedeBackground(ground: TitheColors.suedePowder)
+            AppColor.mist.ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 0) {
-                Spacer().frame(height: 96)
+                PageHeader(surface: .light, onBack: { state.goBack() })
+                    .padding(.top, Space.top)
 
-                // Path marker — plain label, no tracked caps, no separator dot
-                // (founder R2: the kicker treatment read as synthetic).
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: TitheRadius.md)
-                            .fill(TitheColors.skye.opacity(0.34))
-                            .frame(width: 44, height: 44)
-                        Image(systemName: icon)
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundColor(TitheColors.rouge)
-                    }
-                    Text(pathLabel)
-                        .font(Font.custom("Figtree-SemiBold", size: 15, relativeTo: .subheadline))
-                        .foregroundColor(TitheColors.ink70)
+                VStack(alignment: .leading, spacing: Space.md) {
+                    AppText.eyebrow(pathLabel)
+                    AppText.displayTitle(headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .minimumScaleFactor(0.8)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Your path: \(pathLabel)")
+                .padding(.top, Space.lg)
 
-                Text(headline)
-                    .font(TitheTypography.suedeTitleEmphatic)
-                    .tracking(-0.8)
-                    .foregroundColor(TitheColors.espressoDeep)
-                    .lineSpacing(2)
-                    .padding(.top, 22)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                // Body — calmer reading (founder R2: hard to read). Copy is the
-                // LOCKED doc verbatim; if it still reads wordy on device, that's
-                // a copy-doc revision call (flagged).
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ForEach(bodyLines, id: \.self) { line in
                         Text(line)
-                            .font(TitheTypography.suedeBody)
-                            .foregroundColor(TitheColors.ink70)
-                            .lineSpacing(8)
+                            .font(AppFont.body)
+                            .foregroundColor(AppColor.ink62)
+                            .lineSpacing(6)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(.top, 18)
+                .padding(.top, Space.lg)
                 .frame(maxWidth: 330, alignment: .leading)
                 .accessibilityElement(children: .combine)
 
-                Spacer(minLength: 12)
+                Spacer(minLength: Space.md)
 
-                TitheSuedeCTA(title: "Continue", kind: .red) {
-                    state.advance()
-                }
-                .padding(.bottom, 38)
+                SolidPill(title: "Continue") { state.advance() }
+                    .padding(.bottom, Space.xxl)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Space.xl)
         }
     }
 }

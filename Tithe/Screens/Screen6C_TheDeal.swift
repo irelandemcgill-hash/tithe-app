@@ -1,12 +1,10 @@
 import SwiftUI
 
-// MARK: - Screen 06 — The Deal (v2, suede)
-// Method-aware "Here's the deal." rendered as the design's display treatment:
-// kicker → terms (Figtree SemiBold 24, first line full ink, rest softened) →
-// the close line lands alone with weight at the bottom (design §B 06).
-// Ground: suede WASH — the ground shift opens Act 3.
-// Copy: LOCKED v2 doc, split at sentence bounds. CTA "Continue" per the doc's
-// CTA register (design's "I'm in" was placeholder; resolved 2026-06-10).
+// MARK: - Screen 06 — The Deal (Dev Handoff system)
+//
+// Method-aware "Here's the deal." on the mist canvas: display title → terms (the
+// R2-tightened copy, first line full ink, rest ink62) → the weighted close lands
+// alone in display caps → ink Continue pill. Copy: LOCKED v2 doc + R2 tightening.
 
 struct Screen6C_TheDeal: View {
     @EnvironmentObject var state: OnboardingState
@@ -35,14 +33,14 @@ struct Screen6C_TheDeal: View {
             ]
         case .none:
             return [
-                "Before you begin, you make a commitment.",
+                "First, you make a commitment.",
                 "You choose which apps go quiet and how long they stay that way.",
                 "If you see it through, nothing moves.",
             ]
         }
     }
 
-    /// The line that makes each path meaningful — lands with visual weight.
+    /// The line that makes each path meaningful — lands with display weight.
     private var close: String {
         switch state.selectedMethod {
         case .future:    return "Either way, you decided."
@@ -54,52 +52,39 @@ struct Screen6C_TheDeal: View {
 
     var body: some View {
         ZStack {
-            TitheSuedeBackground(ground: TitheColors.suedeWash)
+            AppColor.mist.ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 0) {
-                Spacer().frame(height: 96)
+                PageHeader(surface: .light, onBack: { state.goBack() })
+                    .padding(.top, Space.top)
 
-                // Locked headline restored (founder R2: the tracked-caps kicker
-                // replaced it and read as synthetic; the doc's headline wins).
-                Text("Here's the deal.")
-                    .font(TitheTypography.suedeTitle)
-                    .tracking(-0.7)
-                    .foregroundColor(TitheColors.espressoDeep)
+                AppText.displayTitle("Here's the deal.")
+                    .padding(.top, Space.lg)
 
-                // Terms — calm body reading (founder R2: the 24pt display
-                // treatment read messy across four paragraphs).
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.sm) {
                     ForEach(Array(terms.enumerated()), id: \.offset) { index, line in
                         Text(line)
-                            .font(TitheTypography.suedeBody)
-                            .foregroundColor(
-                                index == 0
-                                    ? TitheColors.espressoDeep
-                                    : TitheColors.ink70
-                            )
-                            .lineSpacing(8)
+                            .font(AppFont.body)
+                            .foregroundColor(index == 0 ? AppColor.ink : AppColor.ink62)
+                            .lineSpacing(7)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(.top, 20)
+                .padding(.top, Space.lg)
                 .frame(maxWidth: 330, alignment: .leading)
                 .accessibilityElement(children: .combine)
 
-                Spacer(minLength: 12)
+                Spacer(minLength: Space.lg)
 
-                // The close — alone, weighted.
-                Text(close)
-                    .font(TitheTypography.suedeDealClose)
-                    .tracking(-0.6)
-                    .foregroundColor(TitheColors.espressoDeep)
-                    .padding(.bottom, 22)
+                // The close — alone, in display weight.
+                AppText.displaySection(close)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, Space.md)
 
-                TitheSuedeCTA(title: "Continue", kind: .red) {
-                    state.advance()
-                }
-                .padding(.bottom, 38)
+                SolidPill(title: "Continue") { state.advance() }
+                    .padding(.bottom, Space.xxl)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Space.xl)
         }
     }
 }

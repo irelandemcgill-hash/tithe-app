@@ -1,18 +1,17 @@
 import SwiftUI
 
-// MARK: - Screen 5 — Intent Declaration ("What are you reclaiming?", suede)
-// User names what they are reclaiming. Multi-select suede pills (the design's
-// short, centered set — adopted on founder direction R1 2026-06-11: "shorten
-// them, more visual interest"; the long-form set retired, CMO may polish).
-// Selections stored on OnboardingState.declaredIntents.
-// Small brand mark above the headline (founder R1: logo continuity).
+// MARK: - Screen 5 — Intent ("What are you reclaiming?", Dev Handoff system)
+//
+// Mist working canvas. Display title + eyebrow, then hairline-separated
+// multi-select rows with chip checkboxes (no boxed cards). Selections stored on
+// OnboardingState.declaredIntents. Copy: founder-adopted short set (do not
+// randomize). Self-chromed (PageHeader).
 
 struct Screen5_Intent: View {
     @EnvironmentObject var state: OnboardingState
 
     @State private var selected: Set<String> = []
 
-    // Designer's short set (canvas 03b), founder-adopted. Do not randomize.
     private let intents: [String] = [
         "my mornings",
         "my evenings",
@@ -26,108 +25,85 @@ struct Screen5_Intent: View {
 
     var body: some View {
         ZStack {
-            TitheSuedeBackground(ground: TitheColors.suedePowder)
+            AppColor.mist.ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 0) {
-                Spacer().frame(height: 88)
+                PageHeader(surface: .light, onBack: { state.goBack() })
+                    .padding(.top, Space.top)
 
-                // Brand mark — continuity from the photo screens (founder R1).
-                Image("TitheIcon")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundColor(TitheColors.ink45)
-                    .frame(height: 20)
-                    .accessibilityHidden(true)
-                    .padding(.bottom, 14)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    AppText.displayTitle("What are you reclaiming?")
+                        .fixedSize(horizontal: false, vertical: true)
+                    AppText.eyebrow("Select all that apply")
+                }
+                .padding(.top, Space.lg)
 
-                Text("What are you reclaiming?")
-                    .font(TitheTypography.suedeTitle)
-                    .tracking(-0.7)
-                    .foregroundColor(TitheColors.espressoDeep)
-
-                Text("Select all that apply.")
-                    .font(TitheTypography.suedeSub)
-                    .foregroundColor(TitheColors.ink70)
-                    .padding(.top, 9)
-
-                // Intent pills — centered short labels per the design canvas
-                // (ReclaimPill: centered Figtree 600 18, check pinned right).
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 8) {
-                        ForEach(intents, id: \.self) { intent in
-                            intentPill(intent)
+                    VStack(spacing: 0) {
+                        ForEach(Array(intents.enumerated()), id: \.element) { index, intent in
+                            intentRow(intent, showTopHair: index != 0)
                         }
                     }
-                    .padding(.vertical, 2)
                 }
-                .padding(.top, 18)
+                .padding(.top, Space.md)
 
-                Spacer(minLength: 12)
+                Spacer(minLength: Space.md)
 
-                TitheSuedeCTA(
+                SolidPill(
                     title: selected.isEmpty ? "Continue" : "Continue (\(selected.count))",
-                    kind: .denim,
                     isEnabled: !selected.isEmpty
                 ) {
                     state.declaredIntents = Array(selected)
                     state.advance()
                 }
-                .animation(TitheAnimation.default, value: selected.isEmpty)
-                .accessibilityHint(selected.isEmpty ? "Select at least one intent first" : "Proceeds to the next step")
-                .padding(.bottom, 38)
+                .padding(.bottom, Space.xxl)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Space.xl)
         }
     }
 
     @ViewBuilder
-    private func intentPill(_ intent: String) -> some View {
+    private func intentRow(_ intent: String, showTopHair: Bool) -> some View {
         let isSelected = selected.contains(intent)
 
         Button {
             TitheHaptics.selection()
-            if isSelected {
-                selected.remove(intent)
-            } else {
-                selected.insert(intent)
-            }
+            if isSelected { selected.remove(intent) } else { selected.insert(intent) }
         } label: {
-            Text(intent)
-                .font(Font.custom("Figtree-SemiBold", size: 18, relativeTo: .body))
-                .tracking(-0.2)
-                .foregroundColor(TitheColors.espressoDeep)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 13)
-                .padding(.horizontal, 40)
-                .frame(minHeight: 52)
-                .overlay(alignment: .trailing) {
-                    if isSelected {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(TitheColors.espressoDeep)
-                            .padding(.trailing, 18)
-                    }
+            VStack(spacing: 0) {
+                if showTopHair {
+                    Rectangle().fill(AppColor.hair).frame(height: 1)
                 }
-            .background(isSelected ? TitheColors.skye : TitheColors.suedeFace.opacity(0.66))
-            .overlay(
-                RoundedRectangle(cornerRadius: 26)
-                    .strokeBorder(
-                        isSelected ? TitheColors.ink28 : TitheColors.inkLine,
-                        lineWidth: 1
-                    )
-            )
-            .cornerRadius(26)
-            .shadow(
-                color: isSelected ? TitheColors.espressoDeep.opacity(0.12) : .clear,
-                radius: 3, x: 0, y: 1
-            )
+                HStack(spacing: Space.sm) {
+                    Text(intent)
+                        .font(AppFont.bodyLarge)
+                        .foregroundColor(AppColor.ink)
+                    Spacer(minLength: Space.sm)
+                    checkbox(isSelected)
+                }
+                .padding(.vertical, 15)
+                .frame(minHeight: 44)
+            }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .animation(TitheAnimation.default, value: isSelected)
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .animation(.easeOut(duration: 0.12), value: isSelected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func checkbox(_ on: Bool) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                .fill(on ? AppColor.ink : Color.clear)
+            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                .strokeBorder(on ? AppColor.ink : AppColor.ink.opacity(0.40), lineWidth: 1.5)
+            if on {
+                Image(systemName: "checkmark")
+                    .imageScale(.small)
+                    .foregroundColor(AppColor.cream)
+            }
+        }
+        .frame(width: 22, height: 22)
     }
 }
 
