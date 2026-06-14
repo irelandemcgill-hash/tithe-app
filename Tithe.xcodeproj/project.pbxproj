@@ -30,6 +30,7 @@
 		D7A1F30E4B9C82A1F6E50005 /* AuditService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50002 /* AuditService.swift */; };
 		D7A1F30E4B9C82A1F6E50006 /* CommitmentGeneratorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50003 /* CommitmentGeneratorService.swift */; };
 		D7A1F30E4B9C82A1F6E50010 /* AuditOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50007 /* AuditOnboardingView.swift */; };
+		D7A1F30E4B9C82A1F6E500A1 /* AuditQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E500A2 /* AuditQuiz.swift */; };
 		D7A1F30E4B9C82A1F6E50011 /* AuditPlatformSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */; };
 		D7A1F30E4B9C82A1F6E50012 /* AuditQuestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */; };
 		D7A1F30E4B9C82A1F6E50013 /* AuditCommitmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000A /* AuditCommitmentView.swift */; };
@@ -272,6 +273,7 @@
 		D7A1F30E4B9C82A1F6E50002 /* AuditService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditService.swift; path = Tithe/Services/AuditService.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50003 /* CommitmentGeneratorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommitmentGeneratorService.swift; path = Tithe/Services/CommitmentGeneratorService.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50007 /* AuditOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditOnboardingView.swift; path = Tithe/Screens/AuditOnboardingView.swift; sourceTree = SOURCE_ROOT; };
+		D7A1F30E4B9C82A1F6E500A2 /* AuditQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditQuiz.swift; path = Tithe/Screens/AuditQuiz.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditPlatformSelectionView.swift; path = Tithe/Screens/AuditPlatformSelectionView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditQuestionView.swift; path = Tithe/Screens/AuditQuestionView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E5000A /* AuditCommitmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditCommitmentView.swift; path = Tithe/Screens/AuditCommitmentView.swift; sourceTree = SOURCE_ROOT; };
@@ -638,6 +640,7 @@
 				BBB00213 /* Screen13_Paywall.swift */,
 				BBB00214 /* Screen14_Celebration.swift */,
 				D7A1F30E4B9C82A1F6E50007 /* AuditOnboardingView.swift */,
+				D7A1F30E4B9C82A1F6E500A2 /* AuditQuiz.swift */,
 				D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */,
 				D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */,
 				D7A1F30E4B9C82A1F6E5000A /* AuditCommitmentView.swift */,
@@ -1238,6 +1241,7 @@
 				D7A1F30E4B9C82A1F6E50005 /* AuditService.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50006 /* CommitmentGeneratorService.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50010 /* AuditOnboardingView.swift in Sources */,
+				D7A1F30E4B9C82A1F6E500A1 /* AuditQuiz.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50011 /* AuditPlatformSelectionView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50012 /* AuditQuestionView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50013 /* AuditCommitmentView.swift in Sources */,
