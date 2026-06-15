@@ -26,7 +26,10 @@ struct OnboardingContainerView: View {
                 case .theDeal:
                     Screen6C_TheDeal()
                 case .algorithmAudit:
-                    AuditOnboardingView()
+                    AuditFlowView(
+                        onComplete: { state.advance() },
+                        onSkip: { state.skipAlgorithmAudit() }
+                    )
                 case .familyControls:
                     Screen7_FamilyControlsPriming()
                 case .appSelection:
