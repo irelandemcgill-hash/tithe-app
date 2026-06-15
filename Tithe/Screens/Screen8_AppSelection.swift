@@ -1,16 +1,15 @@
 import SwiftUI
 import FamilyControls
 
-// MARK: - Screen 8 — Select Apps (design 08, suede moment screen)
-// Two states: the naming ask, then the terminal confirmation.
-// Ground: suede wash. Copy: LOCKED v2 doc title/body; the post-picker beat
-// ("Set." / "X apps will go quiet.") is app copy on a doc-silent surface
-// (flagged for CMO). The picker itself is the iOS system FamilyActivityPicker —
-// the design's custom sheet cannot replace it.
+// MARK: - Screen 08 — Select Apps (Dev-Handoff system — mist setup screen)
+//
+// Two states on the mist instrument ground: the naming ask → the "Set." terminal
+// confirmation. The picker is the iOS system FamilyActivityPicker (the real
+// enforcement surface — a custom grid can't block). Self-chromed. Copy: LOCKED
+// title/body; the post-picker "Set." beat is app copy (flagged for CMO).
 
 struct Screen8_AppSelection: View {
     @EnvironmentObject var state: OnboardingState
-
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var activitySelection = FamilyActivitySelection()
@@ -25,47 +24,50 @@ struct Screen8_AppSelection: View {
 
     var body: some View {
         ZStack {
-            TitheSuedeBackground(ground: TitheColors.suedeWash)
-
+            AuditMistGround()
             if hasSelected {
-                postPickerView
-                    .transition(.opacity)
+                postPickerView.transition(.opacity)
             } else {
-                prePickerView
-                    .transition(.opacity)
+                prePickerView.transition(.opacity)
             }
         }
-        .animation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion), value: hasSelected)
-        .familyActivityPicker(
-            isPresented: $showPicker,
-            selection: $activitySelection
-        )
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: hasSelected)
+        .familyActivityPicker(isPresented: $showPicker, selection: $activitySelection)
         .onChange(of: activitySelection) { _, newSelection in
             let count = newSelection.applicationTokens.count +
                         newSelection.categoryTokens.count +
                         newSelection.webDomainTokens.count
             if count > 0 {
-                // Persist to App Group
                 if let data = try? JSONEncoder().encode(newSelection) {
                     AppGroup.defaults.set(data, forKey: AppGroup.Keys.blockedAppsData)
                 }
-                withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
-                    hasSelected = true
-                }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) { hasSelected = true }
             }
         }
         .onAppear {
-            // Load existing selection if available
             if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
                let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
                 activitySelection = saved
                 let count = saved.applicationTokens.count +
                             saved.categoryTokens.count +
                             saved.webDomainTokens.count
-                if count > 0 {
-                    hasSelected = true
-                }
+                if count > 0 { hasSelected = true }
             }
+        }
+    }
+
+    private var backChevron: some View {
+        HStack {
+            Button { state.goBack() } label: {
+                Image(systemName: "chevron.left")
+                    .imageScale(.large)
+                    .foregroundColor(AppColor.ink62)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+            .accessibilityLabel("Back")
+            Spacer()
         }
     }
 
@@ -73,72 +75,58 @@ struct Screen8_AppSelection: View {
 
     private var prePickerView: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer()
+            backChevron
 
-            Text("Which apps take more than they give?")
-                .font(TitheTypography.suedeMomentCompact)
-                .tracking(-1.1)
-                .foregroundColor(TitheColors.espressoDeep)
-                .lineSpacing(2)
-                .frame(maxWidth: 320, alignment: .leading)
+            AppText.displayTitle("Which apps take more than they give?")
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 330, alignment: .leading)
+                .padding(.top, Space.lg)
 
             Text("These are the apps that go quiet when your commitment starts. Choose the ones that pull hardest. You can change this any time.")
-                .font(TitheTypography.suedeBody)
-                .foregroundColor(TitheColors.ink70)
-                .lineSpacing(8)
-                .padding(.top, 20)
-                .frame(maxWidth: 320, alignment: .leading)
+                .font(AppFont.body)
+                .foregroundColor(AppColor.ink62)
+                .lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 14)
+                .frame(maxWidth: 330, alignment: .leading)
 
             Spacer()
 
-            TitheSuedeCTA(title: "Choose apps", kind: .cream) {
-                showPicker = true
-            }
-            .accessibilityHint("Opens the app picker to select which apps Tithe will block")
-            .padding(.bottom, 38)
+            SolidPill(title: "Choose apps") { showPicker = true }
+                .accessibilityHint("Opens the app picker to select which apps Tithe will block")
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, Space.xl)
+        .padding(.top, Space.top)
+        .padding(.bottom, Space.xxl)
     }
 
     // MARK: - State B: terminal confirmation
 
     private var postPickerView: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            backChevron
             Spacer()
 
             Text("Set.")
-                .font(TitheTypography.suedeTerminal)
-                .tracking(-1.4)
-                .foregroundColor(TitheColors.espressoDeep)
+                .font(.custom(AppFont.blackFace, size: 52))
+                .tracking(-1.0)
+                .foregroundColor(AppColor.ink)
 
             Text("\(appCount) \(appCount == 1 ? "app" : "apps") will go quiet.")
-                .accessibilityLabel("\(appCount) app\(appCount == 1 ? "" : "s") will go quiet during your commitment")
-                .font(TitheTypography.suedeBody)
-                .foregroundColor(TitheColors.ink70)
+                .font(AppFont.bodyLarge)
+                .foregroundColor(AppColor.ink62)
                 .padding(.top, 16)
+                .accessibilityLabel("\(appCount) app\(appCount == 1 ? "" : "s") will go quiet during your commitment")
 
             Spacer()
 
-            VStack(spacing: 14) {
-                TitheSuedeCTA(title: "Continue", kind: .cream) {
-                    state.advance()
-                }
-
-                Button {
-                    showPicker = true
-                } label: {
-                    // rougeDark, not rouge — 13.5pt text needs 4.5:1 (rouge gave 3.97).
-                    Text("Edit selection")
-                        .font(TitheTypography.suedeLink)
-                        .foregroundColor(TitheColors.rougeDark)
-                        .frame(minHeight: 44)
-                }
-            }
-            .padding(.bottom, 38)
+            SolidPill(title: "Continue") { state.advance() }
+            QuietAction(title: "Edit selection") { showPicker = true }
+                .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, Space.xl)
+        .padding(.top, Space.top)
+        .padding(.bottom, Space.xxl)
     }
 }
 

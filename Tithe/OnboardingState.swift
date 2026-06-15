@@ -108,7 +108,7 @@ enum OnboardingScreen: Int, CaseIterable {
         // screen here renders an invisible ink chevron on espresso.
         // (Screens migrated to the 2026-06 Dev-Handoff system move OUT of this
         // list and into usesAppChrome — they self-chrome via PageHeader.)
-        case .appSelection, .amount,
+        case .amount,
              .kycCollection, .linkAccounts, .healthKitPriming, .fitnessConfig,
              .notifications, .paywall, .startingSchedule, .celebration:
             return true
@@ -123,7 +123,7 @@ enum OnboardingScreen: Int, CaseIterable {
     var usesAppChrome: Bool {
         switch self {
         case .thesis, .problem, .tagline, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal,
-             .algorithmAudit, .familyControls:
+             .algorithmAudit, .familyControls, .appSelection, .signIn:
             return true
         default:
             return false
