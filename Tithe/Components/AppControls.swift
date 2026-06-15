@@ -364,6 +364,48 @@ struct DestinationCard: View {
     }
 }
 
+// MARK: - Note block (radical-transparency hairline rows)
+
+/// A hairline-framed "label / value" block used on the setup + permission
+/// screens (what a permission does / can't do; what an account keeps). No
+/// decoration — transparency by type and rule. Spec: account-permissions module.
+struct NoteBlock: View {
+    struct Item: Identifiable {
+        let id = UUID()
+        let key: String
+        let value: String
+    }
+    let items: [Item]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                if index != 0 {
+                    Rectangle().fill(AppColor.hair).frame(height: 1)
+                }
+                HStack(alignment: .top, spacing: 14) {
+                    Text(item.key.uppercased())
+                        .font(AppFont.eyebrow)
+                        .tracking(AppFont.Track.eyebrow)
+                        .foregroundColor(AppColor.ink40)
+                        .frame(width: 92, alignment: .leading)
+                        .padding(.top, 2)
+                    Text(item.value)
+                        .font(AppFont.bodySmall)
+                        .foregroundColor(AppColor.ink)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 14)
+            }
+        }
+        .overlay(alignment: .top) { Rectangle().fill(AppColor.hair).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(AppColor.hair).frame(height: 1) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 // MARK: - Empty state (§2.7)
 
 /// A spare, type-and-space empty screen — never an illustration or grey "no data"

@@ -1,12 +1,15 @@
 import SwiftUI
 
-// MARK: - Screen 7 — Permission Priming (design 07, suede moment screen)
-// Branded priming for the Family Controls system permission. Left-aligned
-// moment layout (design §B 07): big headline, roomy body, red CTA.
-// Ground: suede wash. Copy: LOCKED v2 doc ("One quick step.").
-// KEPT vs the design's minimalism (compliance-first ruling): the "Why this
-// matters" sheet (3-strike disclosure) and the "Not now" escape hatch.
-// If denied, shows the recovery screen (07b) — never a dead end.
+// MARK: - Screen 07 — Permission Priming (Dev-Handoff system)
+//
+// Branded framing for the Family Controls system permission, on the mist
+// instrument ground: display title, body, a NoteBlock (radical transparency:
+// what it does / can't), ink Continue. Self-chromed. The iOS Screen Time consent
+// sheet appears on Continue (system chrome, not restyled).
+// KEPT (compliance-first): the "Why this matters" 3-strike disclosure sheet and
+// the "Not now" escape. If denied, shows the recovery screen (07b) — never a dead
+// end. Copy: LOCKED headline/body; NoteBlock transparency copy from the mockup
+// (flagged for CMO). Auth logic unchanged.
 
 struct Screen7_FamilyControlsPriming: View {
     @EnvironmentObject var state: OnboardingState
@@ -19,14 +22,12 @@ struct Screen7_FamilyControlsPriming: View {
 
     var body: some View {
         ZStack {
-            TitheSuedeBackground(ground: TitheColors.suedeWash)
+            AuditMistGround()
 
             if showDeniedRecovery {
-                deniedRecoveryView
-                    .transition(.opacity)
+                deniedRecoveryView.transition(.opacity)
             } else {
-                primingView
-                    .transition(.opacity)
+                primingView.transition(.opacity)
             }
         }
         .sheet(isPresented: $showWhyModal) {
@@ -42,125 +43,120 @@ struct Screen7_FamilyControlsPriming: View {
         }
     }
 
+    private var backChevron: some View {
+        HStack {
+            Button { state.goBack() } label: {
+                Image(systemName: "chevron.left")
+                    .imageScale(.large)
+                    .foregroundColor(AppColor.ink62)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+            .accessibilityLabel("Back")
+            Spacer()
+        }
+    }
+
     // MARK: - Priming (07)
 
     private var primingView: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer()
+            backChevron
 
-            Text("One quick step.")
-                .font(TitheTypography.suedeMoment)
-                .tracking(-1.1)
-                .foregroundColor(TitheColors.espressoDeep)
-                .lineSpacing(2)
+            AppText.displayTitle("One quick step.")
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, Space.lg)
 
             Text("Tithe needs access to Screen Time to keep your chosen apps quiet during your commitment. Tap Allow on the next screen.")
-                .font(TitheTypography.suedeBody)
-                .foregroundColor(TitheColors.ink70)
-                .lineSpacing(8)
-                .padding(.top, 22)
-                .frame(maxWidth: 320, alignment: .leading)
+                .font(AppFont.body)
+                .foregroundColor(AppColor.ink62)
+                .lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 14)
+                .frame(maxWidth: 330, alignment: .leading)
+
+            NoteBlock(items: [
+                .init(key: "What it does", value: "Pauses the apps you pick, only while a session is running."),
+                .init(key: "What it can't", value: "Read your messages, your content, or anything you do elsewhere."),
+            ])
+            .padding(.top, Space.lg)
 
             Spacer()
 
-            VStack(spacing: 14) {
-                TitheSuedeCTA(title: "Continue", kind: .red) {
-                    permissionRequested = true
-                    Task {
-                        await focusAuthService.requestAuthorization()
-                        if focusAuthService.isAuthorized {
-                            state.advance()
-                        } else {
-                            withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
-                                showDeniedRecovery = true
-                            }
+            SolidPill(title: "Continue") {
+                permissionRequested = true
+                Task {
+                    await focusAuthService.requestAuthorization()
+                    if focusAuthService.isAuthorized {
+                        state.advance()
+                    } else {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
+                            showDeniedRecovery = true
                         }
                     }
                 }
-
-                Button(action: { showWhyModal = true }) {
-                    Text("Why this matters")
-                        .font(TitheTypography.suedeLink)
-                        .foregroundColor(TitheColors.ink45)
-                        .frame(minHeight: 44)
-                }
-
-                // Escape hatch — subtle, low-prominence.
-                Button {
-                    state.advance()
-                } label: {
-                    Text("Not now")
-                        .font(TitheTypography.suedeMicro)
-                        .foregroundColor(TitheColors.ink45)
-                        .frame(minHeight: 44)
-                }
             }
-            .padding(.bottom, 38)
+
+            QuietAction(title: "Why this matters") { showWhyModal = true }
+                .frame(maxWidth: .infinity)
+            QuietAction(title: "Not now") { state.advance() }
+                .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, Space.xl)
+        .padding(.top, Space.top)
+        .padding(.bottom, Space.xxl)
     }
 
     // MARK: - Denied Recovery (07b)
 
     private var deniedRecoveryView: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Spacer()
+            backChevron
 
-            Text("No access, no commitment.")
-                .font(TitheTypography.suedeMoment)
-                .tracking(-1.1)
-                .foregroundColor(TitheColors.espressoDeep)
-                .lineSpacing(2)
-                .frame(maxWidth: 300, alignment: .leading)
-
-            Text("Tithe needs Screen Time permission to run. Without it, the app can't do what you came here for. It takes about 20 seconds to enable in Settings.")
-                .font(TitheTypography.suedeBody)
-                .foregroundColor(TitheColors.ink70)
-                .lineSpacing(8)
-                .padding(.top, 22)
-                .frame(maxWidth: 320, alignment: .leading)
+            AppText.displayTitle("Without access, there's nothing to hold.")
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 320, alignment: .leading)
+                .padding(.top, Space.lg)
 
-            // Path directions — designer note: essential, do not remove.
-            Text("Settings \u{2192} Screen Time \u{2192} Tithe \u{2192} Allow")
-                .font(TitheTypography.suedeMicro)
-                .foregroundColor(TitheColors.ink45)
+            // Body with the one oxblood accent (per mockup 07b).
+            (Text("Tithe needs Screen Time permission to run. Without it, the app can't do what you came here for. ")
+                .foregroundColor(AppColor.ink62)
+             + Text("No access, no commitment")
+                .foregroundColor(AppColor.oxblood)
+             + Text(" — and nothing charged.")
+                .foregroundColor(AppColor.ink62))
+                .font(AppFont.body)
+                .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 16)
+                .frame(maxWidth: 330, alignment: .leading)
+
+            Text("Settings → Screen Time → Tithe → Allow")
+                .font(AppFont.bodySmall)
+                .foregroundColor(AppColor.ink40)
                 .padding(.top, 20)
 
             Spacer()
 
-            VStack(spacing: 14) {
-                TitheSuedeCTA(title: "Open Settings", kind: .red) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
-                }
-
-                Button {
-                    withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
-                        showDeniedRecovery = false
-                    }
-                } label: {
-                    Text("Try again")
-                        .font(TitheTypography.suedeLink)
-                        .foregroundColor(TitheColors.ink45)
-                        .frame(minHeight: 44)
-                }
-
-                // Escape hatch — continue without blocking.
-                Button {
-                    state.advance()
-                } label: {
-                    Text("Continue without blocking")
-                        .font(TitheTypography.suedeMicro)
-                        .foregroundColor(TitheColors.ink45)
-                        .frame(minHeight: 44)
+            SolidPill(title: "Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
                 }
             }
-            .padding(.bottom, 38)
+
+            QuietAction(title: "Try again") {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
+                    showDeniedRecovery = false
+                }
+            }
+            .frame(maxWidth: .infinity)
+            QuietAction(title: "Continue without blocking") { state.advance() }
+                .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, Space.xl)
+        .padding(.top, Space.top)
+        .padding(.bottom, Space.xxl)
     }
 }
 
