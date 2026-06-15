@@ -109,7 +109,7 @@ enum OnboardingScreen: Int, CaseIterable {
         // (Screens migrated to the 2026-06 Dev-Handoff system move OUT of this
         // list and into usesAppChrome — they self-chrome via PageHeader.)
         case .kycCollection, .linkAccounts, .healthKitPriming, .fitnessConfig,
-             .notifications, .paywall, .startingSchedule, .celebration:
+             .paywall, .startingSchedule, .celebration:
             return true
         default:
             return false
@@ -122,7 +122,7 @@ enum OnboardingScreen: Int, CaseIterable {
     var usesAppChrome: Bool {
         switch self {
         case .thesis, .problem, .tagline, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal,
-             .algorithmAudit, .familyControls, .appSelection, .signIn, .amount:
+             .algorithmAudit, .familyControls, .appSelection, .signIn, .amount, .notifications:
             return true
         default:
             return false

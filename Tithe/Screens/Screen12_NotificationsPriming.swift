@@ -1,9 +1,10 @@
 import SwiftUI
 
-// MARK: - Screen 12 — Notifications Priming (suede moment screen)
-// Branded priming for push notifications. Denial advances without retry.
-// Design: moment-screen template; denim CTA (optional permission — the system
-// reserves red for money/commitment weight). Fixed suede tokens only.
+// MARK: - Screen +1 — Notifications Priming (Dev-Handoff system)
+//
+// Branded priming for push (anti-gamify register). Mist ground, display title,
+// body, ink Allow. Self-chromed. Denial advances without retry. Copy: LOCKED.
+// NotificationService auth + the "What Tithe sends" sheet preserved.
 
 struct Screen12_NotificationsPriming: View {
     @EnvironmentObject var state: OnboardingState
@@ -12,47 +13,50 @@ struct Screen12_NotificationsPriming: View {
 
     var body: some View {
         ZStack {
-            TitheSuedeBackground(ground: TitheColors.suedeWash)
+            AuditMistGround()
 
             VStack(alignment: .leading, spacing: 0) {
-                Spacer()
+                HStack {
+                    Button { state.goBack() } label: {
+                        Image(systemName: "chevron.left")
+                            .imageScale(.large)
+                            .foregroundColor(AppColor.ink62)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                    .accessibilityLabel("Back")
+                    Spacer()
+                }
 
-                Text("Tithe speaks quietly, and only when it matters.")
-                    .font(TitheTypography.suedeMomentCompact)
-                    .tracking(-1.1)
-                    .foregroundColor(TitheColors.espressoDeep)
-                    .lineSpacing(2)
+                AppText.displayTitle("Tithe speaks quietly, and only when it matters.")
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Space.lg)
 
                 Text("A note when a session starts. A note when it ends. A line when your attention redirects somewhere worthy. Nothing more.")
-                    .font(TitheTypography.suedeBody)
-                    .foregroundColor(TitheColors.ink70)
-                    .lineSpacing(8)
-                    .padding(.top, 22)
-                    .frame(maxWidth: 320, alignment: .leading)
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink62)
+                    .lineSpacing(6)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 16)
+                    .frame(maxWidth: 330, alignment: .leading)
 
                 Spacer()
 
-                VStack(spacing: 14) {
-                    TitheSuedeCTA(title: "Allow notifications", kind: .denim) {
-                        Task {
-                            await NotificationService.shared.requestAuthorization()
-                            state.advance()
-                        }
-                    }
-                    .accessibilityHint("Requests permission to send session and redirect notifications")
-
-                    Button(action: { showWhatModal = true }) {
-                        Text("What Tithe sends")
-                            .font(TitheTypography.suedeLink)
-                            .foregroundColor(TitheColors.ink45)
-                            .frame(minHeight: 44)
+                SolidPill(title: "Allow notifications") {
+                    Task {
+                        await NotificationService.shared.requestAuthorization()
+                        state.advance()
                     }
                 }
-                .padding(.bottom, 38)
+                .accessibilityHint("Requests permission to send session and redirect notifications")
+
+                QuietAction(title: "What Tithe sends") { showWhatModal = true }
+                    .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Space.xl)
+            .padding(.top, Space.top)
+            .padding(.bottom, Space.xxl)
         }
         .sheet(isPresented: $showWhatModal) {
             SuedeInfoSheet(
