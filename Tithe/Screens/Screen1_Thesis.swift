@@ -1,12 +1,12 @@
 import SwiftUI
 
-// MARK: - Screen 1 — Welcome (Dev Handoff Part 1, §3.1 — first cover moment)
+// MARK: - Screen 1 — Welcome (UI 2.0 — 00_Welcome, pearl hero)
 //
-// A solid BLUE field ("your world", the start of the temperature arc). Wordmark
-// at top via PageHeader; type lower-left; one low action. Display voice (Archivo
-// Black, UPPERCASE) carries the fact; quiet sentence-case body carries the
-// promise — the system's loud/quiet contrast. Copy: LOCKED v2 doc.
-// Calm opacity reveal (no spring, Hard Rule #6); Reduce Motion shows all at once.
+// The pearl→graphite metallic ground with the champagne monogram+wordmark lockup
+// centered at top; a champagne UPPERCASE headline + sentence-case promise lower-left;
+// a ghost (outline) BEGIN on the dark lower third; tracked-caps reassurance below.
+// A legibility scrim darkens the lower half so champagne/cream type reads. Copy:
+// LOCKED v2 doc. Calm opacity reveal (no spring, Hard Rule #6); Reduce Motion shows all.
 
 struct Screen1_Thesis: View {
     @EnvironmentObject var state: OnboardingState
@@ -18,17 +18,27 @@ struct Screen1_Thesis: View {
 
     var body: some View {
         ZStack {
-            AppColor.blue.ignoresSafeArea()
+            AppGradient.pearl.ignoresSafeArea()
+            // Legibility scrim — darkens the lower half so champagne/cream type reads.
+            LinearGradient(colors: [.clear, AppColor.ink.opacity(0.5)],
+                           startPoint: UnitPoint(x: 0.5, y: 0.4), endPoint: .bottom)
+                .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                PageHeader(surface: .light)
+                // Monogram + wordmark lockup, centered at top (antique gold on light silver).
+                WordmarkLockup(color: AppColor.gold, height: 72)
+                    .frame(maxWidth: .infinity)
                     .padding(.top, Space.top)
 
                 Spacer()
 
                 VStack(alignment: .leading, spacing: Space.lg) {
-                    // The fact — loud register, lower-left.
-                    AppText.displayHero("Your attention has a price.")
+                    // The fact — loud register, champagne, lower-left. Sized 40 (not the
+                    // displayHero 46 token) so Archivo Black holds the mockup's 2-line break.
+                    Text("YOUR ATTENTION\nHAS A PRICE.")
+                        .font(.custom(AppFont.blackFace, size: 40))
+                        .tracking(AppFont.Track.displayHero)
+                        .foregroundColor(AppColor.champagne)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.75)
@@ -38,16 +48,14 @@ struct Screen1_Thesis: View {
                     // The promise — quiet sentence-case counterpoint.
                     Text("For once, you get to set it.")
                         .font(AppFont.bodyLarge)
-                        .foregroundColor(AppColor.ink62)
+                        .foregroundColor(AppColor.cream72)
                         .opacity(bodyShown ? 1 : 0)
 
                     VStack(spacing: Space.sm) {
-                        SolidPill(title: "Begin") { state.advance() }
+                        GhostPill(title: "Begin", surface: .dark) { state.advance() }
                             .accessibilityHidden(!actionShown)
-                        // Sign-in is deferred — reassure up front.
-                        Text("No account needed yet.")
-                            .font(AppFont.bodySmall)
-                            .foregroundColor(AppColor.ink40)
+                        // Sign-in is deferred — reassure up front (tracked caps).
+                        AppText.eyebrow("No account needed yet.", color: AppColor.cream72)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .accessibilityHidden(!actionShown)
                     }

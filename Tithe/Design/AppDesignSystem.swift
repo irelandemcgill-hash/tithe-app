@@ -53,13 +53,14 @@ enum AppColor {
     // settlement "cream", a commitment-edge "sky", and "champagne" (the gold-cream the
     // logo + display type use on pearl/espresso grounds). "Paper" reuses `mist`;
     // "espresso" stays in CommitmentCover. Values are tuned against the PNG mockups.
-    static let champagne = Color(hex: "#EFE4C2") // logo + display on pearl/slate/espresso
+    static let champagne = Color(hex: "#EFE4C2") // pale gold: display type on dark grounds (graphite/espresso)
+    static let gold      = Color(hex: "#C9A24B") // antique gold: the logo mark on LIGHT grounds (pearl top)
     static let sky       = Color(hex: "#BCD4E8") // commitment-edge (exit warning / ready)
     static let creamWarm = Color(hex: "#EFE7D6") // settlement warmth (exit confirm)
 
     // Gradient stops — consumed by AppGradient, not used directly at call sites.
-    static let pearlTop    = Color(hex: "#E8EAED")
-    static let pearlMid     = Color(hex: "#C9CBCF")
+    static let pearlTop    = Color(hex: "#DCDEE2") // slightly darker/cooler so the gold mark reads
+    static let pearlMid     = Color(hex: "#BFC1C6")
     static let pearlBottom = Color(hex: "#46413B")
     static let slateTop    = Color(hex: "#97A0AE")
     static let slateBottom = Color(hex: "#3D434E")
