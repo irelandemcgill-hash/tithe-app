@@ -13,10 +13,11 @@ import Foundation
 // answers, never measured usage. Static — no escalation. The user owns it from the
 // first moment and edits freely in the Schedules UI afterward.
 //
-// Two contexts:
+// Two contexts (flag `onSuede`, kept for call-site stability):
 //   - Settings re-run (adaptive app theme): onSuede = false.
-//   - End-of-onboarding final beat (suede wash, fixed tokens): onSuede = true,
-//     onFinish advances the onboarding flow.
+//   - End-of-onboarding final beat: onSuede = true — now the UI 2.0 "Paper"
+//     fixed-light system (mist ground, AppColor/AppFont/Space tokens, SolidPill),
+//     and onFinish advances the onboarding flow.
 //
 // Intake question/option wording is a CMO involvement point — those strings live in
 // CopyBank.StartingSchedule and are PLACEHOLDERS. The reveal copy IS locked.
@@ -29,8 +30,8 @@ struct StartingScheduleFlowView: View {
     @EnvironmentObject private var state: OnboardingState
     @EnvironmentObject private var auditService: AuditService
 
-    /// Suede theme (fixed tokens) for the onboarding context; adaptive app
-    /// theme for Settings.
+    /// UI 2.0 fixed-light system for the onboarding context; adaptive app theme
+    /// for Settings. (Name retained for call-site stability — see header.)
     var onSuede: Bool = false
 
     /// Optional hook so a host can react when the flow finishes — whether the user
@@ -48,7 +49,7 @@ struct StartingScheduleFlowView: View {
     var body: some View {
         ZStack {
             if onSuede {
-                TitheSuedeBackground(ground: TitheColors.suedeWash)
+                AuditMistGround()
             } else {
                 TitheColors.background.ignoresSafeArea()
             }
@@ -62,15 +63,15 @@ struct StartingScheduleFlowView: View {
 
     // MARK: - Theme
     //
-    // Suede context uses FIXED tokens (TITHE-DESIGN-SYSTEM.md hard rule);
-    // Settings context keeps the adaptive app palette.
+    // Onboarding context uses the UI 2.0 fixed-light tokens (AppColor); Settings
+    // context keeps the adaptive app palette.
 
-    private var titleColor: Color { onSuede ? TitheColors.espressoDeep : TitheColors.primaryText }
-    private var secondaryColor: Color { onSuede ? TitheColors.ink70 : TitheColors.secondaryText }
-    private var surfaceColor: Color { onSuede ? TitheColors.suedeFace.opacity(0.62) : TitheColors.surface }
-    private var radioSelected: Color { onSuede ? TitheColors.espressoDeep : TitheColors.accent }
-    private var radioUnselected: Color { onSuede ? TitheColors.inkControl : TitheColors.secondaryText }
-    private var linkColor: Color { onSuede ? TitheColors.ink45 : TitheColors.secondaryText }
+    private var titleColor: Color { onSuede ? AppColor.ink : TitheColors.primaryText }
+    private var secondaryColor: Color { onSuede ? AppColor.ink62 : TitheColors.secondaryText }
+    private var surfaceColor: Color { onSuede ? Color.clear : TitheColors.surface }
+    private var radioSelected: Color { onSuede ? AppColor.oxblood : TitheColors.accent }
+    private var radioUnselected: Color { onSuede ? AppColor.ink.opacity(0.30) : TitheColors.secondaryText }
+    private var linkColor: Color { onSuede ? AppColor.ink40 : TitheColors.secondaryText }
 
     // MARK: - Intake
 
@@ -106,15 +107,14 @@ struct StartingScheduleFlowView: View {
                         }
                     }
                 }
-                .padding(.horizontal, onSuede ? 22 : 24)
+                .padding(.horizontal, onSuede ? Space.xl : 24)
                 .padding(.vertical, TitheSpacing.lg)
             }
 
             flowFooter {
                 if onSuede {
-                    TitheSuedeCTA(
+                    SolidPill(
                         title: CopyBank.StartingSchedule.intakeContinue,
-                        kind: .denim,
                         isEnabled: intakeComplete
                     ) {
                         buildDraft()
@@ -147,7 +147,7 @@ struct StartingScheduleFlowView: View {
                 VStack(spacing: TitheSpacing.md) {
                     if draft.isEmpty {
                         Text(CopyBank.StartingSchedule.revealEmpty)
-                            .font(onSuede ? TitheTypography.suedeSub : TitheTypography.bodySmall)
+                            .font(onSuede ? AppFont.body : TitheTypography.bodySmall)
                             .foregroundColor(secondaryColor)
                             .multilineTextAlignment(.center)
                             .padding(.top, TitheSpacing.xl)
@@ -157,15 +157,14 @@ struct StartingScheduleFlowView: View {
                         }
                     }
                 }
-                .padding(.horizontal, onSuede ? 22 : 24)
+                .padding(.horizontal, onSuede ? Space.xl : 24)
                 .padding(.vertical, TitheSpacing.lg)
             }
 
             flowFooter {
                 if onSuede {
-                    TitheSuedeCTA(
+                    SolidPill(
                         title: CopyBank.StartingSchedule.revealAccept,
-                        kind: .denim,
                         isEnabled: !draft.isEmpty
                     ) {
                         acceptAll()
@@ -218,12 +217,9 @@ struct StartingScheduleFlowView: View {
             modelContext.insert(schedule)
             scheduleService.register(schedule)
         }
-        // Suede context: TitheSuedeCTA already fired .action on tap — a second
-        // haptic here would double-buzz. Settings context (TitheContinueButton)
-        // has no built-in haptic, so the commit feel stays.
-        if !onSuede {
-            TitheHaptics.commit()
-        }
+        // Onboarding context: SolidPill has no built-in commit haptic (unlike the
+        // old TitheSuedeCTA), so fire one in both contexts now.
+        TitheHaptics.commit()
         finish()
     }
 
@@ -234,58 +230,83 @@ struct StartingScheduleFlowView: View {
 
     // MARK: - Components
 
-    // Suede context follows the list-screen header pattern (top spacer 96,
-    // left-aligned suedeTitle — same as Screen5_Intent etc.); the Settings
-    // context keeps its centered top-56 header.
+    // Onboarding context follows the UI 2.0 Paper setup header (top inset, left-
+    // aligned Archivo display title); the Settings context keeps its centered
+    // top-56 header on the adaptive palette.
     private func flowHeader(title: String, subtitle: String) -> some View {
-        VStack(alignment: onSuede ? .leading : .center, spacing: onSuede ? 9 : TitheSpacing.md) {
-            Text(title)
-                .font(onSuede ? TitheTypography.suedeTitle : TitheTypography.headlineMedium)
-                .tracking(onSuede ? -0.7 : 0)
-                .foregroundColor(titleColor)
-                .multilineTextAlignment(onSuede ? .leading : .center)
+        VStack(alignment: onSuede ? .leading : .center, spacing: onSuede ? Space.sm : TitheSpacing.md) {
+            if onSuede {
+                AppText.displayTitle(title)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(title)
+                    .font(TitheTypography.headlineMedium)
+                    .foregroundColor(titleColor)
+                    .multilineTextAlignment(.center)
+            }
             Text(subtitle)
-                .font(onSuede ? TitheTypography.suedeSub : TitheTypography.bodySmall)
+                .font(onSuede ? AppFont.body : TitheTypography.bodySmall)
                 .foregroundColor(secondaryColor)
                 .multilineTextAlignment(onSuede ? .leading : .center)
+                .lineSpacing(onSuede ? 5 : 0)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: onSuede ? .leading : .center)
-        .padding(.horizontal, onSuede ? 22 : 24)
-        .padding(.top, onSuede ? 96 : 56)
+        .padding(.horizontal, onSuede ? Space.xl : 24)
+        .padding(.top, onSuede ? Space.top : 56)
         .padding(.bottom, TitheSpacing.lg)
     }
 
-    // Suede context: group labels speak in the suede kicker register
-    // (tracked uppercase, ink45) — the form-field label pattern of the
-    // design system. Settings context keeps bodyLarge.
+    // Onboarding context: group labels speak in the UI 2.0 eyebrow register
+    // (tracked uppercase, ink40). Settings context keeps bodyLarge.
     private func questionGroup<Content: View>(_ question: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: TitheSpacing.md) {
-            Text(question)
-                .font(onSuede ? TitheTypography.suedeKicker : TitheTypography.bodyLarge)
-                .tracking(onSuede ? 3.2 : 0)
-                .textCase(onSuede ? .uppercase : nil)
-                .foregroundColor(onSuede ? TitheColors.ink45 : titleColor)
-                .fixedSize(horizontal: false, vertical: true)
+            if onSuede {
+                AppText.eyebrow(question)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(question)
+                    .font(TitheTypography.bodyLarge)
+                    .foregroundColor(titleColor)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             VStack(spacing: TitheSpacing.sm) {
                 content()
             }
         }
     }
 
-    // Suede context adopts the shared SuedeRadioCard (custom 21pt ring,
-    // selection haptic built in); Settings context keeps the hand-rolled
+    // Onboarding context: a UI 2.0 Paper radio row (oxblood ring + fill when
+    // selected, hairline border). Settings context keeps the hand-rolled
     // SF-symbol radio on the adaptive palette.
     @ViewBuilder
     private func optionRow(_ label: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         if onSuede {
-            SuedeRadioCard(isSelected: isSelected, action: action) {
-                Text(label)
-                    .font(Font.custom("Figtree-SemiBold", size: 16, relativeTo: .body))
-                    .foregroundColor(TitheColors.espressoDeep)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+            Button {
+                TitheHaptics.selection()
+                action()
+            } label: {
+                HStack(spacing: 14) {
+                    Text(label)
+                        .font(AppFont.labelStrong)
+                        .foregroundColor(AppColor.ink)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 12)
+                    paperRadio(isSelected: isSelected)
+                }
+                .padding(Space.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                        .strokeBorder(isSelected ? AppColor.oxblood : AppColor.hair,
+                                      lineWidth: isSelected ? 1.5 : 1)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
             }
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         } else {
             Button {
                 TitheHaptics.selection()
@@ -317,50 +338,70 @@ struct StartingScheduleFlowView: View {
         }
     }
 
+    private func paperRadio(isSelected: Bool) -> some View {
+        ZStack {
+            Circle()
+                .strokeBorder(isSelected ? AppColor.oxblood : AppColor.ink.opacity(0.30), lineWidth: 1.5)
+                .frame(width: 22, height: 22)
+            if isSelected {
+                Circle().fill(AppColor.oxblood).frame(width: 11, height: 11)
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: isSelected)
+    }
+
     private func blockRow(_ block: StartingScheduleBlock) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(dayName(block.dayOfWeek))
-                    .font(onSuede ? TitheTypography.suedeSub : TitheTypography.bodySmall)
+                    .font(onSuede ? AppFont.labelStrong : TitheTypography.bodySmall)
                     .foregroundColor(titleColor)
                 Text(timeRange(block))
-                    .font(onSuede ? TitheTypography.suedeMicro : TitheTypography.captionLarge)
+                    .font(onSuede ? AppFont.bodySmall : TitheTypography.captionLarge)
                     .foregroundColor(secondaryColor)
             }
             Spacer()
             if let consequence = consequenceLabel(block) {
                 Text(consequence)
-                    .font(onSuede ? TitheTypography.suedeMicro : TitheTypography.captionLarge)
+                    .font(onSuede ? AppFont.bodySmall : TitheTypography.captionLarge)
                     .foregroundColor(secondaryColor)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(onSuede ? Space.md : 16)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .background(surfaceColor)
         .overlay(
-            RoundedRectangle(cornerRadius: onSuede ? 16 : TitheRadius.md)
-                .strokeBorder(onSuede ? TitheColors.inkLine : Color.clear, lineWidth: 1)
+            RoundedRectangle(cornerRadius: onSuede ? Radius.panel : TitheRadius.md, style: .continuous)
+                .strokeBorder(onSuede ? AppColor.hair : Color.clear, lineWidth: 1)
         )
-        .cornerRadius(onSuede ? 16 : TitheRadius.md)
+        .cornerRadius(onSuede ? Radius.panel : TitheRadius.md)
     }
 
     private func flowFooter<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: TitheSpacing.md) {
             content()
         }
-        .padding(.horizontal, onSuede ? 22 : 24)
+        .padding(.horizontal, onSuede ? Space.xl : 24)
         .padding(.top, TitheSpacing.md)
-        .padding(.bottom, onSuede ? 38 : TitheSpacing.xxl)
+        .padding(.bottom, onSuede ? Space.xxl : TitheSpacing.xxl)
     }
 
     private func dismissLink(_ label: String) -> some View {
-        Button(action: finish) {
-            Text(label)
-                .font(onSuede ? TitheTypography.suedeLink : TitheTypography.captionLarge)
-                .foregroundColor(linkColor)
-                .frame(maxWidth: .infinity, minHeight: 44)
+        if onSuede {
+            return AnyView(
+                QuietAction(title: label) { finish() }
+                    .frame(maxWidth: .infinity)
+            )
         }
-        .buttonStyle(.plain)
+        return AnyView(
+            Button(action: finish) {
+                Text(label)
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(linkColor)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        )
     }
 
     // MARK: - Formatting
