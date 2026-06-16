@@ -734,6 +734,114 @@ struct SegmentedRating: View {
     }
 }
 
+// MARK: - Slide to act (UI 2.0 — the money-moment safety control, §Exit warning 13)
+
+/// A frosted pill with a draggable white knob: tap "Keep going" to stay, or slide
+/// the knob to "Step away" to confirm the consequence. The deliberate friction of
+/// the slide (vs a tap) is the safety design — you have to *mean* it. The white
+/// knob carries the app's single sanctioned shadow (`Elevation.floatingControl`).
+/// Both actions are preserved for VoiceOver: a "Keep going" button + a "Step away"
+/// custom action.
+struct SlideToAct: View {
+    var keepGoingLabel: String = "Keep going"
+    var stepAwayLabel: String = "Step away"
+    let onKeepGoing: () -> Void
+    let onStepAway: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var offset: CGFloat = 0
+    @State private var completed = false
+
+    private let trackHeight: CGFloat = 60
+    private let knob: CGFloat = 52
+    private let pad: CGFloat = 4
+    /// Fraction of the track the knob must cross to commit.
+    private let threshold: CGFloat = 0.85
+
+    var body: some View {
+        GeometryReader { geo in
+            let trackWidth = geo.size.width
+            let maxOffset = max(0, trackWidth - knob - pad * 2)
+            let progress: Double = maxOffset > 0 ? Double(min(offset / maxOffset, 1)) : 0
+
+            ZStack(alignment: .leading) {
+                // Frosted track
+                Capsule()
+                    .fill(Color.white.opacity(0.55))
+                    .overlay(Capsule().strokeBorder(AppColor.ink.opacity(0.10), lineWidth: 1))
+
+                // "Step away" destination label (right) — fades in as the knob nears.
+                Text(stepAwayLabel)
+                    .font(AppFont.bodyMedium)
+                    .foregroundColor(AppColor.ink40)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.trailing, 22)
+                    .allowsHitTesting(false)
+
+                // "Keep going" — the safe default, tappable. Sits clear of the knob
+                // and fades out as the knob slides over it.
+                Button {
+                    guard !completed else { return }
+                    onKeepGoing()
+                } label: {
+                    Text(keepGoingLabel)
+                        .font(AppFont.labelStrong)
+                        .foregroundColor(AppColor.ink)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.leading, knob)
+                        .frame(height: trackHeight)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.55))
+                .opacity(max(0, 1 - progress * 1.8))
+
+                // Draggable white knob — the lone sanctioned shadow.
+                Elevation.floatingControl(
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: knob, height: knob)
+                        .overlay(
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(AppColor.ink)
+                        )
+                )
+                .offset(x: pad + offset)
+                .gesture(
+                    DragGesture()
+                        .onChanged { value in
+                            guard !completed else { return }
+                            offset = max(0, min(value.translation.width, maxOffset))
+                        }
+                        .onEnded { _ in
+                            guard !completed else { return }
+                            if offset >= maxOffset * threshold {
+                                completed = true
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
+                                    offset = maxOffset
+                                }
+                                TitheHaptics.consequence()
+                                onStepAway()
+                            } else {
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.7)) {
+                                    offset = 0
+                                }
+                            }
+                        }
+                )
+            }
+        }
+        .frame(height: trackHeight)
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: Text(stepAwayLabel)) {
+            guard !completed else { return }
+            completed = true
+            TitheHaptics.consequence()
+            onStepAway()
+        }
+    }
+}
+
 // MARK: - Account card (UI 2.0 — linked bank / destination account, §Link 09b)
 
 /// A linked-account confirmation row: a bank-glyph tile, the account name and

@@ -1,9 +1,12 @@
 import SwiftUI
 
-// MARK: - EarlyExitDecisionView (Gate 2)
-// Full-screen decision screen shown when SessionService.phase == .earlyExitPending.
-// The user tapped "Take My Tithe" in ActiveSessionView — now they must slide to confirm
-// or choose "Stay Focused" to re-apply shields and continue the session.
+// MARK: - EarlyExitDecisionView (Gate 2 — UI 2.0 "13 Exit warning", sky ground)
+//
+// Shown when SessionService.phase == .earlyExitPending (the user tapped "Step away"
+// in ActiveSessionView). The money-moment safety screen: the lone oxblood accent is
+// the consequence phrase, and confirming requires a deliberate SlideToAct — tap
+// "Keep going" to stay (reapplyShields) or slide to "Step away" (confirmEarlyExit).
+// All exit logic is unchanged from the prior implementation.
 
 struct EarlyExitDecisionView: View {
 
@@ -11,180 +14,108 @@ struct EarlyExitDecisionView: View {
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    // MARK: - Local State
-
-    @State private var slideOffset: CGFloat = 0
-    @State private var slideCompleted: Bool = false
-
-    // MARK: - Body
+    /// Whole minutes still on the clock (ceil) — "X MINUTES LEFT."
+    private var minutesLeft: Int { (max(0, sessionService.remainingSeconds) + 59) / 60 }
 
     var body: some View {
         ZStack {
-            TitheColors.immersiveBackground.ignoresSafeArea()
+            AppColor.sky.ignoresSafeArea()
 
             VStack(spacing: 0) {
+                HStack {
+                    Wordmark(color: AppColor.ink, height: 16)
+                    Spacer()
+                }
+                .padding(.top, Space.top)
+
                 Spacer()
 
-                // Header
-                Text("This ends your session.")
-                    .font(TitheTypography.headlineLarge)
-                    .foregroundColor(TitheColors.immersiveText)
-                    .multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: 0) {
+                    AppText.eyebrow("You're about to step away", color: AppColor.ink40)
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer().frame(height: 24)
+                    AppText.displayHero("\(minutesLeft) minutes left.", color: AppColor.ink)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, Space.sm)
 
-                // Consequence preview
-                Text(consequenceMessage)
-                    .font(TitheTypography.bodyMedium)
-                    .foregroundColor(TitheColors.immersiveSubtle)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 280)
+                    warningBody
+                        .padding(.top, 16)
 
-                // Strike warning (if applicable)
-                if focusAuthService.strikeCount > 0 {
-                    Spacer().frame(height: 12)
-                    Text("Exit \(focusAuthService.strikeCount) of 3 this session.")
-                        .font(TitheTypography.labelSmall)
-                        .foregroundColor(TitheColors.destructive)
-                        .multilineTextAlignment(.center)
+                    if focusAuthService.strikeCount > 0 {
+                        Text("Exit \(focusAuthService.strikeCount) of 3 this session.")
+                            .font(AppFont.bodySmall)
+                            .foregroundColor(AppColor.ink62)
+                            .padding(.top, 12)
+                    }
+
+                    dashedTrack
+                        .padding(.top, Space.lg)
+
+                    SlideToAct(
+                        onKeepGoing: { sessionService.reapplyShields() },
+                        onStepAway: { sessionService.confirmEarlyExit() }
+                    )
+                    .padding(.top, Space.md)
                 }
-
-                Spacer().frame(height: 48)
-
-                // Slide-to-confirm ("Pay My Tithe")
-                slideToConfirmTrack
-
-                Spacer().frame(height: 32)
-
-                // Stay Focused button
-                stayFocusedButton
-
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, Space.xxl)
             }
-            .padding(.horizontal, TitheSpacing.xxxl)
+            .padding(.horizontal, Space.xl)
         }
     }
 
-    // MARK: - Consequence Message
+    // MARK: - Warning body (the lone oxblood accent is the consequence)
 
-    private var consequenceMessage: String {
-        guard let method = onboardingState.selectedMethod else {
-            return "Leaving early ends your session."
-        }
-        let amount = String(format: "$%.0f", onboardingState.titheAmount)
-        switch method {
-        case .future:
-            return "\(amount) moves to your savings."
-        case .cause:
-            return "\(amount) goes to charity."
-        case .wellbeing:
-            return "Two options forward."
-        }
+    @ViewBuilder
+    private var warningBody: some View {
+        let amount = Int(onboardingState.titheAmount)
+        let body: Text = {
+            switch onboardingState.selectedMethod {
+            case .future:
+                return Text("Go now and ").foregroundColor(AppColor.ink62)
+                    + Text("$\(amount) moves to your Future").foregroundColor(AppColor.oxblood)
+                    + Text(". Stay with it, and nothing moves.").foregroundColor(AppColor.ink62)
+            case .cause:
+                let cause = onboardingState.selectedCharity?.name ?? "your cause"
+                return Text("Go now and ").foregroundColor(AppColor.ink62)
+                    + Text("$\(amount) moves to \(cause)").foregroundColor(AppColor.oxblood)
+                    + Text(". Stay with it, and nothing moves.").foregroundColor(AppColor.ink62)
+            case .wellbeing:
+                return Text("Go now and you owe the work. Stay with it, and nothing's owed.")
+                    .foregroundColor(AppColor.ink62)
+            case .none:
+                return Text("Go now and your tithe moves. Stay with it, and nothing moves.")
+                    .foregroundColor(AppColor.ink62)
+            }
+        }()
+
+        body
+            .font(AppFont.body)
+            .lineSpacing(5)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 320, alignment: .leading)
     }
 
-    // MARK: - Slide to Confirm
+    // MARK: - Dashed track (decorative — the slide runway)
 
-    private let trackHeight: CGFloat = 60
-    private let thumbSize: CGFloat = 52
-    private let trackPadding: CGFloat = 4
-
-    private var slideToConfirmTrack: some View {
-        VStack(spacing: 20) {
-            Text("Slide to confirm your exit")
-                .font(TitheTypography.labelSmall)
-                .foregroundColor(TitheColors.immersiveSubtle)
-
-            GeometryReader { geometry in
-                let trackWidth = geometry.size.width
-                let maxOffset = trackWidth - thumbSize - (trackPadding * 2)
-                let progress = maxOffset > 0 ? min(slideOffset / maxOffset, 1.0) : 0
-
-                ZStack(alignment: .leading) {
-                    // Track background
-                    RoundedRectangle(cornerRadius: trackHeight / 2)
-                        .fill(TitheColors.immersiveSurface)
-
-                    // Progress fill
-                    RoundedRectangle(cornerRadius: trackHeight / 2)
-                        .fill(TitheColors.holdProgress.opacity(0.12))
-                        .frame(width: slideOffset + thumbSize + (trackPadding * 2))
-
-                    // Label — fades as thumb slides
-                    Text("Pay My Tithe")
-                        .font(TitheTypography.labelMedium)
-                        .foregroundColor(TitheColors.immersiveSubtle)
-                        .frame(maxWidth: .infinity)
-                        .opacity(max(0, 1.0 - progress * 1.8))
-
-                    // Draggable thumb
-                    Circle()
-                        .fill(TitheColors.holdProgress)
-                        .frame(width: thumbSize, height: thumbSize)
-                        .overlay(
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 16, weight: .regular))
-                                .foregroundColor(TitheColors.immersiveBackground)
-                        )
-                        .offset(x: trackPadding + slideOffset)
-                        .gesture(
-                            DragGesture()
-                                .onChanged { value in
-                                    guard !slideCompleted else { return }
-                                    slideOffset = max(0, min(value.translation.width, maxOffset))
-                                }
-                                .onEnded { _ in
-                                    guard !slideCompleted else { return }
-                                    if slideOffset >= maxOffset * 0.85 {
-                                        // Threshold reached — confirm exit
-                                        slideCompleted = true
-                                        withAnimation(TitheAnimation.motion(.spring(response: 0.3, dampingFraction: 0.8), reduceMotion: reduceMotion)) {
-                                            slideOffset = maxOffset
-                                        }
-                                        TitheHaptics.consequence()
-                                        sessionService.confirmEarlyExit()
-                                    } else {
-                                        // Snap back
-                                        withAnimation(TitheAnimation.motion(.spring(response: 0.4, dampingFraction: 0.7), reduceMotion: reduceMotion)) {
-                                            slideOffset = 0
-                                        }
-                                    }
-                                }
-                        )
+    private var dashedTrack: some View {
+        Rectangle()
+            .fill(Color.clear)
+            .frame(height: 2)
+            .overlay(
+                GeometryReader { geo in
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: 1))
+                        path.addLine(to: CGPoint(x: geo.size.width, y: 1))
+                    }
+                    .stroke(
+                        AppColor.ink.opacity(0.22),
+                        style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [7, 9])
+                    )
                 }
-            }
-            .frame(height: trackHeight)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Pay My Tithe")
-            .accessibilityHint("Double tap to confirm early exit")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction {
-                guard !slideCompleted else { return }
-                slideCompleted = true
-                TitheHaptics.consequence()
-                sessionService.confirmEarlyExit()
-            }
-        }
-    }
-
-    // MARK: - Stay Focused Button
-
-    private var stayFocusedButton: some View {
-        Button(action: {
-            sessionService.reapplyShields()
-        }) {
-            Text("Continue session")
-                .font(TitheTypography.labelMedium)
-                .foregroundColor(TitheColors.immersiveSubtle)
-                // Continue is the safety escape from the consequence flow.
-                // Motor accessibility demands a 44×44pt tappable region even
-                // though the visual treatment remains text-only.
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel("Continue session")
-        .accessibilityHint("Returns to your focus session without triggering a consequence")
+            )
+            .accessibilityHidden(true)
     }
 }
 
@@ -195,5 +126,4 @@ struct EarlyExitDecisionView: View {
         .environmentObject(SessionService())
         .environmentObject(OnboardingState())
         .environmentObject(FocusAuthorizationService())
-        .preferredColorScheme(.dark)
 }
