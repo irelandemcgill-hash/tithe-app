@@ -157,6 +157,10 @@ final class SessionService: ObservableObject {
         // 5. Persist wall-clock session data
         persistActiveSession(scheduledEnd: scheduledEnd, startedAt: now, targetSeconds: targetSeconds, appNames: selectedAppNames)
 
+        // 5b. Persist the per-session fitness goal so the shield extension and the
+        // fitness exit decision screen read a real target instead of zeros.
+        persistFitnessGoalForSessionStart()
+
         // 6. Start DeviceActivityCenter monitoring (extension will also apply shields on intervalDidStart)
         shieldService.startMonitoring(durationMinutes: durationMinutes)
 
@@ -193,6 +197,9 @@ final class SessionService: ObservableObject {
         }
 
         persistActiveSession(scheduledEnd: scheduledEnd, startedAt: now, targetSeconds: targetSeconds, appNames: selectedAppNames)
+
+        // Persist the per-session fitness goal (no-op for non-wellbeing methods).
+        persistFitnessGoalForSessionStart()
 
         phase = .active(scheduledEnd: scheduledEnd)
         startTimer(scheduledEnd: scheduledEnd)
@@ -408,27 +415,40 @@ final class SessionService: ObservableObject {
             deferredFitnessSession = nil
         }
 
-        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
-        let current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
-        let goalTypeRaw = AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "steps"
+        let defaults = AppGroup.defaults
+        let target = defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
+        let current = defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
+        let goalTypeRaw = defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "steps"
         let goalType = FitnessGoalType(rawValue: goalTypeRaw) ?? .steps
+
+        // Optional secondary metric — each metric carries its own deficit forward.
+        let secondaryType = defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+            .flatMap { FitnessGoalType(rawValue: $0) }
+        let secondaryTarget: Double? = secondaryType != nil ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget) : nil
+        let secondaryCurrent: Double? = secondaryType != nil ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent) : nil
 
         let debt = FitnessDebt(
             goalType: goalType,
             originalGoal: target,
             completedProgress: current,
+            secondaryGoalType: secondaryType,
+            secondaryOriginalGoal: secondaryTarget,
+            secondaryCompletedProgress: secondaryCurrent,
             startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(86400)),
             weeklyBreakCount: FitnessDebtManager.currentWeeklyBreakCount()
         )
         FitnessDebtManager.saveDebt(debt)
 
-        // Record consequence as pending — the debt is the consequence
+        // Record consequence as pending — the debt is the consequence. The primary
+        // elevated goal is the headline; the secondary elevated goal is captured too.
         let record = ConsequenceRecord(
             id: UUID(),
             triggeredAt: Date(),
             method: .wellbeing,
             amountOrGoal: debt.elevatedDailyGoal,
             goalType: goalType,
+            secondaryGoalType: secondaryType,
+            secondaryAmountOrGoal: debt.secondaryElevatedDailyGoal,
             outcome: .pending
         )
         let store = ConsequenceStore()
@@ -436,6 +456,69 @@ final class SessionService: ObservableObject {
 
         clearActiveSession()
         phase = .earlyExit
+    }
+
+    /// User chose "Earn it back now" on the fitness exit decision screen.
+    ///
+    /// This is the "locked out until you meet the goal(s)" path: it re-applies the
+    /// shields that `confirmEarlyExit` lifted, starts the HealthKit polling loop via
+    /// the consequence dispatch, and holds the user in `.fitnessConsequenceActive`.
+    /// The blocked apps stay locked until every configured goal is met (compound
+    /// AND) or the original session window passes. Unlike charity/carry-forward,
+    /// the active-session App Group state is NOT cleared — the polling loop owns it
+    /// until a terminal state.
+    func chooseFitnessEarnBack() {
+        guard phase == .fitnessExitDecision else { return }
+
+        // Commit the deferred early-exit session record — a consequence is chosen.
+        if let deferred = deferredFitnessSession {
+            store.record(deferred)
+            deferredFitnessSession = nil
+        }
+
+        // The earn-back deadline is the original session end. confirmEarlyExit left
+        // the active-session keys (and the blocked-apps selection) in the App Group,
+        // so both reapplyShields and loadScheduledEnd can read them here.
+        let scheduledEnd = loadScheduledEnd() ?? Date()
+
+        guard let goal = CompoundFitnessGoal.fromOnboarding() else {
+            // No real goal configured — never lock the user out with an unmeetable
+            // target. Clear out as a plain early exit instead.
+            shieldService.clearShields()
+            clearActiveSession()
+            phase = .earlyExit
+            return
+        }
+
+        // Clear any stale consequence dedup guard so trigger() is GUARANTEED to
+        // start the polling loop. The wellbeing path never reaches
+        // ConsequenceConfirmationView (which normally clears it), so a leftover
+        // guard from a prior consequence would make trigger() no-op — re-applying
+        // shields with no earn-back loop would lock the user out permanently.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
+
+        // Re-block the apps and restore monitoring as a backstop for the remaining
+        // window. FitnessConsequenceService.handleExpired also clears shields on the
+        // polling timer, so the user can never be left permanently locked out.
+        shieldService.reapplyShields()
+        let remainingMinutes = max(0, Int(scheduledEnd.timeIntervalSinceNow / 60))
+        if remainingMinutes > 0 {
+            shieldService.startMonitoring(durationMinutes: remainingMinutes)
+        }
+
+        let capturedConsequenceService = consequenceService
+        let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
+        Task {
+            await capturedConsequenceService.trigger(
+                method: .wellbeing,
+                titheAmount: 0,
+                fitnessGoal: goal,
+                sessionScheduledEnd: scheduledEnd,
+                userId: capturedUserId
+            )
+        }
+
+        phase = .fitnessConsequenceActive(scheduledEnd: scheduledEnd)
     }
 
     /// Transitions to .fitnessConsequenceCompleted — called by TitheApp when FitnessConsequenceService
@@ -463,6 +546,11 @@ final class SessionService: ObservableObject {
         deferredFitnessSession = nil
         // Clear any stale early exit flag before returning to idle
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.earlyExitRequested)
+        // Clear the consequence dedup guard so the next session's consequence can
+        // fire. The wellbeing earn-back path resolves via SessionCompleteView (which
+        // calls returnToIdle), not ConsequenceConfirmationView, so this is where its
+        // guard gets cleared — without it, the next session's trigger() would no-op.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
         phase = .idle
     }
 
@@ -586,6 +674,18 @@ final class SessionService: ObservableObject {
         let interval = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionScheduledEnd)
         guard interval > 0 else { return nil }
         return Date(timeIntervalSince1970: interval)
+    }
+
+    /// Writes the per-session compound fitness goal (steps + optional active minutes)
+    /// to the App Group so the shield extension and the fitness exit decision screen
+    /// read a real target instead of zeros. No-op unless the user's method is
+    /// `.wellbeing`. Current progress starts at 0 — the earn-back polling loop
+    /// updates it once the user chooses to earn their way back in.
+    private func persistFitnessGoalForSessionStart() {
+        let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
+            .flatMap { TitheMethod(rawValue: $0) }
+        guard method == .wellbeing, let goal = CompoundFitnessGoal.fromOnboarding() else { return }
+        goal.persist(primaryCurrent: 0, secondaryCurrent: 0)
     }
 
     private func clearActiveSession() {

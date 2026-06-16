@@ -34,19 +34,28 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
     // MARK: - Fitness Progress Text
 
+    private func unitLabel(for goalType: String?) -> String {
+        switch goalType {
+        case "activeCalories": return "calories"
+        case "exerciseMinutes": return "minutes"
+        default: return "steps"
+        }
+    }
+
     private var fitnessSubtitleText: String {
         let current = sharedDefaults?.double(forKey: "tithe.fitness.currentProgress") ?? 0
         let target = sharedDefaults?.double(forKey: "tithe.fitness.targetGoal") ?? 0
-        let goalType = sharedDefaults?.string(forKey: "tithe.fitness.goalType") ?? "steps"
+        let primary = "\(Int(current)) / \(Int(target)) \(unitLabel(for: sharedDefaults?.string(forKey: "tithe.fitness.goalType")))"
 
-        let unitLabel: String
-        switch goalType {
-        case "activeCalories": unitLabel = "calories"
-        case "exerciseMinutes": unitLabel = "minutes"
-        default: unitLabel = "steps"
+        // Compound goal — append the optional secondary metric (e.g. active minutes)
+        // so the shield shows both targets the user must clear.
+        if let secondaryType = sharedDefaults?.string(forKey: "tithe.fitness.secondaryGoalType") {
+            let secondaryCurrent = sharedDefaults?.double(forKey: "tithe.fitness.secondaryCurrentProgress") ?? 0
+            let secondaryTarget = sharedDefaults?.double(forKey: "tithe.fitness.secondaryTargetGoal") ?? 0
+            return "\(primary) · \(Int(secondaryCurrent)) / \(Int(secondaryTarget)) \(unitLabel(for: secondaryType))"
         }
 
-        return "\(Int(current)) / \(Int(target)) \(unitLabel) toward your goal"
+        return "\(primary) toward your goal"
     }
 
     // MARK: - Factory

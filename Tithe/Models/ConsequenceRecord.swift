@@ -32,6 +32,96 @@ struct FitnessGoal: Codable, Equatable {
     let target: Double
 }
 
+// MARK: - CompoundFitnessGoal
+
+/// A fitness consequence goal that is always a required `primary` metric and may
+/// also carry an optional `secondary` metric. When `secondary` is present the
+/// shields clear only when BOTH are met (compound AND) — see
+/// `FitnessConsequenceService.startGoalPolling`.
+///
+/// Steps is always the primary goal; active minutes (HealthKit exercise minutes)
+/// is the optional secondary, configured on Screen11_FitnessConfig and persisted
+/// via OnboardingStore. `FitnessGoal` cannot nest itself (value types can't
+/// recursively contain themselves), so the compound shape lives in this wrapper
+/// rather than as a `FitnessGoal.secondary` field.
+struct CompoundFitnessGoal: Codable, Equatable {
+    let primary: FitnessGoal
+    /// Optional second metric that must ALSO be met. nil = single-goal session.
+    let secondary: FitnessGoal?
+
+    /// All configured goals, primary first. One element when single-goal.
+    var goals: [FitnessGoal] {
+        secondary.map { [primary, $0] } ?? [primary]
+    }
+
+    init(primary: FitnessGoal, secondary: FitnessGoal? = nil) {
+        self.primary = primary
+        self.secondary = secondary
+    }
+
+    // MARK: - Onboarding Factory
+
+    /// Builds the per-session compound goal from the user's onboarding config in
+    /// the App Group. Steps is always the primary metric; active minutes
+    /// (exercise minutes) is added as the secondary only when the user enabled it.
+    /// Returns nil only if the steps benchmark is non-positive (no real goal).
+    static func fromOnboarding(_ defaults: UserDefaults = AppGroup.defaults) -> CompoundFitnessGoal? {
+        let steps = defaults.object(forKey: AppGroup.Keys.stepsBenchmark) != nil
+            ? defaults.integer(forKey: AppGroup.Keys.stepsBenchmark)
+            : 5000
+        guard steps > 0 else { return nil }
+        let primary = FitnessGoal(type: .steps, target: Double(steps))
+
+        guard defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled) else {
+            return CompoundFitnessGoal(primary: primary, secondary: nil)
+        }
+        let minutes = defaults.object(forKey: AppGroup.Keys.activeMinutesBenchmark) != nil
+            ? defaults.integer(forKey: AppGroup.Keys.activeMinutesBenchmark)
+            : 30
+        let secondary = minutes > 0 ? FitnessGoal(type: .exerciseMinutes, target: Double(minutes)) : nil
+        return CompoundFitnessGoal(primary: primary, secondary: secondary)
+    }
+
+    // MARK: - App Group Persistence
+
+    /// Writes the primary and (when present) secondary goal to the App Group fitness
+    /// keys so the shield extension and exit decision UI can read both. Secondary
+    /// keys are removed when there is no secondary goal, so stale values from a
+    /// previous compound session never leak into a later single-goal session.
+    func persist(
+        to defaults: UserDefaults = AppGroup.defaults,
+        primaryCurrent: Double = 0,
+        secondaryCurrent: Double = 0
+    ) {
+        defaults.set(primaryCurrent, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        defaults.set(primary.target, forKey: AppGroup.Keys.fitnessGoalTarget)
+        defaults.set(primary.type.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+
+        if let secondary {
+            defaults.set(secondaryCurrent, forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+            defaults.set(secondary.target, forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+            defaults.set(secondary.type.rawValue, forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+        } else {
+            CompoundFitnessGoal.clearSecondaryKeys(from: defaults)
+        }
+    }
+
+    /// Removes every fitness tracking key (primary + secondary) from the App Group.
+    static func clearKeys(from defaults: UserDefaults = AppGroup.defaults) {
+        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalCurrent)
+        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalTarget)
+        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalType)
+        clearSecondaryKeys(from: defaults)
+    }
+
+    /// Removes only the secondary fitness keys.
+    static func clearSecondaryKeys(from defaults: UserDefaults) {
+        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+    }
+}
+
 // MARK: - ConsequenceRecord
 
 /// Records a single triggered consequence event.
@@ -42,6 +132,12 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
     let method: TitheMethod
     let amountOrGoal: Double
     let goalType: FitnessGoalType?
+    /// Optional secondary fitness metric for a compound wellbeing goal (e.g. active
+    /// minutes alongside steps). Nil for money consequences, single-goal fitness,
+    /// or pre-compound records. Backward-compatible — decoded with decodeIfPresent.
+    let secondaryGoalType: FitnessGoalType?
+    /// Target for the secondary fitness metric. Nil whenever `secondaryGoalType` is nil.
+    let secondaryAmountOrGoal: Double?
     let outcome: ConsequenceOutcome
     /// ACH transfer ID from Plaid/backend — nil for non-savings consequences or pre-Phase 12 records.
     let transferId: String?
@@ -61,6 +157,8 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         case method
         case amountOrGoal
         case goalType
+        case secondaryGoalType
+        case secondaryAmountOrGoal
         case outcome
         case transferId
         case transferStatus
@@ -76,6 +174,8 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         method = try container.decode(TitheMethod.self, forKey: .method)
         amountOrGoal = try container.decode(Double.self, forKey: .amountOrGoal)
         goalType = try container.decodeIfPresent(FitnessGoalType.self, forKey: .goalType)
+        secondaryGoalType = try container.decodeIfPresent(FitnessGoalType.self, forKey: .secondaryGoalType)
+        secondaryAmountOrGoal = try container.decodeIfPresent(Double.self, forKey: .secondaryAmountOrGoal)
         outcome = try container.decode(ConsequenceOutcome.self, forKey: .outcome)
         transferId = try container.decodeIfPresent(String.self, forKey: .transferId)
         transferStatus = try container.decodeIfPresent(String.self, forKey: .transferStatus)
@@ -90,6 +190,8 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         method: TitheMethod,
         amountOrGoal: Double,
         goalType: FitnessGoalType?,
+        secondaryGoalType: FitnessGoalType? = nil,
+        secondaryAmountOrGoal: Double? = nil,
         outcome: ConsequenceOutcome,
         transferId: String? = nil,
         transferStatus: String? = nil,
@@ -100,6 +202,8 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         self.method = method
         self.amountOrGoal = amountOrGoal
         self.goalType = goalType
+        self.secondaryGoalType = secondaryGoalType
+        self.secondaryAmountOrGoal = secondaryAmountOrGoal
         self.outcome = outcome
         self.transferId = transferId
         self.transferStatus = transferStatus
@@ -136,6 +240,8 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
             method: method,
             amountOrGoal: amountOrGoal,
             goalType: goalType,
+            secondaryGoalType: secondaryGoalType,
+            secondaryAmountOrGoal: secondaryAmountOrGoal,
             outcome: newOutcome,
             transferId: transferId,
             transferStatus: newStatus,
@@ -157,6 +263,8 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
             method: method,
             amountOrGoal: amountOrGoal,
             goalType: goalType,
+            secondaryGoalType: secondaryGoalType,
+            secondaryAmountOrGoal: secondaryAmountOrGoal,
             outcome: .completed,
             transferId: newTransferId ?? transferId,
             transferStatus: newStatus ?? transferStatus,

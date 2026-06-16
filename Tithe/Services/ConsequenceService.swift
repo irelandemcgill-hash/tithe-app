@@ -5,7 +5,7 @@ import Foundation
 /// Abstraction for triggering consequences — allows SessionService to depend on this
 /// interface without coupling to the concrete ConsequenceService.
 protocol ConsequenceServiceProtocol {
-    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date, userId: String) async
+    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: CompoundFitnessGoal?, sessionScheduledEnd: Date, userId: String) async
 }
 
 // MARK: - NoOpConsequenceService
@@ -13,7 +13,7 @@ protocol ConsequenceServiceProtocol {
 /// No-op implementation of ConsequenceServiceProtocol for backward-compatible injection.
 /// Used as the default in SessionService.init() so existing tests don't need to provide a real service.
 final class NoOpConsequenceService: ConsequenceServiceProtocol {
-    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date, userId: String) async {
+    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: CompoundFitnessGoal?, sessionScheduledEnd: Date, userId: String) async {
         // No-op — does nothing. Used when no consequence service is injected.
     }
 }
@@ -60,7 +60,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     private let donationService: DonationService?
     private let onTriggerSavings: (Double) async -> Void
     private let onTriggerCharity: (Double) async -> Void
-    private let onTriggerFitness: (FitnessGoal?, Date) async -> Void
+    private let onTriggerFitness: (CompoundFitnessGoal?, Date) async -> Void
 
     // MARK: - Donation Timeout
 
@@ -101,7 +101,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         donationService: DonationService? = nil,
         onTriggerSavings: @escaping (Double) async -> Void = { _ in },
         onTriggerCharity: @escaping (Double) async -> Void = { _ in },
-        onTriggerFitness: @escaping (FitnessGoal?, Date) async -> Void = { _, _ in }
+        onTriggerFitness: @escaping (CompoundFitnessGoal?, Date) async -> Void = { _, _ in }
     ) {
         self.consequenceStore = consequenceStore
         self.linkedAccountStore = linkedAccountStore
@@ -120,9 +120,9 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     /// - Parameters:
     ///   - method: The TitheMethod selected during onboarding. Nil is handled defensively.
     ///   - titheAmount: The dollar amount configured for savings/charity paths.
-    ///   - fitnessGoal: The fitness target for the wellbeing path (ignored for other methods).
+    ///   - fitnessGoal: The compound fitness target for the wellbeing path (ignored for other methods).
     ///   - sessionScheduledEnd: The wall-clock end time of the session (used by fitness path).
-    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: FitnessGoal?, sessionScheduledEnd: Date, userId: String) async {
+    func trigger(method: TitheMethod?, titheAmount: Double, fitnessGoal: CompoundFitnessGoal?, sessionScheduledEnd: Date, userId: String) async {
         // Dedup guard — prevent duplicate consequence for same early exit
         guard hasTriggeredForSession == nil else { return }
         hasTriggeredForSession = UUID()
@@ -153,13 +153,16 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         case .wellbeing:
             consequencePhase = .executing
             await onTriggerFitness(fitnessGoal, sessionScheduledEnd)
-            let goalTarget = fitnessGoal?.target ?? 0
+            // Record the primary metric as the headline goal and capture the
+            // optional secondary so the ledger reflects the full compound target.
             let record = ConsequenceRecord(
                 id: UUID(),
                 triggeredAt: Date(),
                 method: .wellbeing,
-                amountOrGoal: goalTarget,
-                goalType: fitnessGoal?.type,
+                amountOrGoal: fitnessGoal?.primary.target ?? 0,
+                goalType: fitnessGoal?.primary.type,
+                secondaryGoalType: fitnessGoal?.secondary?.type,
+                secondaryAmountOrGoal: fitnessGoal?.secondary?.target,
                 outcome: .pending
             )
             consequenceStore.append(record)

@@ -157,6 +157,20 @@ enum AppGroup {
         /// Written by FitnessConsequenceService on polling start; read by ShieldConfigExtension.
         static let fitnessGoalType = "tithe.fitness.goalType"
 
+        // MARK: Compound Fitness Goal (optional secondary metric — steps AND active minutes)
+
+        /// Double — current progress toward the OPTIONAL secondary fitness metric.
+        /// Written alongside the primary current on each poll tick. Absent when the
+        /// session is single-goal. Read by ShieldConfigExtension and the exit UI.
+        static let fitnessGoalSecondaryCurrent = "tithe.fitness.secondaryCurrentProgress"
+
+        /// Double — target for the OPTIONAL secondary fitness metric. Absent for single-goal.
+        static let fitnessGoalSecondaryTarget = "tithe.fitness.secondaryTargetGoal"
+
+        /// String (FitnessGoalType rawValue) — the OPTIONAL secondary fitness metric type
+        /// (e.g. exerciseMinutes). Absent for single-goal sessions.
+        static let fitnessGoalSecondaryType = "tithe.fitness.secondaryGoalType"
+
         /// String (TitheMethod rawValue) — the tithe method for the current/last session.
         /// Written by SessionService on session start; read by ShieldConfigExtension and ShieldActionExtension.
         // NOTE: The key string "tithe.session.titheMMethod" contains a double-M ("titheMMethod").

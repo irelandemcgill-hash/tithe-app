@@ -21,7 +21,7 @@ final class FitnessConsequenceService: ObservableObject {
 
     enum FitnessState: Equatable {
         case idle
-        case tracking(goal: FitnessGoal, scheduledEnd: Date)
+        case tracking(goal: CompoundFitnessGoal, scheduledEnd: Date)
         case completed
         case expired
 
@@ -31,7 +31,7 @@ final class FitnessConsequenceService: ObservableObject {
             case (.completed, .completed): return true
             case (.expired, .expired): return true
             case (.tracking(let g1, let s1), .tracking(let g2, let s2)):
-                return g1.type == g2.type && g1.target == g2.target && s1 == s2
+                return g1 == g2 && s1 == s2
             default: return false
             }
         }
@@ -55,6 +55,10 @@ final class FitnessConsequenceService: ObservableObject {
     private var currentMethod: TitheMethod = .wellbeing
     private var isPollingActive: Bool = false
 
+    /// Last-known progress toward the optional secondary metric. Tracked so the
+    /// carry-forward debt built on expiry reflects the real secondary deficit.
+    private var currentSecondaryProgress: Double = 0
+
     // MARK: - Initializer
 
     init(
@@ -72,23 +76,24 @@ final class FitnessConsequenceService: ObservableObject {
     /// Starts the 30-second HealthKit polling loop for fitness consequence tracking.
     ///
     /// - Parameters:
-    ///   - goal: The FitnessGoal the user must meet to clear shields.
+    ///   - goal: The compound goal the user must meet to clear shields. When the goal
+    ///     carries a secondary metric, BOTH must be met (compound AND).
     ///   - scheduledEnd: The session's original end time — shields clear at this time if goal unmet.
     ///   - method: The TitheMethod (expected .wellbeing) for ConsequenceRecord tagging.
-    func startGoalPolling(goal: FitnessGoal, scheduledEnd: Date, method: TitheMethod) {
+    func startGoalPolling(goal: CompoundFitnessGoal, scheduledEnd: Date, method: TitheMethod) {
         // Cancel any existing polling
         pollingCancellable?.cancel()
         pollingCancellable = nil
 
         currentMethod = method
         fitnessState = .tracking(goal: goal, scheduledEnd: scheduledEnd)
-        targetGoal = goal.target
+        targetGoal = goal.primary.target
+        currentSecondaryProgress = 0
         isPollingActive = true
 
-        // Write initial App Group fitness keys immediately (before first tick)
-        defaults.set(0.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
-        defaults.set(goal.target, forKey: AppGroup.Keys.fitnessGoalTarget)
-        defaults.set(goal.type.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        // Write initial App Group fitness keys immediately (before first tick).
+        // Persist clears any stale secondary keys when this session is single-goal.
+        goal.persist(to: defaults, primaryCurrent: 0, secondaryCurrent: 0)
 
         // Start 30-second Combine timer
         pollingCancellable = Timer.publish(every: 30, on: .main, in: .common)
@@ -108,6 +113,7 @@ final class FitnessConsequenceService: ObservableObject {
         isPollingActive = false
         fitnessState = .idle
         currentProgress = 0
+        currentSecondaryProgress = 0
         targetGoal = 0
     }
 
@@ -122,7 +128,7 @@ final class FitnessConsequenceService: ObservableObject {
 
     // MARK: - Poll Tick
 
-    private func performPollTick(goal: FitnessGoal, scheduledEnd: Date) async {
+    private func performPollTick(goal: CompoundFitnessGoal, scheduledEnd: Date) async {
         guard isPollingActive else { return }
 
         // 1. Check expiry first — scheduledEnd takes priority
@@ -134,22 +140,28 @@ final class FitnessConsequenceService: ObservableObject {
         // 2. Refresh HealthKit data
         await healthKitService.refreshAll()
 
-        // 3. Update currentProgress based on goal type
-        let progress = progressValue(for: goal)
-        currentProgress = progress
+        // 3. Update primary progress + write to App Group for the shield extension
+        let primaryProgress = progressValue(for: goal.primary)
+        currentProgress = primaryProgress
+        defaults.set(primaryProgress, forKey: AppGroup.Keys.fitnessGoalCurrent)
 
-        // 4. Write progress to App Group for ShieldConfigExtension
-        defaults.set(progress, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        // 4. Update secondary progress when the goal is compound
+        if let secondary = goal.secondary {
+            let secondaryProgress = progressValue(for: secondary)
+            currentSecondaryProgress = secondaryProgress
+            defaults.set(secondaryProgress, forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+        }
 
-        // 5. Check if goal is met
-        if healthKitService.hasFulfilledFitnessGoal(goal) {
+        // 5. Clear shields only when EVERY configured goal is met (compound AND).
+        let allMet = goal.goals.allSatisfy { healthKitService.hasFulfilledFitnessGoal($0) }
+        if allMet {
             await handleGoalMet(goal: goal, method: currentMethod)
         }
     }
 
     // MARK: - Terminal Handlers
 
-    private func handleGoalMet(goal: FitnessGoal, method: TitheMethod) async {
+    private func handleGoalMet(goal: CompoundFitnessGoal, method: TitheMethod) async {
         guard isPollingActive else { return }  // guard against double-firing
 
         isPollingActive = false
@@ -159,49 +171,81 @@ final class FitnessConsequenceService: ObservableObject {
         // Clear shields — user earned their way out
         ManagedSettingsStore(named: .titheSession).clearAllSettings()
 
-        // Record consequence with .completed outcome
-        let record = ConsequenceRecord(
-            id: UUID(),
-            triggeredAt: Date(),
-            method: method,
-            amountOrGoal: goal.target,
-            goalType: goal.type,
-            outcome: .completed
-        )
-        consequenceStore.append(record)
+        // Record consequence with .completed outcome (primary + optional secondary)
+        consequenceStore.append(makeRecord(goal: goal, method: method, outcome: .completed))
 
-        // Clear App Group fitness keys
-        clearFitnessAppGroupKeys()
+        // Clear App Group fitness keys (primary + secondary)
+        CompoundFitnessGoal.clearKeys(from: defaults)
 
         fitnessState = .completed
     }
 
-    private func handleExpired(goal: FitnessGoal, method: TitheMethod) async {
+    private func handleExpired(goal: CompoundFitnessGoal, method: TitheMethod) async {
         guard isPollingActive else { return }  // guard against double-firing
 
         isPollingActive = false
         pollingCancellable?.cancel()
         pollingCancellable = nil
 
-        // Note: DeviceActivityMonitorExtension.intervalDidEnd may have already cleared shields.
-        // We do NOT double-clear here to avoid interfering with extension lifecycle.
-        // If shields are still up for any reason, caller (TitheApp) handles the transition.
+        // Safety-critical: clear shields ourselves. The earn-back window runs the
+        // polling timer (not a fresh DeviceActivity interval), so we cannot rely on
+        // intervalDidEnd to drop shields here — failing to clear would leave the
+        // user permanently locked out. clearAllSettings is idempotent, so a
+        // double-clear (if the extension also fired) is harmless.
+        ManagedSettingsStore(named: .titheSession).clearAllSettings()
 
-        // Record consequence with .expired outcome
-        let record = ConsequenceRecord(
+        // The window closed unmet → the deficit carries forward as a 3-day
+        // elevated debt ("Carried." in SessionCompleteView). Each configured
+        // metric carries its own deficit.
+        persistCarryForwardDebt(goal: goal)
+
+        // Record consequence with .expired outcome (primary + optional secondary)
+        consequenceStore.append(makeRecord(goal: goal, method: method, outcome: .expired))
+
+        // Clear App Group fitness keys (primary + secondary)
+        CompoundFitnessGoal.clearKeys(from: defaults)
+
+        fitnessState = .expired
+    }
+
+    /// Builds a ConsequenceRecord that records the primary metric as the headline
+    /// goal and captures the optional secondary alongside it.
+    private func makeRecord(goal: CompoundFitnessGoal, method: TitheMethod, outcome: ConsequenceOutcome) -> ConsequenceRecord {
+        ConsequenceRecord(
             id: UUID(),
             triggeredAt: Date(),
             method: method,
-            amountOrGoal: goal.target,
-            goalType: goal.type,
-            outcome: .expired
+            amountOrGoal: goal.primary.target,
+            goalType: goal.primary.type,
+            secondaryGoalType: goal.secondary?.type,
+            secondaryAmountOrGoal: goal.secondary?.target,
+            outcome: outcome
         )
-        consequenceStore.append(record)
+    }
 
-        // Clear App Group fitness keys
-        clearFitnessAppGroupKeys()
+    /// Writes a compound 3-day carry-forward debt to the App Group when the
+    /// earn-back window expires unmet. Uses the injected `defaults` (the real App
+    /// Group in production, an isolated suite under test) so the debt is read back
+    /// by `FitnessDebtManager.loadActiveDebt()` without polluting global state in
+    /// tests. The deficit for each metric is `target − last-known progress`.
+    private func persistCarryForwardDebt(goal: CompoundFitnessGoal) {
+        let startDate = Calendar.current.startOfDay(for: Date().addingTimeInterval(86_400))
+        let weeklyBreakCount = defaults.integer(forKey: AppGroup.Keys.weeklyFitnessBreakCount)
 
-        fitnessState = .expired
+        let debt = FitnessDebt(
+            goalType: goal.primary.type,
+            originalGoal: goal.primary.target,
+            completedProgress: currentProgress,
+            secondaryGoalType: goal.secondary?.type,
+            secondaryOriginalGoal: goal.secondary?.target,
+            secondaryCompletedProgress: goal.secondary == nil ? nil : currentSecondaryProgress,
+            startDate: startDate,
+            weeklyBreakCount: weeklyBreakCount
+        )
+
+        if let data = try? JSONEncoder().encode(debt) {
+            defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+        }
     }
 
     // MARK: - Helpers
@@ -219,12 +263,5 @@ final class FitnessConsequenceService: ObservableObject {
             // Not numeric — return 0 (goal met check uses hasCompletedWorkoutToday)
             return 0
         }
-    }
-
-    /// Removes fitness tracking keys from App Group after polling ends.
-    private func clearFitnessAppGroupKeys() {
-        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalCurrent)
-        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalTarget)
-        defaults.removeObject(forKey: AppGroup.Keys.fitnessGoalType)
     }
 }

@@ -110,7 +110,7 @@ final class FitnessConsequenceTests: XCTestCase {
             .store(in: &cancellables)
 
         // Act — force a manual tick-like behavior via test hook
-        await service.startGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+        await service.startGoalPolling(goal: CompoundFitnessGoal(primary: goal), scheduledEnd: scheduledEnd, method: .wellbeing)
 
         // Simulate two poll ticks
         await service.simulatePollTick()
@@ -133,7 +133,7 @@ final class FitnessConsequenceTests: XCTestCase {
         let scheduledEnd = Date().addingTimeInterval(-1)  // 1 second in the past
 
         // Act
-        await service.startGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+        await service.startGoalPolling(goal: CompoundFitnessGoal(primary: goal), scheduledEnd: scheduledEnd, method: .wellbeing)
 
         // Simulate a tick — should immediately detect expiry
         await service.simulatePollTick()
@@ -155,7 +155,7 @@ final class FitnessConsequenceTests: XCTestCase {
         healthKit.stepsToday = 2500  // pre-set progress
 
         // Act
-        await service.startGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+        await service.startGoalPolling(goal: CompoundFitnessGoal(primary: goal), scheduledEnd: scheduledEnd, method: .wellbeing)
         await service.simulatePollTick()
 
         try await Task.sleep(nanoseconds: 50_000_000)
@@ -178,7 +178,7 @@ final class FitnessConsequenceTests: XCTestCase {
         let goal = FitnessGoal(type: .steps, target: 10000)
         let scheduledEnd = Date().addingTimeInterval(3600)
 
-        await service.startGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+        await service.startGoalPolling(goal: CompoundFitnessGoal(primary: goal), scheduledEnd: scheduledEnd, method: .wellbeing)
 
         // Capture state at stop
         service.stopPolling()
@@ -204,7 +204,7 @@ final class FitnessConsequenceTests: XCTestCase {
         let goal = FitnessGoal(type: .exerciseMinutes, target: 30)
         let scheduledEnd = Date().addingTimeInterval(3600)
 
-        await service.startGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+        await service.startGoalPolling(goal: CompoundFitnessGoal(primary: goal), scheduledEnd: scheduledEnd, method: .wellbeing)
 
         // Keys should be written immediately on start, before any tick
         XCTAssertEqual(defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget), 30, "Target should be written on start")
@@ -219,7 +219,7 @@ final class FitnessConsequenceTests: XCTestCase {
         let scheduledEnd = Date().addingTimeInterval(3600)
         healthKit.fulfillAfterRefreshCount = 1  // goal met on 1st refresh
 
-        await service.startGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+        await service.startGoalPolling(goal: CompoundFitnessGoal(primary: goal), scheduledEnd: scheduledEnd, method: .wellbeing)
         await service.simulatePollTick()
         try await Task.sleep(nanoseconds: 50_000_000)
 
@@ -236,12 +236,122 @@ final class FitnessConsequenceTests: XCTestCase {
         let goal = FitnessGoal(type: .steps, target: 10000)
         let scheduledEnd = Date().addingTimeInterval(-1)  // already past
 
-        await service.startGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+        await service.startGoalPolling(goal: CompoundFitnessGoal(primary: goal), scheduledEnd: scheduledEnd, method: .wellbeing)
         await service.simulatePollTick()
         try await Task.sleep(nanoseconds: 50_000_000)
 
         let records = ConsequenceStore(defaults: defaults).loadAll()
         XCTAssertEqual(records.count, 1, "Should record exactly one ConsequenceRecord")
         XCTAssertEqual(records.first?.outcome, .expired, "Outcome should be .expired when timer has passed")
+    }
+
+    // MARK: - Compound Goal (steps AND active minutes)
+
+    /// A compound goal must NOT complete when only the primary metric is met —
+    /// shields stay up until EVERY metric is met (compound AND).
+    func testCompoundGoalRequiresBothMetrics() async throws {
+        let goal = CompoundFitnessGoal(
+            primary: FitnessGoal(type: .steps, target: 1000),
+            secondary: FitnessGoal(type: .exerciseMinutes, target: 30)
+        )
+        let scheduledEnd = Date().addingTimeInterval(3600)
+        // Primary met, secondary NOT met. fulfillAfterRefreshCount = .max so
+        // refreshAll() never overwrites these hand-set values.
+        healthKit.stepsToday = 5000
+        healthKit.exerciseMinutesToday = 10
+        healthKit.fulfillAfterRefreshCount = Int.max
+
+        await service.startGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+        await service.simulatePollTick()
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        if case .completed = service.fitnessState {
+            XCTFail("Compound goal must not complete when only the primary metric is met")
+        }
+
+        // Meet the secondary too — now both are satisfied.
+        healthKit.exerciseMinutesToday = 35
+        await service.simulatePollTick()
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(service.fitnessState, .completed, "Both metrics met → .completed")
+    }
+
+    /// startGoalPolling writes secondary keys on start, and ticks write secondary progress.
+    func testCompoundSecondaryKeysWritten() async throws {
+        let goal = CompoundFitnessGoal(
+            primary: FitnessGoal(type: .steps, target: 5000),
+            secondary: FitnessGoal(type: .exerciseMinutes, target: 30)
+        )
+        healthKit.stepsToday = 2500
+        healthKit.exerciseMinutesToday = 12
+        healthKit.fulfillAfterRefreshCount = Int.max
+
+        await service.startGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(3600), method: .wellbeing)
+
+        XCTAssertEqual(defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget), 30, "Secondary target written on start")
+        XCTAssertEqual(defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType), FitnessGoalType.exerciseMinutes.rawValue)
+
+        await service.simulatePollTick()
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent), 12, accuracy: 0.001, "Tick writes secondary progress")
+    }
+
+    /// A single-goal session clears any stale secondary keys left by a prior compound session.
+    func testSingleGoalClearsStaleSecondaryKeys() async throws {
+        defaults.set(30.0, forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        defaults.set(FitnessGoalType.exerciseMinutes.rawValue, forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+        defaults.set(5.0, forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 5000))  // no secondary
+        await service.startGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(3600), method: .wellbeing)
+
+        XCTAssertNil(defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType), "Stale secondary type must be cleared")
+        XCTAssertEqual(defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget), 0, "Stale secondary target must be cleared")
+    }
+
+    /// When the earn-back window expires unmet, a compound carry-forward debt is
+    /// persisted so the deficit carries (each metric independently).
+    func testExpiryPersistsCompoundCarryForwardDebt() async throws {
+        let goal = CompoundFitnessGoal(
+            primary: FitnessGoal(type: .steps, target: 10000),
+            secondary: FitnessGoal(type: .exerciseMinutes, target: 30)
+        )
+        let scheduledEnd = Date().addingTimeInterval(-1)  // already past
+
+        await service.startGoalPolling(goal: goal, scheduledEnd: scheduledEnd, method: .wellbeing)
+        await service.simulatePollTick()
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(service.fitnessState, .expired)
+
+        guard let data = defaults.data(forKey: AppGroup.Keys.activeFitnessDebt),
+              let debt = try? JSONDecoder().decode(FitnessDebt.self, from: data) else {
+            return XCTFail("Expiry must persist a carry-forward debt")
+        }
+        XCTAssertEqual(debt.goalType, .steps)
+        XCTAssertEqual(debt.originalGoal, 10000, accuracy: 0.001)
+        XCTAssertEqual(debt.secondaryGoalType, .exerciseMinutes)
+        XCTAssertEqual(debt.secondaryOriginalGoal ?? 0, 30, accuracy: 0.001)
+    }
+
+    /// The completed record captures both the primary and secondary metric.
+    func testCompoundRecordCapturesSecondaryOnGoalMet() async throws {
+        let goal = CompoundFitnessGoal(
+            primary: FitnessGoal(type: .steps, target: 1000),
+            secondary: FitnessGoal(type: .exerciseMinutes, target: 30)
+        )
+        healthKit.forceGoalFulfilled = true  // both met immediately
+
+        await service.startGoalPolling(goal: goal, scheduledEnd: Date().addingTimeInterval(3600), method: .wellbeing)
+        await service.simulatePollTick()
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        let record = ConsequenceStore(defaults: defaults).loadAll().first
+        XCTAssertEqual(record?.outcome, .completed)
+        XCTAssertEqual(record?.goalType, .steps)
+        XCTAssertEqual(record?.secondaryGoalType, .exerciseMinutes)
+        XCTAssertEqual(record?.secondaryAmountOrGoal ?? 0, 30, accuracy: 0.001)
     }
 }

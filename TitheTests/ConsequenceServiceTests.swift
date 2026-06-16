@@ -10,7 +10,7 @@ final class MockConsequenceDispatcher {
     var fitnessCallCount = 0
     var lastSavingsAmount: Double?
     var lastCharityAmount: Double?
-    var lastFitnessGoal: FitnessGoal?
+    var lastFitnessGoal: CompoundFitnessGoal?
 }
 
 // MARK: - ConsequenceServiceTests
@@ -102,7 +102,7 @@ final class ConsequenceServiceTests: XCTestCase {
     }
 
     func testTriggerWellbeingRoutsToFitness() async {
-        let goal = FitnessGoal(type: .steps, target: 8000)
+        let goal = CompoundFitnessGoal(primary: FitnessGoal(type: .steps, target: 8000))
         await service.trigger(
             method: .wellbeing,
             titheAmount: 0,
@@ -113,8 +113,32 @@ final class ConsequenceServiceTests: XCTestCase {
         XCTAssertEqual(dispatcher.fitnessCallCount, 1, ".wellbeing should call fitness handler once")
         XCTAssertEqual(dispatcher.savingsCallCount, 0)
         XCTAssertEqual(dispatcher.charityCallCount, 0)
-        XCTAssertEqual(dispatcher.lastFitnessGoal?.type, .steps)
-        XCTAssertEqual(dispatcher.lastFitnessGoal?.target ?? 0, 8000, accuracy: 0.001)
+        XCTAssertEqual(dispatcher.lastFitnessGoal?.primary.type, .steps)
+        XCTAssertEqual(dispatcher.lastFitnessGoal?.primary.target ?? 0, 8000, accuracy: 0.001)
+    }
+
+    // MARK: - Compound Goal Recording
+
+    /// A compound wellbeing goal records the primary metric as the headline and
+    /// captures the secondary metric on the same record (backward-compatible fields).
+    func testTriggerWellbeingCompoundCapturesSecondary() async {
+        let goal = CompoundFitnessGoal(
+            primary: FitnessGoal(type: .steps, target: 8000),
+            secondary: FitnessGoal(type: .exerciseMinutes, target: 30)
+        )
+        await service.trigger(
+            method: .wellbeing,
+            titheAmount: 0,
+            fitnessGoal: goal,
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
+        )
+        let record = consequenceStore.loadAll().first
+        XCTAssertEqual(record?.goalType, .steps)
+        XCTAssertEqual(record?.amountOrGoal ?? 0, 8000, accuracy: 0.001)
+        XCTAssertEqual(record?.secondaryGoalType, .exerciseMinutes)
+        XCTAssertEqual(record?.secondaryAmountOrGoal ?? 0, 30, accuracy: 0.001)
+        XCTAssertEqual(dispatcher.lastFitnessGoal?.secondary?.type, .exerciseMinutes)
     }
 
     func testTriggerNilMethodRecordsOwedAndDoesNotCrash() async {

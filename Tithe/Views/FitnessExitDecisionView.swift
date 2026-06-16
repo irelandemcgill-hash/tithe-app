@@ -38,8 +38,7 @@ struct FitnessExitDecisionView: View {
         return max(0, target - current)
     }
 
-    private var goalTypeLabel: String {
-        let goalType = AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "steps"
+    private func unitLabel(for goalType: String?) -> String {
         switch goalType {
         case "activeCalories": return "calories"
         case "exerciseMinutes": return "minutes"
@@ -47,9 +46,32 @@ struct FitnessExitDecisionView: View {
         }
     }
 
+    private var goalTypeLabel: String {
+        unitLabel(for: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType))
+    }
+
     private var elevatedDailyGoal: Double {
         let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
         return target + (remainingDeficit / 3.0)
+    }
+
+    // MARK: - Optional Secondary Metric
+
+    /// The secondary goal's unit label, or nil when the session is single-goal.
+    private var secondaryGoalTypeLabel: String? {
+        guard let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType) else { return nil }
+        return unitLabel(for: raw)
+    }
+
+    private var secondaryRemainingDeficit: Double {
+        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        let current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+        return max(0, target - current)
+    }
+
+    private var secondaryElevatedDailyGoal: Double {
+        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        return target + (secondaryRemainingDeficit / 3.0)
     }
 
     // MARK: - Body
@@ -99,7 +121,7 @@ struct FitnessExitDecisionView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 300)
             } else {
-                Text("Two options forward.")
+                Text("Three ways forward.")
                     .font(TitheTypography.bodyMedium)
                     .foregroundColor(TitheColors.immersiveSubtle)
                     .multilineTextAlignment(.center)
@@ -112,6 +134,13 @@ struct FitnessExitDecisionView: View {
 
     private var optionCards: some View {
         VStack(spacing: 16) {
+            optionCard(
+                option: .earnBack,
+                title: "Earn it back now",
+                subtitle: earnBackSubtitle,
+                icon: "figure.walk"
+            )
+
             optionCard(
                 option: .charity,
                 title: "Redirect to a worthy cause",
@@ -128,14 +157,31 @@ struct FitnessExitDecisionView: View {
         }
     }
 
+    private var earnBackSubtitle: String {
+        // The apps stay locked until the goal(s) are met. Name both metrics when
+        // the session is compound so the user knows exactly what unlocks the block.
+        if let secondaryLabel = secondaryGoalTypeLabel {
+            let steps = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget))
+            let secondary = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget))
+            return "Apps stay blocked until you hit \(steps.formatted()) \(goalTypeLabel) and \(secondary) \(secondaryLabel)."
+        }
+        let target = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget))
+        return "Apps stay blocked until you hit \(target.formatted()) \(goalTypeLabel)."
+    }
+
     private var charitySubtitle: String {
         let amount = String(format: "$%.0f", onboardingState.titheAmount)
         return "\(amount) goes to charity."
     }
 
     private var carryForwardSubtitle: String {
-        let formatted = Int(elevatedDailyGoal)
-        return "\(formatted) \(goalTypeLabel) per day for the next 3 days."
+        let primary = "\(Int(elevatedDailyGoal).formatted()) \(goalTypeLabel)"
+        // Name both metrics when the session carries a secondary goal.
+        if let secondaryLabel = secondaryGoalTypeLabel {
+            let secondary = "\(Int(secondaryElevatedDailyGoal)) \(secondaryLabel)"
+            return "\(primary) + \(secondary) per day for the next 3 days."
+        }
+        return "\(primary) per day for the next 3 days."
     }
 
     private func optionCard(option: FitnessExitOption, title: String, subtitle: String, icon: String) -> some View {
@@ -189,6 +235,8 @@ struct FitnessExitDecisionView: View {
             guard let option = selectedOption else { return }
             TitheHaptics.action()
             switch option {
+            case .earnBack:
+                sessionService.chooseFitnessEarnBack()
             case .charity:
                 sessionService.chooseFitnessCharity()
             case .carryForward:
@@ -211,6 +259,7 @@ struct FitnessExitDecisionView: View {
     private var confirmButtonLabel: String {
         guard let option = selectedOption else { return "Select an option" }
         switch option {
+        case .earnBack: return "Earn it back"
         case .charity: return "Redirect to charity"
         case .carryForward: return "Carry it forward"
         }
@@ -239,6 +288,8 @@ struct FitnessExitDecisionView: View {
 // MARK: - FitnessExitOption
 
 enum FitnessExitOption: Equatable {
+    /// Re-block the apps and earn the unlock now by meeting the goal(s).
+    case earnBack
     case charity
     case carryForward
 }

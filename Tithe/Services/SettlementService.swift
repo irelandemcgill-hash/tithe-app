@@ -71,6 +71,7 @@ final class SettlementService: ObservableObject {
     private let appGroupDefaults: UserDefaults
     private let now: () -> Date
     private let hasLinkedAccount: () -> Bool
+    private let authorizationText: () -> String?
     private let onInitiateSavingsTransfer: ((Double, String, String, String) async -> SavingsTransferOutcome)?
     private let onOpenDonationFlow: ((Double) async -> Bool)?
 
@@ -91,6 +92,11 @@ final class SettlementService: ObservableObject {
     ///   - hasLinkedAccount: pre-flight check that short-circuits to
     ///     `.needsRelink` when no bank account is on file. Default reads from
     ///     `LinkedAccountStore`. Tests pass a closure to avoid Keychain access.
+    ///   - authorizationText: pre-flight read of the ACH power-of-attorney text
+    ///     the user accepted at link time. A missing/empty value short-circuits
+    ///     to `.needsRelink` so we never debit on an absent authorization.
+    ///     Default reads `UserDefaults.standard` (where `Screen9B_LinkAccounts`
+    ///     writes it). Tests inject a closure to avoid global-state coupling.
     ///   - onInitiateSavingsTransfer: test-only closure that bypasses the live
     ///     SavingsConsequenceService and returns a SavingsTransferOutcome
     ///     directly. Production callers leave this nil.
@@ -104,6 +110,9 @@ final class SettlementService: ObservableObject {
         appGroupDefaults: UserDefaults = AppGroup.defaults,
         now: @escaping () -> Date = Date.init,
         hasLinkedAccount: @escaping () -> Bool = { LinkedAccountStore().load() != nil },
+        authorizationText: @escaping () -> String? = {
+            UserDefaults.standard.string(forKey: "tithe.poa.authorizationText")
+        },
         onInitiateSavingsTransfer: ((Double, String, String, String) async -> SavingsTransferOutcome)? = nil,
         onOpenDonationFlow: ((Double) async -> Bool)? = nil
     ) {
@@ -113,6 +122,7 @@ final class SettlementService: ObservableObject {
         self.appGroupDefaults = appGroupDefaults
         self.now = now
         self.hasLinkedAccount = hasLinkedAccount
+        self.authorizationText = authorizationText
         self.onInitiateSavingsTransfer = onInitiateSavingsTransfer
         self.onOpenDonationFlow = onOpenDonationFlow
     }
@@ -170,7 +180,7 @@ final class SettlementService: ObservableObject {
         // UserDefaults cleared), route to re-link so authorization is re-established —
         // do NOT fall back to boilerplate, which would be a non-compliant ACH
         // authorization (no specific account/amount, no revocation contact).
-        guard let authText = UserDefaults.standard.string(forKey: "tithe.poa.authorizationText"),
+        guard let authText = authorizationText(),
               !authText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return .needsRelink
         }
