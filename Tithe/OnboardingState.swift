@@ -270,6 +270,10 @@ class OnboardingState: ObservableObject {
         }
         if let s = env["TITHE_START_SCREEN"], let raw = Int(s),
            let screen = OnboardingScreen(rawValue: raw) {
+            // Force onboarding mode so the jump is actually shown even when this
+            // sim has already completed onboarding (otherwise the app routes to
+            // the Dashboard and ignores currentScreen). DEBUG-only.
+            isOnboardingComplete = false
             currentScreen = screen
         }
         // Session-phase verification: jump straight to the Dashboard so the
