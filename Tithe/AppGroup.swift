@@ -55,6 +55,12 @@ enum AppGroup {
         /// Int — the user's calories-per-session benchmark.
         static let caloriesBenchmark = "tithe.onboarding.caloriesBenchmark"
 
+        /// Int — the user's active-minutes goal (optional secondary fitness goal).
+        static let activeMinutesBenchmark = "tithe.onboarding.activeMinutesBenchmark"
+
+        /// Bool — whether the optional active-minutes secondary fitness goal is on.
+        static let activeMinutesEnabled = "tithe.onboarding.activeMinutesEnabled"
+
         /// Data (JSON-encoded [String]) — the user's declared intent statements from onboarding.
         static let declaredIntents = "tithe.onboarding.declaredIntents"
 

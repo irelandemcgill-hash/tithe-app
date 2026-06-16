@@ -305,14 +305,16 @@ struct SettingsView: View {
 
                 if onboardingState.selectedMethod == .wellbeing {
                     settingsRow(
-                        label: "Steps benchmark",
+                        label: "Daily steps",
                         value: "\(onboardingState.stepsBenchmark.formatted())"
                     )
-                    sectionDivider
-                    settingsRow(
-                        label: "Calories benchmark",
-                        value: "\(onboardingState.caloriesBenchmark) cal"
-                    )
+                    if onboardingState.activeMinutesEnabled {
+                        sectionDivider
+                        settingsRow(
+                            label: "Active minutes",
+                            value: "\(onboardingState.activeMinutesBenchmark) min"
+                        )
+                    }
                 } else {
                     settingsRow(
                         label: "Tithe amount",

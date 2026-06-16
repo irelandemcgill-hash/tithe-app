@@ -255,11 +255,12 @@ struct SessionSetupView: View {
             consequenceText = "If you leave early: donate to \(charityName)"
         case .wellbeing:
             let steps = Int(onboardingState.stepsBenchmark)
-            let calories = Int(onboardingState.caloriesBenchmark)
             if steps > 0 {
-                consequenceText = "If you leave early: walk \(steps) steps"
-            } else if calories > 0 {
-                consequenceText = "If you leave early: burn \(calories) calories"
+                if onboardingState.activeMinutesEnabled {
+                    consequenceText = "If you leave early: \(steps.formatted()) steps + \(onboardingState.activeMinutesBenchmark) active minutes"
+                } else {
+                    consequenceText = "If you leave early: walk \(steps.formatted()) steps"
+                }
             } else {
                 consequenceText = "If you leave early: complete a fitness goal"
             }

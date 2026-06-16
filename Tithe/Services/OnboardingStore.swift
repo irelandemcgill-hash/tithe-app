@@ -69,6 +69,27 @@ struct OnboardingStore {
         return AppGroup.defaults.integer(forKey: AppGroup.Keys.caloriesBenchmark)
     }
 
+    // MARK: - activeMinutesBenchmark (optional secondary fitness goal)
+
+    func saveActiveMinutesBenchmark(_ minutes: Int) {
+        AppGroup.defaults.set(minutes, forKey: AppGroup.Keys.activeMinutesBenchmark)
+    }
+
+    /// Returns nil if never set — callers should supply a default (e.g. 30).
+    func loadActiveMinutesBenchmark() -> Int? {
+        guard AppGroup.defaults.object(forKey: AppGroup.Keys.activeMinutesBenchmark) != nil else { return nil }
+        return AppGroup.defaults.integer(forKey: AppGroup.Keys.activeMinutesBenchmark)
+    }
+
+    func saveActiveMinutesEnabled(_ enabled: Bool) {
+        AppGroup.defaults.set(enabled, forKey: AppGroup.Keys.activeMinutesEnabled)
+    }
+
+    /// Defaults to false (off) when never set.
+    func loadActiveMinutesEnabled() -> Bool {
+        AppGroup.defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled)
+    }
+
     // MARK: - destinationType
 
     func saveDestinationType(_ type: DestinationType) {
@@ -90,6 +111,8 @@ struct OnboardingStore {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.titheAmount)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.stepsBenchmark)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.caloriesBenchmark)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeMinutesBenchmark)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeMinutesEnabled)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.destinationType)
     }
 }

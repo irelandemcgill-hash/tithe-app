@@ -108,9 +108,9 @@ enum OnboardingScreen: Int, CaseIterable {
         // screen here renders an invisible ink chevron on espresso.
         // (Screens migrated to the 2026-06 Dev-Handoff system move OUT of this
         // list and into usesAppChrome — they self-chrome via PageHeader.)
-        case .fitnessConfig:
-            return true
         default:
+            // No screens remain on the legacy suede chrome — all migrated screens
+            // self-chrome via usesAppChrome.
             return false
         }
     }
@@ -122,7 +122,8 @@ enum OnboardingScreen: Int, CaseIterable {
         switch self {
         case .thesis, .problem, .tagline, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal,
              .algorithmAudit, .familyControls, .appSelection, .signIn, .amount, .notifications,
-             .healthKitPriming, .kycCollection, .linkAccounts, .paywall, .startingSchedule, .celebration:
+             .healthKitPriming, .fitnessConfig, .kycCollection, .linkAccounts, .paywall,
+             .startingSchedule, .celebration:
             return true
         default:
             return false
@@ -162,6 +163,17 @@ class OnboardingState: ObservableObject {
 
     @Published var caloriesBenchmark: Int {
         didSet { OnboardingStore().saveCaloriesBenchmark(caloriesBenchmark) }
+    }
+
+    /// Optional secondary fitness goal (active minutes), set alongside steps on
+    /// Screen11. Persisted so the config is ready for the compound consequence
+    /// engine; consumed for display today.
+    @Published var activeMinutesBenchmark: Int {
+        didSet { OnboardingStore().saveActiveMinutesBenchmark(activeMinutesBenchmark) }
+    }
+
+    @Published var activeMinutesEnabled: Bool {
+        didSet { OnboardingStore().saveActiveMinutesEnabled(activeMinutesEnabled) }
     }
 
     @Published var destinationType: DestinationType {
@@ -218,6 +230,8 @@ class OnboardingState: ObservableObject {
         self.titheAmount = onboardingStore.loadTitheAmount() ?? 5.0
         self.stepsBenchmark = onboardingStore.loadStepsBenchmark() ?? 5000
         self.caloriesBenchmark = onboardingStore.loadCaloriesBenchmark() ?? 200
+        self.activeMinutesBenchmark = onboardingStore.loadActiveMinutesBenchmark() ?? 30
+        self.activeMinutesEnabled = onboardingStore.loadActiveMinutesEnabled()
         self.destinationType = onboardingStore.loadDestinationType() ?? .savings
 
         // selectedCharity from App Group via DonationStore
@@ -329,6 +343,8 @@ class OnboardingState: ObservableObject {
         self.titheAmount = store.loadTitheAmount() ?? 5.0
         self.stepsBenchmark = store.loadStepsBenchmark() ?? 5000
         self.caloriesBenchmark = store.loadCaloriesBenchmark() ?? 200
+        self.activeMinutesBenchmark = store.loadActiveMinutesBenchmark() ?? 30
+        self.activeMinutesEnabled = store.loadActiveMinutesEnabled()
         self.destinationType = store.loadDestinationType() ?? .savings
         self.linkedAccount = linkedAccountStore.load()
         self.linkedDestinationAccount = linkedAccountStore.loadDestination()
@@ -403,6 +419,8 @@ class OnboardingState: ObservableObject {
         titheAmount = 5.0
         stepsBenchmark = 5000
         caloriesBenchmark = 200
+        activeMinutesBenchmark = 30
+        activeMinutesEnabled = false
         destinationType = .savings
         linkedAccount = nil               // didSet clears LinkedAccountStore (source)
         linkedDestinationAccount = nil    // didSet clears LinkedAccountStore (destination)
