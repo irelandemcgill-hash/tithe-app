@@ -60,6 +60,15 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
         // Read current authorization status eagerly to avoid false-negative flash on launch
         self.isAuthorized = AuthorizationCenter.shared.authorizationStatus == .approved
         loadPersistedState()
+        #if DEBUG
+        // Session-screen verification: a fresh sim has no Family Controls grant,
+        // which would present the unauthorized gate cover over the session covers.
+        // Force-authorize when driving a debug session phase. Removed by ios-clean.
+        if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil {
+            isAuthorized = true
+            isMembershipRevoked = false
+        }
+        #endif
     }
 
     // MARK: - Public Methods
@@ -68,6 +77,13 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
     /// - Parameter isApproved: Whether Family Controls authorization is currently approved.
     ///   In production, read from `AuthorizationCenter.shared.authorizationStatus == .approved`.
     func checkAuthorization(isApproved: Bool) {
+        #if DEBUG
+        // Keep the debug session-phase override from being reset on scene-active.
+        if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil {
+            isAuthorized = true
+            return
+        }
+        #endif
         self.isAuthorized = isApproved
 
         guard !isApproved else { return }

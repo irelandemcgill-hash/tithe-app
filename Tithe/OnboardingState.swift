@@ -272,6 +272,11 @@ class OnboardingState: ObservableObject {
            let screen = OnboardingScreen(rawValue: raw) {
             currentScreen = screen
         }
+        // Session-phase verification: jump straight to the Dashboard so the
+        // core-loop cover (set by SessionService's matching override) can render.
+        if env["TITHE_SESSION_PHASE"] != nil {
+            isOnboardingComplete = true
+        }
     }
     #endif
 

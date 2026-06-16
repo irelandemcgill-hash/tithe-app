@@ -50,7 +50,15 @@ struct SessionSetupView: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Top chrome — wordmark + date (ink on the light upper area).
                 HStack {
-                    Wordmark(color: AppColor.ink, height: 16)
+                    // TitheLogo (tightly-cropped) renders at header size; the official
+                    // Wordmark SVG collapses to nothing at 16pt (see PageHeader).
+                    Image("TitheLogo")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 14)
+                        .foregroundColor(AppColor.ink)
+                        .accessibilityLabel("Tithe")
                     Spacer()
                     AppText.eyebrow(dateString, color: AppColor.ink40)
                 }

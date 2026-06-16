@@ -101,7 +101,39 @@ final class SessionService: ObservableObject {
         self.notificationService = notificationService
         self.consequenceService = consequenceService
         self.shieldService = shieldService
+        #if DEBUG
+        applyDebugSessionPhaseIfNeeded()
+        #endif
     }
+
+    #if DEBUG
+    /// Verification-only: force a session phase + minimal display state via simctl
+    /// env (e.g. `SIMCTL_CHILD_TITHE_SESSION_PHASE=earlyExitConfirm`) so the core-
+    /// loop covers can be framebuffer-captured without driving a real session.
+    /// Pairs with OnboardingState's isOnboardingComplete override (same env var) so
+    /// the Dashboard hosts the cover. Removed by the ios-clean pass before release.
+    private func applyDebugSessionPhaseIfNeeded() {
+        let env = ProcessInfo.processInfo.environment
+        guard let phaseStr = env["TITHE_SESSION_PHASE"] else { return }
+        durationMinutes = 45
+        remainingSeconds = 7 * 60          // "7 MINUTES LEFT" / "38 MINUTES IN"
+        selectedAppNames = ["3 apps"]
+        activeStartedAt = Date().addingTimeInterval(-38 * 60)
+        lastSessionDurationSeconds = 38 * 60
+        // Defer the phase set so the cover transitions false->true while the view
+        // is alive — a fullScreenCover won't present a binding that is already true
+        // at first render.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            switch phaseStr {
+            case "active":           self?.phase = .active(scheduledEnd: Date().addingTimeInterval(7 * 60))
+            case "earlyExitPending": self?.phase = .earlyExitPending
+            case "earlyExitConfirm": self?.phase = .earlyExitConfirm
+            case "earlyExit":        self?.phase = .earlyExit
+            default:                 break  // "setup" is driven by DashboardView
+            }
+        }
+    }
+    #endif
 
     // MARK: - Public API
 

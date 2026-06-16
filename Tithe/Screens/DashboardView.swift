@@ -165,6 +165,11 @@ struct DashboardView: View {
                     loadData()
                     animateEntrance()
                     refreshAuditState()
+                    #if DEBUG
+                    if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] == "setup" {
+                        showingSetup = true
+                    }
+                    #endif
                 }
                 .onChange(of: focusDurationMinutes) { _, newValue in
                     SessionPreferencesStore().saveDuration(newValue)

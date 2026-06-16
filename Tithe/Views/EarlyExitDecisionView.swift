@@ -23,7 +23,15 @@ struct EarlyExitDecisionView: View {
 
             VStack(spacing: 0) {
                 HStack {
-                    Wordmark(color: AppColor.ink, height: 16)
+                    // TitheLogo (tightly-cropped) renders at header size; the official
+                    // Wordmark SVG collapses to nothing at 16pt (see PageHeader).
+                    Image("TitheLogo")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 14)
+                        .foregroundColor(AppColor.ink)
+                        .accessibilityLabel("Tithe")
                     Spacer()
                 }
                 .padding(.top, Space.top)

@@ -243,6 +243,17 @@ struct TitheApp: App {
         return false
     }
 
+    /// DEBUG only: when driving a session phase via env (core-loop screen
+    /// verification), bypass the auth + trial gates so the Dashboard can host the
+    /// session cover. Always false in release. Removed by the ios-clean pass.
+    private var debugSessionPhaseActive: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
+        #else
+        return false
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -259,11 +270,11 @@ struct TitheApp: App {
                         .environmentObject(healthKitService)
                         .environmentObject(auditService)
                         .environmentObject(scheduleService)
-                } else if authService.currentUser == nil {
+                } else if authService.currentUser == nil && !debugSessionPhaseActive {
                     // Gate 2: Auth safety net — catches returning users who signed out post-onboarding
                     SignInView()
                         .environmentObject(authService)
-                } else if subscriptionService.trialExpired && !subscriptionService.isSubscribed && sessionService.phase == .idle {
+                } else if subscriptionService.trialExpired && !subscriptionService.isSubscribed && sessionService.phase == .idle && !debugSessionPhaseActive {
                     // Gate 3: Trial expired — hard paywall for returning users whose trial ended.
                     // Deferred while a session is in progress to avoid yanking user mid-focus.
                     PaywallView()
@@ -386,6 +397,11 @@ struct TitheApp: App {
                 }
             }
             .task {
+                #if DEBUG
+                // Session-screen verification: skip StoreKit setup, which prompts an
+                // Apple Account system alert that dims/blocks the cover. ios-clean removes this.
+                if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil { return }
+                #endif
                 await subscriptionService.setup()
             }
             .onAppear {
