@@ -595,3 +595,96 @@ struct SilverCard: View {
         .animation(.easeInOut(duration: 0.4), value: isSelected)
     }
 }
+
+// MARK: - Checklist row (UI 2.0 — audit A2 platforms / A4 commitments)
+
+/// Name (+ optional subtitle) on the left, an oxblood rounded checkbox on the
+/// right. Hairline-separated by the caller. Toggles on tap; 44pt target.
+struct ChecklistRow: View {
+    let title: String
+    var subtitle: String? = nil
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppFont.labelStrong)
+                        .foregroundColor(AppColor.ink)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(AppFont.bodySmall)
+                            .foregroundColor(AppColor.ink40)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 12)
+                checkbox
+            }
+            .padding(.vertical, 14)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(subtitle.map { "\(title), \($0)" } ?? title)
+        .accessibilityAddTraits(isOn ? [.isSelected] : [])
+    }
+
+    private var checkbox: some View {
+        RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+            .fill(isOn ? AppColor.oxblood : Color.clear)
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                    .strokeBorder(isOn ? Color.clear : AppColor.ink.opacity(0.30), lineWidth: 1.5)
+            )
+            .overlay(
+                Image(systemName: "checkmark")
+                    .resizable().scaledToFit()
+                    .frame(width: 12, height: 12)
+                    .foregroundColor(AppColor.cream)
+                    .opacity(isOn ? 1 : 0)
+            )
+            .frame(width: 24, height: 24)
+            .animation(.easeOut(duration: 0.12), value: isOn)
+    }
+}
+
+// MARK: - Segmented rating (UI 2.0 — audit A3 "how often does it do this to you?")
+
+/// A 4-segment frequency control (Never / Rarely / Sometimes / Often). The
+/// selected segment fills oxblood with a cream label; the rest are hairline-outlined.
+struct SegmentedRating: View {
+    let options: [String]
+    let selectedIndex: Int?
+    let onSelect: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: Space.xs) {
+            ForEach(options.indices, id: \.self) { i in
+                let on = selectedIndex == i
+                Button { onSelect(i) } label: {
+                    Text(options[i])
+                        .font(AppFont.bodySmall)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundColor(on ? AppColor.cream : AppColor.ink62)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .background(on ? AppColor.oxblood : Color.clear,
+                                    in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                                .strokeBorder(on ? Color.clear : AppColor.hair, lineWidth: 1)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+                .accessibilityLabel(options[i])
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
