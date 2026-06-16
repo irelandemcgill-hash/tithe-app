@@ -1,58 +1,58 @@
 {
   "version": "1.0",
-  "timestamp": "2026-06-10T18:03:43.663Z",
-  "phase": "03.1",
-  "phase_name": "ui-design-audit-polish — design-reference batch 1 implementation",
-  "phase_dir": ".planning/phases/03.1-ui-design-audit-polish",
-  "plan": "design-reference-batch-1",
-  "task": 8,
+  "timestamp": "2026-06-16T21:24:37.491Z",
+  "phase": "ui-2.0-rebuild",
+  "phase_name": "UI 2.0 rebuild (PNG-mockup design system) + Emil motion system",
+  "phase_dir": ".planning/audit-intake",
+  "plan": "TITHE-UI-2.0-SPEC-AND-GAP.md",
+  "task": "motion-system-adopted",
   "total_tasks": 8,
   "status": "paused",
   "branch": "ui-ux-audit-polish",
+  "note": "Supersedes the stale Jun-10 handoff (phase 03.1 'suede' system). The UI 2.0 rebuild (PNG mockups in .planning/audit-intake/mockups-png/) replaced the suede/Dev-Handoff interpretation. Source of truth: .planning/audit-intake/TITHE-UI-2.0-SPEC-AND-GAP.md.",
   "completed_tasks": [
-    {"id": 1, "name": "Onboarding v2: copy swaps + expanded method branch (How it works / Choose path / Concrete / Deal) + sign-in deferred just-in-time + swift-reviewer routing fixes (H2 audit back-skip, H3 direction-aware sign-in)", "status": "done", "commit": "f561b6e"},
-    {"id": 2, "name": "Suede design foundation: tokens (powder/wash/denim/bone/ink ramp), Figtree Bold+ExtraBold bundled, REAL brand wordmark/icon into asset catalog (TitheLogo text fallback retired), suede noise tiles + TitheSuedeBackground; FIXED: app Assets.xcassets was never registered in pbxproj (why TitheLogo fell back since March) + first-ever AppIcon (interim brand mark)", "status": "done", "commit": "d2e66ab"},
-    {"id": 3, "name": "Welcome reskin (artboard instance: wash ground, rouge wordmark+hero, espresso CTA) — verified live in simulator", "status": "done", "commit": "d2e66ab"},
-    {"id": 4, "name": "Act 2-3 spine reskin: Reclaim, How it works, Choose path (radio cards), Concrete (kicker+sentence lines), The deal (wash shift + close line); TitheSuedeCTA + adaptive container chrome", "status": "done", "commit": "e9052ab"},
-    {"id": 5, "name": "Photo screens with PLACEHOLDER photography: Problem (2 tap-gated beats, stat 205), tagline, Sign-in (brand lockup screen, 'Continue with Apple'); TithePhotoBackdrop + TitheGlassCTA", "status": "done", "commit": "1534430"},
-    {"id": 6, "name": "Moment screens: Permission (+denied, compliance affordances kept), Select apps ('Set.' beat), Your tithe (92pt stake numeral + custom StakeDial, VoiceOver-adjustable); path order ruling applied (Fitness/Future/Philanthropy everywhere)", "status": "done", "commit": "8845e4a + c1bd15a"},
-    {"id": 7, "name": "Algorithm Audit suede treatment (intro image card, AudPill platforms, kicker questions, commitments, 'Noted.') — all logic/persistence/recovery untouched", "status": "done", "commit": "a86e49f"},
-    {"id": 8, "name": "Expert audit (ui-ux-pro-max skill, computed WCAG): 8 contrast failures + 7 sub-44pt links + fixed-height CTAs FIXED (c0fb4d1); deviations D4 press-state / D5 motion curve / D6 inline header row CLOSED, D7 skipped w/ rationale (5c42887). Ledger in EXPERT-AUDIT-PACKAGE.md", "status": "done", "commit": "c0fb4d1 + 5c42887"}
+    {"id": 1, "name": "P0 foundations + official logo SVGs (AppColor/AppGradient, Monogram/Wordmark imagesets)", "status": "done", "commit": "e0b02eb"},
+    {"id": 2, "name": "P1 Welcome/Problem/Tagline + P2 How-it-works/Path-picker (SilverCard)", "status": "done", "commit": "5b4afb5"},
+    {"id": 3, "name": "P3 audit rebuilt as A1-A5 reflective questionnaire (swipe retired)", "status": "done", "commit": "2ff8f64"},
+    {"id": 4, "name": "P5 Health + Ready reskin + chrome routing", "status": "done", "commit": "dbdcbea"},
+    {"id": 5, "name": "P4 money cliff — KYC / Link / Paywall reskinned, ALL Dwolla/Plaid/StoreKit logic preserved", "status": "done", "commit": "3dec3d2"},
+    {"id": 6, "name": "P5 Starting Schedule (onboarding ctx -> Paper) + Fitness goals compound UI + fitness consequence engine wired (steps + active minutes)", "status": "done", "commit": "60ffa8a + 739b778 + c5aa26d"},
+    {"id": 7, "name": "P6 core loop — set-session cover, holding cover, exit warning (SlideToAct), exit confirm gate, receipt", "status": "done", "commit": "0d5b0a9 + 21e2f4d + 731697b"},
+    {"id": 8, "name": "Motion system (Emil Kowalski principles): AppMotion token layer (custom ease-out/in-out/drawer curves, sub-300ms duration table, springs, stagger, Reduce-Motion gate) + AppPressStyle (scale 0.97 + dim + light haptic) adopted across SolidPill/GhostPill/CreamPill (~24 screens). Pure press-feedback change; resting visuals/layout/logic unchanged. Welcome entrance -> AppMotion.easeOut.", "status": "done", "commit": "88bca38 + 18e757d"}
   ],
   "remaining_tasks": [
-    {"id": 9, "name": "Tail screens reskin — DONE 2026-06-11 (extend-by-system): design system formalized (TITHE-DESIGN-SYSTEM.md + TitheSuedeControls) and ALL tail screens reskinned (KYC, Link, Health, Fitness, Notifications, Paywall layout-only, Schedule, Celebration). Commits d6077ce/784b6c0/4895875/873f272. Zero visual cliff Welcome->Celebration.", "status": "done"},
-    {"id": 10, "name": "Core-loop + steady-state copy batch from LOCKED v2 doc (Active Session, Exit Warning/Confirm, Home greetings, History, Receipt)", "status": "not_started"},
-    {"id": 11, "name": "Human expert taste pass — scope slimmed by automated audit to: D1 suede texture density on OLED, D8 status bar, motion feel, photography, composition (EXPERT-AUDIT-PACKAGE.md ready)", "status": "not_started"},
-    {"id": 12, "name": "Deferred paywall-logic review items (PAYWALL-KYC-SWIFT-REVIEW.md): H1 PaywallView entry refresh, M2 hardcoded 14, H2 exhaustive switch", "status": "not_started"},
-    {"id": 13, "name": "Launch screen (design 01.0) — blocked on lockup PNG from designer", "status": "blocked"}
+    {"id": 9, "name": "P7 flow re-sequence per LOCKED order (audit after Deal -> schedule intake -> permission ordering) + cut 'Reclaiming' multi-select (Screen5_Intent)", "status": "not_started"},
+    {"id": 10, "name": "Apply VISIBLE motion (judgeable on sim) using new AppMotion: entrance ease-out + stagger on rebuilt 2.0 screens; core-loop animations (slide-to-act spring, money-moment reveal with scale-from-0.95 + blur-mask, receipt stagger)", "status": "not_started"},
+    {"id": 11, "name": "Bump CURRENT_PROJECT_VERSION 5->6, cut build 6", "status": "not_started"},
+    {"id": 12, "name": "ios-clean pass before release: remove DEBUG screen-jump/session-phase hooks (TITHE_START_SCREEN etc.); remove orphaned AuditSwipeCard.swift + AuditQuiz.swift (preserved at tag swipe-audit-archive)", "status": "not_started"},
+    {"id": 13, "name": "Launch screen (lockup PNG) + official app icon", "status": "blocked"}
   ],
   "blockers": [
-    {"description": "Real photography for 4 slots (Problem, tagline, Sign-in, Audit intro) — placeholders shipped; swap = replace imagesets only", "type": "human_action", "workaround": "designer's atmospheric placeholders in place"},
-    {"description": "Lockup PNG (668x568) not in design bundle — blocks Launch screen", "type": "human_action", "workaround": "none"},
-    {"description": "Official app icon — interim brand-mark icon shipped", "type": "human_action", "workaround": "interim icon fine for dev"},
-    {"description": "TestFlight upload blocked on Apple Family Controls (Distribution) approval (task #44)", "type": "external", "workaround": "local Xcode installs"}
+    {"description": "Press-feel (scale 0.97 + haptic) cannot be judged on the simulator (no haptics; trackpad can't hold a finger-press). Adopted on principle; true feel validates on real hardware.", "type": "external", "workaround": "validate at next device/TestFlight build; tuning is a 1-line knob (AppPressStyle scale/intensity)"},
+    {"description": "Real photography for the photo slots — placeholders shipped; swap = replace imagesets only", "type": "human_action", "workaround": "atmospheric placeholders in place"},
+    {"description": "Lockup PNG + official app icon not in design bundle — blocks Launch screen / App Store icon", "type": "human_action", "workaround": "interim mark"},
+    {"description": "TestFlight upload gated on Apple Family Controls (Distribution) approval (task #44 was approved earlier — re-verify before upload)", "type": "external", "workaround": "local Xcode installs"}
   ],
   "human_actions_pending": [
-    {"action": "Commission designer batch 2 (tail screens KYC->Ready, core loop, app shell) or approve extend-by-system", "context": "gates the next build phase", "blocking": true},
-    {"action": "Source/approve real photography for the 4 photo slots (F6)", "context": "placeholders are atmospheric stand-ins", "blocking": false},
+    {"action": "Feel-check the press (scale 0.97 + haptic) on a real iPhone — run the branch via Xcode or fold into next TestFlight build", "context": "the only true test of the adopted press-feel; founder chose 'adopt on principle'", "blocking": false},
+    {"action": "Pick next direction: (a) apply visible motion to rebuilt screens, or (b) P7 flow re-sequence + build 6", "context": "both are ready; motion tools now in place", "blocking": true},
+    {"action": "Source/approve real photography for the photo slots", "context": "placeholders are stand-ins", "blocking": false},
     {"action": "Request lockup PNG + official app icon from designer", "context": "Launch screen + App Store", "blocking": false},
-    {"action": "Schedule human expert taste pass (scope in EXPERT-AUDIT-PACKAGE.md)", "context": "automated pass complete; only judgment items remain", "blocking": false},
-    {"action": "CMO queue: sign-in micro (DRAFT), Reclaim short-pill alternates, Select-apps post-picker copy, 05.5 micros, paywall CTA wording, Starting Schedule intake (#75)", "context": "doc-silent surfaces using drafts/app copy", "blocking": false},
-    {"action": "Push branch? 14 commits local-only (f561b6e..5c42887) on ui-ux-audit-polish", "context": "everything committed, nothing pushed", "blocking": false}
+    {"action": "Push branch? Local-only commits on ui-ux-audit-polish (through 0b098da)", "context": "everything committed, nothing pushed", "blocking": false}
   ],
   "decisions": [
-    {"decision": "Locked v2 copy doc wins over design-canvas copy everywhere it speaks; doc-silent surfaces keep CMO-approved app copy", "rationale": "founder ruling 2026-06-10", "phase": "03.1"},
-    {"decision": "Path order everywhere: Fitness -> Savings/Future -> Philanthropy", "rationale": "founder ruling 2026-06-10; only 2 ordered listings existed (HowItWorks, ChoosePath) + flowchart", "phase": "03.1"},
-    {"decision": "Sign-in just-in-time (after Select apps); audit keeps pre-commit placement; fitness goals own screen; paywall CTA drops first-person", "rationale": "UX best-practice pass via /ui-ux-pro-max; founder deferred 2026-06-09", "phase": "03.1"},
-    {"decision": "SIWA button label = 'Continue with Apple'", "rationale": "Apple-approved label; design's 'Create with Apple' = App Review rejection risk (F5)", "phase": "03.1"},
-    {"decision": "ink45 role .45->.65, denim -> #4E6E8D, rouge small links -> rougeDark, control strokes .55", "rationale": "computed WCAG failures (2.69/3.61/3.97/1.79) -> all AA; mirrors dark-theme B1 precedent", "phase": "03.1"},
-    {"decision": "Audit responses stay vertical pills, not horizontal segmented (D2)", "rationale": "segmented crushes at accessibility type sizes", "phase": "03.1"},
-    {"decision": "Progress values stay computed; D7 skipped", "rationale": "canvas values assume 13-screen flow; ours continues past stake — hand-tuning breaks monotonicity", "phase": "03.1"}
+    {"decision": "Adopt scale-on-press (AppPressStyle, 0.97 + light haptic) across the 2.0 primary pills on principle; validate exact feel on real hardware later", "rationale": "founder ruling 2026-06-16; proven craft, Reduce-Motion-safe, ~0 perf cost, and the sim structurally can't convey press feel", "phase": "ui-2.0-rebuild"},
+    {"decision": "Dev-Handoff 'Hard Rule #6' (opacity-only press) is SUPERSEDED for UI 2.0 surfaces by AppPressStyle. QuietAction (tertiary text) + legacy suede controls stay on opacity.", "rationale": "scale on a borderless text link reads wrong; legacy controls retire as screens migrate", "phase": "ui-2.0-rebuild"},
+    {"decision": "AppMotion is the 2.0 motion token layer; supersedes legacy TitheAnimation as screens migrate", "rationale": "Emil Kowalski framework: strong custom ease-out for enter/exit (never easeIn/easeInOut), all UI <300ms, springs for gesture/alive, stagger 30-80ms, match motion to mood", "phase": "ui-2.0-rebuild"},
+    {"decision": "Keep Archivo Black as display face; per-screen sizing for headlines (Welcome hero at 40, not the 46 token)", "rationale": "founder ruling; Archivo Black is wider than the mockup's Helvetica Neue Black", "phase": "ui-2.0-rebuild"},
+    {"decision": "Money/consequence screens reskin VISUALS ONLY; preserve every line of Dwolla/Plaid/StoreKit/consequence logic; agent never executes money movements", "rationale": "standing founder constraint", "phase": "ui-2.0-rebuild"}
   ],
   "uncommitted_files": [
     ".gitignore (M — pre-existing, not this work)",
-    "BRAND_STRATEGY.md, briefs/, intelligence-briefs/, .planning/COUNSEL-PACKET-investment-and-tos.pdf (untracked strays from other workstreams — deliberately not swept)"
+    "TitheTests/SettlementServiceTests.swift (M — pre-existing, not this work)",
+    ".planning/audit-intake/mockups-png/ (untracked — canonical 37 PNG mockups; consider committing)",
+    ".planning/audit-intake/mockups/*.jsx, BRAND_STRATEGY.md, briefs/, intelligence-briefs/, COUNSEL-PACKET pdf, 'Tithe 2026-06-11 10-05-43/' (untracked strays from other workstreams — deliberately not swept)"
   ],
-  "next_action": "Founder picks: (a) designer batch 2 then tail-screen reskin, (b) extend suede system to tail screens by hand now, (c) core-loop copy batch, or (d) deferred paywall-logic fixes. Fresh build installed on simulator iPhone 17 Pro (UDID 4206FD84-D611-497B-BE90-272CE03199F1) — walk Welcome through Your tithe to review.",
-  "context_notes": "Branch ui-ux-audit-polish @ 5c42887, build green, simulator current. Batch-1 design reference (13 screens) 100% implemented + WCAG-audited + deviation-ledgered. Key artifacts: .planning/audit-intake/{DESIGN-REFERENCE-SPEC.md, EXPERT-AUDIT-PACKAGE.md, ONBOARDING-COPY-V2-RECONCILIATION.md, V2-GAPS-AND-OPEN-FLAGS.md, Tithe-Flow-Chart-v2-reconciled.html, design-assets/}. Design source components extracted at /tmp/tithe_screens/ (re-extractable from ~/Downloads/'Tithe - All Screens (offline).html' — wrapper line 168 = base64+gzip asset map). ui-ux-pro-max skill installed at '/Users/irelandmcgill/Claude Code/.claude/skills/ui-ux-pro-max' (CLI works; contrast math via python). Suede vocabulary: TitheSuedeBackground/TitheSuedeCTA/TitheGlassCTA/TithePhotoBackdrop/SuedePressStyle/AuditPill/StakeDial + suede* type ramp + TitheAnimation.suedeEnter. OnboardingScreen.usesSuedeChrome gates light vs dark container chrome — extend it as tail screens go light. Prior launch-hardening handoff content (GCal/investments/StartingSchedule, 2026-06-05) superseded here but device-verification items from it still pending: #69 Phase 8 money-path device test, #50/#75 Starting Schedule verify + CMO copy."
+  "next_action": "Resume the UI 2.0 rebuild. Two ready tracks: (10) apply the now-available AppMotion to the rebuilt 2.0 screens (entrance ease-out + stagger) and add core-loop animations (slide-to-act spring, money-moment reveal scale-from-0.95 + blur-mask, receipt stagger) — all judgeable on the sim; OR (9/11) P7 flow re-sequence + cut 'Reclaiming', then bump version 5->6 and cut build 6. Build green @ 0b098da; simulator iPhone 17 Pro (UDID 4206FD84-D611-497B-BE90-272CE03199F1) current.",
+  "context_notes": "Branch ui-ux-audit-polish @ 0b098da, build green (iPhone 17 Pro sim, iOS 17 target). MOTION SYSTEM: AppMotion in Tithe/Design/AppDesignSystem.swift (curves: easeOut 0.23,1,0.32,1 / easeInOut 0.77,0,0.175,1 / drawer 0.32,0.72,0,1; durations press .13/popover .18/dropdown .22/sheet .30/cover .45/reveal .60; springs gesture/snapBack/gentle; staggerDelay; gated()/enter()). AppPressStyle in Tithe/Components/AppControls.swift (scale 0.97 + dim 0.92 + .sensoryFeedback light on press-down; nested PressBody for @Environment reduceMotion). DEBUG verification harness (Tithe/OnboardingState.swift applyDebugStartOverridesIfNeeded): SIMCTL_CHILD_TITHE_START_SCREEN=<INT rawValue, NOT case name; Welcome=0> now also forces isOnboardingComplete=false so onboarding screens render even on a completed sim; SIMCTL_CHILD_TITHE_START_METHOD=future|cause|wellbeing; SIMCTL_CHILD_TITHE_SESSION_PHASE jumps to Dashboard for core-loop covers. Pair with `xcrun simctl io booted screenshot` for focus-independent capture. emil-design-eng skill installed (~/Claude Code/.agents/skills/emil-design-eng) — the motion philosophy source. The compaction summary understated progress: P4 money cliff + P5/P6 core loop are committed. OnboardingScreen is Int-backed; case names carry their index (thesis0..celebration20). usesSuedeChrome vs usesAppChrome gates container vs self-chrome — screens move suede->app as reskinned."
 }
