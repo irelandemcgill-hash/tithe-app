@@ -192,42 +192,45 @@ struct PageHeader<Trailing: View>: View {
     private var tint: Color { surface == .light ? AppColor.ink : AppColor.cream72 }
 
     var body: some View {
-        HStack(spacing: 0) {
-            // Leading — back chevron or balancing spacer.
-            if let onBack {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.left")
-                        .imageScale(.large)
-                        .foregroundColor(tint)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
-                .accessibilityLabel("Back")
-            } else {
-                Color.clear.frame(width: 44, height: 44)
-            }
-
-            Spacer(minLength: 0)
-
-            // Center — step label takes precedence over the wordmark.
+        ZStack {
+            // Center — TRULY centered (ZStack), independent of the edge accessories.
+            // The old HStack-balance left the wordmark ~22pt right of center because
+            // an empty trailing slot didn't counter the 44pt back chevron.
             if let stepLabel {
                 AppText.eyebrow(stepLabel, color: tint)
             } else if showsWordmark {
+                // TitheLogo (tightly-cropped) renders correctly at small heights;
+                // the official Wordmark SVG (LOGO-03) has a 1080² canvas that
+                // collapses the strip to nothing at header size — pending a viewBox crop.
                 Image("TitheLogo")
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(height: 18)
+                    .frame(height: 16)
                     .foregroundColor(tint)
                     .accessibilityHidden(true)
             }
 
-            Spacer(minLength: 0)
-
-            // Trailing — balanced to keep the center centered.
-            trailing().frame(minWidth: 44, alignment: .trailing)
+            // Edges — leading back chevron, trailing accessory.
+            HStack(spacing: 0) {
+                if let onBack {
+                    Button(action: onBack) {
+                        Image(systemName: "chevron.left")
+                            .imageScale(.large)
+                            .foregroundColor(tint)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                    .accessibilityLabel("Back")
+                } else {
+                    Color.clear.frame(width: 44, height: 44)
+                }
+                Spacer(minLength: 0)
+                trailing()
+            }
         }
+        .frame(height: 44)
     }
 }
 
