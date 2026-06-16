@@ -234,7 +234,32 @@ class OnboardingState: ObservableObject {
            let intents = try? JSONDecoder().decode([String].self, from: data) {
             self.declaredIntents = intents
         }
+
+        #if DEBUG
+        applyDebugStartOverridesIfNeeded()
+        #endif
     }
+
+    #if DEBUG
+    /// Verification-only: jump to a screen (and optionally preselect a path) via
+    /// simctl launch env — e.g.
+    /// `SIMCTL_CHILD_TITHE_START_SCREEN=6 SIMCTL_CHILD_TITHE_START_METHOD=future`.
+    /// Enables focus-independent framebuffer capture of any screen during the UI 2.0
+    /// rebuild without tapping through. Removed by the ios-clean pass before release.
+    private func applyDebugStartOverridesIfNeeded() {
+        let env = ProcessInfo.processInfo.environment
+        switch env["TITHE_START_METHOD"] {
+        case "future":    selectedMethod = .future
+        case "cause":     selectedMethod = .cause
+        case "wellbeing": selectedMethod = .wellbeing
+        default: break
+        }
+        if let s = env["TITHE_START_SCREEN"], let raw = Int(s),
+           let screen = OnboardingScreen(rawValue: raw) {
+            currentScreen = screen
+        }
+    }
+    #endif
 
     // MARK: - Migration
 
