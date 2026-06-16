@@ -447,3 +447,148 @@ struct EmptyState: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+// MARK: - Gradient ground modifier (UI 2.0)
+
+/// Full-bleed background for an immersive 2.0 ground (pearl / slate / sky / etc.).
+/// Screens hold no gradient literals — they call `.appGround(AppGradient.pearl)`.
+extension View {
+    func appGround(_ gradient: LinearGradient) -> some View {
+        background(gradient.ignoresSafeArea())
+    }
+    /// Flat-color ground (paper = `AppColor.mist`, sky, creamWarm as solids).
+    func appGround(_ color: Color) -> some View {
+        background(color.ignoresSafeArea())
+    }
+}
+
+// MARK: - Brand marks (UI 2.0 — official SVG assets, template-tinted per ground)
+
+/// The looping monogram glyph alone (LOGO-08). Template-rendered so it tints to
+/// the ground: champagne on pearl/espresso, ink on light, faint on Ready.
+struct Monogram: View {
+    var color: Color = AppColor.champagne
+    var height: CGFloat = 40
+    var body: some View {
+        Image("Monogram")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .foregroundColor(color)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Glyph + TITHE vertical lockup (LOGO-12) — Welcome / Ready hero mark.
+struct WordmarkLockup: View {
+    var color: Color = AppColor.champagne
+    var height: CGFloat = 72
+    var body: some View {
+        Image("WordmarkLockup")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .foregroundColor(color)
+            .accessibilityLabel("Tithe")
+    }
+}
+
+/// The TITHE wordmark alone (LOGO-03), official letterforms. Replaces the legacy
+/// `TitheLogo` PNG used by PageHeader as screens migrate.
+struct Wordmark: View {
+    var color: Color = AppColor.ink
+    var height: CGFloat = 18
+    var body: some View {
+        Image("Wordmark")
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+            .foregroundColor(color)
+            .accessibilityLabel("Tithe")
+    }
+}
+
+// MARK: - Silver card (UI 2.0 — §Path picker / How it works)
+
+/// Full-width metallic card: silver gradient, Title-Case champagne name, one-line
+/// cream subtitle, glass ↗ affordance. Selected = oxblood "CHOSEN" badge + oxblood
+/// border + oxblood check. Replaces the photo `DestinationCard` for the path
+/// picker (05) and How-it-works (04). Single selection → one oxblood per screen.
+struct SilverCard: View {
+    let name: String
+    let subtitle: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    private let cardHeight: CGFloat = 156
+
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: .bottomLeading) {
+                AppGradient.silverCard
+
+                // Top row — CHOSEN badge (left) + glass affordance (right).
+                VStack {
+                    HStack(alignment: .top) {
+                        if isSelected {
+                            Text("Chosen".uppercased())
+                                .font(AppFont.eyebrow)
+                                .tracking(AppFont.Track.eyebrow)
+                                .foregroundColor(AppColor.cream)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(AppColor.oxblood)
+                                .clipShape(Capsule())
+                        }
+                        Spacer(minLength: 0)
+                        affordance
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(Space.md)
+
+                // Name + one-line descriptor, lower-left (Title Case, not UPPER).
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(name)
+                        .font(.custom(AppFont.blackFace, size: 26))
+                        .tracking(AppFont.Track.displaySection)
+                        .foregroundColor(AppColor.champagne)
+                    Text(subtitle)
+                        .font(AppFont.body)
+                        .foregroundColor(AppColor.cream72)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(Space.md)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: cardHeight)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                    .strokeBorder(isSelected ? AppColor.oxblood : AppColor.cream22,
+                                  lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.92))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(name). \(subtitle)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint("Double tap to choose")
+    }
+
+    private var affordance: some View {
+        ZStack {
+            Circle().fill(isSelected ? AppColor.oxblood : Color.white.opacity(0.24))
+            Circle().strokeBorder(isSelected ? Color.clear : Color.white.opacity(0.5), lineWidth: 1)
+            Image(systemName: isSelected ? "checkmark" : "arrow.up.right")
+                .imageScale(.small)
+                .foregroundColor(AppColor.cream)
+        }
+        .frame(width: 34, height: 34)
+        .animation(.easeInOut(duration: 0.4), value: isSelected)
+    }
+}

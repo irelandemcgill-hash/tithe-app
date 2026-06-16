@@ -47,6 +47,64 @@ enum AppColor {
     static let cream72 = cream.opacity(0.72)
     static let cream40 = cream.opacity(0.40)
     static let cream22 = cream.opacity(0.22)
+
+    // ─ UI 2.0 grounds + accents (see .planning/audit-intake/TITHE-UI-2.0-SPEC-AND-GAP.md) ─
+    // The 2.0 set adds a metallic "pearl" luxe surface, a cool "slate" cover, a warm
+    // settlement "cream", a commitment-edge "sky", and "champagne" (the gold-cream the
+    // logo + display type use on pearl/espresso grounds). "Paper" reuses `mist`;
+    // "espresso" stays in CommitmentCover. Values are tuned against the PNG mockups.
+    static let champagne = Color(hex: "#EFE4C2") // logo + display on pearl/slate/espresso
+    static let sky       = Color(hex: "#BCD4E8") // commitment-edge (exit warning / ready)
+    static let creamWarm = Color(hex: "#EFE7D6") // settlement warmth (exit confirm)
+
+    // Gradient stops — consumed by AppGradient, not used directly at call sites.
+    static let pearlTop    = Color(hex: "#E8EAED")
+    static let pearlMid     = Color(hex: "#C9CBCF")
+    static let pearlBottom = Color(hex: "#46413B")
+    static let slateTop    = Color(hex: "#97A0AE")
+    static let slateBottom = Color(hex: "#3D434E")
+    static let silverCardTop    = Color(hex: "#CED1D6")
+    static let silverCardBottom = Color(hex: "#3E3A35")
+    static let redTop      = Color(hex: "#ED2F1E")
+    static let redBottom   = Color(hex: "#C5160B")
+    static let creamWarmTop    = Color(hex: "#F2ECDD")
+    static let creamWarmBottom = Color(hex: "#E7DBC4")
+    static let skyTop      = Color(hex: "#C7DBEC")
+    static let skyBottom   = Color(hex: "#AEC9E0")
+}
+
+// MARK: - Gradient grounds (UI 2.0)
+
+/// Full-bleed vertical gradients for the 2.0 immersive grounds. Apply with the
+/// `.appGround(_:)` modifier (AppControls) so screens hold no gradient literals.
+/// "Paper" = `AppColor.mist` (flat); "espresso" stays in `CommitmentCover`.
+enum AppGradient {
+    static let pearl = LinearGradient(
+        stops: [
+            .init(color: AppColor.pearlTop, location: 0.0),
+            .init(color: AppColor.pearlMid, location: 0.55),
+            .init(color: AppColor.pearlBottom, location: 1.0)
+        ], startPoint: .top, endPoint: .bottom)
+
+    static let slate = LinearGradient(
+        colors: [AppColor.slateTop, AppColor.slateBottom],
+        startPoint: .top, endPoint: .bottom)
+
+    static let silverCard = LinearGradient(
+        colors: [AppColor.silverCardTop, AppColor.silverCardBottom],
+        startPoint: .top, endPoint: .bottom)
+
+    static let campaignRed = LinearGradient(
+        colors: [AppColor.redTop, AppColor.redBottom],
+        startPoint: .top, endPoint: .bottom)
+
+    static let creamWarm = LinearGradient(
+        colors: [AppColor.creamWarmTop, AppColor.creamWarmBottom],
+        startPoint: .top, endPoint: .bottom)
+
+    static let sky = LinearGradient(
+        colors: [AppColor.skyTop, AppColor.skyBottom],
+        startPoint: .top, endPoint: .bottom)
 }
 
 // MARK: - Typography
