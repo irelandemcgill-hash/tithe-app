@@ -1,71 +1,68 @@
 import SwiftUI
 
-// MARK: - Screen 10 — HealthKit Priming (suede moment screen)
+// MARK: - Screen 10 — HealthKit Priming (UI 2.0 "mist moment" screen)
 // Conditional: shown if fitness selected.
 // Branded priming for HealthKit read authorization. Denial advances gracefully.
-// Design: moment-screen template (TITHE-DESIGN-SYSTEM.md) — fixed suede tokens.
+// Design: UI 2.0 mist setup template — self-chromed, AppColor/AppFont/Space tokens.
 
 struct Screen10_HealthKitPriming: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var healthKitService: HealthKitService
 
-    @State private var showWhatModal = false
-
     var body: some View {
         ZStack {
-            TitheSuedeBackground(ground: TitheColors.suedeWash)
+            AuditMistGround()
 
             VStack(alignment: .leading, spacing: 0) {
-                Spacer()
-
-                Text("The bridge between your feed and your fitness.")
-                    .font(TitheTypography.suedeMoment)
-                    .tracking(-1.1)
-                    .foregroundColor(TitheColors.espressoDeep)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                // Body — minimal per v2 spec (privacy detail lives in the sheet)
-                Text("Tithe connects to your health data to verify that you've hit your fitness goals.")
-                    .font(TitheTypography.suedeBody)
-                    .foregroundColor(TitheColors.ink70)
-                    .lineSpacing(8)
-                    .padding(.top, 22)
-                    .frame(maxWidth: 320, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer()
-
-                VStack(spacing: 14) {
-                    TitheSuedeCTA(title: "Connect Health", kind: .red) {
-                        Task {
-                            await healthKitService.requestAuthorization()
-                            state.advance()
-                        }
+                HStack {
+                    Button { state.goBack() } label: {
+                        Image(systemName: "chevron.left")
+                            .imageScale(.large)
+                            .foregroundColor(AppColor.ink62)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
-                    .accessibilityHint("Requests permission to read your fitness data during sessions")
+                    .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                    .accessibilityLabel("Back")
+                    Spacer()
+                }
 
-                    Button(action: { showWhatModal = true }) {
-                        Text("What Tithe reads")
-                            .font(TitheTypography.suedeLink)
-                            .foregroundColor(TitheColors.ink45)
-                            .frame(minHeight: 44)
+                AppText.eyebrow("Fitness path · nothing is staked.")
+                    .padding(.top, Space.lg)
+
+                AppText.displayTitle("Movement unlocks your feed.")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Space.sm)
+
+                Text("Instead of a charge, your apps stay quiet until you've hit your activity goals for the day.")
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink62)
+                    .lineSpacing(6)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 16)
+                    .frame(maxWidth: 330, alignment: .leading)
+
+                NoteBlock(items: [
+                    .init(key: "What it reads",
+                          value: "Your steps and active minutes from Apple Health. Read-only."),
+                    .init(key: "What it can't",
+                          value: "Write anything back, or see any other health data.")
+                ])
+                .padding(.top, Space.lg)
+
+                Spacer()
+
+                SolidPill(title: "Connect Apple Health") {
+                    Task {
+                        await healthKitService.requestAuthorization()
+                        state.advance()
                     }
                 }
-                .padding(.bottom, 38)
+                .accessibilityHint("Requests permission to read your fitness data during sessions")
             }
-            .padding(.horizontal, 22)
-        }
-        .sheet(isPresented: $showWhatModal) {
-            SuedeInfoSheet(
-                title: "What Tithe reads",
-                bullets: [
-                    "Step count during active sessions.",
-                    "Active calories during active sessions.",
-                    "Exercise minutes during active sessions.",
-                    "Nothing else. No heart rate, no sleep, no location."
-                ]
-            )
+            .padding(.horizontal, Space.xl)
+            .padding(.top, Space.top)
+            .padding(.bottom, Space.xxl)
         }
     }
 }
