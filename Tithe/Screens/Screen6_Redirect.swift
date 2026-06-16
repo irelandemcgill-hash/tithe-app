@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Screen 6 — Choose Your Path ("What do you value?", Dev Handoff system)
 //
 // The method choice — sets selectedMethod and makes all later copy method-aware.
-// A DestinationCard feed (full-bleed image cards) on the mist canvas; selection
+// A SilverCard feed (metallic gradient cards) on the mist canvas; selection
 // marks the chosen card in oxblood (the one accent) and does NOT auto-advance.
 // Order: Fitness → Future → Philanthropy (locked). Copy: LOCKED v2 doc.
 //
@@ -48,7 +48,10 @@ struct Screen6_Redirect: View {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     AppText.displayTitle("What do you value?")
                         .fixedSize(horizontal: false, vertical: true)
-                    AppText.eyebrow("Choose the one that feels like yours")
+                    Text("Everyone's answer is different. Choose the one that feels like yours.")
+                        .font(AppFont.body)
+                        .foregroundColor(AppColor.ink62)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.top, Space.lg)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,7 +59,7 @@ struct Screen6_Redirect: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: Space.lg) {
                         ForEach(cards, id: \.method) { card in
-                            DestinationCard(
+                            SilverCard(
                                 name: card.title,
                                 subtitle: card.description,
                                 isSelected: state.selectedMethod == card.method

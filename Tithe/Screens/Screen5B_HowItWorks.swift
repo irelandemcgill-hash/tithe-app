@@ -1,12 +1,12 @@
 import SwiftUI
 
-// MARK: - Screen 04 — How It Works (Dev Handoff system)
+// MARK: - Screen 04 — How It Works (UI 2.0 — 04_How it works)
 //
-// Primer before the fork: the shape of the deal, no choice yet. Mist canvas.
-// Loud display title + quiet sentence-case counterpoint, then three editorial
-// rows (verb in display caps + line in body), hairline-separated — type-forward,
-// no decorative icons. Order: Fitness → Savings → Philanthropy (locked).
-// Copy: LOCKED v2 doc. Calm staggered opacity reveal; Reduce Motion shows all.
+// Primer before the fork: the shape of the deal, no choice yet. Paper (mist)
+// ground; a combined display headline + sentence-case subhead; the three paths
+// shown as SilverCards (Move / Save / Give), scrollable; pinned solid Continue.
+// Order: Fitness → Savings → Philanthropy (locked). Copy: LOCKED v2 doc.
+// Calm staggered opacity reveal; Reduce Motion shows all.
 
 struct Screen5B_HowItWorks: View {
     @EnvironmentObject var state: OnboardingState
@@ -14,10 +14,7 @@ struct Screen5B_HowItWorks: View {
 
     @State private var visibleRows = 0
 
-    private struct HowRow {
-        let verb: String
-        let line: String
-    }
+    private struct HowRow { let verb: String; let line: String }
 
     private let rows: [HowRow] = [
         HowRow(verb: "Move", line: "Your body doesn't negotiate with your feed."),
@@ -26,57 +23,48 @@ struct Screen5B_HowItWorks: View {
     ]
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             AppColor.mist.ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 0) {
                 PageHeader(surface: .light, onBack: { state.goBack() })
                     .padding(.top, Space.top)
 
-                // Loud fact, then quiet counterpoint (founder R1 break).
-                VStack(alignment: .leading, spacing: Space.sm) {
-                    AppText.displayTitle("Your attention has always had a price.")
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Now you decide what it's worth.")
-                        .font(AppFont.bodyLarge)
-                        .foregroundColor(AppColor.ink62)
-                }
-                .padding(.top, Space.lg)
+                AppText.displayTitle("Your attention has always had a price. Now you decide what it's worth.")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Space.lg)
 
-                Text("Set a session. Choose where your attention goes if you step away. Three destinations, all yours.")
+                Text("Choose where your attention goes if you step away. Three destinations, all yours.")
                     .font(AppFont.body)
                     .foregroundColor(AppColor.ink62)
                     .lineSpacing(6)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Space.md)
 
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.verb) { index, row in
-                        VStack(alignment: .leading, spacing: 0) {
-                            if index != 0 {
-                                Rectangle().fill(AppColor.hair).frame(height: 1)
-                            }
-                            VStack(alignment: .leading, spacing: Space.xxs) {
-                                AppText.displaySection(row.verb)
-                                Text(row.line)
-                                    .font(AppFont.body)
-                                    .foregroundColor(AppColor.ink62)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .padding(.vertical, Space.md)
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: Space.sm) {
+                        ForEach(Array(rows.enumerated()), id: \.element.verb) { index, row in
+                            SilverCard(name: row.verb, subtitle: row.line, isSelected: false, action: {})
+                                .opacity(visibleRows > index ? 1 : 0)
                         }
-                        .opacity(visibleRows > index ? 1 : 0)
                     }
+                    .padding(.top, Space.lg)
+                    .padding(.bottom, 116) // clearance for the pinned pill
                 }
-                .padding(.top, Space.lg)
-                .accessibilityElement(children: .combine)
-
-                Spacer(minLength: Space.md)
-
-                SolidPill(title: "Continue") { state.advance() }
-                    .padding(.bottom, Space.xxl)
             }
             .padding(.horizontal, Space.xl)
+
+            // Pinned Continue over a mist fade for legibility.
+            SolidPill(title: "Continue") { state.advance() }
+                .padding(.horizontal, Space.xl)
+                .padding(.bottom, Space.xxl)
+                .padding(.top, Space.lg)
+                .background(
+                    LinearGradient(colors: [AppColor.mist.opacity(0), AppColor.mist],
+                                   startPoint: .top, endPoint: .bottom)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                )
         }
         .onAppear {
             if reduceMotion { visibleRows = rows.count; return }
