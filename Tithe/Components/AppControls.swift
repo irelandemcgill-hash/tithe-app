@@ -8,10 +8,12 @@ import SwiftUI
 // UPPERCASE tracked labels (Hard Rule #3).
 //
 // PRESS FEEDBACK — the legacy Dev Handoff "Hard Rule #6" mandated opacity-only
-// press (`PressOpacityStyle`). The UI 2.0 motion system supersedes that for new /
-// migrated surfaces with `AppPressStyle` (scale 0.97 + subtle dim), per Emil
-// Kowalski's "buttons must feel pressed" principle. Shipped pills stay on
-// PressOpacityStyle until deliberately migrated — no silent feel changes.
+// press (`PressOpacityStyle`). The UI 2.0 motion system supersedes that with
+// `AppPressStyle` (scale 0.97 + subtle dim + light haptic), per Emil Kowalski's
+// "buttons must feel pressed" principle. The primary 2.0 pills (SolidPill,
+// GhostPill, CreamPill) all use it. `QuietAction` (borderless tertiary text) and
+// the legacy suede/Dev-Handoff controls stay on opacity — scale on a text link
+// reads wrong, and legacy controls retire as screens migrate to the 2.0 pills.
 
 // MARK: - Press feedback
 
@@ -50,6 +52,11 @@ struct AppPressStyle: ButtonStyle {
                 .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? scale : 1))
                 .opacity(configuration.isPressed ? pressedOpacity : 1)
                 .animation(AppMotion.press, value: configuration.isPressed)
+                // Light haptic on press-DOWN only (not release) — the tactile half
+                // of "the UI heard me." Fires on device; silent on the simulator.
+                .sensoryFeedback(trigger: configuration.isPressed) { _, isPressed in
+                    isPressed ? .impact(weight: .light, intensity: 0.6) : nil
+                }
         }
     }
 }
@@ -123,7 +130,7 @@ struct SolidPill: View {
             .clipShape(Capsule())
             .contentShape(Capsule())
         }
-        .buttonStyle(PressOpacityStyle())
+        .buttonStyle(AppPressStyle())
         .disabled(!isEnabled || isLoading)
         .accessibilityLabel(voiceOverLabel ?? title)
     }
@@ -167,7 +174,7 @@ struct GhostPill: View {
                 .overlay(Capsule().strokeBorder(border, lineWidth: 1))
                 .contentShape(Capsule())
         }
-        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .buttonStyle(AppPressStyle())
         .disabled(!isEnabled)
         .accessibilityLabel(voiceOverLabel ?? title)
     }
@@ -212,7 +219,7 @@ struct CreamPill: View {
             .clipShape(Capsule())
             .contentShape(Capsule())
         }
-        .buttonStyle(PressOpacityStyle())
+        .buttonStyle(AppPressStyle())
         .disabled(!isEnabled || isLoading)
         .accessibilityLabel(voiceOverLabel ?? title)
     }

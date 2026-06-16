@@ -6,7 +6,8 @@ import SwiftUI
 // centered at top; a champagne UPPERCASE headline + sentence-case promise lower-left;
 // a ghost (outline) BEGIN on the dark lower third; tracked-caps reassurance below.
 // A legibility scrim darkens the lower half so champagne/cream type reads. Copy:
-// LOCKED v2 doc. Calm opacity reveal (no spring, Hard Rule #6); Reduce Motion shows all.
+// LOCKED v2 doc. Staggered ease-out reveal (AppMotion); BEGIN uses the 2.0 motion
+// press (AppPressStyle). Reduce Motion shows all at once.
 
 struct Screen1_Thesis: View {
     @EnvironmentObject var state: OnboardingState
@@ -72,9 +73,11 @@ struct Screen1_Thesis: View {
                 headlineShown = true; bodyShown = true; actionShown = true
                 return
             }
-            withAnimation(.easeInOut(duration: 0.5).delay(0.2)) { headlineShown = true }
-            withAnimation(.easeInOut(duration: 0.5).delay(0.7)) { bodyShown = true }
-            withAnimation(.easeInOut(duration: 0.5).delay(1.1)) { actionShown = true }
+            // Strong ease-out (AppMotion) — entrances start fast. Dramatic delays
+            // kept (Welcome is a rare, first-impression beat where delight is allowed).
+            withAnimation(AppMotion.easeOut(0.5).delay(0.2)) { headlineShown = true }
+            withAnimation(AppMotion.easeOut(0.5).delay(0.7)) { bodyShown = true }
+            withAnimation(AppMotion.easeOut(0.5).delay(1.1)) { actionShown = true }
         }
     }
 }
