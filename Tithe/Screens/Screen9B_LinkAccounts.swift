@@ -42,11 +42,27 @@ struct Screen9B_LinkAccounts: View {
 
     var body: some View {
         ZStack {
-            // Suede wash form screen — fixed suede tokens only (TITHE-DESIGN-SYSTEM.md).
-            TitheSuedeBackground(ground: TitheColors.suedeWash)
+            // UI 2.0 "Paper" setup ground (mist) — fixed-light tokens only.
+            AuditMistGround()
 
             VStack(spacing: 0) {
-                Spacer().frame(height: 96)
+                // Self-chrome: bare back chevron (matches the sibling Paper setup
+                // screens — KYC 09a, Amount 09). Back returns to the previous
+                // onboarding screen (KYC), as before.
+                HStack {
+                    Button { state.goBack() } label: {
+                        Image(systemName: "chevron.left")
+                            .imageScale(.large)
+                            .foregroundColor(AppColor.ink62)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                    .accessibilityLabel("Back")
+                    Spacer()
+                }
+                .padding(.horizontal, Space.xl)
+                .padding(.top, Space.top)
 
                 // Dynamic content based on step
                 switch linkStep {
@@ -65,7 +81,7 @@ struct Screen9B_LinkAccounts: View {
                 // Bottom actions
                 bottomActions
 
-                Spacer().frame(height: 38)
+                Spacer().frame(height: Space.xxl)
             }
         }
         .onAppear {
@@ -108,41 +124,37 @@ struct Screen9B_LinkAccounts: View {
             // Leading-aligned headline + sub, natural wrapping — matches the
             // KYC sibling (Screen9A) pattern.
             VStack(alignment: .leading, spacing: 12) {
-                Text("Where does your tithe go?")
-                    .font(TitheTypography.suedeTitle)
-                    .tracking(-0.7)
-                    .foregroundColor(TitheColors.espressoDeep)
-                    .multilineTextAlignment(.leading)
+                AppText.displayTitle("Where does your tithe go?")
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text("Choose where your money redirects when focus breaks.")
-                    .font(TitheTypography.suedeSub)
-                    .foregroundColor(TitheColors.ink70)
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink62)
                     .multilineTextAlignment(.leading)
-                    .lineSpacing(4)
+                    .lineSpacing(5)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Space.xl)
+            .padding(.top, Space.lg)
 
             Spacer().frame(height: 32)
 
             VStack(spacing: 10) {
-                SuedeRadioCard(
+                DestinationRadioRow(
                     title: "Savings",
                     subtitle: DestinationType.savings.subtitle,
-                    icon: "building.columns.fill",
                     isSelected: state.destinationType == .savings,
                     action: { state.destinationType = .savings }
                 )
-                SuedeRadioCard(
+                DestinationRadioRow(
                     title: "Investments",
                     subtitle: DestinationType.investments.subtitle,
-                    icon: "chart.line.uptrend.xyaxis",
                     isSelected: state.destinationType == .investments,
                     action: { state.destinationType = .investments }
                 )
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Space.xl)
         }
     }
 
@@ -153,21 +165,19 @@ struct Screen9B_LinkAccounts: View {
             // Leading-aligned headline + sub, natural wrapping — matches the
             // KYC sibling (Screen9A) pattern.
             VStack(alignment: .leading, spacing: 12) {
-                Text("Link your checking account.")
-                    .font(TitheTypography.suedeTitle)
-                    .tracking(-0.7)
-                    .foregroundColor(TitheColors.espressoDeep)
-                    .multilineTextAlignment(.leading)
+                AppText.displayTitle("Link your checking account.")
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text("This is where your tithe is drawn from when you break focus early.")
-                    .font(TitheTypography.suedeSub)
-                    .foregroundColor(TitheColors.ink70)
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink62)
                     .multilineTextAlignment(.leading)
-                    .lineSpacing(4)
+                    .lineSpacing(5)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Space.xl)
+            .padding(.top, Space.lg)
 
             Spacer().frame(height: 40)
 
@@ -178,10 +188,10 @@ struct Screen9B_LinkAccounts: View {
                 // Holds here until the Dwolla source funding source is confirmed.
                 HStack(spacing: 10) {
                     ProgressView()
-                        .tint(TitheColors.espressoDeep)
+                        .tint(AppColor.ink)
                     Text("Setting up transfers…")
-                        .font(TitheTypography.suedeSub)
-                        .foregroundColor(TitheColors.ink70)
+                        .font(AppFont.body)
+                        .foregroundColor(AppColor.ink62)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44)
             } else {
@@ -203,13 +213,12 @@ struct Screen9B_LinkAccounts: View {
 
             if let sourceLinkError {
                 Spacer().frame(height: 16)
-                // rougeDark on suede — adaptive .destructive flips in dark mode.
                 Text(sourceLinkError)
-                    .font(Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote))
-                    .foregroundColor(TitheColors.rougeDark)
+                    .font(AppFont.bodySmall)
+                    .foregroundColor(AppColor.oxblood)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, Space.xl)
             }
         }
     }
@@ -222,21 +231,19 @@ struct Screen9B_LinkAccounts: View {
             // Leading-aligned headline + sub, natural wrapping — matches the
             // KYC sibling (Screen9A) pattern.
             VStack(alignment: .leading, spacing: 12) {
-                Text("Link your \(label) account.")
-                    .font(TitheTypography.suedeTitle)
-                    .tracking(-0.7)
-                    .foregroundColor(TitheColors.espressoDeep)
-                    .multilineTextAlignment(.leading)
+                AppText.displayTitle("Link your \(label) account.")
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text("This is where your tithe lands when you break focus early.")
-                    .font(TitheTypography.suedeSub)
-                    .foregroundColor(TitheColors.ink70)
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink62)
                     .multilineTextAlignment(.leading)
-                    .lineSpacing(4)
+                    .lineSpacing(5)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Space.xl)
+            .padding(.top, Space.lg)
 
             Spacer().frame(height: 40)
 
@@ -247,10 +254,10 @@ struct Screen9B_LinkAccounts: View {
                 // source is confirmed — the account isn't "linked" until then.
                 HStack(spacing: 10) {
                     ProgressView()
-                        .tint(TitheColors.espressoDeep)
+                        .tint(AppColor.ink)
                     Text("Setting up transfers…")
-                        .font(TitheTypography.suedeSub)
-                        .foregroundColor(TitheColors.ink70)
+                        .font(AppFont.body)
+                        .foregroundColor(AppColor.ink62)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44)
             } else {
@@ -272,13 +279,12 @@ struct Screen9B_LinkAccounts: View {
 
             if let destinationLinkError {
                 Spacer().frame(height: 16)
-                // rougeDark on suede — adaptive .destructive flips in dark mode.
                 Text(destinationLinkError)
-                    .font(Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote))
-                    .foregroundColor(TitheColors.rougeDark)
+                    .font(AppFont.bodySmall)
+                    .foregroundColor(AppColor.oxblood)
                     .multilineTextAlignment(.center)
                     .lineSpacing(4)
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, Space.xl)
             }
 
             // Show checking confirmation above
@@ -287,10 +293,10 @@ struct Screen9B_LinkAccounts: View {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 14))
-                        .foregroundColor(TitheColors.skyeDeep)
+                        .foregroundColor(AppColor.ink40)
                     Text(source.displayName)
-                        .font(Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote))
-                        .foregroundColor(TitheColors.ink70)
+                        .font(AppFont.bodySmall)
+                        .foregroundColor(AppColor.ink62)
                 }
             }
         }
@@ -310,10 +316,7 @@ struct Screen9B_LinkAccounts: View {
 
     private var completeContent: some View {
         VStack(spacing: 0) {
-            Text("Linked.")
-                .font(TitheTypography.suedeTerminalPhrase)
-                .tracking(-1.0)
-                .foregroundColor(TitheColors.espressoDeep)
+            AppText.displayHero("Linked.")
                 .multilineTextAlignment(.center)
 
             Spacer().frame(height: 20)
@@ -326,7 +329,7 @@ struct Screen9B_LinkAccounts: View {
 
             Image(systemName: "arrow.down")
                 .font(.system(size: 16, weight: .medium))
-                .foregroundColor(TitheColors.rouge)
+                .foregroundColor(AppColor.ink40)
                 .accessibilityHidden(true)
 
             Spacer().frame(height: 12)
@@ -337,11 +340,18 @@ struct Screen9B_LinkAccounts: View {
 
             Spacer().frame(height: 24)
 
-            Text("When focus breaks, $\(Int(state.titheAmount)) moves\nfrom checking to \(state.destinationType.label).")
-                .font(TitheTypography.suedeSub)
-                .foregroundColor(TitheColors.ink70)
+            // The settlement line: only the $ amount carries the lone oxblood
+            // accent (the money moment); the rest stays ink.
+            (Text("When focus breaks, ")
+                .foregroundColor(AppColor.ink62)
+             + Text("$\(Int(state.titheAmount))")
+                .foregroundColor(AppColor.oxblood)
+             + Text(" moves\nfrom checking to \(state.destinationType.label).")
+                .foregroundColor(AppColor.ink62))
+                .font(AppFont.body)
                 .multilineTextAlignment(.center)
-                .lineSpacing(4)
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer().frame(height: 28)
 
@@ -351,67 +361,44 @@ struct Screen9B_LinkAccounts: View {
                 onSuede: true
             ) {
                 Text(achAuthorizationText)
-                    .font(Font.custom("Inter18pt-Regular", size: 13, relativeTo: .footnote))
-                    .foregroundColor(TitheColors.ink70)
+                    .font(AppFont.bodySmall)
+                    .foregroundColor(AppColor.ink62)
                     .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 22)
         }
+        .padding(.horizontal, Space.xl)
+        .padding(.top, Space.lg)
     }
 
     private func accountRow(label: String, account: LinkedAccount) -> some View {
         HStack(spacing: 12) {
-            Text(label)
-                .font(TitheTypography.suedeKicker)
-                .tracking(2.2)
-                .textCase(.uppercase)
-                .foregroundColor(TitheColors.ink45)
+            AppText.eyebrow(label, color: AppColor.ink40)
                 .frame(width: 44, alignment: .trailing)
 
             Text(account.displayName)
-                .font(TitheTypography.suedeSub)
-                .foregroundColor(TitheColors.espressoDeep)
+                .font(AppFont.body)
+                .foregroundColor(AppColor.ink)
         }
     }
 
     // MARK: - Reusable Components
 
     private func linkedAccountBadge(_ account: LinkedAccount) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 20))
-                .foregroundColor(TitheColors.skyeDeep)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(account.displayName)
-                    .font(TitheTypography.suedeSub)
-                    .foregroundColor(TitheColors.espressoDeep)
-                Text("Connected")
-                    .font(TitheTypography.suedeMicro)
-                    .foregroundColor(TitheColors.ink70)
-            }
-
-            Spacer()
-        }
-        .padding(18)
-        .background(TitheColors.suedeFace.opacity(0.62))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(TitheColors.inkLine, lineWidth: 1.5)
+        AccountCard(
+            name: "\(account.institutionName) \(account.accountType.capitalized)",
+            detail: "···\(account.accountMask) · Connected"
         )
-        .cornerRadius(16)
-        .padding(.horizontal, 22)
+        .padding(.horizontal, Space.xl)
     }
 
     private func linkAccountButton(label: String, action: @escaping () -> Void) -> some View {
-        TitheSuedeCTA(
+        SolidPill(
             title: label,
-            kind: .red,
             isLoading: bankService.linkState == .loading,
             action: action
         )
-        .padding(.horizontal, 22)
+        .padding(.horizontal, Space.xl)
     }
 
     // MARK: - Bottom Actions
@@ -420,22 +407,22 @@ struct Screen9B_LinkAccounts: View {
         VStack(spacing: 12) {
             switch linkStep {
             case .chooseDestination:
-                TitheSuedeCTA(title: "Continue", kind: .red) {
+                SolidPill(title: "Continue") {
                     withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                         linkStep = .linkChecking
                     }
                 }
-                .padding(.horizontal, 22)
+                .padding(.horizontal, Space.xl)
 
             case .linkChecking:
                 if state.linkedAccount != nil {
-                    TitheSuedeCTA(title: "Continue", kind: .red) {
+                    SolidPill(title: "Continue") {
                         withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                             linkStep = .linkDestination
                         }
                         bankService.reset()
                     }
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, Space.xl)
                 }
 
                 if !isVerifyingSource {
@@ -444,12 +431,12 @@ struct Screen9B_LinkAccounts: View {
 
             case .linkDestination:
                 if state.linkedDestinationAccount != nil {
-                    TitheSuedeCTA(title: "Continue", kind: .red) {
+                    SolidPill(title: "Continue") {
                         withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                             linkStep = .complete
                         }
                     }
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, Space.xl)
                 }
 
                 // Hide skip while a destination link is verifying — otherwise the
@@ -460,7 +447,7 @@ struct Screen9B_LinkAccounts: View {
                 }
 
             case .complete:
-                TitheSuedeCTA(title: "Continue", kind: .red, isEnabled: hasAuthorizedDebit) {
+                SolidPill(title: "Continue", isEnabled: hasAuthorizedDebit) {
                     let authText = achAuthorizationText
                     // Persist the exact authorization shown — consumed by SettlementService
                     // and ConsequenceService on every transfer — plus an auditable
@@ -470,21 +457,17 @@ struct Screen9B_LinkAccounts: View {
                     Task { await bankService.recordConsent(type: "ach_authorization", text: authText) }
                     state.advance()
                 }
-                .padding(.horizontal, 22)
+                .padding(.horizontal, Space.xl)
                 .animation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion), value: hasAuthorizedDebit)
             }
         }
     }
 
     private var skipButton: some View {
-        Button {
+        QuietAction(title: "I'll do this later") {
             state.advance()
-        } label: {
-            Text("I'll do this later")
-                .font(TitheTypography.suedeLink)
-                .foregroundColor(TitheColors.ink45)
-                .frame(minHeight: 44)
         }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Mock Link (DEBUG)
@@ -601,6 +584,65 @@ struct Screen9B_LinkAccounts: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Destination radio row (UI 2.0 — Paper single-choice card)
+
+/// Title + one-line subtitle with a trailing oxblood radio; selected = oxblood
+/// border + filled radio (single selection → one oxblood per screen). The Paper
+/// counterpart to the metallic `SilverCard` path picker, for the lighter
+/// savings/investments choice. Local to Link accounts (its only caller).
+private struct DestinationRadioRow: View {
+    let title: String
+    let subtitle: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            TitheHaptics.selection()
+            action()
+        } label: {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(AppFont.labelStrong)
+                        .foregroundColor(AppColor.ink)
+                    Text(subtitle)
+                        .font(AppFont.bodySmall)
+                        .foregroundColor(AppColor.ink40)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                radio
+            }
+            .padding(Space.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                    .strokeBorder(isSelected ? AppColor.oxblood : AppColor.hair,
+                                  lineWidth: isSelected ? 1.5 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title). \(subtitle)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint("Double tap to choose")
+    }
+
+    private var radio: some View {
+        ZStack {
+            Circle()
+                .strokeBorder(isSelected ? AppColor.oxblood : AppColor.ink.opacity(0.30), lineWidth: 1.5)
+                .frame(width: 22, height: 22)
+            if isSelected {
+                Circle().fill(AppColor.oxblood).frame(width: 11, height: 11)
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: isSelected)
     }
 }
 

@@ -36,12 +36,16 @@ struct Screen13_Paywall: View {
 
     var body: some View {
         ZStack {
-            // Suede wash — the membership moment stays in the onboarding's
-            // design language (fixed suede tokens only; TITHE-DESIGN-SYSTEM.md).
-            TitheSuedeBackground(ground: TitheColors.suedeWash)
+            // UI 2.0 "Espresso" commitment ground — the membership moment shares
+            // the register of The Deal (06): dusk-espresso, pale-blue display,
+            // cream body, a champagne CreamPill primary.
+            CommitmentCover()
 
             VStack(spacing: 0) {
-                Spacer().frame(height: 96)
+                PageHeader(surface: .dark, showsWordmark: false, onBack: { state.goBack() })
+                    .padding(.top, Space.top)
+
+                Spacer().frame(height: 8)
 
                 // Headline
                 // Was: "14 days. Full access.\nNo commitment."
@@ -51,13 +55,10 @@ struct Screen13_Paywall: View {
                 // reassurance framing belongs to a focus app, not to tithe.
                 // The revised headline frames the trial as the first 14 days
                 // of a commitment already made.
-                Text("14 days to find out\nwhat you already decided.")
-                    .font(TitheTypography.suedeTitle)
-                    .tracking(-0.7)
-                    .foregroundColor(TitheColors.espressoDeep)
+                AppText.displayTitle("14 days to find out\nwhat you already decided.", color: AppColor.blue)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .padding(.horizontal, 22)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Space.xl)
 
                 // Trial timeline removed. The countdown-style visualization
                 // existed to manage anxiety about a surprise charge — anxiety
@@ -110,11 +111,10 @@ struct Screen13_Paywall: View {
                     // consequence begins. The new label names the action
                     // without performing enthusiasm or borrowing standard
                     // SaaS onboarding language. Renders as "BEGIN THE PRACTICE"
-                    // via TitheSuedeCTA's uppercase treatment. The commitment
-                    // moment is red; the action haptic is built into the CTA.
-                    TitheSuedeCTA(
+                    // via CreamPill's uppercase treatment — the champagne primary
+                    // on the espresso ground (the one committed action).
+                    CreamPill(
                         title: "begin the practice",
-                        kind: .red,
                         isLoading: isLoading
                     ) {
                         handlePurchase()
@@ -122,14 +122,14 @@ struct Screen13_Paywall: View {
 
                     // Fine print
                     Text(finePrintText)
-                        .font(TitheTypography.suedeMicro)
-                        .foregroundColor(TitheColors.ink45)
+                        .font(AppFont.bodySmall)
+                        .foregroundColor(AppColor.cream40)
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
                         .padding(.horizontal, 8)
 
                     // Restore Purchases
-                    Button {
+                    QuietAction(title: "Restore purchases", surface: .dark) {
                         Task {
                             isLoading = true
                             await subscriptionService.restore()
@@ -139,15 +139,10 @@ struct Screen13_Paywall: View {
                                 advancePastPaywall()
                             }
                         }
-                    } label: {
-                        Text("Restore purchases")
-                            .font(TitheTypography.suedeLink)
-                            .foregroundColor(TitheColors.ink45)
-                            .frame(minHeight: 44)
                     }
                 }
-                .padding(.horizontal, 22)
-                .padding(.bottom, 38)
+                .padding(.horizontal, Space.xl)
+                .padding(.bottom, Space.xxl)
             }
         }
         .task {
@@ -230,10 +225,12 @@ struct Screen13_Paywall: View {
 
     // MARK: - Plan Card
 
-    /// Plan option as a shared SuedeRadioCard — the card chrome, radio
-    /// indicator, selection haptic, animation, and accessibility all come
-    /// from the canonical component; only the title/detail + price content
-    /// is paywall-specific.
+    /// Plan option on the espresso ground: champagne name + optional detail,
+    /// cream price, and a trailing radio whose selected state fills oxblood
+    /// inside a champagne ring (the lone accent). Selection also brightens the
+    /// translucent cream surface and switches the hairline border to champagne,
+    /// so the chosen plan reads even where oxblood-on-espresso would be low
+    /// contrast.
     private func planCard(
         title: String,
         price: String,
@@ -242,35 +239,69 @@ struct Screen13_Paywall: View {
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        SuedeRadioCard(isSelected: isSelected, action: action) {
-            HStack {
+        Button {
+            TitheHaptics.selection()
+            action()
+        } label: {
+            HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(TitheTypography.suedeCardTitle)
-                        .foregroundColor(TitheColors.espressoDeep)
+                        .font(AppFont.labelStrong)
+                        .foregroundColor(AppColor.champagne)
 
                     if let detail = detail {
                         Text(detail)
-                            .font(TitheTypography.suedeMicro)
-                            .foregroundColor(TitheColors.rougeDark)
+                            .font(AppFont.bodySmall)
+                            .foregroundColor(AppColor.cream72)
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(price)
-                        .font(Font.custom("Figtree-Bold", size: 22, relativeTo: .title3))
+                        .font(.custom(AppFont.blackFace, size: 22))
                         .monospacedDigit()
-                        .foregroundColor(TitheColors.espressoDeep)
+                        .foregroundColor(AppColor.cream)
 
                     Text(period)
-                        .font(TitheTypography.suedeMicro)
-                        .foregroundColor(TitheColors.ink45)
+                        .font(AppFont.bodySmall)
+                        .foregroundColor(AppColor.cream40)
                 }
+
+                planRadio(isSelected: isSelected)
+            }
+            .padding(Space.md)
+            .frame(maxWidth: .infinity)
+            .background(
+                AppColor.cream.opacity(isSelected ? 0.12 : 0.05),
+                in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                    .strokeBorder(isSelected ? AppColor.champagne : AppColor.cream22,
+                                  lineWidth: isSelected ? 1.5 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
+        .padding(.horizontal, Space.xl)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title) plan, \(price)\(period)\(detail.map { ", \($0)" } ?? "")")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint("Double tap to select this plan")
+    }
+
+    private func planRadio(isSelected: Bool) -> some View {
+        ZStack {
+            Circle()
+                .strokeBorder(isSelected ? AppColor.champagne : AppColor.cream40, lineWidth: 1.5)
+                .frame(width: 22, height: 22)
+            if isSelected {
+                Circle().fill(AppColor.oxblood).frame(width: 12, height: 12)
             }
         }
-        .padding(.horizontal, 22)
+        .animation(.easeOut(duration: 0.12), value: isSelected)
     }
 
     // MARK: - Purchase

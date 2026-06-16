@@ -139,6 +139,51 @@ struct GhostPill: View {
     }
 }
 
+// MARK: - Champagne CTA (UI 2.0 — strong primary on dark immersive grounds)
+
+/// Full-width champagne Capsule with an ink label — the strong primary CTA on
+/// dark immersive grounds (Paywall "begin the practice", Session "Begin"), where
+/// a ghost outline would read as merely secondary. Champagne (the gold-cream)
+/// over espresso reads as the one committed action. Mirrors `SolidPill`'s API
+/// (isEnabled / isLoading / voiceOverLabel) so the call site is interchangeable.
+struct CreamPill: View {
+    let title: String
+    var isEnabled: Bool = true
+    var isLoading: Bool = false
+    /// VoiceOver reads the human sentence, not the uppercased glyph string.
+    var voiceOverLabel: String? = nil
+    let action: () -> Void
+
+    private var fill: Color { isEnabled ? AppColor.champagne : AppColor.champagne.opacity(0.40) }
+    private var labelColor: Color { isEnabled ? AppColor.ink : AppColor.ink.opacity(0.55) }
+
+    var body: some View {
+        Button {
+            guard isEnabled, !isLoading else { return }
+            action()
+        } label: {
+            ZStack {
+                if isLoading {
+                    ProgressView().tint(labelColor)
+                } else {
+                    Text(title.uppercased())
+                        .font(AppFont.ctaLabel)
+                        .tracking(AppFont.Track.ctaLabel)
+                        .foregroundColor(labelColor)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .padding(.vertical, 17)
+            .background(fill)
+            .clipShape(Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(PressOpacityStyle())
+        .disabled(!isEnabled || isLoading)
+        .accessibilityLabel(voiceOverLabel ?? title)
+    }
+}
+
 // MARK: - Quiet action (§2.4, third tier)
 
 /// Borderless centered text button — "Go back" / "Skip". ≥44 target via padding.
@@ -686,5 +731,64 @@ struct SegmentedRating: View {
             }
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Account card (UI 2.0 — linked bank / destination account, §Link 09b)
+
+/// A linked-account confirmation row: a bank-glyph tile, the account name and
+/// its masked number, and the one sanctioned oxblood check (the "secured"
+/// focal). Hairline-framed on Paper, no shadow — elevation is tone + rule, never
+/// a drop shadow. Used on Link accounts (09b) once a source/destination account
+/// is connected, and re-usable anywhere a linked account is summarized.
+struct AccountCard: View {
+    let name: String
+    var detail: String? = nil
+    var systemIcon: String = "building.columns.fill"
+    /// The oxblood check is the screen's lone accent; suppress it where a row is
+    /// a plain summary line rather than a "secured" confirmation.
+    var showsCheck: Bool = true
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: Radius.icon, style: .continuous)
+                    .fill(AppColor.ink.opacity(0.06))
+                Image(systemName: systemIcon)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(AppColor.ink62)
+            }
+            .frame(width: 38, height: 38)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .font(AppFont.labelStrong)
+                    .foregroundColor(AppColor.ink)
+                if let detail {
+                    Text(detail)
+                        .font(AppFont.bodySmall)
+                        .foregroundColor(AppColor.ink40)
+                }
+            }
+
+            Spacer(minLength: 12)
+
+            if showsCheck {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundColor(AppColor.oxblood)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(Space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                .strokeBorder(AppColor.hair, lineWidth: 1)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(detail.map { "\(name), \($0), connected" } ?? "\(name), connected")
     }
 }
