@@ -1,9 +1,15 @@
 import SwiftUI
 import FamilyControls
 
-// MARK: - SessionSetupView
-// Full-screen session configuration: duration pills, FamilyActivityPicker, tithe preview, Start button.
-// Presented via fullScreenCover from DashboardView (Plan 03).
+// MARK: - SessionSetupView (UI 2.0 — "01 Cover · set the session", pearl ground)
+//
+// Manual session configuration on the pearl cover: duration + apps are chosen on
+// the light upper area (ink), and the lower graphite area carries the "X MINUTES
+// FOR FOCUS." champagne display, the consequence row, and the champagne CreamPill
+// "Begin". All configuration logic is unchanged — duration, FamilyActivityPicker,
+// App Group persistence, auth gating, and startSession. The custom-duration wheel
+// moved to a sheet so the cover stays a fixed single screen (the pearl gradient
+// maps to fixed positions). Presented via fullScreenCover from DashboardView.
 
 struct SessionSetupView: View {
 
@@ -11,309 +17,260 @@ struct SessionSetupView: View {
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @Environment(\.dismiss) var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Local State
 
     @State private var durationMinutes: Int = 25
     @State private var activitySelection = FamilyActivitySelection()
     @State private var showPicker: Bool = false
-    @State private var showWheelPicker: Bool = false
+    @State private var showWheelSheet: Bool = false
     @State private var pickerHours: Int = 0
     @State private var pickerMinutes: Int = 25
     @State private var showAuthAlert: Bool = false
 
+    private let presetDurations = [15, 25, 45, 60]
+
+    private var hasApps: Bool {
+        !activitySelection.applicationTokens.isEmpty || !activitySelection.categoryTokens.isEmpty
+    }
+    private var canStart: Bool { durationMinutes > 0 && !activitySelection.applicationTokens.isEmpty }
+
+    private var dateString: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "EEE d MMM"
+        return formatter.string(from: Date()).uppercased()
+    }
+
     // MARK: - Body
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 32) {
-                headerSection
+        ZStack {
+            AppGradient.pearl.ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 0) {
+                // Top chrome — wordmark + date (ink on the light upper area).
+                HStack {
+                    Wordmark(color: AppColor.ink, height: 16)
+                    Spacer()
+                    AppText.eyebrow(dateString, color: AppColor.ink40)
+                }
+                .padding(.top, Space.top)
+
+                // Config (light area).
                 durationSection
+                    .padding(.top, Space.xl)
                 appSelectionSection
-                tithePreviewSection
-                Spacer(minLength: 20)
-                startButton
+                    .padding(.top, Space.lg)
+
+                Spacer(minLength: Space.lg)
+
+                // Cover display (lower graphite area) — champagne hero.
+                Text("\(durationMinutes) minutes\nfor focus.".uppercased())
+                    .font(AppFont.displayHero)
+                    .tracking(AppFont.Track.displayHero)
+                    .foregroundColor(AppColor.champagne)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                consequenceRow
+                    .padding(.top, Space.lg)
+
+                // Primary — champagne CreamPill on the dark ground.
+                CreamPill(title: "Begin", isEnabled: canStart) {
+                    guard focusAuthService.isAuthorized else { showAuthAlert = true; return }
+                    TitheHaptics.commit()
+                    focusAuthService.resetStrikes()
+                    sessionService.startSession(durationMinutes: durationMinutes, activitySelection: activitySelection)
+                    dismiss()
+                }
+                .padding(.top, Space.lg)
+
+                QuietAction(title: "Cancel", surface: .dark) { dismiss() }
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, Space.xxl)
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
-            .padding(.bottom, 40)
+            .padding(.horizontal, Space.xl)
         }
-        .background(TitheColors.background.ignoresSafeArea())
-        .familyActivityPicker(
-            isPresented: $showPicker,
-            selection: $activitySelection
-        )
+        .familyActivityPicker(isPresented: $showPicker, selection: $activitySelection)
+        .sheet(isPresented: $showWheelSheet) { durationWheelSheet }
         .onChange(of: activitySelection) { _, newSelection in
-            // Persist selection to App Group for extension access
             if let encoded = try? JSONEncoder().encode(newSelection) {
                 AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
             }
         }
         .onAppear {
             durationMinutes = sessionService.durationMinutes
-
-            // Load persisted FamilyActivitySelection from App Group if available
             if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
                let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
                 activitySelection = saved
             }
         }
-    }
-
-    // MARK: - Header
-
-    private var headerSection: some View {
-        HStack(alignment: .top) {
-            Text("Set Your Focus")
-                .font(TitheTypography.headlineMedium)
-                .foregroundColor(TitheColors.primaryText)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button(action: { dismiss() }) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .light))
-                    .foregroundColor(TitheColors.secondaryText)
-                    .padding(8)
-            }
-            .accessibilityLabel("Close")
+        .alert("Screen Time Access Required", isPresented: $showAuthAlert) {
+            Button("Enable Access") { Task { await focusAuthService.requestAuthorization() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Tithe needs Family Controls permission to block apps during your focus sessions.")
         }
     }
 
     // MARK: - Duration
 
     private var durationSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Duration")
-                .font(TitheTypography.labelSmall)
-                .foregroundColor(TitheColors.secondaryText)
-
-            HStack(spacing: 10) {
-                ForEach([15, 25, 45, 60], id: \.self) { minutes in
-                    durationPill(minutes: minutes)
+        VStack(alignment: .leading, spacing: Space.sm) {
+            AppText.eyebrow("Duration")
+            HStack(spacing: Space.xs) {
+                ForEach(presetDurations, id: \.self) { minutes in
+                    durationPill(minutes)
                 }
-            }
-
-            Button(action: {
-                withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
-                    if !showWheelPicker {
-                        pickerHours = durationMinutes / 60
-                        pickerMinutes = durationMinutes % 60
-                    }
-                    showWheelPicker.toggle()
-                }
-            }) {
-                Text(showWheelPicker ? "- Custom" : "+ Custom")
-                    .font(TitheTypography.labelSmall)
-                    .foregroundColor(TitheColors.interactive)
-            }
-
-            if showWheelPicker {
-                HStack(spacing: 0) {
-                    Picker("Hours", selection: $pickerHours) {
-                        ForEach(0...8, id: \.self) { h in
-                            Text("\(h) hr").tag(h)
-                        }
-                    }
-                    .pickerStyle(.wheel)
-                    .frame(width: 100, height: 140)
-                    .clipped()
-
-                    Picker("Minutes", selection: $pickerMinutes) {
-                        ForEach(0..<60, id: \.self) { m in
-                            Text("\(m) min").tag(m)
-                        }
-                    }
-                    .pickerStyle(.wheel)
-                    .frame(width: 100, height: 140)
-                    .clipped()
-                }
-                .onChange(of: pickerHours) { _, _ in
-                    let total = pickerHours * 60 + pickerMinutes
-                    if total > 0 { durationMinutes = min(total, 480) }
-                }
-                .onChange(of: pickerMinutes) { _, _ in
-                    let total = pickerHours * 60 + pickerMinutes
-                    if total > 0 { durationMinutes = min(total, 480) }
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                customPill
             }
         }
     }
 
-    private func durationPill(minutes: Int) -> some View {
-        let isSelected = durationMinutes == minutes
-        return Button(action: {
+    private func durationPill(_ minutes: Int) -> some View {
+        let on = durationMinutes == minutes
+        return Button {
             durationMinutes = minutes
-            showWheelPicker = false
-        }) {
+            TitheHaptics.selection()
+        } label: {
             Text("\(minutes)m")
-                .font(TitheTypography.labelXSmall)
-                .foregroundColor(isSelected ? TitheColors.accentForeground : TitheColors.secondaryText)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 10)
-                .background(isSelected ? TitheColors.accent : TitheColors.surface)
-                .cornerRadius(TitheSpacing.radiusLg)
+                .font(AppFont.ctaLabel)
+                .tracking(AppFont.Track.ctaLabel)
+                .foregroundColor(on ? AppColor.cream : AppColor.ink)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(on ? AppColor.ink : Color.clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(on ? Color.clear : AppColor.ink.opacity(0.30), lineWidth: 1))
+                .contentShape(Capsule())
         }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
         .accessibilityLabel("\(minutes) minutes")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    // MARK: - App Selection (FamilyActivityPicker)
+    private var customPill: some View {
+        let isPreset = presetDurations.contains(durationMinutes)
+        return Button {
+            pickerHours = durationMinutes / 60
+            pickerMinutes = durationMinutes % 60
+            showWheelSheet = true
+        } label: {
+            Text(isPreset ? "Custom" : "\(durationMinutes)m")
+                .font(AppFont.ctaLabel)
+                .tracking(AppFont.Track.ctaLabel)
+                .foregroundColor(isPreset ? AppColor.ink : AppColor.cream)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(isPreset ? Color.clear : AppColor.ink, in: Capsule())
+                .overlay(Capsule().strokeBorder(isPreset ? AppColor.ink.opacity(0.30) : Color.clear, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+        .accessibilityLabel("Custom duration")
+    }
+
+    private var durationWheelSheet: some View {
+        VStack(spacing: Space.lg) {
+            AppText.eyebrow("Custom duration").padding(.top, Space.xl)
+            HStack(spacing: 0) {
+                Picker("Hours", selection: $pickerHours) {
+                    ForEach(0...8, id: \.self) { Text("\($0) hr").tag($0) }
+                }
+                .pickerStyle(.wheel).frame(width: 120, height: 150).clipped()
+                Picker("Minutes", selection: $pickerMinutes) {
+                    ForEach(0..<60, id: \.self) { Text("\($0) min").tag($0) }
+                }
+                .pickerStyle(.wheel).frame(width: 120, height: 150).clipped()
+            }
+            .onChange(of: pickerHours) { _, _ in syncCustomDuration() }
+            .onChange(of: pickerMinutes) { _, _ in syncCustomDuration() }
+
+            SolidPill(title: "Set") { showWheelSheet = false }
+                .padding(.horizontal, Space.xl)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+        .background(AppColor.mist.ignoresSafeArea())
+        .presentationDetents([.height(320)])
+    }
+
+    private func syncCustomDuration() {
+        let total = pickerHours * 60 + pickerMinutes
+        if total > 0 { durationMinutes = min(total, 480) }
+    }
+
+    // MARK: - App Selection
 
     private var appSelectionSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Apps to Block")
-                .font(TitheTypography.labelSmall)
-                .foregroundColor(TitheColors.secondaryText)
-
-            // Quiet helper line (CMO copy, UI-10) — states what selecting apps
-            // does, without selling. Sits between the field label and picker.
-            Text("these apps go quiet for the duration.")
-                .font(TitheTypography.captionLarge)
-                .foregroundColor(TitheColors.secondaryText)
-
-            Button(action: {
-                showPicker = true
-            }) {
-                HStack {
+        VStack(alignment: .leading, spacing: Space.sm) {
+            AppText.eyebrow("Apps to block")
+            Button { showPicker = true } label: {
+                HStack(spacing: Space.sm) {
                     Image(systemName: "app.badge.checkmark")
-                        .font(.system(size: 18, weight: .light))
-                        .foregroundColor(TitheColors.accent)
-
-                    if activitySelection.applicationTokens.isEmpty && activitySelection.categoryTokens.isEmpty {
-                        Text("Select Apps to Block")
-                            .font(TitheTypography.bodySmall)
-                            .foregroundColor(TitheColors.secondaryText)
-                    } else {
-                        Text(selectionSummary)
-                            .font(TitheTypography.bodySmall)
-                            .foregroundColor(TitheColors.primaryText)
-                    }
-
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(AppColor.ink62)
+                    Text(hasApps ? selectionSummary : "Select apps to block")
+                        .font(AppFont.body)
+                        .foregroundColor(hasApps ? AppColor.ink : AppColor.ink62)
                     Spacer()
-
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .light))
-                        .foregroundColor(TitheColors.secondaryText)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(AppColor.ink40)
                         .accessibilityHidden(true)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(TitheColors.surface)
-                .cornerRadius(TitheSpacing.radiusSm)
+                .padding(.vertical, 14)
+                .frame(minHeight: 44)
+                .overlay(alignment: .top) { Rectangle().fill(AppColor.ink.opacity(0.14)).frame(height: 1) }
+                .overlay(alignment: .bottom) { Rectangle().fill(AppColor.ink.opacity(0.14)).frame(height: 1) }
+                .contentShape(Rectangle())
             }
-            .accessibilityLabel(activitySelection.applicationTokens.isEmpty && activitySelection.categoryTokens.isEmpty ? "Select apps to block" : selectionSummary)
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+            .accessibilityLabel(hasApps ? selectionSummary : "Select apps to block")
             .accessibilityHint("Opens app picker")
         }
     }
 
-    /// Human-readable summary of the current FamilyActivitySelection.
     private var selectionSummary: String {
         let appCount = activitySelection.applicationTokens.count
         let catCount = activitySelection.categoryTokens.count
-
         var parts: [String] = []
-        if appCount > 0 {
-            parts.append("\(appCount) app\(appCount == 1 ? "" : "s")")
-        }
-        if catCount > 0 {
-            parts.append("\(catCount) categor\(catCount == 1 ? "y" : "ies")")
-        }
+        if appCount > 0 { parts.append("\(appCount) app\(appCount == 1 ? "" : "s")") }
+        if catCount > 0 { parts.append("\(catCount) categor\(catCount == 1 ? "y" : "ies")") }
         return parts.joined(separator: ", ") + " selected"
     }
 
-    // MARK: - Tithe Preview
+    // MARK: - Consequence row (hairline-bracketed, cream on the dark cover)
 
-    private var tithePreviewSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Your Tithe")
-                .font(TitheTypography.labelSmall)
-                .foregroundColor(TitheColors.secondaryText)
-
-            if let method = onboardingState.selectedMethod {
-                tithePreviewContent(method: method)
-            } else {
-                Text("Set up your tithe in Settings to enable consequences.")
-                    .font(TitheTypography.bodyXSmall)
-                    .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.heavy))
+    private var consequenceRow: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Rectangle().fill(AppColor.cream.opacity(0.22)).frame(height: 1)
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    AppText.eyebrow("If you step away", color: AppColor.cream40)
+                    Text(coverConsequence)
+                        .font(AppFont.bodyLarge)
+                        .foregroundColor(AppColor.cream)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
             }
+            .padding(.vertical, 12)
+            Rectangle().fill(AppColor.cream.opacity(0.22)).frame(height: 1)
         }
+        .accessibilityElement(children: .combine)
     }
 
-    private func tithePreviewContent(method: TitheMethod) -> some View {
-        let consequenceText: String
-
+    private var coverConsequence: String {
+        guard let method = onboardingState.selectedMethod else {
+            return "Set up your tithe in Settings."
+        }
+        let amount = Int(onboardingState.titheAmount)
         switch method {
-        case .future:
-            let amount = onboardingState.titheAmount
-            let destLabel = onboardingState.destinationType.label
-            let destination = amount > 0 ? String(format: "$%.0f to \(destLabel)", amount) : "to \(destLabel)"
-            consequenceText = "If you leave early: \(destination)"
-        case .cause:
-            let charityName = onboardingState.selectedCharity?.name ?? "charity"
-            consequenceText = "If you leave early: donate to \(charityName)"
+        case .future: return "$\(amount) to your Future"
+        case .cause:  return "$\(amount) to \(onboardingState.selectedCharity?.name ?? "your cause")"
         case .wellbeing:
             let steps = Int(onboardingState.stepsBenchmark)
-            if steps > 0 {
-                if onboardingState.activeMinutesEnabled {
-                    consequenceText = "If you leave early: \(steps.formatted()) steps + \(onboardingState.activeMinutesBenchmark) active minutes"
-                } else {
-                    consequenceText = "If you leave early: walk \(steps.formatted()) steps"
-                }
-            } else {
-                consequenceText = "If you leave early: complete a fitness goal"
+            if onboardingState.activeMinutesEnabled {
+                return "\(steps.formatted()) steps + \(onboardingState.activeMinutesBenchmark) active minutes"
             }
-        }
-
-        return Text(consequenceText)
-            .font(TitheTypography.bodySmall)
-            .foregroundColor(TitheColors.secondaryText)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(TitheColors.surface)
-            .cornerRadius(TitheSpacing.radiusSm)
-    }
-
-    // MARK: - Start Button
-
-    private var startButton: some View {
-        let canStart = durationMinutes > 0 && !activitySelection.applicationTokens.isEmpty
-
-        return Button(action: {
-            // Check authorization before starting
-            guard focusAuthService.isAuthorized else {
-                showAuthAlert = true
-                return
-            }
-            TitheHaptics.commit()
-            focusAuthService.resetStrikes()  // per-session strike reset policy
-            sessionService.startSession(
-                durationMinutes: durationMinutes,
-                activitySelection: activitySelection
-            )
-            dismiss()
-        }) {
-            Text("Begin Focus")
-                .font(TitheTypography.ctaLarge)
-                .foregroundColor(canStart ? TitheColors.accentForeground : TitheColors.secondaryText)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(canStart ? TitheColors.accent : TitheColors.surface)
-                .cornerRadius(TitheSpacing.radiusMd)
-        }
-        .disabled(!canStart)
-        .buttonStyle(TithePrimaryButtonStyle())
-        .alert("Screen Time Access Required", isPresented: $showAuthAlert) {
-            Button("Enable Access") {
-                Task {
-                    await focusAuthService.requestAuthorization()
-                }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Tithe needs Family Controls permission to block apps during your focus sessions.")
+            return "\(steps.formatted()) steps"
         }
     }
 }
