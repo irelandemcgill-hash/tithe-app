@@ -1,0 +1,132 @@
+import SwiftUI
+
+// MARK: - ReceiptView (UI 2.0 — "16 Receipt", paper ground)
+//
+// The post-execution receipt for an early-exit money consequence (shown for
+// SessionService.phase == .earlyExit, after 14 Exit confirm). A hairline ledger
+// of what moved, with the amount as the lone oxblood accent and a running
+// "to date" total. Amount/destination/account come from synchronous state (the
+// consequence transfer is created async on the rail, so its id/status aren't yet
+// reliable here); the to-date total reads the persisted ledger.
+
+struct ReceiptView: View {
+
+    @EnvironmentObject var sessionService: SessionService
+    @EnvironmentObject var onboardingState: OnboardingState
+
+    private var amountText: String { String(format: "$%.2f", onboardingState.titheAmount) }
+
+    private var destinationName: String {
+        switch onboardingState.selectedMethod {
+        case .future: return "Your Future"
+        case .cause:  return onboardingState.selectedCharity?.name ?? "Your cause"
+        default:      return "Your tithe"
+        }
+    }
+
+    private var accountName: String? {
+        guard onboardingState.selectedMethod == .future else { return nil }
+        return onboardingState.linkedAccount?.displayName
+    }
+
+    private var totalLabel: String {
+        onboardingState.selectedMethod == .cause ? "Given to date" : "Future to date"
+    }
+
+    /// Cumulative money moved for this method (persisted ledger). The just-fired
+    /// consequence is created async on the rail, so it may land a beat after this
+    /// view appears — the total corrects on next view.
+    private var toDateText: String {
+        let total = ConsequenceStore().loadAll()
+            .filter { $0.method == onboardingState.selectedMethod }
+            .reduce(0) { $0 + $1.amountOrGoal }
+        return String(format: "$%.2f", total)
+    }
+
+    var body: some View {
+        ZStack {
+            AuditMistGround()
+
+            VStack(alignment: .leading, spacing: 0) {
+                AppText.displayTitle("What moved.")
+                    .padding(.top, Space.top)
+
+                AppText.eyebrow("Recorded · just now", color: AppColor.ink40)
+                    .padding(.top, Space.xs)
+
+                VStack(spacing: 0) {
+                    receiptRow("Amount", amountText, valueColor: AppColor.oxblood, isFirst: true)
+                    receiptRow("Destination", destinationName)
+                    if let accountName { receiptRow("Account", accountName) }
+                    receiptRow("Status", "Pending · settles in 1–3 days")
+                }
+                .padding(.top, Space.lg)
+
+                Spacer()
+
+                // Running total.
+                HStack(alignment: .firstTextBaseline) {
+                    AppText.eyebrow(totalLabel, color: AppColor.ink40)
+                    Spacer()
+                    Text(toDateText)
+                        .font(AppFont.labelStrong)
+                        .foregroundColor(AppColor.ink)
+                        .monospacedDigit()
+                }
+                .padding(.bottom, 14)
+
+                supportLine
+                    .padding(.bottom, Space.lg)
+
+                GhostPill(title: "Back to history") {
+                    sessionService.returnToIdle()
+                }
+                .padding(.bottom, Space.xxl)
+            }
+            .padding(.horizontal, Space.xl)
+        }
+    }
+
+    // MARK: - Rows
+
+    private func receiptRow(_ label: String, _ value: String, valueColor: Color = AppColor.ink, isFirst: Bool = false) -> some View {
+        VStack(spacing: 0) {
+            if !isFirst { Rectangle().fill(AppColor.hair).frame(height: 1) }
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                Text(label.uppercased())
+                    .font(AppFont.fieldLabel)
+                    .tracking(AppFont.Track.fieldLabel)
+                    .foregroundColor(AppColor.ink40)
+                Spacer(minLength: 16)
+                Text(value)
+                    .font(AppFont.body)
+                    .foregroundColor(valueColor)
+                    .multilineTextAlignment(.trailing)
+            }
+            .padding(.vertical, 14)
+            .frame(minHeight: 44)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var supportLine: some View {
+        Button {
+            if let url = URL(string: "mailto:support@takeyourtithe.com") {
+                UIApplication.shared.open(url)
+            }
+        } label: {
+            (Text("Something look wrong? ").foregroundColor(AppColor.ink40)
+             + Text("Contact support").foregroundColor(AppColor.ink).underline())
+                .font(AppFont.bodySmall)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .accessibilityLabel("Contact support")
+    }
+}
+
+#Preview {
+    ReceiptView()
+        .environmentObject(SessionService())
+        .environmentObject(OnboardingState())
+}

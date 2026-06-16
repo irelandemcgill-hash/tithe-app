@@ -20,7 +20,14 @@ enum SessionPhase: Equatable {
     /// Not terminal: user can choose "Stay Focused" (re-applies shields) or "Pay My Tithe" (confirms exit).
     case earlyExitPending
 
-    /// User confirmed early exit via Gate 2 hold-to-confirm.
+    /// User slid to confirm in Gate 2 (13 Exit warning) — now reviewing the exact
+    /// money consequence on the 14 Exit confirm screen. NOT terminal and NOT active:
+    /// shields stay up and nothing moves until the explicit "Confirm and step away"
+    /// (-> .earlyExit) or "Go back" (-> reapplyShields, resume). Non-fitness only.
+    case earlyExitConfirm
+
+    /// User confirmed the tithe on 14 — the consequence has fired. Terminal; the
+    /// 16 Receipt is shown.
     case earlyExit
 
     /// Fitness user confirmed early exit — now choosing between charity donation or 3-day carry-forward.

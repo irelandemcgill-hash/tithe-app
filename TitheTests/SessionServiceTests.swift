@@ -84,15 +84,37 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(service.phase, .completed)
     }
 
-    // MARK: - Test 3: .active -> confirmEarlyExit() -> phase transitions to .earlyExit, session recorded with .earlyExit outcome
+    // MARK: - Test 3: two-gate early exit — confirmEarlyExit() holds at the money
+    // confirm (.earlyExitConfirm, nothing recorded); confirmTitheAndExit() records
+    // the session with .earlyExit outcome and transitions to .earlyExit.
 
-    func testConfirmEarlyExit_transitionsToEarlyExit_recordsSession() {
+    func testConfirmEarlyExit_twoGate_recordsOnlyOnConfirm() {
         service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
         service.confirmEarlyExit()
 
+        // Gate 1: the slide warned — money is NOT recorded yet.
+        XCTAssertEqual(service.phase, .earlyExitConfirm)
+        XCTAssertEqual(mockStore.recordedSessions.count, 0)
+
+        // Gate 2: the explicit money confirm records + ends.
+        service.confirmTitheAndExit()
         XCTAssertEqual(service.phase, .earlyExit)
         XCTAssertEqual(mockStore.recordedSessions.count, 1)
         XCTAssertEqual(mockStore.recordedSessions[0].outcome, .earlyExit)
+    }
+
+    // MARK: - Test 3b: "Go back" from the money confirm discards the deferred
+    // record and resumes the session (no consequence).
+
+    func testConfirmEarlyExit_goBack_discardsAndResumes() {
+        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.confirmEarlyExit()
+        XCTAssertEqual(service.phase, .earlyExitConfirm)
+
+        service.reapplyShields()
+        XCTAssertEqual(mockStore.recordedSessions.count, 0,
+            "Go back must not record an early-exit consequence")
+        XCTAssertNotEqual(service.phase, .earlyExit)
     }
 
     // MARK: - Test 4: reconcile() with scheduledEnd in future -> phase resumes as .active, remainingSeconds is correct
@@ -307,6 +329,7 @@ final class SessionServiceTests: XCTestCase {
     func testReconcile_duringEarlyExit_doesNotAutoComplete() {
         service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
         service.confirmEarlyExit()
+        service.confirmTitheAndExit()  // two-gate: the money confirm reaches .earlyExit
         XCTAssertEqual(service.phase, .earlyExit)
 
         // Set a stale scheduledEnd in AppGroup (shouldn't happen in practice since

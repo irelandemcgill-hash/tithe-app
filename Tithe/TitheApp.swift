@@ -347,6 +347,16 @@ struct TitheApp: App {
                             .environmentObject(focusAuthService)
                             .interactiveDismissDisabled()
                     }
+                    // Exit confirm (14 — the money gate; "Confirm and step away")
+                    .fullScreenCover(isPresented: Binding(
+                        get: { sessionService.phase == .earlyExitConfirm },
+                        set: { _ in }
+                    )) {
+                        ExitConfirmView()
+                            .environmentObject(sessionService)
+                            .environmentObject(onboardingState)
+                            .interactiveDismissDisabled()
+                    }
                     // Fitness exit decision screen (charity or 3-day carry-forward)
                     .fullScreenCover(isPresented: Binding(
                         get: { sessionService.phase == .fitnessExitDecision },

@@ -244,9 +244,18 @@ struct DashboardView: View {
                 set: { _ in }
             )
         ) {
-            SessionCompleteView()
-                .environmentObject(sessionService)
-                .environmentObject(onboardingState)
+            // The early-exit terminal is the money receipt (16); all other
+            // terminals (natural completion, fitness cleared/carried) keep the
+            // acknowledgment screen.
+            if sessionService.phase == .earlyExit {
+                ReceiptView()
+                    .environmentObject(sessionService)
+                    .environmentObject(onboardingState)
+            } else {
+                SessionCompleteView()
+                    .environmentObject(sessionService)
+                    .environmentObject(onboardingState)
+            }
         }
         .onChange(of: dashboardScenePhase) { _, newPhase in
             // Returning from Safari (charity settle deep-link) or any other

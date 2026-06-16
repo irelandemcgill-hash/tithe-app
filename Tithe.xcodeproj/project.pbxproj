@@ -74,6 +74,8 @@
 		AAA00028 /* PlaidLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00028 /* PlaidLinkView.swift */; };
 		AAA00029 /* PresetPillsRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00029 /* PresetPillsRow.swift */; };
 		AAA00030 /* EarlyExitDecisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00030 /* EarlyExitDecisionView.swift */; };
+		AAA00910 /* ExitConfirmView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00910 /* ExitConfirmView.swift */; };
+		AAA00920 /* ReceiptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00920 /* ReceiptView.swift */; };
 		AAA00031 /* ReAuthorizationModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00031 /* ReAuthorizationModalView.swift */; };
 		AAA00050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
 		AAA00051 /* OnboardingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00051 /* OnboardingStore.swift */; };
@@ -344,6 +346,8 @@
 		BBB00028 /* PlaidLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidLinkView.swift; sourceTree = "<group>"; };
 		BBB00029 /* PresetPillsRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetPillsRow.swift; sourceTree = "<group>"; };
 		BBB00030 /* EarlyExitDecisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarlyExitDecisionView.swift; sourceTree = "<group>"; };
+		BBB00910 /* ExitConfirmView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExitConfirmView.swift; sourceTree = "<group>"; };
+		BBB00920 /* ReceiptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptView.swift; sourceTree = "<group>"; };
 		BBB00031 /* ReAuthorizationModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReAuthorizationModalView.swift; sourceTree = "<group>"; };
 		BBB00050 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		BBB00051 /* OnboardingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStore.swift; sourceTree = "<group>"; };
@@ -805,6 +809,8 @@
 				BBB00028 /* PlaidLinkView.swift */,
 				BBB00029 /* PresetPillsRow.swift */,
 				BBB00030 /* EarlyExitDecisionView.swift */,
+				BBB00910 /* ExitConfirmView.swift */,
+				BBB00920 /* ReceiptView.swift */,
 				BBB00200 /* FitnessExitDecisionView.swift */,
 				BBB00031 /* ReAuthorizationModalView.swift */,
 				97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */,
@@ -1186,6 +1192,8 @@
 				AAA00028 /* PlaidLinkView.swift in Sources */,
 				AAA00029 /* PresetPillsRow.swift in Sources */,
 				AAA00030 /* EarlyExitDecisionView.swift in Sources */,
+				AAA00910 /* ExitConfirmView.swift in Sources */,
+				AAA00920 /* ReceiptView.swift in Sources */,
 				AAA00200 /* FitnessExitDecisionView.swift in Sources */,
 				AAA00201 /* FitnessDebt.swift in Sources */,
 				AAA00031 /* ReAuthorizationModalView.swift in Sources */,

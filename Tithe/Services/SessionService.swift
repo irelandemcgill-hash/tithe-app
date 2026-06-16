@@ -66,6 +66,12 @@ final class SessionService: ObservableObject {
     /// `loadScheduledEnd()` instead.
     private var deferredFitnessSession: FocusSession?
 
+    /// The non-fitness early-exit session, held while the user reviews the money
+    /// consequence on 14 Exit confirm (.earlyExitConfirm). Recorded + the
+    /// consequence triggered only on confirmTitheAndExit; discarded on "Go back"
+    /// (reapplyShields) so resuming and later completing produces one record.
+    private var deferredEarlyExitSession: FocusSession?
+
     // MARK: - Dependencies
 
     private let store: SessionStoreProtocol
@@ -228,7 +234,6 @@ final class SessionService: ObservableObject {
 
         let startedAt = activeStartedAt ?? Date()
         let endedAt = Date()
-        let scheduledEnd = loadScheduledEnd() ?? (activeStartedAt ?? Date()).addingTimeInterval(Double(activeTargetSeconds ?? 0))
 
         let session = FocusSession(
             id: UUID(),
@@ -265,37 +270,60 @@ final class SessionService: ObservableObject {
             phase = .fitnessExitDecision
 
         } else {
-            // STANDARD PATH: record the early-exit session immediately — there's
-            // no decision point that could discard it.
-            store.record(session)
-            shieldService.clearShields()
-            AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
-            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
-            clearActiveSession()
-
-            let titheAmount = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
-            let capturedConsequenceService = consequenceService
-            let capturedScheduledEnd = scheduledEnd
-            let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
-            Task {
-                await capturedConsequenceService.trigger(
-                    method: method,
-                    titheAmount: titheAmount,
-                    fitnessGoal: nil,
-                    sessionScheduledEnd: capturedScheduledEnd,
-                    userId: capturedUserId
-                )
-            }
-
-            // Notify CommunityService so Cloud Function can set isInSession: false
-            if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
-                Task { @MainActor in
-                    communityService.writeSessionEvent(uid: uid, type: "end")
-                }
-            }
-
-            phase = .earlyExit
+            // STANDARD PATH (two-gate money flow): the slide warned — now HOLD the
+            // exit while the user reviews the exact consequence on 14 Exit confirm.
+            // Shields STAY UP and nothing moves until confirmTitheAndExit; "Go back"
+            // (reapplyShields) discards this and resumes the session.
+            deferredEarlyExitSession = session
+            phase = .earlyExitConfirm
         }
+    }
+
+    /// 14 Exit confirm — "Confirm and step away". The point of no return for the
+    /// money consequence: records the deferred early-exit session, clears shields,
+    /// and fires the consequence (the single trigger for this session). Mirrors the
+    /// fitness path's deferred-commit pattern (chooseFitnessCharity / chooseFitnessDebt).
+    func confirmTitheAndExit() {
+        guard phase == .earlyExitConfirm else { return }
+
+        let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
+            .flatMap { TitheMethod(rawValue: $0) }
+
+        // Capture the schedule end BEFORE clearing the active session.
+        let scheduledEnd = loadScheduledEnd()
+            ?? (activeStartedAt ?? Date()).addingTimeInterval(Double(activeTargetSeconds ?? 0))
+
+        if let session = deferredEarlyExitSession {
+            store.record(session)
+            deferredEarlyExitSession = nil
+        }
+
+        shieldService.clearShields()
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+        clearActiveSession()
+
+        let titheAmount = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
+        let capturedConsequenceService = consequenceService
+        let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
+        Task {
+            await capturedConsequenceService.trigger(
+                method: method,
+                titheAmount: titheAmount,
+                fitnessGoal: nil,
+                sessionScheduledEnd: scheduledEnd,
+                userId: capturedUserId
+            )
+        }
+
+        // Notify CommunityService so Cloud Function can set isInSession: false
+        if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
+            Task { @MainActor in
+                communityService.writeSessionEvent(uid: uid, type: "end")
+            }
+        }
+
+        phase = .earlyExit
     }
 
     /// Examines AppGroup.defaults and resumes or auto-completes a session if one was in progress.
@@ -354,11 +382,12 @@ final class SessionService: ObservableObject {
     /// Re-applies shields after user chooses "Stay Focused" in Gate 2.
     /// Delegates to ShieldEnforcementService and resumes the active session.
     func reapplyShields() {
-        // Discard any deferred fitness-path early-exit record — the user is
+        // Discard any deferred early-exit record (fitness or money) — the user is
         // continuing the session, so the eventual natural completion is the
         // only event worth persisting. Without this, a "Continue session"
         // followed by natural completion produced two records.
         deferredFitnessSession = nil
+        deferredEarlyExitSession = nil
 
         shieldService.reapplyShields()
 

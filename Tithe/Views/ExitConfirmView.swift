@@ -1,0 +1,109 @@
+import SwiftUI
+
+// MARK: - ExitConfirmView (UI 2.0 — "14 Exit confirm", cream ground)
+//
+// The financial gate of the two-gate early-exit flow. Shown for
+// SessionService.phase == .earlyExitConfirm — AFTER the user slid to "Step away"
+// on 13, BEFORE any money moves. The exact consequence is named in the lone
+// oxblood numeral; "Confirm and step away" is the point of no return
+// (confirmTitheAndExit), "Go back" resumes the session (reapplyShields).
+// Nothing has been charged or recorded until "Confirm and step away".
+
+struct ExitConfirmView: View {
+
+    @EnvironmentObject var sessionService: SessionService
+    @EnvironmentObject var onboardingState: OnboardingState
+
+    /// "$5.00" — the precise amount, two decimals (this is the money moment).
+    private var amountText: String {
+        String(format: "$%.2f", onboardingState.titheAmount)
+    }
+
+    /// Trailing label beside the amount, method-aware.
+    private var destinationTrailer: String {
+        switch onboardingState.selectedMethod {
+        case .future: return "to your\nFuture"
+        case .cause:  return "to\n\(onboardingState.selectedCharity?.name ?? "your cause")"
+        default:      return ""
+        }
+    }
+
+    /// Settlement copy, method-aware.
+    private var settleCopy: String {
+        switch onboardingState.selectedMethod {
+        case .future:
+            return "Settles to your linked account in 1 to 3 business days. You'll get a confirmation when it does."
+        case .cause:
+            return "Goes to your chosen cause in 1 to 3 business days. You'll get a confirmation when it does."
+        default:
+            return "Your tithe is on its way. You'll get a confirmation when it settles."
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            AppGradient.creamWarm.ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 0) {
+                AppText.displayTitle("Your tithe is due.")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, Space.top)
+
+                Spacer()
+
+                // The amount — the lone oxblood accent.
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(amountText)
+                        .font(.custom(AppFont.blackFace, size: 56))
+                        .tracking(-1.0)
+                        .monospacedDigit()
+                        .foregroundColor(AppColor.oxblood)
+                    Text(destinationTrailer)
+                        .font(AppFont.bodySmall)
+                        .foregroundColor(AppColor.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(amountText) \(destinationTrailer.replacingOccurrences(of: "\n", with: " "))")
+
+                Text(settleCopy)
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink62)
+                    .lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .padding(.top, 18)
+
+                Text("You set this consequence. We're just keeping your word.")
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink)
+                    .lineSpacing(5)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .padding(.top, 18)
+
+                Spacer()
+
+                SolidPill(title: "Confirm and step away") {
+                    sessionService.confirmTitheAndExit()
+                }
+                .accessibilityHint("Moves \(amountText) and ends your session")
+
+                QuietAction(title: "Go back") {
+                    sessionService.reapplyShields()
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, Space.xs)
+                .padding(.bottom, Space.xxl)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Space.xl)
+        }
+    }
+}
+
+#Preview {
+    ExitConfirmView()
+        .environmentObject(SessionService())
+        .environmentObject(OnboardingState())
+}
