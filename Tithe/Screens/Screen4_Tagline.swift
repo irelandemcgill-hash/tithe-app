@@ -1,10 +1,9 @@
 import SwiftUI
 
-// MARK: - Screen 4 — Tagline (Dev Handoff Part 1, §3.1 — tagline over photo)
+// MARK: - Screen 4 — Tagline / Intent (UI 2.0 — 02_Intent, pearl)
 //
-// A photographic cover with the locked tagline in the display voice, lower-left,
-// cream over a bottom legibility scrim. Wordmark top (icon continuity through the
-// photo sequence). PHOTOGRAPHY IS PLACEHOLDER (IntentPhoto imageset — flag F6).
+// The locked tagline in the display voice, lower-left, champagne over the
+// pearl→graphite metallic ground with a bottom legibility scrim. Wordmark top.
 // Copy: LOCKED v2 doc. Calm opacity reveal; Reduce Motion shows all at once.
 
 struct Screen4_Tagline: View {
@@ -16,10 +15,9 @@ struct Screen4_Tagline: View {
 
     var body: some View {
         ZStack {
-            // Full-bleed photo over a blueDeep fallback (no suede texture).
-            TithePhotoBackdrop(photo: "IntentPhoto", base: AppColor.blueDeep, flatScrim: 0.2)
+            AppGradient.pearl.ignoresSafeArea()
 
-            // Bottom legibility scrim for the lower-left cream type.
+            // Bottom legibility scrim for the lower-left champagne type.
             LinearGradient(
                 colors: [.clear, AppColor.ink.opacity(0.55)],
                 startPoint: .center, endPoint: .bottom
@@ -33,7 +31,7 @@ struct Screen4_Tagline: View {
 
                 Spacer()
 
-                AppText.displayTitle("For those who know what their attention is worth.", color: AppColor.cream)
+                AppText.displayTitle("For those who know what their attention is worth.", color: AppColor.champagne)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .minimumScaleFactor(0.8)
