@@ -195,3 +195,78 @@ enum Elevation {
         v.shadow(color: AppColor.ink.opacity(0.12), radius: 3, x: 0, y: 1)
     }
 }
+
+// MARK: - Motion (UI 2.0)
+
+/// The motion language for the 2.0 system — distilled from Emil Kowalski's
+/// design-engineering principles (animations.dev), translated to SwiftUI. This
+/// SUPERSEDES the legacy `TitheAnimation` tokens as screens migrate, the same way
+/// `AppColor` supersedes the suede palette.
+///
+/// THE LAWS (why these values, not arbitrary ones):
+///   • Enter/exit → a STRONG ease-out. The built-in `.easeInOut` starts slow,
+///     which reads as sluggish at the exact moment the user is watching most.
+///   • Never `.easeIn` for UI — it delays the first frame, the worst place to.
+///   • Every UI animation stays < 300ms (`sheet` is the ceiling). Faster *feels*
+///     faster: a 180ms reveal out-responds a 400ms one even at identical work.
+///   • Frequency gate: actions repeated dozens of times/day (chip toggles, list
+///     taps) get the shortest curve or none. First-time / rare beats may add delight.
+///   • Match motion to mood: the active-session "holding" beat is deliberately
+///     slower + softer (`cover`); crisp transactional UI uses `dropdown`/`popover`.
+///   • Springs survive interruption (a flick reversed mid-motion stays smooth);
+///     keyframes restart from zero. Use springs for anything draggable/alive.
+///   • Always pass movement through `gated(_:reduceMotion:)` so it collapses to
+///     opacity-only / instant when the user requests Reduce Motion.
+enum AppMotion {
+
+    // ─ Durations (seconds) — Emil's table; all < 0.30 except deliberate beats ─
+    enum Duration {
+        static let press: Double    = 0.13  // button press/release feedback (100–160ms)
+        static let popover: Double  = 0.18  // tooltips, small popovers (125–200ms)
+        static let dropdown: Double = 0.22  // selects, chips, segmented (150–250ms)
+        static let sheet: Double    = 0.30  // modals, drawers — the UI ceiling
+        static let cover: Double    = 0.45  // session covers / emotional beats (mood > speed)
+        static let reveal: Double   = 0.60  // first-appearance content reveal
+    }
+
+    // ─ Curves — strong custom béziers (the CSS/SwiftUI built-ins are too weak) ─
+    /// Strong ease-out for anything ENTERING or EXITING. cubic-bezier(0.23,1,0.32,1).
+    static func easeOut(_ d: Double) -> Animation { .timingCurve(0.23, 1, 0.32, 1, duration: d) }
+    /// Strong ease-in-out for elements MOVING / MORPHING in place. cubic-bezier(0.77,0,0.175,1).
+    static func easeInOut(_ d: Double) -> Animation { .timingCurve(0.77, 0, 0.175, 1, duration: d) }
+    /// iOS sheet/drawer curve (Ionic). cubic-bezier(0.32,0.72,0,1) — covers + slide-to-act.
+    static func drawer(_ d: Double) -> Animation { .timingCurve(0.32, 0.72, 0, 1, duration: d) }
+
+    // ─ Ready-made tokens (the common cases — reach for these first) ─
+    static let press    = easeOut(Duration.press)     // press / release feedback
+    static let popover  = easeOut(Duration.popover)
+    static let dropdown = easeOut(Duration.dropdown)  // chip select, segmented, small state
+    static let sheet    = drawer(Duration.sheet)      // modal / drawer present
+    static let cover    = drawer(Duration.cover)      // session cover transition
+    static let reveal   = easeOut(Duration.reveal)    // content first-appearance
+
+    // ─ Springs — for "alive" / gesture elements (interruptible; keyframes are not) ─
+    /// Drag / flick interactions (slide-to-act, drawer drag). Apple-style params.
+    static let gesture  = Animation.spring(duration: 0.5, bounce: 0.2)
+    /// Snap-back after a released / cancelled gesture — fast, barely bouncy.
+    static let snapBack = Animation.spring(duration: 0.32, bounce: 0.12)
+    /// Gentle settle for ambient / decorative shifts (no bounce).
+    static let gentle   = Animation.spring(duration: 0.6, bounce: 0.0)
+
+    // ─ Stagger — cascade list/grid entrances (30–80ms between items) ─
+    static let staggerStep: Double = 0.05
+    /// Per-index entrance delay, capped so long lists never feel slow.
+    static func staggerDelay(_ index: Int, cap: Int = 8) -> Double {
+        Double(min(index, cap)) * staggerStep
+    }
+
+    // ─ Reduce Motion gate ─
+    /// Returns nil when Reduce Motion is on, so callers fall back to no movement.
+    static func gated(_ base: Animation, reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : base
+    }
+    /// Reduced-motion-safe entrance: the movement curve, or a plain quick fade.
+    static func enter(reduceMotion: Bool, _ d: Double = Duration.reveal) -> Animation {
+        reduceMotion ? .easeOut(duration: 0.2) : easeOut(d)
+    }
+}

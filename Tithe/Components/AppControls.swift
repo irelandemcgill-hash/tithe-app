@@ -4,19 +4,53 @@ import SwiftUI
 //
 // The reusable control layer for the heritage-luxury editorial system. Every
 // component consumes ONLY AppColor / AppFont / Space / Radius tokens — no literal
-// colors, sizes, or fonts at the call site. Press feedback is always an opacity
-// change (easeOut 0.12), never a scale/spring (Hard Rule #6). Buttons are always
-// Capsules with UPPERCASE tracked labels (Hard Rule #3).
+// colors, sizes, or fonts at the call site. Buttons are always Capsules with
+// UPPERCASE tracked labels (Hard Rule #3).
+//
+// PRESS FEEDBACK — the legacy Dev Handoff "Hard Rule #6" mandated opacity-only
+// press (`PressOpacityStyle`). The UI 2.0 motion system supersedes that for new /
+// migrated surfaces with `AppPressStyle` (scale 0.97 + subtle dim), per Emil
+// Kowalski's "buttons must feel pressed" principle. Shipped pills stay on
+// PressOpacityStyle until deliberately migrated — no silent feel changes.
 
 // MARK: - Press feedback
 
-/// Opacity-only press feedback. No scale, no spring (Hard Rule #6).
+/// Opacity-only press feedback (legacy Dev Handoff "Hard Rule #6"). Retained for
+/// already-shipped pills until they migrate to `AppPressStyle`.
 struct PressOpacityStyle: ButtonStyle {
     var pressedOpacity: Double = 0.85
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? pressedOpacity : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// UI 2.0 press feedback (Emil-derived): a subtle `scale(0.97)` + dim so a control
+/// reads as *pressed*, not merely dimmed. Honors Reduce Motion (drops the scale,
+/// keeps opacity). Uses `AppMotion.press` (strong ease-out, 130ms). This is the
+/// default for new 2.0 work; it supersedes `PressOpacityStyle` per the file note.
+struct AppPressStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
+    var pressedOpacity: Double = 0.92
+
+    func makeBody(configuration: Configuration) -> some View {
+        PressBody(configuration: configuration, scale: scale, pressedOpacity: pressedOpacity)
+    }
+
+    /// Nested View so `@Environment` resolves reliably inside a ButtonStyle.
+    private struct PressBody: View {
+        let configuration: ButtonStyleConfiguration
+        let scale: CGFloat
+        let pressedOpacity: Double
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            configuration.label
+                .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? scale : 1))
+                .opacity(configuration.isPressed ? pressedOpacity : 1)
+                .animation(AppMotion.press, value: configuration.isPressed)
+        }
     }
 }
 
