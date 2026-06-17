@@ -149,17 +149,19 @@ struct Screen14_Celebration: View {
                 ctaVisible = true
                 return
             }
-            // Staggered reveal — the suede entrance curve.
-            withAnimation(TitheAnimation.suedeEnter(0.8).delay(0.3)) {
+            // Staggered terminal reveal — AppMotion ease-out. Dramatic delays kept
+            // (rare, first-impression beat where delight is allowed). Centered
+            // emblem composition stays a pure fade, no rise.
+            withAnimation(AppMotion.easeOut(0.8).delay(0.3)) {
                 markVisible = true
             }
-            withAnimation(TitheAnimation.suedeEnter(0.9).delay(0.9)) {
+            withAnimation(AppMotion.easeOut(0.9).delay(0.9)) {
                 headlineVisible = true
             }
-            withAnimation(TitheAnimation.suedeEnter(0.9).delay(1.5)) {
+            withAnimation(AppMotion.easeOut(0.9).delay(1.5)) {
                 subtextVisible = true
             }
-            withAnimation(TitheAnimation.suedeEnter(0.8).delay(2.2)) {
+            withAnimation(AppMotion.easeOut(0.8).delay(2.2)) {
                 ctaVisible = true
             }
         }

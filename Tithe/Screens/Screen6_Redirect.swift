@@ -71,7 +71,7 @@ struct Screen6_Redirect: View {
                     }
                     .padding(.top, Space.md)
                     .padding(.bottom, 116) // clearance for the pinned pill
-                    .animation(.easeInOut(duration: 0.4), value: state.selectedMethod)
+                    .animation(AppMotion.dropdown, value: state.selectedMethod)
                 }
             }
             .padding(.horizontal, Space.xl)

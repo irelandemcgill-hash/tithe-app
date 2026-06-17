@@ -61,6 +61,21 @@ struct AppPressStyle: ButtonStyle {
     }
 }
 
+// MARK: - Entrance reveal
+
+extension View {
+    /// 2.0 entrance: fade + a subtle rise (transform — compositor-friendly, no
+    /// reflow), driven by a `shown` flag. Pair with `withAnimation(AppMotion.easeOut(…))`
+    /// toggling the flag. Under Reduce Motion, callers set `shown = true` WITHOUT
+    /// animation, so this renders fully visible at rest — no movement. "Nothing
+    /// appears from nothing": even a small rise reads as a natural entrance, not a cut.
+    func appReveal(_ shown: Bool, rise: CGFloat = 10) -> some View {
+        self
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : rise)
+    }
+}
+
 // MARK: - Styled text helpers (display / eyebrow)
 //
 // Return `Text` so callers can still chain alignment/lineSpacing. Uppercasing +

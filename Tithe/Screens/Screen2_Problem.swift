@@ -6,7 +6,7 @@ import SwiftUI
 // running app). Cream wordmark; a single two-tone indictment in loud Black caps
 // (cream → cream72); one ghost CTA. The 2.0 set collapses this to ONE screen
 // (the old "205" stat beat is retired). Copy: LOCKED v2 doc.
-// Calm opacity reveal (no spring, Hard Rule #6); Reduce Motion shows all at once.
+// Staggered ease-out reveal (AppMotion, fade + subtle rise); Reduce Motion shows all at once.
 
 struct Screen2_Problem: View {
     @EnvironmentObject var state: OnboardingState
@@ -30,12 +30,12 @@ struct Screen2_Problem: View {
                     AppText.displaySection("Every app on your phone was designed by someone", color: AppColor.cream)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        .opacity(line1Visible ? 1 : 0)
+                        .appReveal(line1Visible)
 
                     AppText.displaySection("who knows exactly what your attention is worth.", color: AppColor.cream72)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
-                        .opacity(line2Visible ? 1 : 0)
+                        .appReveal(line2Visible)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
@@ -43,7 +43,7 @@ struct Screen2_Problem: View {
                 Spacer().frame(height: Space.lg)
 
                 GhostPill(title: "Continue", surface: .dark) { state.advance() }
-                    .opacity(actionVisible ? 1 : 0)
+                    .appReveal(actionVisible)
                     .accessibilityHidden(!actionVisible)
             }
             .padding(.horizontal, Space.xl)
@@ -54,9 +54,9 @@ struct Screen2_Problem: View {
                 line1Visible = true; line2Visible = true; actionVisible = true
                 return
             }
-            withAnimation(.easeInOut(duration: 0.5).delay(0.35)) { line1Visible = true }
-            withAnimation(.easeInOut(duration: 0.5).delay(0.9)) { line2Visible = true }
-            withAnimation(.easeInOut(duration: 0.5).delay(1.6)) { actionVisible = true }
+            withAnimation(AppMotion.easeOut(0.5).delay(0.35)) { line1Visible = true }
+            withAnimation(AppMotion.easeOut(0.5).delay(0.9)) { line2Visible = true }
+            withAnimation(AppMotion.easeOut(0.5).delay(1.6)) { actionVisible = true }
         }
     }
 }

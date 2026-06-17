@@ -4,7 +4,7 @@ import SwiftUI
 //
 // The locked tagline in the display voice, lower-left, champagne over the
 // pearl→graphite metallic ground with a bottom legibility scrim. Wordmark top.
-// Copy: LOCKED v2 doc. Calm opacity reveal; Reduce Motion shows all at once.
+// Copy: LOCKED v2 doc. Ease-out reveal (AppMotion, fade + subtle rise); Reduce Motion shows all.
 
 struct Screen4_Tagline: View {
     @EnvironmentObject var state: OnboardingState
@@ -37,14 +37,14 @@ struct Screen4_Tagline: View {
                     .minimumScaleFactor(0.8)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .opacity(textShown ? 1 : 0)
+                    .appReveal(textShown)
 
                 Spacer().frame(height: Space.lg)
 
                 GhostPill(title: "Continue", surface: .dark) {
                     state.advance()
                 }
-                .opacity(actionShown ? 1 : 0)
+                .appReveal(actionShown)
                 .accessibilityHidden(!actionShown)
             }
             .padding(.horizontal, Space.xl)
@@ -52,8 +52,8 @@ struct Screen4_Tagline: View {
         }
         .onAppear {
             if reduceMotion { textShown = true; actionShown = true; return }
-            withAnimation(.easeInOut(duration: 0.6).delay(0.4)) { textShown = true }
-            withAnimation(.easeInOut(duration: 0.5).delay(1.4)) { actionShown = true }
+            withAnimation(AppMotion.easeOut(0.6).delay(0.4)) { textShown = true }
+            withAnimation(AppMotion.easeOut(0.5).delay(1.4)) { actionShown = true }
         }
     }
 }

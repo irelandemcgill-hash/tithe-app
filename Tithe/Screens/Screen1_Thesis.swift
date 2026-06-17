@@ -44,13 +44,13 @@ struct Screen1_Thesis: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.75)
                         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                        .opacity(headlineShown ? 1 : 0)
+                        .appReveal(headlineShown)
 
                     // The promise — quiet sentence-case counterpoint.
                     Text("For once, you get to set it.")
                         .font(AppFont.bodyLarge)
                         .foregroundColor(AppColor.cream72)
-                        .opacity(bodyShown ? 1 : 0)
+                        .appReveal(bodyShown)
 
                     VStack(spacing: Space.sm) {
                         GhostPill(title: "Begin", surface: .dark) { state.advance() }
@@ -61,7 +61,7 @@ struct Screen1_Thesis: View {
                             .accessibilityHidden(!actionShown)
                     }
                     .padding(.top, Space.md)
-                    .opacity(actionShown ? 1 : 0)
+                    .appReveal(actionShown)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

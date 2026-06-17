@@ -45,7 +45,7 @@ struct Screen5B_HowItWorks: View {
                     VStack(spacing: Space.sm) {
                         ForEach(Array(rows.enumerated()), id: \.element.verb) { index, row in
                             SilverCard(name: row.verb, subtitle: row.line, isSelected: false, action: {})
-                                .opacity(visibleRows > index ? 1 : 0)
+                                .appReveal(visibleRows > index)
                         }
                     }
                     .padding(.top, Space.lg)
@@ -69,7 +69,7 @@ struct Screen5B_HowItWorks: View {
         .onAppear {
             if reduceMotion { visibleRows = rows.count; return }
             for index in 0..<rows.count {
-                withAnimation(.easeInOut(duration: 0.5).delay(0.15 + Double(index) * 0.14)) {
+                withAnimation(AppMotion.easeOut(0.5).delay(0.15 + Double(index) * AppMotion.staggerStep)) {
                     visibleRows = index + 1
                 }
             }
