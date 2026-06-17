@@ -13,6 +13,12 @@ struct ExitConfirmView: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The money numeral lands as a deliberate focal beat — scales in from 0.96
+    /// and resolves out of a brief blur (never from nothing), drawing the eye to
+    /// the consequence. Visual only; the settle logic is unchanged.
+    @State private var amountShown = false
 
     /// "$5.00" — the precise amount, two decimals (this is the money moment).
     private var amountText: String {
@@ -63,6 +69,9 @@ struct ExitConfirmView: View {
                         .foregroundColor(AppColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                .scaleEffect(amountShown ? 1 : 0.96, anchor: .leading)
+                .blur(radius: amountShown ? 0 : 5)
+                .opacity(amountShown ? 1 : 0)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(amountText) \(destinationTrailer.replacingOccurrences(of: "\n", with: " "))")
 
@@ -98,6 +107,13 @@ struct ExitConfirmView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.xl)
+        }
+        .onAppear {
+            guard !amountShown else { return }
+            if reduceMotion { amountShown = true; return }
+            // The number arrives a beat after the screen settles — deliberate,
+            // matching the gravity of the money moment (drawer curve, slow).
+            withAnimation(AppMotion.cover.delay(0.3)) { amountShown = true }
         }
     }
 }

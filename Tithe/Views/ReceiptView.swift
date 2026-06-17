@@ -13,6 +13,10 @@ struct ReceiptView: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Rows cascade in line by line — "what moved", revealed as a ledger.
+    @State private var rowsShown = 0
 
     private var amountText: String { String(format: "$%.2f", onboardingState.titheAmount) }
 
@@ -56,9 +60,15 @@ struct ReceiptView: View {
 
                 VStack(spacing: 0) {
                     receiptRow("Amount", amountText, valueColor: AppColor.oxblood, isFirst: true)
+                        .appReveal(rowsShown > 0)
                     receiptRow("Destination", destinationName)
-                    if let accountName { receiptRow("Account", accountName) }
+                        .appReveal(rowsShown > 1)
+                    if let accountName {
+                        receiptRow("Account", accountName)
+                            .appReveal(rowsShown > 2)
+                    }
                     receiptRow("Status", "Pending · settles in 1–3 days")
+                        .appReveal(rowsShown > (accountName != nil ? 3 : 2))
                 }
                 .padding(.top, Space.lg)
 
@@ -84,6 +94,16 @@ struct ReceiptView: View {
                 .padding(.bottom, Space.xxl)
             }
             .padding(.horizontal, Space.xl)
+        }
+        .onAppear {
+            let total = accountName != nil ? 4 : 3
+            guard rowsShown < total else { return }
+            if reduceMotion { rowsShown = total; return }
+            for i in 0..<total {
+                withAnimation(AppMotion.easeOut(0.45).delay(0.12 + Double(i) * AppMotion.staggerStep)) {
+                    rowsShown = i + 1
+                }
+            }
         }
     }
 

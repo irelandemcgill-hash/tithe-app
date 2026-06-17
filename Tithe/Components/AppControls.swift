@@ -832,6 +832,7 @@ struct SlideToAct: View {
                     .foregroundColor(AppColor.ink40)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.trailing, 22)
+                    .opacity(progress)
                     .allowsHitTesting(false)
 
                 // "Keep going" — the safe default, tappable. Sits clear of the knob
@@ -869,9 +870,13 @@ struct SlideToAct: View {
                             guard !completed else { return }
                             offset = max(0, min(value.translation.width, maxOffset))
                         }
-                        .onEnded { _ in
+                        .onEnded { value in
                             guard !completed else { return }
-                            if offset >= maxOffset * threshold {
+                            // Commit on distance OR a deliberate flick (momentum) —
+                            // a quick swipe shouldn't have to reach the full track.
+                            // This only advances to the reversible confirm gate.
+                            let flicked = value.velocity.width > 600 && offset > maxOffset * 0.4
+                            if offset >= maxOffset * threshold || flicked {
                                 completed = true
                                 withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
                                     offset = maxOffset
@@ -879,7 +884,8 @@ struct SlideToAct: View {
                                 TitheHaptics.consequence()
                                 onStepAway()
                             } else {
-                                withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.7)) {
+                                // Released short — snap back (springs survive interruption).
+                                withAnimation(reduceMotion ? nil : AppMotion.snapBack) {
                                     offset = 0
                                 }
                             }
