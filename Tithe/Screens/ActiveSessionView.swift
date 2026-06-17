@@ -88,7 +88,10 @@ struct ActiveSessionView: View {
             .padding(.horizontal, Space.xl)
         }
         .onAppear {
-            withAnimation(TitheAnimation.motion(.easeOut(duration: 0.8).delay(0.2), reduceMotion: reduceMotion)) {
+            // Calm settle-in for the hold screen — a single simultaneous fade
+            // (no stagger, no rise) suits the centered, anti-clock-watching mood.
+            // AppMotion ease-out, longer (0.8s) because mood > snappiness here.
+            withAnimation(AppMotion.gated(AppMotion.easeOut(0.8).delay(0.2), reduceMotion: reduceMotion)) {
                 appeared = true
             }
         }
