@@ -63,7 +63,9 @@ enum OnboardingScreen: Int, CaseIterable {
     case thesis = 0
     case problem
     case tagline
-    case intent
+    case intent            // CUT from flow (P7) — "Reclaiming" multi-select. Orphaned
+                           // via routing (tagline → howItWorks skips it); rawValue kept
+                           // frozen; Screen5_Intent.swift removal deferred to ios-clean.
     case howItWorks        // v2 04 — primer before the fork (no choice yet)
     case redirect          // v2 05 — "Choose your path" (sets selectedMethod)
     case pathConcrete      // v2 05.5 — method-aware "your path, made concrete"
@@ -82,12 +84,12 @@ enum OnboardingScreen: Int, CaseIterable {
     case startingSchedule  // end-of-onboarding: hand the user a draft starting schedule
     case celebration
 
-    /// Screens that show the progress bar (intent through notifications),
+    /// Screens that show the progress bar (howItWorks through notifications),
     /// minus two exceptions: sign-in is a photo brand moment (the design gives
     /// photo screens no progress chrome), and the audit draws its own internal
     /// progress — two stacked bars read as a defect.
     var showsProgressBar: Bool {
-        rawValue >= OnboardingScreen.intent.rawValue &&
+        rawValue >= OnboardingScreen.howItWorks.rawValue &&
         rawValue <= OnboardingScreen.notifications.rawValue &&
         self != .signIn && self != .algorithmAudit
     }
@@ -377,10 +379,11 @@ class OnboardingState: ObservableObject {
     // MARK: - Navigation
 
     /// Progress through setup screens (rawValue-based for smooth advancement).
-    /// Covers intent(3) through notifications(12). Conditional screens that are
-    /// skipped simply cause a proportional jump — no jarring resets.
+    /// Covers howItWorks(4) through notifications(12). Conditional screens that are
+    /// skipped simply cause a proportional jump — no jarring resets. ("Reclaiming"
+    /// / intent is cut from the flow, so the bar now starts at How it works.)
     var configProgress: Double {
-        let first = OnboardingScreen.intent.rawValue
+        let first = OnboardingScreen.howItWorks.rawValue
         let last = OnboardingScreen.notifications.rawValue
         let range = Double(last - first)
         guard range > 0 else { return 0 }
@@ -442,6 +445,11 @@ class OnboardingState: ObservableObject {
     /// Determines the next screen, skipping conditional screens that don't apply.
     private func nextScreen(after screen: OnboardingScreen) -> OnboardingScreen? {
         switch screen {
+        case .tagline:
+            // "Reclaiming" (intent) is CUT from the flow (P7) — skip straight to
+            // How it works. The .intent case stays in the enum (rawValues frozen);
+            // it's orphaned via routing, physical removal deferred to ios-clean.
+            return .howItWorks
         case .signIn:
             // Account created. Branch into the path-specific setup:
             // savings/charity → amount, fitness → healthKit priming.
@@ -477,6 +485,9 @@ class OnboardingState: ObservableObject {
         switch screen {
         case .thesis:
             return nil
+        case .howItWorks:
+            // Skip the cut "Reclaiming" (intent) screen on the way back.
+            return .tagline
         case .linkAccounts:
             // Going back from account linking → KYC
             return .kycCollection
