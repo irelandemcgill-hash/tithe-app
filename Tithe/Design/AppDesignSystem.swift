@@ -9,8 +9,10 @@ import SwiftUI
 //
 // HARD LAWS encoded here (see the handoff §5):
 //   • No Color.black / #000 — all "black" is AppColor.ink (#271B1B).
-//   • No Font.system / SF Pro — display = Archivo Black (bundled), body =
-//     Helvetica Neue (iOS system). Every Text uses an AppFont token.
+//   • No Font.system / SF Pro — ONE bundled brand family, Neue Haas Display
+//     (Bold / Medium / Roman), carries every headline, numeral and body line;
+//     Futura Cyrillic is the accent for micro-labels ONLY. Every Text uses an
+//     AppFont token. (Replaces Archivo Black + Helvetica Neue, 2026-06.)
 //   • One fixed warm-LIGHT identity. No dark mode. "Dark" surfaces are STATES
 //     (deep-blue session) selected by app logic via the Temperature Wash.
 //   • Elevation = hairlines (ink @14%) + surface tone, never drop shadows.
@@ -119,11 +121,18 @@ enum AppGradient {
 /// alone cannot carry them. Display/numeral tokens must be Dynamic-Type-capped at
 /// the call site (handoff Rule #10); body/label tokens scale and wrap freely.
 enum AppFont {
-    /// Bundled display face. Archivo Black ships as the Helvetica Neue Black
-    /// stand-in (handoff-sanctioned). PostScript name of ArchivoBlack-Regular.ttf.
-    static let blackFace  = "ArchivoBlack-Regular"
-    static let mediumFace = "HelveticaNeue-Medium" // real iOS system name
-    static let bodyFace   = "HelveticaNeue"        // real iOS system name
+    /// Neue Haas Display — the single brand family (display + body). One family
+    /// carries every headline, numeral and line of body; hierarchy is weight +
+    /// case + size, never mixed typefaces. PostScript names verified from the
+    /// bundled .ttf files. `blackFace` keeps its name as the HEAVY display face —
+    /// now Neue Haas Bold (75) — the loud hero + key numerals (also referenced
+    /// directly by per-screen hero/numeral call sites).
+    static let blackFace  = "NeueHaasDisplay-Bold"   // 75 Bold — loud hero + key numerals
+    static let mediumFace = "NeueHaasDisplay-Mediu"  // 65 Medium — standard headlines + strong labels
+    static let bodyFace   = "NeueHaasDisplay-Roman"  // 55 Roman — calm sentence-case body
+    /// Accent — Futura Cyrillic, geometric caps, generously tracked. ONLY micro-
+    /// labels: eyebrows, categories, folios, the index line. Never headline or body.
+    static let accentFace = "FuturaCyrillicBook"
 
     // ─ DISPLAY (Black 900, UPPERCASE) ─ tracking/leading in trailing comments ─
     static let numeralHero   = Font.custom(blackFace, size: 72) // ×0.82, track −1.80, tabular — hero amount only
@@ -138,8 +147,8 @@ enum AppFont {
     static let body        = Font.custom(bodyFace,   size: 15,   relativeTo: .body)       // ×1.50 — body / reflective lines
     static let bodyMedium  = Font.custom(mediumFace, size: 15,   relativeTo: .body)       // body weight Medium — QuietAction ("Go back" / "Skip")
     static let bodySmall   = Font.custom(bodyFace,   size: 13.5, relativeTo: .footnote)   // ×1.50 — supporting / legal
-    static let eyebrow     = Font.custom(mediumFace, size: 11,   relativeTo: .caption)    // track +2.20, UPPER — over-line label
-    static let fieldLabel  = Font.custom(mediumFace, size: 12.5, relativeTo: .caption)    // track +0.38, UPPER — form labels
+    static let eyebrow     = Font.custom(accentFace, size: 11,   relativeTo: .caption)    // Futura — over-line label (eyebrow)
+    static let fieldLabel  = Font.custom(accentFace, size: 12.5, relativeTo: .caption)    // Futura — form / category labels
     static let ctaLabel    = Font.custom(mediumFace, size: 13,   relativeTo: .caption)    // track +2.34, UPPER — button labels
 
     // ─ Tracking constants (pt) — apply with `.tracking()` so views hold no raw values ─
