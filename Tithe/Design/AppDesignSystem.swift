@@ -137,8 +137,8 @@ enum AppFont {
     // ─ DISPLAY (Black 900, UPPERCASE) ─ tracking/leading in trailing comments ─
     static let numeralHero   = Font.custom(blackFace, size: 72) // ×0.82, track −1.80, tabular — hero amount only
     static let displayHero   = Font.custom(blackFace, size: 46) // ×0.96, track −0.92, UPPER — cover headlines
-    static let displayTitle  = Font.custom(blackFace, size: 30) // ×1.00, track −0.60, UPPER — screen titles
-    static let displaySection = Font.custom(blackFace, size: 28) // ×1.02, track −0.50, UPPER — section/question headers
+    static let displayTitle  = Font.custom(mediumFace, size: 30) // Medium — standard screen titles (spec tier 2)
+    static let displaySection = Font.custom(mediumFace, size: 28) // Medium — section / question headers (spec tier 2)
     static let numeralLedger = Font.custom(blackFace, size: 31) // ×1.00, track −0.31, tabular — running total
 
     // ─ BODY / PLUMBING (Helvetica Neue 400 / 500) ─
