@@ -76,7 +76,7 @@ struct SessionSetupView: View {
                 Text("\(durationMinutes) minutes\nfor focus.".uppercased())
                     .font(AppFont.displayHero)
                     .tracking(AppFont.Track.displayHero)
-                    .foregroundColor(AppColor.champagne)
+                    .foregroundColor(AppColor.ink)        // ink on baby-blue ground
                     .fixedSize(horizontal: false, vertical: true)
 
                 consequenceRow
@@ -92,7 +92,7 @@ struct SessionSetupView: View {
                 }
                 .padding(.top, Space.lg)
 
-                QuietAction(title: "Cancel", surface: .dark) { dismiss() }
+                QuietAction(title: "Cancel", surface: .light) { dismiss() }
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, Space.xxl)
             }
@@ -248,19 +248,19 @@ struct SessionSetupView: View {
 
     private var consequenceRow: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Rectangle().fill(AppColor.cream.opacity(0.22)).frame(height: 1)
+            Rectangle().fill(AppColor.hair).frame(height: 1)
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    AppText.eyebrow("If you step away", color: AppColor.cream40)
+                    AppText.eyebrow("If you step away", color: AppColor.ink40)
                     Text(coverConsequence)
                         .font(AppFont.bodyLarge)
-                        .foregroundColor(AppColor.cream)
+                        .foregroundColor(AppColor.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
             }
             .padding(.vertical, 12)
-            Rectangle().fill(AppColor.cream.opacity(0.22)).frame(height: 1)
+            Rectangle().fill(AppColor.hair).frame(height: 1)
         }
         .accessibilityElement(children: .combine)
     }

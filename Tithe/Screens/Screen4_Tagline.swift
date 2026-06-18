@@ -15,23 +15,15 @@ struct Screen4_Tagline: View {
 
     var body: some View {
         ZStack {
-            AppGradient.pearl.ignoresSafeArea()
-
-            // Bottom legibility scrim for the lower-left champagne type.
-            LinearGradient(
-                colors: [.clear, AppColor.ink.opacity(0.55)],
-                startPoint: .center, endPoint: .bottom
-            )
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
+            AppGradient.pearl.ignoresSafeArea()  // brand: flat baby blue
 
             VStack(spacing: 0) {
-                PageHeader(surface: .dark, onBack: { state.goBack() })
+                PageHeader(surface: .light, onBack: { state.goBack() })
                     .padding(.top, Space.top)
 
                 Spacer()
 
-                AppText.displayTitle("For those who know what their attention is worth.", color: AppColor.champagne)
+                AppText.displayTitle("For those who know what their attention is worth.", color: AppColor.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .minimumScaleFactor(0.8)
@@ -41,7 +33,7 @@ struct Screen4_Tagline: View {
 
                 Spacer().frame(height: Space.lg)
 
-                GhostPill(title: "Continue", surface: .dark) {
+                GhostPill(title: "Continue", surface: .light) {
                     state.advance()
                 }
                 .appReveal(actionShown)

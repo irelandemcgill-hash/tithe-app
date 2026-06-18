@@ -27,18 +27,22 @@ import SwiftUI
 /// by session state through the Temperature Wash, not by `colorScheme`.
 enum AppColor {
 
-    // ─ Surfaces (the temperature arc) ─
-    static let mist     = Color(hex: "#EAF0F7") // working canvas — REPLACES #FFF everywhere
-    static let blue     = Color(hex: "#A8C8E6") // "your world" / pre-session
-    static let blueDeep = Color(hex: "#6F97BD") // focus / holding (multiply wash over cover)
-    static let cream    = Color(hex: "#FFF6D0") // where value "lands" + type/hairlines on dark covers
+    // ─ THE BRAND PALETTE (2026 brand spec) — the five primary colors. ─
+    static let babyBlue     = Color(hex: "#A8C8E6") // FOUNDATION — the dominant ground (trust, calm)
+    static let butterCream  = Color(hex: "#FFF6D0") // warm neutral — settlement + type/logo on dark
+    static let vibrantRed   = Color(hex: "#D32929") // THE single accent — money moment + key CTAs
+    static let lightGray    = Color(hex: "#F1F1EB") // calm base for dense / utility screens
+    static let deepEspresso = Color(hex: "#271B1B") // contrast anchor — primary text + dark covers (NEVER #000)
 
-    // ─ Ink (text) ─
-    static let ink = Color(hex: "#271B1B") // primary text & solid dark fills — NEVER #000
-
-    // ─ Accent / consequence ─
-    static let oxblood = Color(hex: "#840016") // THE single accent — money moment only, 1 per screen
-    static let red     = Color(hex: "#E62A1E") // "campaign" voice — onboarding Problem only, never in-app
+    // ─ Legacy aliases — transitional; repointed to brand values 2026-06 so the whole
+    //   app realigned in one move. A follow-up pass renames call sites and deletes these.
+    static let blue     = babyBlue
+    static let cream    = butterCream
+    static let ink      = deepEspresso
+    static let mist     = babyBlue       // was cool grey #EAF0F7 → baby-blue ground (dominant)
+    static let oxblood  = vibrantRed     // was deep blood-red #840016 → the brand accent
+    static let red      = vibrantRed     // was campaign red #E62A1E → unified into the one red
+    static let blueDeep = Color(hex: "#6F97BD") // kept: derived deeper baby-blue for the focus wash
 
     // ─ Ink ramps (use these; do not hand-write opacities at the call site) ─
     static let ink62 = ink.opacity(0.62) // secondary body copy
@@ -55,10 +59,10 @@ enum AppColor {
     // settlement "cream", a commitment-edge "sky", and "champagne" (the gold-cream the
     // logo + display type use on pearl/espresso grounds). "Paper" reuses `mist`;
     // "espresso" stays in CommitmentCover. Values are tuned against the PNG mockups.
-    static let champagne = Color(hex: "#EFE4C2") // pale gold: display type on dark grounds (graphite/espresso)
-    static let gold      = Color(hex: "#C9A24B") // antique gold: the logo mark on LIGHT grounds (pearl top)
-    static let sky       = Color(hex: "#BCD4E8") // commitment-edge (exit warning / ready)
-    static let creamWarm = Color(hex: "#EFE7D6") // settlement warmth (exit confirm)
+    static let champagne = butterCream  // type/logo on dark → cream (was pale gold #EFE4C2)
+    static let gold      = deepEspresso // logo on light → espresso (was antique gold #C9A24B)
+    static let sky       = babyBlue     // commitment-edge → baby blue (was #BCD4E8)
+    static let creamWarm = butterCream  // settlement → cream (was #EFE7D6)
 
     // Gradient stops — consumed by AppGradient, not used directly at call sites.
     static let pearlTop    = Color(hex: "#DCDEE2") // slightly darker/cooler so the gold mark reads
@@ -82,32 +86,21 @@ enum AppColor {
 /// `.appGround(_:)` modifier (AppControls) so screens hold no gradient literals.
 /// "Paper" = `AppColor.mist` (flat); "espresso" stays in `CommitmentCover`.
 enum AppGradient {
-    static let pearl = LinearGradient(
-        stops: [
-            .init(color: AppColor.pearlTop, location: 0.0),
-            .init(color: AppColor.pearlMid, location: 0.55),
-            .init(color: AppColor.pearlBottom, location: 1.0)
-        ], startPoint: .top, endPoint: .bottom)
-
-    static let slate = LinearGradient(
-        colors: [AppColor.slateTop, AppColor.slateBottom],
-        startPoint: .top, endPoint: .bottom)
-
-    static let silverCard = LinearGradient(
-        colors: [AppColor.silverCardTop, AppColor.silverCardBottom],
-        startPoint: .top, endPoint: .bottom)
-
-    static let campaignRed = LinearGradient(
-        colors: [AppColor.redTop, AppColor.redBottom],
-        startPoint: .top, endPoint: .bottom)
-
-    static let creamWarm = LinearGradient(
-        colors: [AppColor.creamWarmTop, AppColor.creamWarmBottom],
-        startPoint: .top, endPoint: .bottom)
-
-    static let sky = LinearGradient(
-        colors: [AppColor.skyTop, AppColor.skyBottom],
-        startPoint: .top, endPoint: .bottom)
+    // Realigned 2026-06 to the brand palette. The metallic/silver/graphite grounds
+    // are retired; grounds are now FLAT brand colors (kept as single-stop gradients
+    // so call sites that do `.ignoresSafeArea()` on a gradient still compile).
+    static let pearl = LinearGradient(colors: [AppColor.babyBlue, AppColor.babyBlue],
+                                      startPoint: .top, endPoint: .bottom)       // brand: flat baby blue
+    static let slate = LinearGradient(colors: [AppColor.deepEspresso, AppColor.deepEspresso],
+                                      startPoint: .top, endPoint: .bottom)       // brand: flat deep espresso
+    static let silverCard = LinearGradient(colors: [AppColor.lightGray, AppColor.lightGray],
+                                           startPoint: .top, endPoint: .bottom)  // brand: flat light-gray card
+    static let campaignRed = LinearGradient(colors: [AppColor.vibrantRed, AppColor.vibrantRed],
+                                            startPoint: .top, endPoint: .bottom) // brand: flat vibrant red
+    static let creamWarm = LinearGradient(colors: [AppColor.butterCream, AppColor.butterCream],
+                                          startPoint: .top, endPoint: .bottom)   // brand: flat butter cream
+    static let sky = LinearGradient(colors: [AppColor.babyBlue, AppColor.babyBlue],
+                                    startPoint: .top, endPoint: .bottom)         // brand: flat baby blue
 }
 
 // MARK: - Typography

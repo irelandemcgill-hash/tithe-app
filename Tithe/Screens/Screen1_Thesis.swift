@@ -19,11 +19,7 @@ struct Screen1_Thesis: View {
 
     var body: some View {
         ZStack {
-            AppGradient.pearl.ignoresSafeArea()
-            // Legibility scrim — darkens the lower half so champagne/cream type reads.
-            LinearGradient(colors: [.clear, AppColor.ink.opacity(0.5)],
-                           startPoint: UnitPoint(x: 0.5, y: 0.4), endPoint: .bottom)
-                .ignoresSafeArea()
+            AppGradient.pearl.ignoresSafeArea()  // brand: flat baby blue (foundation)
 
             VStack(spacing: 0) {
                 // Monogram + wordmark lockup, centered at top (antique gold on light silver).
@@ -39,7 +35,7 @@ struct Screen1_Thesis: View {
                     Text("YOUR ATTENTION\nHAS A PRICE.")
                         .font(.custom(AppFont.blackFace, size: 40))
                         .tracking(AppFont.Track.displayHero)
-                        .foregroundColor(AppColor.champagne)
+                        .foregroundColor(AppColor.ink)        // ink on baby-blue ground
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.75)
@@ -49,14 +45,14 @@ struct Screen1_Thesis: View {
                     // The promise — quiet sentence-case counterpoint.
                     Text("For once, you get to set it.")
                         .font(AppFont.bodyLarge)
-                        .foregroundColor(AppColor.cream72)
+                        .foregroundColor(AppColor.ink62)
                         .appReveal(bodyShown)
 
                     VStack(spacing: Space.sm) {
-                        GhostPill(title: "Begin", surface: .dark) { state.advance() }
+                        GhostPill(title: "Begin", surface: .light) { state.advance() }
                             .accessibilityHidden(!actionShown)
                         // Sign-in is deferred — reassure up front (tracked caps).
-                        AppText.eyebrow("No account needed yet.", color: AppColor.cream72)
+                        AppText.eyebrow("No account needed yet.", color: AppColor.ink40)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .accessibilityHidden(!actionShown)
                     }

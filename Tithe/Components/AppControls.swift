@@ -660,10 +660,10 @@ struct SilverCard: View {
                     Text(name)
                         .font(.custom(AppFont.blackFace, size: 26))
                         .tracking(AppFont.Track.displaySection)
-                        .foregroundColor(AppColor.champagne)
+                        .foregroundColor(AppColor.ink)        // card is now light → ink title
                     Text(subtitle)
                         .font(AppFont.body)
-                        .foregroundColor(AppColor.cream72)
+                        .foregroundColor(AppColor.ink62)      // light card → ink body
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(Space.md)
