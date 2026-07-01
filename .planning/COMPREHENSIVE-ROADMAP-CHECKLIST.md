@@ -17,6 +17,54 @@ make. Everything below is a checkbox — work it top to bottom or jump to a trac
 
 ---
 
+## ⭐ CURRENT STATUS SNAPSHOT — updated 2026-07-01 (end of Track B build session)
+
+### Where the code actually lives (layered — read carefully)
+- **Saved to disk + committed to git (local):** ✅ everything from this session (6 commits, `400e67b`→`3681ef8`).
+- **Pushed to origin (off-machine backup):** ⚠️ **NO** — `ui-ux-audit-polish` is **6 commits ahead** of origin. The entire Track B foundation is local-only until pushed. (The build-7 bump `96912f2` and everything before it IS on origin.)
+- **Wired into the live app code path** (a running build would execute it): only the **shield quote pool** (#87) and the build-7 bump. **All other Track B work is deliberately STAGED / inert** — the redesign 5-tab root isn't wired in, and no screen consumes the new engines yet.
+- **On TestFlight** (a tester could use it): ❌ live build is still **v2.0 (4)** — the *pre-redesign* design. Build 7 is built + committed but **not uploaded** (founder's step, #94).
+- **On the App Store** (public): ❌ pre-launch.
+- **Two uncommitted tracked files** (`.gitignore`, `TitheTests/SettlementServiceTests.swift`) predate this session, aren't mine, and were deliberately left untouched.
+
+### Completed this session
+- **Track B foundation (10 items):** #82 CopyBank · #83 accumulation/projection engine · #84 why-input · #85 Clarity Goals · #86 Clarity Patterns · #87 shield quotes (the one live change) · #88 fitness-ring prototype · #89 5-tab IA skeleton (staged) · #90 Profile mapping · #91 Community coming-soon.
+- **7 decisions resolved:** #78 light default (dark = future) · #79 Habits→Clarity · #80 GCal read-only V1 · #95 no streak counter · #97 settings→Profile · Plaid copy finalized (counsel-gated) · (still open: progress-indicator dot-vs-line).
+- **46 new unit tests; full suite (341) green** on every commit.
+
+### Open work — by priority
+
+**P0 · Launch critical path** (external + founder-owned — the real pacing items)
+- [ ] **Push the 6 local commits to origin** — off-machine backup ⚠️ (me, on your OK)
+- [ ] Dwolla production approval — external, waiting (#92)
+- [ ] Device QA: all 3 money paths + Starting Schedule on real hardware (#93)
+- [ ] Legal L7 — publish privacy-policy clauses, counsel-gated (#58)
+- [ ] Investments destination — verify e2e + copy compliance (#69, #70)
+- [ ] Google OAuth verification — now read-only scope; gated on privacy clause + website live (#60)
+
+**P1 · Redesign integration** (unblocks as Daniel delivers; one is eng-autonomous now)
+- [ ] Get Daniel's actual delivery schedule (replaces the placeholder §7 timeline)
+- [ ] Upload build 7 to TestFlight — gives Daniel/testers the current-design baseline (#94)
+- [ ] Shield-attempt-per-app instrumentation → unblocks Patterns card 2 — **eng-autonomous, can start now** (#96)
+- [ ] Starting Schedule Phase 1 — in-flight eng (#50)
+- [ ] Onboarding 20→10 rebuild — **HELD** until Daniel's onboarding screens progress (#81)
+- [ ] Wire the 5-tab redesign root live — after Daniel's real Clarity/Profile screens exist
+
+**P2 · Pending inputs** (small; each unblocks a specific thing)
+- [ ] Onboarding progress indicator — dot vs line, final pick (your reply named both)
+- [ ] Abstract Tithe symbol asset — incoming from you; blocks the Shield redesign
+- [ ] Plaid security-note copy → real counsel sign-off (#99)
+- [ ] CMO — finalize Starting Schedule intake copy (#75)
+- [ ] App Store listing copy — CMO deliverable (#49)
+
+**P3 · Deferred / post-launch** (explicitly parked)
+- [ ] Dark mode build — gated on Daniel's dark palette (#98)
+- [ ] GCal two-way sync — V1.1
+- [ ] Community V2 — backend already code-complete; ships when the social layer goes live
+- [ ] Main-app surface polish (Dashboard / Community / Habits / Settings) — Tier 2, post-soft-launch
+
+---
+
 ## 0. Reality check: the timeline moved
 
 `LAUNCH-ROADMAP.md` targeted a **soft arrival today (July 1)** on the *current*
