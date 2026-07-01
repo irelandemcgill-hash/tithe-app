@@ -36,59 +36,61 @@ Using the design runway to close those gates is the highest-leverage move availa
 
 ---
 
-## 1. Decisions needed — small list, unblocks the most
+## 1. Decisions — ALL RESOLVED 2026-07-01
 
-Only the founder can make these. Everything in Track B can proceed in parallel
-regardless, but a few downstream items are genuinely blocked until these land.
+- [x] **Light/dark mode.** Light (baby blue) stays default/primary — matches
+      everything built all session. Founder is open to an optional dark mode +
+      toggle as future work, not urgent. `AppDesignSystem.swift`'s hard law
+      updated (no longer an absolute "no dark mode"). Actually building it is
+      new task #98, gated on Daniel designing a dark palette first.
+- [x] **Worthy Habits placement.** Folds into Clarity — not a separate tab, not
+      left on the Dashboard. Clarity's real content is now four things: Audit,
+      Goals (#85), Patterns (#86), Habits. Documented in
+      `Tithe/RedesignRootTabView.swift`'s `ClarityPlaceholderView`.
+- [x] **Google Calendar scope.** Read-only for V1 (matches the brief), two-way
+      deferred to V1.1. Assessment given: Google puts both read-only and
+      read/write Calendar scopes under "Sensitive" (not the heavier "Restricted"
+      tier), but narrower scope still means less reviewer friction in practice,
+      and the bigger timeline risk is the prerequisite chain (privacy policy +
+      website live) before submission even starts. Tasks #59/#61 scope-reduced
+      accordingly.
+- [x] **Onboarding progress indicator, Screens 1–5** — dot or line? Founder's
+      reply named both without clearly picking — **still needs a quick
+      confirm**, this one didn't actually resolve. Lean: dot, since the
+      induction sequence's minimal/editorial tone (dissolve-on-tap, no CTAs,
+      "typography as interface") reads better with a light dot than a
+      utilitarian progress bar — but this is Daniel's visual call to make, not
+      mine to force.
+- [x] **Abstract Tithe symbol asset** — founder providing shortly. Still
+      pending delivery; nothing to do until it arrives.
+- [x] **Pinterest boards + moodboard** — confirmed, Daniel has them.
+- [x] **Streak mechanic.** No streak counter, in any form — not the brief's
+      consecutive-day version, not the rolling-30-day-reworded placeholder the
+      engine had built pending this call. `CopyBank.Redesign.Dashboard.streak`
+      and `DashboardAccumulationEngine.worthyAttentionLine` removed outright
+      rather than left dormant.
+- [x] **Session/Notifications, Legal, About — where do they live?** Founder
+      asked for a recommendation between folding into Profile vs. a separate
+      settings icon on Dashboard (today's own pattern). Recommended and
+      adopted: fold into Profile — the brief already describes Profile as
+      "pure utility... no narrative," exactly this content's register, and a
+      second icon-triggered settings surface would recreate the "which of two
+      places" ambiguity a single dedicated tab exists to remove. Full
+      9-section order documented in `RedesignRootTabView.swift`'s
+      `ProfilePlaceholderView`.
 
-- [ ] **Light/dark mode — confirm final direction.** The brief specifies dark-default
-      with a light/dark toggle (Appearance section, per-mode accent-color imagery).
-      The current shipped design system's hard law is the opposite ("one fixed
-      warm-light identity, no dark mode"). Founder noted "I made the dark mode edit"
-      but the resulting direction wasn't stated back to engineering — confirm which
-      way so Track B theming work and Daniel's chrome/background decisions align.
-- [ ] **Worthy Habits — where does it live in the new 5-tab IA?** The brief's locked
-      nav is Dashboard / Schedule / Clarity / Community / Profile. There is no Habits
-      tab, and Habits isn't mentioned anywhere in the 30-page brief. Options: fold
-      into Clarity (habits-as-goals), keep as a Dashboard card only (as today), add a
-      6th tab, or park post-launch. See Track C for detail — needs a call before
-      Daniel designs Dashboard/Clarity so it isn't silently dropped.
-- [ ] **Google Calendar — two-way sync, or read-only passive per the brief?**
-      Possible scope-cut, flagged for a decision, not decided here. The existing eng
-      epic (#59/#60/#61) builds **two-way** sync (Tithe writes focus blocks back to
-      Google) as a launch must-have, gated on Google OAuth **verification** — a slow,
-      external, weeks-long process (Gate 3). But the brief's own Schedule spec says:
-      *"Google Calendar shows as passive read-only context... V1 scope: manual
-      schedule building only. Calendar events display as passive context. Suggestion
-      algorithm deferred to V1.1."* That's a **read-only** V1, not two-way. If that's
-      the real target, the OAuth verification burden may drop to a much lighter tier
-      (or disappear from the critical path entirely) — potentially removing Gate 3
-      as a launch blocker. Worth a deliberate re-confirm given how much schedule risk
-      Gate 3 currently carries.
-- [ ] **Progress indicator on onboarding Screens 1–5** — dot indicator vs. none. Brief
-      flags this explicitly as an open item requiring founder decision.
-- [ ] **Abstract Tithe symbol asset** — founder to provide at kickoff (brief: *"Ireland
-      provides asset at kickoff"*). Blocks the Shield redesign (it's the shield's top
-      element) and the lamb/shield transition polish.
-- [ ] **Confirm the four Pinterest boards + brand moodboard are actually in Daniel's
-      hands** — brief calls them the primary visual reference; if not yet shared,
-      that's a same-day fix.
-- [ ] **Streak mechanic — brief conflicts with a documented brand decision.**
-      Found while building the accumulation engine (task #83). The brief specifies
-      *"Streak: [N] days of worthy attention"* — a consecutive-day counter. The
-      current codebase deliberately retired consecutive-day streak counting
-      (`SessionStore.streak`'s doc comment, and `DashboardView`'s "Density row
-      removed" note): Tithe's own Algorithm Audit critiques exactly this mechanic
-      on other platforms, so running it here was judged philosophically incoherent.
-      The engine ships with a `worthyAttentionLine(rollingWindowDays:)` that reuses
-      the existing non-gameable 30-day rolling-window metric rather than
-      reintroducing consecutive counting — but this needs an explicit founder call,
-      not a silent default either way.
-
-Not founder-blocking, but worth naming: **Plaid connection framing copy** ("Your
-money stays yours. It just moves." + security note) has *direction locked but full
-copy not yet written* per the brief's own Open Items — route to the copywriter/CMO
-so it's ready before Track B wires the first-session Plaid flow.
+**Plaid connection copy — final, not just direction.** Drafted by
+`tithe-copywriter`, then verified by `tithe-legal-compliance`, which traced the
+actual data path (PlaidLinkView → exchangePublicToken → Identity Match →
+plaidWebhook → createDwollaFundingSource) and confirmed no credential-adjacent
+data reaches Tithe at any hop — but caught the original draft overclaiming
+("Tithe never sees your login" is ambiguous on "login" and asserts an absolute
+"never" about a third party's system). Shipped the more defensible, present-tense
+version instead. **Still counsel-gated** (task #99): whether Tithe's actual
+executed Plaid agreement restricts how it may characterize Plaid's security
+model, and whether the "never"-style framing carries FTC/App-Review
+representation risk — not resolvable by AI review, needs real counsel + Tithe's
+Plaid account contact.
 
 ---
 

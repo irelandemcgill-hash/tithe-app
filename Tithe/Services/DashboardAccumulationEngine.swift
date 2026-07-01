@@ -67,24 +67,11 @@ struct DashboardAccumulationEngine {
         CopyBank.Redesign.Dashboard.Projection.copy(forHours: cumulativeHours)
     }
 
-    // MARK: - Worthy-attention line — INTENTIONALLY NOT a consecutive-day streak
-    //
-    // The brief specifies "Streak: [N] days of worthy attention" — a
-    // consecutive-day mechanic. The current codebase deliberately retired
-    // consecutive-day streak counting (see SessionStore.streak's doc comment
-    // and DashboardView's "Density row removed" note): Tithe's own Algorithm
-    // Audit critiques exactly this pattern on other platforms, so running it
-    // here was judged philosophically incoherent. This is a genuine conflict
-    // between the brief and a considered, documented brand decision — flagged
-    // for the founder (task #78 territory), not silently resolved here.
-    //
-    // This method takes the day-count as a parameter rather than computing it,
-    // so callers pass `SessionStore.sessionsLast30Days` (the existing
-    // non-gameable rolling-window metric) — never a raw consecutive-day count
-    // — until the founder decides otherwise.
-    func worthyAttentionLine(rollingWindowDays: Int) -> String {
-        CopyBank.Redesign.Dashboard.streak(rollingWindowDays)
-    }
+    // Founder decision (task #95): no streak counter in any form. The brief's
+    // "[N] days of worthy attention" consecutive-day mechanic does not ship —
+    // this engine has no method for it. See CopyBank.Redesign.Dashboard for
+    // the removal note; the codebase already retired this exact mechanic once
+    // before (SessionStore.streak's doc comment), for a documented reason.
 
     // MARK: - Formatting
 

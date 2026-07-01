@@ -105,11 +105,4 @@ final class DashboardAccumulationEngineTests: XCTestCase {
         )
         XCTAssertEqual(engine.projectionCopy, CopyBank.Redesign.Dashboard.Projection.under5h)
     }
-
-    // MARK: - Worthy-attention line (see engine's doc comment — not a consecutive streak)
-
-    func testWorthyAttentionLineUsesSuppliedRollingWindowCount() {
-        let engine = DashboardAccumulationEngine(sessions: [], consequences: [])
-        XCTAssertEqual(engine.worthyAttentionLine(rollingWindowDays: 12), "12 days of worthy attention.")
-    }
 }

@@ -13,8 +13,16 @@ import SwiftUI
 //     (Bold / Medium / Roman), carries every headline, numeral and body line;
 //     Futura Cyrillic is the accent for micro-labels ONLY. Every Text uses an
 //     AppFont token. (Replaces Archivo Black + Helvetica Neue, 2026-06.)
-//   • One fixed warm-LIGHT identity. No dark mode. "Dark" surfaces are STATES
-//     (deep-blue session) selected by app logic via the Temperature Wash.
+//   • Light is the default, primary identity — the current design system
+//     below is built exclusively against it and stays the baseline. Founder
+//     decision (2026-07, task #78): a true dark MODE (user-toggleable, not
+//     just the existing dark session STATES below) is an accepted future
+//     direction, not built here — it needs Daniel to design a dark palette
+//     first. Until that exists, treat every color/token below as light-only;
+//     do not invent dark variants speculatively.
+//   • Separate from the above: "Dark" surfaces already exist today as STATES
+//     (deep-blue session) selected by app logic via the Temperature Wash —
+//     this is not the user-facing dark mode toggle and predates this decision.
 //   • Elevation = hairlines (ink @14%) + surface tone, never drop shadows.
 //   • Max ONE oxblood element per screen (the money/consequence focal point).
 //

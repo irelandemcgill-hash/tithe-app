@@ -477,9 +477,12 @@ enum CopyBank {
                 }
             }
 
-            static func streak(_ days: Int) -> String {
-                "\(days) days of worthy attention."
-            }
+            // Founder decision (task #95): no streak counter, in any form.
+            // The brief's "[N] days of worthy attention" consecutive-day copy
+            // does not ship. Removed rather than kept dormant — the codebase
+            // already retired this exact mechanic once (see SessionStore.streak's
+            // doc comment); a second, unused copy of it invites a future
+            // re-introduction by accident.
 
             /// Quick Focus primary CTA (idle state).
             static let quickFocusCTA = "Lock In"
@@ -728,11 +731,28 @@ enum CopyBank {
             static let screen9AHeading = "Before your first session, connect your accounts."
             static let screen9ABody = "Tithe moves your rate from checking to savings when your attention redirects. You'll connect both before your first Future session."
 
-            /// Plaid connection framing — direction locked, full copy NOT yet
-            /// written per the brief's own Open Items. Route to copywriter before
-            /// wiring the first-session Plaid flow; do not treat as final.
-            static let plaidFramingDirection = "Your money stays yours. It just moves."
-            static let plaidSecurityNoteDirection = "Secured by Plaid. Tithe never stores your credentials."
+            /// Plaid connection copy — FINAL, drafted by tithe-copywriter and
+            /// verified by tithe-legal-compliance (2026-07-01), replacing the
+            /// brief's direction-only placeholders. The compliance pass traced
+            /// the actual data path (PlaidLinkView -> exchangePublicToken ->
+            /// Identity Match -> plaidWebhook -> createDwollaFundingSource) and
+            /// confirmed no credential-adjacent data reaches Tithe at any hop —
+            /// but flagged the ORIGINAL draft's wording ("Tithe never sees your
+            /// login") as slightly overclaiming: "login" is ambiguous (Tithe
+            /// does receive account metadata — institution, mask, type), and an
+            /// absolute "never" asserts a permanent guarantee about a third
+            /// party's (Plaid's) system Tithe doesn't control. The security
+            /// note below uses compliance's recommended present-tense, scoped
+            /// phrasing instead.
+            ///
+            /// COUNSEL-GATED, not yet fully cleared: whether Tithe's actual
+            /// executed Plaid partner agreement (not just public policy pages)
+            /// restricts how Tithe may characterize Plaid's security model in
+            /// end-user copy. Route to real counsel + Tithe's Plaid account
+            /// contact before this ships — see the compliance agent's full
+            /// findings for what still needs checking.
+            static let plaidFraming = "Your money moves. It doesn't disappear. You can see it, and where it went, at any time."
+            static let plaidSecurityNote = "Bank connections run through Plaid. Tithe does not receive your bank login credentials."
 
             static let screen9BHeading = "Before your first session, choose your cause."
             static let screen9BBody = "When your attention redirects, your rate goes there. You'll select your cause before your first Philanthropy session."
