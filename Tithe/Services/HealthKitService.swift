@@ -228,10 +228,25 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
 
     // MARK: - Mock Data (DEBUG)
 
+    /// Counts `loadMockData()` calls so repeated calls climb instead of
+    /// resetting to the same frozen numbers forever. Added for task #88 (the
+    /// fitness unlock screen's live progress ring) — a simulator can't
+    /// produce real HealthKit motion the way a physical device does, so this
+    /// fakes forward progress instead, letting a DEBUG prototype actually
+    /// show a ring filling over repeated polls. The FIRST call (tickCount
+    /// starts at 0) still returns the original baseline values — existing
+    /// tests assert those exactly and are unaffected.
+    private var mockTickCount = 0
+
     private func loadMockData() {
-        self.activeCaloriesToday = 347
-        self.stepsToday = 4500
-        self.exerciseMinutesToday = 22
+        let stepIncrement = min(mockTickCount * 400, 5500)
+        let exerciseIncrement = min(mockTickCount * 3, 40)
+        let calorieIncrement = min(mockTickCount * 30, 400)
+        mockTickCount += 1
+
+        self.activeCaloriesToday = 347 + Double(calorieIncrement)
+        self.stepsToday = 4500 + Double(stepIncrement)
+        self.exerciseMinutesToday = 22 + Double(exerciseIncrement)
         self.workoutsThisWeek = [
             WorkoutRecord(
                 activityType: "Running",

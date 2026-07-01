@@ -42,6 +42,14 @@ final class FitnessConsequenceService: ObservableObject {
     @Published private(set) var fitnessState: FitnessState = .idle
     @Published private(set) var currentProgress: Double = 0
     @Published private(set) var targetGoal: Double = 0
+    /// Secondary metric's live progress/target (e.g. active minutes alongside
+    /// a steps primary). Promoted from a private var to published state for
+    /// task #88 — until now, only the Shield extension (reading raw App Group
+    /// keys) could see compound-goal progress; the main app had no in-app way
+    /// to show it live. Nil target means no secondary metric is configured
+    /// this session.
+    @Published private(set) var currentSecondaryProgress: Double = 0
+    @Published private(set) var targetSecondaryGoal: Double = 0
 
     // MARK: - Dependencies
 
@@ -54,10 +62,6 @@ final class FitnessConsequenceService: ObservableObject {
     private var pollingCancellable: AnyCancellable?
     private var currentMethod: TitheMethod = .wellbeing
     private var isPollingActive: Bool = false
-
-    /// Last-known progress toward the optional secondary metric. Tracked so the
-    /// carry-forward debt built on expiry reflects the real secondary deficit.
-    private var currentSecondaryProgress: Double = 0
 
     // MARK: - Initializer
 
@@ -89,6 +93,7 @@ final class FitnessConsequenceService: ObservableObject {
         fitnessState = .tracking(goal: goal, scheduledEnd: scheduledEnd)
         targetGoal = goal.primary.target
         currentSecondaryProgress = 0
+        targetSecondaryGoal = goal.secondary?.target ?? 0
         isPollingActive = true
 
         // Write initial App Group fitness keys immediately (before first tick).
@@ -115,6 +120,7 @@ final class FitnessConsequenceService: ObservableObject {
         currentProgress = 0
         currentSecondaryProgress = 0
         targetGoal = 0
+        targetSecondaryGoal = 0
     }
 
     /// Test hook: executes a single poll tick immediately (bypasses 30-second timer).

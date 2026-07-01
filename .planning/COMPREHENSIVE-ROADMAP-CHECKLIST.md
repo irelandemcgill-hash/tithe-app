@@ -219,9 +219,21 @@ below is tracked as its own task in the tracker (see task list).
 **Structure:**
 - [ ] Restructure navigation to the locked 5-tab IA (skeleton first, content follows)
 - [ ] Consolidate Settings into the single-scroll 6-section Profile tab
-- [ ] Prototype the fitness unlock screen's live HealthKit progress ring
-      (`HKObserverQuery` polling) — brief explicitly flags this as the hardest screen
-      and asks for a working prototype before visual design commits
+- [x] Fitness unlock screen ring prototype (#88) — found the actual HealthKit
+      polling already exists and works (`FitnessConsequenceService`, 30s timer,
+      not `HKObserverQuery` as first assumed — same brief goal of "must feel
+      real-time," different existing mechanism, no need to rebuild it). Added:
+      `FitnessRingProgress` (pure fraction engine, compound-goal aware, 10
+      tests), promoted the service's previously-private secondary-goal
+      progress to published state (a real gap — only the Shield extension
+      could see compound progress before), and `FitnessRingPrototypeView`
+      (explicitly labeled non-final, 3 Xcode previews). Also made DEBUG mock
+      HealthKit data climb slightly per call so the prototype can actually
+      demonstrate a filling ring in the simulator — existing tests unaffected
+      (verified: nothing calls it more than once). Flagged: the brief
+      describes one ring; this app's compound (2-metric) goal has no brief
+      spec for how it should render — built two concentric rings as one
+      option, not a locked decision.
 
 **Onboarding rebuild (largest single item — sequence carefully):**
 - [ ] Reconcile current 20-screen `OnboardingState` against the brief's locked
