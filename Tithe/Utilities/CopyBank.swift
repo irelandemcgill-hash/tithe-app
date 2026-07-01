@@ -356,6 +356,373 @@ enum CopyBank {
     }
 
     // ============================================================
+    // MARK: 10. Bright Studios Redesign (2026-07-01 brief) — DEFERRED
+    // ============================================================
+    // Locked copy from the Bright Studios / Daniel design brief, staged
+    // ahead of the screens that will consume it (Track B, roadmap
+    // .planning/COMPREHENSIVE-ROADMAP-CHECKLIST.md). None of this is wired
+    // into a shipping screen yet — the 5-tab IA, Clarity tab, unlock flow,
+    // and 10-screen onboarding are all pending the redesign build. Every
+    // block below is `// deferred` until its screen lands. Do not delete
+    // the current sections above when wiring these in — they describe the
+    // still-live 20-screen/current-IA app until the cutover happens.
+    //
+    // Path-aware copy takes `TitheMethod` directly (.future/.cause/
+    // .wellbeing) rather than the brief's "Future/Philanthropy/Fitness"
+    // wording — display labels differ from the frozen enum, see
+    // Redesign.Onboarding.redirectLabel(for:) for the brief's exact labels.
+    enum Redesign {
+
+        // MARK: Navigation — 5-tab IA (order + names locked)
+        // deferred
+        enum Navigation {
+            static let dashboardTab = "Dashboard"
+            static let scheduleTab = "Schedule"
+            static let clarityTab = "Clarity"
+            static let communityTab = "Community"
+            static let profileTab = "Profile"
+
+            /// Community ships as a visible (not hidden) coming-soon state in V1.
+            static let communityComingSoonHeadline = "Coming soon."
+            static let communityComingSoonBody = "The community layer is on its way. Your history and habits are building toward it."
+        }
+
+        // MARK: Shield — native ShieldConfigurationExtension
+        // deferred — distinct pool from `blockScreenGreetings` above: exactly
+        // 6 quotes, one selected per SESSION START (not per shield tap),
+        // written to App Group by the main app. Verify ShieldConfigurationProvider
+        // reads session-scoped, not tap-scoped, before wiring (task #87).
+        enum Shield {
+            static let quotePool = [
+                "The world profits from your attention every day. This is the hour it profits you.",
+                "You set this up before the urge arrived. That version of you knew something.",
+                "Every minute here is a minute that belongs to you. Spend it accordingly.",
+                "The apps you blocked are not waiting. Your attention is.",
+                "What you do in the next hour will outlast how you feel right now.",
+                "You decided what your attention was worth before this moment. Hold that.",
+            ]
+
+            /// Primary shield button — returns to the scheduled session without redirecting.
+            static let stayButton = "Stay"
+            /// Secondary shield button — text only, opens the Tithe unlock screen.
+            static let unlockOptionsButton = "Unlock Options"
+        }
+
+        // MARK: Unlock flow — 2 screens per path, shown after "Unlock Options"
+        // deferred
+        enum UnlockFlow {
+
+            // Screen 1 — Redirect Confirmation (slide-to-confirm; Deep Espresso #271b1b full bleed)
+            static let confirmationHeading = "Your attention is about to redirect."
+            static let confirmationStayFocused = "Stay Focused"
+
+            static func confirmationSubtext(for method: TitheMethod, causeName: String? = nil) -> String {
+                switch method {
+                case .future: return "Your rate moves from checking to savings."
+                case .cause: return "Your rate goes to \(causeName ?? "your cause")."
+                case .wellbeing: return "Your apps unlock when you earn it back."
+                }
+            }
+
+            // Screen 2 — Consequence Activating (no CTA; resolves on callback)
+            static func activatingHeading(for method: TitheMethod) -> String {
+                switch method {
+                case .future: return "It moved."
+                case .cause: return "It went somewhere worthy."
+                case .wellbeing: return "Earn it back."
+                }
+            }
+
+            /// Future body — "is moving" not "transferred": ACH settles in 1-3 days
+            /// but unlock fires immediately on confirmation. Never imply instant settlement.
+            static func activatingBodyFuture(amount: String) -> String {
+                "Your attention redirected. \(amount) is moving to savings."
+            }
+
+            static func activatingBodyCause(causeName: String) -> String {
+                "Your rate is on its way to \(causeName)."
+            }
+
+            /// Fitness body — live circular HealthKit progress ring, poll every 30-60s
+            /// via HKObserverQuery; apps unlock automatically at threshold (task #88).
+            static func activatingBodyFitness(threshold: String, metric: String) -> String {
+                "Your apps unlock when you hit \(threshold) \(metric)."
+            }
+        }
+
+        // MARK: Dashboard additions — accumulation + projection engine (task #83)
+        // deferred — supplements, does not replace, the existing dashboardGreetings above.
+        enum Dashboard {
+
+            static func activeDefault(for method: TitheMethod) -> String {
+                switch method {
+                case .future: return "Building something that compounds."
+                case .cause: return "Giving your attention somewhere worthy."
+                case .wellbeing: return "Earning it back."
+                }
+            }
+
+            /// "Why" input prompt (task #84) — optional, ~30 char max, fresh per session.
+            static let whyInputPrompt = "What is this time for?"
+
+            static func idleSecondary(for method: TitheMethod, value: String) -> String {
+                switch method {
+                case .future: return "Plus \(value) moved to savings."
+                case .cause: return "Plus \(value) given."
+                case .wellbeing: return "Plus \(value) earned."
+                }
+            }
+
+            static func streak(_ days: Int) -> String {
+                "\(days) days of worthy attention."
+            }
+
+            /// Quick Focus primary CTA (idle state).
+            static let quickFocusCTA = "Lock In"
+
+            // Incomplete-setup card — H1 (visibility of system status): surfaces
+            // when a redirect method is chosen but setup isn't complete yet.
+            static func incompleteSetupPrompt(for method: TitheMethod) -> String {
+                switch method {
+                case .future: return "Connect your accounts to activate Future sessions."
+                case .cause: return "Choose your cause to activate Philanthropy sessions."
+                case .wellbeing: return "Connect Apple Health to activate Fitness sessions."
+                }
+            }
+
+            static func incompleteSetupCTA(for method: TitheMethod) -> String {
+                switch method {
+                case .future: return "Connect"
+                case .cause: return "Choose"
+                case .wellbeing: return "Connect"
+                }
+            }
+
+            /// Projection copy — the primary retention mechanic (Hook Model variable
+            /// reward). Priority for pre-submission revision per the brief:
+            /// under5h/at5h/at10h are `[REVISION]` — locked for build, founder revisits
+            /// before App Store submission. at25h through at500h are locked as-is.
+            enum Projection {
+                // [REVISION] — locked for build, revisit before submission
+                static let under5h = "Your attention is beginning to go somewhere worthy."
+                static let at5h = "Five hours of attention, reclaimed. The apps you blocked made nothing from it. You did."
+                static let at10h = "Ten hours back. Most people give this away without asking what they got in return. You asked."
+                // locked
+                static let at25h = "Twenty-five hours of attention, redirected. This is what compounding looks like before anyone notices."
+                static let at50h = "Fifty hours reclaimed. Somewhere in here, something started that will outlast your phone."
+                static let at100h = "One hundred hours. Your attention went somewhere worthy every single time. That is not nothing. That is everything."
+                static let at250h = "Two hundred and fifty hours of attention, yours again. The platforms built something with less."
+                static let at500h = "Five hundred hours back. What you chose to fund instead has already changed the return."
+
+                /// Returns the correct threshold copy for a cumulative-hours value.
+                /// Picks the highest threshold reached, falling back to `under5h`.
+                static func copy(forHours hours: Double) -> String {
+                    switch hours {
+                    case 500...: return at500h
+                    case 250..<500: return at250h
+                    case 100..<250: return at100h
+                    case 50..<100: return at50h
+                    case 25..<50: return at25h
+                    case 10..<25: return at10h
+                    case 5..<10: return at5h
+                    default: return under5h
+                    }
+                }
+            }
+        }
+
+        // MARK: Schedule tab
+        // deferred
+        enum Schedule {
+            static let emptyHeading = "Your attention has no protected time yet."
+            static let emptySubline = "Add a schedule to change that."
+            static let addScheduleCTA = "Add a schedule."
+
+            /// Step 1 of the 4-step creation flow — feeds the dashboard "why" subline.
+            static let step1NamePrompt = "What is this time for?"
+
+            static let pausedLabel = "Paused"
+            static let activeLabel = "Active."
+            static let confirmCTA = "Protect this time."
+        }
+
+        // MARK: Clarity tab — Algorithm Audit entry + Goals + Patterns
+        // deferred — Goals (task #85) and Patterns (task #86) are net-new
+        // sections; the audit question flow itself already exists (A1-A5).
+        enum Clarity {
+            static let entryHeading = "Where are you spending your attention?"
+            static let entrySubheading = "Six questions. Your answers change what happens next."
+            static let auditCTA = "Begin the Audit."
+
+            static let beat1Diagnosis = "What are you spending your attention on now?"
+            static let beat2Evaluation = "Is this where you want your attention to be?"
+            static let beat3Redirection = "If not — where?"
+
+            static let auditCardHeading = "Your attention audit."
+            static let retakePrompt = "Thirty days have passed. Your patterns may have shifted. Revisit your audit."
+            static let retakeCTA = "Revisit."
+
+            // Goals — surfaces after first session
+            static let goalsHeading = "What are you building towards?"
+            static let addGoalCTA = "Add something you are building towards."
+            static let goalsEmptyState = "Goals surface after your first session. Name what you are building towards."
+
+            // Patterns — surfaces after 7 days; observational register, no coaching
+            static let patternsHeading = "When your attention moves."
+            static let patternsEmptyState = "Patterns surface after a week of sessions. Come back then."
+        }
+
+        // MARK: Profile tab — single scroll, 6 sections
+        // deferred — reorganizes/supersedes the current SettingsView structure
+        enum Profile {
+            static func memberSince(monthYear: String) -> String {
+                "Member since \(monthYear)."
+            }
+
+            static let redirectSectionTitle = "Your redirect."
+            static let appsSectionTitle = "Your apps."
+
+            static func appsRow(count: Int, exampleNames: String, remaining: Int) -> String {
+                "\(count) apps blocked — \(exampleNames), and \(remaining) more."
+            }
+
+            static let appearanceSectionTitle = "Appearance"
+            static let subscriptionSectionTitle = "Your subscription."
+
+            static func subscriptionActive(plan: String, renewsDate: String) -> String {
+                "Tithe \(plan) — renews \(renewsDate)."
+            }
+
+            static func subscriptionTrial(daysRemaining: Int) -> String {
+                "Free trial — \(daysRemaining) days remaining."
+            }
+
+            static let subscriptionLapsed = "Your trial has ended."
+            static let subscriptionLapsedCTA = "Restart my subscription."
+            static let manageInAppStore = "Manage in App Store."
+
+            static let accountSectionTitle = "Account."
+            static let signOut = "Sign out."
+            static let signOutConfirm = "Sign out of Tithe?"
+
+            /// Delete-account confirmation is intentionally plain — no softening,
+            /// no confirm-shaming. Brand-correct and legally prudent (brief, p.13).
+            static let deleteMyAccount = "Delete my account."
+            static let deleteConfirm = "This will permanently delete your session history, redirect settings, and account. This cannot be undone."
+
+            static let support = "Get help."
+        }
+
+        // MARK: Paywall — day 12-13 upsell + day 15+ hard wall
+        // deferred — UI copy for the specific push/modal/hard-wall screens;
+        // supplements the existing day-11-14 notification cadence in SubscriptionCopy above.
+        enum Paywall {
+            static func day12PushNotification(hoursReclaimed: String) -> String {
+                "In your trial, you've reclaimed \(hoursReclaimed) hours. Commit for the year. Get 4 months free."
+            }
+
+            static let day12ModalHeadline = "Commit for the year. Get 4 months free."
+
+            static func day12DynamicStat(hoursReclaimed: String) -> String {
+                "In your trial, you reclaimed \(hoursReclaimed) hours of attention. Imagine a year of that."
+            }
+
+            static let day12StatFallback = "In your trial, you built something worth keeping."
+            static let day12PrimaryCTA = "Switch to Annual"
+            static let day12SecondaryCTA = "Keep Monthly"
+
+            /// Hard wall — Deep Espresso full bleed, same register as the shield.
+            /// Not apologetic; both plans always shown; history stays viewable.
+            static let day15Headline = "Your attention is still worth something."
+            static let day15Body = "Your trial has ended. Your history is yours. Start a subscription to keep going."
+            static let day15PrimaryCTA = "Start My Subscription"
+            static let day15HistoryLink = "View my history"
+        }
+
+        // MARK: Onboarding — locked 10-screen structure (task #81, ON HOLD)
+        // deferred — the state machine + gating rebuild is intentionally held
+        // until Daniel's onboarding screens progress (see roadmap §4). Copy is
+        // staged now since it's locked regardless of build timing.
+        enum Onboarding {
+
+            // Screens 1-5 — induction sequence. No CTA, dissolve on tap,
+            // Deep Espresso #271b1b full bleed, Neue Haas Display, opacity-only fade.
+            static let screen1Welcome = "For those who know what their attention is worth."
+            static let screen2Line1 = "The apps on your phone were not built for you."
+            static let screen2Line2 = "They were built on you."
+            static let screen3Line1 = "Your attention has always been worth something."
+            static let screen3Line2 = "Now you get to set the price."
+            static let screen4Line1 = "Attention is your strongest currency."
+            static let screen4Line2 = "Most people never ask what they have been funding."
+            static let screen5Line1 = "You already know what your attention is worth."
+            static let screen5Line2 = "This is where it starts proving it."
+
+            // Screen 6 — App selection
+            static let screen6Heading = "Choose the apps."
+            static let screen6CTA = "Set my apps"
+            static let changeableInSettingsCallout = "changeable in Settings"
+
+            // Screen 7 — Redirect destination (the fork; no pre-selection — H5 error prevention)
+            static let screen7Heading = "Where does your attention go when you step away?"
+
+            /// The brief's display labels — "Philanthropy"/"Fitness" — differ from the
+            /// frozen `TitheMethod` enum cases (.cause/.wellbeing). Use this for display
+            /// text once the redesign ships; do not rename the enum cases.
+            static func redirectLabel(for method: TitheMethod) -> String {
+                switch method {
+                case .future: return "Future"
+                case .cause: return "Philanthropy"
+                case .wellbeing: return "Fitness"
+                }
+            }
+
+            static func redirectSublabel(for method: TitheMethod) -> String {
+                switch method {
+                case .future: return "Your attention goes somewhere it compounds."
+                case .cause: return "Your attention goes somewhere that outlasts the moment."
+                case .wellbeing: return "Your attention goes into the body you're building."
+                }
+            }
+
+            static let screen7CTA = "Continue"
+
+            // Screen 8 — path-specific setup
+            static let screen8RateHeading = "Set your rate."
+            static let screen8FutureBody = "Every session holds at this rate. Step away, and it moves."
+            static let screen8PhilanthropyBody = "Every session holds at this rate. Step away, and it goes somewhere worthy."
+            static let screen8RateCTA = "Set my rate"
+
+            static let screen8CStandardHeading = "Set your standard."
+            static let screen8CBody = "Step away, and your body earns it back."
+            static let screen8CCTA = "Set my standard"
+            static let screen8CStandHoursCallout = "requires Apple Watch"
+
+            // Screen 9 — deferred-setup confirmation (no accounts/permissions during onboarding)
+            static let screen9AHeading = "Before your first session, connect your accounts."
+            static let screen9ABody = "Tithe moves your rate from checking to savings when your attention redirects. You'll connect both before your first Future session."
+
+            /// Plaid connection framing — direction locked, full copy NOT yet
+            /// written per the brief's own Open Items. Route to copywriter before
+            /// wiring the first-session Plaid flow; do not treat as final.
+            static let plaidFramingDirection = "Your money stays yours. It just moves."
+            static let plaidSecurityNoteDirection = "Secured by Plaid. Tithe never stores your credentials."
+
+            static let screen9BHeading = "Before your first session, choose your cause."
+            static let screen9BBody = "When your attention redirects, your rate goes there. You'll select your cause before your first Philanthropy session."
+            static let screen9BCauseCallout = "Your cause, changeable in Settings."
+
+            static let screen9CHeading = "Before your first session, connect Apple Health."
+            static let screen9CBody = "Tithe reads your activity during redirect windows to unlock your apps. You'll connect Health before your first Fitness session."
+
+            static let screen9GotItCTA = "Got it"
+
+            // Screen 10 — Paywall/Trial (shared, all paths)
+            static let screen10Headline = "14 days. Full access. No commitment."
+            static let screen10CTA = "Start My Free Trial"
+        }
+    }
+
+    // ============================================================
     // MARK: Helpers — random selection
     // ============================================================
     // Preserved accessor APIs for rotating pools that are still in use.
