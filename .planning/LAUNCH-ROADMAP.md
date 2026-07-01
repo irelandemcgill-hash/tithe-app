@@ -1,6 +1,12 @@
 # Launch Roadmap — Tithe "Arrival" (target July 1, SOFT)
 
 > Working tracker. Strategy lives in `~/Desktop/Tithe/strategy/`. Approved 2026-06-03.
+>
+> **2026-07-01: superseded by `COMPREHENSIVE-ROADMAP-CHECKLIST.md`** — the July 1
+> soft-arrival target below assumed the current design; Bright Studios (Daniel) kicked
+> off a full redesign this same day, which resets the real timeline. The external
+> gates, critical path, and week-by-week detail below are still accurate reference —
+> read them alongside the new doc, not instead of it.
 
 ## Parked items (pick up end-of-day)
 

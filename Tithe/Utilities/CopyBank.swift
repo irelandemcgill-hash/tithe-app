@@ -570,6 +570,29 @@ enum CopyBank {
             // Patterns — surfaces after 7 days; observational register, no coaching
             static let patternsHeading = "When your attention moves."
             static let patternsEmptyState = "Patterns surface after a week of sessions. Come back then."
+
+            // pending review — the brief gives these as illustrative EXAMPLES
+            // ("Your attention tends to move in the late afternoon...") inside
+            // its body text, not as exact strings in its Locked Copy Reference
+            // table. Drafted here in the brief's register so PatternsEngine has
+            // real copy to return; treat as a draft needing a CMO pass, same
+            // status as the audit intro copy above — not brand-final.
+            static func timingPattern(moves: AttentionTiming, strongest: AttentionTiming) -> String {
+                "Your attention tends to move in the \(timingPhrase(moves)). Your \(timingPhrase(strongest)) are your strongest hours."
+            }
+
+            static func weekdayPattern(weekdayName: String) -> String {
+                "\(weekdayName)s are your most focused day."
+            }
+
+            private static func timingPhrase(_ timing: AttentionTiming) -> String {
+                switch timing {
+                case .morning:   return "mornings"
+                case .workday:   return "afternoons"
+                case .evening:   return "evenings"
+                case .lateNight: return "late nights"
+                }
+            }
         }
 
         // MARK: Profile tab — single scroll, 6 sections

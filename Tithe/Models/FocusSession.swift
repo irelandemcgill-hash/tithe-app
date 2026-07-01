@@ -19,10 +19,36 @@ struct FocusSession: Codable, Identifiable {
     /// skip it). Feeds the dashboard subline (SessionIntentInput.dashboardSubline)
     /// and Clarity/Goals session attribution (task #85).
     ///
-    /// Backward-compatible: the default `= nil` means existing call sites and
-    /// existing persisted session history (pre-dating this field) both decode
-    /// fine — Optional stored properties always use `decodeIfPresent`.
-    let sessionIntent: String? = nil
+    /// Backward-compatible: existing persisted session history (pre-dating
+    /// this field) decodes fine — Optional stored properties always use
+    /// `decodeIfPresent`.
+    let sessionIntent: String?
+
+    /// Explicit memberwise init. A property with an inline default value is
+    /// excluded from Swift's *synthesized* memberwise init entirely (it's
+    /// treated as fixed, not configurable) — an implicit init here would
+    /// silently make `sessionIntent` uneditable by every caller. Writing it
+    /// out keeps existing call sites source-compatible (the default still
+    /// applies) while actually letting new call sites set a real value.
+    init(
+        id: UUID,
+        startedAt: Date,
+        endedAt: Date,
+        durationSeconds: Int,
+        targetDurationSeconds: Int,
+        selectedAppNames: [String],
+        outcome: SessionOutcome,
+        sessionIntent: String? = nil
+    ) {
+        self.id = id
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.durationSeconds = durationSeconds
+        self.targetDurationSeconds = targetDurationSeconds
+        self.selectedAppNames = selectedAppNames
+        self.outcome = outcome
+        self.sessionIntent = sessionIntent
+    }
 }
 
 // MARK: - SessionOutcome

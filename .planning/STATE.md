@@ -16,6 +16,12 @@ progress:
 
 # Project State
 
+> **2026-07-01: See `COMPREHENSIVE-ROADMAP-CHECKLIST.md` for current source of
+> truth.** Bright Studios (Daniel) kicked off a full-app redesign this same day;
+> the roadmap below (and `LAUNCH-ROADMAP.md`) predates that and needs the new
+> doc's context to read correctly — the design timeline superseded the July 1
+> arrival target this file still assumes.
+
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-04-01)
