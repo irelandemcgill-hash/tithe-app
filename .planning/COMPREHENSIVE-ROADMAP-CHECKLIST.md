@@ -207,8 +207,14 @@ below is tracked as its own task in the tracker (see task list).
       card ("trigger apps") needs shield-attempt-per-app tracking that simply
       doesn't exist in this codebase yet — not approximated with a weaker
       proxy; tracked as new task #96.
-- [ ] Shield quote pool — verify/wire session-scoped (not tap-scoped) rotation
-      through App Group; swap in the 6 locked quotes
+- [x] Shield quote pool (#87) — **this one changes live shipping behavior**,
+      unlike the rest of Track B. Verified the mechanism was already
+      session-scoped (SessionService picks one quote at session start, the
+      extension just reads it — no per-tap re-randomization existed to fix).
+      Swapped the source pool to the brief's 6 locked quotes. Caught a real
+      gap while testing: `SessionService` has TWO `startSession` overloads,
+      each with its own separate shield-quote block — only fixed one on the
+      first pass; the test suite caught it. Both now consistent.
 
 **Structure:**
 - [ ] Restructure navigation to the locked 5-tab IA (skeleton first, content follows)

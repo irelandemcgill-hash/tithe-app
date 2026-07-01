@@ -388,10 +388,14 @@ enum CopyBank {
         }
 
         // MARK: Shield — native ShieldConfigurationExtension
-        // deferred — distinct pool from `blockScreenGreetings` above: exactly
-        // 6 quotes, one selected per SESSION START (not per shield tap),
-        // written to App Group by the main app. Verify ShieldConfigurationProvider
-        // reads session-scoped, not tap-scoped, before wiring (task #87).
+        // WIRED (task #87) — quotePool below is live: SessionService.startSession
+        // draws from it at session start. Unlike the rest of `Redesign`, this
+        // one is NOT staged/inert — it changes what the next TestFlight build's
+        // shield actually shows. Distinct pool from `blockScreenGreetings`
+        // above (that one is a different feature — ActiveSessionView's in-app
+        // 45s-interval rotation, untouched). ShieldConfigurationProvider already
+        // read session-scoped (not tap-scoped) before this task — verified, no
+        // extension-side change was needed.
         enum Shield {
             static let quotePool = [
                 "The world profits from your attention every day. This is the hour it profits you.",

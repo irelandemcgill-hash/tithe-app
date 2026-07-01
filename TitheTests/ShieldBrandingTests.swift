@@ -37,18 +37,20 @@ final class ShieldBrandingTests: XCTestCase {
         XCTAssertNotNil(written, "startSession should write a shield quote to App Group")
     }
 
-    // MARK: - Test 2: Quote is from CopyBank
+    // MARK: - Test 2: Quote is from the Bright Studios locked Shield pool
 
-    /// Verifies that the written quote is one of the CopyBank.blockScreenGreetings entries.
-    func testQuoteIsFromCopyBank() {
+    /// Verifies that the written quote is one of the brief's 6 locked Shield
+    /// quotes (task #87) — not `CopyBank.blockScreenGreetings`, which is a
+    /// different feature (ActiveSessionView's own in-app rotation).
+    func testQuoteIsFromShieldPool() {
         service.startSession(durationMinutes: 1, selectedAppNames: ["TikTok"])
 
         let written = AppGroup.defaults.string(forKey: AppGroup.Keys.shieldQuote)
         XCTAssertNotNil(written, "Shield quote should be written")
         if let quote = written {
             XCTAssertTrue(
-                CopyBank.blockScreenGreetings.contains(quote),
-                "Written quote '\(quote)' should be in CopyBank.blockScreenGreetings"
+                CopyBank.Redesign.Shield.quotePool.contains(quote),
+                "Written quote '\(quote)' should be in CopyBank.Redesign.Shield.quotePool"
             )
         }
     }

@@ -183,8 +183,14 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
 
-        // 3b. Write rotating shield quote for ShieldConfigExtension
-        let shieldQuote = CopyBank.blockScreenGreetings.randomElement() ?? CopyBank.blockScreenGreetings[0]
+        // 3b. Write rotating shield quote for ShieldConfigExtension. One quote
+        // selected here, once, at session start — the extension only ever
+        // reads this stored value, so this call site IS the "session-scoped,
+        // not tap-scoped" rotation the brief specifies (task #87). Draws from
+        // the brief's locked 6-quote Shield pool, not `blockScreenGreetings`
+        // (that pool is a different feature — ActiveSessionView's in-app
+        // 45s-interval rotation — left untouched).
+        let shieldQuote = CopyBank.Redesign.Shield.quotePool.randomElement() ?? CopyBank.Redesign.Shield.quotePool[0]
         AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
 
         // 3c. Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
@@ -226,7 +232,9 @@ final class SessionService: ObservableObject {
         self.activeTargetSeconds = targetSeconds
         self.remainingSeconds = targetSeconds
 
-        let shieldQuote = CopyBank.blockScreenGreetings.randomElement() ?? CopyBank.blockScreenGreetings[0]
+        // See the other startSession(durationMinutes:activitySelection:) overload
+        // above for the full rationale — same fix, same brief-locked pool (task #87).
+        let shieldQuote = CopyBank.Redesign.Shield.quotePool.randomElement() ?? CopyBank.Redesign.Shield.quotePool[0]
         AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
 
         // Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
