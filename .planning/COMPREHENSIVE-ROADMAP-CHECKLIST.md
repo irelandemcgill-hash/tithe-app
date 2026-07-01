@@ -217,8 +217,29 @@ below is tracked as its own task in the tracker (see task list).
       first pass; the test suite caught it. Both now consistent.
 
 **Structure:**
-- [ ] Restructure navigation to the locked 5-tab IA (skeleton first, content follows)
-- [ ] Consolidate Settings into the single-scroll 6-section Profile tab
+- [x] 5-tab IA restructure (#89) — new `Tithe/RedesignRootTabView.swift`,
+      **staged, not wired as the live root**. Found the current live app is
+      actually 2 tabs (Dashboard, Community), icon-only with no text labels —
+      a small pre-existing gap this incidentally fixes. Embeds the real
+      Dashboard/Schedule/Community where those already work; Clarity/Profile
+      are honest placeholders. Deliberately NOT flipped live: Worthy Habits
+      (#79) has no home in this 5-tab IA and isn't in the brief at all —
+      shipping this as the real root now could silently drop a working
+      feature before that's decided.
+- [x] Community V1 "coming soon" card (#91) — built for real (not a
+      placeholder like Clarity/Profile — this IS the locked V1 behavior).
+      Existing CommunityView (Phase 13, code-complete) is untouched, becomes
+      the V2 foundation as-is; swapping back to it later is the V2 cutover.
+- [x] Profile consolidation (#90) — **documented the mapping, did not port
+      the logic.** SettingsView is 950 lines including money-adjacent bank
+      re-linking (optimistic update + revert-on-failure, Dwolla funding
+      source creation, ACH revocation) — rewriting that in one autonomous
+      pass would break this engagement's standing rule that money-adjacent
+      screens get reskinned, never logic-rewritten, without founder review.
+      The brief's 6-section Profile is also narrower than today's Settings —
+      Schedules/Calendar move to the new Schedule tab, Habits/Audit move to
+      Clarity. Found a real gap: Session/Notifications, Legal, and About
+      have no home anywhere in the brief's spec — new task #97.
 - [x] Fitness unlock screen ring prototype (#88) — found the actual HealthKit
       polling already exists and works (`FitnessConsequenceService`, 30s timer,
       not `HKObserverQuery` as first assumed — same brief goal of "must feel

@@ -21,6 +21,7 @@
 		2A68C79C5F073FBB619AD719 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F371F1276E865D95B3B2887C /* Foundation.framework */; };
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
 		3E1091E23CB92F6F4D3F02D8 /* SessionIntentInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB0E007B3C474220DB019293 /* SessionIntentInput.swift */; };
+		41699E21E1CB7CBBCA4D1A3F /* RedesignRootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0297B346A4A6D8C1E3193978 /* RedesignRootTabView.swift */; };
 		42F1D952759881B788FABFCA /* FitnessRingProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 509143D640FCDE3C9C966A25 /* FitnessRingProgress.swift */; };
 		440D8BEEE2F795B1660CB140 /* CommunityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 132AA72E5AEC335DBFD95266 /* CommunityService.swift */; };
 		46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
@@ -290,6 +291,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0297B346A4A6D8C1E3193978 /* RedesignRootTabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RedesignRootTabView.swift; sourceTree = "<group>"; };
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
 		11FB9B1139C33BA415B1EDF9 /* TitheInfoSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheInfoSheet.swift; sourceTree = "<group>"; };
 		132AA72E5AEC335DBFD95266 /* CommunityService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityService.swift; path = Tithe/Services/CommunityService.swift; sourceTree = SOURCE_ROOT; };
@@ -661,6 +663,7 @@
 				EEE00003 /* Screens */,
 				8D558966B4100AF62A10EA26 /* Fonts */,
 				79BD556DB2CED25D385D1B7E /* Components */,
+				0297B346A4A6D8C1E3193978 /* RedesignRootTabView.swift */,
 			);
 			path = Tithe;
 			sourceTree = "<group>";
@@ -1358,6 +1361,7 @@
 				49EDFE74E0274E08276F5FF7 /* PatternsEngine.swift in Sources */,
 				42F1D952759881B788FABFCA /* FitnessRingProgress.swift in Sources */,
 				CC1A6D25F5DF12C3E2C079B3 /* FitnessRingPrototypeView.swift in Sources */,
+				41699E21E1CB7CBBCA4D1A3F /* RedesignRootTabView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
