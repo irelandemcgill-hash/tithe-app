@@ -128,9 +128,7 @@ struct ScheduleListView: View {
     }
 
     private func timeRange(start: Date, end: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        return "\(formatter.string(from: start)) – \(formatter.string(from: end))"
+        start.formattedTimeRange(to: end)
     }
 
     private func deleteSchedule(_ schedule: SchemaV1.FocusSchedule) {

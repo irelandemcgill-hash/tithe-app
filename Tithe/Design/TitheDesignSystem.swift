@@ -492,13 +492,6 @@ enum TitheAnimation {
     /// Screen entrance, first appearance.
     static let entrance = Animation.easeOut(duration: durationEntrance)
 
-    /// Suede entrance curve — the design canvas's cubic-bezier(.2,.7,.2,1):
-    /// fast attack, long settle. Used for the staggered reveals on the
-    /// reskinned onboarding screens (audit D5).
-    static func suedeEnter(_ duration: Double) -> Animation {
-        .timingCurve(0.2, 0.7, 0.2, 1, duration: duration)
-    }
-
     /// Spring for interactive drag, pull, bounce.
     static let spring = Animation.spring(response: 0.4, dampingFraction: 0.75)
 

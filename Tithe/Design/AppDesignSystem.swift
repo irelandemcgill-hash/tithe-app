@@ -263,12 +263,9 @@ enum AppMotion {
     /// Gentle settle for ambient / decorative shifts (no bounce).
     static let gentle   = Animation.spring(duration: 0.6, bounce: 0.0)
 
-    // ─ Stagger — cascade list/grid entrances (30–80ms between items) ─
+    // ─ Stagger — cascade list/grid entrances ─
+    /// Per-item entrance delay unit (used by Screen5B, ReceiptView).
     static let staggerStep: Double = 0.05
-    /// Per-index entrance delay, capped so long lists never feel slow.
-    static func staggerDelay(_ index: Int, cap: Int = 8) -> Double {
-        Double(min(index, cap)) * staggerStep
-    }
 
     // ─ Reduce Motion gate ─
     /// Returns nil when Reduce Motion is on, so callers fall back to no movement.

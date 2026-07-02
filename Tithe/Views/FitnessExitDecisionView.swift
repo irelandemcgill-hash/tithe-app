@@ -348,10 +348,6 @@ enum FitnessDebtManager {
         }
     }
 
-    /// Clears the active fitness debt.
-    static func clearDebt() {
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
-    }
 }
 
 // MARK: - Preview

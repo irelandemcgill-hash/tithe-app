@@ -1,5 +1,4 @@
 import SwiftUI
-import WebKit
 
 // MARK: - Terms of Service View
 // Loads the canonical terms of service from takeyourtithe.com/terms.

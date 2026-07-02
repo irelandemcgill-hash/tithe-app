@@ -143,12 +143,4 @@ final class ScheduleService: ObservableObject {
         )
     }
 
-    /// Extends the active session end time if the scheduled end is later.
-    /// Called from DeviceActivityMonitorExtension intervalDidStart path.
-    func extendActiveSessionIfNeeded(scheduleEndTime: Date) {
-        let currentEnd = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionScheduledEnd)
-        let newEnd = scheduleEndTime.timeIntervalSince1970
-        let maxEnd = max(currentEnd, newEnd)
-        AppGroup.defaults.set(maxEnd, forKey: AppGroup.Keys.sessionScheduledEnd)
-    }
 }

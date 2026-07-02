@@ -189,3 +189,22 @@ struct StartingScheduleBlock: Equatable, Identifiable {
         lhs.appSelectionData == rhs.appSelectionData
     }
 }
+
+// MARK: - Shared time-range formatting
+
+/// Cached formatter — allocating a DateFormatter per row render is the
+/// classic list-scroll tax; both schedule surfaces share this one instance.
+private let sharedTimeRangeFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.timeStyle = .short
+    return formatter
+}()
+
+extension Date {
+    /// "9:00 AM – 10:30 AM" — the one time-range format the schedule surfaces
+    /// (StartingScheduleFlowView, ScheduleListView) render. Consolidated from
+    /// two identical private implementations (2026-07 audit).
+    func formattedTimeRange(to end: Date) -> String {
+        "\(sharedTimeRangeFormatter.string(from: self)) – \(sharedTimeRangeFormatter.string(from: end))"
+    }
+}

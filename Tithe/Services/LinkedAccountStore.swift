@@ -34,23 +34,9 @@ struct LinkedAccountStore {
 
     // MARK: - Convenience
 
-    /// The user's checking account (source of funds for tithe debits).
-    func loadSource() -> LinkedAccount? {
-        load(role: .source)
-    }
-
     /// The user's savings or investment account (destination for tithe credits).
     func loadDestination() -> LinkedAccount? {
         load(role: .destination)
-    }
-
-    /// Removes both source and destination accounts from the Keychain and App Group.
-    func clearAll() {
-        KeychainService.clear(key: .source)
-        KeychainService.clear(key: .destination)
-        // Belt-and-suspenders: also clear legacy storage
-        KeychainService.clear()
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.linkedAccount)
     }
 
     // MARK: - Legacy API (backward compatibility)

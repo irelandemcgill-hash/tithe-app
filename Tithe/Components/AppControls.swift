@@ -379,95 +379,6 @@ struct FieldRow<Value: View>: View {
     }
 }
 
-// MARK: - Destination card (§2.2)
-
-/// The choose-your-path widget — a full-bleed fillable image card with a big
-/// Black-caps name and a glass affordance. Selected state uses the one sanctioned
-/// oxblood accent (only one card chosen at a time → one oxblood per screen).
-/// PHOTOGRAPHY IS PLACEHOLDER: with no `image`, falls back to a blueDeep fill
-/// (flag F6 — real photography differentiates the three cards).
-struct DestinationCard: View {
-    let name: String
-    let subtitle: String
-    var image: String? = nil
-    let isSelected: Bool
-    let action: () -> Void
-
-    private let cardHeight: CGFloat = 226
-
-    var body: some View {
-        Button(action: action) {
-            ZStack(alignment: .bottomLeading) {
-                // Fill — photo or blueDeep placeholder.
-                Group {
-                    if let image {
-                        Image(image).resizable().scaledToFill()
-                    } else {
-                        AppColor.blueDeep
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-
-                // Bottom scrim for cream legibility.
-                LinearGradient(
-                    colors: [.clear, AppColor.ink.opacity(0.5)],
-                    startPoint: .center, endPoint: .bottom
-                )
-
-                // Top-right glass affordance (↗ → check when chosen).
-                VStack {
-                    HStack {
-                        Spacer()
-                        affordance
-                    }
-                    Spacer()
-                }
-                .padding(Space.md)
-
-                // Name + one-line descriptor, lower-left.
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    if isSelected {
-                        AppText.eyebrow("Chosen", color: AppColor.cream)
-                    }
-                    AppText.displaySection(name, color: AppColor.cream)
-                    Text(subtitle)
-                        .font(AppFont.body)
-                        .foregroundColor(AppColor.cream72)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(Space.md)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: cardHeight)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
-                    .strokeBorder(isSelected ? AppColor.oxblood : AppColor.cream22,
-                                  lineWidth: isSelected ? 2 : 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
-        }
-        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.92))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(name). \(subtitle)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint("Double tap to choose this path")
-    }
-
-    private var affordance: some View {
-        ZStack {
-            Circle().fill(isSelected ? AppColor.oxblood : Color.white.opacity(0.28))
-            Circle().strokeBorder(isSelected ? Color.clear : Color.white.opacity(0.5), lineWidth: 1)
-            Image(systemName: isSelected ? "checkmark" : "arrow.up.right")
-                .imageScale(.small)
-                .foregroundColor(AppColor.cream)
-        }
-        .frame(width: 34, height: 34)
-        .animation(.easeInOut(duration: 0.4), value: isSelected)
-    }
-}
-
 // MARK: - Note block (radical-transparency hairline rows)
 
 /// A hairline-framed "label / value" block used on the setup + permission
@@ -511,48 +422,6 @@ struct NoteBlock: View {
     }
 }
 
-// MARK: - Empty state (§2.7)
-
-/// A spare, type-and-space empty screen — never an illustration or grey "no data"
-/// graphic (handoff anti-pattern). Mist ground, fades in on first appear.
-struct EmptyState: View {
-    let eyebrow: String
-    let title: String
-    let message: String
-    var actionTitle: String? = nil
-    var action: (() -> Void)? = nil
-
-    @State private var shown = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(spacing: Space.md) {
-            Spacer()
-            AppText.eyebrow(eyebrow)
-            AppText.displayTitle(title).multilineTextAlignment(.center)
-            Text(message)
-                .font(AppFont.body)
-                .foregroundColor(AppColor.ink62)
-                .multilineTextAlignment(.center)
-                .lineSpacing(7)
-            if let actionTitle, let action {
-                SolidPill(title: actionTitle, action: action)
-                    .padding(.top, Space.sm)
-            }
-            Spacer()
-        }
-        .padding(.horizontal, Space.xl)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(AppColor.mist.ignoresSafeArea())
-        .opacity(shown ? 1 : 0)
-        .onAppear {
-            if reduceMotion { shown = true }
-            else { withAnimation(.easeIn(duration: 0.4)) { shown = true } }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 // MARK: - Gradient ground modifier (UI 2.0)
 
 /// Full-bleed background for an immersive 2.0 ground (pearl / slate / sky / etc.).
@@ -591,22 +460,6 @@ struct WordmarkLockup: View {
     var height: CGFloat = 72
     var body: some View {
         Image("WordmarkLockup")
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(height: height)
-            .foregroundColor(color)
-            .accessibilityLabel("Tithe")
-    }
-}
-
-/// The TITHE wordmark alone (LOGO-03), official letterforms. Replaces the legacy
-/// `TitheLogo` PNG used by PageHeader as screens migrate.
-struct Wordmark: View {
-    var color: Color = AppColor.ink
-    var height: CGFloat = 18
-    var body: some View {
-        Image("Wordmark")
             .renderingMode(.template)
             .resizable()
             .scaledToFit()

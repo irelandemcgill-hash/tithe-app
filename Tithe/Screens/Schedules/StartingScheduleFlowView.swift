@@ -416,9 +416,7 @@ struct StartingScheduleFlowView: View {
         let cal = Calendar.current
         guard let start = cal.date(from: DateComponents(hour: block.startHour, minute: block.startMinute)) else { return "" }
         let end = start.addingTimeInterval(TimeInterval(block.durationMinutes * 60))
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        return "\(formatter.string(from: start)) – \(formatter.string(from: end))"
+        return start.formattedTimeRange(to: end)
     }
 
     private func consequenceLabel(_ block: StartingScheduleBlock) -> String? {

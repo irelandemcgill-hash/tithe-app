@@ -74,37 +74,21 @@ final class NotificationService: ObservableObject {
     /// Voice: Higher Self. Composed, unhurried, direct. No exclamation marks, no emojis.
     enum Copy {
 
-        // Focus Reminders (scheduled before typical focus times)
-        static let focusReminders: [String] = [
-            "Your focus window is approaching. Set your intention.",
-            "The next hour belongs to you. Begin when you are ready.",
-            "A clear block of time is waiting. Step into it.",
-        ]
-
         // Session Summaries (after a completed session)
         static let sessionComplete: [String] = [
             "Session complete. Your attention stayed where you placed it.",
             "Logged.",
         ]
 
-        // Redirect Encouragement (after a tithe was fulfilled)
-        static let redirectComplete: [String] = [
-            "Your tithe has been fulfilled. Even a lapse became something worthwhile.",
-            "Attention redirected. Nothing was wasted.",
-        ]
-
-        // Re-engagement (user hasn't opened the app in 3+ days)
-        static let reengagement: String =
-            "It has been a few days. Your next session is ready when you are."
+        // Focus-reminder, redirect-complete, and re-engagement copy removed
+        // with their unwired notification methods (2026-07 audit) — recover
+        // from git alongside the methods if the product wants them.
     }
 
     // MARK: - Notification Identifiers
 
     private enum Identifier {
-        static let focusReminder    = "tithe.focus.reminder"
         static let sessionSummary   = "tithe.session.summary"
-        static let redirectComplete = "tithe.redirect.complete"
-        static let reengagement     = "tithe.reengagement"
         /// Prefix — full ID is "tithe.schedule.reminder.{uuid}"
         static let scheduleReminder = "tithe.schedule.reminder"
         /// Prefix — full ID is "tithe.calendar.alert.{eventId}"
@@ -113,38 +97,12 @@ final class NotificationService: ObservableObject {
         static let auditCheckIn     = "tithe.audit.checkin"
     }
 
-    // MARK: - Schedule Focus Reminder
-
-    /// Schedules a daily focus reminder at the user's preferred hour.
-    /// Defaults to 9:00 AM if no preference is set.
-    func scheduleDailyFocusReminder(hour: Int = 9, minute: Int = 0) {
-        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = "Tithe"
-        content.body = Copy.focusReminders.randomElement() ?? Copy.focusReminders[0]
-        content.sound = .default
-
-        var dateComponents = DateComponents()
-        dateComponents.hour = hour
-        dateComponents.minute = minute
-
-        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
-        let request = UNNotificationRequest(
-            identifier: Identifier.focusReminder,
-            content: content,
-            trigger: trigger
-        )
-
-        center.add(request)
-    }
-
     // Streak nudges were removed alongside the dashboard streak mechanic.
     // The Algorithm Audit critiques streak engagement on competing platforms;
     // running our own afternoon "don't break it" nudge contradicted that
-    // critique. The notifStreaksEnabled preference key is repurposed below
-    // to gate the re-engagement reminder only — a once-every-3-days
-    // observational ping, not a streak preservation mechanic.
+    // critique. The daily focus reminder and the 3-day re-engagement ping
+    // were removed by the 2026-07 audit — both were fully built but never
+    // wired to a caller (recoverable from git if the product wants them).
 
     // MARK: - Fire Session Complete
 
@@ -158,52 +116,6 @@ final class NotificationService: ObservableObject {
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
         let request = UNNotificationRequest(
             identifier: "\(Identifier.sessionSummary).\(UUID().uuidString)",
-            content: content,
-            trigger: trigger
-        )
-
-        center.add(request)
-    }
-
-    // MARK: - Fire Redirect Complete
-
-    /// Fires after a tithe redirect (savings, donation, or workout) is fulfilled.
-    func fireRedirectComplete() {
-        let content = UNMutableNotificationContent()
-        content.title = "Tithe"
-        content.body = Copy.redirectComplete.randomElement() ?? Copy.redirectComplete[0]
-        content.sound = .default
-
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
-        let request = UNNotificationRequest(
-            identifier: "\(Identifier.redirectComplete).\(UUID().uuidString)",
-            content: content,
-            trigger: trigger
-        )
-
-        center.add(request)
-    }
-
-    // MARK: - Schedule Re-engagement
-
-    /// Schedules a notification for 3 days from now. Should be reset every time the app opens.
-    func scheduleReengagement() {
-        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifStreaksEnabled) else { return }
-
-        // Cancel any existing re-engagement notification first
-        center.removePendingNotificationRequests(withIdentifiers: [Identifier.reengagement])
-
-        let content = UNMutableNotificationContent()
-        content.title = "Tithe"
-        content.body = Copy.reengagement
-        content.sound = .default
-
-        let trigger = UNTimeIntervalNotificationTrigger(
-            timeInterval: 3 * 24 * 60 * 60, // 3 days
-            repeats: false
-        )
-        let request = UNNotificationRequest(
-            identifier: Identifier.reengagement,
             content: content,
             trigger: trigger
         )
@@ -450,11 +362,6 @@ final class NotificationService: ObservableObject {
         center.add(UNNotificationRequest(identifier: Identifier.weeklySummary, content: content, trigger: trigger))
     }
 
-    /// Cancels the weekly summary notification.
-    func cancelWeeklySummary() {
-        center.removePendingNotificationRequests(withIdentifiers: [Identifier.weeklySummary])
-    }
-
     // MARK: - Audit Check-In (30-day periodic)
 
     /// Schedules a single local notification at the given date to prompt an audit check-in.
@@ -492,17 +399,10 @@ final class NotificationService: ObservableObject {
 
     // MARK: - Cancel All
 
+    /// Removes every pending Tithe notification. Called on sign-out so a
+    /// signed-out user stops receiving session/summary/audit pings; also
+    /// clears any stale requests scheduled by older builds.
     func cancelAll() {
         center.removeAllPendingNotificationRequests()
-    }
-
-    // MARK: - Cancel by Category
-
-    func cancelFocusReminders() {
-        center.removePendingNotificationRequests(withIdentifiers: [Identifier.focusReminder])
-    }
-
-    func cancelReengagement() {
-        center.removePendingNotificationRequests(withIdentifiers: [Identifier.reengagement])
     }
 }

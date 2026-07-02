@@ -1,5 +1,4 @@
 import SwiftUI
-import WebKit
 
 // MARK: - Privacy Policy View
 // Loads the canonical privacy policy from takeyourtithe.com/privacy.

@@ -45,7 +45,6 @@
 		AAA00002 /* OnboardingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00002 /* OnboardingState.swift */; };
 		AAA00003 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00003 /* Theme.swift */; };
 		AAA00004 /* OnboardingContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00004 /* OnboardingContainerView.swift */; };
-		AAA00005 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00005 /* HomeView.swift */; };
 		AAA00007 /* Screen2_Problem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00007 /* Screen2_Problem.swift */; };
 		AAA00020 /* LinkedAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00020 /* LinkedAccount.swift */; };
 		AAA00021 /* LinkedAccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00021 /* LinkedAccountStore.swift */; };
@@ -184,7 +183,6 @@
 		BBB00170 /* CommunityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00171 /* CommunityView.swift */; };
 		BBB00172 /* AggregateStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00173 /* AggregateStatsView.swift */; };
 		BBB00174 /* FriendsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00175 /* FriendsListView.swift */; };
-		BC8CDA63C66B9BE75427955C /* TitheInfoSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FB9B1139C33BA415B1EDF9 /* TitheInfoSheet.swift */; };
 		BE3F295B0FA84C18B3004E0D /* SchemaV3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 738726AB8AD04B49ADD3A1C9 /* SchemaV3Tests.swift */; };
 		BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */; };
 		C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */; };
@@ -214,8 +212,6 @@
 		D7A1F30E4B9C82A1F6E50027 /* AmbientPresenceBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50028 /* AmbientPresenceBackground.swift */; };
 		D7A1F30E4B9C82A1F6E5002A /* TitheLaunchDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */; };
 		D7A1F30E4B9C82A1F6E5002C /* FoundingAcknowledgmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5002B /* FoundingAcknowledgmentView.swift */; };
-		D7A1F30E4B9C82A1F6E500A1 /* AuditQuiz.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E500A2 /* AuditQuiz.swift */; };
-		D7A1F30E4B9C82A1F6E500B1 /* AuditSwipeCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E500B2 /* AuditSwipeCard.swift */; };
 		D7A1F30E4B9C82A1F6E500C1 /* AuditFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E500C2 /* AuditFlowView.swift */; };
 		E019ACA0E77CDE16E5F57C97 /* GoalStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35F941F7C6D38AB4BA0339E /* GoalStoreTests.swift */; };
 		E713040001000002 /* InviteLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E713040001000001 /* InviteLinkView.swift */; };
@@ -293,7 +289,6 @@
 /* Begin PBXFileReference section */
 		0297B346A4A6D8C1E3193978 /* RedesignRootTabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RedesignRootTabView.swift; sourceTree = "<group>"; };
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
-		11FB9B1139C33BA415B1EDF9 /* TitheInfoSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheInfoSheet.swift; sourceTree = "<group>"; };
 		132AA72E5AEC335DBFD95266 /* CommunityService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityService.swift; path = Tithe/Services/CommunityService.swift; sourceTree = SOURCE_ROOT; };
 		19945A3A4D37D080E6AFD044 /* Goal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Goal.swift; sourceTree = "<group>"; };
 		1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Regular.ttf"; sourceTree = "<group>"; };
@@ -333,7 +328,6 @@
 		BBB00002 /* OnboardingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingState.swift; sourceTree = "<group>"; };
 		BBB00003 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		BBB00004 /* OnboardingContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingContainerView.swift; sourceTree = "<group>"; };
-		BBB00005 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		BBB00007 /* Screen2_Problem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen2_Problem.swift; sourceTree = "<group>"; };
 		BBB00013 /* Tithe.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tithe.entitlements; sourceTree = "<group>"; };
 		BBB00014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -489,8 +483,6 @@
 		D7A1F30E4B9C82A1F6E50028 /* AmbientPresenceBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AmbientPresenceBackground.swift; path = Tithe/Screens/Community/AmbientPresenceBackground.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheLaunchDate.swift; path = Tithe/Models/TitheLaunchDate.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E5002B /* FoundingAcknowledgmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoundingAcknowledgmentView.swift; path = Tithe/Screens/FoundingAcknowledgmentView.swift; sourceTree = SOURCE_ROOT; };
-		D7A1F30E4B9C82A1F6E500A2 /* AuditQuiz.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditQuiz.swift; path = Tithe/Screens/AuditQuiz.swift; sourceTree = SOURCE_ROOT; };
-		D7A1F30E4B9C82A1F6E500B2 /* AuditSwipeCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditSwipeCard.swift; path = Tithe/Screens/AuditSwipeCard.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E500C2 /* AuditFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditFlowView.swift; path = Tithe/Screens/AuditFlowView.swift; sourceTree = SOURCE_ROOT; };
 		D9534BB48AD94C349C06B0DE /* HabitCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitCategory.swift; sourceTree = "<group>"; };
 		DDDD00000000000000000001 /* Figtree-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Figtree-SemiBold.ttf"; sourceTree = "<group>"; };
@@ -575,7 +567,6 @@
 			isa = PBXGroup;
 			children = (
 				30EF06556474E89A7BB2B0B9 /* TitheSelectionPill.swift */,
-				11FB9B1139C33BA415B1EDF9 /* TitheInfoSheet.swift */,
 				846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */,
 				BBB000SU01 /* TitheSuedeBackground.swift */,
 				BBB000SU02 /* TitheSuedeControls.swift */,
@@ -654,7 +645,6 @@
 				BBB00050 /* AppGroup.swift */,
 				BBB00003 /* Theme.swift */,
 				BBB00004 /* OnboardingContainerView.swift */,
-				BBB00005 /* HomeView.swift */,
 				EEE00012 /* Design */,
 				EEE00008 /* Models */,
 				EEE00009 /* Services */,
@@ -691,8 +681,6 @@
 				BBB00213 /* Screen13_Paywall.swift */,
 				BBB00214 /* Screen14_Celebration.swift */,
 				D7A1F30E4B9C82A1F6E50007 /* AuditOnboardingView.swift */,
-				D7A1F30E4B9C82A1F6E500A2 /* AuditQuiz.swift */,
-				D7A1F30E4B9C82A1F6E500B2 /* AuditSwipeCard.swift */,
 				D7A1F30E4B9C82A1F6E500C2 /* AuditFlowView.swift */,
 				D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */,
 				D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */,
@@ -1218,7 +1206,6 @@
 				AAA00080 /* TitheDesignSystem.swift in Sources */,
 				AAA00081 /* AppDesignSystem.swift in Sources */,
 				AAA00004 /* OnboardingContainerView.swift in Sources */,
-				AAA00005 /* HomeView.swift in Sources */,
 				AAA00202 /* Screen1_Thesis.swift in Sources */,
 				AAA00007 /* Screen2_Problem.swift in Sources */,
 				AAA00203 /* Screen3_SignIn.swift in Sources */,
@@ -1316,8 +1303,6 @@
 				D7A1F30E4B9C82A1F6E50005 /* AuditService.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50006 /* CommitmentGeneratorService.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50010 /* AuditOnboardingView.swift in Sources */,
-				D7A1F30E4B9C82A1F6E500A1 /* AuditQuiz.swift in Sources */,
-				D7A1F30E4B9C82A1F6E500B1 /* AuditSwipeCard.swift in Sources */,
 				D7A1F30E4B9C82A1F6E500C1 /* AuditFlowView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50011 /* AuditPlatformSelectionView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50012 /* AuditQuestionView.swift in Sources */,
@@ -1347,7 +1332,6 @@
 				HB100003 /* DashboardHabitCard.swift in Sources */,
 				HB100004 /* WorthyHabitPrompt.swift in Sources */,
 				F62CB49E0DF032E7F5BB43F3 /* TitheSelectionPill.swift in Sources */,
-				BC8CDA63C66B9BE75427955C /* TitheInfoSheet.swift in Sources */,
 				787E4D3CC4D99273E86C15D3 /* TitheScreenWrapper.swift in Sources */,
 				AAA000SU01 /* TitheSuedeBackground.swift in Sources */,
 				AAA000SU02 /* TitheSuedeControls.swift in Sources */,

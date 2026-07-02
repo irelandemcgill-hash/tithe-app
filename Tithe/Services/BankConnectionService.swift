@@ -126,52 +126,20 @@ class BankConnectionService: ObservableObject {
 
     // MARK: - Re-link Flow
 
-    /// Fetches a link token in "update mode" for re-authenticating a stale bank connection.
-    /// Called when ITEM_LOGIN_REQUIRED is returned from a transfer or the user taps "Re-authenticate".
-    /// On success, sets linkState to .ready with the update-mode link token.
-    func fetchRelinkToken() async {
-        linkState = .loading
-
-        switch mode {
-        case .mock:
-            // In mock mode, simulate re-link by going straight to ready
-            try? await Task.sleep(for: .seconds(1))
-            linkState = .ready("mock-relink-token")
-        case .live:
-            await liveFetchRelinkToken()
-        }
-    }
-
     /// Whether the linked account needs re-authentication (bank connection went stale).
+    ///
+    /// Set by `checkWebhookRelinkStatus()` (Plaid webhook → Firestore flag →
+    /// foreground poll). ⚠️ 2026-07 audit: no UI consumes this flag yet — a
+    /// webhook-flagged broken connection is invisible until a settle attempt
+    /// independently fails pre-flight. Surface a relink prompt (Settings
+    /// banner / Profile "Your Redirect" section) when that screen is designed.
+    /// The half-built helpers that lived here (fetchRelinkToken /
+    /// markNeedsRelink / clearRelinkNeeded — zero callers) were removed by
+    /// the audit; recover from git when the surface gets built.
     @Published var needsRelink: Bool = false
 
     /// Reason for re-link (set by webhook: "ITEM_LOGIN_REQUIRED", "USER_PERMISSION_REVOKED", etc.)
     @Published var relinkReason: String?
-
-    /// Called when a transfer fails with ITEM_LOGIN_REQUIRED — prompts user to re-authenticate.
-    func markNeedsRelink() {
-        needsRelink = true
-    }
-
-    /// Called after successful re-authentication to clear the re-link prompt.
-    func clearRelinkNeeded() {
-        needsRelink = false
-        relinkReason = nil
-        // Clear the flag in Firestore so webhook state is reset
-        if let uid = Auth.auth().currentUser?.uid {
-            let userRef = Firestore.firestore().collection("users").document(uid)
-            userRef.updateData([
-                "plaidNeedsRelink": false,
-                "plaidRelinkItemId": FieldValue.delete(),
-                "plaidRelinkReason": FieldValue.delete(),
-                "plaidRelinkAt": FieldValue.delete(),
-            ]) { error in
-                if let error {
-                    TitheLog.bank.error("Failed to clear plaidNeedsRelink: \(error.localizedDescription)")
-                }
-            }
-        }
-    }
 
     // MARK: - Webhook Relink Check
 
@@ -253,25 +221,6 @@ class BankConnectionService: ObservableObject {
 
         } catch {
             TitheLog.bank.error("createLinkToken error: \(error.localizedDescription)")
-            linkState = .error(.tokenFetchFailed)
-        }
-    }
-
-    private func liveFetchRelinkToken() async {
-        do {
-            let callable = Functions.functions().httpsCallable("createRelinkToken")
-            let result = try await callable.call([:])
-
-            guard let data = result.data as? [String: Any],
-                  let linkToken = data["linkToken"] as? String else {
-                linkState = .error(.tokenFetchFailed)
-                return
-            }
-
-            linkState = .ready(linkToken)
-
-        } catch {
-            TitheLog.bank.error("createRelinkToken error: \(error.localizedDescription)")
             linkState = .error(.tokenFetchFailed)
         }
     }

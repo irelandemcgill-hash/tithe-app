@@ -3,30 +3,14 @@ import SwiftUI
 // MARK: - TitheOnboardingScreen
 
 /// Template wrapper for always-dark onboarding and immersive screens.
+/// LIVE: used by the three values-quiz screens (QuizScreen1/2/3), reached
+/// via Settings → Worthy Habits → "Retake values quiz". (2026-07 audit note:
+/// an automated dead-code scan misflagged this — the compiler disagreed.)
 ///
 /// Provides the standard Tithe onboarding layout:
 /// - `espressoDeep` full-bleed background
 /// - Staggered fade-in animation
 /// - No safe area insets (edge-to-edge)
-///
-/// Usage:
-/// ```swift
-/// TitheOnboardingScreen {
-///     Spacer().frame(height: 120)
-///
-///     Text("Headline")
-///         .font(TitheTypography.headlineMedium)
-///         .foregroundColor(TitheColors.cream)
-///
-///     Spacer()
-///
-///     TitheContinueButton(title: "Continue") {
-///         state.advance()
-///     }
-///     .padding(.horizontal, 32)
-///     .padding(.bottom, 60)
-/// }
-/// ```
 struct TitheOnboardingScreen<Content: View>: View {
 
     @ViewBuilder let content: () -> Content
@@ -99,28 +83,3 @@ extension View {
     }
 }
 
-// MARK: - Preview
-
-#Preview {
-    TitheOnboardingScreen {
-        Spacer().frame(height: 120)
-
-        Text("Screen Title")
-            .font(TitheTypography.headlineMedium)
-            .foregroundColor(TitheColors.cream)
-            .multilineTextAlignment(.center)
-
-        Spacer().frame(height: 12)
-
-        Text("Supporting copy that explains\nwhat this screen is about.")
-            .font(TitheTypography.bodySmall)
-            .foregroundColor(TitheColors.cream.opacity(TitheOpacity.heavy))
-            .multilineTextAlignment(.center)
-
-        Spacer()
-
-        TitheContinueButton(title: "Continue") {}
-            .padding(.horizontal, 32)
-            .padding(.bottom, 60)
-    }
-}

@@ -103,50 +103,6 @@ struct TitheSelectionPill<Content: View>: View {
     }
 }
 
-// MARK: - TitheSelectionCard
-
-/// Card-style selection (used for Redirect, LinkAccounts destination cards).
-/// Shows an indicator dot when selected instead of filling the background.
-struct TitheSelectionCard<Content: View>: View {
-
-    let isSelected: Bool
-    let action: () -> Void
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        Button {
-            TitheHaptics.tap()
-            action()
-        } label: {
-            content()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(24)
-                .background(TitheColors.espressoDeep)
-                .overlay(
-                    RoundedRectangle(cornerRadius: TitheRadius.none)
-                        .strokeBorder(
-                            isSelected ? TitheColors.interactive : TitheColors.cream.opacity(TitheOpacity.light),
-                            lineWidth: isSelected ? 1.5 : 1
-                        )
-                )
-                .overlay(alignment: .topTrailing) {
-                    if isSelected {
-                        Circle()
-                            .fill(TitheColors.interactive)
-                            .frame(width: 8, height: 8)
-                            .padding(12)
-                            .transition(.scale.combined(with: .opacity))
-                            .accessibilityHidden(true)
-                    }
-                }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityHint("Double tap to select")
-        .animation(TitheAnimation.default, value: isSelected)
-    }
-}
-
 // MARK: - Preview
 
 #Preview("Selection Pill") {
