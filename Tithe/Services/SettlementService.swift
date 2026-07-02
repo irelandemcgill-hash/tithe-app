@@ -211,13 +211,29 @@ final class SettlementService: ObservableObject {
             // either confirm "processed" (no visible change) or revert to
             // outstanding on a "failed"/"cancelled" terminal status (via the
             // un-settlement reconciliation in checkPendingTransfers).
-            let updated = record.markingSettled(
-                at: now(),
+            // Fresh-transform (2026-07 audit hardening): apply the settle to
+            // the record as it exists NOW, not to the pre-await snapshot — a
+            // wholesale `{ _ in updated }` replacement would silently overwrite
+            // any change a concurrent writer made to this record while the
+            // transfer call was in flight. Same business values either way.
+            let settledAt = now()
+            var persisted: ConsequenceRecord?
+            consequenceStore.update(id: record.id) { fresh in
+                let updated = fresh.markingSettled(
+                    at: settledAt,
+                    transferId: transferId,
+                    transferStatus: "pending"
+                )
+                persisted = updated
+                return updated
+            }
+            // update() no-ops if the id vanished (defensive) — return a
+            // coherent record either way so the caller's UI can proceed.
+            return .settled(persisted ?? record.markingSettled(
+                at: settledAt,
                 transferId: transferId,
                 transferStatus: "pending"
-            )
-            consequenceStore.update(id: record.id) { _ in updated }
-            return .settled(updated)
+            ))
         case .needsRelink:
             return .needsRelink
         case .insufficientFunds(let available):

@@ -83,14 +83,22 @@ struct TitheApp: App {
         let healthKitSvc = HealthKitService()
         let donationSvc = DonationService()
         let savingsSvc = SavingsConsequenceService()
+
+        // ONE ConsequenceStore for all three consequence-writing services
+        // (2026-07 audit hardening). The store is stateless today, so separate
+        // instances happen to be safe — but a single injected instance means a
+        // future cache or lock inside the store protects every writer instead
+        // of silently fragmenting.
+        let consequenceStore = ConsequenceStore()
+
         let fitnessConsequenceSvc = FitnessConsequenceService(
             healthKitService: healthKitSvc,
-            consequenceStore: ConsequenceStore()
+            consequenceStore: consequenceStore
         )
 
         // Wire fitness dispatch closure into ConsequenceService
         let consequenceSvc = ConsequenceService(
-            consequenceStore: ConsequenceStore(),
+            consequenceStore: consequenceStore,
             linkedAccountStore: LinkedAccountStore(),
             savingsService: savingsSvc,
             donationService: donationSvc,
@@ -123,7 +131,7 @@ struct TitheApp: App {
         // (settlingRecordId + awaitingDonation timestamps), so the deep-link
         // return path in ConsequenceService can route to settlement.
         let settlementSvc = SettlementService(
-            consequenceStore: ConsequenceStore(),
+            consequenceStore: consequenceStore,
             savingsService: savingsSvc,
             donationService: donationSvc
         )

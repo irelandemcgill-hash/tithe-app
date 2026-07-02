@@ -305,9 +305,11 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
                 // Revert to outstanding so the obligation re-surfaces — settlement
                 // is integrity-bound: if the money didn't actually move, the price
                 // isn't real and the user owes again.
-                let wasSettled = record.settledAt != nil
-                consequenceStore.update(id: record.id) {
-                    $0.updatingTransferStatus(status, outcome: .owed, clearSettled: wasSettled)
+                consequenceStore.update(id: record.id) { fresh in
+                    // Compute from the FRESH record, not the loop's pre-await
+                    // snapshot — settledAt could have changed while the status
+                    // check was in flight (2026-07 audit hardening).
+                    fresh.updatingTransferStatus(status, outcome: .owed, clearSettled: fresh.settledAt != nil)
                 }
             default:
                 // "pending" or unknown — leave as-is, retry next foreground
