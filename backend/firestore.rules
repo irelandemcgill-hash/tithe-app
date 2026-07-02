@@ -68,6 +68,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Transfer lookup — maps a Dwolla transfer id to its owning user so the
+    // dwollaWebhook function can update status without a collection-group
+    // query. Admin SDK only; never client-accessible in either direction.
+    match /transferLookup/{transferId} {
+      allow read, write: if false;
+    }
+
     // Stats — anyone authenticated can read the rollup; writes by Cloud Functions only
     match /stats/{document=**} {
       allow read: if request.auth != null;

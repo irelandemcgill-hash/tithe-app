@@ -614,6 +614,36 @@ exports.initiateDwollaTransfer = onCall(
       throw new HttpsError("invalid-argument", "Amount exceeds the maximum allowed");
     }
 
+    // Per-user velocity limit (2026-07 audit, Decision #2). The per-call cap
+    // and per-session idempotency key stop duplicates, but nothing stopped
+    // many rapid transfers with distinct sessionIds. Me-to-me limits direct
+    // fraud exposure, but a runaway or instrumented client could still hammer
+    // the rail, drain checking faster than any product behavior intends, and
+    // rack up NSF fees. Rolling 1-hour window over the audit-trail records.
+    // Realistic ceiling: a few sessions + a few settles per hour; 10 is
+    // generous for humans and hostile to scripts.
+    const MAX_TRANSFERS_PER_HOUR = 10;
+    try {
+      const oneHourAgo = admin.firestore.Timestamp.fromMillis(Date.now() - 60 * 60 * 1000);
+      const recentCount = await db
+        .collection("users").doc(uid)
+        .collection("transfers")
+        .where("createdAt", ">", oneHourAgo)
+        .count()
+        .get();
+      if (recentCount.data().count >= MAX_TRANSFERS_PER_HOUR) {
+        console.warn(`[Tithe] Velocity limit: ${uid} attempted transfer #${recentCount.data().count + 1} within an hour`);
+        throw new HttpsError("resource-exhausted", "Too many transfers in the last hour. Please try again later.");
+      }
+    } catch (velocityError) {
+      // Re-throw the limit itself; anything else (a count-query hiccup) fails
+      // OPEN — consistent with the balance check above: an infra failure must
+      // not block a legitimate consequence, and the per-call amount cap still
+      // bounds worst-case exposure.
+      if (velocityError instanceof HttpsError) throw velocityError;
+      console.error("[Tithe] Velocity check failed (failing open):", velocityError.message);
+    }
+
     try {
       // 1. Load funding source URLs from user doc
       const userDoc = await db.collection("users").doc(uid).get();
@@ -755,6 +785,21 @@ exports.initiateDwollaTransfer = onCall(
           authorizationText: authorizationText || "",
           userId: uid,
         });
+
+      // 5. Top-level lookup so the Dwolla webhook (which only knows the
+      //    transfer id) can find the owning user without a collection-group
+      //    query. Own try/catch and fail-open: the Dwolla transfer has
+      //    ALREADY succeeded by this point — a lookup-write hiccup must not
+      //    convert a real transfer into a reported failure. Worst case the
+      //    webhook logs "no lookup" and the existing client polling covers it.
+      try {
+        await db.collection("transferLookup").doc(transferId).set({
+          userId: uid,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch (lookupError) {
+        console.error(`[Tithe] transferLookup write failed for ${transferId} (webhook will fall back to polling):`, lookupError.message);
+      }
 
       console.log(`[Tithe] Dwolla transfer initiated: ${transferId} — $${Number(amount).toFixed(2)}`);
       return { success: true, transferId: transferId };
@@ -1707,3 +1752,125 @@ exports.plaidWebhook = onRequest(
 
 // seedReviewerData — REMOVED after one-time use (2026-04-13)
 // Reviewer data seeded: reviewerAppStore001 + 3 friends + stats/global + 10 shards
+
+/**
+ * dwollaWebhook — ACH transfer status push (2026-07 audit, Decision #1).
+ *
+ * Without this, transfer failures/returns/cancellations surface only when a
+ * user foregrounds the app and the client polls getDwollaTransferStatus — a
+ * failed ACH could sit "pending" in Firestore indefinitely. This makes the
+ * server-side audit trail authoritative the moment Dwolla knows the outcome.
+ *
+ * Authenticity: Dwolla signs every webhook with HMAC-SHA256 over the raw
+ * request body using the subscription's secret, sent hex-encoded in the
+ * X-Request-Signature-SHA-256 header. Verification fails closed (401), and
+ * an unset DWOLLA_WEBHOOK_SECRET rejects everything rather than accepting
+ * anything.
+ *
+ * ONE-TIME SETUP (founder):
+ *   1. Generate a secret:            openssl rand -hex 32
+ *   2. Add to functions/.env:        DWOLLA_WEBHOOK_SECRET=<value>
+ *   3. Deploy:                       cd backend && firebase deploy --only functions,firestore:rules
+ *   4. Create the Dwolla webhook subscription pointing at the deployed URL
+ *      (https://us-central1-{PROJECT}.cloudfunctions.net/dwollaWebhook) with
+ *      the SAME secret — Dwolla dashboard → Webhooks, or:
+ *        POST /webhook-subscriptions { "url": "<fn url>", "secret": "<value>" }
+ *   Sandbox and production need separate subscriptions (separate dashboards).
+ */
+const DWOLLA_STATUS_BY_TOPIC_SUFFIX = [
+  ["_completed", "processed"],   // matches the Dwolla API status vocabulary
+  ["_failed", "failed"],         // the iOS reconciliation already handles
+  ["_cancelled", "cancelled"],   // ("processed" / "failed" / "cancelled")
+];
+
+function dwollaStatusForTopic(topic) {
+  if (typeof topic !== "string" || !topic.includes("transfer")) return null;
+  const match = DWOLLA_STATUS_BY_TOPIC_SUFFIX.find(([suffix]) => topic.endsWith(suffix));
+  return match ? match[1] : null;
+}
+
+function verifyDwollaWebhook(req) {
+  const secret = process.env.DWOLLA_WEBHOOK_SECRET;
+  if (!secret) {
+    console.error("[dwollaWebhook] DWOLLA_WEBHOOK_SECRET not configured — rejecting all requests");
+    return false;
+  }
+  const signature = req.headers["x-request-signature-sha-256"];
+  if (!signature || !req.rawBody) return false;
+  try {
+    const computed = crypto
+      .createHmac("sha256", secret)
+      .update(req.rawBody)
+      .digest("hex");
+    return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(computed));
+  } catch (e) {
+    // Length mismatch in timingSafeEqual, malformed header, etc. — fail closed.
+    console.error("[dwollaWebhook] verification error:", e.message);
+    return false;
+  }
+}
+
+exports.dwollaWebhook = onRequest(
+  { region: "us-central1" },
+  async (req, res) => {
+    if (req.method !== "POST") {
+      res.status(405).send("Method not allowed");
+      return;
+    }
+
+    if (!verifyDwollaWebhook(req)) {
+      console.warn("[dwollaWebhook] Rejected: invalid or missing X-Request-Signature-SHA-256");
+      res.status(401).send("Invalid webhook signature");
+      return;
+    }
+
+    const { topic, resourceId } = req.body || {};
+    if (!topic || !resourceId) {
+      res.status(400).send("Bad request");
+      return;
+    }
+
+    const status = dwollaStatusForTopic(topic);
+    if (!status) {
+      // Not a transfer-status topic (customer created, funding source added,
+      // etc.) — acknowledge so Dwolla doesn't retry; nothing to update.
+      console.log(`[dwollaWebhook] Ignoring topic: ${topic}`);
+      res.status(200).json({ received: true });
+      return;
+    }
+
+    try {
+      const lookup = await db.collection("transferLookup").doc(resourceId).get();
+      if (!lookup.exists) {
+        // Transfer predates the lookup table, or the lookup write failed at
+        // initiate time. Acknowledge (a retry cannot help) — the existing
+        // client polling path still reconciles this transfer.
+        console.warn(`[dwollaWebhook] No lookup for transfer ${resourceId} (topic ${topic}) — client polling will reconcile`);
+        res.status(200).json({ received: true });
+        return;
+      }
+
+      const { userId } = lookup.data();
+      await db
+        .collection("users").doc(userId)
+        .collection("transfers").doc(resourceId)
+        .set(
+          {
+            status: status,
+            statusTopic: topic,
+            statusSource: "webhook",
+            statusUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+
+      console.log(`[dwollaWebhook] Transfer ${resourceId} → ${status} (${topic})`);
+      res.status(200).json({ received: true });
+    } catch (err) {
+      console.error("[dwollaWebhook] Error:", err.message);
+      // 5xx so Dwolla retries — the update is idempotent (merge of the same
+      // terminal status), so retries are safe.
+      res.status(500).send("Internal error");
+    }
+  }
+);
