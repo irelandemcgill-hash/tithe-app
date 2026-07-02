@@ -218,6 +218,10 @@ struct Screen9A_KYCCollection: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
         }
+        // Redact this screen in the App Switcher snapshot: legal address, DOB,
+        // and SSN-last-4 are all on screen here. SecureField masks keystrokes
+        // but not the surrounding identity fields in a backgrounded snapshot.
+        .privacySensitive()
     }
 
     /// Continue is enabled only when identity is valid AND Dwolla's terms are accepted.

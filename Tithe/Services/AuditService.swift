@@ -12,6 +12,7 @@ import FirebaseFunctions
 ///
 /// SwiftData access: modelContext is injected via configure(modelContext:)
 /// from TitheApp.init(), identical to AuthService.
+@MainActor
 final class AuditService: ObservableObject {
 
     // MARK: - Published State
@@ -194,51 +195,76 @@ final class AuditService: ObservableObject {
     ///
     /// - Parameter selectedCommitments: The commitments the user chose to keep
     ///   (may be a subset of the generated commitments).
-    func completeAudit(selectedCommitments: [SchemaV1.AuditCommitment]? = nil) {
+    /// Set when `completeAudit` built its object graph but `context.save()`
+    /// failed. The next `completeAudit` call re-attempts the save on this
+    /// existing graph instead of rebuilding (a rebuild would double-insert).
+    private var pendingPersistAudit: AlgorithmAudit?
+
+    /// Every model inserted for a pending (failed) persist, so `cancelAudit()`
+    /// can remove them from the context — otherwise an unrelated later `save()`
+    /// on the shared mainContext would silently commit the abandoned graph.
+    private var pendingPersistInserts: [any PersistentModel] = []
+
+    @discardableResult
+    func completeAudit(selectedCommitments: [SchemaV1.AuditCommitment]? = nil) -> Bool {
         guard let context = modelContext else {
             TitheLog.audit.error("AuditService: modelContext not configured — audit not persisted")
             isAuditInProgress = false
-            return
+            return false
         }
 
         let finalCommitments = selectedCommitments ?? commitments
 
         do {
-            // 1. Create AlgorithmAudit record
-            let audit = AlgorithmAudit(completedAt: Date())
+            // Retry path: a previous save failed and the object graph is already
+            // built, sitting unsaved in the context. Re-attempt the save rather
+            // than rebuilding.
+            let audit: AlgorithmAudit
+            if let pending = pendingPersistAudit {
+                audit = pending
+            } else {
+                // 1. Create AlgorithmAudit record
+                let fresh = AlgorithmAudit(completedAt: Date())
 
-            // 2. Attach all responses
-            let allResponses = selectedPlatforms.flatMap { platform -> [SchemaV1.AuditResponse] in
-                responses[platform] ?? []
-            }
-            for response in allResponses {
-                response.audit = audit
-                audit.responses.append(response)
-            }
+                // 2. Attach all responses
+                let allResponses = selectedPlatforms.flatMap { platform -> [SchemaV1.AuditResponse] in
+                    responses[platform] ?? []
+                }
+                for response in allResponses {
+                    response.audit = fresh
+                    fresh.responses.append(response)
+                }
 
-            // 3. Attach selected commitments
-            for commitment in finalCommitments {
-                commitment.audit = audit
-                audit.commitments.append(commitment)
-            }
+                // 3. Attach selected commitments
+                for commitment in finalCommitments {
+                    commitment.audit = fresh
+                    fresh.commitments.append(commitment)
+                }
 
-            // 4. Link to UserProfile
-            let profileDescriptor = FetchDescriptor<UserProfile>()
-            if let profile = try context.fetch(profileDescriptor).first {
-                audit.userProfile = profile
-                profile.audits.append(audit)
-            }
+                // 4. Link to UserProfile
+                let profileDescriptor = FetchDescriptor<UserProfile>()
+                if let profile = try context.fetch(profileDescriptor).first {
+                    fresh.userProfile = profile
+                    profile.audits.append(fresh)
+                }
 
-            // 5. Insert the audit
-            context.insert(audit)
+                // 5. Insert the audit
+                context.insert(fresh)
+                pendingPersistInserts.append(fresh)
 
-            // 6. Create PlatformAudit records for per-platform history queries
-            for platform in selectedPlatforms {
-                let platformAudit = PlatformAudit(platform: platform.rawValue)
-                context.insert(platformAudit)
+                // 6. Create PlatformAudit records for per-platform history queries
+                for platform in selectedPlatforms {
+                    let platformAudit = PlatformAudit(platform: platform.rawValue)
+                    context.insert(platformAudit)
+                    pendingPersistInserts.append(platformAudit)
+                }
+
+                audit = fresh
             }
 
             try context.save()
+            pendingPersistAudit = nil
+            pendingPersistInserts = []
             TitheLog.audit.info("AuditService: audit completed — \(self.selectedPlatforms.count) platforms, \(finalCommitments.count) commitments")
 
             // 7. Mirror aggregate data to Firestore (non-blocking, non-fatal)
@@ -251,10 +277,21 @@ final class AuditService: ObservableObject {
             scheduleAuditCheckIn()
 
         } catch {
+            // A failed save previously discarded the user's entire audit
+            // (responses + commitments, up to 7 platforms × 4 questions) with
+            // only a log line — the UI proceeded as if it succeeded. Keep all
+            // in-memory state AND the built graph so the caller can surface a
+            // retry; state resets only on success or an explicit cancelAudit().
             TitheLog.audit.error("AuditService: SwiftData persist failed — \(error)")
+            if pendingPersistAudit == nil {
+                pendingPersistAudit = pendingPersistInserts
+                    .compactMap { $0 as? AlgorithmAudit }
+                    .first
+            }
+            return false
         }
 
-        // Reset in-progress state
+        // Reset in-progress state (success path only — see catch above)
         isAuditInProgress = false
         selectedPlatforms = []
         currentPlatformIndex = 0
@@ -264,10 +301,18 @@ final class AuditService: ObservableObject {
 
         // Clear any persisted interruption state
         clearPersistedAuditState()
+        return true
     }
 
     /// Cancels the current audit without persisting anything.
     func cancelAudit() {
+        // Discard any failed-persist graph so the inserted models don't linger
+        // in the shared mainContext and get committed by an unrelated later save.
+        if !pendingPersistInserts.isEmpty, let context = modelContext {
+            for model in pendingPersistInserts { context.delete(model) }
+        }
+        pendingPersistAudit = nil
+        pendingPersistInserts = []
         isAuditInProgress = false
         selectedPlatforms = []
         currentPlatformIndex = 0
@@ -395,11 +440,6 @@ final class AuditService: ObservableObject {
         guard let lastDate = lastAuditDate() else { return }
         guard let checkInDate = Calendar.current.date(byAdding: .day, value: 30, to: lastDate) else { return }
         NotificationService.shared.scheduleAuditCheckIn(at: checkInDate)
-    }
-
-    /// Cancels any pending audit check-in notification.
-    func cancelPendingCheckIn() {
-        NotificationService.shared.cancelAuditCheckIn()
     }
 
     // MARK: - Behaviour Triggers

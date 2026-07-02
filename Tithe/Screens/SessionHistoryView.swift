@@ -20,6 +20,11 @@ struct SessionHistoryView: View {
     @State private var expandedSessionId: UUID? = nil
     @State private var isLoading = false
 
+    /// A SwiftData fetch threw. Distinct from "no sessions": a failed fetch
+    /// previously fell through to the empty state, telling users with real
+    /// history "No sessions yet."
+    @State private var fetchFailed = false
+
     // Summary stats (computed from SessionStore — all sessions, not just current page)
     @State private var totalSessions = 0
     @State private var focusHoursFormatted = "0m"
@@ -33,7 +38,9 @@ struct SessionHistoryView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                if sections.isEmpty && !isLoading {
+                if fetchFailed && sections.isEmpty {
+                    errorState
+                } else if sections.isEmpty && !isLoading {
                     emptyState
                 } else {
                     summaryBanner
@@ -59,6 +66,41 @@ struct SessionHistoryView: View {
             loadStats()
             loadPage()
         }
+    }
+
+    // MARK: - Error State
+
+    /// Shown when the SwiftData fetch itself failed (distinct from empty).
+    private var errorState: some View {
+        VStack(spacing: 16) {
+            Spacer().frame(height: 60)
+
+            Image(systemName: "exclamationmark.circle")
+                .font(.system(size: 36, weight: .ultraLight))
+                .foregroundColor(TitheColors.secondaryText)
+
+            Text("Couldn't load your history.")
+                .font(TitheTypography.headlineSmall)
+                .foregroundColor(TitheColors.primaryText)
+
+            Text("Your sessions are safe. Try again in a moment.")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.secondaryText)
+                .multilineTextAlignment(.center)
+
+            Button {
+                fetchFailed = false
+                loadPage()
+            } label: {
+                Text("Try again")
+                    .font(TitheTypography.labelMedium)
+                    .foregroundColor(TitheColors.primaryText)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 40)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Summary Banner
@@ -337,7 +379,16 @@ struct SessionHistoryView: View {
         descriptor.fetchLimit = pageSize
         descriptor.fetchOffset = page * pageSize
 
-        let fetched = (try? context.fetch(descriptor)) ?? []
+        let fetched: [SchemaV2.FocusSession]
+        do {
+            fetched = try context.fetch(descriptor)
+            fetchFailed = false
+        } catch {
+            TitheLog.session.error("Session history fetch failed — \(error)")
+            fetchFailed = true
+            isLoading = false
+            return
+        }
 
         if fetched.count < pageSize {
             hasMore = false

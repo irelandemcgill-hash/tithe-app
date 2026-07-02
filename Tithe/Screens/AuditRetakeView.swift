@@ -19,6 +19,11 @@ struct AuditRetakeView: View {
     @State private var selectedPlatforms: Set<AuditPlatform> = []
     @State private var showInterstitial = false
 
+    // Persist-failure surfacing: completeAudit() can fail (disk pressure,
+    // SwiftData conflict) — the answers survive in AuditService for a retry.
+    @State private var showPersistError = false
+    @State private var pendingRetryCommitments: [SchemaV1.AuditCommitment] = []
+
     var body: some View {
         ZStack {
             TitheColors.background.ignoresSafeArea()
@@ -48,6 +53,17 @@ struct AuditRetakeView: View {
             }
             .transition(.opacity)
             .id(currentStep)
+            .alert("Couldn't save your audit", isPresented: $showPersistError) {
+                Button("Try again") {
+                    finishAudit(selectedCommitments: pendingRetryCommitments)
+                }
+                Button("Discard", role: .destructive) {
+                    auditService.cancelAudit()
+                    dismiss()
+                }
+            } message: {
+                Text("Your answers are still here. Retry now, or discard this audit.")
+            }
 
             // Close button (top-trailing)
             if !showInterstitial {
@@ -113,7 +129,14 @@ struct AuditRetakeView: View {
     }
 
     private func finishAudit(selectedCommitments: [SchemaV1.AuditCommitment]) {
-        auditService.completeAudit(selectedCommitments: selectedCommitments)
+        pendingRetryCommitments = selectedCommitments
+        guard auditService.completeAudit(selectedCommitments: selectedCommitments) else {
+            // Save failed — the audit is intact in AuditService. Offer a retry
+            // instead of showing the success interstitial over silently
+            // discarded work.
+            showPersistError = true
+            return
+        }
 
         withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             showInterstitial = true

@@ -3,6 +3,7 @@ import XCTest
 
 // MARK: - FocusEnforcementTests
 
+@MainActor
 final class FocusEnforcementTests: XCTestCase {
 
     private let testSuiteName = "test.focus.enforcement"

@@ -53,9 +53,19 @@ final class SettlementServiceTests: XCTestCase {
         )
     }
 
+    /// A linked account in production also captured a POA authorization at link
+    /// time (`Screen9B_LinkAccounts` writes it). The settlement service reads it
+    /// as a hard ACH-compliance pre-flight, so the mocked bank state must supply
+    /// it — otherwise the savings path short-circuits to `.needsRelink` before
+    /// reaching the transfer rail. Tests that want to exercise the missing-auth
+    /// branch can override this closure to return nil/empty.
+    private static let mockAuthorizationText =
+        "I authorize Tithe to debit my linked account for focus-session consequences."
+
     @MainActor
     private func makeService(
         hasLinkedAccount: @escaping () -> Bool = { true },
+        authorizationText: @escaping () -> String? = { mockAuthorizationText },
         now: @escaping () -> Date = Date.init,
         savingsOutcome: @escaping (Double, String, String, String) async -> SettlementService.SavingsTransferOutcome
     ) -> SettlementService {
@@ -66,6 +76,7 @@ final class SettlementServiceTests: XCTestCase {
             appGroupDefaults: appGroupDefaults,
             now: now,
             hasLinkedAccount: hasLinkedAccount,
+            authorizationText: authorizationText,
             onInitiateSavingsTransfer: savingsOutcome
         )
     }

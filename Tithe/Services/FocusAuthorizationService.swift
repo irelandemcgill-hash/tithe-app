@@ -5,6 +5,7 @@ import Combine
 // MARK: - FocusAuthorizationServiceProtocol
 
 /// Contract for authorization status tracking and strike-based membership revocation.
+@MainActor
 protocol FocusAuthorizationServiceProtocol: AnyObject {
     /// Check current authorization status; increments strike if revoked during active session.
     func checkAuthorization(isApproved: Bool)
@@ -38,6 +39,7 @@ protocol FocusAuthorizationServiceProtocol: AnyObject {
 /// - `requestAuthorization()` clears `membershipRevoked` on successful re-authorization.
 ///
 /// All state is persisted to App Group UserDefaults for cross-process visibility.
+@MainActor
 final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServiceProtocol {
 
     // MARK: - Published Properties

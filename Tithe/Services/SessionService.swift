@@ -32,6 +32,7 @@ extension NotificationService: NotificationServiceProtocol {}
 /// Shield enforcement: Shields are applied immediately from the main app (belt-and-suspenders)
 /// AND via DeviceActivityCenter monitoring (extension callback). Shields are cleared directly
 /// on early exit or natural completion — never relying solely on intervalDidEnd.
+@MainActor
 final class SessionService: ObservableObject {
 
     // MARK: - Published State
@@ -137,20 +138,8 @@ final class SessionService: ObservableObject {
 
     // MARK: - Public API
 
-    /// Updates the current FamilyActivitySelection (called from SessionSetupView picker).
-    func setActivitySelection(_ selection: FamilyActivitySelection) {
-        activitySelection = selection
-    }
-
     /// Moves to .setup so the session configuration UI can present.
     func beginSetup() {
-        phase = .setup
-    }
-
-    /// Moves to .setup and pre-fills duration/apps from a saved preset.
-    func beginSetupWithPreset(_ preset: SessionPreset) {
-        durationMinutes = preset.durationMinutes
-        selectedAppNames = preset.selectedAppNames
         phase = .setup
     }
 
@@ -343,7 +332,11 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
         clearActiveSession()
 
-        let titheAmount = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
+        // Read through OnboardingStore with the same ?? 5.0 default every UI
+        // surface uses. A raw double(forKey:) returns 0.0 when the key was
+        // never written (fitness-path users never visit Screen9_Amount) —
+        // which would execute a $0 consequence against a UI that promised $5.
+        let titheAmount = OnboardingStore().loadTitheAmount() ?? 5.0
         let capturedConsequenceService = consequenceService
         let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
         Task {
@@ -456,7 +449,10 @@ final class SessionService: ObservableObject {
 
         clearActiveSession()
 
-        let titheAmount = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
+        // Same missing-key guard as the early-exit path above: fitness-path
+        // users have no persisted amount, and FitnessExitDecisionView displays
+        // "$5 goes to charity." — the recorded consequence must match.
+        let titheAmount = OnboardingStore().loadTitheAmount() ?? 5.0
         let capturedConsequenceService = consequenceService
         let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
         Task {

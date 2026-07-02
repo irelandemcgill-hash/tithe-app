@@ -281,8 +281,11 @@ final class SettlementService: ObservableObject {
         appGroupDefaults.set(record.amountOrGoal, forKey: AppGroup.Keys.awaitingDonationAmount)
 
         // Open the donation flow — closure path for tests, service path for
-        // production. A failed open clears the settling persistence so the
-        // user doesn't see a phantom "fulfilling…" state.
+        // production. In production, startDonation flips donationState to
+        // .donating, which drives the SafariView cover in TitheApp (the
+        // actual presentation — this call does not itself open a browser).
+        // A failed open clears the settling persistence so the user doesn't
+        // see a phantom "fulfilling…" state.
         let opened: Bool
         if let onOpenDonationFlow {
             opened = await onOpenDonationFlow(record.amountOrGoal)

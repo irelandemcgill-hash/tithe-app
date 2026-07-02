@@ -181,6 +181,10 @@ struct SettingsView: View {
                 sectionDivider
 
                 Button(action: {
+                    // Cancel all scheduled local notifications first — a
+                    // signed-out user should not keep receiving weekly
+                    // summaries, audit check-ins, or schedule reminders.
+                    NotificationService.shared.cancelAll()
                     try? authService.signOut()
                 }) {
                     HStack {

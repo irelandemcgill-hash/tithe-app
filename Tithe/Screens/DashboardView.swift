@@ -552,7 +552,11 @@ struct DashboardView: View {
 
     private var focusCardConsequence: some View {
         let methodLabel = consequenceMethodLabel
-        let amount = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount))
+        // Same missing-key guard as SessionService's consequence triggers: a raw
+        // double(forKey:) returns 0.0 for fitness-path users (who never visit
+        // Screen9_Amount), rendering "$0 … if you break early" on the card that
+        // frames the entire commitment. ?? 5.0 matches every other surface.
+        let amount = Int(OnboardingStore().loadTitheAmount() ?? 5.0)
         // Consequence preview is decision-critical: the user is about to start
         // a session that will cost them money or fitness effort. Below-AA
         // contrast on this line is the wrong tradeoff. Base secondaryText on

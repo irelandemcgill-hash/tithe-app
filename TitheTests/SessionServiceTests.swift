@@ -24,6 +24,7 @@ final class MockNotificationService: NotificationServiceProtocol {
 
 // MARK: - SessionServiceTests
 
+@MainActor
 final class SessionServiceTests: XCTestCase {
 
     var service: SessionService!

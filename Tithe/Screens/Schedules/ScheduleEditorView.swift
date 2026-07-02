@@ -151,6 +151,16 @@ struct ScheduleEditorView: View {
                             .multilineTextAlignment(.trailing)
                             .keyboardType(.decimalPad)
                             .frame(width: 100)
+                            .onChange(of: redirectAmount) { _, newValue in
+                                // Clamp to the product's stake bounds — every
+                                // other amount input uses Screen9_Amount's
+                                // 1...100 dial, and the backend independently
+                                // enforces MAX_TRANSFER_AMOUNT=100. A free-typed
+                                // out-of-range value here would only surface as
+                                // a confusing post-submit failure.
+                                let clamped = min(max(newValue, 1), 100)
+                                if clamped != newValue { redirectAmount = clamped }
+                            }
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)

@@ -17,6 +17,11 @@ struct AuditOnboardingView: View {
     @State private var selectedPlatforms: Set<AuditPlatform> = []
     @State private var showInterstitial = false
 
+    // Persist-failure surfacing: completeAudit() can fail (disk pressure,
+    // SwiftData conflict) — the answers survive in AuditService for a retry.
+    @State private var showPersistError = false
+    @State private var pendingRetryCommitments: [SchemaV1.AuditCommitment] = []
+
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -53,6 +58,17 @@ struct AuditOnboardingView: View {
             }
             .transition(.opacity)
             .id(currentStep)
+            .alert("Couldn't save your audit", isPresented: $showPersistError) {
+                Button("Try again") {
+                    finishAudit(selectedCommitments: pendingRetryCommitments)
+                }
+                Button("Discard", role: .destructive) {
+                    auditService.cancelAudit()
+                    state.advance()
+                }
+            } message: {
+                Text("Your answers are still here. Retry now, or discard and continue.")
+            }
 
             // Skip button (visible on all sub-steps except the intro, which carries
             // its own Begin + Skip actions; never during the interstitial)
@@ -185,7 +201,14 @@ struct AuditOnboardingView: View {
     }
 
     private func finishAudit(selectedCommitments: [SchemaV1.AuditCommitment]) {
-        auditService.completeAudit(selectedCommitments: selectedCommitments)
+        pendingRetryCommitments = selectedCommitments
+        guard auditService.completeAudit(selectedCommitments: selectedCommitments) else {
+            // Save failed — the audit is intact in AuditService. Offer a retry;
+            // "Discard" continues onboarding so a broken disk can't trap the
+            // user inside the audit step.
+            showPersistError = true
+            return
+        }
 
         // Show "Noted." interstitial
         withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {

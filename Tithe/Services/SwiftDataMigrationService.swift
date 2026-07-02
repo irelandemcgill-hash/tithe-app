@@ -65,6 +65,10 @@ struct SwiftDataMigrationService {
         } catch {
             // Do NOT set sentinel on failure — migration will retry next launch.
             // UserDefaults data remains untouched.
+            // Rollback discards the lingering insert: without it, an unrelated
+            // later save() on the shared mainContext could commit this profile
+            // while the sentinel stays unset — duplicating it on the retry.
+            context.rollback()
             TitheLog.migration.error(" Migration failed, will retry — \(error)")
         }
     }
@@ -99,7 +103,12 @@ struct SwiftDataMigrationService {
             UserDefaults.standard.set(true, forKey: focusSessionSentinelKey)
             TitheLog.migration.info("Migrated \(migratedCount) focus sessions to SwiftData")
         } catch {
-            // Do NOT set sentinel — will retry next launch
+            // Do NOT set sentinel — will retry next launch.
+            // Rollback discards the lingering inserts: without it, an unrelated
+            // later save() could commit them while the sentinel stays unset,
+            // and the next-launch retry would then re-insert every session
+            // (duplicated history).
+            context.rollback()
             TitheLog.migration.error(" FocusSession migration failed, will retry — \(error)")
         }
     }

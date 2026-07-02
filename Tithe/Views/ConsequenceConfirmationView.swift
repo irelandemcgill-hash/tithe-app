@@ -77,10 +77,18 @@ struct ConsequenceConfirmationView: View {
                 let announcement = "\(titleText). \(detailText)"
                 UIAccessibility.post(notification: .announcement, argument: announcement)
             }
-            Task {
-                try? await Task.sleep(for: .seconds(autoDismissDelay))
-                dismiss()
-            }
+        }
+        .task {
+            // Auto-dismiss timer. Lives in `.task` (not an unstructured Task in
+            // onAppear) so SwiftUI cancels it when this cover tears down — an
+            // orphaned timer would otherwise survive a manual "Continue" and
+            // fire dismiss() again seconds later, yanking a just-started NEW
+            // session back to idle. `try? Task.sleep` swallows the cancellation
+            // error and falls through, so the explicit isCancelled guard is
+            // load-bearing, not defensive decoration.
+            try? await Task.sleep(for: .seconds(autoDismissDelay))
+            guard !Task.isCancelled else { return }
+            dismiss()
         }
     }
 
@@ -153,6 +161,12 @@ struct ConsequenceConfirmationView: View {
     // MARK: - Actions
 
     private func dismiss() {
+        // Idempotency guard: the auto-dismiss timer and the manual Continue
+        // button can race at the boundary. Only the first call — while the
+        // consequence is still .confirmed — may reset state; a second call
+        // must not returnToIdle(), which is unconditional and would eject
+        // whatever session the user starts next.
+        guard case .confirmed = consequenceService.consequencePhase else { return }
         consequenceService.resetForNewSession()
         sessionService.returnToIdle()
     }

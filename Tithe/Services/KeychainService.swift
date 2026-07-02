@@ -40,7 +40,10 @@ struct KeychainService {
     /// Encodes `account` as JSON and writes it to the Keychain under the specified key.
     /// Uses a delete-before-add (upsert) pattern to avoid errSecDuplicateItem.
     static func save(_ account: LinkedAccount, key: AccountKey) {
-        guard let data = try? JSONEncoder().encode(account) else { return }
+        guard let data = try? JSONEncoder().encode(account) else {
+            TitheLog.bank.error("KeychainService.save(key:): encode failed — linked account NOT persisted")
+            return
+        }
 
         let query = baseQuery(for: key.rawValue)
         SecItemDelete(query as CFDictionary)
@@ -81,7 +84,10 @@ struct KeychainService {
     /// Encodes `account` as JSON and writes it to the Keychain under the legacy key.
     /// Used by existing code paths; new code should prefer the keyed methods.
     static func save(_ account: LinkedAccount) {
-        guard let data = try? JSONEncoder().encode(account) else { return }
+        guard let data = try? JSONEncoder().encode(account) else {
+            TitheLog.bank.error("KeychainService.save (legacy): encode failed — linked account NOT persisted")
+            return
+        }
 
         let query = baseQuery(for: legacyKey)
         SecItemDelete(query as CFDictionary)

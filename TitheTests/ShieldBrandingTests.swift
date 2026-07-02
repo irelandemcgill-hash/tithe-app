@@ -4,6 +4,7 @@ import UIKit
 
 // MARK: - ShieldBrandingTests
 
+@MainActor
 final class ShieldBrandingTests: XCTestCase {
 
     var mockStore: MockSessionStore!

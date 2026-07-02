@@ -109,20 +109,22 @@ struct HabitRecommendationEngine {
             "anchor": 0, "optimizer": 0, "selective": 0, "feedNative": 0
         ]
 
-        // Stress source signals
-        if sources.contains(.purpose) { scores["anchor"]! += 2.0 }
-        if sources.contains(.work) { scores["optimizer"]! += 1.5; scores["feedNative"]! += 1.0 }
-        if sources.contains(.time) { scores["optimizer"]! += 1.0; scores["selective"]! += 1.5 }
-        if sources.contains(.relationships) { scores["selective"]! += 2.0 }
-        if sources.contains(.sleep) { scores["feedNative"]! += 1.5 }
-        if sources.contains(.health) { scores["anchor"]! += 1.0 }
-        if sources.contains(.money) { scores["optimizer"]! += 0.5 }
+        // Stress source signals. Default-subscript instead of force-unwrap:
+        // the keys are seeded just above, but a future key rename on one side
+        // without the other would trap at runtime with no compiler signal.
+        if sources.contains(.purpose) { scores["anchor", default: 0] += 2.0 }
+        if sources.contains(.work) { scores["optimizer", default: 0] += 1.5; scores["feedNative", default: 0] += 1.0 }
+        if sources.contains(.time) { scores["optimizer", default: 0] += 1.0; scores["selective", default: 0] += 1.5 }
+        if sources.contains(.relationships) { scores["selective", default: 0] += 2.0 }
+        if sources.contains(.sleep) { scores["feedNative", default: 0] += 1.5 }
+        if sources.contains(.health) { scores["anchor", default: 0] += 1.0 }
+        if sources.contains(.money) { scores["optimizer", default: 0] += 0.5 }
 
         // Pace signals
         switch pace {
-        case .gentle: scores["anchor"]! += 1.0
-        case .moderate: scores["selective"]! += 1.0
-        case .ambitious: scores["optimizer"]! += 1.5
+        case .gentle: scores["anchor", default: 0] += 1.0
+        case .moderate: scores["selective", default: 0] += 1.0
+        case .ambitious: scores["optimizer", default: 0] += 1.5
         }
 
         guard let (signal, maxScore) = scores.max(by: { $0.value < $1.value }),

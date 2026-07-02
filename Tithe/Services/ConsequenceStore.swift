@@ -32,7 +32,13 @@ struct ConsequenceStore {
     func append(_ record: ConsequenceRecord) {
         var records = loadAll()
         records.append(record)
-        guard let data = try? JSONEncoder().encode(records) else { return }
+        guard let data = try? JSONEncoder().encode(records) else {
+            // Callers proceed to set "confirmed" UI state after this returns —
+            // a silent drop here would diverge UI from the ledger. Loud log so
+            // the divergence is at least diagnosable.
+            TitheLog.general.error("ConsequenceStore.append: encode failed — record \(record.id) NOT persisted")
+            return
+        }
         defaults.set(data, forKey: Self.key)
     }
 
@@ -58,7 +64,10 @@ struct ConsequenceStore {
         var records = loadAll()
         guard let idx = records.firstIndex(where: { $0.id == id }) else { return }
         records[idx] = mutate(records[idx])
-        guard let data = try? JSONEncoder().encode(records) else { return }
+        guard let data = try? JSONEncoder().encode(records) else {
+            TitheLog.general.error("ConsequenceStore.update: encode failed — record \(id) NOT updated (transfer status may be stale)")
+            return
+        }
         defaults.set(data, forKey: Self.key)
     }
 

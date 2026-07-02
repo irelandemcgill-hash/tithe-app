@@ -285,13 +285,19 @@ struct TitheApp: App {
                         NavigationStack {
                             DashboardView(healthKit: healthKitService)
                         }
-                        .tabItem { Image(systemName: "house") }
+                        .tabItem {
+                            Image(systemName: "house")
+                            Text(CopyBank.Redesign.Navigation.dashboardTab)
+                        }
                         .tag(0)
 
                         NavigationStack {
                             CommunityView()
                         }
-                        .tabItem { Image(systemName: "person.2") }
+                        .tabItem {
+                            Image(systemName: "person.2")
+                            Text(CopyBank.Redesign.Navigation.communityTab)
+                        }
                         .tag(1)
                     }
                     .task {
@@ -379,6 +385,44 @@ struct TitheApp: App {
                             .environmentObject(onboardingState)
                             .interactiveDismissDisabled()
                     }
+                    // Charity donation hand-off — presents Every.org in-app.
+                    // Fresh consequences AND ledger settlements both funnel
+                    // through DonationService.startDonation → .donating; this
+                    // cover is the single presentation point for both. Live
+                    // mode only: mock mode resolves itself and must not flash
+                    // a browser. (Restored by the 2026-07 audit — the
+                    // presentation was dropped in the early-exit overhaul,
+                    // leaving live charity flows to time out unresolved.)
+                    //
+                    // Hosted on a background node, NOT chained: this TabView
+                    // already carries six .fullScreenCover modifiers, and a
+                    // seventh chained cover silently never presents (binding
+                    // evaluates true, no presentation — verified empirically).
+                    // A Color.clear background provides a separate, always-
+                    // installed presentation host.
+                    .background(
+                        Color.clear
+                            .fullScreenCover(isPresented: Binding(
+                                get: { donationService.mode == .live && donationService.donationState == .donating },
+                                set: { _ in }
+                            )) {
+                                if let charity = donationService.selectedCharity,
+                                   let url = donationService.donateURL(charity: charity, amount: donationService.pendingAmount) {
+                                    SafariView(url: url, onFinished: {
+                                        // Safari's Close button without completing =
+                                        // exit_url semantics. ConsequenceService
+                                        // branches internally: settle cleanup, fresh
+                                        // consequence → .owed, otherwise no-op.
+                                        consequenceService.handleDonationExit()
+                                    })
+                                    .ignoresSafeArea()
+                                } else {
+                                    DonationOpenFailedView {
+                                        consequenceService.handleDonationExit()
+                                    }
+                                }
+                            }
+                    )
                     // Consequence confirmation — shown after consequence resolves
                     .fullScreenCover(isPresented: Binding(
                         get: { isConsequenceConfirmed },
@@ -441,7 +485,15 @@ struct TitheApp: App {
                     // succeeds quickly but settlement takes hours-to-days; every
                     // foreground polls for terminal status and updates the record.
                     Task { await consequenceService.checkPendingTransfers() }
-                    let schedules = (try? container.mainContext.fetch(FetchDescriptor<SchemaV1.FocusSchedule>())) ?? []
+                    let schedules: [SchemaV1.FocusSchedule]
+                    do {
+                        schedules = try container.mainContext.fetch(FetchDescriptor<SchemaV1.FocusSchedule>())
+                    } catch {
+                        // Silent [] here would leave every schedule unmonitored
+                        // this foreground with no trace — log before degrading.
+                        TitheLog.schedule.error("Schedule re-registration fetch failed — schedules unmonitored this foreground: \(error)")
+                        schedules = []
+                    }
                     scheduleService.reRegisterAll(schedules: schedules)
                     NotificationService.shared.refreshScheduledNotifications()
                     Task { await calendarService.rescanIfEnabled() }
@@ -485,7 +537,13 @@ struct TitheApp: App {
                     if let latestSession = store.sessions.last {
                         let model = SchemaV2.FocusSession(from: latestSession)
                         container.mainContext.insert(model)
-                        try? container.mainContext.save()
+                        do {
+                            try container.mainContext.save()
+                        } catch {
+                            // Dual-write miss: App Group (canonical) still has the
+                            // session; SwiftData-backed history will undercount.
+                            TitheLog.session.error("SwiftData dual-write save failed — session history may lag App Group: \(error)")
+                        }
                     }
                 }
             }

@@ -33,7 +33,15 @@ class DonationService: ObservableObject {
             self.mode = mode
         } else {
             #if DEBUG
-            self.mode = .mock
+            // Sim-verification hook for the live donation hand-off (the
+            // SafariView cover in TitheApp): TITHE_DONATION_MODE=live forces
+            // the real URL flow in a DEBUG build. Default stays .mock.
+            // Removed by the ios-clean pass.
+            if ProcessInfo.processInfo.environment["TITHE_DONATION_MODE"] == "live" {
+                self.mode = .live
+            } else {
+                self.mode = .mock
+            }
             #else
             self.mode = .live
             #endif
@@ -42,13 +50,38 @@ class DonationService: ObservableObject {
         // Load last donation from shared container
         self.lastDonation = store.loadLastDonation()
         self.selectedCharity = store.loadSelectedCharity()
+
+        #if DEBUG
+        // Verification hook: force the live donation hand-off cover (TitheApp)
+        // without driving a real session — pair with TITHE_DONATION_MODE=live.
+        // Same deferred-set pattern as SessionService's phase hook (a cover
+        // won't present a binding that is already true at first render).
+        // Removed by the ios-clean pass.
+        if ProcessInfo.processInfo.environment["TITHE_DONATION_PHASE"] == "donating" {
+            selectedCharity = Charity.curated.first
+            pendingAmount = 5
+            // 2.5s, not the 0.6-0.8s the session hook uses: a gate-condition
+            // flag flickering during startup recreates the Gate-4 TabView, and
+            // a cover binding that is already true at the new identity's first
+            // render never presents. Production sets .donating on user action,
+            // long past startup — this timing quirk is capture-tooling-only.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+                self?.donationState = .donating
+            }
+        }
+        #endif
     }
 
     // MARK: - Public API
 
     /// Build the Every.org donation URL for a given charity and amount.
-    func donateURL(charity: Charity, amount: Double) -> URL {
-        var components = URLComponents(string: "https://www.every.org/\(charity.everyOrgSlug)")!
+    /// Returns nil when the slug produces an invalid URL — callers treat that
+    /// as a failed-to-open flow (never force-unwrap on the money path).
+    func donateURL(charity: Charity, amount: Double) -> URL? {
+        guard var components = URLComponents(string: "https://www.every.org/\(charity.everyOrgSlug)") else {
+            TitheLog.general.error("DonationService.donateURL: invalid charity slug — could not build URL")
+            return nil
+        }
         components.queryItems = [
             URLQueryItem(name: "amount", value: String(Int(amount))),
             URLQueryItem(name: "frequency", value: "ONCE"),
@@ -56,7 +89,11 @@ class DonationService: ObservableObject {
             URLQueryItem(name: "exit_url", value: "tithe://donation-exit"),
             URLQueryItem(name: "no_exit", value: "false"),
         ]
-        return components.url!
+        guard let url = components.url else {
+            TitheLog.general.error("DonationService.donateURL: URL construction failed for slug")
+            return nil
+        }
+        return url
     }
 
     /// Start a donation flow. In mock mode, simulates success. In live mode, sets state to .donating.
@@ -70,8 +107,12 @@ class DonationService: ObservableObject {
             await mockDonate(charity: charity, amount: amount)
         case .live:
             donationState = .donating
-            // In live mode, the caller opens SFSafariViewController with donateURL().
-            // The flow continues when handleDonationComplete() is called from the deep link.
+            // .donating drives the SafariView cover in TitheApp — both the
+            // fresh-consequence path (ConsequenceService.triggerCharity) and
+            // the ledger-settle path (SettlementService.settleCharity) land
+            // here. The flow resolves via the tithe://donation-complete /
+            // donation-exit deep links, Safari's Close button (the cover's
+            // onFinished), or ConsequenceService's 5-minute timeout.
         }
     }
 

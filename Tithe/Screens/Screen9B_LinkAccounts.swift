@@ -115,6 +115,9 @@ struct Screen9B_LinkAccounts: View {
                 )
             }
         }
+        // Redact in the App Switcher snapshot — institution names, account
+        // labels, and masked numbers are financial identity data.
+        .privacySensitive()
     }
 
     // MARK: - Step 1: Destination Choice
