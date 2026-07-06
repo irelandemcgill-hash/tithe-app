@@ -4,6 +4,7 @@ import FamilyControls
 import FirebaseCore
 import FirebaseCrashlytics
 import BackgroundTasks
+import os
 
 @main
 struct TitheApp: App {
@@ -173,12 +174,28 @@ struct TitheApp: App {
             forTaskWithIdentifier: CalendarService.rescanTaskIdentifier,
             using: nil
         ) { task in
-            Task { @MainActor in
-                await calSvc.rescanIfEnabled()
-                task.setTaskCompleted(success: true)
-                calSvc.scheduleNextRescan()
+            // One-shot completion guard: the expiration handler and the work
+            // task can both reach setTaskCompleted — whoever arrives second
+            // must be a no-op, or BGTaskScheduler raises a double-completion.
+            // The expiration handler is installed BEFORE the work is
+            // dispatched so a task that expires immediately is still handled.
+            let completionLock = OSAllocatedUnfairLock(initialState: false)
+            let completeOnce: (Bool) -> Void = { success in
+                let shouldComplete = completionLock.withLock { alreadyCompleted -> Bool in
+                    guard !alreadyCompleted else { return false }
+                    alreadyCompleted = true
+                    return true
+                }
+                if shouldComplete { task.setTaskCompleted(success: success) }
             }
-            task.expirationHandler = { task.setTaskCompleted(success: false) }
+            task.expirationHandler = { completeOnce(false) }
+            Task { @MainActor in
+                // Re-chain the next rescan first — the 15-minute cadence must
+                // survive even if this pass is cut short by expiration.
+                calSvc.scheduleNextRescan()
+                await calSvc.rescanIfEnabled()
+                completeOnce(true)
+            }
         }
     }
 
@@ -230,14 +247,10 @@ struct TitheApp: App {
               components[1] == "invite" else { return }
         let token = components[2]
 
-        if authService.currentUser != nil {
-            // Existing user: auto-resolve and navigate to Community tab
-            selectedTab = 1
-            communityService.resolveInviteToken(token)
-        } else {
-            // New/unauthenticated user: store token for deferred resolution
-            UserDefaults.standard.set(token, forKey: "tithe.pendingInviteToken")
-        }
+        // V1: community is a coming-soon state, so invite tokens are stored
+        // for deferred resolution at the V2 cutover — never resolved now, for
+        // any user. The token write is idempotent and survives sign-in.
+        UserDefaults.standard.set(token, forKey: "tithe.pendingInviteToken")
     }
 
     private func handleDeepLink(_ url: URL) {
@@ -317,8 +330,13 @@ struct TitheApp: App {
                         }
                         .tag(0)
 
+                        // V1 hard rule (task #91 + July 2026 brief): no community UI
+                        // ships until V2. The tab stays visible — the user sees where
+                        // the social layer will live — but hosts the coming-soon
+                        // state, never CommunityView. Swapping CommunityView() back
+                        // in is the V2 cutover.
                         NavigationStack {
-                            CommunityView()
+                            CommunityComingSoonView()
                         }
                         .tabItem {
                             Image(systemName: "person.2")
@@ -327,11 +345,10 @@ struct TitheApp: App {
                         .tag(1)
                     }
                     .task {
-                        if let pendingToken = UserDefaults.standard.string(forKey: "tithe.pendingInviteToken") {
-                            UserDefaults.standard.removeObject(forKey: "tithe.pendingInviteToken")
-                            selectedTab = 1
-                            communityService.resolveInviteToken(pendingToken)
-                        }
+                        // Invite deep links are PARKED for V1: the token stays in
+                        // UserDefaults ("tithe.pendingInviteToken") unconsumed, so the
+                        // V2 cutover can resolve it. Resolving it now would exercise
+                        // the friends/invite backend behind a coming-soon wall.
                         // Founding-member acknowledgment evaluation. Fires at most once
                         // per install. Per CMO surface design: full-screen interstitial,
                         // gesture-dismissed. Not auto-dismissed; user controls duration.
