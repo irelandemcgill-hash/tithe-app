@@ -297,7 +297,7 @@ total_items: 14
 
 ---
 
-## Phase 8: Money Destinations — Savings + Investments
+## Phase 8: Money Destinations — Savings + Investments + Charity
 
 ### 8.1 Investments Destination — Brokerage Link + ACH Credit
 | Field | Value |
@@ -323,6 +323,43 @@ total_items: 14
 
 ### 8.2 Savings Destination — Regression
 **Steps:** repeat 8.1 with "Savings" selected, to confirm the original checking→savings path still works end to end.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+### 8.3 Charity Destination — Every.org Hand-off + Real Donation Round Trip
+| Field | Value |
+|-------|-------|
+| Phase | 8 |
+| Req ID | PAY-CHAR-01 |
+| Why manual | The donation itself (card/Apple Pay in SFSafariViewController) and Every.org's real redirect round-trip cannot occur on Simulator; DEBUG mock mode masks the live path (the shipped P0 hid exactly here) |
+
+**Context:** Added 2026-07-06 — this path previously had **no** device item despite being the path that shipped the P0. Charity moves real money out (unlike me-to-me savings), so the real-money step is founder-run with a small amount.
+
+**Steps:**
+1. Release-mode (or `TITHE_DONATION_MODE=live` DEBUG) build on device, method = A Worthy Cause, a charity selected. Start a session, break early, confirm at the exit screen.
+2. Confirm the SafariView cover presents Every.org with the correct charity slug, the exact stake amount, and `success_url`/`exit_url` parameters (visible in the page URL).
+3. Complete a **small real donation** (founder only). Confirm Apple Pay is offered inside the web view (device-only capability).
+4. Confirm Every.org's redirect fires and the app returns **automatically** to the consequence confirmation (no manual app-switch), and the Ledger records the consequence **settled** — not owed.
+5. Confirm the Every.org receipt email arrives; later, confirm disbursement on the Every.org dashboard ("1 to 3 business days" claim held).
+
+**Expected result:** Live hand-off presents with correct URL; payment completes; `success_url` round-trip lands back in-app; ledger settles; receipt received.
+
+- [ ] **PASS** / **FAIL** -- Notes: _______________
+
+### 8.4 Charity — Exit, Timeout, Ledger Re-settle, Shield Teardown
+| Field | Value |
+|-------|-------|
+| Phase | 8 |
+| Req ID | PAY-CHAR-02 |
+| Why manual | Real SFSafariViewController Done-button semantics, 5-minute wall-clock timeout, and Family Controls teardown require device |
+
+**Steps:**
+1. Trigger the charity hand-off (as 8.3 step 1) and tap Safari's **Done/Close without donating** → confirm the consequence records as **owed** in the Ledger, with no crash and a dignified return.
+2. Trigger again and leave the donation page open past **5 minutes** → confirm the timeout auto-records **owed**.
+3. From the Ledger, settle the owed charity item → confirm the same hand-off presents and a completed donation marks it **settled** (deep-link round trip from the ledger path).
+4. On the early-exit confirm (step 1), verify blocked apps become accessible immediately after confirming (shield teardown fires on the charity path).
+
+**Expected result:** Both non-payment paths resolve to owed without data loss; the ledger re-settle round-trip works; shields clear on confirm.
 
 - [ ] **PASS** / **FAIL** -- Notes: _______________
 
@@ -366,9 +403,9 @@ total_items: 14
 | 5 | 4 | 2 | [ ] Tested |
 | 6 | 33 | 0 | N/A |
 | 7 | 16 | 1 | [ ] Tested |
-| 8 | 0 | 2 | [ ] Tested |
+| 8 | 0 | 4 | [ ] Tested |
 | 9 | 1 | 2 | [ ] Tested |
-| **Total** | **135** | **18** | |
+| **Total** | **135** | **20** | |
 
 **Testing device:** _______________
 **iOS version:** _______________

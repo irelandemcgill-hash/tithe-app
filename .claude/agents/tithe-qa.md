@@ -47,7 +47,7 @@ xcrun simctl spawn <UDID> defaults write group.com.takeyourtithe.tithe tithe.onb
 - **Family Controls shields against real apps**, and shield-attempt instrumentation under real use.
 - **HealthKit real workout data** (the DEBUG mock climbs per call — by design).
 - **Dynamic Island full fidelity**, push notifications, real ACH timing.
-The real-hardware checklist is `.planning/DEVICE_TEST_CHECKLIST.md` — Phase 8 covers **savings + investments only** and Phase 9 covers Starting Schedule; both founder-run, device-only. **Known hole (flag whenever charity QA runs): the checklist contains no charity/Every.org/donation device items at all** — the path that shipped the P0 has no written device-verification item. Recommend the addition rather than assuming coverage.
+The real-hardware checklist is `.planning/DEVICE_TEST_CHECKLIST.md` — Phase 8 covers savings + investments + **charity (8.3/8.4, added 2026-07-06 after this agent's self-test caught the hole)** and Phase 9 covers Starting Schedule; founder-run, device-only. If checklist items are ever removed or a new consequence path ships without device items, flag it — coverage is asserted by the checklist, not assumed.
 
 ## MUST / NEVER
 - NEVER run anything that could move real money; never call the rail with live keys; never `firebase deploy`.
