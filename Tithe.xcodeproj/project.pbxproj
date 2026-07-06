@@ -23,6 +23,7 @@
 		1A7E40000000000000000005 /* Inter_18pt-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */; };
 		1A7FA3AF983A33352F05F821 /* FitnessRingProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DCC2B76F84B29E40A1C8904 /* FitnessRingProgressTests.swift */; };
 		25929DB972B3F0A66274F114 /* GoalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F397B2C30743F46F2A589851 /* GoalStore.swift */; };
+		2A562A3957EE5A295B4B7DE4 /* LaunchConfigService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E19175ABC9D516D51A12500 /* LaunchConfigService.swift */; };
 		2A68C79C5F073FBB619AD719 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F371F1276E865D95B3B2887C /* Foundation.framework */; };
 		2E392A1415B154C8BE3F4009 /* SessionLiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01A62F558E917A5A38D1557B /* SessionLiveActivityController.swift */; };
 		33780E60980DF73E4194039A /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F73143907BA0FECB912480FF /* UserNotifications.framework */; };
@@ -46,6 +47,7 @@
 		6565F4191F38BA553FC9F158 /* SessionLiveActivityControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3F3DF94B3B707545E1C6AD8 /* SessionLiveActivityControllerTests.swift */; };
 		6901CD615974F9DF07D96D33 /* CommunityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB6294A07D518CADFC361285 /* CommunityModels.swift */; };
 		6E2B7BD07E8D48696A09C467 /* NeueHaasDisplayMediu.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F50EA9409E7A29F7B6DE2DD9 /* NeueHaasDisplayMediu.ttf */; };
+		75CA1B290CD2F22817009235 /* LaunchConfigServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F94898F1EECABEF9D96349B /* LaunchConfigServiceTests.swift */; };
 		787E4D3CC4D99273E86C15D3 /* TitheScreenWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */; };
 		78C59F006CCC6D1E1914E2F5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F371F1276E865D95B3B2887C /* Foundation.framework */; };
 		7FA96B6C18875A122192B90B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0AD0870C8757CEA982C338DC /* Assets.xcassets */; };
@@ -347,10 +349,12 @@
 		1A7E50000000000000000003 /* Inter_18pt-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-SemiBold.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000004 /* Inter_18pt-Light.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Light.ttf"; sourceTree = "<group>"; };
 		1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Italic.ttf"; sourceTree = "<group>"; };
+		1F94898F1EECABEF9D96349B /* LaunchConfigServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LaunchConfigServiceTests.swift; path = TitheTests/LaunchConfigServiceTests.swift; sourceTree = SOURCE_ROOT; };
 		2012C52E78B4006C8D3B04C4 /* ShieldActionExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ShieldActionExtension.entitlements; sourceTree = "<group>"; };
 		2794B2FFA781F1826DDAF0B2 /* AnnualAccountEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AnnualAccountEngine.swift; path = Tithe/Services/AnnualAccountEngine.swift; sourceTree = SOURCE_ROOT; };
 		292F850CFAC8161CC769A46A /* TitheWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TitheWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2DCC2B76F84B29E40A1C8904 /* FitnessRingProgressTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitnessRingProgressTests.swift; sourceTree = "<group>"; };
+		2E19175ABC9D516D51A12500 /* LaunchConfigService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LaunchConfigService.swift; path = Tithe/Services/LaunchConfigService.swift; sourceTree = SOURCE_ROOT; };
 		30EF06556474E89A7BB2B0B9 /* TitheSelectionPill.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSelectionPill.swift; sourceTree = "<group>"; };
 		3160E811D90845EAABF2BC17 /* SchemaV3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV3.swift; sourceTree = "<group>"; };
 		31C150FF007B370EA6ABE1C6 /* GoalAttributionEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GoalAttributionEngine.swift; sourceTree = "<group>"; };
@@ -947,6 +951,7 @@
 				2794B2FFA781F1826DDAF0B2 /* AnnualAccountEngine.swift */,
 				B6840F2CCCB1A50FF1BD08F7 /* TimeRestitutionEngine.swift */,
 				68E2AAEFBD67E4B06D5DABC8 /* WatchSessionBridge.swift */,
+				2E19175ABC9D516D51A12500 /* LaunchConfigService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -1047,6 +1052,7 @@
 				A3F3DF94B3B707545E1C6AD8 /* SessionLiveActivityControllerTests.swift */,
 				9A2F6906DB0927369C2C03DF /* DonationServiceTests.swift */,
 				86A2E758AB3C02A01C075A1F /* BankConnectionServiceTests.swift */,
+				1F94898F1EECABEF9D96349B /* LaunchConfigServiceTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1554,6 +1560,7 @@
 				F7564E327190AE7F1701E32F /* AnnualAccountEngine.swift in Sources */,
 				81B2A9C87CCAEEFFE7D64F77 /* TimeRestitutionEngine.swift in Sources */,
 				B005CFF9833ECFCD14B32E34 /* WatchSessionBridge.swift in Sources */,
+				2A562A3957EE5A295B4B7DE4 /* LaunchConfigService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1623,6 +1630,7 @@
 				6565F4191F38BA553FC9F158 /* SessionLiveActivityControllerTests.swift in Sources */,
 				191EFF42781975E9B211708A /* DonationServiceTests.swift in Sources */,
 				16D22D56E5F65C0AC5E1AB71 /* BankConnectionServiceTests.swift in Sources */,
+				75CA1B290CD2F22817009235 /* LaunchConfigServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

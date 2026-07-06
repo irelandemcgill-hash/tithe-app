@@ -139,6 +139,10 @@ struct TitheApp: App {
         calSvc.configure(sessionService: sessionSvc)
         _calendarService = StateObject(wrappedValue: calSvc)
 
+        // Kill-switch mirror: fetch the launch flags once at start so
+        // onboarding offers (or withholds) the savings path per the server.
+        Task { await LaunchConfigService.shared.refresh() }
+
         // Watch bridge (TitheWatch target): the phone stays the sole session
         // authority — the watch mirrors state and may REQUEST a start, which
         // lands here and follows the Dashboard Begin path exactly (saved

@@ -12,6 +12,7 @@ import SwiftUI
 
 struct Screen6_Redirect: View {
     @EnvironmentObject var state: OnboardingState
+    @ObservedObject private var launchConfig = LaunchConfigService.shared
 
     private struct PathCard {
         let method: TitheMethod
@@ -19,7 +20,13 @@ struct Screen6_Redirect: View {
         let description: String
     }
 
-    private let cards: [PathCard] = [
+    /// The savings path is offered only while the launch flag allows it —
+    /// the kill-switch seam. Charity and fitness are never gated.
+    private var cards: [PathCard] {
+        allCards.filter { $0.method != .future || launchConfig.savingsEnabled }
+    }
+
+    private let allCards: [PathCard] = [
         PathCard(
             method: .wellbeing,
             title: "Fitness",

@@ -33,6 +33,14 @@ consequence types survive a Dwolla slip untouched.
 - **Consequence:** once shipped, Jul 25 becomes a **config decision, not a build decision** —
   and branches (a) and (c) share the same binary.
 
+> **Update 2026-07-06 — BUILT, ahead of the Jul 10 slot.** Backend gates live in
+> `createDwollaCustomer` + `initiateDwollaTransfer` (refuse with `failed-precondition` when
+> off), `getLaunchConfig` callable added, iOS mirror (`LaunchConfigService`) hides the savings
+> card in onboarding, cached for offline. Suite 405/0/4. **Remaining: a backend deploy**
+> (founder-run, per `backend/PRODUCTION-CUTOVER.md` process) — until deployed, the app behaves
+> exactly as shipped today (flag-absent = enabled). To throw the switch after deploy: set
+> `savingsEnabled: false` on Firestore doc `config/launch` in the Firebase console.
+
 ## The three branches (if Dwolla production access is not in hand Jul 25)
 
 ### (a) Arrive Aug 10 as charity + fitness; savings dark
@@ -80,7 +88,9 @@ any day before then makes the whole memo moot.
 
 - [ ] Dwolla status that morning (and anything the Jul 6 escalation email produced — named
       contact? committed date?)
-- [ ] Kill-switch: built Jul 10 as scheduled? Tested both states? Backend gate verified?
+- [ ] Kill-switch: built 2026-07-06 (early) — verify it's DEPLOYED, and test both states
+      against production (flag false → savings card absent + Dwolla callables refuse; flag
+      true/absent → today's behavior)
 - [ ] Charity flow re-verified end-to-end on device (runbook device-QA pass)
 - [ ] Counsel Q1 answer (or preliminary read) in hand — it can independently change the
       real-money posture regardless of Dwolla's timing

@@ -30,6 +30,36 @@ const Client = require("dwolla-v2").Client;
 admin.initializeApp();
 const db = admin.firestore();
 
+// ── Launch kill-switch (Jul 25 branch — .planning/gtm/DWOLLA-BRANCH-OPTIONS-MEMO.md) ──
+// The savings/.future rail can be turned off server-side with no binary
+// change: set { savingsEnabled: false } on Firestore doc `config/launch`.
+// An ABSENT doc or field means ENABLED — adopting this code changes nothing
+// until someone deliberately writes `false`. Enforced below in the two
+// Dwolla callables (authoritative — covers stale clients) and mirrored to
+// the iOS UI via getLaunchConfig so the app stops OFFERING the path.
+async function isSavingsEnabled() {
+  try {
+    const snap = await db.doc("config/launch").get();
+    return snap.get("savingsEnabled") !== false;
+  } catch (err) {
+    // Fail open: the switch exists to hold savings dark by CHOICE, not to
+    // take the rail down on a Firestore read blip.
+    console.error("[Tithe] isSavingsEnabled read failed (failing open):", err.message);
+    return true;
+  }
+}
+
+/**
+ * getLaunchConfig — read by the iOS app at startup to decide whether the
+ * savings path is offered in onboarding. A callable (not a client Firestore
+ * read) so no security-rules change is needed. Unauthenticated by design:
+ * it returns a single non-sensitive presentation flag.
+ */
+exports.getLaunchConfig = onCall(
+  { region: "us-central1" },
+  async () => ({ savingsEnabled: await isSavingsEnabled() })
+);
+
 // Plaid client configuration
 const plaidConfig = new Configuration({
   basePath:
@@ -382,6 +412,10 @@ exports.createDwollaCustomer = onCall(
       throw new HttpsError("unauthenticated", "Sign-in required");
     }
 
+    if (!(await isSavingsEnabled())) {
+      throw new HttpsError("failed-precondition", "The savings path is not currently available");
+    }
+
     const uid = request.auth.uid;
     const {
       firstName, lastName, email,
@@ -597,6 +631,10 @@ exports.initiateDwollaTransfer = onCall(
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", "Sign-in required");
+    }
+
+    if (!(await isSavingsEnabled())) {
+      throw new HttpsError("failed-precondition", "The savings path is not currently available");
     }
 
     const uid = request.auth.uid;
