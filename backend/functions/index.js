@@ -667,6 +667,40 @@ exports.initiateDwollaTransfer = onCall(
       throw new HttpsError("invalid-argument", "A session identifier is required");
     }
 
+    // Duplicate-session short-circuit (2026-07 payments review, task #1;
+    // founder-approved 2026-07-06). If a transfer record for this sessionId
+    // already exists in a live state, a previous call already succeeded at
+    // Dwolla and the client lost the response — return the existing transfer
+    // instead of POSTing again. Belt-and-suspenders with the Dwolla
+    // Idempotency-Key, which covers the same case only within Dwolla's
+    // key-validity window; this check never expires. Placed BEFORE the
+    // velocity checks so a replay consumes no slot.
+    // Status guard: only "pending"/"processed" short-circuit. A terminally
+    // failed/cancelled transfer must NOT be replayed — the client retries
+    // with a fresh key ("settle-<recordId>") and a genuinely new transfer
+    // runs. Fails OPEN on query error: the Idempotency-Key still backstops
+    // within its window, and blocking a legitimate consequence on an infra
+    // hiccup is the wrong trade (same posture as the checks below).
+    try {
+      const existingSnap = await db
+        .collection("users").doc(uid)
+        .collection("transfers")
+        .where("sessionId", "==", sessionId)
+        .limit(1)
+        .get();
+      if (!existingSnap.empty) {
+        const existing = existingSnap.docs[0];
+        const existingStatus = existing.data().status;
+        if (existingStatus === "pending" || existingStatus === "processed") {
+          console.log(`[Tithe] Duplicate sessionId ${sessionId} — returning existing transfer ${existing.id} (${existingStatus}), no new POST`);
+          return { success: true, transferId: existing.id };
+        }
+        console.log(`[Tithe] sessionId ${sessionId} matches a ${existingStatus} transfer — proceeding with a fresh attempt`);
+      }
+    } catch (dedupeError) {
+      console.error("[Tithe] Duplicate-session check failed (failing open):", dedupeError.message);
+    }
+
     // Per-user velocity limit (2026-07 audit, Decision #2). The per-call cap
     // and per-session idempotency key stop duplicates, but nothing stopped
     // many rapid transfers with distinct sessionIds. Me-to-me limits direct
@@ -879,6 +913,18 @@ exports.initiateDwollaTransfer = onCall(
         }
       }
 
+      // A 2xx Dwolla response with no Location header — or any path that leaves
+      // transferUrl unset — must NOT fall through to the outer catch, where
+      // releaseVelocitySlot() would hand capacity back for a transfer Dwolla
+      // already created (the "capacity minted on error" hole, 2026-07 review).
+      // Treat as success-with-unknown-id: the client's response-loss path
+      // (.owed, reconciled by polling) already handles a null transferId, and
+      // the velocity slot correctly stays consumed because the transfer happened.
+      if (!transferUrl) {
+        console.error("[Tithe] Dwolla POST returned no transfer Location — success with unknown id; slot NOT released, reconcile via polling.");
+        return { success: true, transferId: null };
+      }
+
       // Extract transfer ID from URL
       const transferId = transferUrl.split("/").pop();
 
@@ -912,7 +958,13 @@ exports.initiateDwollaTransfer = onCall(
           });
       } catch (auditError) {
         if (auditError.code === 6 /* ALREADY_EXISTS */) {
-          console.log(`[Tithe] transfer record ${transferId} already exists (idempotent retry) — leaving it untouched`);
+          // Dwolla deduped this call onto an existing transfer (a retry that
+          // raced ahead of the original's record write, before the dedup check
+          // above could see it). No NEW money moved for this call, so hand its
+          // reserved slot back — otherwise one logical transfer permanently
+          // consumes two velocity slots (2026-07 review, F1 accuracy).
+          console.log(`[Tithe] transfer record ${transferId} already exists (idempotent retry) — leaving it untouched, releasing this call's velocity slot`);
+          await releaseVelocitySlot();
         } else {
           console.error(`[Tithe] transfer audit write FAILED for ${transferId} — the Dwolla transfer DID succeed; reconcile via webhook/polling:`, auditError.message);
         }
@@ -1466,8 +1518,58 @@ exports.deleteAccount = onCall(
       console.warn("[deleteAccount] Error checking Dwolla customer:", err.message);
     }
 
-    // 3. Delete all Firestore subcollections
-    const subcollections = ["plaidItems", "transfers", "sessionEvents", "connections", "consequences", "consents"];
+    // 3. Delete all Firestore subcollections.
+    // "integrations" included (counsel Q2, fixed 2026-07-06): it holds the Google
+    // Calendar OAuth refresh token, which the drafted privacy policy promises is
+    // deleted on account deletion — previously it survived the purge.
+    const subcollections = [
+      "plaidItems", "transfers", "sessionEvents", "connections",
+      "consequences", "consents", "integrations",
+    ];
+
+    // ── ACH records retention hold (counsel Q2, Nacha half — eng-ready seam) ──
+    // Current behavior (false): everything above is deleted immediately, matching
+    // the shipped code counsel is reviewing. If counsel answers that ACH
+    // authorization/transfer records must survive account deletion for the
+    // drafted 2-year period, flip ACH_RETENTION_HOLD to true — no other change:
+    // "transfers" and "consents" docs are then copied to achRetention/{uid}/<sub>
+    // (plus a root marker with deletedAccountAt/retainUntil) before the originals
+    // and the rest of the account are purged exactly as today. Expired-retention
+    // cleanup is deliberately NOT built until counsel confirms the period.
+    const ACH_RETENTION_HOLD = false;
+    const ACH_RETENTION_YEARS = 2; // mirrors PRIVACY-POLICY-DRAFT Clause 3
+    const ACH_RETAINED_SUBCOLLECTIONS = ["transfers", "consents"];
+
+    if (ACH_RETENTION_HOLD) {
+      try {
+        const retainUntil = admin.firestore.Timestamp.fromMillis(
+          Date.now() + ACH_RETENTION_YEARS * 365 * 24 * 60 * 60 * 1000
+        );
+        await db.collection("achRetention").doc(uid).set({
+          deletedAccountAt: admin.firestore.FieldValue.serverTimestamp(),
+          retainUntil,
+          reason: "nacha-ach-records-hold",
+        });
+        for (const sub of ACH_RETAINED_SUBCOLLECTIONS) {
+          const snap = await userRef.collection(sub).get();
+          // set+delete per doc = 2 ops; batches cap at 500 ops. Expected volumes
+          // are far below 250 docs per subcollection; chunk if that ever changes.
+          const batch = db.batch();
+          snap.docs.forEach((doc) => {
+            batch.set(
+              db.collection("achRetention").doc(uid).collection(sub).doc(doc.id),
+              doc.data()
+            );
+          });
+          if (!snap.empty) await batch.commit();
+        }
+      } catch (err) {
+        // Retention copy is best-effort ahead of a compliance decision; deletion
+        // itself must never be blocked by it (the member asked to leave).
+        console.warn("[deleteAccount] ACH retention copy failed:", err.message);
+      }
+    }
+
     for (const sub of subcollections) {
       try {
         const snap = await userRef.collection(sub).get();

@@ -179,9 +179,14 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     ///
     /// Server-side (deleteAccount Cloud Function):
     ///   1. Revokes Plaid access tokens via itemRemove
-    ///   2. Deletes all Firestore subcollections (plaidItems, transfers, sessionEvents, connections, consequences)
-    ///   3. Deletes the Firestore user document
-    ///   4. Deletes the Firebase Auth account
+    ///   2. Deactivates the Dwolla customer if one exists
+    ///   3. Deletes all Firestore subcollections (plaidItems, transfers,
+    ///      sessionEvents, connections, consequences, consents, integrations —
+    ///      the last covering the Google Calendar OAuth refresh token)
+    ///   4. Deletes the Firestore user document
+    ///   5. Deletes the Firebase Auth account
+    /// An ACH-records retention hold exists server-side behind a constant,
+    /// pending counsel's Nacha answer (counsel pack Q2).
     ///
     /// Client-side (after server succeeds):
     ///   - Deletes local SwiftData UserProfile
@@ -200,7 +205,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         // Clear local SwiftData UserProfile
         if let context = modelContext {
             do {
-                let allProfiles = try context.fetch(FetchDescriptor<SchemaV1.UserProfile>())
+                let allProfiles = try context.fetch(FetchDescriptor<SchemaV4.UserProfile>())
                 for profile in allProfiles {
                     context.delete(profile)
                 }
@@ -237,10 +242,10 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
 
         // SwiftData: check for pending-auth sentinel or existing real-UID profile
         do {
-            let pendingDescriptor = FetchDescriptor<SchemaV1.UserProfile>(
+            let pendingDescriptor = FetchDescriptor<SchemaV4.UserProfile>(
                 predicate: #Predicate { $0.firebaseUID == "pending-auth" }
             )
-            let existingDescriptor = FetchDescriptor<SchemaV1.UserProfile>(
+            let existingDescriptor = FetchDescriptor<SchemaV4.UserProfile>(
                 predicate: #Predicate { $0.firebaseUID == uid }
             )
 
@@ -254,7 +259,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
                 pending.email = email
             } else if existingProfiles.isEmpty {
                 // First sign-in — insert fresh UserProfile
-                let profile = SchemaV1.UserProfile(
+                let profile = SchemaV4.UserProfile(
                     firebaseUID: uid,
                     displayName: displayName,
                     email: email
