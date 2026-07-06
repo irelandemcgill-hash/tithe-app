@@ -414,6 +414,11 @@ enum CopyBank {
 
         // MARK: Unlock flow — 2 screens per path, shown after "Unlock Options"
         // deferred
+        // Wellbeing strings revised 2026-07-06 (founder ruling): the "earn it
+        // back" exchange-rate frame is retired app-wide as punishment-coded /
+        // ED-adjacent (research: CONSUMER-BEHAVIOR §2.7, Implication 8) in
+        // favor of the return frame ("Return to yourself."). Same revision
+        // applies in Dashboard and Onboarding below.
         enum UnlockFlow {
 
             // Screen 1 — Redirect Confirmation (slide-to-confirm; Deep Espresso #271b1b full bleed)
@@ -424,7 +429,7 @@ enum CopyBank {
                 switch method {
                 case .future: return "Your rate moves from checking to savings."
                 case .cause: return "Your rate goes to \(causeName ?? "your cause")."
-                case .wellbeing: return "Your apps unlock when you earn it back."
+                case .wellbeing: return "Your apps unlock when you return."
                 }
             }
 
@@ -433,7 +438,7 @@ enum CopyBank {
                 switch method {
                 case .future: return "It moved."
                 case .cause: return "It went somewhere worthy."
-                case .wellbeing: return "Earn it back."
+                case .wellbeing: return "Return to yourself."
                 }
             }
 
@@ -462,7 +467,7 @@ enum CopyBank {
                 switch method {
                 case .future: return "Building something that compounds."
                 case .cause: return "Giving your attention somewhere worthy."
-                case .wellbeing: return "Earning it back."
+                case .wellbeing: return "Returning to yourself."
                 }
             }
 
@@ -473,7 +478,7 @@ enum CopyBank {
                 switch method {
                 case .future: return "Plus \(value) moved to savings."
                 case .cause: return "Plus \(value) given."
-                case .wellbeing: return "Plus \(value) earned."
+                case .wellbeing: return "Plus \(value) toward yourself."
                 }
             }
 
@@ -752,7 +757,7 @@ enum CopyBank {
             static let screen8RateCTA = "Set my rate"
 
             static let screen8CStandardHeading = "Set your standard."
-            static let screen8CBody = "Step away, and your body earns it back."
+            static let screen8CBody = "Step away, and you return."
             static let screen8CCTA = "Set my standard"
             static let screen8CStandHoursCallout = "requires Apple Watch"
 

@@ -75,7 +75,9 @@ final class DashboardAccumulationEngineTests: XCTestCase {
     func testSecondaryStatLineFormatsFitnessAsPlainInteger() {
         let consequences = [makeConsequence(method: .wellbeing, amountOrGoal: 5000, outcome: .completed)]
         let engine = DashboardAccumulationEngine(sessions: [], consequences: consequences)
-        XCTAssertEqual(engine.secondaryStatLine(for: .wellbeing), "Plus 5000 earned.")
+        // "toward yourself" — 2026-07-06 founder ruling retired the "earned"
+        // exchange-rate frame (see CopyBank.Redesign.UnlockFlow).
+        XCTAssertEqual(engine.secondaryStatLine(for: .wellbeing), "Plus 5000 toward yourself.")
     }
 
     // MARK: - Projection copy thresholds

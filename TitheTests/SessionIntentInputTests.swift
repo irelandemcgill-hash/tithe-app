@@ -43,9 +43,11 @@ final class SessionIntentInputTests: XCTestCase {
     }
 
     func testDashboardSublineFallsBackToCorrectPathDefault() {
+        // "Returning to yourself." — 2026-07-06 founder ruling retired the
+        // "earn it back" exchange-rate frame (see CopyBank.Redesign.UnlockFlow).
         XCTAssertEqual(
             SessionIntentInput.dashboardSubline(intent: nil, method: .wellbeing),
-            "Earning it back."
+            "Returning to yourself."
         )
     }
 
