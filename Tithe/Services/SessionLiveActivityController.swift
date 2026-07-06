@@ -82,24 +82,28 @@ enum SessionLiveActivityController {
     /// App Group keys); consolidate when the Dashboard's label logic
     /// centralizes during the redesign wiring.
     static func currentConsequenceLine() -> String {
-        let amount = Int(OnboardingStore().loadTitheAmount() ?? 5.0)
-        let methodLabel: String
+        let store = OnboardingStore()
+        let amount = Int(store.loadTitheAmount() ?? 5.0)
         // Parse through TitheMethod's frozen rawValues — the store writes
         // rawValue ("A Worthy Cause"), so short-string cases never match
         // (2026-07 fix, same defect as DashboardView's original mapping).
-        let method = OnboardingStore().loadSelectedMethod()
+        let method = store.loadSelectedMethod()
+        let methodLabel: String
         switch method {
-        case .future:
-            if let dest = OnboardingStore().loadDestinationType() {
-                methodLabel = dest.label
-            } else {
-                methodLabel = "savings"
-            }
+        case .future:    methodLabel = store.loadDestinationType()?.label ?? "savings"
         case .cause:     methodLabel = "charity"
         case .wellbeing: methodLabel = "fitness"
         case nil:        methodLabel = "savings"
         }
-        return "$\(amount) to \(methodLabel) if you break early"
+        // Member-named destination (founder-approved display wiring) on the
+        // future path only; DestinationNaming falls back to the exact shipped
+        // wording when no name exists.
+        let customName = method == .future ? store.loadDestinationName() : nil
+        return DestinationNaming.consequenceLine(
+            amount: amount,
+            fallbackLabel: methodLabel,
+            customName: customName
+        )
     }
 
     // MARK: - Ledger snapshot (Home/Lock-screen widget data)

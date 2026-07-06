@@ -14,6 +14,7 @@ struct ExitConfirmView: View {
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The money numeral lands as a deliberate focal beat — scales in from 0.96
     /// and resolves out of a brief blur (never from nothing), drawing the eye to
@@ -28,7 +29,14 @@ struct ExitConfirmView: View {
     /// Trailing label beside the amount, method-aware.
     private var destinationTrailer: String {
         switch onboardingState.selectedMethod {
-        case .future: return "to your\nFuture"
+        case .future:
+            // The member's own name for the destination, when she has named
+            // it (founder-approved display wiring, 2026-07). Fallback is the
+            // shipped line, verbatim — members who never name see no change.
+            if let name = OnboardingStore().loadDestinationName() {
+                return "to\n\(name)"
+            }
+            return "to your\nFuture"
         case .cause:  return "to\n\(onboardingState.selectedCharity?.name ?? "your cause")"
         default:      return ""
         }
@@ -57,12 +65,20 @@ struct ExitConfirmView: View {
 
                 Spacer()
 
-                // The amount — the lone oxblood accent.
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                // The amount — the lone oxblood accent. At accessibility text
+                // sizes the baseline HStack would collide/clip (a fixed 56pt
+                // numeral beside an unbounded destination), so the layout goes
+                // vertical there (2026-07 hardening, founder-approved batch).
+                let amountLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+                amountLayout {
                     Text(amountText)
                         .font(.custom(AppFont.blackFace, size: 56))
                         .tracking(-1.0)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundColor(AppColor.oxblood)
                     Text(destinationTrailer)
                         .font(AppFont.bodySmall)

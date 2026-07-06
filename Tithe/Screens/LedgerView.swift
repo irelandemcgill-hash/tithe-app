@@ -111,7 +111,9 @@ struct LedgerView: View {
 
     private var recordsList: some View {
         ScrollView {
-            VStack(spacing: TitheSpacing.lg) {
+            // Lazy: a long-tenured member's full history must not eager-build
+            // on every foreground (2026-07 hardening).
+            LazyVStack(spacing: TitheSpacing.lg) {
                 // Aggregate header — appears only when there is outstanding
                 // unsettled total. Locked CMO copy: `$30 unsettled`. Sits at
                 // the top like a running balance in a physical ledger book.
@@ -163,7 +165,7 @@ struct LedgerView: View {
                 .foregroundColor(TitheColors.secondaryText)
                 .padding(.horizontal, TitheSpacing.xs)
 
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 ForEach(Array(group.enumerated()), id: \.element.id) { index, record in
                     LedgerRowView(
                         record: record,
@@ -185,11 +187,14 @@ struct LedgerView: View {
     // MARK: - Reload
 
     private func reload() {
-        let store = ConsequenceStore()
-        let all = store.loadAll()
+        // One decode per reload: the aggregate helpers each re-decode the
+        // full history internally, so derive both from a single loadAll()
+        // (2026-07 hardening; fires on every foreground).
+        let all = ConsequenceStore().loadAll()
         records = LedgerView.groupByDate(all)
-        outstandingTotal = store.outstandingTotal()
-        outstandingCount = store.outstandingOwed().count
+        let outstanding = all.filter(\.isOutstanding)
+        outstandingTotal = outstanding.reduce(0) { $0 + $1.amountOrGoal }
+        outstandingCount = outstanding.count
     }
 
     // MARK: - Fulfill Confirmation
@@ -333,6 +338,27 @@ private struct LedgerRowView: View {
         // the warm-neutral badge color. Don't go too low; the row must still
         // be readable so the user can see what was settled.
         .opacity(record.isSettled ? TitheOpacity.heavy : 1)
+        // One coherent VoiceOver utterance instead of four disconnected
+        // stops; the fulfill affordance survives as a named action
+        // (2026-07 hardening, founder-approved money-surface batch).
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(rowAccessibilityLabel)
+        .accessibilityActions {
+            if record.isOutstanding && record.method != .wellbeing {
+                Button("fulfill", action: onFulfillTap)
+            }
+        }
+    }
+
+    /// Method, amount, outcome, ACH status when present, and time — joined
+    /// so the row reads as one element.
+    private var rowAccessibilityLabel: String {
+        var parts = [record.method.ledgerLabel, amountText, outcomeLabel]
+        if record.method == .future, !record.isSettled, let status = record.transferStatus {
+            parts.append("ACH \(status)")
+        }
+        parts.append(record.triggeredAt.formatted(date: .omitted, time: .shortened))
+        return parts.joined(separator: ", ")
     }
 
     // MARK: - Computed Display
@@ -558,6 +584,12 @@ private struct FulfillSheet: View {
     private var destinationText: String {
         switch record.method {
         case .future:
+            // Member-named destination when set (founder-approved display
+            // wiring); the fallback stays the compliance-reviewed line,
+            // verbatim.
+            if let name = OnboardingStore().loadDestinationName() {
+                return "to \(name)"
+            }
             return "to your savings"
         case .cause:
             if let charityName, !charityName.isEmpty {

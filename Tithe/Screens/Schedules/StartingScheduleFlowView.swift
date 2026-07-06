@@ -375,6 +375,8 @@ struct StartingScheduleFlowView: View {
                 .strokeBorder(onSuede ? AppColor.hair : Color.clear, lineWidth: 1)
         )
         .cornerRadius(onSuede ? Radius.panel : TitheRadius.md)
+        // Day, time range, and consequence read as one VoiceOver element.
+        .accessibilityElement(children: .combine)
     }
 
     private func flowFooter<Content: View>(@ViewBuilder content: () -> Content) -> some View {

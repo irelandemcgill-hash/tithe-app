@@ -65,4 +65,26 @@ final class SessionLiveActivityControllerTests: XCTestCase {
             "$5 to savings if you break early"
         )
     }
+
+    func test_futureMethod_withDestinationName_speaksTheMembersWords() {
+        store.saveSelectedMethod(.future)
+        store.saveTitheAmount(25)
+        store.saveDestinationName("the house")
+        XCTAssertEqual(
+            SessionLiveActivityController.currentConsequenceLine(),
+            "$25 to the house if you break early"
+        )
+    }
+
+    func test_charityMethod_ignoresDestinationName() {
+        // The name belongs to the future path only — a charity member's
+        // line still names the charity label, never the savings name.
+        store.saveSelectedMethod(.cause)
+        store.saveTitheAmount(5)
+        store.saveDestinationName("the house")
+        XCTAssertEqual(
+            SessionLiveActivityController.currentConsequenceLine(),
+            "$5 to charity if you break early"
+        )
+    }
 }

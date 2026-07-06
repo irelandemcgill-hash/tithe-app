@@ -297,6 +297,7 @@ struct Screen9B_LinkAccounts: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 14))
                         .foregroundColor(AppColor.ink40)
+                        .accessibilityHidden(true)  // decorative; the text carries the meaning
                     Text(source.displayName)
                         .font(AppFont.bodySmall)
                         .foregroundColor(AppColor.ink62)

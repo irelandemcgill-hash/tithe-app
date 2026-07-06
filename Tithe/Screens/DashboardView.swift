@@ -558,11 +558,21 @@ struct DashboardView: View {
         // Screen9_Amount), rendering "$0 … if you break early" on the card that
         // frames the entire commitment. ?? 5.0 matches every other surface.
         let amount = Int(OnboardingStore().loadTitheAmount() ?? 5.0)
+        // Member-named destination (founder-approved display wiring): her own
+        // words replace the generic label on the future path only; the exact
+        // shipped wording otherwise (DestinationNaming falls back verbatim).
+        let customName = OnboardingStore().loadSelectedMethod() == .future
+            ? OnboardingStore().loadDestinationName()
+            : nil
         // Consequence preview is decision-critical: the user is about to start
         // a session that will cost them money or fitness effort. Below-AA
         // contrast on this line is the wrong tradeoff. Base secondaryText on
         // surface is 5.4:1 dark / 4.9:1 light; both pass 4.5:1.
-        return Text("$\(amount) to \(methodLabel) if you break early")
+        return Text(DestinationNaming.consequenceLine(
+            amount: amount,
+            fallbackLabel: methodLabel,
+            customName: customName
+        ))
             .font(TitheTypography.bodySmall)
             .foregroundColor(TitheColors.secondaryText)
             .padding(.bottom, 22)
