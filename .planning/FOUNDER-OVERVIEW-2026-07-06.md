@@ -144,9 +144,11 @@ You granted permission for founder-gated territory. Judgment calls, each with it
 **Deliberately not implemented (these gates weren't founder-permission gates):**
 - **The subtitle** — you explicitly held it this morning; a blanket grant doesn't overturn a
   same-day explicit hold. All three candidates remain live in the listing doc.
-- **deleteAccount purge** — gated on counsel's Q2 *legal* answer, not on your permission.
-  Guessing either direction (retain vs. purge) before counsel rules would be wrong in one of
-  them.
+- **deleteAccount purge** — gated on counsel's Q2 *legal* answer, not on your permission, so
+  I didn't guess either direction. (The evening session subsequently landed the engineering
+  *seams* for both directions — the Calendar-token purge fix and an ACH retention-hold behind
+  a single constant — so counsel's answer becomes a one-boolean flip. The legal question
+  itself remains open, correctly.)
 - **Annual Account / time-restitution surfaces** — their own spec gates them on a product
   debut decision (app-only vs. app+print) and on Daniel's Clarity handoff. Wiring pages into
   his in-flight surfaces would collide with the redesign. Engines remain built and tested.
