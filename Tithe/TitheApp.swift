@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import FamilyControls
 import FirebaseCore
 import FirebaseCrashlytics
 import BackgroundTasks
@@ -140,6 +141,22 @@ struct TitheApp: App {
         let calSvc = CalendarService()
         calSvc.configure(sessionService: sessionSvc)
         _calendarService = StateObject(wrappedValue: calSvc)
+
+        // Watch bridge (TitheWatch target): the phone stays the sole session
+        // authority — the watch mirrors state and may REQUEST a start, which
+        // lands here and follows the Dashboard Begin path exactly (saved
+        // selection, else saved app names, else no-op; the watch's Begin is
+        // disabled in that last state via canStartRemotely).
+        WatchSessionBridge.shared.activate()
+        WatchSessionBridge.shared.onStartRequest = { [weak sessionSvc] minutes in
+            guard let sessionSvc else { return }
+            if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+               let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+                sessionSvc.startSession(durationMinutes: minutes, activitySelection: selection)
+            } else if let names = SessionPreferencesStore().loadSelectedApps(), !names.isEmpty {
+                sessionSvc.startSession(durationMinutes: minutes, selectedAppNames: names)
+            }
+        }
 
         // Wire CommunityService into SessionService so session events
         // can trigger Firestore writes for community stats (matching CalendarService pattern).

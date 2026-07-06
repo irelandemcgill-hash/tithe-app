@@ -787,14 +787,25 @@ final class SessionService: ObservableObject {
         guard phase != oldPhase else { return }
 
         if case .active(let scheduledEnd) = phase {
+            let line = SessionLiveActivityController.currentConsequenceLine()
+            let startedAt = activeStartedAt ?? Date()
             SessionLiveActivityController.sync(
                 isActive: true,
-                startedAt: activeStartedAt ?? Date(),
+                startedAt: startedAt,
                 scheduledEnd: scheduledEnd,
-                consequenceLine: SessionLiveActivityController.currentConsequenceLine()
+                consequenceLine: line
+            )
+            WatchSessionBridge.sync(
+                isActive: true,
+                startedAt: startedAt,
+                scheduledEnd: scheduledEnd,
+                consequenceLine: line
             )
         } else {
             SessionLiveActivityController.sync(
+                isActive: false, startedAt: nil, scheduledEnd: nil, consequenceLine: ""
+            )
+            WatchSessionBridge.sync(
                 isActive: false, startedAt: nil, scheduledEnd: nil, consequenceLine: ""
             )
         }

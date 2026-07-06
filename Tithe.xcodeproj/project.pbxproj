@@ -35,6 +35,7 @@
 		49EDFE74E0274E08276F5FF7 /* PatternsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31E1AA565D655CF9A519D03A /* PatternsEngine.swift */; };
 		4C1FB88FE740821F7DC64202 /* NeueHaasDisplayBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B58BC83F4105425B2FB9C611 /* NeueHaasDisplayBold.ttf */; };
 		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
+		50F2666ADC3034E5910EDC57 /* TitheWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 292F850CFAC8161CC769A46A /* TitheWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */; };
 		5394EE4D63DA572D02DB740E /* AnnualAccountEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C625AF2B74FE2A0D14514FA0 /* AnnualAccountEngineTests.swift */; };
 		541A236F88E647E7A88C9CAB /* SchemaV3.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3160E811D90845EAABF2BC17 /* SchemaV3.swift */; };
@@ -189,6 +190,7 @@
 		AAA50100 /* SettlementServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50100 /* SettlementServiceTests.swift */; };
 		AAA50101 /* StartingScheduleBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50101 /* StartingScheduleBuilderTests.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
+		B005CFF9833ECFCD14B32E34 /* WatchSessionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68E2AAEFBD67E4B06D5DABC8 /* WatchSessionBridge.swift */; };
 		B1057EC30C7DBEED168D302F /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
 		B8378A26DF60F1EEC39B079B /* GoalAttributionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22A0ACDEB8A4FED49F5A0A6 /* GoalAttributionEngineTests.swift */; };
 		BA0F0DD0F90D44B888C7C6A9 /* HabitCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9534BB48AD94C349C06B0DE /* HabitCategory.swift */; };
@@ -201,6 +203,7 @@
 		BE3F295B0FA84C18B3004E0D /* SchemaV3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 738726AB8AD04B49ADD3A1C9 /* SchemaV3Tests.swift */; };
 		BF646D57382030048B14C9B7 /* ScheduleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */; };
 		C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */; };
+		C20EE64393A0E480D7B03801 /* TitheWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB645BB6198AC15B5E0ADBFE /* TitheWatchApp.swift */; };
 		C3AD454E92878C864C5113FF /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
 		CC1A6D25F5DF12C3E2C079B3 /* FitnessRingPrototypeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 556881300B13F95A719D1CCE /* FitnessRingPrototypeView.swift */; };
 		CCCC00000000000000000001 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000001 /* Figtree-SemiBold.ttf */; };
@@ -233,6 +236,7 @@
 		E019ACA0E77CDE16E5F57C97 /* GoalStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35F941F7C6D38AB4BA0339E /* GoalStoreTests.swift */; };
 		E713040001000002 /* InviteLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E713040001000001 /* InviteLinkView.swift */; };
 		E713050001000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E713050001000001 /* PrivacyInfo.xcprivacy */; };
+		E8E8A952BC0309672882D62E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8A5EFED7C8F3FA7E0C3099EB /* Foundation.framework */; };
 		EFA779B80B02B64F64578298 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4D1B691302A0D34786BCB38 /* HealthKit.framework */; };
 		F62CB49E0DF032E7F5BB43F3 /* TitheSelectionPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30EF06556474E89A7BB2B0B9 /* TitheSelectionPill.swift */; };
 		F7564E327190AE7F1701E32F /* AnnualAccountEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2794B2FFA781F1826DDAF0B2 /* AnnualAccountEngine.swift */; };
@@ -265,6 +269,13 @@
 			remoteGlobalIDString = A3001FD611AE47411B42EA44;
 			remoteInfo = ShieldActionExtension;
 		};
+		C54AC55E0F4B82C8D1042F15 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = HHH00001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C5E631B7178782420D2D74C2;
+			remoteInfo = TitheWatch;
+		};
 		EC1550850F87A10F91DC6B92 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = HHH00001 /* Project object */;
@@ -296,6 +307,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		84C4DA89E24E56CDC1FB0015 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				50F2666ADC3034E5910EDC57 /* TitheWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FFF00004 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -325,6 +347,7 @@
 		1A7E50000000000000000005 /* Inter_18pt-Italic.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Italic.ttf"; sourceTree = "<group>"; };
 		2012C52E78B4006C8D3B04C4 /* ShieldActionExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ShieldActionExtension.entitlements; sourceTree = "<group>"; };
 		2794B2FFA781F1826DDAF0B2 /* AnnualAccountEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AnnualAccountEngine.swift; path = Tithe/Services/AnnualAccountEngine.swift; sourceTree = SOURCE_ROOT; };
+		292F850CFAC8161CC769A46A /* TitheWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TitheWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2DCC2B76F84B29E40A1C8904 /* FitnessRingProgressTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitnessRingProgressTests.swift; sourceTree = "<group>"; };
 		30EF06556474E89A7BB2B0B9 /* TitheSelectionPill.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSelectionPill.swift; sourceTree = "<group>"; };
 		3160E811D90845EAABF2BC17 /* SchemaV3.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV3.swift; sourceTree = "<group>"; };
@@ -335,6 +358,7 @@
 		536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		556881300B13F95A719D1CCE /* FitnessRingPrototypeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitnessRingPrototypeView.swift; sourceTree = "<group>"; };
 		68DA6580D743F1339B1239D4 /* TitheWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheWidgetsBundle.swift; sourceTree = "<group>"; };
+		68E2AAEFBD67E4B06D5DABC8 /* WatchSessionBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WatchSessionBridge.swift; path = Tithe/Services/WatchSessionBridge.swift; sourceTree = SOURCE_ROOT; };
 		6F71224736125510F7AD342C /* LedgerViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerViewTests.swift; sourceTree = "<group>"; };
 		7171ED471A6E5DFB51735177 /* FuturaCyrillicBook.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = FuturaCyrillicBook.ttf; sourceTree = "<group>"; };
 		71AD6548540DB58FF9B64A64 /* TitheWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TitheWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -343,6 +367,7 @@
 		78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = ManagedSettings.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheScreenWrapper.swift; sourceTree = "<group>"; };
 		86A2E758AB3C02A01C075A1F /* BankConnectionServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BankConnectionServiceTests.swift; path = TitheTests/BankConnectionServiceTests.swift; sourceTree = SOURCE_ROOT; };
+		8A5EFED7C8F3FA7E0C3099EB /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TitheSessionAttributes.swift; path = Tithe/Models/TitheSessionAttributes.swift; sourceTree = SOURCE_ROOT; };
 		939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerView.swift; sourceTree = "<group>"; };
 		97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PrivacyPolicyView.swift; path = Tithe/Views/PrivacyPolicyView.swift; sourceTree = SOURCE_ROOT; };
@@ -360,6 +385,7 @@
 		B58BC83F4105425B2FB9C611 /* NeueHaasDisplayBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = NeueHaasDisplayBold.ttf; sourceTree = "<group>"; };
 		B6840F2CCCB1A50FF1BD08F7 /* TimeRestitutionEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TimeRestitutionEngine.swift; path = Tithe/Services/TimeRestitutionEngine.swift; sourceTree = SOURCE_ROOT; };
 		B825FBEC994C76CE9646D657 /* ScheduleServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleServiceTests.swift; sourceTree = "<group>"; };
+		BB645BB6198AC15B5E0ADBFE /* TitheWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheWatchApp.swift; sourceTree = "<group>"; };
 		BBB00001 /* TitheApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheApp.swift; sourceTree = "<group>"; };
 		BBB00002 /* OnboardingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingState.swift; sourceTree = "<group>"; };
 		BBB00003 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -574,6 +600,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BE5B0B2F7810CBDD521BD69C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E8E8A952BC0309672882D62E /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DDD00001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -675,6 +709,23 @@
 			name = "Recovered References";
 			sourceTree = "<group>";
 		};
+		DB8DECFEB78B4A29BDE955A3 /* TitheWatch */ = {
+			isa = PBXGroup;
+			children = (
+				BB645BB6198AC15B5E0ADBFE /* TitheWatchApp.swift */,
+			);
+			name = TitheWatch;
+			path = TitheWatch;
+			sourceTree = "<group>";
+		};
+		EEAF97CA63A6365531ED1DFB /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				8A5EFED7C8F3FA7E0C3099EB /* Foundation.framework */,
+			);
+			name = watchOS;
+			sourceTree = "<group>";
+		};
 		EEE00001 = {
 			isa = PBXGroup;
 			children = (
@@ -688,6 +739,7 @@
 				FA6A33573AC91AB97FB4010B /* ShieldActionExtension */,
 				D20DE25F2F82EE2400681790 /* Recovered References */,
 				4D41B1EC6CF6689FC7C74ED1 /* TitheWidgets */,
+				DB8DECFEB78B4A29BDE955A3 /* TitheWatch */,
 			);
 			sourceTree = "<group>";
 		};
@@ -777,6 +829,7 @@
 				CCC50001 /* TitheTests.xctest */,
 				C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */,
 				71AD6548540DB58FF9B64A64 /* TitheWidgets.appex */,
+				292F850CFAC8161CC769A46A /* TitheWatch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -815,6 +868,7 @@
 				F73143907BA0FECB912480FF /* UserNotifications.framework */,
 				87F4BCADBD634B4ABF19D137 /* iOS */,
 				78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */,
+				EEAF97CA63A6365531ED1DFB /* watchOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -889,6 +943,7 @@
 				01A62F558E917A5A38D1557B /* SessionLiveActivityController.swift */,
 				2794B2FFA781F1826DDAF0B2 /* AnnualAccountEngine.swift */,
 				B6840F2CCCB1A50FF1BD08F7 /* TimeRestitutionEngine.swift */,
+				68E2AAEFBD67E4B06D5DABC8 /* WatchSessionBridge.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -1064,6 +1119,23 @@
 			productReference = C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		C5E631B7178782420D2D74C2 /* TitheWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4668BE3B46C5C86605C6CBCD /* Build configuration list for PBXNativeTarget "TitheWatch" */;
+			buildPhases = (
+				61A4EFB9506BE9CEA8DFB5C1 /* Sources */,
+				BE5B0B2F7810CBDD521BD69C /* Frameworks */,
+				729F2B3D06F426A5DDFA730E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TitheWatch;
+			productName = TitheWatch;
+			productReference = 292F850CFAC8161CC769A46A /* TitheWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 		FFF00001 /* Tithe */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = GGG00003 /* Build configuration list for PBXNativeTarget "Tithe" */;
@@ -1071,6 +1143,7 @@
 				FFF00002 /* Sources */,
 				DDD00001 /* Frameworks */,
 				FFF00003 /* Resources */,
+				84C4DA89E24E56CDC1FB0015 /* Embed Watch Content */,
 				FFF00004 /* Embed Foundation Extensions */,
 				CRASH003 /* Upload Crashlytics dSYMs */,
 			);
@@ -1081,6 +1154,7 @@
 				TTT00002 /* PBXTargetDependency */,
 				ACBE8439047288F9CCECA788 /* PBXTargetDependency */,
 				96F8A975999E3C2D8A7740C3 /* PBXTargetDependency */,
+				8E29496042B0E54892579F95 /* PBXTargetDependency */,
 			);
 			name = Tithe;
 			packageProductDependencies = (
@@ -1192,6 +1266,7 @@
 				FFF50001 /* TitheTests */,
 				A3001FD611AE47411B42EA44 /* ShieldActionExtension */,
 				1B037305C55A695BC2CB4825 /* TitheWidgets */,
+				C5E631B7178782420D2D74C2 /* TitheWatch */,
 			);
 		};
 /* End PBXProject section */
@@ -1204,6 +1279,13 @@
 				170C80E675D15E3279E82E01 /* Figtree-SemiBold.ttf in Resources */,
 				B1057EC30C7DBEED168D302F /* Figtree-Medium.ttf in Resources */,
 				401B97FADBA7EE53C268F186 /* Inter_18pt-Regular.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		729F2B3D06F426A5DDFA730E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1289,6 +1371,14 @@
 			files = (
 				A4B4D50FF010E2D01970E52C /* ShieldActionExtension.swift in Sources */,
 				46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		61A4EFB9506BE9CEA8DFB5C1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C20EE64393A0E480D7B03801 /* TitheWatchApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1459,6 +1549,7 @@
 				2E392A1415B154C8BE3F4009 /* SessionLiveActivityController.swift in Sources */,
 				F7564E327190AE7F1701E32F /* AnnualAccountEngine.swift in Sources */,
 				81B2A9C87CCAEEFFE7D64F77 /* TimeRestitutionEngine.swift in Sources */,
+				B005CFF9833ECFCD14B32E34 /* WatchSessionBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1534,6 +1625,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		8E29496042B0E54892579F95 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = TitheWatch;
+			target = C5E631B7178782420D2D74C2 /* TitheWatch */;
+			targetProxy = C54AC55E0F4B82C8D1042F15 /* PBXContainerItemProxy */;
+		};
 		96F8A975999E3C2D8A7740C3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = TitheWidgets;
@@ -1564,6 +1661,34 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		3EC18548FB1A14D0AA4B6671 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Tithe;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.takeyourtithe.tithe;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 		57FA9CBC54885571F27675D5 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1675,6 +1800,33 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		FE8538848FEBCF6E0A418000 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 9;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Tithe;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.takeyourtithe.tithe;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.takeyourtithe.tithe.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Debug;
 		};
@@ -2028,6 +2180,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		4668BE3B46C5C86605C6CBCD /* Build configuration list for PBXNativeTarget "TitheWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3EC18548FB1A14D0AA4B6671 /* Release */,
+				FE8538848FEBCF6E0A418000 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		79A7536BFE0E68CA07F82C88 /* Build configuration list for PBXNativeTarget "TitheWidgets" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
