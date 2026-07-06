@@ -123,12 +123,12 @@ struct PatternsEngine {
 
     /// Break-risk bands for a given moment, from the member's OWN history,
     /// entirely on-device (vision §6: the coach works for you or it doesn't
-    /// exist). STAGED: no surface consumes this yet — the eventual use is
-    /// Clarity's "gentle, earned intervention" and pre-session framing, both
-    /// designer-gated. The engine only ever DESCRIBES risk; it never blocks,
-    /// never escalates a stake, never acts on the member's behalf (the
-    /// StartingSchedule CMO ruling's line: measured signal may inform
-    /// reflection, never generate commitment).
+    /// exist). Pre-session framing consumes this via `preSessionLine(for:)`
+    /// (copy gate founder-granted 2026-07-06); Clarity's "gentle, earned
+    /// intervention" remains designer-gated. The engine only ever DESCRIBES
+    /// risk; it never blocks, never escalates a stake, never acts on the
+    /// member's behalf (the StartingSchedule CMO ruling's line: measured
+    /// signal may inform reflection, never generate commitment).
     enum BreakRisk: String {
         case low, moderate, elevated
     }
@@ -137,6 +137,13 @@ struct PatternsEngine {
     static let riskMinimumSessions = 10
     /// …and below this much history in the specific context being scored.
     static let riskMinimumContextSessions = 3
+
+    /// The one line pre-session framing is allowed to speak, and only at the
+    /// strongest signal: .elevated. Moderate and low stay silent — v1 of the
+    /// intelligence layer speaks rarely or not at all. Pure and testable.
+    static func preSessionLine(for risk: BreakRisk?) -> String? {
+        risk == .elevated ? CopyBank.PredictiveFriction.elevatedRiskLine : nil
+    }
 
     /// P(early exit | same weekday + same time-of-day bucket), Laplace-
     /// smoothed so small samples can't scream. nil = not enough history to

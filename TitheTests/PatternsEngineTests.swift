@@ -266,4 +266,24 @@ final class PatternsEngineTests: XCTestCase {
         XCTAssertEqual(context?.timing, .lateNight)
         XCTAssertEqual(context?.risk, .elevated)
     }
+
+    // MARK: - Pre-session framing (the one line friction v1 may speak)
+
+    func testPreSessionLineSpeaksOnlyAtElevated() {
+        XCTAssertEqual(
+            PatternsEngine.preSessionLine(for: .elevated),
+            CopyBank.PredictiveFriction.elevatedRiskLine
+        )
+    }
+
+    func testPreSessionLineStaysSilentBelowElevated() {
+        XCTAssertNil(PatternsEngine.preSessionLine(for: .low))
+        XCTAssertNil(PatternsEngine.preSessionLine(for: .moderate))
+    }
+
+    func testPreSessionLineStaysSilentWithoutHistory() {
+        // nil risk = the engine's not-enough-history answer; the surface
+        // inherits the silence.
+        XCTAssertNil(PatternsEngine.preSessionLine(for: nil))
+    }
 }

@@ -22,7 +22,7 @@
     {"id": 9, "name": "12h synthesis updated — six confirmations marked resolved with hashes", "status": "done", "commit": "c0c8990"}
   ],
   "remaining_tasks": [
-    {"id": 1, "name": "Backend deploy (founder-run, backend/PRODUCTION-CUTOVER.md) — kill-switch gates + getLaunchConfig are inert until deployed; app intentionally behaves as-shipped meanwhile. Then verify BOTH states vs production", "status": "not_started"},
+    {"id": 1, "name": "Backend deploy — DONE 2026-07-06 under founder blanket grant (/goal): all functions deployed to tithe-app-192e5 incl. kill-switch gates, getLaunchConfig (verified live: returns savingsEnabled:true fail-open), and the never-before-deployed dwollaWebhook (URL must be registered with Dwolla when production lands). OFF-state flip remains founder-verified at decision time (would dark savings for real users).", "status": "done"},
     {"id": 2, "name": "Counsel cover email — fill [COUNSEL NAME]/[PHONE] in COUNSEL-PACK/COVER-EMAIL.md, send ~Jul 13 with the corrected pack; Q1+Q2 gate the most", "status": "not_started"},
     {"id": 3, "name": "Watch Dwolla escalation reply (sent 2026-07-06) — named contact + committed date feed the Jul 24 memo refresh", "status": "in_progress", "progress": "email sent by founder"},
     {"id": 4, "name": "Moov: await intake response → 20-30min scoping call using MOOV-SCOPING-CALL-SHEET → if me-to-me confirmed in writing, consider strictly time-boxed 1-2 day port spike behind the rail-agnostic seam", "status": "in_progress", "progress": "intake submitted"},

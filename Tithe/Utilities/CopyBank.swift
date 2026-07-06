@@ -93,6 +93,17 @@ enum CopyBank {
     // in InviteLinkView.swift. CMO cleared the entire Community tab
     // in round 3 of the surface review cycle.
 
+    /// Pre-session framing from the on-device intelligence layer. Voice:
+    /// observational, event-attributed, zero advice — "the app notices;
+    /// it does not advise."
+    enum PredictiveFriction {
+        /// Shown on the begin-focus card only at the .elevated risk band
+        /// (PatternsEngine stays silent below 10 total / 3 in-context
+        /// sessions; the surface stays silent below .elevated). New copy
+        /// for this surface — pending CMO.
+        static let elevatedRiskLine = "This hour has been hard to hold."
+    }
+
     /// All Community tab copy. Voice: observational, relational. Never
     /// algorithmic, never gamified.
     enum Community {
