@@ -114,7 +114,8 @@ struct WatchSessionView: View {
                 readyView
             }
         }
-        .background(WatchPalette.espressoDeep)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(WatchPalette.espressoDeep.ignoresSafeArea())
     }
 
     /// The held commitment: the countdown and the stake. Clear register.
