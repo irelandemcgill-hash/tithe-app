@@ -3,6 +3,16 @@
 > **Read `.planning/FOUNDER-FEEDBACK.md` first** — founder working preferences, corrections, and
 > cadence learnings from prior sessions. Honor it alongside the rules below.
 
+## Engineering Method (REQUIRED)
+
+> Full method: **`.planning/ENGINEERING-METHOD.md`** — read it at session start. The non-negotiables:
+
+- **Code is truth; documents are claims.** Verify every checklist / spec / note (including your own) against the shipping code. On a doc-vs-code conflict, the code wins and the document is corrected *visibly* (dated correction, never a silent edit). Never settle a fact by majority vote among documents.
+- **Enumerate every call site (`grep`) before trusting a scope claim**, and **trace flows across layers** (UI → onboarding/gating → iOS service → backend callable → external rail) — contradictions live at the seams, invisible if you audit one layer.
+- **Run / build / test to verify — reading lies by omission.** Execute anything executable; leave a test as a tripwire so the finding can't silently regress.
+- **Label every claim by verification status:** *verified-in-code* (cite file:line) · *asserted-by-others* (quarantine as their number) · *not-yet-checked* (say so out loud). Guards against confidence laundering.
+- **Money-path is a HARD GATE.** Dwolla / Plaid / StoreKit / settlement / consequence-execution logic is NEVER changed autonomously — findings are staged as proposals; the founder converts them with an explicit approval. The agent never deploys, and never executes or simulates money movement.
+
 ## Project Overview
 
 SwiftUI iOS app. iPhone-only, portrait, iOS 17+. Feature-complete, pre-launch QA phase.
