@@ -614,6 +614,17 @@ exports.initiateDwollaTransfer = onCall(
       throw new HttpsError("invalid-argument", "Amount exceeds the maximum allowed");
     }
 
+    // sessionId is REQUIRED (2026-07 payments review F5, founder-approved
+    // 2026-07-06). Both real client paths always send it (fresh consequence =
+    // session UUID; settlement = "settle-<recordId>"), so a missing or
+    // placeholder value indicates a forged or buggy caller. Requiring it
+    // guarantees the Dwolla Idempotency-Key below is always session-scoped —
+    // the old fallback key (uid+amount, despite its comment claiming a time
+    // bucket) could silently dedupe two DISTINCT same-amount transfers.
+    if (!sessionId || typeof sessionId !== "string" || sessionId === "unknown") {
+      throw new HttpsError("invalid-argument", "A session identifier is required");
+    }
+
     // Per-user velocity limit (2026-07 audit, Decision #2). The per-call cap
     // and per-session idempotency key stop duplicates, but nothing stopped
     // many rapid transfers with distinct sessionIds. Me-to-me limits direct
@@ -644,10 +655,70 @@ exports.initiateDwollaTransfer = onCall(
       console.error("[Tithe] Velocity check failed (failing open):", velocityError.message);
     }
 
+    // Transactional slot reservation (2026-07 payments review F1, founder-
+    // approved 2026-07-06). The rolling count above reads committed transfer
+    // records, which are written only AFTER Dwolla succeeds — so N parallel
+    // calls could all pass it before any record lands. This counter is
+    // incremented inside a transaction BEFORE the Dwolla POST; concurrent
+    // transactions on the same counter serialize, closing the parallel window.
+    // Fixed clock-hour buckets (a boundary burst can span two buckets; the
+    // rolling check above still bounds the serial case). Fails OPEN on infra
+    // error, same rationale as above. The slot is released at every exit where
+    // the transfer did NOT happen; release itself fails conservative — a
+    // leaked slot only tightens the limit until the next hour bucket, and
+    // capacity is never minted on error. Client access to the counter doc is
+    // denied in firestore.rules (users/{uid}/counters).
+    const velocityRef = db
+      .collection("users").doc(uid)
+      .collection("counters").doc("transferVelocity");
+    const hourBucket = Math.floor(Date.now() / (60 * 60 * 1000));
+    let slotReserved = false;
+    try {
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(velocityRef);
+        const data = snap.exists ? snap.data() : {};
+        const count = data.bucket === hourBucket ? (data.count || 0) : 0;
+        if (count >= MAX_TRANSFERS_PER_HOUR) {
+          throw new HttpsError("resource-exhausted", "Too many transfers in the last hour. Please try again later.");
+        }
+        tx.set(velocityRef, {
+          bucket: hourBucket,
+          count: count + 1,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      });
+      slotReserved = true;
+    } catch (reservationError) {
+      if (reservationError instanceof HttpsError) throw reservationError;
+      console.error("[Tithe] Velocity reservation failed (failing open):", reservationError.message);
+    }
+
+    // Releases the reserved slot when the transfer did NOT happen. No-op if
+    // no slot was reserved or the hour bucket has already rolled over.
+    const releaseVelocitySlot = async () => {
+      if (!slotReserved) return;
+      try {
+        await db.runTransaction(async (tx) => {
+          const snap = await tx.get(velocityRef);
+          if (!snap.exists) return;
+          const data = snap.data();
+          if (data.bucket !== hourBucket) return;
+          tx.set(velocityRef, {
+            bucket: data.bucket,
+            count: Math.max(0, (data.count || 0) - 1),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        });
+      } catch (releaseError) {
+        console.warn("[Tithe] Velocity slot release failed (leaking slot, conservative):", releaseError.message);
+      }
+    };
+
     try {
       // 1. Load funding source URLs from user doc
       const userDoc = await db.collection("users").doc(uid).get();
       if (!userDoc.exists) {
+        await releaseVelocitySlot();
         return { success: false, error: "userNotFound" };
       }
 
@@ -656,6 +727,7 @@ exports.initiateDwollaTransfer = onCall(
       const destUrl = userData.dwollaDestFundingUrl;
 
       if (!sourceUrl || !destUrl) {
+        await releaseVelocitySlot();
         return {
           success: false,
           error: "fundingSourcesNotLinked",
@@ -699,6 +771,7 @@ exports.initiateDwollaTransfer = onCall(
                 console.warn(
                   `[Tithe] Insufficient balance for user ${uid}: available=$${available}, requested=$${amount}`
                 );
+                await releaseVelocitySlot();
                 return {
                   success: false,
                   error: "insufficientFunds",
@@ -723,13 +796,11 @@ exports.initiateDwollaTransfer = onCall(
       //    same sessionId on every retry (fresh consequence = session UUID;
       //    settlement = "settle-<recordId>"). Dwolla treats a repeat POST with
       //    the same key as the same transfer instead of creating a new one.
-      //    Falls back to a uid-scoped time-bucketed key only when sessionId is
-      //    absent (should not happen on real paths).
+      //    sessionId is validated as required above (F5) — the key is always
+      //    session-scoped; the old uid+amount fallback (which could silently
+      //    dedupe two distinct same-amount transfers) is gone.
       let transferUrl;
-      const idempotencyKey =
-        sessionId && sessionId !== "unknown"
-          ? `tithe-transfer-${uid}-${sessionId}`
-          : `tithe-transfer-${uid}-${Number(amount).toFixed(2)}`;
+      const idempotencyKey = `tithe-transfer-${uid}-${sessionId}`;
       try {
         const transferResponse = await dwollaClient.post(
           "transfers",
@@ -760,6 +831,8 @@ exports.initiateDwollaTransfer = onCall(
           transferUrl = `https://api-sandbox.dwolla.com/transfers/mock-${Date.now()}`;
           console.warn("[Tithe] Using sandbox mock transfer URL");
         } else {
+          // Dwolla did NOT create a transfer — hand the velocity slot back.
+          await releaseVelocitySlot();
           return { success: false, error: "requestFailed" };
         }
       }
@@ -767,24 +840,41 @@ exports.initiateDwollaTransfer = onCall(
       // Extract transfer ID from URL
       const transferId = transferUrl.split("/").pop();
 
-      // 4. Write Firestore transfer record for audit trail
-      await db
-        .collection("users")
-        .doc(uid)
-        .collection("transfers")
-        .doc(transferId)
-        .set({
-          sessionId: sessionId || "unknown",
-          amount: Number(amount),
-          status: "pending",
-          type: "dwolla_me_to_me",
-          dwollaTransferUrl: transferUrl,
-          sourceUrl: sourceUrl,
-          destUrl: destUrl,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          authorizationText: authorizationText || "",
-          userId: uid,
-        });
+      // 4. Write Firestore transfer record for audit trail.
+      //    create(), not set() (2026-07 F6): an idempotent retry reaches here
+      //    with the SAME transferId after Dwolla dedupes — a plain set() would
+      //    regress a webhook-delivered terminal status back to "pending" and
+      //    refresh createdAt. create() fails on the existing doc and we leave
+      //    it exactly as the webhook/poll left it.
+      //    Own try/catch (2026-07 F2): Dwolla has ALREADY succeeded — a
+      //    Firestore write failure must not convert a real transfer into a
+      //    reported failure. Log loudly and continue; the webhook (via
+      //    transferLookup below) or client polling reconciles the record.
+      try {
+        await db
+          .collection("users")
+          .doc(uid)
+          .collection("transfers")
+          .doc(transferId)
+          .create({
+            sessionId: sessionId,
+            amount: Number(amount),
+            status: "pending",
+            type: "dwolla_me_to_me",
+            dwollaTransferUrl: transferUrl,
+            sourceUrl: sourceUrl,
+            destUrl: destUrl,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            authorizationText: authorizationText || "",
+            userId: uid,
+          });
+      } catch (auditError) {
+        if (auditError.code === 6 /* ALREADY_EXISTS */) {
+          console.log(`[Tithe] transfer record ${transferId} already exists (idempotent retry) — leaving it untouched`);
+        } else {
+          console.error(`[Tithe] transfer audit write FAILED for ${transferId} — the Dwolla transfer DID succeed; reconcile via webhook/polling:`, auditError.message);
+        }
+      }
 
       // 5. Top-level lookup so the Dwolla webhook (which only knows the
       //    transfer id) can find the owning user without a collection-group
@@ -805,6 +895,10 @@ exports.initiateDwollaTransfer = onCall(
       return { success: true, transferId: transferId };
     } catch (error) {
       console.error("[Tithe] initiateDwollaTransfer error:", error.message);
+      // Reaching here means the flow failed before or at the Dwolla POST
+      // (post-POST failures are contained by F2/lookup try/catches above) —
+      // hand the velocity slot back.
+      await releaseVelocitySlot();
       return { success: false, error: "requestFailed" };
     }
   }

@@ -46,6 +46,13 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Rate-limit counters (transfer velocity slot reservation) — Cloud
+      // Functions only. A client that could write its own counter could mint
+      // velocity capacity; deny ALL client access.
+      match /counters/{counterId} {
+        allow read, write: if false;
+      }
+
       // Consents — auditable Dwolla ToS / ACH authorization trail. Written ONLY by
       // Cloud Functions (recordConsent / revokeBankAuthorization) via the Admin SDK,
       // which bypasses these rules. Deny ALL client access so the consent record
