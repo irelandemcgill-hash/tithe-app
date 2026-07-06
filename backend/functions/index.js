@@ -712,21 +712,36 @@ exports.initiateDwollaTransfer = onCall(
     // runs. Fails OPEN on query error: the Idempotency-Key still backstops
     // within its window, and blocking a legitimate consequence on an infra
     // hiccup is the wrong trade (same posture as the checks below).
+    let priorTerminalCount = 0;
     try {
       const existingSnap = await db
         .collection("users").doc(uid)
         .collection("transfers")
         .where("sessionId", "==", sessionId)
-        .limit(1)
+        .limit(10)
         .get();
-      if (!existingSnap.empty) {
-        const existing = existingSnap.docs[0];
-        const existingStatus = existing.data().status;
-        if (existingStatus === "pending" || existingStatus === "processed") {
-          console.log(`[Tithe] Duplicate sessionId ${sessionId} — returning existing transfer ${existing.id} (${existingStatus}), no new POST`);
-          return { success: true, transferId: existing.id };
-        }
-        console.log(`[Tithe] sessionId ${sessionId} matches a ${existingStatus} transfer — proceeding with a fresh attempt`);
+      const live = existingSnap.docs.find((d) => {
+        const st = d.data().status;
+        return st === "pending" || st === "processed";
+      });
+      if (live) {
+        console.log(`[Tithe] Duplicate sessionId ${sessionId} — returning existing transfer ${live.id} (${live.data().status}), no new POST`);
+        return { success: true, transferId: live.id };
+      }
+      // R2 (2026-07 adversarial reviews — both independent passes converged
+      // here; founder-approved): a retry after a TERMINAL rail failure must
+      // not reuse the bare idempotency key. Within Dwolla's key-validity
+      // window a bare key replays the DEAD transfer instead of creating a
+      // new one — either flapping settled/owed, or worse, clearing an
+      // obligation while no money moves. Count terminal attempts for this
+      // session and salt the key below. Server-side, so old clients that
+      // resend a stable settle key are covered too.
+      priorTerminalCount = existingSnap.docs.filter((d) => {
+        const st = d.data().status;
+        return st === "failed" || st === "cancelled";
+      }).length;
+      if (priorTerminalCount > 0) {
+        console.log(`[Tithe] sessionId ${sessionId} has ${priorTerminalCount} terminal transfer(s) — salting the idempotency key (R2)`);
       }
     } catch (dedupeError) {
       console.error("[Tithe] Duplicate-session check failed (failing open):", dedupeError.message);
@@ -907,22 +922,38 @@ exports.initiateDwollaTransfer = onCall(
       //    session-scoped; the old uid+amount fallback (which could silently
       //    dedupe two distinct same-amount transfers) is gone.
       let transferUrl;
-      const idempotencyKey = `tithe-transfer-${uid}-${sessionId}`;
+      // R2: salt with the count of prior terminal attempts so a genuine
+      // retry creates a genuinely new transfer (see dedupe block above).
+      const idempotencyKey = priorTerminalCount > 0
+        ? `tithe-transfer-${uid}-${sessionId}-r${priorTerminalCount}`
+        : `tithe-transfer-${uid}-${sessionId}`;
+      const transferBody = {
+        _links: {
+          source: { href: sourceUrl },
+          destination: { href: destUrl },
+        },
+        amount: {
+          currency: "USD",
+          value: Number(amount).toFixed(2),
+        },
+        // NOTE: no `metadata` — Dwolla rejects it for this transfer type
+        // ("Metadata not supported for this type of transfer"). sessionId is
+        // persisted on the Firestore transfer record below instead.
+      };
       try {
         const transferResponse = await dwollaClient.post(
           "transfers",
           {
-            _links: {
-              source: { href: sourceUrl },
-              destination: { href: destUrl },
-            },
-            amount: {
-              currency: "USD",
-              value: Number(amount).toFixed(2),
-            },
-            // NOTE: no `metadata` — Dwolla rejects it for this transfer type
-            // ("Metadata not supported for this type of transfer"). sessionId is
-            // persisted on the Firestore transfer record below instead.
+            ...transferBody,
+            // R1 (2026-07 adversarial review, founder-approved; verified
+            // against Dwolla docs 2026-07-06: documented optional top-level
+            // param, UUID recommended, no PII, searchable via List and Search
+            // Transfers, echoed into transfer webhooks). Lets a later
+            // reconciliation query Dwolla by logical transfer identity when a
+            // POST outcome was ambiguous and no Firestore record exists.
+            // Deliberately stable across R2-salted retries. The metadata
+            // precedent above is why the fail-safe below exists.
+            correlationId: String(sessionId).slice(0, 255),
           },
           { "Idempotency-Key": idempotencyKey }
         );
@@ -930,17 +961,39 @@ exports.initiateDwollaTransfer = onCall(
       } catch (dwollaError) {
         console.error("[Tithe] Dwolla transfer error:", dwollaError.message);
 
-        // In sandbox with mock funding sources, generate a mock transfer
-        if (
-          process.env.DWOLLA_ENV === "sandbox" &&
-          (sourceUrl.includes("mock-source") || destUrl.includes("mock-dest"))
-        ) {
-          transferUrl = `https://api-sandbox.dwolla.com/transfers/mock-${Date.now()}`;
-          console.warn("[Tithe] Using sandbox mock transfer URL");
-        } else {
-          // Dwolla did NOT create a transfer — hand the velocity slot back.
-          await releaseVelocitySlot();
-          return { success: false, error: "requestFailed" };
+        // R1 fail-safe: if THIS transfer type rejects correlationId the way
+        // it rejects `metadata`, retry once WITHOUT it under the SAME
+        // Idempotency-Key — a validation rejection creates no transfer, and
+        // the key keeps the retry safe even if that assumption is ever wrong.
+        if (String(dwollaError.message || "").toLowerCase().includes("correlationid")) {
+          try {
+            const plainResponse = await dwollaClient.post(
+              "transfers", transferBody, { "Idempotency-Key": idempotencyKey }
+            );
+            transferUrl = plainResponse.headers.get("Location");
+            console.warn("[Tithe] correlationId rejected for this transfer type — succeeded without it (R1 fail-safe); revisit R1 for this rail.");
+          } catch (retryError) {
+            console.error("[Tithe] Dwolla transfer retry (no correlationId) error:", retryError.message);
+          }
+        }
+
+        // Only fall back / fail when NO transfer was created above — the
+        // R1 retry may have set transferUrl, and releasing the slot or
+        // returning failure past a created transfer is exactly the
+        // capacity-minting / dropped-debit hole the 2026-07 reviews closed.
+        if (!transferUrl) {
+          // In sandbox with mock funding sources, generate a mock transfer
+          if (
+            process.env.DWOLLA_ENV === "sandbox" &&
+            (sourceUrl.includes("mock-source") || destUrl.includes("mock-dest"))
+          ) {
+            transferUrl = `https://api-sandbox.dwolla.com/transfers/mock-${Date.now()}`;
+            console.warn("[Tithe] Using sandbox mock transfer URL");
+          } else {
+            // Dwolla did NOT create a transfer — hand the velocity slot back.
+            await releaseVelocitySlot();
+            return { success: false, error: "requestFailed" };
+          }
         }
       }
 
