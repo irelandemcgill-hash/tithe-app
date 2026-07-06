@@ -9,6 +9,13 @@ confirms it in writing. PREP ONLY — this pack flags legal questions; it does n
 Prepared: 2026-07-06. Source of truth verified against code and rules on this date — see
 "Grounding" below.
 
+**Addendum — 2026-07-06 evening:** three questions added from an in-app compliance-surface sweep
+(Q23 per-debit authorization language at the exit moment; Q24 age floor with no attestation; Q25
+Every.org donor-data disclosure) plus a matching compliance-matrix row. Same evening, the two
+engineering halves of **Q2 landed in code**: `integrations` (Google Calendar OAuth token) joined
+the `deleteAccount` purge list, and an ACH retention-hold seam now exists behind a single
+constant — counsel's Nacha answer becomes a one-boolean flip, not a build.
+
 **Correction log — 2026-07-06 (same-day, pre-handoff):** charity-rail language reconciled across
 the pack. Charity rides **Every.org only** (the member donates on Every.org's own checkout; Tithe
 is never in the flow of funds) — `04` Q1, `01` Dwolla clause, and `02` KYC row were corrected;

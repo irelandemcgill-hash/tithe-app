@@ -284,7 +284,7 @@ No free tier. The paywall is part of the product thesis: Tithe works because the
 ### Unit economics
 
 - **Apple's 15% commission** under the Small Business Program (developers earning under $1M/year qualify from launch)
-- **Plaid fees:** ~$0.30 per ACH transfer (absorbed by Tithe, not disclosed to user)
+- **Plaid fees:** ~$0.30 per ACH transfer (working assumption: absorbed by Tithe — formally still an open item in the Monetization Decision Log; reconcile before investor use)
 - **Firebase/infrastructure:** $50-200/month at early scale, growing with users
 - **Margin:** 60-70% gross margin after Apple's cut; strong contribution margin at scale
 

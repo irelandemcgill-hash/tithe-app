@@ -136,3 +136,9 @@ apology theater. The confirmation page/email copy needs writing (tithe-copywrite
 7. **Favicon placeholder** — typographic T until the T-loop icon ships.
 8. **Button copy** — "Request an invitation" chosen over "Join the waitlist"
    (waitlists are a tactic; invitations are the brand). Confirm.
+
+---
+**Canonical pick (2026-07-06, under founder /goal authorization):** the image-rich
+site at `~/Claude Code/tithe-site` is the launch landing canon (it matches the
+founder's curated references and carries the elevation pass). This one-pager is
+retained as the counsel-safe, zero-request fallback.

@@ -41,6 +41,8 @@ Set the price. Keep your word.
 **Founder sign-off needed:** pick one of the three. Recommend "You set the stake. It holds."
 
 > **Status 2026-07-06:** founder chose to **hold** the subtitle decision — revisit with Daniel/CMO before submission assets lock. All three candidates remain live.
+>
+> **Update 2026-07-06 (evening):** CMO review blessed **"You set the stake. It holds."** — cleanest pairing with the locked name, and "holds" carries double duty. Recorded as the working pick under the founder's evening blanket grant; the founder's final call at submission stands.
 
 ---
 
@@ -174,6 +176,12 @@ All captions: WARM register (screenshot captions are marketing surface, not cons
    ```
    Invite-only. Three invites. No feed, no followers.
    ```
+   > ⚠️ **Metadata-accuracy flag (2026-07-06 growth review G6):** the app is
+   > paywall-gated, not invite-gated — "Invite-only." is a claim App Review can
+   > test and downloaders will feel misled by (Guideline 2.3 exposure). Truthful
+   > alternatives preserving the register: `Three invites. No feed, no followers.`
+   > (just drop the first clause) or `Membership, not audience.` CMO/founder pick
+   > before screenshot production.
 
 **Two optional additions (7-8 screenshot version), if the review board wants fuller coverage:**
 

@@ -208,8 +208,8 @@ Post type tags: `atmosphere` / `essay-fragment` / `object` / `the-lamb` / `arriv
 ### Aug 28 — Fri
 **essay-fragment**
 *Image:* type over texture (linen, a different surface from every prior essay-fragment post to keep the sub-motif varied), brand serif, small.
-*Caption:* an undivided hour is starting to look like wealth.
-*Why:* the north-star vision's own thesis line, given to the grid as a standalone thought with no product attached and no citation. this is one of the strongest candidates for the "screenshot and send" test. think stage. *(see founder taste review flag below — this line sits close to internal strategy phrasing and should get a CMO read before it ships.)*
+*Caption:* an hour with nothing asked of it is starting to look like wealth.
+*Why:* the north-star vision's thesis, given to the grid as a standalone thought with no product attached and no citation. this is one of the strongest candidates for the "screenshot and send" test. think stage. *(CMO read done 2026-07-06: loosened from the strategy doc's near-verbatim phrasing — same thesis, no longer quotable back to the internal document. The taste-review flag below is resolved.)*
 
 ### Aug 29 — Sat
 **the-lamb (6/6)**

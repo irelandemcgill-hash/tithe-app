@@ -2,9 +2,37 @@ Tithe
 Monetization Decision Log
 "Your attention should always go somewhere worthy."
 
-Last Updated: March 17, 2026
+Last Updated: March 17, 2026 (addendum 2026-07-06 below)
 Status: Locked — ready for implementation
 Document Scope: All monetization, pricing, trial, and paywall decisions
+
+──────────────────────────────────────────────────────────────────────
+ADDENDUM — 2026-07-06 (evening review, founder blanket grant)
+
+RESOLVED TONIGHT
+• Two-paywall divergence (finance review gap #1): Screen13 (onboarding)
+  and PaywallView (post-trial/banner) had different plan ordering and
+  defaults, making the annual-mix model depend on which screen a member
+  hit. Both now present annual first + pre-selected, monthly one tap
+  away with full price shown. Copy untouched.
+• Annual-first presentation implemented (order/default only — no
+  discount framing, consistent with this log's own rules).
+
+FLAGS NEEDING A FOUNDER READ
+• Plaid cost handling is still "deferred" in this log's open items, but
+  docs/tithe-investor-overview.md line 287 states it as decided
+  ("absorbed, not disclosed"). Reconcile before any investor
+  conversation — either close the decision here or caveat the overview.
+• Post-trial push cadence (growth review G5): NotificationService
+  schedules 4 daily trial pushes (days 11–14) PLUS 4 weekly pushes for
+  30 days after expiry. Copy is restrained and approved, but a 4-week
+  cadence to a lapsed non-payer is structurally a win-back sequence —
+  re-read against brand law before the Jul 28 freeze; days 13/14 alone
+  may be the refusal-shaped version.
+• Apple-refund vs already-settled ACH transfer edge (finance review):
+  no owner named for what happens when Apple refunds a subscription
+  after a consequence already moved money. Needs accountant/counsel.
+──────────────────────────────────────────────────────────────────────
 1. Monetization Model
 Decision
 Choice

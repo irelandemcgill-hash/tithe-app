@@ -423,7 +423,50 @@ makes this claim.
 
 ## Needs licensed counsel
 
-All 22 items above. This document is, in its entirety, the "needs licensed counsel" list for the
+### Q23. Per-debit authorization language at the exit moment *(NEW 2026-07-06 evening review, pairs with Q9)*
+
+**Question:** The ACH debit authorization is captured once, at account-linking
+(`Screen9B_LinkAccounts.swift`, not-pre-checked consent + `recordConsent("ach_authorization")`).
+The per-session stake is user-adjustable ($1–$100) session to session. At the exit moment the
+member passes two gates: a slide gesture (`EarlyExitDecisionView.swift`) that carries **no
+authorization or account language**, then a confirmation screen (`ExitConfirmView.swift`) that
+**does** restate the exact amount and destination before the deliberate confirm. Does Nacha's WEB
+entry-class standard (or Dwolla's ODFI) require the moment-of-debit surface to also restate the
+*authorization itself* (linked account identification, reference to the standing authorization),
+or is amount+destination restatement plus the one-time linking authorization sufficient for
+variable-amount debits? Note: the ToS (line 167) describes the slide as the confirmation moment —
+if the answer requires language there, the ToS description and the screen should be reconciled in
+the same pass.
+
+**Where the answer lands:** one small-print line under the confirm control on the `.future`
+branch (copy: counsel + CMO), and possibly a ToS sentence. Strictly-safer posture is available
+regardless of the answer; engineering holds it until wording is blessed.
+
+---
+
+### Q24. Age floor with no in-app attestation *(NEW 2026-07-06 evening review)*
+
+**Question:** The ToS requires members be 18+ (line 158), but no onboarding step collects or
+attests age unless the member chooses the savings path (where Dwolla adjudicates DOB). A
+charity-only or wellbeing-only member never states an age. Is a self-attestation checkbox
+(record-only) required at sign-up given the app moves real money for a subset and the ToS itself
+asserts the floor — and does COPPA/state-minor exposure change if we knowingly have no mechanism?
+
+---
+
+### Q25. Every.org donor-data disclosure *(NEW 2026-07-06 evening review)*
+
+**Question:** Tithe transmits no PII to Every.org (verified — browser handoff only,
+`CHARITY-RAIL-PRE-DECISION-MEMO.md`), but Every.org's own checkout collects the donor directly
+(email, receipts, possible marketing consent). Does Tithe's ToS/privacy policy need any
+disclosure about what the *destination platform* does with a member we hand off, and does
+programmatic use of `success_url`/`exit_url` deep-link parameters require an Every.org partner
+agreement?
+
+---
+
+All 25 items above (Q23–Q25 added 2026-07-06 evening from the in-app compliance-surface sweep).
+This document is, in its entirety, the "needs licensed counsel" list for the
 pack — it does not contain any items this team can resolve on its own. Where an item also requires
 Dwolla's compliance team (Q10) or Apple Developer Relations (Q13, and possibly Q14), that is noted
 inline. Where an item is paired with a required engineering fix regardless of counsel's answer

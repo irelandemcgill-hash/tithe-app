@@ -78,6 +78,19 @@ Ireland
 
 Word count: 148.
 
+> **Shadow variant — branch (a), savings-dark (drafted 2026-07-06, use ONLY if the Jul 25
+> decision lands on charity+fitness-only):** Email 3's body currently leads with the savings
+> destination. If savings ships dark, swap the destination paragraph for:
+> ```
+> Your stake goes to one of two places, and you choose it before your first hour: a cause
+> you name, or your own body — a physical debt you repay in movement. Money to a cause
+> moves on Every.org's own checkout; we are never in the middle of it. The amount is
+> yours to set. Small is fine. Real is the point.
+> ```
+> Everything else in the email stands. Do not mention savings as arriving (per the CMO
+> (a)-branch ruling: nothing is marketed as coming — it simply becomes true later, quietly).
+> Copy register: CLEAR, matching the email's existing rule. **Pending founder read.**
+
 ---
 
 ## Email 4 — launch-day arrival note
