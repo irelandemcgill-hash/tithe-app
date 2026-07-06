@@ -29,7 +29,7 @@ struct Goal: Codable, Identifiable, Equatable {
     /// Bridges a SwiftData `AuditCommitment` into a Clarity `Goal` when an
     /// audit completes. `actionDescription` is the commitment's user-facing
     /// text — the closest existing field to a "goal name."
-    static func from(_ commitment: SchemaV1.AuditCommitment) -> Goal {
+    static func from(_ commitment: SchemaV4.AuditCommitment) -> Goal {
         Goal(name: commitment.actionDescription, createdAt: commitment.createdAt, sourcedFromAudit: true)
     }
 }

@@ -62,7 +62,7 @@ struct TitheApp: App {
         ])
 
         do {
-            let schema = Schema(versionedSchema: SchemaV3.self)
+            let schema = Schema(versionedSchema: SchemaV4.self)
             container = try ModelContainer(
                 for: schema,
                 migrationPlan: TitheMigrationPlan.self
@@ -514,9 +514,9 @@ struct TitheApp: App {
                     // succeeds quickly but settlement takes hours-to-days; every
                     // foreground polls for terminal status and updates the record.
                     Task { await consequenceService.checkPendingTransfers() }
-                    let schedules: [SchemaV1.FocusSchedule]
+                    let schedules: [SchemaV4.FocusSchedule]
                     do {
-                        schedules = try container.mainContext.fetch(FetchDescriptor<SchemaV1.FocusSchedule>())
+                        schedules = try container.mainContext.fetch(FetchDescriptor<SchemaV4.FocusSchedule>())
                     } catch {
                         // Silent [] here would leave every schedule unmonitored
                         // this foreground with no trace — log before degrading.
@@ -564,7 +564,7 @@ struct TitheApp: App {
                 if newPhase == .completed || newPhase == .earlyExit {
                     let store = SessionStore()
                     if let latestSession = store.sessions.last {
-                        let model = SchemaV2.FocusSession(from: latestSession)
+                        let model = SchemaV4.FocusSession(from: latestSession)
                         container.mainContext.insert(model)
                         do {
                             try container.mainContext.save()

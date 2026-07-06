@@ -21,11 +21,11 @@ enum CommitmentGeneratorService {
     /// - Parameters:
     ///   - platform: The platform being audited.
     ///   - responses: The user's responses to the 4 questions for this platform.
-    /// - Returns: 2-3 `SchemaV1.AuditCommitment` instances targeting mechanisms the user experiences.
+    /// - Returns: 2-3 `SchemaV4.AuditCommitment` instances targeting mechanisms the user experiences.
     static func generateCommitments(
         for platform: AuditPlatform,
-        responses: [SchemaV1.AuditResponse]
-    ) -> [SchemaV1.AuditCommitment] {
+        responses: [SchemaV4.AuditResponse]
+    ) -> [SchemaV4.AuditCommitment] {
         let commitmentTexts = commitmentMap[platform] ?? []
 
         // Pair each response with its corresponding commitment(s).
@@ -58,7 +58,7 @@ enum CommitmentGeneratorService {
         }
 
         return capped.map { text in
-            SchemaV1.AuditCommitment(
+            SchemaV4.AuditCommitment(
                 platform: platform.rawValue,
                 actionDescription: text
             )
@@ -74,7 +74,7 @@ enum CommitmentGeneratorService {
 
     /// Baseline commitments when all responses are "Never" for a platform.
     /// Provides one general-purpose commitment per platform.
-    private static func fallbackCommitments(for platform: AuditPlatform) -> [SchemaV1.AuditCommitment] {
+    private static func fallbackCommitments(for platform: AuditPlatform) -> [SchemaV4.AuditCommitment] {
         let fallback: String
         switch platform {
         case .instagram: fallback = "Review notification settings in Instagram"
@@ -85,7 +85,7 @@ enum CommitmentGeneratorService {
         case .facebook: fallback = "Review notification settings in Facebook"
         case .reddit: fallback = "Set a daily time reminder in Reddit settings"
         }
-        return [SchemaV1.AuditCommitment(platform: platform.rawValue, actionDescription: fallback)]
+        return [SchemaV4.AuditCommitment(platform: platform.rawValue, actionDescription: fallback)]
     }
 
     // MARK: - Commitment Map

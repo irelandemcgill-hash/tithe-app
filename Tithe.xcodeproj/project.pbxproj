@@ -235,6 +235,7 @@
 		D7A1F30E4B9C82A1F6E5002A /* TitheLaunchDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */; };
 		D7A1F30E4B9C82A1F6E5002C /* FoundingAcknowledgmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5002B /* FoundingAcknowledgmentView.swift */; };
 		D7A1F30E4B9C82A1F6E500C1 /* AuditFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E500C2 /* AuditFlowView.swift */; };
+		DA7E9CA7DDA9F33D04CA2612 /* SchemaV4.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91A0FD028F556B8CC138D2F0 /* SchemaV4.swift */; };
 		DF5AEE02F77B3D55EADA582F /* TitheSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */; };
 		E019ACA0E77CDE16E5F57C97 /* GoalStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35F941F7C6D38AB4BA0339E /* GoalStoreTests.swift */; };
 		E713040001000002 /* InviteLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E713040001000001 /* InviteLinkView.swift */; };
@@ -375,6 +376,7 @@
 		86A2E758AB3C02A01C075A1F /* BankConnectionServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BankConnectionServiceTests.swift; path = TitheTests/BankConnectionServiceTests.swift; sourceTree = SOURCE_ROOT; };
 		8A5EFED7C8F3FA7E0C3099EB /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TitheSessionAttributes.swift; path = Tithe/Models/TitheSessionAttributes.swift; sourceTree = SOURCE_ROOT; };
+		91A0FD028F556B8CC138D2F0 /* SchemaV4.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SchemaV4.swift; sourceTree = "<group>"; };
 		939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerView.swift; sourceTree = "<group>"; };
 		97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PrivacyPolicyView.swift; path = Tithe/Views/PrivacyPolicyView.swift; sourceTree = SOURCE_ROOT; };
 		9A2F6906DB0927369C2C03DF /* DonationServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DonationServiceTests.swift; path = TitheTests/DonationServiceTests.swift; sourceTree = SOURCE_ROOT; };
@@ -901,6 +903,7 @@
 				D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */,
 				19945A3A4D37D080E6AFD044 /* Goal.swift */,
 				8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */,
+				91A0FD028F556B8CC138D2F0 /* SchemaV4.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -1561,6 +1564,7 @@
 				81B2A9C87CCAEEFFE7D64F77 /* TimeRestitutionEngine.swift in Sources */,
 				B005CFF9833ECFCD14B32E34 /* WatchSessionBridge.swift in Sources */,
 				2A562A3957EE5A295B4B7DE4 /* LaunchConfigService.swift in Sources */,
+				DA7E9CA7DDA9F33D04CA2612 /* SchemaV4.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1680,6 +1684,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 11;
+				DEVELOPMENT_TEAM = L3H8JK34PA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Tithe;
@@ -1822,6 +1827,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 11;
+				DEVELOPMENT_TEAM = L3H8JK34PA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Tithe;

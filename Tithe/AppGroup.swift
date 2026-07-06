@@ -145,6 +145,11 @@ enum AppGroup {
         /// Data (JSON-encoded [String]) — the blocked app names for the active session.
         static let sessionActiveAppNames = "tithe.session.activeAppNames"
 
+        /// String (SessionSource rawValue) — how the active session was initiated
+        /// (adHoc / preset / scheduled / calendar). Written on session start so a
+        /// relaunch mid-session still records the correct source (§4B analytics).
+        static let sessionActiveSource = "tithe.session.activeSource"
+
         // MARK: Focus Enforcement (Phase 4)
 
         /// Data — JSON-encoded FamilyActivitySelection for blocked apps.

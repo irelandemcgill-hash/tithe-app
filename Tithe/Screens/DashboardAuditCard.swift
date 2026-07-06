@@ -24,7 +24,7 @@ struct DashboardAuditCard: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
-    let auditHistory: [SchemaV1.AlgorithmAudit]
+    let auditHistory: [SchemaV4.AlgorithmAudit]
     let daysSinceLastAudit: Int?
     let onTapTakeAudit: () -> Void
     let onTapViewHistory: () -> Void

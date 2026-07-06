@@ -9,11 +9,11 @@ import SwiftUI
 struct AuditCommitmentView: View {
 
     @ObservedObject var auditService: AuditService
-    let onComplete: ([SchemaV1.AuditCommitment]) -> Void
+    let onComplete: ([SchemaV4.AuditCommitment]) -> Void
 
     @State private var selectedCommitments: Set<UUID> = []
     @State private var isGenerating = true
-    @State private var generatedCommitments: [SchemaV1.AuditCommitment] = []
+    @State private var generatedCommitments: [SchemaV4.AuditCommitment] = []
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -113,8 +113,8 @@ struct AuditCommitmentView: View {
         }
     }
 
-    private func groupedCommitments() -> [AuditPlatform: [SchemaV1.AuditCommitment]] {
-        var grouped: [AuditPlatform: [SchemaV1.AuditCommitment]] = [:]
+    private func groupedCommitments() -> [AuditPlatform: [SchemaV4.AuditCommitment]] {
+        var grouped: [AuditPlatform: [SchemaV4.AuditCommitment]] = [:]
         for commitment in generatedCommitments {
             guard let platform = AuditPlatform(rawValue: commitment.platform) else { continue }
             grouped[platform, default: []].append(commitment)
@@ -122,7 +122,7 @@ struct AuditCommitmentView: View {
         return grouped
     }
 
-    private func toggleCommitment(_ commitment: SchemaV1.AuditCommitment) {
+    private func toggleCommitment(_ commitment: SchemaV4.AuditCommitment) {
         TitheHaptics.selection()
         if selectedCommitments.contains(commitment.id) {
             selectedCommitments.remove(commitment.id)

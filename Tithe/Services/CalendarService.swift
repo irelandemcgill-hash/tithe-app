@@ -86,9 +86,12 @@ final class CalendarService: ObservableObject {
 
     // MARK: - Priority Guard (CAL-03)
 
+    /// Starts a session for the given event proxy. The priority lock lives in
+    /// SessionService.startSession — the single arbiter for every entry point
+    /// (§4B: one shared guard, never duplicated). A calendar trigger that
+    /// arrives while any session is in flight is refused there and simply
+    /// dropped here; the next rescan re-evaluates.
     func triggerIfAllowed(proxy: CalendarEventProxy) async {
-        guard !(sessionService?.phase.isActive ?? false) else { return }
-
         let durationMinutes = Int(proxy.endDate.timeIntervalSince(proxy.startDate) / 60)
         guard durationMinutes > 0 else { return }
 
@@ -97,7 +100,8 @@ final class CalendarService: ObservableObject {
            let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: appsData) {
             sessionService?.startSession(
                 durationMinutes: durationMinutes,
-                activitySelection: selection
+                activitySelection: selection,
+                source: .calendar
             )
         }
     }

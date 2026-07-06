@@ -3,7 +3,7 @@ import FamilyControls
 
 struct ScheduleEditorView: View {
 
-    let schedule: SchemaV1.FocusSchedule?
+    let schedule: SchemaV4.FocusSchedule?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -210,7 +210,7 @@ struct ScheduleEditorView: View {
             existing.appSelectionData = appData
             scheduleService.register(existing)
         } else {
-            let newSchedule = SchemaV1.FocusSchedule(
+            let newSchedule = SchemaV4.FocusSchedule(
                 dayOfWeek: dayOfWeek,
                 startTime: startTime,
                 endTime: endTime

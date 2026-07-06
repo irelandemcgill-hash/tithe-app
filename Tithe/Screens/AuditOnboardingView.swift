@@ -20,7 +20,7 @@ struct AuditOnboardingView: View {
     // Persist-failure surfacing: completeAudit() can fail (disk pressure,
     // SwiftData conflict) — the answers survive in AuditService for a retry.
     @State private var showPersistError = false
-    @State private var pendingRetryCommitments: [SchemaV1.AuditCommitment] = []
+    @State private var pendingRetryCommitments: [SchemaV4.AuditCommitment] = []
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -200,7 +200,7 @@ struct AuditOnboardingView: View {
         }
     }
 
-    private func finishAudit(selectedCommitments: [SchemaV1.AuditCommitment]) {
+    private func finishAudit(selectedCommitments: [SchemaV4.AuditCommitment]) {
         pendingRetryCommitments = selectedCommitments
         guard auditService.completeAudit(selectedCommitments: selectedCommitments) else {
             // Save failed — the audit is intact in AuditService. Offer a retry;

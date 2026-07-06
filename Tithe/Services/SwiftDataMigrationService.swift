@@ -27,7 +27,7 @@ struct SwiftDataMigrationService {
         guard store.loadIsOnboardingComplete() else { return }
 
         // Check if a UserProfile already exists (idempotency guard)
-        let descriptor = FetchDescriptor<SchemaV1.UserProfile>()
+        let descriptor = FetchDescriptor<SchemaV4.UserProfile>()
         let existingCount = (try? context.fetchCount(descriptor)) ?? 0
         guard existingCount == 0 else {
             // Profile already exists (created by auth flow) — set sentinel and return
@@ -37,7 +37,7 @@ struct SwiftDataMigrationService {
 
         // Create UserProfile from onboarding data.
         // firebaseUID is "pending-auth" until the user signs in (plan 08-03 will update it).
-        let profile = SchemaV1.UserProfile(
+        let profile = SchemaV4.UserProfile(
             firebaseUID: "pending-auth",
             displayName: "",
             email: ""
@@ -93,7 +93,7 @@ struct SwiftDataMigrationService {
 
         var migratedCount = 0
         for session in sessions {
-            let model = SchemaV2.FocusSession(from: session)
+            let model = SchemaV4.FocusSession(from: session)
             context.insert(model)
             migratedCount += 1
         }

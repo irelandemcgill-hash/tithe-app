@@ -24,6 +24,21 @@ struct FocusSession: Codable, Identifiable {
     /// `decodeIfPresent`.
     let sessionIntent: String?
 
+    /// SessionSource.rawValue — how this session was initiated (adHoc /
+    /// preset / scheduled / calendar). Decision Log §4B requires the source
+    /// on every session record so calendar-triggered sessions are queryable.
+    /// Optional String (not the enum) for the same backward-compatibility
+    /// reason as `sessionIntent`: pre-existing persisted history decodes
+    /// with nil, which readers treat as .adHoc.
+    let source: String?
+
+    /// Fitness metric value at the start of a redirect-earned unlock window,
+    /// and at the moment the unlock was earned. Together they give the
+    /// per-redirect fitness delta the Attention Ledger reports. Nil for
+    /// non-fitness sessions and for records that pre-date this field.
+    let fitnessAtRedirectStart: Double?
+    let fitnessAtUnlock: Double?
+
     /// Explicit memberwise init. A property with an inline default value is
     /// excluded from Swift's *synthesized* memberwise init entirely (it's
     /// treated as fixed, not configurable) — an implicit init here would
@@ -38,7 +53,10 @@ struct FocusSession: Codable, Identifiable {
         targetDurationSeconds: Int,
         selectedAppNames: [String],
         outcome: SessionOutcome,
-        sessionIntent: String? = nil
+        sessionIntent: String? = nil,
+        source: String? = nil,
+        fitnessAtRedirectStart: Double? = nil,
+        fitnessAtUnlock: Double? = nil
     ) {
         self.id = id
         self.startedAt = startedAt
@@ -48,6 +66,9 @@ struct FocusSession: Codable, Identifiable {
         self.selectedAppNames = selectedAppNames
         self.outcome = outcome
         self.sessionIntent = sessionIntent
+        self.source = source
+        self.fitnessAtRedirectStart = fitnessAtRedirectStart
+        self.fitnessAtUnlock = fitnessAtUnlock
     }
 }
 

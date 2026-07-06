@@ -8,7 +8,7 @@ import SwiftData
 /// and toggleable commitment completion status.
 struct AuditDetailView: View {
 
-    let audit: SchemaV1.AlgorithmAudit
+    let audit: SchemaV4.AlgorithmAudit
     @ObservedObject var auditService: AuditService
 
     var body: some View {
@@ -61,7 +61,7 @@ struct AuditDetailView: View {
         return names
     }
 
-    private func responsesForPlatform(_ platformName: String) -> [SchemaV1.AuditResponse] {
+    private func responsesForPlatform(_ platformName: String) -> [SchemaV4.AuditResponse] {
         // Responses don't carry a platform field directly.
         // Match by looking up which questions belong to this platform via AuditQuestionBank.
         guard let platform = AuditPlatform(rawValue: platformName) else { return [] }
@@ -69,7 +69,7 @@ struct AuditDetailView: View {
         return audit.responses.filter { platformQuestionTexts.contains($0.questionText) }
     }
 
-    private func commitmentsForPlatform(_ platformName: String) -> [SchemaV1.AuditCommitment] {
+    private func commitmentsForPlatform(_ platformName: String) -> [SchemaV4.AuditCommitment] {
         audit.commitments.filter { $0.platform == platformName }
     }
 
@@ -143,7 +143,7 @@ struct AuditDetailView: View {
 // MARK: - CommitmentToggleRow
 
 private struct CommitmentToggleRow: View {
-    let commitment: SchemaV1.AuditCommitment
+    let commitment: SchemaV4.AuditCommitment
     @ObservedObject var auditService: AuditService
 
     @State private var isCompleted: Bool
@@ -151,7 +151,7 @@ private struct CommitmentToggleRow: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(commitment: SchemaV1.AuditCommitment, auditService: AuditService) {
+    init(commitment: SchemaV4.AuditCommitment, auditService: AuditService) {
         self.commitment = commitment
         self.auditService = auditService
         _isCompleted = State(initialValue: commitment.isCompleted)

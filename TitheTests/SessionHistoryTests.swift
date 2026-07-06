@@ -25,9 +25,9 @@ final class SessionHistoryTests: XCTestCase {
         let calendar = Calendar.current
         let now = Date()
 
-        func makeSession(daysAgo: Int) -> SchemaV2.FocusSession {
+        func makeSession(daysAgo: Int) -> SchemaV4.FocusSession {
             let date = calendar.date(byAdding: .day, value: -daysAgo, to: now)!
-            return SchemaV2.FocusSession(
+            return SchemaV4.FocusSession(
                 id: UUID(),
                 startedAt: date,
                 endedAt: date.addingTimeInterval(1500),
@@ -68,9 +68,9 @@ final class SessionHistoryTests: XCTestCase {
         let afternoon = today.addingTimeInterval(14 * 3600)
 
         let sessions = [
-            SchemaV2.FocusSession(id: UUID(), startedAt: morning, endedAt: morning.addingTimeInterval(1500),
+            SchemaV4.FocusSession(id: UUID(), startedAt: morning, endedAt: morning.addingTimeInterval(1500),
                                   durationSeconds: 1500, targetDurationSeconds: 1500, selectedAppNames: [], outcome: "completed"),
-            SchemaV2.FocusSession(id: UUID(), startedAt: afternoon, endedAt: afternoon.addingTimeInterval(1500),
+            SchemaV4.FocusSession(id: UUID(), startedAt: afternoon, endedAt: afternoon.addingTimeInterval(1500),
                                   durationSeconds: 1500, targetDurationSeconds: 1500, selectedAppNames: [], outcome: "completed")
         ]
 

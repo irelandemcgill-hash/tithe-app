@@ -14,7 +14,7 @@ struct SessionHistoryView: View {
 
     // MARK: - State
 
-    @State private var sections: [(header: String, sessions: [SchemaV2.FocusSession])] = []
+    @State private var sections: [(header: String, sessions: [SchemaV4.FocusSession])] = []
     @State private var page = 0
     @State private var hasMore = true
     @State private var expandedSessionId: UUID? = nil
@@ -161,7 +161,7 @@ struct SessionHistoryView: View {
         .padding(.horizontal, 24)
     }
 
-    private func sectionView(header: String, sessions: [SchemaV2.FocusSession]) -> some View {
+    private func sectionView(header: String, sessions: [SchemaV4.FocusSession]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(header.uppercased())
                 .font(TitheTypography.captionLarge)
@@ -187,7 +187,7 @@ struct SessionHistoryView: View {
 
     // MARK: - Session Row
 
-    private func sessionRow(_ session: SchemaV2.FocusSession) -> some View {
+    private func sessionRow(_ session: SchemaV4.FocusSession) -> some View {
         VStack(spacing: 0) {
             // Compact row
             Button(action: {
@@ -265,7 +265,7 @@ struct SessionHistoryView: View {
 
     // MARK: - Expanded Detail
 
-    private func expandedDetail(_ session: SchemaV2.FocusSession) -> some View {
+    private func expandedDetail(_ session: SchemaV4.FocusSession) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             // Timestamps
             HStack {
@@ -373,13 +373,13 @@ struct SessionHistoryView: View {
         guard !isLoading else { return }
         isLoading = true
 
-        var descriptor = FetchDescriptor<SchemaV2.FocusSession>(
+        var descriptor = FetchDescriptor<SchemaV4.FocusSession>(
             sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
         )
         descriptor.fetchLimit = pageSize
         descriptor.fetchOffset = page * pageSize
 
-        let fetched: [SchemaV2.FocusSession]
+        let fetched: [SchemaV4.FocusSession]
         do {
             fetched = try context.fetch(descriptor)
             fetchFailed = false
@@ -396,7 +396,7 @@ struct SessionHistoryView: View {
 
         if !fetched.isEmpty {
             // Merge new sessions into sections
-            let allSessions: [SchemaV2.FocusSession]
+            let allSessions: [SchemaV4.FocusSession]
             if sections.isEmpty {
                 allSessions = fetched
             } else {
@@ -414,7 +414,7 @@ struct SessionHistoryView: View {
 
     /// Groups sessions into named sections: Today, Yesterday, This Week, Earlier.
     /// Returns sections sorted newest-first.
-    static func groupByDate(_ sessions: [SchemaV2.FocusSession]) -> [(header: String, sessions: [SchemaV2.FocusSession])] {
+    static func groupByDate(_ sessions: [SchemaV4.FocusSession]) -> [(header: String, sessions: [SchemaV4.FocusSession])] {
         guard !sessions.isEmpty else { return [] }
 
         let calendar = Calendar.current
@@ -423,10 +423,10 @@ struct SessionHistoryView: View {
         let yesterdayStart = calendar.date(byAdding: .day, value: -1, to: todayStart)!
         let weekStart = calendar.date(byAdding: .day, value: -6, to: todayStart)!
 
-        var today: [SchemaV2.FocusSession] = []
-        var yesterday: [SchemaV2.FocusSession] = []
-        var thisWeek: [SchemaV2.FocusSession] = []
-        var earlier: [SchemaV2.FocusSession] = []
+        var today: [SchemaV4.FocusSession] = []
+        var yesterday: [SchemaV4.FocusSession] = []
+        var thisWeek: [SchemaV4.FocusSession] = []
+        var earlier: [SchemaV4.FocusSession] = []
 
         for session in sessions {
             let dayStart = calendar.startOfDay(for: session.startedAt)
@@ -441,7 +441,7 @@ struct SessionHistoryView: View {
             }
         }
 
-        var result: [(header: String, sessions: [SchemaV2.FocusSession])] = []
+        var result: [(header: String, sessions: [SchemaV4.FocusSession])] = []
         if !today.isEmpty { result.append((header: "Today", sessions: today)) }
         if !yesterday.isEmpty { result.append((header: "Yesterday", sessions: yesterday)) }
         if !thisWeek.isEmpty { result.append((header: "This Week", sessions: thisWeek)) }

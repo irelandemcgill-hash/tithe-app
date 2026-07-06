@@ -65,6 +65,11 @@ final class SessionService: ObservableObject {
     private var activeStartedAt: Date?
     private var activeTargetSeconds: Int?
 
+    /// How the active session was initiated. Set by startSession, persisted to
+    /// the App Group (wall-clock survival), stamped onto every recorded
+    /// FocusSession so calendar-triggered sessions stay queryable (§4B).
+    private var activeSource: SessionSource = .adHoc
+
     /// Holds a fitness-path early-exit `FocusSession` between `confirmEarlyExit` and
     /// the decision point in `chooseFitnessCharity`/`chooseFitnessDebt`. Recorded only
     /// if the user proceeds with the consequence — discarded if they choose
@@ -151,11 +156,40 @@ final class SessionService: ObservableObject {
         phase = .setup
     }
 
+    /// THE session priority lock (Decision Log §4B). Every session entry point —
+    /// dashboard, presets, watch, scheduled, calendar — funnels through this one
+    /// guard, so only one controller ever owns ManagedSettingsStore at a time.
+    /// An active session (or an unresolved exit/consequence flow) is never
+    /// displaced; calendar triggers defer silently by design.
+    private func canStartSession(source: SessionSource) -> Bool {
+        switch phase {
+        case .idle, .setup, .completed, .earlyExit,
+             .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
+            return true
+        case .active, .earlyExitPending, .earlyExitConfirm,
+             .fitnessExitDecision, .fitnessConsequenceActive:
+            TitheLog.session.info("Session start (\(source.rawValue)) deferred — a session lifecycle is already in progress")
+            return false
+        }
+    }
+
     /// Starts the session timer with the given parameters and applies shield enforcement.
     ///
     /// Belt-and-suspenders: shields are applied immediately from the main app AND
     /// via DeviceActivityCenter monitoring (extension applies on intervalDidStart).
-    func startSession(durationMinutes: Int, activitySelection: FamilyActivitySelection) {
+    ///
+    /// Returns false when the priority lock refuses the start (a session is
+    /// already in flight). Callers that need to react — CalendarService — read
+    /// the result; UI paths can ignore it because their buttons only render
+    /// when no session is active.
+    @discardableResult
+    func startSession(
+        durationMinutes: Int,
+        activitySelection: FamilyActivitySelection,
+        source: SessionSource = .adHoc
+    ) -> Bool {
+        guard canStartSession(source: source) else { return false }
+        activeSource = source
         let targetSeconds = durationMinutes * 60
         let now = Date()
         let scheduledEnd = now.addingTimeInterval(Double(targetSeconds))
@@ -214,11 +248,19 @@ final class SessionService: ObservableObject {
                 communityService.writeSessionEvent(uid: uid, type: "start")
             }
         }
+        return true
     }
 
     /// Backward-compatible overload that accepts app names instead of FamilyActivitySelection.
     /// Used by existing tests and legacy code paths.
-    func startSession(durationMinutes: Int, selectedAppNames: [String]) {
+    @discardableResult
+    func startSession(
+        durationMinutes: Int,
+        selectedAppNames: [String],
+        source: SessionSource = .adHoc
+    ) -> Bool {
+        guard canStartSession(source: source) else { return false }
+        activeSource = source
         let targetSeconds = durationMinutes * 60
         let now = Date()
         let scheduledEnd = now.addingTimeInterval(Double(targetSeconds))
@@ -253,6 +295,7 @@ final class SessionService: ObservableObject {
                 communityService.writeSessionEvent(uid: uid, type: "start")
             }
         }
+        return true
     }
 
     /// Records an early exit and transitions to appropriate phase based on TitheMethod.
@@ -279,7 +322,8 @@ final class SessionService: ObservableObject {
             durationSeconds: elapsed,
             targetDurationSeconds: activeTargetSeconds ?? 0,
             selectedAppNames: selectedAppNames,
-            outcome: .earlyExit
+            outcome: .earlyExit,
+            source: activeSource.rawValue
         )
 
         if method == .wellbeing {
@@ -390,6 +434,8 @@ final class SessionService: ObservableObject {
             let startedAtInterval = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionStartedAt)
             activeStartedAt = startedAtInterval > 0 ? Date(timeIntervalSince1970: startedAtInterval) : now
             activeTargetSeconds = AppGroup.defaults.integer(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+            activeSource = AppGroup.defaults.string(forKey: AppGroup.Keys.sessionActiveSource)
+                .flatMap { SessionSource(rawValue: $0) } ?? .adHoc
 
             if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.sessionActiveAppNames),
                let names = try? JSONDecoder().decode([String].self, from: data) {
@@ -679,7 +725,8 @@ final class SessionService: ObservableObject {
             durationSeconds: activeTargetSeconds ?? 0,
             targetDurationSeconds: activeTargetSeconds ?? 0,
             selectedAppNames: selectedAppNames,
-            outcome: .completed
+            outcome: .completed,
+            source: activeSource.rawValue
         )
         store.record(session)
         clearActiveSession()
@@ -708,6 +755,10 @@ final class SessionService: ObservableObject {
         let startedAtInterval = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionStartedAt)
         let startedAt = startedAtInterval > 0 ? Date(timeIntervalSince1970: startedAtInterval) : scheduledEnd.addingTimeInterval(-Double(activeTargetSeconds ?? 0))
         let targetSecs = AppGroup.defaults.integer(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        // Restore the source from the App Group — autoComplete runs after a
+        // relaunch, where the in-memory activeSource was lost with the process.
+        activeSource = AppGroup.defaults.string(forKey: AppGroup.Keys.sessionActiveSource)
+            .flatMap { SessionSource(rawValue: $0) } ?? .adHoc
         var appNames: [String] = []
         if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.sessionActiveAppNames),
            let names = try? JSONDecoder().decode([String].self, from: data) {
@@ -723,7 +774,8 @@ final class SessionService: ObservableObject {
             durationSeconds: targetSecs > 0 ? targetSecs : (activeTargetSeconds ?? 0),
             targetDurationSeconds: targetSecs > 0 ? targetSecs : (activeTargetSeconds ?? 0),
             selectedAppNames: appNames.isEmpty ? selectedAppNames : appNames,
-            outcome: .completed
+            outcome: .completed,
+            source: activeSource.rawValue
         )
         store.record(session)
         clearActiveSession()
@@ -738,6 +790,7 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.set(scheduledEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
         AppGroup.defaults.set(startedAt.timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
         AppGroup.defaults.set(targetSeconds, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        AppGroup.defaults.set(activeSource.rawValue, forKey: AppGroup.Keys.sessionActiveSource)
         if let data = try? JSONEncoder().encode(appNames) {
             AppGroup.defaults.set(data, forKey: AppGroup.Keys.sessionActiveAppNames)
         }
@@ -766,12 +819,14 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionStartedAt)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveAppNames)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveSource)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockedAppsData)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionIsActive)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
         activeStartedAt = nil
         activeTargetSeconds = nil
+        activeSource = .adHoc
     }
 
     // MARK: - Platform Surfaces (Live Activity + Ledger widget)

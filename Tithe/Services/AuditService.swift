@@ -27,10 +27,10 @@ final class AuditService: ObservableObject {
     @Published private(set) var currentQuestionIndex: Int = 0
 
     /// All recorded responses, keyed by platform.
-    @Published private(set) var responses: [AuditPlatform: [SchemaV1.AuditResponse]] = [:]
+    @Published private(set) var responses: [AuditPlatform: [SchemaV4.AuditResponse]] = [:]
 
     /// Generated commitments from the completed audit.
-    @Published private(set) var commitments: [SchemaV1.AuditCommitment] = []
+    @Published private(set) var commitments: [SchemaV4.AuditCommitment] = []
 
     /// Whether an audit is currently in progress.
     @Published private(set) var isAuditInProgress: Bool = false
@@ -43,9 +43,9 @@ final class AuditService: ObservableObject {
     // MARK: - Type Aliases
 
     /// Convenience alias for internal-only SwiftData model types.
-    private typealias AlgorithmAudit = SchemaV1.AlgorithmAudit
+    private typealias AlgorithmAudit = SchemaV4.AlgorithmAudit
     private typealias PlatformAudit = SchemaV1.PlatformAudit
-    private typealias UserProfile = SchemaV1.UserProfile
+    private typealias UserProfile = SchemaV4.UserProfile
 
     // MARK: - Configuration
 
@@ -113,7 +113,7 @@ final class AuditService: ObservableObject {
     func recordResponse(questionText: String, responseText: String) {
         guard let platform = currentPlatform else { return }
 
-        let response = SchemaV1.AuditResponse(
+        let response = SchemaV4.AuditResponse(
             questionText: questionText,
             responseText: responseText
         )
@@ -174,8 +174,8 @@ final class AuditService: ObservableObject {
     /// Generates commitments for all audited platforms based on recorded responses.
     ///
     /// - Returns: All generated commitments.
-    func generateCommitments() -> [SchemaV1.AuditCommitment] {
-        var allCommitments: [SchemaV1.AuditCommitment] = []
+    func generateCommitments() -> [SchemaV4.AuditCommitment] {
+        var allCommitments: [SchemaV4.AuditCommitment] = []
 
         for platform in selectedPlatforms {
             guard let platformResponses = responses[platform] else { continue }
@@ -206,7 +206,7 @@ final class AuditService: ObservableObject {
     private var pendingPersistInserts: [any PersistentModel] = []
 
     @discardableResult
-    func completeAudit(selectedCommitments: [SchemaV1.AuditCommitment]? = nil) -> Bool {
+    func completeAudit(selectedCommitments: [SchemaV4.AuditCommitment]? = nil) -> Bool {
         guard let context = modelContext else {
             TitheLog.audit.error("AuditService: modelContext not configured — audit not persisted")
             isAuditInProgress = false
@@ -227,7 +227,7 @@ final class AuditService: ObservableObject {
                 let fresh = AlgorithmAudit(completedAt: Date())
 
                 // 2. Attach all responses
-                let allResponses = selectedPlatforms.flatMap { platform -> [SchemaV1.AuditResponse] in
+                let allResponses = selectedPlatforms.flatMap { platform -> [SchemaV4.AuditResponse] in
                     responses[platform] ?? []
                 }
                 for response in allResponses {
@@ -325,7 +325,7 @@ final class AuditService: ObservableObject {
     // MARK: - History
 
     /// Fetches all completed audits in reverse chronological order.
-    func fetchAuditHistory() -> [SchemaV1.AlgorithmAudit] {
+    func fetchAuditHistory() -> [SchemaV4.AlgorithmAudit] {
         guard let context = modelContext else {
             TitheLog.audit.error("AuditService: modelContext not configured — cannot fetch history")
             return []
@@ -407,13 +407,13 @@ final class AuditService: ObservableObject {
         // Restore responses
         if let data = defaults.data(forKey: Keys.responses),
            let encodedResponses = try? JSONDecoder().decode([String: [[String: String]]].self, from: data) {
-            var restoredResponses: [AuditPlatform: [SchemaV1.AuditResponse]] = [:]
+            var restoredResponses: [AuditPlatform: [SchemaV4.AuditResponse]] = [:]
             for (platformRaw, responseDicts) in encodedResponses {
                 guard let platform = AuditPlatform(rawValue: platformRaw) else { continue }
                 restoredResponses[platform] = responseDicts.compactMap { dict in
                     guard let questionText = dict["questionText"],
                           let responseText = dict["responseText"] else { return nil }
-                    return SchemaV1.AuditResponse(questionText: questionText, responseText: responseText)
+                    return SchemaV4.AuditResponse(questionText: questionText, responseText: responseText)
                 }
             }
             responses = restoredResponses

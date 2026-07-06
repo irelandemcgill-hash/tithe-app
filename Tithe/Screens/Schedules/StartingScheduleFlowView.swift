@@ -210,7 +210,7 @@ struct StartingScheduleFlowView: View {
         for block in draft {
             guard let start = cal.date(from: DateComponents(hour: block.startHour, minute: block.startMinute)) else { continue }
             let end = start.addingTimeInterval(TimeInterval(block.durationMinutes * 60))
-            let schedule = SchemaV1.FocusSchedule(dayOfWeek: block.dayOfWeek, startTime: start, endTime: end)
+            let schedule = SchemaV4.FocusSchedule(dayOfWeek: block.dayOfWeek, startTime: start, endTime: end)
             schedule.redirectMethod = block.redirectMethod
             schedule.redirectAmount = block.redirectAmount
             schedule.appSelectionData = block.appSelectionData

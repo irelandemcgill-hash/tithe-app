@@ -55,7 +55,7 @@ final class ScheduleServiceTests: XCTestCase {
         let calendar = Calendar.current
         let startTime = calendar.date(from: DateComponents(hour: 9, minute: 0))!
         let endTime = calendar.date(from: DateComponents(hour: 10, minute: 30))!
-        let schedule = SchemaV1.FocusSchedule(
+        let schedule = SchemaV4.FocusSchedule(
             dayOfWeek: 2, // Monday
             startTime: startTime,
             endTime: endTime
@@ -76,7 +76,7 @@ final class ScheduleServiceTests: XCTestCase {
         let calendar = Calendar.current
         let startTime = calendar.date(from: DateComponents(hour: 9, minute: 0))!
         let endTime = calendar.date(from: DateComponents(hour: 10, minute: 0))!
-        let schedule = SchemaV1.FocusSchedule(
+        let schedule = SchemaV4.FocusSchedule(
             dayOfWeek: 3,
             startTime: startTime,
             endTime: endTime
@@ -108,7 +108,7 @@ final class ScheduleServiceTests: XCTestCase {
         let calendar = Calendar.current
         let startTime = calendar.date(from: DateComponents(hour: 14, minute: 30))!
         let endTime = calendar.date(from: DateComponents(hour: 15, minute: 45))!
-        let schedule = SchemaV1.FocusSchedule(
+        let schedule = SchemaV4.FocusSchedule(
             dayOfWeek: 4, // Wednesday
             startTime: startTime,
             endTime: endTime
@@ -154,7 +154,7 @@ final class ScheduleServiceTests: XCTestCase {
         let calendar = Calendar.current
         let startTime = calendar.date(from: DateComponents(hour: 9, minute: 0))!
         let endTime = calendar.date(from: DateComponents(hour: 10, minute: 0))!
-        let schedule = SchemaV1.FocusSchedule(
+        let schedule = SchemaV4.FocusSchedule(
             dayOfWeek: 2,
             startTime: startTime,
             endTime: endTime
@@ -180,7 +180,7 @@ final class ScheduleServiceTests: XCTestCase {
         let calendar = Calendar.current
         let startTime = calendar.date(from: DateComponents(hour: 9, minute: 0))!
         let endTime = calendar.date(from: DateComponents(hour: 10, minute: 0))!
-        let schedule = SchemaV1.FocusSchedule(
+        let schedule = SchemaV4.FocusSchedule(
             dayOfWeek: 5,
             startTime: startTime,
             endTime: endTime

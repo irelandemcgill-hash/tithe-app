@@ -45,7 +45,7 @@ struct DashboardView: View {
     // Algorithm Audit card state (Phase D2). History is cached on appear to
     // avoid re-firing the SwiftData fetch on every render of the scroll body;
     // refreshed whenever the retake sheet dismisses.
-    @State private var auditHistory: [SchemaV1.AlgorithmAudit] = []
+    @State private var auditHistory: [SchemaV4.AlgorithmAudit] = []
     @State private var daysSinceLastAudit: Int? = nil
     @State private var showAuditRetake = false
     @State private var showAuditHistory = false
@@ -460,11 +460,25 @@ struct DashboardView: View {
     // Restraint (Equinox): no decorative dots, no frosted glass layers.
 
     private var beginFocusCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // Computed once per render: the engine filter is O(sessions) and the
+        // line drives both its own row and the consequence line's spacing.
+        let riskLine = PatternsEngine.preSessionLine(
+            for: PatternsEngine(sessions: sessionStore.sessions).breakRisk(for: Date())
+        )
+        return VStack(alignment: .leading, spacing: 0) {
             focusCardHeader
             focusCardDuration
             focusCardChips
-            focusCardConsequence
+            focusCardConsequence(bottomPadding: riskLine == nil ? 22 : 8)
+            if let riskLine {
+                // Quieter than the consequence line by size, not by contrast
+                // (captionLarge vs bodySmall; secondaryText stays AA). It
+                // describes; it never advises, blocks, or touches the stake.
+                Text(riskLine)
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .padding(.bottom, 22)
+            }
             focusCardBeginButton
         }
         .padding(24)
@@ -551,7 +565,7 @@ struct DashboardView: View {
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
-    private var focusCardConsequence: some View {
+    private func focusCardConsequence(bottomPadding: CGFloat) -> some View {
         let methodLabel = consequenceMethodLabel
         // Same missing-key guard as SessionService's consequence triggers: a raw
         // double(forKey:) returns 0.0 for fitness-path users (who never visit
@@ -575,7 +589,7 @@ struct DashboardView: View {
         ))
             .font(TitheTypography.bodySmall)
             .foregroundColor(TitheColors.secondaryText)
-            .padding(.bottom, 22)
+            .padding(.bottom, bottomPadding)
     }
 
     private var consequenceMethodLabel: String {

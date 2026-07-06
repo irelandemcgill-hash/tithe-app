@@ -9,7 +9,7 @@ struct AuditHistoryView: View {
 
     @ObservedObject var auditService: AuditService
 
-    private var audits: [SchemaV1.AlgorithmAudit] {
+    private var audits: [SchemaV4.AlgorithmAudit] {
         auditService.fetchAuditHistory()
     }
 
@@ -48,7 +48,7 @@ struct AuditHistoryView: View {
 // MARK: - AuditHistoryRow
 
 private struct AuditHistoryRow: View {
-    let audit: SchemaV1.AlgorithmAudit
+    let audit: SchemaV4.AlgorithmAudit
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 

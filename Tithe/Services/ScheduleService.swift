@@ -50,7 +50,7 @@ final class ScheduleService: ObservableObject {
     /// Re-registers all schedules idempotently. Call on app foreground from TitheApp.
     /// For each schedule: if enabled, calls register (which replaces any existing monitoring).
     /// If disabled, calls unregister to stop monitoring.
-    func reRegisterAll(schedules: [SchemaV1.FocusSchedule]) {
+    func reRegisterAll(schedules: [SchemaV4.FocusSchedule]) {
         for schedule in schedules {
             if schedule.isEnabled {
                 register(schedule)
@@ -63,7 +63,7 @@ final class ScheduleService: ObservableObject {
     /// Registers a single FocusSchedule for DeviceActivity monitoring.
     /// Builds the DeviceActivitySchedule, starts monitoring, and writes per-schedule AppGroup keys.
     /// Also schedules a 5-minute reminder notification for each weekday the schedule is active.
-    func register(_ schedule: SchemaV1.FocusSchedule) {
+    func register(_ schedule: SchemaV4.FocusSchedule) {
         let activityName = DeviceActivityName(rawValue: "\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)")
         let deviceSchedule = makeWeeklySchedule(for: schedule)
 
@@ -97,7 +97,7 @@ final class ScheduleService: ObservableObject {
 
     /// Unregisters a schedule: stops monitoring, removes per-schedule AppGroup keys,
     /// and cancels the associated reminder notification.
-    func unregister(_ schedule: SchemaV1.FocusSchedule) {
+    func unregister(_ schedule: SchemaV4.FocusSchedule) {
         let activityName = DeviceActivityName(rawValue: "\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)")
         center.stopMonitoring([activityName])
 
@@ -116,7 +116,7 @@ final class ScheduleService: ObservableObject {
 
     /// Builds a recurring DeviceActivitySchedule using only weekday + hour + minute DateComponents.
     /// No year/month/day — ensures the schedule repeats weekly.
-    func makeWeeklySchedule(for schedule: SchemaV1.FocusSchedule) -> DeviceActivitySchedule {
+    func makeWeeklySchedule(for schedule: SchemaV4.FocusSchedule) -> DeviceActivitySchedule {
         let cal = Calendar.current
 
         let startHour = cal.component(.hour, from: schedule.startTime)

@@ -3,12 +3,12 @@ import SwiftData
 
 struct ScheduleListView: View {
 
-    @Query private var schedules: [SchemaV1.FocusSchedule]
+    @Query private var schedules: [SchemaV4.FocusSchedule]
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var scheduleService: ScheduleService
 
     @State private var showingEditor = false
-    @State private var selectedSchedule: SchemaV1.FocusSchedule?
+    @State private var selectedSchedule: SchemaV4.FocusSchedule?
 
     private static let weekdaySymbols = Calendar.current.weekdaySymbols
 
@@ -74,7 +74,7 @@ struct ScheduleListView: View {
         }
     }
 
-    private func scheduleRow(_ schedule: SchemaV1.FocusSchedule) -> some View {
+    private func scheduleRow(_ schedule: SchemaV4.FocusSchedule) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(dayName(for: schedule.dayOfWeek))
@@ -131,7 +131,7 @@ struct ScheduleListView: View {
         start.formattedTimeRange(to: end)
     }
 
-    private func deleteSchedule(_ schedule: SchemaV1.FocusSchedule) {
+    private func deleteSchedule(_ schedule: SchemaV4.FocusSchedule) {
         scheduleService.unregister(schedule)
         modelContext.delete(schedule)
     }

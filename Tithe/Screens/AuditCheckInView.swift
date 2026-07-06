@@ -101,7 +101,7 @@ struct AuditCheckInView: View {
 // MARK: - AuditSummaryCard
 
 private struct AuditSummaryCard: View {
-    let audit: SchemaV1.AlgorithmAudit
+    let audit: SchemaV4.AlgorithmAudit
 
     private var platformCount: Int {
         max(1, audit.responses.count / 4)
