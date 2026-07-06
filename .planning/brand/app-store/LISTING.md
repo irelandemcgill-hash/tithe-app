@@ -8,21 +8,15 @@
 
 ## 1. App name line (30 characters max)
 
-**Recommended: WARM**
+**LOCKED — founder pick, 2026-07-06:**
 ```
-Tithe: Redirect, Not Restrict
+Tithe: Own Your Attention
 ```
-29 characters.
+25 characters. The founder's own line, and the stronger one: it is the exact phrase in the trademark filing ("Tithe" + "Own Your Attention", Classes 9 + 36 — see the launch tracker), so the name line, the mark, and the brand claim are now one string. Ownership language is also the voice guide's own register ("ownership language" is called out in the brand corrections log), and it states the thesis as possession rather than method — which pairs cleanly with the subtitle carrying the mechanic.
 
-Why this pick: "redirect, not restrict" is the single load-bearing sentence of the entire brand (`TITHE-NORTH-STAR-VISION.md` §1: *"Focus apps restrict... Tithe prices attention instead"*). Putting it in the name line means it appears in search results and the app icon's title before a user ever opens the listing — it does the positioning work Apple gives the least room for, in the most-seen field. It also differentiates against every blocker in the category (Opal, Freedom, Jomo, Roots all read as restriction-first in their own name/subtitle lines — see `ASO-TEARDOWN.md`).
+Keyword-field note: "attention" now lives in the name, and the keyword field already (correctly) omits it — no rework needed.
 
-**Alternate: WARM**
-```
-Tithe: Price Your Attention
-```
-27 characters. Leads with the mechanic-as-verb instead of the restrict/redirect contrast. Slightly more literal, slightly less differentiated (several competitors use "attention" in-name already).
-
-**Founder sign-off needed:** which of these two runs. They test two different entry points into the same thesis — one via the refusal (redirect not restrict), one via the mechanic (pricing). Recommend the first.
+*Superseded candidates, kept for the record:* "Tithe: Redirect, Not Restrict" (29 — the positioning contrast; now lives in the description's opening instead) and "Tithe: Price Your Attention" (27).
 
 ---
 

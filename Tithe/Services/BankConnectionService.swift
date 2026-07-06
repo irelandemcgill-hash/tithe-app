@@ -204,6 +204,27 @@ class BankConnectionService: ObservableObject {
         }
     }
 
+    // MARK: - KYC Adjudication Mapping
+
+    /// Maps the createDwollaCustomer callable's payload to the KYC
+    /// adjudication result — the branch table Dwolla's production onboarding
+    /// rides on. Pure and static so it is unit-testable without a network
+    /// (2026-07, founder-approved test seams); behavior is identical to the
+    /// previous inline mapping.
+    static func dwollaCustomerResult(from data: [String: Any]) -> DwollaCustomerResult {
+        guard let success = data["success"] as? Bool, success else { return .failed }
+        // Sandbox auto-verifies; production may return retry / document /
+        // suspended on a created-but-unverified customer.
+        let status = (data["status"] as? String)?.lowercased() ?? ""
+        switch status {
+        case "verified": return .verified
+        case "retry": return .retry
+        case "document": return .needsDocument
+        case "suspended", "deactivated": return .suspended
+        default: return (data["verified"] as? Bool) == true ? .verified : .unverified
+        }
+    }
+
     // MARK: - Live Implementation
 
     private func liveFetchLinkToken() async {
@@ -401,24 +422,17 @@ class BankConnectionService: ObservableObject {
             let callable = Functions.functions().httpsCallable("createDwollaCustomer")
             let result = try await callable.call(payload)
 
-            guard let data = result.data as? [String: Any],
-                  let success = data["success"] as? Bool, success else {
-                TitheLog.bank.error("createDwollaCustomer returned failure")
+            guard let data = result.data as? [String: Any] else {
+                TitheLog.bank.error("createDwollaCustomer returned malformed payload")
                 return .failed
             }
 
-            // Map Dwolla's KYC adjudication. Sandbox auto-verifies; production may
-            // return retry / document / suspended on a created-but-unverified customer.
-            let status = (data["status"] as? String)?.lowercased() ?? ""
-            let outcome: DwollaCustomerResult
-            switch status {
-            case "verified": outcome = .verified
-            case "retry": outcome = .retry
-            case "document": outcome = .needsDocument
-            case "suspended", "deactivated": outcome = .suspended
-            default: outcome = (data["verified"] as? Bool) == true ? .verified : .unverified
+            let outcome = Self.dwollaCustomerResult(from: data)
+            if outcome == .failed {
+                TitheLog.bank.error("createDwollaCustomer returned failure")
+            } else {
+                TitheLog.bank.info("Dwolla customer created (\(String(describing: outcome)))")
             }
-            TitheLog.bank.info("Dwolla customer created (status=\(status.isEmpty ? "nil" : status))")
             return outcome
         } catch {
             TitheLog.bank.error("createDwollaCustomer error: \(error.localizedDescription)")
