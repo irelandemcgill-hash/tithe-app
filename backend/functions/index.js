@@ -49,6 +49,22 @@ async function isSavingsEnabled() {
   }
 }
 
+// Picks the most recently linked plaidItem doc from a snapshot. Re-linking
+// appends a new doc per itemId and nothing deletes superseded ones, so any
+// limit(1)-without-order read is a wrong-account hazard (2026-07 payments
+// review R2): a funding source could be minted from a dead account, or the
+// balance check could read the stale one. In-memory sort — NOT orderBy —
+// because Firestore orderBy EXCLUDES docs missing the field, and legacy
+// items may predate createdAt.
+function newestPlaidItem(snap) {
+  if (snap.empty) return null;
+  return snap.docs.reduce((best, doc) => {
+    const t = doc.get("createdAt")?.toMillis?.() ?? 0;
+    const bt = best.get("createdAt")?.toMillis?.() ?? 0;
+    return t >= bt ? doc : best;
+  });
+}
+
 /**
  * getLaunchConfig — read by the iOS app at startup to decide whether the
  * savings path is offered in onboarding. A callable (not a client Firestore
@@ -234,20 +250,19 @@ exports.verifyAccountOwnership = onCall(
         return { success: false, error: "noProfileData" };
       }
 
-      // 2. Load Plaid access token for the specified purpose
+      // 2. Load Plaid access token for the specified purpose (newest item —
+      //    re-links append, they don't replace; see newestPlaidItem)
       const itemsSnap = await db
         .collection("users")
         .doc(uid)
         .collection("plaidItems")
         .where("purpose", "==", purpose)
-        .limit(1)
         .get();
 
-      if (itemsSnap.empty) {
+      const plaidItem = newestPlaidItem(itemsSnap);
+      if (!plaidItem) {
         return { success: false, error: "plaidItemNotFound" };
       }
-
-      const plaidItem = itemsSnap.docs[0];
       const accessToken = plaidItem.data().accessToken;
       const accountId = plaidItem.data().accountId;
 
@@ -346,19 +361,20 @@ exports.createRelinkToken = onCall(
     const userId = request.auth.uid;
 
     try {
-      // Load existing access_token from Firestore
+      // Load existing access_token from Firestore (newest item — re-links
+      // append, they don't replace; see newestPlaidItem)
       const itemsSnap = await db
         .collection("users")
         .doc(userId)
         .collection("plaidItems")
-        .limit(1)
         .get();
 
-      if (itemsSnap.empty) {
+      const relinkItem = newestPlaidItem(itemsSnap);
+      if (!relinkItem) {
         throw new Error("No linked account found for user");
       }
 
-      const accessToken = itemsSnap.docs[0].data().accessToken;
+      const accessToken = relinkItem.data().accessToken;
 
       // Create link token in update mode — user re-authenticates with their bank
       const tokenRequest = {
@@ -526,6 +542,13 @@ exports.createDwollaFundingSource = onCall(
     const uid = request.auth.uid;
     const { purpose, accountName } = request.data;
 
+    // Same kill-switch gate as createDwollaCustomer/initiateDwollaTransfer —
+    // funding-source creation is savings-path-only and was the one Dwolla
+    // callable left ungated (2026-07 payments R7).
+    if (!(await isSavingsEnabled())) {
+      throw new HttpsError("failed-precondition", "The savings path is not currently available");
+    }
+
     if (!purpose || !["source", "destination"].includes(purpose)) {
       throw new Error("purpose must be 'source' or 'destination'");
     }
@@ -538,20 +561,18 @@ exports.createDwollaFundingSource = onCall(
       }
       const customerUrl = userDoc.data().dwollaCustomerUrl;
 
-      // 2. Find the Plaid item for this purpose
+      // 2. Find the Plaid item for this purpose (newest — see newestPlaidItem)
       const itemsSnap = await db
         .collection("users")
         .doc(uid)
         .collection("plaidItems")
         .where("purpose", "==", purpose)
-        .limit(1)
         .get();
 
-      if (itemsSnap.empty) {
+      const plaidItem = newestPlaidItem(itemsSnap);
+      if (!plaidItem) {
         return { success: false, error: "plaidItemNotFound" };
       }
-
-      const plaidItem = itemsSnap.docs[0];
       const accessToken = plaidItem.data().accessToken;
       const accountId = plaidItem.data().accountId;
 
@@ -649,7 +670,10 @@ exports.initiateDwollaTransfer = onCall(
     // initiate an arbitrarily large ACH debit. Mirror the Screen9_Amount ceiling
     // here; raise MAX_TRANSFER_AMOUNT if the product max ever changes.
     const MAX_TRANSFER_AMOUNT = 100;
-    if (!amount || amount <= 0) {
+    // typeof + isFinite: NaN and non-number payloads previously slid past the
+    // cap comparison (NaN > 100 is false) — Dwolla rejected them anyway, but
+    // the gate belongs here (2026-07 payments R7).
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
       throw new HttpsError("invalid-argument", "A positive amount is required");
     }
     if (Number(amount) > MAX_TRANSFER_AMOUNT) {
@@ -818,16 +842,16 @@ exports.initiateDwollaTransfer = onCall(
 
       if (!isMock) {
         try {
-          // Find the source Plaid item (purpose: "source")
+          // Find the source Plaid item (newest — see newestPlaidItem)
           const sourceItemSnap = await db
             .collection("users").doc(uid)
             .collection("plaidItems")
             .where("purpose", "==", "source")
-            .limit(1)
             .get();
 
-          if (!sourceItemSnap.empty) {
-            const sourceAccessToken = sourceItemSnap.docs[0].data().accessToken;
+          const sourceItem = newestPlaidItem(sourceItemSnap);
+          if (sourceItem) {
+            const sourceAccessToken = sourceItem.data().accessToken;
             const balanceResponse = await plaidClient.accountsBalanceGet({
               access_token: sourceAccessToken,
             });
@@ -979,6 +1003,10 @@ exports.initiateDwollaTransfer = onCall(
       try {
         await db.collection("transferLookup").doc(transferId).set({
           userId: uid,
+          // sessionId restores dedupability when the webhook has to heal a
+          // ghost transfer record (2026-07 payments R3): without it, a healed
+          // doc can't be found by the session-scoped duplicate check.
+          sessionId: sessionId,
           createdAt: admin.firestore.FieldValue.serverTimestamp(),
         });
       } catch (lookupError) {
@@ -1060,7 +1088,16 @@ exports.getDwollaTransferStatus = onCall(
         }
       }
 
-      // 3. Update Firestore if status changed
+      // 3. Update Firestore if status changed — but never let a slow poll
+      // regress a webhook-delivered terminal status (2026-07 payments R5):
+      // a poll that read "pending" before the webhook landed must not
+      // overwrite "failed"/"processed" afterward.
+      const TERMINAL_STATUSES = ["processed", "failed", "cancelled"];
+      const storedIsTerminal = TERMINAL_STATUSES.includes(transferData.status);
+      const incomingIsTerminal = TERMINAL_STATUSES.includes(dwollaStatus);
+      if (storedIsTerminal && !incomingIsTerminal) {
+        return { success: true, status: transferData.status };
+      }
       if (dwollaStatus !== transferData.status) {
         await transferDoc.ref.update({
           status: dwollaStatus,
@@ -1524,7 +1561,7 @@ exports.deleteAccount = onCall(
     // deleted on account deletion — previously it survived the purge.
     const subcollections = [
       "plaidItems", "transfers", "sessionEvents", "connections",
-      "consequences", "consents", "integrations",
+      "consequences", "consents", "integrations", "counters",
     ];
 
     // ── ACH records retention hold (counsel Q2, Nacha half — eng-ready seam) ──
@@ -2088,7 +2125,7 @@ exports.dwollaWebhook = onRequest(
         return;
       }
 
-      const { userId } = lookup.data();
+      const { userId, sessionId } = lookup.data();
       await db
         .collection("users").doc(userId)
         .collection("transfers").doc(resourceId)
@@ -2097,6 +2134,9 @@ exports.dwollaWebhook = onRequest(
             status: status,
             statusTopic: topic,
             statusSource: "webhook",
+            // Keeps webhook-healed records dedupable by the session-scoped
+            // duplicate check (2026-07 payments R3).
+            sessionId: sessionId || null,
             statusUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
           },
           { merge: true }
