@@ -610,6 +610,27 @@ enum CopyBank {
             }
         }
 
+        // MARK: The Annual Account (C1 — STAGED prototype strings)
+
+        // pending review — every line here is a DRAFT for the staged
+        // Annual Account page (AnnualAccountEngine/PageView, no live
+        // surface). Register: states, never celebrates, never shames —
+        // consequences attributed to events, not the self. CMO pass
+        // required before any of it ships.
+        enum AnnualAccount {
+            static func title(year: Int) -> String { "The account of \(year)" }
+            static let hoursLine = "hours, reclaimed"
+            static func sessionsLine(kept: Int, total: Int) -> String {
+                "\(kept) of \(total) sessions kept."
+            }
+            static func consequencesLine(count: Int) -> String {
+                count == 1
+                    ? "Once, the price you set was paid."
+                    : "\(count) times, the price you set was paid."
+            }
+            static let intentionsHeading = "What you said mattered"
+        }
+
         // MARK: Profile tab — single scroll, 6 sections
         // deferred — reorganizes/supersedes the current SettingsView structure
         enum Profile {
