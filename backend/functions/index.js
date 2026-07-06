@@ -1618,6 +1618,21 @@ exports.deleteAccount = onCall(
       }
     }
 
+    // 3c. Remove transferLookup orphans — top-level webhook-routing docs
+    // keyed by transferId with a userId field; without this they map the
+    // deleted uid forever (2026-07 payments R6).
+    try {
+      const lookupSnap = await db
+        .collection("transferLookup")
+        .where("userId", "==", uid)
+        .get();
+      const batch = db.batch();
+      lookupSnap.docs.forEach((doc) => batch.delete(doc.ref));
+      if (!lookupSnap.empty) await batch.commit();
+    } catch (err) {
+      console.warn("[deleteAccount] transferLookup cleanup failed:", err.message);
+    }
+
     // 4. Delete user document
     try {
       await userRef.delete();
