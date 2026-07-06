@@ -568,16 +568,24 @@ struct DashboardView: View {
     }
 
     private var consequenceMethodLabel: String {
-        switch AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
-        case "future":
+        // Parse through TitheMethod's frozen rawValues ("Your Future" /
+        // "A Worthy Cause" / "Your Wellbeing") — OnboardingStore writes
+        // rawValue, so the previous short-string cases ("future"/"cause")
+        // never matched and EVERY method fell through to "savings",
+        // mispromising the destination on the commitment card (2026-07 fix;
+        // ConsequenceConfirmationView always parsed correctly).
+        let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
+            .flatMap(TitheMethod.init(rawValue:))
+        switch method {
+        case .future:
             if let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.destinationType),
                let dest = DestinationType(rawValue: raw) {
                 return dest.label
             }
             return "savings"
-        case "cause":     return "charity"
-        case "wellbeing": return "fitness"
-        default:          return "savings"
+        case .cause:     return "charity"
+        case .wellbeing: return "fitness"
+        case nil:        return "savings"
         }
     }
 

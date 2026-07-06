@@ -84,17 +84,20 @@ enum SessionLiveActivityController {
     static func currentConsequenceLine() -> String {
         let amount = Int(OnboardingStore().loadTitheAmount() ?? 5.0)
         let methodLabel: String
-        switch AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
-        case "future":
-            if let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.destinationType),
-               let dest = DestinationType(rawValue: raw) {
+        // Parse through TitheMethod's frozen rawValues — the store writes
+        // rawValue ("A Worthy Cause"), so short-string cases never match
+        // (2026-07 fix, same defect as DashboardView's original mapping).
+        let method = OnboardingStore().loadSelectedMethod()
+        switch method {
+        case .future:
+            if let dest = OnboardingStore().loadDestinationType() {
                 methodLabel = dest.label
             } else {
                 methodLabel = "savings"
             }
-        case "cause":     methodLabel = "charity"
-        case "wellbeing": methodLabel = "fitness"
-        default:          methodLabel = "savings"
+        case .cause:     methodLabel = "charity"
+        case .wellbeing: methodLabel = "fitness"
+        case nil:        methodLabel = "savings"
         }
         return "$\(amount) to \(methodLabel) if you break early"
     }
