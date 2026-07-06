@@ -27,20 +27,27 @@ Four tracks ran in parallel: the app got measurably closer to launch-grade (a re
 **D — Risk & compliance.** Dwolla contingency ladder (escalate + scope **Moov** today; hold the rest, reasons cited); pricing scenarios (hold $9.99/$79.99, grandfather machinery as standing option, counterargument stated); the counsel pack (assembled privacy draft, compliance matrix, review notes, **22 numbered questions**) which also found real code-vs-policy conflicts; the day-by-day 5-week runbook with your decision dates. → `.planning/risk/`, `.planning/gtm/`.
 
 ## Open decisions for Ireland (batched, priority order)
-1. **Money-adjacent fix batch (5 min to approve, ~30 to apply):** fork AX layout, ledger VoiceOver + perf, link-screen a11y, blockRow grouping — verified, sketched, held per the stop-and-ask rule. LAUNCH-HARDENING-REPORT §staged.
-2. **The Jul 25 / Jul 28 / Jul 31 runbook decision dates** — especially the Dwolla branch (charity+fitness-only vs slip) and the charity-rail doc conflict (Every.org vs Dwolla) the runbook flagged; needs a pre-decision memo confirming which rail charity actually rides.
-3. **Moov scoping call + Dwolla escalation** — the contingency memo's "start today at zero cost" ladder.
-4. **Counsel pack** — hand `.planning/risk/COUNSEL-PACK/` to counsel on return; Q1 (money-transmitter posture) and Q2 (deletion-vs-retention conflict, both directions) gate the most.
-5. **Brand sign-offs:** App name/subtitle candidates + the description's money paragraph (legal); essays' closing product lines; the grid's Aug 28 caption; booklet page count; landing-page copy + waitlist provider + Neue Haas web license.
-6. **Destination-naming greenlight** — engine is built and tested; one word from you starts the Daniel+copy exploration.
-7. **Watch shell** — the 2-minute Xcode action whenever you want the wrist track opened (brief is implementation-ready).
-8. **deleteAccount purge conflicts** — eng-ready the day counsel answers Q2; deliberately untouched until then.
+
+> **Resolved 2026-07-06 (founder confirmations, executed same day):**
+> - ~~#1 Money-adjacent fix batch~~ — **Approved & applied** (commit 4c58109), suite-gated.
+> - ~~#5 App Store name~~ — **LOCKED: "Tithe: Own Your Attention"** (founder's pick, 25 chars, = the trademark phrase). Subtitle recommendation stands for later sign-off. LISTING.md updated (ad4b466).
+> - ~~#6 Destination naming~~ — **Wired, display-only** (exit fork, ledger, dashboard focus card, Live Activity; future-path only, compliance fallbacks verbatim) (4c58109).
+> - ~~#7 Watch shell~~ — **Built**: TitheWatch target created, embedded, wrist ready/held views live over WatchConnectivity; phone remains sole authority (2a78da0).
+> - Bank test seams — **Approved & added**: 12 BankConnectionService tests via pure KYC-mapping extraction, zero logic change (ad4b466).
+> - Push — **Approved & done**: branch pushed through 2a78da0.
+
+Still open:
+1. **The Jul 25 / Jul 28 / Jul 31 runbook decision dates** — especially the Dwolla branch (charity+fitness-only vs slip) and the charity-rail doc conflict (Every.org vs Dwolla) the runbook flagged; needs a pre-decision memo confirming which rail charity actually rides.
+2. **Moov scoping call + Dwolla escalation** — the contingency memo's "start today at zero cost" ladder.
+3. **Counsel pack** — hand `.planning/risk/COUNSEL-PACK/` to counsel on return; Q1 (money-transmitter posture) and Q2 (deletion-vs-retention conflict, both directions) gate the most.
+4. **Remaining brand sign-offs:** subtitle + the description's money paragraph (legal); essays' closing product lines; the grid's Aug 28 caption; booklet page count; landing-page copy + waitlist provider + Neue Haas web license.
+5. **deleteAccount purge conflicts** — eng-ready the day counsel answers Q2; deliberately untouched until then.
 
 ## Recommended next cut (if the next session starts cold)
-1. Apply the approved money-adjacent fix batch (30 min, suite-gated).
-2. Device-QA runbook pass on hardware (yours — the charity Safari hand-off and Live Activity legs especially).
-3. On counsel's answers: publish the privacy policy → unblock Google OAuth (the runbook's week-2 chain).
-4. On Daniel's handoff: Clarity wiring (engines + trigger-apps data are already waiting).
+1. Device-QA runbook pass on hardware (yours — the charity Safari hand-off and Live Activity legs especially; add a paired-Watch leg: begin-from-wrist + countdown mirror).
+2. On counsel's answers: publish the privacy policy → unblock Google OAuth (the runbook's week-2 chain).
+3. On Daniel's handoff: Clarity wiring (engines + trigger-apps data are already waiting).
+4. Watch follow-ons when wanted: complication, watch app icon asset, shared platform-neutral color tokens (WatchPalette is hex-mirrored for now).
 
 ## Constraint attestation
 Zero money-path logic changes (the label fix is display parsing; the fork/ledger fixes are HELD). Zero pushes, deploys, schema migrations, new targets, new dependencies, frozen-enum edits. No Daniel surface touched (SilverCard fix explicitly deferred for that reason). Every code batch build- and suite-verified; counts reported per batch. Restraint filter applied throughout — the OUT lists live in the research docs and NEW-SURFACES-NOTES.
