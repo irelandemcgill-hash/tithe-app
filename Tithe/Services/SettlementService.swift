@@ -165,11 +165,22 @@ final class SettlementService: ObservableObject {
         // mode without burning a network round-trip on a known-bad request.
         guard hasLinkedAccount() else { return .needsRelink }
 
-        // Dwolla requires a unique sessionId per transfer for audit/dedup. Use
-        // the record id namespaced with "settle-" so the rail can distinguish
-        // a settlement attempt from the original triggering session (which
-        // may have left no Dwolla record at all, e.g. nil-method path).
-        let sessionId = "settle-\(record.id.uuidString)"
+        // sessionId selection (task #1, founder-approved 2026-07-06):
+        //   - transferId == nil AND transferSessionId present → the original
+        //     initiate attempt's outcome is UNKNOWN client-side (a lost response
+        //     after a successful Dwolla POST looks identical to a failed
+        //     request). Reuse the ORIGINAL sessionId so the Dwolla
+        //     Idempotency-Key — and the server's duplicate-session
+        //     short-circuit — replay the original transfer instead of
+        //     double-debiting the member.
+        //   - transferId != nil → a real transfer existed and terminally
+        //     FAILED on the rail (poll reverted this record to owed).
+        //     Reusing its key would replay the dead transfer forever; mint
+        //     the fresh "settle-" key so a genuinely new transfer runs.
+        //   - Legacy/no-attempt records (transferSessionId nil) → fresh
+        //     "settle-" key, exactly the pre-task-#1 behavior.
+        let sessionId = (record.transferId == nil ? record.transferSessionId : nil)
+            ?? "settle-\(record.id.uuidString)"
 
         // Re-use the POA text the user accepted during account linking; do
         // NOT re-prompt. The user already authorized debits for focus session

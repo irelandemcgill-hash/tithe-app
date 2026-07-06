@@ -148,6 +148,14 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
     /// "outstanding" when `outcome == .owed && settledAt == nil`. Backward-compatible
     /// optional — pre-Settlement records decode with nil.
     let settledAt: Date?
+    /// The sessionId used for the Dwolla initiate attempt (2026-07, task #1).
+    /// When a response is lost after a successful POST, the record is saved
+    /// `.owed` with a nil `transferId` — this field lets Settlement retry with
+    /// the SAME Dwolla Idempotency-Key instead of minting a new one, so the
+    /// retry replays the original transfer rather than double-debiting.
+    /// Nil for non-savings records, records where no initiate was attempted,
+    /// and pre-task-#1 records (backward-compatible decodeIfPresent).
+    let transferSessionId: String?
 
     // MARK: - CodingKeys (backward-compatible — new fields use decodeIfPresent)
 
@@ -163,6 +171,7 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         case transferId
         case transferStatus
         case settledAt
+        case transferSessionId
     }
 
     // MARK: - Decodable (backward compatible)
@@ -180,6 +189,7 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         transferId = try container.decodeIfPresent(String.self, forKey: .transferId)
         transferStatus = try container.decodeIfPresent(String.self, forKey: .transferStatus)
         settledAt = try container.decodeIfPresent(Date.self, forKey: .settledAt)
+        transferSessionId = try container.decodeIfPresent(String.self, forKey: .transferSessionId)
     }
 
     // MARK: - Memberwise init
@@ -195,7 +205,8 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         outcome: ConsequenceOutcome,
         transferId: String? = nil,
         transferStatus: String? = nil,
-        settledAt: Date? = nil
+        settledAt: Date? = nil,
+        transferSessionId: String? = nil
     ) {
         self.id = id
         self.triggeredAt = triggeredAt
@@ -208,6 +219,7 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         self.transferId = transferId
         self.transferStatus = transferStatus
         self.settledAt = settledAt
+        self.transferSessionId = transferSessionId
     }
 
     // MARK: - Outstanding
@@ -245,7 +257,8 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
             outcome: newOutcome,
             transferId: transferId,
             transferStatus: newStatus,
-            settledAt: clearSettled ? nil : settledAt
+            settledAt: clearSettled ? nil : settledAt,
+            transferSessionId: transferSessionId
         )
     }
 
@@ -268,7 +281,8 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
             outcome: .completed,
             transferId: newTransferId ?? transferId,
             transferStatus: newStatus ?? transferStatus,
-            settledAt: date
+            settledAt: date,
+            transferSessionId: transferSessionId
         )
     }
 }

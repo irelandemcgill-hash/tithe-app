@@ -350,4 +350,86 @@ final class SettlementServiceTests: XCTestCase {
         XCTAssertEqual(result, .failed("network down"))
         XCTAssertEqual(store.outstandingOwed().count, 1)
     }
+
+    // MARK: - Settle sessionId selection (task #1 — duplicate-transfer window)
+
+    /// Response-loss case: the initiate attempt's outcome is unknown client-side
+    /// (transferId nil, transferSessionId persisted) — settle must replay the
+    /// ORIGINAL sessionId so the Dwolla idempotency key / server short-circuit
+    /// dedupe instead of double-debiting.
+    @MainActor
+    func testSettleReusesOriginalSessionIdWhenTransferOutcomeUnknown() async {
+        let originalSessionId = UUID().uuidString
+        let owed = ConsequenceRecord(
+            id: UUID(), triggeredAt: Date(), method: .future, amountOrGoal: 10,
+            goalType: nil, outcome: .owed,
+            transferId: nil, transferStatus: "failed",
+            transferSessionId: originalSessionId
+        )
+        store.append(owed)
+
+        var capturedSessionId: String?
+        let service = makeService { _, _, sessionId, _ in
+            capturedSessionId = sessionId
+            return .success(transferId: "T-replayed")
+        }
+        _ = await service.settle(record: owed, userId: "user")
+
+        XCTAssertEqual(capturedSessionId, originalSessionId,
+                       "Unknown-outcome settle must reuse the original idempotency scope")
+    }
+
+    /// Rail-failed case: a real transfer existed and terminally failed
+    /// (transferId non-nil). Reusing its key would replay the dead transfer
+    /// forever — settle must mint the fresh "settle-" key.
+    @MainActor
+    func testSettleMintsFreshKeyWhenRailTerminallyFailed() async {
+        let owed = ConsequenceRecord(
+            id: UUID(), triggeredAt: Date(), method: .future, amountOrGoal: 10,
+            goalType: nil, outcome: .owed,
+            transferId: "T-dead", transferStatus: "failed",
+            transferSessionId: UUID().uuidString
+        )
+        store.append(owed)
+
+        var capturedSessionId: String?
+        let service = makeService { _, _, sessionId, _ in
+            capturedSessionId = sessionId
+            return .success(transferId: "T-fresh")
+        }
+        _ = await service.settle(record: owed, userId: "user")
+
+        XCTAssertEqual(capturedSessionId, "settle-\(owed.id.uuidString)",
+                       "A terminally failed transfer must never have its key replayed")
+    }
+
+    /// Legacy/no-attempt records (transferSessionId nil) keep the pre-task-#1
+    /// behavior exactly.
+    @MainActor
+    func testSettleFallsBackToSettleKeyForLegacyRecords() async {
+        let owed = makeOwedSavings()
+        store.append(owed)
+
+        var capturedSessionId: String?
+        let service = makeService { _, _, sessionId, _ in
+            capturedSessionId = sessionId
+            return .success(transferId: "T1")
+        }
+        _ = await service.settle(record: owed, userId: "user")
+
+        XCTAssertEqual(capturedSessionId, "settle-\(owed.id.uuidString)")
+    }
+
+    /// Backward compatibility: records persisted before task #1 have no
+    /// transferSessionId key — they must decode with nil, not throw.
+    func testConsequenceRecordDecodesWithoutTransferSessionIdKey() throws {
+        let legacyJSON = """
+        {"id":"\(UUID().uuidString)","triggeredAt":773500000,"method":"Your Future",
+         "amountOrGoal":10,"outcome":"owed"}
+        """.data(using: .utf8)!
+
+        let record = try JSONDecoder().decode(ConsequenceRecord.self, from: legacyJSON)
+        XCTAssertNil(record.transferSessionId)
+        XCTAssertEqual(record.outcome, .owed)
+    }
 }

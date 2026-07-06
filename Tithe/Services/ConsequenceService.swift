@@ -266,7 +266,12 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             goalType: nil,
             outcome: outcome,
             transferId: transferResult.transferId,
-            transferStatus: transferResult.success ? "pending" : "failed"
+            transferStatus: transferResult.success ? "pending" : "failed",
+            // task #1: persist the attempted sessionId so a later settle of a
+            // response-loss `.owed` record (success at Dwolla, reply lost →
+            // transferId nil here) replays the SAME idempotency key instead of
+            // double-debiting under a fresh "settle-" key.
+            transferSessionId: sessionId
         )
         consequenceStore.append(record)
         lastOutcome = outcome
