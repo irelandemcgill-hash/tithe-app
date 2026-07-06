@@ -691,6 +691,13 @@ exports.initiateDwollaTransfer = onCall(
       throw new HttpsError("invalid-argument", "A session identifier is required");
     }
 
+    // R3 (2026-07 adversarial review, founder-approved): never execute an ACH
+    // debit without stored authorization evidence. Both real clients always
+    // send the accepted POA text; an empty value indicates a forged caller.
+    if (!authorizationText || typeof authorizationText !== "string" || !authorizationText.trim()) {
+      throw new HttpsError("invalid-argument", "Debit authorization text is required");
+    }
+
     // Duplicate-session short-circuit (2026-07 payments review, task #1;
     // founder-approved 2026-07-06). If a transfer record for this sessionId
     // already exists in a live state, a previous call already succeeded at
