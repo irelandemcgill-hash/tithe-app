@@ -75,9 +75,14 @@ struct WorthyHabitPrompt: View {
             let completion = SchemaV3.HabitCompletion()
             completion.habit = habit
             modelContext.insert(completion)
-            try? modelContext.save()
-            withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
-                completedIDs.insert(habit.id)
+            do {
+                try modelContext.save()
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
+                    completedIDs.insert(habit.id)
+                }
+            } catch {
+                modelContext.delete(completion)
+                TitheLog.general.error("Habit completion save failed: \(error.localizedDescription)")
             }
         } label: {
             HStack(spacing: 14) {

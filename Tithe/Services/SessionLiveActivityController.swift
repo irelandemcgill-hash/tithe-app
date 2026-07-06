@@ -105,9 +105,18 @@ enum SessionLiveActivityController {
     // MARK: - Ledger snapshot (Home/Lock-screen widget data)
 
     /// Writes the reclaimed-life primitives the Ledger widget reads. Called
-    /// after a session records (completion or early exit) and on app launch,
-    /// so the widget never needs the app's model files — primitives only.
-    static func refreshLedgerSnapshot() {
+    /// after a session records (completion or early exit, `force: true`) and
+    /// on app launch (gated), so the widget never needs the app's model
+    /// files — primitives only.
+    static func refreshLedgerSnapshot(force: Bool = false) {
+        // Launch-path guard: this loads + reduces the full session history
+        // synchronously on main. The onChange write path covers normal
+        // operation, so the launch refresh only needs to run when the
+        // snapshot is missing or stale (crash between record and write).
+        if !force {
+            let updatedAt = AppGroup.defaults.double(forKey: AppGroup.Keys.ledgerUpdatedAt)
+            if updatedAt > 0, Date().timeIntervalSince1970 - updatedAt < 6 * 3600 { return }
+        }
         let sessions = SessionStore().sessions
         let totalSeconds = sessions.reduce(0) { $0 + $1.durationSeconds }
         AppGroup.defaults.set(Double(totalSeconds) / 3600.0, forKey: AppGroup.Keys.ledgerHoursTotal)

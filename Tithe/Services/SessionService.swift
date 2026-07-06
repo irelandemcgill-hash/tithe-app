@@ -800,7 +800,7 @@ final class SessionService: ObservableObject {
         }
 
         if phase == .completed || phase == .earlyExit {
-            SessionLiveActivityController.refreshLedgerSnapshot()
+            SessionLiveActivityController.refreshLedgerSnapshot(force: true)
         }
     }
 

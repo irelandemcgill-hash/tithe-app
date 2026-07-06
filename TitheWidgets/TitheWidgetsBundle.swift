@@ -193,6 +193,7 @@ struct LedgerWidgetView: View {
                     .opacity(TitheOpacity.intense)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
             .widgetContainerBackground()
 
         default: // .systemSmall
@@ -214,6 +215,7 @@ struct LedgerWidgetView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .padding(TitheSpacing.md)
+            .accessibilityElement(children: .combine)
             .widgetContainerBackground(TitheColors.background)
         }
     }

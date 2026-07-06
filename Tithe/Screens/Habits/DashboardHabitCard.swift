@@ -87,9 +87,16 @@ struct DashboardHabitCard: View {
             let completion = SchemaV3.HabitCompletion()
             completion.habit = habit
             modelContext.insert(completion)
-            try? modelContext.save()
-            withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
-                completedIDs.insert(habit.id)
+            do {
+                try modelContext.save()
+                // Optimistic UI only after the save actually landed — a
+                // failed save previously still showed the habit as done.
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
+                    completedIDs.insert(habit.id)
+                }
+            } catch {
+                modelContext.delete(completion)
+                TitheLog.general.error("Habit completion save failed: \(error.localizedDescription)")
             }
         } label: {
             habitRowContent(habit, isDone: isDone)

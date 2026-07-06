@@ -221,7 +221,7 @@ struct SessionCompleteView: View {
                 .font(TitheTypography.ctaMedium)
                 .foregroundColor(TitheColors.accentForeground)
                 .frame(maxWidth: .infinity)
-                .frame(height: 54)
+                .frame(minHeight: 54)  // min, not fixed: AX text sizes wrap, never clip
                 .background(TitheColors.accent)
                 .cornerRadius(TitheRadius.card)
         }

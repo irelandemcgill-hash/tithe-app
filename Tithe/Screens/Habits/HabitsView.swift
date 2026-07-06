@@ -179,6 +179,7 @@ struct HabitsView: View {
                     .font(TitheTypography.labelMedium)
                     .foregroundColor(isExpanded ? TitheColors.accentForeground : TitheColors.primaryText)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
 
                 // Mini progress bar
                 GeometryReader { geo in
@@ -242,7 +243,15 @@ struct HabitsView: View {
                 let completion = SchemaV3.HabitCompletion()
                 completion.habit = habit
                 modelContext.insert(completion)
-                try? modelContext.save()
+                do {
+                    try modelContext.save()
+                } catch {
+                    // Don't leave the failed insert lingering in the shared
+                    // context (audit lesson: a later unrelated save would
+                    // silently commit it).
+                    modelContext.delete(completion)
+                    TitheLog.general.error("Habit completion save failed: \(error.localizedDescription)")
+                }
             }
         } label: {
             HStack(spacing: 14) {

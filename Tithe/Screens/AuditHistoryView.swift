@@ -135,10 +135,16 @@ private struct AuditHistoryRow: View {
         }
     }
 
+    /// Cached — allocating a DateFormatter per row render is the classic
+    /// list-scroll tax (same fix as StartingSchedule's shared formatter).
+    private static let rowDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .long
+        return formatter
+    }()
+
     private var accessibilityDescription: String {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateStyle = .long
-        let dateString = dateFormatter.string(from: audit.completedAt)
+        let dateString = Self.rowDateFormatter.string(from: audit.completedAt)
 
         var description = "\(dateString). \(platformCount) platform\(platformCount == 1 ? "" : "s")."
         if totalCommitmentCount > 0 {

@@ -496,6 +496,7 @@ struct DashboardView: View {
                 .font(TitheTypography.displayMedium)
                 .foregroundColor(TitheColors.primaryText)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
 
             Text("min")
@@ -608,7 +609,7 @@ struct DashboardView: View {
                 .font(TitheTypography.ctaMedium)
                 .foregroundColor(TitheColors.accentForeground)
                 .frame(maxWidth: .infinity)
-                .frame(height: 54)
+                .frame(minHeight: 54)  // min, not fixed: AX text sizes wrap, never clip
                 .background(TitheColors.accent)
                 .cornerRadius(TitheRadius.card)
         }

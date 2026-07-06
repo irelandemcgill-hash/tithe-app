@@ -32,6 +32,10 @@ struct SettingsView: View {
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
 
+    /// Sign-out threw (Firebase keychain error class) — surfaced instead of
+    /// silently leaving the member signed in (2026-07 hardening).
+    @State private var showSignOutError = false
+
     // MARK: - Notification Category Preferences
     @AppStorage("tithe.notif.remindersEnabled")    private var notifReminders: Bool    = true
     @AppStorage("tithe.notif.streaksEnabled")      private var notifStreaks: Bool      = true
@@ -181,11 +185,20 @@ struct SettingsView: View {
                 sectionDivider
 
                 Button(action: {
-                    // Cancel all scheduled local notifications first — a
-                    // signed-out user should not keep receiving weekly
-                    // summaries, audit check-ins, or schedule reminders.
-                    NotificationService.shared.cancelAll()
-                    try? authService.signOut()
+                    do {
+                        try authService.signOut()
+                        // Only after a REAL sign-out: a signed-out member
+                        // should not keep receiving summaries, check-ins,
+                        // or schedule reminders — and a failed sign-out
+                        // should not strip a signed-in member's reminders.
+                        NotificationService.shared.cancelAll()
+                    } catch {
+                        // Firebase can throw (keychain error class); the
+                        // member must not believe they signed out when the
+                        // auth listener never fired.
+                        TitheLog.auth.error("Sign out failed: \(error.localizedDescription)")
+                        showSignOutError = true
+                    }
                 }) {
                     HStack {
                         Text("Sign Out")
@@ -195,6 +208,11 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)
+                }
+                .alert("Couldn't sign out", isPresented: $showSignOutError) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text("Try again in a moment.")
                 }
 
                 sectionDivider

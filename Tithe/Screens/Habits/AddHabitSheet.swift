@@ -124,7 +124,12 @@ struct AddHabitSheet: View {
             TitheHaptics.tap()
             let habit = SchemaV3.WorthyHabit(from: curated)
             modelContext.insert(habit)
-            try? modelContext.save()
+            do {
+                try modelContext.save()
+            } catch {
+                modelContext.delete(habit)
+                TitheLog.general.error("Habit add save failed: \(error.localizedDescription)")
+            }
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -225,8 +230,13 @@ struct AddHabitSheet: View {
                     isCustom: true
                 )
                 modelContext.insert(habit)
-                try? modelContext.save()
-                customName = ""
+                do {
+                    try modelContext.save()
+                    customName = ""  // clear only after the save landed
+                } catch {
+                    modelContext.delete(habit)
+                    TitheLog.general.error("Custom habit save failed: \(error.localizedDescription)")
+                }
             } label: {
                 Text("Add")
                     .font(TitheTypography.labelMedium)
