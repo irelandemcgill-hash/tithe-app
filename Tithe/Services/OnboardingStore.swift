@@ -102,6 +102,26 @@ struct OnboardingStore {
         return DestinationType(rawValue: raw)
     }
 
+    // MARK: - destinationName (STAGED — C2, no live wiring)
+
+    /// The member's own name for where the money goes ("the house").
+    /// Behavioral grounding (CONSUMER-BEHAVIOR.md): labeled earmarking
+    /// measurably hardens the mental account — the strongest sting-preserver
+    /// available within brand law for the me-to-me consequence. Stored
+    /// sanitized; nil/empty writes clear the key.
+    func saveDestinationName(_ name: String?) {
+        if let cleaned = DestinationNaming.sanitize(name) {
+            AppGroup.defaults.set(cleaned, forKey: AppGroup.Keys.destinationName)
+        } else {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.destinationName)
+        }
+    }
+
+    /// Returns nil if the member never named the destination.
+    func loadDestinationName() -> String? {
+        AppGroup.defaults.string(forKey: AppGroup.Keys.destinationName)
+    }
+
     // MARK: - clear
 
     /// Removes all onboarding fields from the App Group container.
@@ -114,5 +134,42 @@ struct OnboardingStore {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeMinutesBenchmark)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeMinutesEnabled)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.destinationType)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.destinationName)
+    }
+}
+
+// MARK: - DestinationNaming (STAGED layer — C2)
+
+/// Pure sanitation + display composition for the member-named savings
+/// destination. STAGED: no live surface consumes this yet (no greenlight
+/// note in .planning as of 2026-07-06 — see NORTH-STAR-SYNTHESIS §4).
+/// When wired, the fork, the Live Activity, and settlement copy compose
+/// their consequence lines through `consequenceLine` so the member's own
+/// words appear everywhere the stake is spoken.
+enum DestinationNaming {
+
+    /// Trim + collapse inner whitespace runs + hard cap. 24 characters keeps
+    /// the possessive line renderable at the fork's display size (the fork's
+    /// amount line is the most important line in the app; a name that wraps
+    /// it is a name that broke it).
+    static let maxLength = 24
+
+    static func sanitize(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let collapsed = raw
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        guard !collapsed.isEmpty else { return nil }
+        return String(collapsed.prefix(maxLength))
+    }
+
+    /// "$5 to the house if you break early" — the Dashboard's shipped
+    /// consequence wording with the member's words in place of the generic
+    /// label. Falls back to the exact shipped line when no name is set, so
+    /// wiring this in changes nothing for members who never name.
+    static func consequenceLine(amount: Int, fallbackLabel: String, customName: String?) -> String {
+        let destination = sanitize(customName) ?? fallbackLabel
+        return "$\(amount) to \(destination) if you break early"
     }
 }

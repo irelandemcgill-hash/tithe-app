@@ -118,4 +118,48 @@ final class OnboardingStoreTests: XCTestCase {
         XCTAssertNil(store.loadStepsBenchmark())
         XCTAssertNil(store.loadCaloriesBenchmark())
     }
+
+    // MARK: - destinationName (C2, staged)
+
+    func test_saveLoad_destinationName_roundTripsSanitized() {
+        store.saveDestinationName("  the   house  ")
+        XCTAssertEqual(store.loadDestinationName(), "the house")
+    }
+
+    func test_saveDestinationName_emptyOrWhitespace_clears() {
+        store.saveDestinationName("the house")
+        store.saveDestinationName("   ")
+        XCTAssertNil(store.loadDestinationName())
+    }
+
+    func test_saveDestinationName_nil_clears() {
+        store.saveDestinationName("the house")
+        store.saveDestinationName(nil)
+        XCTAssertNil(store.loadDestinationName())
+    }
+
+    func test_clear_removesDestinationName() {
+        store.saveDestinationName("the house")
+        store.clear()
+        XCTAssertNil(store.loadDestinationName())
+    }
+
+    func test_destinationNaming_capsAtMaxLength() {
+        let long = String(repeating: "a", count: 60)
+        XCTAssertEqual(DestinationNaming.sanitize(long)?.count, DestinationNaming.maxLength)
+    }
+
+    func test_destinationNaming_consequenceLine_usesCustomName() {
+        XCTAssertEqual(
+            DestinationNaming.consequenceLine(amount: 5, fallbackLabel: "savings", customName: "the house"),
+            "$5 to the house if you break early"
+        )
+    }
+
+    func test_destinationNaming_consequenceLine_fallsBackToShippedWording() {
+        XCTAssertEqual(
+            DestinationNaming.consequenceLine(amount: 5, fallbackLabel: "savings", customName: nil),
+            "$5 to savings if you break early"
+        )
+    }
 }

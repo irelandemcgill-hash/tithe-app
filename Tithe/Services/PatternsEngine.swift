@@ -119,6 +119,82 @@ struct PatternsEngine {
         return CopyBank.Redesign.Clarity.weekdayPattern(weekdayName: symbols[index])
     }
 
+    // MARK: - Predictive friction v1 (STAGED — intelligence layer)
+
+    /// Break-risk bands for a given moment, from the member's OWN history,
+    /// entirely on-device (vision §6: the coach works for you or it doesn't
+    /// exist). STAGED: no surface consumes this yet — the eventual use is
+    /// Clarity's "gentle, earned intervention" and pre-session framing, both
+    /// designer-gated. The engine only ever DESCRIBES risk; it never blocks,
+    /// never escalates a stake, never acts on the member's behalf (the
+    /// StartingSchedule CMO ruling's line: measured signal may inform
+    /// reflection, never generate commitment).
+    enum BreakRisk: String {
+        case low, moderate, elevated
+    }
+
+    /// The engine stays silent below this much total history…
+    static let riskMinimumSessions = 10
+    /// …and below this much history in the specific context being scored.
+    static let riskMinimumContextSessions = 3
+
+    /// P(early exit | same weekday + same time-of-day bucket), Laplace-
+    /// smoothed so small samples can't scream. nil = not enough history to
+    /// say anything, which is itself the honest answer.
+    func breakRisk(for date: Date, calendar: Calendar = .current) -> BreakRisk? {
+        guard sessions.count >= Self.riskMinimumSessions else { return nil }
+        let weekday = calendar.component(.weekday, from: date)
+        let bucket = Self.timing(forHour: calendar.component(.hour, from: date))
+        let context = sessions.filter {
+            calendar.component(.weekday, from: $0.startedAt) == weekday &&
+            Self.timing(forHour: calendar.component(.hour, from: $0.startedAt)) == bucket
+        }
+        guard context.count >= Self.riskMinimumContextSessions else { return nil }
+        return Self.band(exits: context.filter { $0.outcome == .earlyExit }.count,
+                         total: context.count)
+    }
+
+    /// The single (weekday, time-of-day) context with the highest smoothed
+    /// break probability — the "you break most on Sunday nights" datum,
+    /// returned as raw components (display formatting is the screen's job).
+    func riskiestContext(calendar: Calendar = .current) -> (weekday: Int, timing: AttentionTiming, risk: BreakRisk)? {
+        guard sessions.count >= Self.riskMinimumSessions else { return nil }
+        struct Context: Hashable { let weekday: Int; let timing: AttentionTiming }
+        let grouped = Dictionary(grouping: sessions) { session in
+            Context(
+                weekday: calendar.component(.weekday, from: session.startedAt),
+                timing: Self.timing(forHour: calendar.component(.hour, from: session.startedAt))
+            )
+        }
+        let scored = grouped
+            .filter { $0.value.count >= Self.riskMinimumContextSessions }
+            .map { context, subset -> (Context, Double) in
+                let exits = subset.filter { $0.outcome == .earlyExit }.count
+                return (context, Self.smoothedProbability(exits: exits, total: subset.count))
+            }
+        guard let top = scored.max(by: { lhs, rhs in
+            lhs.1 != rhs.1 ? lhs.1 < rhs.1 : lhs.0.weekday > rhs.0.weekday
+        }) else { return nil }
+        let risk = Self.band(probability: top.1)
+        return (top.0.weekday, top.0.timing, risk)
+    }
+
+    private static func smoothedProbability(exits: Int, total: Int) -> Double {
+        (Double(exits) + 1) / (Double(total) + 2)
+    }
+
+    private static func band(exits: Int, total: Int) -> BreakRisk {
+        band(probability: smoothedProbability(exits: exits, total: total))
+    }
+
+    private static func band(probability: Double) -> BreakRisk {
+        switch probability {
+        case ..<0.25: return .low
+        case ..<0.5:  return .moderate
+        default:      return .elevated
+        }
+    }
+
     // MARK: - Card 2: trigger apps (#96)
 
     /// The attempt count below which the card stays silent. One or two

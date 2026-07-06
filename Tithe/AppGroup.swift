@@ -80,6 +80,11 @@ enum AppGroup {
         /// [String: String] — token key → localized display name, best effort.
         static let shieldAttemptNames = "tithe.shield.attemptNames"
 
+        /// String — the member's own name for the savings destination
+        /// ("the house"). STAGED (C2): written/read by OnboardingStore;
+        /// no live surface consumes it until the founder greenlights wiring.
+        static let destinationName = "tithe.onboarding.destinationName"
+
         /// Bool — whether the optional active-minutes secondary fitness goal is on.
         static let activeMinutesEnabled = "tithe.onboarding.activeMinutesEnabled"
 

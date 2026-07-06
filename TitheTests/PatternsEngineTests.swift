@@ -174,4 +174,96 @@ final class PatternsEngineTests: XCTestCase {
             "Instagram is where your attention goes mid-session."
         )
     }
+
+    // MARK: - Predictive friction v1 (staged)
+
+    /// Deterministic session builder: 2026-06-01 is a Monday, so
+    /// day offsets map to fixed weekdays regardless of when tests run.
+    private func makeRiskSession(dayOfJune2026: Int, hour: Int, outcome: SessionOutcome) -> FocusSession {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 6
+        components.day = dayOfJune2026
+        components.hour = hour
+        let started = Calendar.current.date(from: components)!
+        return FocusSession(
+            id: UUID(),
+            startedAt: started,
+            endedAt: started.addingTimeInterval(1800),
+            durationSeconds: 1800,
+            targetDurationSeconds: 1800,
+            selectedAppNames: ["Instagram"],
+            outcome: outcome
+        )
+    }
+
+    private func juneDate(day: Int, hour: Int) -> Date {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 6
+        components.day = day
+        components.hour = hour
+        return Calendar.current.date(from: components)!
+    }
+
+    func testBreakRiskIsNilBelowMinimumHistory() {
+        let sessions = (0..<(PatternsEngine.riskMinimumSessions - 1)).map { _ in
+            makeRiskSession(dayOfJune2026: 1, hour: 9, outcome: .completed)
+        }
+        let engine = PatternsEngine(sessions: sessions)
+        XCTAssertNil(engine.breakRisk(for: juneDate(day: 8, hour: 9)))
+    }
+
+    func testBreakRiskIsNilWithThinContext() {
+        // Plenty of total history, but only 2 sessions in the queried
+        // context (Monday mornings) — below the context minimum.
+        var sessions = (0..<12).map { _ in
+            makeRiskSession(dayOfJune2026: 3, hour: 20, outcome: .completed) // Wednesday nights
+        }
+        sessions += (0..<2).map { _ in
+            makeRiskSession(dayOfJune2026: 1, hour: 9, outcome: .earlyExit)  // Monday mornings ×2
+        }
+        let engine = PatternsEngine(sessions: sessions)
+        XCTAssertNil(engine.breakRisk(for: juneDate(day: 8, hour: 9)))
+    }
+
+    func testBreakRiskElevatedWhereExitsDominate() {
+        // Monday mornings: 5 of 6 early exits → smoothed 6/8 = 0.75.
+        var sessions = (0..<5).map { _ in
+            makeRiskSession(dayOfJune2026: 1, hour: 9, outcome: .earlyExit)
+        }
+        sessions.append(makeRiskSession(dayOfJune2026: 8, hour: 9, outcome: .completed))
+        sessions += (0..<6).map { _ in
+            makeRiskSession(dayOfJune2026: 3, hour: 20, outcome: .completed)
+        }
+        let engine = PatternsEngine(sessions: sessions)
+        XCTAssertEqual(engine.breakRisk(for: juneDate(day: 15, hour: 9)), .elevated)
+    }
+
+    func testBreakRiskLowWhereCompletionsDominate() {
+        // Monday mornings: 0 of 8 early exits → smoothed 1/10 = 0.1.
+        var sessions = (0..<8).map { _ in
+            makeRiskSession(dayOfJune2026: 1, hour: 9, outcome: .completed)
+        }
+        sessions += (0..<4).map { _ in
+            makeRiskSession(dayOfJune2026: 3, hour: 20, outcome: .earlyExit)
+        }
+        let engine = PatternsEngine(sessions: sessions)
+        XCTAssertEqual(engine.breakRisk(for: juneDate(day: 15, hour: 9)), .low)
+    }
+
+    func testRiskiestContextFindsTheDominantExitPocket() {
+        // Wednesday late-night pocket breaks constantly; Monday mornings hold.
+        var sessions = (0..<8).map { _ in
+            makeRiskSession(dayOfJune2026: 1, hour: 9, outcome: .completed)   // Mondays, morning
+        }
+        sessions += (0..<4).map { _ in
+            makeRiskSession(dayOfJune2026: 3, hour: 23, outcome: .earlyExit)  // Wednesdays, late night
+        }
+        let engine = PatternsEngine(sessions: sessions)
+        let context = engine.riskiestContext()
+        XCTAssertEqual(context?.weekday, 4)          // Wednesday
+        XCTAssertEqual(context?.timing, .lateNight)
+        XCTAssertEqual(context?.risk, .elevated)
+    }
 }
