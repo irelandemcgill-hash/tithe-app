@@ -1,0 +1,166 @@
+Tithe
+Monetization Decision Log
+"Your attention should always go somewhere worthy."
+
+Last Updated: March 17, 2026
+Status: Locked — ready for implementation
+Document Scope: All monetization, pricing, trial, and paywall decisions
+1. Monetization Model
+Decision
+Choice
+Rationale
+Model
+Free trial → subscription
+Full access for trial period, hard paywall after expiration
+Trial Length
+14 days (Apple-native via StoreKit 2)
+Opt-out auto-conversion; ~10 weekday sessions; hits 7-day streak notification
+Trial Type
+Opt-out (card on file via StoreKit)
+~2x higher conversion vs opt-in; Apple handles billing transition
+Post-Trial Behavior
+Hard wall — no new sessions, view history only
+Simple for v1; accumulated stats visible as passive conversion lever
+Trial in Onboarding
+Yes — transparent, post-onboarding screen
+Fits Higher Self voice; no tricks; defaults to monthly plan
+Free Tier
+None
+Full access during trial, then subscription required; avoids split-tier logic for v1
+2. Pricing
+Price Points
+Plan
+Price
+Effective Monthly
+Framing
+Monthly
+$9.99/month
+$9.99/mo
+Default plan at trial start
+Annual
+$79.99/year
+~$6.67/mo
+"4 months free" — highlighted as recommended
+Pricing Rationale
+The $9.99/month price point positions Tithe between Freedom ($8.99/month for basic app blocking) and Opal ($14.99/month for premium screen time control). This reflects the differentiated value proposition: Tithe does not just block apps — it creates an automated savings, charity, and fitness redirect system. A user redirecting $10 per session can move $200+ per month to savings, making the subscription pay for itself with a single redirect.
+The annual price of $79.99 represents a 33% discount (industry standard range of 10–30%), yielding roughly 4 months free. This discount is intentionally moderate rather than aggressive: health and fitness apps already see 60–68% annual plan adoption, so deep discounting is unnecessary and would leave revenue on the table.
+The "4 months free" framing was selected over percentage-based framing ("save 33%") because research shows consumers process concrete time savings more intuitively than abstract percentages.
+Competitive Landscape Reference
+App
+Monthly
+Annual
+Model
+Opal
+~$14.99/mo
+~$99.99/yr
+Freemium (free basic, Pro for deep focus)
+Freedom
+$8.99/mo
+$39.99/yr
+No free tier (7-day trial)
+One Sec
+$2.99/mo
+$19.99/yr
+Freemium (basic free, Pro)
+Tithe
+$9.99/mo
+$79.99/yr
+14-day trial, then subscription
+
+3. Paywall Copy & Surfaces
+Three distinct paywall surfaces, each with a different emotional job and conversion context.
+Surface 1: Post-Onboarding Trial Start (Day 1)
+Context: User just completed the 6-screen onboarding flow. Single screen, single action, minimal friction. Defaults to monthly plan via StoreKit 2.
+Emotional Job: Confidence and momentum — "of course this is worth trying."
+
+14 days. Full access. No commitment.
+Experience what your attention is worth. Your trial starts now — cancel anytime before it ends and you’ll never be charged.
+[  Start My Free Trial  ]
+$9.99/month after trial. Cancel anytime in Settings.
+
+Design notes: Clean, minimal. Tithe symbol at top. Dark background, accent-colored CTA. No plan selection — monthly is the default. This screen should take 3 seconds to read and tap.
+Surface 2: Pre-Renewal Annual Upsell (Day 12–13)
+Context: User has been active for nearly two weeks. They have a streak, may have redirected money, and have felt the value. Triggered by push notification + in-app modal on next app open.
+Emotional Job: Reinforce accumulated value and offer a commitment upgrade.
+Push Notification (Day 12)
+"Your trial ends in 2 days. You’ve built something worth keeping."
+Upsell Screen
+
+Your attention has been going somewhere worthy.
+[Dynamic stat line — one of the following based on user data]
+Condition
+Dynamic Stat Line
+Savings redirect active
+{X}-day streak. {$Y} redirected to savings.
+Charity redirect active
+{X}-day streak. {$Y} donated to {charity name}.
+Fitness redirect active
+{X}-day streak. {Y} steps earned.
+Fallback (no redirects)
+{X} sessions completed. {X}-day streak.
+
+Commit for the year. Get 4 months free.
+RECOMMENDED
+Annual — $79.99/year
+$6.67/mo • 4 months free
+Monthly — $9.99/month
+
+
+[  Continue With {Selected Plan}  ]
+Remind me later
+
+Design notes: Dynamic stat line is the emotional anchor — one line only, never a list. Annual plan card has accent border and "Recommended" chip. "Remind me later" dismisses the modal but it resurfaces on next app open until the trial expires or user subscribes.
+Surface 3: Post-Trial Hard Wall (Day 15+)
+Context: User let the trial expire without subscribing. They open the app and cannot start new sessions. History tab is accessible via a subtle link.
+Emotional Job: Calm re-engagement — no pressure, no countdown timers. Remind them what they built.
+
+Your attention is still worth something.
+Pick up where you left off. Your history, your settings, your redirect — everything is here.
+Annual — $79.99/year RECOMMENDED
+Monthly — $9.99/month
+[  Subscribe and Continue  ]
+View my history
+
+Design notes: The calmest of the three screens. No urgency tactics. The Higher Self doesn’t beg. "View my history" lets users see their stats, which naturally reinforces loss aversion without the copy doing that work explicitly.
+
+4. Complete Paywall User Flow
+Day 1: Onboarding → Trial Start
+	•	User completes 6-screen onboarding flow
+	•	Surface 1 appears: "14 days. Full access. No commitment."
+	•	User taps "Start My Free Trial" — StoreKit triggers with monthly plan default
+	•	User enters first focus session immediately
+Days 2–11: Active Trial Period
+No paywall surfaces. User experiences the full app: scheduled focus windows, redirects, streak building, stats accumulation. The product does the selling.
+Day 12: Pre-Renewal Trigger
+	•	Push notification: "Your trial ends in 2 days. You’ve built something worth keeping."
+	•	Tapping notification opens Surface 2 (annual upsell with dynamic stats)
+	•	If notification is missed, Surface 2 appears as modal on next app open
+Day 12–14: Decision Window
+	•	User selects annual plan → StoreKit processes subscription change, trial converts to annual
+	•	User taps "Remind me later" → modal dismissed, resurfaces on next app open
+	•	User does nothing → trial auto-converts to $9.99/month monthly plan (opt-out mechanic)
+Day 15+: Post-Trial (Lapsed Users Only)
+If a user cancelled during the trial and did not subscribe:
+	•	User opens app and sees Surface 3 (hard wall)
+	•	Both plans shown, annual highlighted as recommended
+	•	"View my history" link allows browsing past sessions (passive loss aversion)
+5. Supporting Research & Data Points
+Trial Length
+	•	Trials under 4 days convert at ~30%; trials 5+ days convert at ~44–45% with no significant difference between 7, 14, or 30 days (RevenueCat, 10,000+ apps)
+	•	Longer trials increase cancellation risk: 3-day trial averages 26% cancellation vs. 51% for 30-day (Business of Apps, 2026)
+	•	Opt-out trials (card required) convert ~50% vs. ~25% for opt-in (Softletter study)
+Pricing Psychology
+	•	Higher-priced subscriptions have higher trial-to-paid conversion rates (RevenueCat, 2026)
+	•	For premium/aspirational brands, round or confident pricing outperforms charm pricing ($9.99 > $4.99 signals); $4.99 reads as "cheap utility" (Apphud)
+	•	Average user willing to spend $7–$20 per individual app subscription (CCCreative, 2025)
+Annual Plan Adoption
+	•	Annual plans make up 41.43% of all app subscriptions overall (SOSA 2025)
+	•	Health & Fitness apps: 60–68% annual adoption — highest of any category (RevenueCat / Adapty)
+	•	Annual subscribers are 2.4x more profitable than monthly (Marketing LTB, 2025)
+	•	12-month retention: 33.9% annual vs. 13.8% monthly (RevenueCat SOAS 2025)
+6. Open Items (Monetization-Adjacent)
+	•	Plaid cost handling — absorb the ~$0.30 per ACH transfer or pass to user? (deferred)
+	•	Paywall screen visual design — copy is locked, layout and design execution needed
+	•	Pre-trial-expiration notification timing — Day 12 locked; consider whether to also notify on Day 13
+	•	StoreKit 2 implementation — subscription group setup, offer codes, grace period configuration
+	•	A/B testing infrastructure for paywall optimization post-launch
