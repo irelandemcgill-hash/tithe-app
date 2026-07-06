@@ -71,14 +71,11 @@ struct TitheApp: App {
             fatalError("SwiftData: Failed to initialize ModelContainer — \(error)")
         }
 
-        // Wire AuthService and BankConnectionService together.
-        // AuthService needs bankService to create Dwolla customers on sign-up.
         let bankSvc = BankConnectionService()
         _bankService = StateObject(wrappedValue: bankSvc)
 
         let authSvc = AuthService()
         authSvc.configure(modelContext: container.mainContext)
-        authSvc.bankService = bankSvc
         _authService = StateObject(wrappedValue: authSvc)
 
         let healthKitSvc = HealthKitService()

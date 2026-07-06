@@ -38,10 +38,6 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     private var authStateHandle: AuthStateDidChangeListenerHandle?
     private var modelContext: ModelContext?
 
-    /// Reference to bank service for Dwolla customer creation after sign-up.
-    /// Set from TitheApp when injecting environment objects.
-    var bankService: BankConnectionService?
-
     // MARK: - Init / Deinit
 
     override init() {
@@ -162,18 +158,10 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
 
                 await createUserProfile(uid: result.user.uid, displayName: displayName, email: email)
 
-                // Create Dwolla customer for me-to-me ACH transfers.
-                // Non-blocking — runs in background after profile creation.
-                let nameParts = displayName.split(separator: " ", maxSplits: 1)
-                let firstName = String(nameParts.first ?? "Tithe")
-                let lastName = nameParts.count > 1 ? String(nameParts.last!) : "Member"
-                Task {
-                    let _ = await bankService?.createDwollaCustomer(
-                        firstName: firstName,
-                        lastName: lastName,
-                        email: email
-                    )
-                }
+                // Dwolla customer creation is deliberately deferred to the savings
+                // path (Screen9A KYC submit, which creates-or-upgrades) — members on
+                // the charity or wellbeing paths share NO data with Dwolla. Do not
+                // reintroduce eager creation here (founder decision, 2026-07-06).
             }
         } catch {
             errorMessage = error.localizedDescription
