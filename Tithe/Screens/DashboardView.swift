@@ -49,6 +49,12 @@ struct DashboardView: View {
     @State private var daysSinceLastAudit: Int? = nil
     @State private var showAuditRetake = false
     @State private var showAuditHistory = false
+    @State private var showLedgerFromReceipt = false
+    @State private var showLedgerFromLine = false
+
+    /// Set by ReceiptView before returnToIdle; consumed in the phase
+    /// onChange above so "Back to history" lands on Tithe History.
+    static let pendingLedgerRouteKey = "dashboard.pendingLedgerRoute"
 
     // Settlement standing indicator — quiet line below the session card
     // when outstanding owed > 0. Per locked CMO Ruling A: NOT a badge,
@@ -180,6 +186,18 @@ struct DashboardView: View {
                         focusDurationMinutes = sessionService.durationMinutes
                         restoredAppNames = sessionService.selectedAppNames
                         showSavePresetSheet = true
+                        // A kept session is the one right moment to let the
+                        // OS ask for a rating — hard-gated inside (3+ kept
+                        // sessions, 72h clear of any consequence, once per
+                        // version). Never fires near a money moment.
+                        ReviewPromptGate.maybeRequest()
+                    }
+                    if case .idle = newPhase,
+                       UserDefaults.standard.bool(forKey: Self.pendingLedgerRouteKey) {
+                        // ReceiptView's "Back to history" honors its own label:
+                        // the cover dismisses to idle, then we push the ledger.
+                        UserDefaults.standard.removeObject(forKey: Self.pendingLedgerRouteKey)
+                        showLedgerFromReceipt = true
                     }
                 }
             }
@@ -231,6 +249,12 @@ struct DashboardView: View {
         // service explicitly (not @EnvironmentObject), so we pass it in.
         .navigationDestination(isPresented: $showAuditHistory) {
             AuditHistoryView(auditService: auditService)
+        }
+        .navigationDestination(isPresented: $showLedgerFromReceipt) {
+            LedgerView()
+        }
+        .navigationDestination(isPresented: $showLedgerFromLine) {
+            LedgerView()
         }
         .fullScreenCover(
             isPresented: Binding(
@@ -337,11 +361,21 @@ struct DashboardView: View {
     /// Color is `secondaryText` so the line sits one tier down from the
     /// session card above it — present without demanding attention.
     private var unsettledStandingLine: some View {
-        Text(unsettledLineCopy)
-            .font(TitheTypography.bodySmall)
-            .foregroundColor(TitheColors.secondaryText)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityLabel(unsettledAccessibilityLabel)
+        // Tappable per the line's own decision record ("Tap routes to the
+        // ledger") — the view had drifted to inert Text. Visuals unchanged:
+        // still the quiet standing line, no chevron, no button chrome.
+        Button {
+            showLedgerFromLine = true
+        } label: {
+            Text(unsettledLineCopy)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.secondaryText)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(unsettledAccessibilityLabel)
+        .accessibilityHint("Opens Tithe History")
     }
 
     /// Pluralization branch per CMO copy spec. `across N sessions` only

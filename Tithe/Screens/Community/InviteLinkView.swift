@@ -11,10 +11,21 @@ import SwiftUI
 struct InviteLinkView: View {
 
     @EnvironmentObject var communityService: CommunityService
+    @EnvironmentObject var authService: AuthService
     @Environment(\.dismiss) private var dismiss
 
     @State private var isGenerating = false
     @State private var showShareSheet = false
+
+    /// First name for the share line's canonical member-proposal grammar —
+    /// "[Name] thinks you belong here." Falls back to the anonymous form.
+    private var shareSenderName: String {
+        if let first = authService.currentUser?.displayName?
+            .split(separator: " ").first, !first.isEmpty {
+            return String(first)
+        }
+        return "A member"
+    }
 
     var body: some View {
         VStack(spacing: 24) {
@@ -157,7 +168,9 @@ struct InviteLinkView: View {
         .sheet(isPresented: $showShareSheet) {
             if let url = communityService.inviteURL {
                 InviteShareSheet(activityItems: [
-                    "Join me on Tithe. \(url.absoluteString)" as Any,
+                    // Canonical member-proposal grammar (brand voice) — the
+                    // share payload IS the growth surface.
+                    "\(shareSenderName) thinks you belong here. \(url.absoluteString)" as Any,
                     url as Any
                 ])
             }

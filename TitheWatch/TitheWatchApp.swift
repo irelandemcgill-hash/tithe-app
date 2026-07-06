@@ -71,13 +71,33 @@ final class WatchBridge: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
 
+    /// Briefly true after a session ends at (or past) its scheduled end —
+    /// drives the one quiet terminal beat the wrist allows itself: "Kept."
+    /// A session that ends EARLY (broke) never sets it; the phone owns that
+    /// moment entirely.
+    @Published var justKept = false
+
     private func apply(context: [String: Any]) {
         DispatchQueue.main.async {
+            let wasInSession = self.isInSession
+            let priorEnd = self.scheduledEnd
+
             self.isInSession = context["isInSession"] as? Bool ?? false
             self.consequenceLine = context["consequenceLine"] as? String ?? ""
             self.canStartRemotely = context["canStartRemotely"] as? Bool ?? false
             self.startedAt = (context["startedAt"] as? TimeInterval).map(Date.init(timeIntervalSince1970:))
             self.scheduledEnd = (context["scheduledEnd"] as? TimeInterval).map(Date.init(timeIntervalSince1970:))
+
+            // Kept: the session we were mirroring ended, and the clock ran
+            // its full course. No animation fireworks, no haptic — one word,
+            // then the ready view returns.
+            if wasInSession, !self.isInSession,
+               let end = priorEnd, end.timeIntervalSinceNow <= 1 {
+                self.justKept = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                    self.justKept = false
+                }
+            }
         }
     }
 
@@ -110,6 +130,8 @@ struct WatchSessionView: View {
         Group {
             if bridge.isInSession, let start = bridge.startedAt, let end = bridge.scheduledEnd, end > Date() {
                 heldView(start: start, end: end)
+            } else if bridge.justKept {
+                keptView
             } else {
                 readyView
             }
@@ -142,6 +164,16 @@ struct WatchSessionView: View {
         }
         .padding(.horizontal, 6)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The terminal beat: a kept commitment gets one word, six seconds, no
+    /// celebration — then the watch returns to ready. (The deliberate-refusals
+    /// list in the file header still holds; this is acknowledgment, not reward.)
+    private var keptView: some View {
+        Text("Kept.")
+            .font(.title2.weight(.medium))
+            .foregroundColor(WatchPalette.cream)
+            .accessibilityLabel("Session kept")
     }
 
     /// Ready: choose a duration, begin. The button stays disabled until the

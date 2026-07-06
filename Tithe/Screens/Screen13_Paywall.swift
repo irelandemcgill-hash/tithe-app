@@ -70,18 +70,13 @@ struct Screen13_Paywall: View {
 
                 Spacer().frame(height: 48)
 
-                // Inline plan cards
+                // Inline plan cards — annual FIRST and pre-selected
+                // (2026-07-06: aligns this screen with PaywallView's
+                // annual-recommended presentation; the two paywalls had
+                // diverged, which made the annual-mix model depend on which
+                // screen a member happened to hit. Order and default only —
+                // every word of copy unchanged; both prices fully shown.)
                 VStack(spacing: 12) {
-                    // Monthly card
-                    planCard(
-                        title: "monthly",
-                        price: monthlyProduct?.displayPrice ?? SubscriptionService.fallbackMonthlyPrice,
-                        period: "/month",
-                        detail: nil,
-                        isSelected: selectedProduct?.id == SubscriptionService.monthlyProductID,
-                        action: { selectedProduct = monthlyProduct }
-                    )
-
                     // Annual card
                     // Detail line was: "4 months free"
                     // Discount framing imported SaaS plan-comparison energy
@@ -97,6 +92,16 @@ struct Screen13_Paywall: View {
                         detail: "for the decided",
                         isSelected: selectedProduct?.id == SubscriptionService.annualProductID,
                         action: { selectedProduct = annualProduct }
+                    )
+
+                    // Monthly card
+                    planCard(
+                        title: "monthly",
+                        price: monthlyProduct?.displayPrice ?? SubscriptionService.fallbackMonthlyPrice,
+                        period: "/month",
+                        detail: nil,
+                        isSelected: selectedProduct?.id == SubscriptionService.monthlyProductID,
+                        action: { selectedProduct = monthlyProduct }
                     )
                 }
 
@@ -168,14 +173,15 @@ struct Screen13_Paywall: View {
                 advancePastPaywall()
                 return
             }
-            // Default to monthly
+            // Default to annual — "annual preferred" is house law; monthly
+            // stays one tap away with its full price shown.
             if selectedProduct == nil {
-                selectedProduct = monthlyProduct ?? subscriptionService.products.first
+                selectedProduct = annualProduct ?? subscriptionService.products.first
             }
         }
         .onChange(of: subscriptionService.products) { _, products in
             if selectedProduct == nil {
-                selectedProduct = products.first(where: { $0.id == SubscriptionService.monthlyProductID })
+                selectedProduct = products.first(where: { $0.id == SubscriptionService.annualProductID })
                     ?? products.first
             }
         }

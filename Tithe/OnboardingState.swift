@@ -410,6 +410,7 @@ class OnboardingState: ObservableObject {
     }
 
     func completeOnboarding() {
+        ActivationMilestones.record(.onboardingCompleted)
         withAnimation(TitheAnimation.motion(.easeInOut(duration: 0.5), reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             isOnboardingComplete = true
         }

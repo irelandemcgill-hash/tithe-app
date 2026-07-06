@@ -18,6 +18,11 @@ class SessionStore: ObservableObject {
     func record(_ session: FocusSession) {
         sessions.append(session)
         save()
+        // Activation funnel timestamps (write-once; no-ops after the first).
+        ActivationMilestones.record(.firstSessionRecorded)
+        if session.outcome == .completed {
+            ActivationMilestones.record(.firstSessionCompleted)
+        }
     }
 
     func clear() {
