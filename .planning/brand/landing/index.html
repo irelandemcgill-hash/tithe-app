@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tithe — Your attention has a price</title>
+<meta name="description" content="Tithe is a private membership for pricing your own attention. Commit to a session, set a real consequence, keep your word. The first house of the intention economy.">
+<meta name="theme-color" content="#FFF6D0">
+<!-- Placeholder favicon: typographic T on skye. Prevents a 404 request; zero external
+     assets. Swap for the official T-loop icon when exported assets arrive (spec §5). -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23A8C8E6'/%3E%3Ctext x='32' y='45' font-family='Helvetica,Arial,sans-serif' font-size='38' font-weight='700' text-anchor='middle' fill='%231E1515'%3ET%3C/text%3E%3C/svg%3E">
+<style>
+/* ============================================================================
+   TITHE — launch landing page
+   Luxury editorial. One file, zero external requests.
+
+   PALETTE — exact shipped values from Tithe/Design/TitheDesignSystem.swift,
+   which matches the 2026 brand deck (06_brand_identity_spec.md §2) on all five
+   base colors. No spec/code discrepancy found. `--stone-deep` is derived here
+   (darkened stone) the same way the app derives its darkened text grays,
+   because raw stone #8E8B87 on cream is 3.12:1 and fails AA for normal text.
+
+   WCAG AA CONTRAST — computed (WCAG 2.x relative luminance), all pairs in use:
+     espresso #2A2025      on cream #FFF6D0 ......... 14.53 : 1  (body)
+     espressoDeep #1E1515  on cream #FFF6D0 ......... 16.49 : 1  (display)
+     espressoDeep #1E1515  on skye #A8C8E6 .......... 10.29 : 1  (hero)
+     espressoDeep #1E1515  on creamDark #F1F1EB ..... 15.79 : 1  (waitlist)
+     skyeDeep #3D5A73      on cream #FFF6D0 .........  6.65 : 1  (labels, links)
+     skyeDeep #3D5A73      on creamDark #F1F1EB .....  6.37 : 1  (waitlist label)
+     stoneDeep #6B655E     on cream #FFF6D0 .........  5.30 : 1  (secondary)
+     stoneDeep #6B655E     on creamDark #F1F1EB .....  5.08 : 1  (form note)
+     warmWhite #FFFAF5     on espressoDeep #1E1515 .. 17.25 : 1  (dark room body)
+     skye #A8C8E6          on espressoDeep #1E1515 .. 10.29 : 1  (dark room coda)
+     rougeWarm #D5847A     on espressoDeep #1E1515 ..  6.32 : 1  (dark room label)
+     cream #FFF6D0         on rouge #D32929 .........  4.70 : 1  (button, AA normal)
+     cream #FFF6D0         on rougeDark #69161D ..... 11.16 : 1  (button hover)
+   Hairline rules use parchment #D8D0C4 (decorative only, not information-
+   bearing). The email input border uses espresso — 14.53:1 against creamDark,
+   clearing the 3:1 non-text component minimum with room to spare.
+
+   TYPE — two-tier brand system (spec §3): display = Neue Haas Display with
+   Figtree behind it; body = Inter. Brand faces named first, system stack
+   behind them; no @font-face here so the file makes zero requests. See
+   README.md for wiring the real .ttf files in Tithe/Fonts/. Hero caps at
+   64px, the spec's "special" maximum. Body never renders below 17px.
+
+   MOTION — one gesture: the thesis rises as the page opens. transform and
+   opacity only, fully disabled under prefers-reduced-motion.
+   ========================================================================== */
+
+:root {
+  /* color — raw palette (TitheColors) */
+  --skye:          #A8C8E6;
+  --skye-deep:     #3D5A73;
+  --rouge:         #D32929;
+  --rouge-dark:    #69161D;
+  --rouge-warm:    #D5847A;
+  --cream:         #FFF6D0;
+  --cream-dark:    #F1F1EB;
+  --warm-white:    #FFFAF5;
+  --espresso:      #2A2025;
+  --espresso-deep: #1E1515;
+  --parchment:     #D8D0C4;
+  --stone-deep:    #6B655E; /* derived: stone #8E8B87 darkened for AA (5.30:1 on cream) */
+
+  /* type — brand faces first, then the system stack (zero requests) */
+  --font-display: "Neue Haas Display", "Figtree", "Inter", -apple-system,
+                  BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-body:    "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+                  Helvetica, Arial, sans-serif;
+
+  /* scale — fluid, capped at the brand spec's maxima */
+  --text-hero:  clamp(2.375rem, 1.3rem + 4.8vw, 4rem);      /* 38 → 64px (spec special max) */
+  --text-quote: clamp(1.375rem, 1.15rem + 1.1vw, 1.75rem);  /* 22 → 28px */
+  --text-lede:  clamp(1.1875rem, 1.08rem + 0.5vw, 1.375rem);/* 19 → 22px */
+  --text-body:  clamp(1.0625rem, 1rem + 0.3vw, 1.125rem);   /* 17 → 18px, ≥16px floor */
+  --text-small: 0.875rem;                                    /* 14px */
+  --text-label: 0.8125rem;                                   /* 13px, ≥12px floor */
+
+  /* rhythm */
+  --measure: 36rem;                                  /* readable measure, ~60ch */
+  --space-section: clamp(5.5rem, 4rem + 9vw, 11rem); /* generous, fluid */
+  --space-gutter: clamp(1.375rem, 5vw, 4rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- reset, quiet ------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--espresso);            /* 14.53:1 on cream */
+  background: var(--cream);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: var(--skye); color: var(--espresso-deep); }
+
+:focus-visible {
+  outline: 2px solid var(--skye-deep);
+  outline-offset: 3px;
+  border-radius: 1px;
+}
+.room--dark :focus-visible { outline-color: var(--skye); }
+
+/* ---- layout primitives -------------------------------------------------- */
+.shell {
+  max-width: 70rem;
+  margin-inline: auto;
+  padding-inline: var(--space-gutter);
+}
+
+/* Editorial two-column: the small-caps label lives in the left margin,
+   the prose sits off-center to the right. Collapses cleanly at 360px. */
+.spread {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+@media (min-width: 46rem) {
+  .spread {
+    grid-template-columns: 14rem minmax(0, var(--measure));
+    justify-content: space-between;
+    gap: 3rem;
+  }
+}
+
+.label {
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--skye-deep);           /* 6.65:1 on cream */
+}
+
+.prose > * + * { margin-top: 1.4em; }
+.prose .lede {
+  font-size: var(--text-lede);
+  line-height: 1.6;
+  color: var(--espresso-deep);       /* 16.49:1 on cream */
+}
+
+/* ---- masthead ------------------------------------------------------------ */
+.masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;                /* optically recenters tracked caps */
+  color: var(--espresso-deep);
+  text-decoration: none;
+}
+
+.masthead-note {
+  font-size: var(--text-small);
+  color: var(--stone-deep);          /* 5.30:1 on cream */
+  letter-spacing: 0.02em;
+}
+
+.skip-link {
+  position: absolute;
+  left: -100vw;
+  top: 0;
+  background: var(--espresso-deep);
+  color: var(--warm-white);
+  padding: 0.75rem 1.25rem;
+  z-index: 10;
+  text-decoration: none;
+}
+.skip-link:focus-visible { left: 0; }
+
+/* ---- the rooms ----------------------------------------------------------- */
+
+/* Hero — the skye room. The blue is the air, not an accent: one flat,
+   unbordered field, and the thesis standing in it. */
+.room--skye {
+  background: var(--skye);
+  color: var(--espresso-deep);       /* 10.29:1 */
+  padding-block: clamp(7rem, 6rem + 12vw, 15rem);
+}
+
+.thesis {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  max-width: 15ch;
+  text-wrap: balance;
+}
+.thesis .line { display: block; }
+.thesis .line + .line { margin-top: 0.55em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .thesis .line {
+    animation: rise 950ms var(--ease-out) both;
+  }
+  .thesis .line:nth-child(2) { animation-delay: 140ms; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(0.35em); }
+    to   { opacity: 1; transform: none; }
+  }
+}
+
+/* Essay, membership — cream rooms */
+.room {
+  padding-block: var(--space-section);
+}
+
+/* Mechanic — the dark room. Clear register: the page goes quiet and plain
+   where the stakes are stated. */
+.room--dark {
+  background: var(--espresso-deep);
+  color: var(--warm-white);          /* 17.25:1 */
+  padding-block: var(--space-section);
+}
+.room--dark .label { color: var(--rouge-warm); }   /* 6.32:1 on espressoDeep */
+.room--dark .prose { font-size: var(--text-lede); line-height: 1.65; }
+.coda {
+  margin-top: 2.75rem;
+  font-family: var(--font-display);
+  font-size: var(--text-quote);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--skye);                /* 10.29:1 on espressoDeep */
+  text-wrap: balance;
+}
+
+/* Membership — the invitation sentence, set like a pull quote */
+.invitation {
+  margin-top: 2.25rem;
+  padding-left: 1.5rem;
+  border-left: 2px solid var(--skye);  /* decorative rule */
+  font-family: var(--font-display);
+  font-size: var(--text-quote);
+  font-weight: 500;
+  font-style: normal;
+  line-height: 1.4;
+  color: var(--skye-deep);           /* 6.65:1 on cream */
+  text-wrap: balance;
+}
+
+.price {
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+/* Waitlist — the light gray breathing room (creamDark) */
+.room--list {
+  background: var(--cream-dark);
+  padding-block: var(--space-section);
+}
+.room--list .label { color: var(--skye-deep); }    /* 6.37:1 on creamDark */
+.room--list .prose { color: var(--espresso-deep); }/* 15.79:1 on creamDark */
+
+.waitlist-form { margin-top: 2.5rem; max-width: var(--measure); }
+
+.field-label {
+  display: block;
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--stone-deep);          /* 5.08:1 on creamDark */
+  margin-bottom: 0.6rem;
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: flex-end;
+}
+
+.field-row input[type="email"] {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  color: var(--espresso-deep);
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid var(--espresso); /* 14.5:1 vs creamDark; ≥3:1 component ✓ */
+  border-radius: 0;
+  padding: 0.55rem 0.1rem;
+}
+.field-row input[type="email"]::placeholder { color: var(--stone-deep); }
+.field-row input[type="email"]:focus-visible {
+  outline: none;
+  border-bottom-color: var(--skye-deep);
+  box-shadow: 0 1.5px 0 0 var(--skye-deep);
+}
+
+.button {
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cream);               /* 4.70:1 on rouge — AA normal text */
+  background: var(--rouge);
+  border: 0;
+  border-radius: 2px;
+  padding: 1rem 1.9rem;
+  cursor: pointer;
+  transition: background-color 200ms ease, transform 200ms var(--ease-out);
+}
+.button:hover  { background: var(--rouge-dark); } /* 11.16:1 with cream */
+.button:active { transform: translateY(1px); }
+
+.form-note {
+  margin-top: 1.4rem;
+  font-size: var(--text-small);
+  color: var(--stone-deep);          /* 5.08:1 on creamDark */
+}
+
+/* ---- lamb + footer ------------------------------------------------------- */
+.colophon { padding-block: var(--space-section) clamp(2.5rem, 4vw, 4rem); }
+
+/* The lamb appears exactly once, here, unexplained. Space is reserved so the
+   layout does not shift when the mark arrives. */
+.lamb-slot {
+  width: 76px;
+  height: 76px;
+  margin-inline: auto;
+  margin-bottom: clamp(3.5rem, 6vw, 6rem);
+}
+
+.footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px solid var(--parchment); /* decorative hairline */
+  padding-top: 2rem;
+  font-size: var(--text-small);
+  color: var(--stone-deep);          /* 5.30:1 on cream */
+}
+
+.footer-links {
+  display: flex;
+  gap: 2rem;
+  list-style: none;
+}
+
+.footer-links a,
+.prose a {
+  color: var(--skye-deep);           /* 6.65:1 on cream */
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color 180ms ease;
+}
+.footer-links a:hover,
+.prose a:hover { color: var(--espresso-deep); text-decoration-thickness: 1.5px; }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="shell masthead">
+  <a class="wordmark" href="/" aria-label="Tithe home">TITHE</a>
+  <p class="masthead-note">A private membership</p>
+</header>
+
+<main id="main">
+
+  <!-- The thesis, stated once, large. The exact line from the app's cold open
+       (Screen1_Thesis.swift). -->
+  <section class="room--skye" aria-labelledby="thesis">
+    <div class="shell">
+      <h1 class="thesis" id="thesis">
+        <span class="line">Your attention has a price.</span>
+        <span class="line">For once, you get to set it.</span>
+      </h1>
+    </div>
+  </section>
+
+  <!-- The essay — warm register -->
+  <section class="room" aria-labelledby="essay-label">
+    <div class="shell spread">
+      <h2 class="label" id="essay-label">The intention economy</h2>
+      <div class="prose">
+        <p class="lede">Your attention is already priced. Advertisers bid for it in auctions that clear before a page finishes loading. Platforms sell your evening a fraction of a cent at a time. It is a real market, with real money, and everyone is at the table except the person the attention belongs to.</p>
+        <p>None of this is a secret. You have seen the screen time report; you knew the number before you opened it. The data was never new. The willingness to look at it was. So what is missing is not information, and it is not discipline — willpower is the weakest force in behavior change, and it is up against a market that never closes.</p>
+        <p>What is missing is a stake. An intention with nothing behind it is a mood. It comes and goes with the quality of your sleep and the proximity of your last notification. An intention with something behind it is a contract. You do not need a better morning routine. You need your word to cost something.</p>
+        <p>That is the intention economy: attention priced by its owner instead of its harvesters, presence treated as the possession worth having. Not a war against your phone. A transfer of pricing power, back to the person the attention belongs to.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The mechanic — clear register. Spare and plain; trust is the product. -->
+  <section class="room--dark" aria-labelledby="mechanic-label">
+    <div class="shell spread">
+      <h2 class="label" id="mechanic-label">The mechanic</h2>
+      <div>
+        <div class="prose">
+          <p>You commit to a session. If you break it early, a consequence you set in advance fires: money moved to your own savings, a gift to a cause you named, a workout your watch verifies. You set the price. The money moves between accounts that are yours, or to causes you chose. Tithe never takes a cut.</p>
+        </div>
+        <p class="coda">You are never restricted. You are simply made honest.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The membership -->
+  <section class="room" aria-labelledby="membership-label">
+    <div class="shell spread">
+      <h2 class="label" id="membership-label">The membership</h2>
+      <div class="prose">
+        <p>Tithe is a private membership: <span class="price">$9.99</span> a month, or <span class="price">$79.99</span> a year. There is no free tier and no advertising, because the model cannot be the thing the product exists to end.</p>
+        <p>Admission moves by invitation. Each member holds a few, and every one arrives the same way, as a single sentence from someone who knows you:</p>
+        <p class="invitation">[Name] thinks you belong here.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- The waitlist. Static UI only — see README.md for wiring options. -->
+  <section class="room--list" aria-labelledby="list-label">
+    <div class="shell spread">
+      <h2 class="label" id="list-label">The list</h2>
+      <div>
+        <div class="prose">
+          <p>Until an invitation finds you, you can leave your name.</p>
+        </div>
+        <!-- action="#" is a placeholder. Wire to a form endpoint before launch;
+             options and copy notes in README.md. No backend ships with this file. -->
+        <form class="waitlist-form" action="#" method="post">
+          <label class="field-label" for="email">Email</label>
+          <div class="field-row">
+            <input type="email" id="email" name="email" autocomplete="email"
+                   inputmode="email" required placeholder="you@example.com"
+                   aria-describedby="list-note">
+            <button class="button" type="submit">Request an invitation</button>
+          </div>
+          <p class="form-note" id="list-note">One email when the door opens. Nothing else.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="shell colophon">
+  <!-- LAMB — the mark appears exactly once on this page, here, unexplained.
+       Drop the lamb SVG inside this figure when the asset is exported
+       (brand spec §5: exported assets pending). Keep it uncaptioned; no alt
+       text beyond empty (it is atmosphere, not information). Respect minimum
+       size (≥18px) and clear space (≥1×T) from spec §1. Remove aria-hidden
+       only if the founder decides the lamb should be announced — the usage
+       guide says it should not be. -->
+  <figure class="lamb-slot" aria-hidden="true">
+  </figure>
+
+  <div class="footer-row">
+    <p>&copy; 2026 Tithe</p>
+    <ul class="footer-links">
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/terms">Terms</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>
