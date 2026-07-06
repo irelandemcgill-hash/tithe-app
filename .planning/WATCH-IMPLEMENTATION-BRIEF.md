@@ -30,3 +30,25 @@ Xcode → File → New → Target → **Watch App for iOS App** → Product Name
 - WCSession delivery is best-effort when the watch app isn't installed/running — the phone must never *depend* on the watch (it doesn't; the watch is a mirror with a request channel).
 - watchOS HealthKit permissions are a separate grant — the priming copy exists (Screen10 register) but the watch ask needs its own copy line (CMO, one line).
 - Target adds a second platform to every future CI/test invocation — scheme discipline (the watch scheme stays out of the `Tithe` test plan).
+
+---
+
+## Watch app icon — placeholder shipped, Daniel to replace (added 2026-07-06)
+
+**Status:** the watch target now carries the existing 1024×1024 app-icon mark as a
+placeholder (`TitheWatch/Assets.xcassets/AppIcon.appiconset/`) so App Store Connect
+validation never blocks an upload. The mark is circular-mask-safe as-is (farthest
+stroke ≈ 338px from center vs. the 512px inscribed circle).
+
+**Handoff to Daniel — one asset:**
+- 1024×1024 PNG, no alpha, sRGB.
+- watchOS renders it inside a **circle** — design to the inscribed circle, not the
+  square; nothing meaningful outside ~80% of the diameter (Home Screen honeycomb
+  crops hard).
+- Espresso ground / cream mark matches the wrist app's palette; a dedicated watch
+  cut of the mark (slightly larger optical size than the iOS icon) is the usual
+  move, but the iOS mark re-centered is acceptable.
+- Drop-in replacement path: overwrite
+  `TitheWatch/Assets.xcassets/AppIcon.appiconset/AppIcon1024.png` — no project
+  changes needed.
+- Not urgent for build health; upgrade whenever the Clarity/Profile handoff wraps.

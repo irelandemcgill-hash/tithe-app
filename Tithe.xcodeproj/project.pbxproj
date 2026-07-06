@@ -48,6 +48,7 @@
 		6E2B7BD07E8D48696A09C467 /* NeueHaasDisplayMediu.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F50EA9409E7A29F7B6DE2DD9 /* NeueHaasDisplayMediu.ttf */; };
 		787E4D3CC4D99273E86C15D3 /* TitheScreenWrapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */; };
 		78C59F006CCC6D1E1914E2F5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F371F1276E865D95B3B2887C /* Foundation.framework */; };
+		7FA96B6C18875A122192B90B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0AD0870C8757CEA982C338DC /* Assets.xcassets */; };
 		81B2A9C87CCAEEFFE7D64F77 /* TimeRestitutionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6840F2CCCB1A50FF1BD08F7 /* TimeRestitutionEngine.swift */; };
 		8E602D82ADEAA5826D2D76A1 /* LedgerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */; };
 		91B1AD1A9BE56625C4B0A599 /* Goal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19945A3A4D37D080E6AFD044 /* Goal.swift */; };
@@ -338,6 +339,7 @@
 		01A62F558E917A5A38D1557B /* SessionLiveActivityController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionLiveActivityController.swift; path = Tithe/Services/SessionLiveActivityController.swift; sourceTree = SOURCE_ROOT; };
 		0297B346A4A6D8C1E3193978 /* RedesignRootTabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RedesignRootTabView.swift; sourceTree = "<group>"; };
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
+		0AD0870C8757CEA982C338DC /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		132AA72E5AEC335DBFD95266 /* CommunityService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityService.swift; path = Tithe/Services/CommunityService.swift; sourceTree = SOURCE_ROOT; };
 		19945A3A4D37D080E6AFD044 /* Goal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Goal.swift; sourceTree = "<group>"; };
 		1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = "Inter_18pt-Regular.ttf"; sourceTree = "<group>"; };
@@ -713,6 +715,7 @@
 			isa = PBXGroup;
 			children = (
 				BB645BB6198AC15B5E0ADBFE /* TitheWatchApp.swift */,
+				0AD0870C8757CEA982C338DC /* Assets.xcassets */,
 			);
 			name = TitheWatch;
 			path = TitheWatch;
@@ -1286,6 +1289,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7FA96B6C18875A122192B90B /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

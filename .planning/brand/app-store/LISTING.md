@@ -40,6 +40,8 @@ Set the price. Keep your word.
 
 **Founder sign-off needed:** pick one of the three. Recommend "You set the stake. It holds."
 
+> **Status 2026-07-06:** founder chose to **hold** the subtitle decision — revisit with Daniel/CMO before submission assets lock. All three candidates remain live.
+
 ---
 
 ## 3. Keywords (100 characters, comma-separated, exact)
