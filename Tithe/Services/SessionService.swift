@@ -531,7 +531,7 @@ final class SessionService: ObservableObject {
         phase = .earlyExit
     }
 
-    /// User chose "Earn it back now" on the fitness exit decision screen.
+    /// User chose "Return to yourself now" on the fitness exit decision screen.
     ///
     /// This is the "locked out until you meet the goal(s)" path: it re-applies the
     /// shields that `confirmEarlyExit` lifted, starts the HealthKit polling loop via

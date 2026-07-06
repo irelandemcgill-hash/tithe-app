@@ -136,7 +136,10 @@ struct FitnessExitDecisionView: View {
         VStack(spacing: 16) {
             optionCard(
                 option: .earnBack,
-                title: "Earn it back now",
+                // "Return to yourself" — 2026-07-06 founder ruling retired the
+                // "earn it back" frame app-wide (see CopyBank.Redesign.UnlockFlow).
+                // Internal identifiers (.earnBack etc.) deliberately unchanged.
+                title: "Return to yourself now",
                 subtitle: earnBackSubtitle,
                 icon: "figure.walk"
             )
@@ -259,7 +262,7 @@ struct FitnessExitDecisionView: View {
     private var confirmButtonLabel: String {
         guard let option = selectedOption else { return "Select an option" }
         switch option {
-        case .earnBack: return "Earn it back"
+        case .earnBack: return "Return to yourself"
         case .charity: return "Redirect to charity"
         case .carryForward: return "Carry it forward"
         }

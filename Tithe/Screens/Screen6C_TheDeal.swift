@@ -45,7 +45,10 @@ struct Screen6C_TheDeal: View {
     private var close: String {
         switch state.selectedMethod {
         case .future:    return "Either way, you decided."
-        case .wellbeing: return "You earn your way back."
+        // 2026-07-06 founder ruling: "earn your way back" retired with the
+        // exchange-rate frame; this also restores the siblings' "Either way,"
+        // parallelism (see CopyBank.Redesign.UnlockFlow annotation).
+        case .wellbeing: return "Either way, you return to yourself."
         case .cause:     return "Either way, something good happens."
         case .none:      return "Either way, you decided."
         }
