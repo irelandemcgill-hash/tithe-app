@@ -1,5 +1,12 @@
 # Tithe — Legal & Compliance Review Request (Counsel Hand-off)
 
+> **SUPERSEDED (2026-07-06) — do not send to counsel.** The assembled, corrected packet is
+> `.planning/risk/COUNSEL-PACK/` (start at `00-INDEX.md`). In particular, this document's
+> charity description below ("a transfer to a nonprofit") reflects a superseded June
+> architecture: charity rides **Every.org's own checkout** and never touches Dwolla — Tithe is
+> not in the flow of funds (code-verified trace: `.planning/risk/CHARITY-RAIL-PRE-DECISION-MEMO.md`).
+> Kept for the historical question numbering (#1–#10) that other docs reference.
+
 *Prepared 2026-06-03. For review by qualified legal counsel and/or a payments-compliance professional before Tithe enables real-money movement for users. This document was assembled by the founder's team (not by an attorney) to scope the engagement.*
 
 ---

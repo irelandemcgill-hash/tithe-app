@@ -1,5 +1,9 @@
 # Privacy Policy — Draft Insert Clauses
 
+> **SUPERSEDED (2026-07-06) — do not send to counsel.** These clauses were consolidated into
+> the assembled, publish-ready draft at `.planning/risk/COUNSEL-PACK/01-PRIVACY-POLICY-DRAFT.md`
+> (with same-day charity-rail corrections). Use the pack; this file is kept as drafting history.
+
 > **DRAFT — requires legal/counsel review before publishing.** Prepared by `tithe-copywriter` from the legal-compliance review (2026-06-03). The live privacy policy is hosted at `takeyourtithe.com/privacy` (loaded in-app via `PrivacyPolicyView.swift`); these clauses must be pasted into the website, not the repo. Do not publish without attorney review.
 
 Closes the legal-readiness gaps: SSN collection undisclosed, incomplete Dwolla data categories for verified customers, no stated retention period, no CCPA section.

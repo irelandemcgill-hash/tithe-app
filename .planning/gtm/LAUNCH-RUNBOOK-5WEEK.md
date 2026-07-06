@@ -190,9 +190,12 @@ escalate same-day.
 1. `[eng]` Buffer: Phase-8 fix backlog only. No new surfaces.
 
 **Sun Jul 12**
-1. `[Ireland]` 30 min: verify counsel has the full packet (`COUNSEL-HANDOFF.md`,
-   `PRIVACY-POLICY-DRAFT-CLAUSES.md`, `TOS-INVESTMENT-DRAFT-CLAUSES.md`,
-   `INVESTMENT-COPY-REWRITES.md`) ahead of Monday.
+1. `[Ireland]` 30 min: verify counsel has the **COUNSEL-PACK** (`.planning/risk/COUNSEL-PACK/`
+   — `00-INDEX`, `01-PRIVACY-POLICY-DRAFT`, `02-COMPLIANCE-MATRIX`, `04-COUNSEL-QUESTIONS`)
+   plus `TOS-INVESTMENT-DRAFT-CLAUSES.md` and `INVESTMENT-COPY-REWRITES.md`, ahead of Monday.
+   Do NOT send the older `COUNSEL-HANDOFF.md` / `PRIVACY-POLICY-DRAFT-CLAUSES.md` — both are
+   superseded by the pack and carry a stale "plus charity sends" framing of Q1 (charity rides
+   Every.org, not Dwolla — see `.planning/risk/CHARITY-RAIL-PRE-DECISION-MEMO.md`).
 
 ### Week 2 — Mon Jul 13 → Sun Jul 19 · "Counsel week — the unblock chain"
 

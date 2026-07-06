@@ -32,7 +32,9 @@ real-money smoke test through the actual app**:
 2. Complete the KYC screen with real data → `createDwollaCustomer` returns a **verified**
    customer (watch for `status` = retry/document/suspended — real KYC actually adjudicates,
    unlike sandbox auto-verify).
-3. Run a real **$1** savings transfer (checking → savings) and a **$1** charity send.
+3. Run a real **$1** savings transfer (checking → savings). (A $1 charity donation on
+   Every.org belongs in general launch QA, not here — charity is Dwolla-independent and
+   verifies nothing about this cutover; see `.planning/risk/CHARITY-RAIL-PRE-DECISION-MEMO.md`.)
 4. Confirm the transfer record + status, and check `firebase functions:log` shows **no `mock`
    lines** and no errors.
 

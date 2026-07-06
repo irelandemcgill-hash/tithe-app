@@ -15,6 +15,10 @@ is never in the flow of funds) — `04` Q1, `01` Dwolla clause, and `02` KYC row
 `03-APP-REVIEW-NOTES.md` already said this correctly. A same-day code change accompanies the
 corrections: Dwolla customer creation is now deferred to the savings path (`AuthService.swift` —
 members on the charity or wellbeing paths share no data with Dwolla).
+**Second pass, same day:** the charity-framing cell in `02`'s money-transmitter section (row
+"Charity-send and investment-destination framing") still carried the superseded "Dwolla-executed
+send to a 501(c)(3)" language, contradicting the corrected KYC row — fixed. Full code-verified
+trace of the charity rail: `.planning/risk/CHARITY-RAIL-PRE-DECISION-MEMO.md`.
 
 ---
 

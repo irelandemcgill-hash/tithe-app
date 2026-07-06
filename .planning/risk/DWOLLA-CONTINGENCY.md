@@ -25,8 +25,10 @@ The exact use case that any alternative must serve (from `backend/functions/inde
    person's** checking account to **the same person's** savings account. `initiateDwollaTransfer`
    takes no counterparty — both `_links.source` and `_links.destination` funding sources belong to
    the calling `uid`.
-3. **Charity is a second, distinct flow.** `.cause` sends from the user's Dwolla Customer to a
-   charity's own Dwolla account (unverified customer can send — no KYC required for this leg).
+3. **Charity does not ride Dwolla at all.** `.cause` is a member-initiated donation on
+   Every.org's hosted checkout — no Dwolla leg exists (corrected 2026-07-06; code-verified
+   trace: `CHARITY-RAIL-PRE-DECISION-MEMO.md`). Any replacement rail is priced against the
+   me-to-me savings transfer only.
 4. **Small dollar, capped, rate-limited.** Server-enforced `MAX_TRANSFER_AMOUNT = 100` per
    transfer and `MAX_TRANSFERS_PER_HOUR = 10` per user (index.js lines 609, 625).
 5. **Funding sources are Plaid-processor-token-created**, not manually entered account/routing
@@ -36,9 +38,10 @@ The exact use case that any alternative must serve (from `backend/functions/inde
 6. **KYC is scoped to the savings method only.** `createDwollaCustomer` (index.js line 378)
    branches on whether KYC fields (`address1, city, state, postalCode, dateOfBirth, ssn`) are
    present: present → verified personal customer (required for me-to-me); absent → unverified
-   (sufficient for charity sends). This is a deliberate, already-built product decision — any
-   replacement rail must support the same two-tier model or the KYC UX has to be rebuilt for
-   100% of users instead of the savings-only subset.
+   (a legacy fallback branch only — NOT a charity mechanism; charity rides Every.org and no
+   non-savings path calls this function since 2026-07-06). A replacement rail therefore needs
+   to support the verified-customer me-to-me model only; there is no two-tier requirement, and
+   KYC UX stays scoped to the savings subset either way.
 7. **Idempotency and webhooks matter.** Transfers carry an `Idempotency-Key`
    (`tithe-transfer-{uid}-{sessionId}`); a webhook (`exports.dwollaWebhook`) verifies an HMAC
    signature (`X-Request-Signature-SHA-256`) and maps `topic` → status via

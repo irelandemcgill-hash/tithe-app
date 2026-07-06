@@ -394,9 +394,13 @@ exports.createRelinkToken = onCall(
  *   - KYC present (address/DOB/SSN-last4) → VERIFIED personal customer. REQUIRED
  *     for me-to-me ACH (the savings/.future consequence). Unverified customers
  *     hit "Restricted: Account or customer restricted" on me-to-me transfers.
- *   - KYC absent → UNVERIFIED customer. Sufficient for charity (.cause) sends.
- * Upgrade: a charity-first user who later chooses savings re-calls with KYC and
- * the existing unverified customer is upgraded in place to verified.
+ *   - KYC absent → UNVERIFIED customer. Legacy fallback branch only — NOT a
+ *     charity mechanism. Charity (.cause) rides Every.org exclusively and never
+ *     touches Dwolla (see Tithe/Services/DonationService.swift); no non-savings
+ *     path calls this function (OnboardingState routes .cause past KYC entirely,
+ *     and AuthService no longer creates customers at sign-up, 2026-07-06).
+ * Upgrade: a user who later chooses savings re-calls with KYC and the existing
+ * unverified customer is upgraded in place to verified.
  *
  * Backward compatible: the current app sends only name/email → unverified, same
  * as before, until the iOS KYC screen ships.
