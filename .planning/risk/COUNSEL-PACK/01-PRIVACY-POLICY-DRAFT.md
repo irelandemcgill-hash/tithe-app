@@ -356,21 +356,25 @@ or in-app paraphrase for consistency, per the assembly note at the top of this d
 #### Dwolla
 
 **[FACT-CHECK] [COUNSEL]**
-> Dwolla, Inc. processes ACH transfers between your own accounts. Each user who enables the savings
-> or investment redirect is created as an individual Dwolla customer, verified using the identity
-> information described above (legal name, address, date of birth, SSN last-4). Users who enable
-> only the charity redirect are created as unverified Dwolla customers using name and email only.
-> Dwolla receives your first name, last name, email address, and IP address at the time of account
-> creation, plus — for verified customers — your residential address, date of birth, and SSN
-> last-4, and, for all customers, tokenized bank account references (processor tokens) for each
-> linked account. No funds are pooled — all savings and investment transfers move directly between
-> your own checking and destination accounts. Dwolla's privacy policy:
+> Dwolla, Inc. processes ACH transfers between your own accounts. Dwolla is used only for the
+> savings and investment redirect — if you choose the charity or wellbeing paths, no information
+> about you is shared with Dwolla. When you set up the savings or investment redirect, you are
+> created as an individual Dwolla customer, verified using the identity information described
+> above (legal name, address, date of birth, SSN last-4). At that point Dwolla receives your first
+> name, last name, email address, and IP address, plus your residential address, date of birth,
+> and SSN last-4, and tokenized bank account references (processor tokens) for each linked
+> account. No funds are pooled — all savings and investment transfers move directly between your
+> own checking and destination accounts. Dwolla's privacy policy:
 > dwolla.com/legal/privacy.
 
 *(Expanded from lines 234 to include the SSN/KYC data actually transmitted — the live policy
 currently states only "first name, last name, email address, and IP address," which under-discloses
 relative to what `backend/functions/index.js` lines 397-401 (`verifiedBody`) actually sends for
-verified customers. This expansion closes that gap.)*
+verified customers. This expansion closes that gap. **Corrected 2026-07-06:** the prior draft said
+charity-redirect members are created as unverified Dwolla customers with name and email — that
+described eager at-sign-up customer creation, which was removed from `AuthService.swift` the same
+day. Dwolla customer creation now happens only on the savings path
+(`Screen9A_KYCCollection.swift`); charity members interact solely with Every.org.)*
 
 **[COUNSEL]** — confirm Dwolla's classification (service provider vs. third party) under CCPA/CPRA
 and whether that changes the disclosure language required here (carried from

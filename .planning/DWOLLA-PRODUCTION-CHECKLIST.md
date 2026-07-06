@@ -28,7 +28,10 @@ what keeps July 1 (soft) in reach. Sandbox is already verified end-to-end (`e2e-
 - [ ] **Money-movement model:** customer-to-customer is NOT it. It's:
   - *savings (.future):* **me-to-me ACH** between the user's own two bank accounts
     (checking → savings), via **verified personal Customers** + Plaid-processor funding sources.
-  - *charity (.cause):* user → a charity's Dwolla account (unverified customer can send).
+  - *charity (.cause):* **not on Dwolla** — the member donates on Every.org's own checkout via a
+    browser handoff (`DonationService.swift`); Tithe is never in the flow of funds. *(Corrected
+    2026-07-06: this line previously described a superseded June architecture with charity on
+    Dwolla rails.)*
   - *fitness (.wellbeing):* no money movement (HealthKit only).
 - [ ] Funding sources are created via **Plaid processor tokens** (bank accounts, pre-verified).
 - [ ] You already have a working sandbox integration (mention it — it signals readiness).

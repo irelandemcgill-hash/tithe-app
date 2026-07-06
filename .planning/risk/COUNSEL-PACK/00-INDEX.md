@@ -9,6 +9,13 @@ confirms it in writing. PREP ONLY — this pack flags legal questions; it does n
 Prepared: 2026-07-06. Source of truth verified against code and rules on this date — see
 "Grounding" below.
 
+**Correction log — 2026-07-06 (same-day, pre-handoff):** charity-rail language reconciled across
+the pack. Charity rides **Every.org only** (the member donates on Every.org's own checkout; Tithe
+is never in the flow of funds) — `04` Q1, `01` Dwolla clause, and `02` KYC row were corrected;
+`03-APP-REVIEW-NOTES.md` already said this correctly. A same-day code change accompanies the
+corrections: Dwolla customer creation is now deferred to the savings path (`AuthService.swift` —
+members on the charity or wellbeing paths share no data with Dwolla).
+
 ---
 
 ## How to use this pack

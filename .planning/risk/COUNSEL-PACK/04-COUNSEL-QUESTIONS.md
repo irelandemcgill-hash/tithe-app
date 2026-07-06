@@ -11,14 +11,23 @@ where applicable so nothing gets lost in translation.
 ### Q1. State money-transmitter licensing *(COUNSEL-HANDOFF #1)*
 
 **Question:** Does Take Your Tithe LLC / Tithe LLC need to hold a money-transmitter license in any
-state, given that it *facilitates* ACH transfers — me-to-me savings/investment transfers plus
-charity sends — while Dwolla is the licensed mover? Does Dwolla's licensing shield Tithe, or does
-Tithe have independent licensing obligations?
+state, given that it *facilitates* **me-to-me ACH transfers only** (a member's own checking → the
+member's own savings/investment account) while Dwolla is the licensed mover? Does Dwolla's
+licensing shield Tithe, or does Tithe have independent licensing obligations?
 
-**Context:** Architecture is pass-through only — Dwolla executes every transfer
-(`backend/functions/index.js` `initiateDwollaTransfer`, lines 595-811); Tithe never holds funds
-(`TITHE-NORTH-STAR-VISION.md` §7). ToS already disclaims money-transmitter status
-(`backend/public/terms/index.html` lines 155, 245).
+**Context:** Dwolla's scope is me-to-me transfers only. **Charity is not on Dwolla rails**: the
+member donates on Every.org's own checkout via a browser handoff
+(`Tithe/Services/DonationService.swift` `donateURL`, line 80) — Tithe is never in the flow of
+funds for charity and transmits no member PII to Every.org. Dwolla receives member data only when
+the member selects the savings path (`Screen9A_KYCCollection.swift`; eager at-sign-up customer
+creation was removed from `AuthService.swift` on 2026-07-06). Architecture is pass-through only —
+Dwolla executes every ACH transfer (`backend/functions/index.js` `initiateDwollaTransfer`, lines
+595-811); Tithe never holds funds (`TITHE-NORTH-STAR-VISION.md` §7). ToS already disclaims
+money-transmitter status (`backend/public/terms/index.html` lines 155, 245).
+
+> **Correction 2026-07-06:** an earlier draft of this question said Tithe facilitates "charity
+> sends" on Dwolla. That described a superseded June architecture; in shipping code charity has
+> been Every.org-only. Please analyze licensing posture against the me-to-me model only.
 
 **Where the answer lands:** Gates public real-money launch entirely (`LEGAL-READINESS.md` "Overall:
 NO-GO"). If licensing is required, this reshapes the entire go-live plan, not just a document.
