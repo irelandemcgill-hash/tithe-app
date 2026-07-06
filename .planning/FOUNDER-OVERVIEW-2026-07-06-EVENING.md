@@ -25,3 +25,14 @@ Verified live at `localhost:8898`, zero console errors:
 5. **Site ship:** pick the waitlist provider (Buttondown template already in-repo) and confirm the Neue Haas web license.
 
 *Method note: everything above was verified against code or a running surface before being written down — the site changes screenshot-verified, the money verdicts file:line-cited in the adversarial report, the double-debit fix confirmed adopted at `e1b63a1`.*
+
+---
+## Addendum — second /goal pass (completion)
+- **R3 landed** (`fec69f4`): no ACH debit without stored authorization evidence.
+- **R1 landed, doc-verified + fail-safe** (`876810c`): `correlationId` on transfers (Dwolla-documented, searchable, webhook-echoed) with a same-key retry-without-it if this transfer type rejects it the way it rejects `metadata` — a rejection can no longer break the rail.
+- **R2 landed** (`876810c`): terminal-retry idempotency-key salt, server-side — closes the dead-transfer replay BOTH independent reviews flagged (double-debit direction *and* falsely-cleared-obligation direction), covering old clients.
+- **Third-session handoff reconciled** (`OPUS-CRITICAL-HANDOFF.md`): its Location-null finding was already fixed at HEAD by task-#1; its HIGH #1 is the mechanism R2 now closes; its "stop everything" directive predates your /goal authorization. Three agents worked this branch today — all money-path output is now reviewed, converged, and committed in units.
+- **Counsel pack:** six-item addendum added for the Jul 13 send (`risk/COUNSEL-PACK/2026-07-06-ADDENDUM-payments-review.md`).
+- **Landing canon:** tithe-site declared canonical; one-pager kept as fallback (noted in its README).
+- **Test posture, stated honestly:** last clean-tree full suite = 405/0/4 at `95ec1ad`. My commits since touch backend JS only (node-checked); the live builder session's iOS churn is suite-gated by its own workflow. Run the full suite from a clean checkout before archiving build 12.
+- **Still-standing hard line:** nothing deployed. The rail changes are committed, reviewed code — inert until your founder-run cutover, per the runbook and both reviews' sequencing.
