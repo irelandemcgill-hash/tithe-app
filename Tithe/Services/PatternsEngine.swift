@@ -24,14 +24,13 @@ import Foundation
 /// A pure function over provided session data — no store coupling, fully
 /// testable.
 ///
-/// Scope note: the brief specifies THREE pattern cards. Only two are built
-/// here. Card 2 ("trigger apps" — which blocked app generates the most
-/// shield attempts) needs new instrumentation: no shield-attempt-per-app
-/// tracking exists anywhere in this codebase today (verified by search
-/// before starting this task). It is not approximated here with a weaker
-/// proxy (e.g. "apps most often blocked" measures something different from
-/// "apps that triggered a shield tap" and would misrepresent what the
-/// insight claims). See the new tracked task for the instrumentation work.
+/// Scope note: the brief specifies THREE pattern cards. Cards 1 and 3 are
+/// session-derived and built below. Card 2 ("trigger apps") is now backed by
+/// real instrumentation (#96, 2026-07): ShieldConfigurationProvider records
+/// one increment per shield render per application token, and
+/// `ShieldAttemptLedger` below joins counts to display names for the
+/// ranking. Staged like the rest of Clarity — no live screen consumes it
+/// until Daniel's Clarity lands.
 struct PatternsEngine {
 
     private let sessions: [FocusSession]
@@ -118,5 +117,61 @@ struct PatternsEngine {
         let index = weekday - 1  // Calendar.weekday is 1-based; symbols are 0-based
         guard symbols.indices.contains(index) else { return nil }
         return CopyBank.Redesign.Clarity.weekdayPattern(weekdayName: symbols[index])
+    }
+
+    // MARK: - Card 2: trigger apps (#96)
+
+    /// The attempt count below which the card stays silent. One or two
+    /// shield encounters is an anecdote; the card speaks only when the
+    /// pattern has actually repeated.
+    static let triggerAppMinimumAttempts = 3
+
+    /// Full card 2 copy, or nil until one app has a meaningful lead.
+    /// Same observational register as cards 1 and 3 — the app notices,
+    /// it does not advise, and it never shows the raw count.
+    func triggerAppsCopy(ledger: ShieldAttemptLedger) -> String? {
+        guard let top = ledger.rankedTriggers.first,
+              top.count >= Self.triggerAppMinimumAttempts else { return nil }
+        return CopyBank.Redesign.Clarity.triggerAppsPattern(appName: top.name)
+    }
+}
+
+// MARK: - ShieldAttemptLedger (#96)
+
+/// Joins the shield extension's per-app attempt instrumentation
+/// (`ShieldConfigurationProvider.recordAttempt`) into the display-ready
+/// ranking Clarity's card 2 consumes. Counts are an upper bound (iOS may
+/// re-request a shield configuration per presentation) whose noise is
+/// roughly uniform across apps — the ranking is honest even where the
+/// absolute count is not, which is why the copy never states a number.
+///
+/// Pure over its inputs, like the other engines — fully testable.
+struct ShieldAttemptLedger {
+
+    /// Apps by attempt count, descending; ties broken alphabetically so the
+    /// ordering is deterministic. Tokens with no display name are excluded
+    /// (nothing dignified can be rendered from a base64 blob), and entries
+    /// that resolve to the same display name are merged (re-selecting an app
+    /// in the picker can mint a fresh token for the same app).
+    let rankedTriggers: [(name: String, count: Int)]
+
+    init(counts: [String: Int], names: [String: String]) {
+        var byName: [String: Int] = [:]
+        for (key, count) in counts {
+            guard let name = names[key], !name.isEmpty else { continue }
+            byName[name, default: 0] += count
+        }
+        rankedTriggers = byName
+            .map { (name: $0.key, count: $0.value) }
+            .sorted { lhs, rhs in
+                lhs.count != rhs.count ? lhs.count > rhs.count : lhs.name < rhs.name
+            }
+    }
+
+    init(defaults: UserDefaults = AppGroup.defaults) {
+        self.init(
+            counts: defaults.dictionary(forKey: AppGroup.Keys.shieldAttemptCounts) as? [String: Int] ?? [:],
+            names: defaults.dictionary(forKey: AppGroup.Keys.shieldAttemptNames) as? [String: String] ?? [:]
+        )
     }
 }

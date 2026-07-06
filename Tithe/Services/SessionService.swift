@@ -37,7 +37,15 @@ final class SessionService: ObservableObject {
 
     // MARK: - Published State
 
-    @Published private(set) var phase: SessionPhase = .idle
+    @Published private(set) var phase: SessionPhase = .idle {
+        didSet {
+            // Single seam for the platform surfaces (Live Activity + Ledger
+            // widget snapshot) — every transition funnels through here so no
+            // individual flow has to remember them. Never load-bearing: the
+            // session itself is unaffected if either call no-ops.
+            syncPlatformSurfaces(oldPhase: oldValue)
+        }
+    }
     @Published private(set) var remainingSeconds: Int = 0
     @Published private(set) var selectedAppNames: [String] = []
     @Published private(set) var durationMinutes: Int = 25
@@ -764,6 +772,36 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
         activeStartedAt = nil
         activeTargetSeconds = nil
+    }
+
+    // MARK: - Platform Surfaces (Live Activity + Ledger widget)
+
+    /// Driven by `phase.didSet` — the ONE place session transitions reach
+    /// the OS surfaces. `.active` raises the Live Activity (countdown + the
+    /// stake, visible without unlocking); leaving `.active` ends it; the two
+    /// terminal recording phases refresh the Ledger widget's snapshot.
+    /// Fitness-consequence phases deliberately raise nothing: the consequence
+    /// window is an in-app moment, and the activity going quiet when the
+    /// session resolves is part of the restraint.
+    private func syncPlatformSurfaces(oldPhase: SessionPhase) {
+        guard phase != oldPhase else { return }
+
+        if case .active(let scheduledEnd) = phase {
+            SessionLiveActivityController.sync(
+                isActive: true,
+                startedAt: activeStartedAt ?? Date(),
+                scheduledEnd: scheduledEnd,
+                consequenceLine: SessionLiveActivityController.currentConsequenceLine()
+            )
+        } else {
+            SessionLiveActivityController.sync(
+                isActive: false, startedAt: nil, scheduledEnd: nil, consequenceLine: ""
+            )
+        }
+
+        if phase == .completed || phase == .earlyExit {
+            SessionLiveActivityController.refreshLedgerSnapshot()
+        }
     }
 
     // MARK: - Formatted Display

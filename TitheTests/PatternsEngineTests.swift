@@ -122,4 +122,56 @@ final class PatternsEngineTests: XCTestCase {
         ]
         XCTAssertEqual(engine.weekdayPatternCopy(), "\(expectedName)s are your most focused day.")
     }
+
+    // MARK: - Card 2: trigger apps (#96)
+
+    func testLedgerRanksByCountThenName() {
+        let ledger = ShieldAttemptLedger(
+            counts: ["t1": 5, "t2": 9, "t3": 5],
+            names: ["t1": "Instagram", "t2": "TikTok", "t3": "Candy Crush"]
+        )
+        XCTAssertEqual(ledger.rankedTriggers.map(\.name), ["TikTok", "Candy Crush", "Instagram"])
+        XCTAssertEqual(ledger.rankedTriggers.map(\.count), [9, 5, 5])
+    }
+
+    func testLedgerExcludesUnnamedTokens() {
+        let ledger = ShieldAttemptLedger(
+            counts: ["named": 3, "unnamed": 99],
+            names: ["named": "Instagram"]
+        )
+        XCTAssertEqual(ledger.rankedTriggers.count, 1)
+        XCTAssertEqual(ledger.rankedTriggers.first?.name, "Instagram")
+    }
+
+    func testLedgerMergesTokensSharingADisplayName() {
+        // Re-selecting an app in the picker can mint a fresh token for the
+        // same app — the ledger must present one entry, summed.
+        let ledger = ShieldAttemptLedger(
+            counts: ["old": 4, "new": 3],
+            names: ["old": "Instagram", "new": "Instagram"]
+        )
+        XCTAssertEqual(ledger.rankedTriggers.count, 1)
+        XCTAssertEqual(ledger.rankedTriggers.first?.count, 7)
+    }
+
+    func testTriggerAppsCopyIsNilBelowMinimumAttempts() {
+        let engine = PatternsEngine(sessions: [])
+        let quiet = ShieldAttemptLedger(
+            counts: ["t1": PatternsEngine.triggerAppMinimumAttempts - 1],
+            names: ["t1": "Instagram"]
+        )
+        XCTAssertNil(engine.triggerAppsCopy(ledger: quiet))
+    }
+
+    func testTriggerAppsCopyNamesTheTopApp() {
+        let engine = PatternsEngine(sessions: [])
+        let ledger = ShieldAttemptLedger(
+            counts: ["t1": PatternsEngine.triggerAppMinimumAttempts, "t2": 1],
+            names: ["t1": "Instagram", "t2": "TikTok"]
+        )
+        XCTAssertEqual(
+            engine.triggerAppsCopy(ledger: ledger),
+            "Instagram is where your attention goes mid-session."
+        )
+    }
 }

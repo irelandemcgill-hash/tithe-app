@@ -1,0 +1,115 @@
+import ActivityKit
+import Foundation
+import WidgetKit
+
+// MARK: - SessionLiveActivityController
+
+/// App-side lifecycle for the session Live Activity (Lock Screen banner +
+/// Dynamic Island) and the Ledger widget's App Group snapshot.
+///
+/// Wiring: ONE seam — `SessionService.phase`'s `didSet` calls `sync(phase:)`.
+/// `.active` starts (or re-anchors) the activity; every other phase ends it.
+/// The session cover owns the in-app experience; this surface exists for the
+/// exact moments the phone is locked or the member is elsewhere — the
+/// product's thesis rendered as an OS surface.
+///
+/// Restraint contract: no updates mid-session (the system renders the
+/// countdown from `scheduledEnd`), no alerts, no push channel, nothing that
+/// taps the member on the shoulder. It appears when a session begins and
+/// leaves when the session resolves. That's the entire behavior.
+@MainActor
+enum SessionLiveActivityController {
+
+    // MARK: - Session activity
+
+    /// Starts the Live Activity for an active session, ending any stale one
+    /// first (relaunch/reconcile can re-enter `.active` while an activity
+    /// from the previous process is still on screen).
+    static func startActivity(startedAt: Date, scheduledEnd: Date, consequenceLine: String) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+
+        // Re-anchor rather than duplicate: if an activity for this session is
+        // already live (same end), leave it; otherwise clear stale ones.
+        let existing = Activity<TitheSessionAttributes>.activities
+        if existing.contains(where: { $0.content.state.scheduledEnd == scheduledEnd }) { return }
+        endActivity()
+
+        let attributes = TitheSessionAttributes(
+            startedAt: startedAt,
+            consequenceLine: consequenceLine
+        )
+        let state = TitheSessionAttributes.ContentState(scheduledEnd: scheduledEnd)
+
+        do {
+            _ = try Activity.request(
+                attributes: attributes,
+                content: .init(state: state, staleDate: scheduledEnd)
+            )
+        } catch {
+            // Non-fatal by design: the session itself is unaffected — the
+            // activity is ambient presence, never load-bearing state.
+            TitheLog.session.error("Live Activity start failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// Ends every session activity immediately (session resolved, whatever
+    /// the resolution was — completion, early exit, fitness handoff).
+    static func endActivity() {
+        let activities = Activity<TitheSessionAttributes>.activities
+        guard !activities.isEmpty else { return }
+        Task {
+            for activity in activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+
+    /// Single-seam sync driven by `SessionService.phase.didSet`.
+    static func sync(isActive: Bool, startedAt: Date?, scheduledEnd: Date?, consequenceLine: String) {
+        if isActive, let startedAt, let scheduledEnd, scheduledEnd > Date() {
+            startActivity(startedAt: startedAt, scheduledEnd: scheduledEnd, consequenceLine: consequenceLine)
+        } else if !isActive {
+            endActivity()
+        }
+    }
+
+    // MARK: - Consequence line
+
+    /// Mirrors DashboardView's consequence-preview wording exactly — the one
+    /// line already shipped for this meaning ("$5 to savings if you break
+    /// early"). Clear register. The method-label mapping is intentionally
+    /// duplicated from DashboardView (both are 10 lines against the same
+    /// App Group keys); consolidate when the Dashboard's label logic
+    /// centralizes during the redesign wiring.
+    static func currentConsequenceLine() -> String {
+        let amount = Int(OnboardingStore().loadTitheAmount() ?? 5.0)
+        let methodLabel: String
+        switch AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
+        case "future":
+            if let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.destinationType),
+               let dest = DestinationType(rawValue: raw) {
+                methodLabel = dest.label
+            } else {
+                methodLabel = "savings"
+            }
+        case "cause":     methodLabel = "charity"
+        case "wellbeing": methodLabel = "fitness"
+        default:          methodLabel = "savings"
+        }
+        return "$\(amount) to \(methodLabel) if you break early"
+    }
+
+    // MARK: - Ledger snapshot (Home/Lock-screen widget data)
+
+    /// Writes the reclaimed-life primitives the Ledger widget reads. Called
+    /// after a session records (completion or early exit) and on app launch,
+    /// so the widget never needs the app's model files — primitives only.
+    static func refreshLedgerSnapshot() {
+        let sessions = SessionStore().sessions
+        let totalSeconds = sessions.reduce(0) { $0 + $1.durationSeconds }
+        AppGroup.defaults.set(Double(totalSeconds) / 3600.0, forKey: AppGroup.Keys.ledgerHoursTotal)
+        AppGroup.defaults.set(sessions.count, forKey: AppGroup.Keys.ledgerSessionsCount)
+        AppGroup.defaults.set(Date().timeIntervalSince1970, forKey: AppGroup.Keys.ledgerUpdatedAt)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+}

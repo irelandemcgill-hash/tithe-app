@@ -58,6 +58,28 @@ enum AppGroup {
         /// Int — the user's active-minutes goal (optional secondary fitness goal).
         static let activeMinutesBenchmark = "tithe.onboarding.activeMinutesBenchmark"
 
+        // MARK: Ledger widget snapshot (primitives only — the widget never
+        // decodes app models; the app writes these on session record + launch)
+
+        /// Double — total reclaimed hours across all recorded sessions.
+        static let ledgerHoursTotal = "tithe.ledger.hoursTotal"
+
+        /// Int — total recorded sessions.
+        static let ledgerSessionsCount = "tithe.ledger.sessionsCount"
+
+        /// Double (TimeInterval since 1970) — when the snapshot was last written.
+        static let ledgerUpdatedAt = "tithe.ledger.updatedAt"
+
+        // MARK: Shield attempt instrumentation (#96 — written by
+        // ShieldConfigurationProvider, read by ShieldAttemptLedger)
+
+        /// [String: Int] — shield renders per application token
+        /// (base64-encoded token data → count, capped at 50 entries).
+        static let shieldAttemptCounts = "tithe.shield.attemptCounts"
+
+        /// [String: String] — token key → localized display name, best effort.
+        static let shieldAttemptNames = "tithe.shield.attemptNames"
+
         /// Bool — whether the optional active-minutes secondary fitness goal is on.
         static let activeMinutesEnabled = "tithe.onboarding.activeMinutesEnabled"
 

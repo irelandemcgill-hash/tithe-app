@@ -458,6 +458,9 @@ struct TitheApp: App {
             }
             .onAppear {
                 sessionService.reconcile()
+                // Keep the Ledger widget honest even if the last snapshot
+                // write was missed (crash, force-quit between record + write).
+                SessionLiveActivityController.refreshLedgerSnapshot()
                 SwiftDataMigrationService.migrateIfNeeded(
                     context: container.mainContext
                 )

@@ -90,14 +90,53 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         )
     }
 
+    // MARK: - Attempt Instrumentation (#96 — feeds Clarity's "trigger apps" card)
+
+    /// Records one shield render for this application. The shield appearing IS
+    /// the attempt signal — the member reached for a refused app mid-session.
+    /// Jetsam-light: one small dict read-modify-write, capped at 50 apps.
+    ///
+    /// Honest caveat, by design: iOS may request a configuration more than
+    /// once per visual presentation, so counts are an upper bound whose noise
+    /// is roughly uniform across apps. The RANKING Clarity consumes is honest;
+    /// the absolute number is never shown to the member.
+    private func recordAttempt(for application: Application) {
+        guard let token = application.token,
+              let tokenData = try? JSONEncoder().encode(token),
+              let defaults = sharedDefaults else { return }
+        let key = tokenData.base64EncodedString()
+
+        var counts = defaults.dictionary(forKey: "tithe.shield.attemptCounts") as? [String: Int] ?? [:]
+        counts[key, default: 0] += 1
+
+        // Bound storage: keep the 50 highest-count entries.
+        if counts.count > 50 {
+            let kept = counts.sorted { $0.value > $1.value }.prefix(50)
+            counts = Dictionary(uniqueKeysWithValues: Array(kept))
+        }
+        defaults.set(counts, forKey: "tithe.shield.attemptCounts")
+
+        // Display-name map (best effort — the name is nil in some contexts;
+        // unnamed tokens are simply never surfaced by the app side).
+        if let name = application.localizedDisplayName, !name.isEmpty {
+            var names = defaults.dictionary(forKey: "tithe.shield.attemptNames") as? [String: String] ?? [:]
+            if names[key] != name {
+                names[key] = name
+                defaults.set(names, forKey: "tithe.shield.attemptNames")
+            }
+        }
+    }
+
     // MARK: - ShieldConfigurationDataSource overrides (all return branded config — FOCUS-06)
 
     override func configuration(shielding application: Application) -> ShieldConfiguration {
-        makeShieldConfiguration()
+        recordAttempt(for: application)
+        return makeShieldConfiguration()
     }
 
     override func configuration(shielding application: Application, in category: ActivityCategory) -> ShieldConfiguration {
-        makeShieldConfiguration()
+        recordAttempt(for: application)
+        return makeShieldConfiguration()
     }
 
     override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration {

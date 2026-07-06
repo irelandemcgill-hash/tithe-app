@@ -592,6 +592,14 @@ enum CopyBank {
                 "\(weekdayName)s are your most focused day."
             }
 
+            // pending review — card 2 (trigger apps, #96). Same status as the
+            // two builders above: drafted in the brief's observational
+            // register ("the app notices, it does not advise"), no number
+            // shown, no scold. Needs a CMO pass before Clarity ships.
+            static func triggerAppsPattern(appName: String) -> String {
+                "\(appName) is where your attention goes mid-session."
+            }
+
             private static func timingPhrase(_ timing: AttentionTiming) -> String {
                 switch timing {
                 case .morning:   return "mornings"
