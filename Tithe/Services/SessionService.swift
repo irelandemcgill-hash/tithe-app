@@ -190,6 +190,7 @@ final class SessionService: ObservableObject {
     ) -> Bool {
         guard canStartSession(source: source) else { return false }
         activeSource = source
+        ConsequenceTelemetry.recordSessionStart()
         let targetSeconds = durationMinutes * 60
         let now = Date()
         let scheduledEnd = now.addingTimeInterval(Double(targetSeconds))
@@ -264,6 +265,7 @@ final class SessionService: ObservableObject {
     ) -> Bool {
         guard canStartSession(source: source) else { return false }
         activeSource = source
+        ConsequenceTelemetry.recordSessionStart()
         let targetSeconds = durationMinutes * 60
         let now = Date()
         let scheduledEnd = now.addingTimeInterval(Double(targetSeconds))

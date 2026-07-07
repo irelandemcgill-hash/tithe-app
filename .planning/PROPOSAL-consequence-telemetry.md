@@ -1,4 +1,6 @@
-# Proposal — Consequence-engagement telemetry (founder-gated)
+# Proposal — Consequence-engagement telemetry — ✅ CONVERTED 2026-07-07
+
+*Founder approved the money-line ("approve the telemetry proposal's one money-line"); full rollout landed same day: service + 8 tests + all three call sites. Suite 475/0/4. Kept for provenance.*
 
 *2026-07-07. Staged per ENGINEERING-METHOD §Multi-session governance: two of the three call
 sites live inside `ConsequenceService.trigger` — money-execution code — which hard-stops

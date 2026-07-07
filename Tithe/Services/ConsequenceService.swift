@@ -127,6 +127,11 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         guard hasTriggeredForSession == nil else { return }
         hasTriggeredForSession = UUID()
 
+        // Founder-approved 2026-07-07 (PROPOSAL-consequence-telemetry.md):
+        // observation only, post-dedup so exactly once per early exit,
+        // pre-dispatch so it can never alter rail behavior.
+        ConsequenceTelemetry.recordFired(method: method)
+
         guard let method = method else {
             // Nil method — record as owed and return without crashing
             let record = ConsequenceRecord(
