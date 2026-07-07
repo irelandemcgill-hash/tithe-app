@@ -1,6 +1,7 @@
 import Foundation
 import FirebaseFirestore
 import FirebaseFunctions
+import SwiftData
 
 // MARK: - CommunityService
 
@@ -71,9 +72,22 @@ final class CommunityService: ObservableObject {
     private var friendStatusListeners: [String: ListenerRegistration] = [:]
     private let db = Firestore.firestore()
 
+    /// SwiftData model context, injected via configure(modelContext:).
+    /// Required by writePresence to read the local UserProfile's opt-in state.
+    private var modelContext: ModelContext?
+
     // MARK: - Init / Deinit
 
     init() {}
+
+    // MARK: - Configuration
+
+    /// Called from TitheApp.init() after the ModelContainer is ready — same
+    /// pattern as AuthService/AuditService. Provides the main context used to
+    /// read the local SchemaV4.UserProfile (communityOptIn, membershipTier).
+    func configure(modelContext: ModelContext) {
+        self.modelContext = modelContext
+    }
 
     deinit {
         // Defensive: ensure Firestore listeners are removed if service is deallocated
@@ -328,14 +342,82 @@ final class CommunityService: ObservableObject {
     ///
     /// This triggers the Cloud Function that updates the `isInSession` field on the user document.
     /// Called by SessionService on session start (type: "start") and session end (type: "end").
-    func writeSessionEvent(uid: String, type: String) {
+    ///
+    /// `sessionStartedAt` is included as `sessionStartTimestamp` when provided —
+    /// the backend's "end" handler uses it to compute focused hours (without it,
+    /// the hours contribution is silently zero). Pass it on every "end" event;
+    /// "start" events omit it.
+    func writeSessionEvent(uid: String, type: String, sessionStartedAt: Date? = nil) {
         let ref = db.collection("users/\(uid)/sessionEvents").document(UUID().uuidString)
-        ref.setData([
+        var payload: [String: Any] = [
             "type": type,
             "timestamp": FieldValue.serverTimestamp()
-        ]) { error in
+        ]
+        if let sessionStartedAt {
+            payload["sessionStartTimestamp"] = Timestamp(date: sessionStartedAt)
+        }
+        ref.setData(payload) { error in
             if let error = error {
                 TitheLog.community.error("[CommunityService] writeSessionEvent error: \(error)")
+            }
+        }
+    }
+
+    // MARK: - Presence Writes (V2 foundation)
+
+    /// Writes the user's live focus presence to `users/{uid}/presence/current`.
+    ///
+    /// PRIVACY HARD RULE: the local SchemaV4.UserProfile is read first, and
+    /// unless `communityOptIn == true` this method returns WITHOUT touching
+    /// Firestore. Opt-in defaults to false, so V1 writes no presence for
+    /// anyone — the full pipeline exists for V2 to switch on.
+    ///
+    /// Field sources: `redirectMethod` from the App Group's selected method,
+    /// `tier` from the profile's membershipTier. Merge write so future fields
+    /// on the presence doc survive. Errors are non-fatal (logged, not thrown),
+    /// matching the rest of this file.
+    func writePresence(uid: String, isActive: Bool, sessionStartedAt: Date?, sessionSource: String) {
+        guard !uid.isEmpty else { return }
+        guard let context = modelContext else {
+            TitheLog.community.debug("[CommunityService] presence skipped — modelContext not configured")
+            return
+        }
+
+        let profile: SchemaV4.UserProfile?
+        do {
+            let descriptor = FetchDescriptor<SchemaV4.UserProfile>(
+                predicate: #Predicate { $0.firebaseUID == uid }
+            )
+            profile = try context.fetch(descriptor).first
+        } catch {
+            TitheLog.community.error("[CommunityService] presence profile fetch failed: \(error)")
+            return
+        }
+
+        guard let profile, profile.communityOptIn else {
+            // Default posture — no opt-in, no write, nothing leaves the device.
+            TitheLog.community.debug("[CommunityService] presence skipped — communityOptIn is false")
+            return
+        }
+
+        var data: [String: Any] = [
+            "isActiveSession": isActive,
+            "sessionSource": sessionSource,
+            "redirectMethod": AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) ?? "",
+            "tier": profile.membershipTier,
+            "updatedAt": FieldValue.serverTimestamp()
+        ]
+        if let sessionStartedAt {
+            data["sessionStartedAt"] = Timestamp(date: sessionStartedAt)
+        } else {
+            // Merge write — clear the stale start so an ended session never
+            // reads as in-progress.
+            data["sessionStartedAt"] = FieldValue.delete()
+        }
+
+        db.document("users/\(uid)/presence/current").setData(data, merge: true) { error in
+            if let error = error {
+                TitheLog.community.error("[CommunityService] writePresence error: \(error)")
             }
         }
     }

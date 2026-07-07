@@ -3,7 +3,24 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // User profiles — authenticated owner can read/write, but NEVER write server-managed fields
     match /users/{uid} {
-      allow read: if request.auth != null;
+      // V1 PRIVACY (pre-launch fix, July 2026): OWNER-ONLY read. The previous
+      // `request.auth != null` let ANY authenticated user read any user's
+      // email and isInSession. The only client surfaces that performed
+      // cross-user reads (CommunityView's per-friend isInSession listeners
+      // and CommunityService.searchUsers) are unreachable in V1 — both tab
+      // roots mount CommunityComingSoonView — and every callable function
+      // uses the Admin SDK, which bypasses these rules.
+      //
+      // V2 reintroduces cross-user visibility via a PUBLIC-PROFILE PROJECTION
+      // (a separate server-mirrored doc), gated by communityOptIn == true and
+      // profileVisibility — never by re-widening reads on this doc.
+      //
+      // Community-fields policy (hard rule, documented here; enforced by the
+      // client + the V2 mirror functions): communityOptIn, profileVisibility,
+      // valuesFingerprint, and membershipTier are only ever mirrored to
+      // Firestore when communityOptIn is true. Server-managed fields remain
+      // client-unwritable via the keys() guard below.
+      allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if request.auth.uid == uid
         && !request.resource.data.keys().hasAny([
           'isInSession',
@@ -67,6 +84,39 @@ service cloud.firestore {
       match /integrations/{integrationId} {
         allow read, write: if false;
       }
+
+      // Focus presence (V2 foundation) — users/{uid}/presence/current, written
+      // directly by the owner's client with a strict field/type contract.
+      // Cross-user READ is gated on the OWNER's users/{uid}.profileVisibility
+      // being 'friends' or 'public'. A MISSING field means PRIVATE — hence the
+      // safe-accessor pattern below ('profileVisibility' existence is checked
+      // before comparing). In V1 no client ever sets profileVisibility, so
+      // presence is owner-only for everyone until V2 flips it deliberately.
+      match /presence/{presenceId} {
+        allow read: if request.auth != null && (
+          request.auth.uid == uid
+          || (
+            'profileVisibility' in get(/databases/$(database)/documents/users/$(uid)).data
+            && get(/databases/$(database)/documents/users/$(uid)).data.profileVisibility in ['friends', 'public']
+          )
+        );
+        // Owner-only writes; exactly these fields, with these types.
+        // sessionStartedAt is optional (Timestamp?) — absent or null allowed.
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly([
+            'isActiveSession', 'sessionStartedAt', 'sessionSource', 'redirectMethod', 'tier'
+          ])
+          && request.resource.data.isActiveSession is bool
+          && (
+            !('sessionStartedAt' in request.resource.data)
+            || request.resource.data.sessionStartedAt == null
+            || request.resource.data.sessionStartedAt is timestamp
+          )
+          && request.resource.data.sessionSource is string
+          && request.resource.data.redirectMethod is string
+          && request.resource.data.tier is string;
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
     }
 
     // Invite tokens — authenticated users can read (to verify); writes by Cloud Functions only
@@ -85,6 +135,36 @@ service cloud.firestore {
     // Stats — anyone authenticated can read the rollup; writes by Cloud Functions only
     match /stats/{document=**} {
       allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Community aggregate (V2 foundation) — the single server-computed doc at
+    // /community/aggregate (activeUsersNow, totalRedirectedAllTime,
+    // totalSessionsCompleted, redirectBreakdown, causeBreakdown). Same posture
+    // as stats/global: any authenticated user may read; ALL writes come from
+    // Cloud Functions via the Admin SDK. NEVER client-writable.
+    match /community/{docId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Aggregate idempotency markers — internal dedupe bookkeeping for the
+    // community-aggregate trigger transactions. No client access, ever.
+    match /aggregateProcessed/{markerId} {
+      allow read, write: if false;
+    }
+
+    // Pacts (V2 stub) — schema: initiatorUID, recipientUID, sessionTarget,
+    // startDate, endDate, initiatorProgress, recipientProgress,
+    // status ('pending' | 'active' | 'complete').
+    // V1 ships no pact UI and no notifications, so this is locked down:
+    // only the two participants may read; ALL client writes are denied.
+    // V2 opens pact CREATION via a callable function (Admin SDK bypasses
+    // these rules) — do NOT widen client writes here to enable it.
+    match /pacts/{pactId} {
+      allow read: if request.auth != null
+        && (request.auth.uid == resource.data.initiatorUID
+            || request.auth.uid == resource.data.recipientUID);
       allow write: if false;
     }
 

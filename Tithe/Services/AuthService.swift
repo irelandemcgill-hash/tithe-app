@@ -274,6 +274,15 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         }
 
         // Firestore: mirror profile on first sign-in only (doc-exists guard)
+        //
+        // PRIVACY NOTE (V2 community foundation): users/{uid} carries account
+        // identity only — displayName, email, createdAt — the fields backend
+        // flows (invites, session events, deletion) require. The V2 community
+        // fields on the local SchemaV4.UserProfile (communityOptIn,
+        // profileVisibility, valuesFingerprint, membershipTier) are NEVER
+        // mirrored here unless communityOptIn == true; that mirroring lands
+        // with V2. Do not add community fields to this write, and do not
+        // change the existing fields — the backend depends on them.
         let ref = Firestore.firestore().collection("users").document(uid)
         do {
             let doc = try await ref.getDocument()

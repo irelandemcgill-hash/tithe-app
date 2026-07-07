@@ -246,6 +246,9 @@ final class SessionService: ObservableObject {
         if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
             Task { @MainActor in
                 communityService.writeSessionEvent(uid: uid, type: "start")
+                communityService.writePresence(
+                    uid: uid, isActive: true, sessionStartedAt: now, sessionSource: source.rawValue
+                )
             }
         }
         return true
@@ -293,6 +296,9 @@ final class SessionService: ObservableObject {
         if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
             Task { @MainActor in
                 communityService.writeSessionEvent(uid: uid, type: "start")
+                communityService.writePresence(
+                    uid: uid, isActive: true, sessionStartedAt: now, sessionSource: source.rawValue
+                )
             }
         }
         return true
@@ -340,10 +346,15 @@ final class SessionService: ObservableObject {
             // Increment weekly break count for repeat-break detection
             FitnessDebtManager.incrementBreakCount()
 
-            // Notify CommunityService
+            // Notify CommunityService — sessionStartedAt lets the backend's
+            // "end" handler compute focused hours.
             if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
+                let source = activeSource.rawValue
                 Task { @MainActor in
-                    communityService.writeSessionEvent(uid: uid, type: "end")
+                    communityService.writeSessionEvent(uid: uid, type: "end", sessionStartedAt: startedAt)
+                    communityService.writePresence(
+                        uid: uid, isActive: false, sessionStartedAt: nil, sessionSource: source
+                    )
                 }
             }
 
@@ -379,6 +390,11 @@ final class SessionService: ObservableObject {
             deferredEarlyExitSession = nil
         }
 
+        // Capture BEFORE clearActiveSession() — it nils activeStartedAt and
+        // resets activeSource, and the community write below needs both.
+        let sessionStartedAtForEvent = activeStartedAt
+        let sessionSourceForEvent = activeSource.rawValue
+
         shieldService.clearShields()
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
@@ -404,7 +420,12 @@ final class SessionService: ObservableObject {
         // Notify CommunityService so Cloud Function can set isInSession: false
         if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
             Task { @MainActor in
-                communityService.writeSessionEvent(uid: uid, type: "end")
+                communityService.writeSessionEvent(
+                    uid: uid, type: "end", sessionStartedAt: sessionStartedAtForEvent
+                )
+                communityService.writePresence(
+                    uid: uid, isActive: false, sessionStartedAt: nil, sessionSource: sessionSourceForEvent
+                )
             }
         }
 
@@ -732,10 +753,16 @@ final class SessionService: ObservableObject {
         clearActiveSession()
         notificationService.fireSessionComplete()
 
-        // Notify CommunityService so Cloud Function can set isInSession: false
+        // Notify CommunityService so Cloud Function can set isInSession: false.
+        // clearActiveSession() above already reset activeStartedAt/activeSource —
+        // read both from the recorded session instead.
         if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
             Task { @MainActor in
-                communityService.writeSessionEvent(uid: uid, type: "end")
+                communityService.writeSessionEvent(uid: uid, type: "end", sessionStartedAt: startedAt)
+                communityService.writePresence(
+                    uid: uid, isActive: false, sessionStartedAt: nil,
+                    sessionSource: session.source ?? SessionSource.adHoc.rawValue
+                )
             }
         }
 

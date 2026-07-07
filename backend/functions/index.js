@@ -1177,6 +1177,121 @@ exports.getDwollaTransferStatus = onCall(
 // Community Tab Cloud Functions
 // ─────────────────────────────────────────────────────────────────────────────
 
+// ── Community aggregate (V2 foundation, July 2026 brief) ────────────────────
+// /community/aggregate is a SINGLE Firestore doc, server-computed only (client
+// writes denied in firestore.rules): activeUsersNow, totalRedirectedAllTime,
+// totalSessionsCompleted, redirectBreakdown {savings, charity, fitness},
+// causeBreakdown {[causeKey]: Int}. Incremented from the same trigger points
+// that feed the stats shards (onSessionEvent / onConsequenceRecord).
+//
+// IDEMPOTENCY (hard rule): Firestore triggers are at-least-once, so every
+// increment runs inside a transaction guarded by a dedupe marker. Markers
+// live in the TOP-LEVEL /aggregateProcessed/{markerId} collection — a
+// deliberate choice over a subcollection under /community/aggregate: a
+// top-level collection keeps the aggregate doc's subtree clean and gives a
+// single obvious collection group to attach a Firestore TTL policy to for
+// marker cleanup (each marker stores processedAt for exactly that purpose).
+// markerId = "<kind>_<uid>_<triggerDocId>" — the trigger's document id,
+// prefixed so ids can never collide across users or trigger kinds.
+//
+// The pre-existing stats/global sharded-counter increments are applied INSIDE
+// the same guarded transaction (tx.set with FieldValue.increment), so they
+// gain the same exactly-once property without restructuring rollupStats.
+//
+// NOTE on activeUsersNow drift: a "start" with no matching "end" (app killed
+// mid-session) inflates the gauge until that user's next end event clamps at
+// the decrement. stats/global.liveMemberCount (rollupStats, isInSession query)
+// remains the authoritative live count; activeUsersNow is a cheap real-time
+// approximation for the V2 community surface.
+const COMMUNITY_AGGREGATE_PATH = "community/aggregate";
+const AGGREGATE_PROCESSED_COLLECTION = "aggregateProcessed";
+
+// Coerces whatever is currently stored at /community/aggregate into the full
+// schema with zeros for anything missing — this is the initialize-on-first-
+// write path: the very first transaction sees a missing doc and creates it.
+function normalizeCommunityAggregate(raw) {
+  const d = raw || {};
+  const rb = d.redirectBreakdown || {};
+  return {
+    activeUsersNow: Number(d.activeUsersNow) || 0,
+    totalRedirectedAllTime: Number(d.totalRedirectedAllTime) || 0,
+    totalSessionsCompleted: Number(d.totalSessionsCompleted) || 0,
+    redirectBreakdown: {
+      savings: Number(rb.savings) || 0,
+      charity: Number(rb.charity) || 0,
+      fitness: Number(rb.fitness) || 0,
+    },
+    causeBreakdown:
+      d.causeBreakdown && typeof d.causeBreakdown === "object"
+        ? { ...d.causeBreakdown }
+        : {},
+  };
+}
+
+/**
+ * applyCommunityAggregateOnce — exactly-once wrapper for trigger increments.
+ *
+ * Transaction: (a) read the dedupe marker; if present, no-op (duplicate
+ * at-least-once delivery). (b) If absent, read + normalize the aggregate doc
+ * (creating-from-zeros semantics when it doesn't exist yet), call `apply`,
+ * then write the marker (with processedAt for future TTL cleanup) and the new
+ * aggregate state in the same commit — so the marker and the increments land
+ * atomically or not at all.
+ *
+ * `apply(tx, aggregate)` returns the next aggregate state; it may also stage
+ * additional writes on `tx` (the stats shard increments ride along here).
+ * Reads all happen before writes, per the Firestore transaction contract.
+ */
+async function applyCommunityAggregateOnce(markerId, apply) {
+  const aggRef = db.doc(COMMUNITY_AGGREGATE_PATH);
+  const markerRef = db.collection(AGGREGATE_PROCESSED_COLLECTION).doc(markerId);
+  await db.runTransaction(async (tx) => {
+    const markerSnap = await tx.get(markerRef);
+    if (markerSnap.exists) {
+      console.log(`[Tithe] aggregate marker ${markerId} already processed — skipping (at-least-once duplicate)`);
+      return;
+    }
+    const aggSnap = await tx.get(aggRef);
+    const aggregate = normalizeCommunityAggregate(aggSnap.exists ? aggSnap.data() : null);
+    const next = apply(tx, aggregate);
+    tx.set(markerRef, {
+      processedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    tx.set(
+      aggRef,
+      { ...next, updatedAt: admin.firestore.FieldValue.serverTimestamp() },
+      { merge: true }
+    );
+  });
+}
+
+// Maps a consequence record's `method` field onto a redirectBreakdown key.
+// Tolerant of both vocabularies in flight: the iOS TitheMethod rawValues
+// ("Your Future" / "A Worthy Cause" / "Your Wellbeing") and the V2 canonical
+// keys ("savings" / "charity" / "fitness"). Unknown values return null and
+// simply don't bump a breakdown bucket.
+const REDIRECT_METHOD_BY_ALIAS = {
+  "savings": "savings", "future": "savings", "your future": "savings",
+  "charity": "charity", "cause": "charity", "a worthy cause": "charity",
+  "fitness": "fitness", "wellbeing": "fitness", "your wellbeing": "fitness",
+};
+function normalizeRedirectMethod(raw) {
+  if (typeof raw !== "string") return null;
+  return REDIRECT_METHOD_BY_ALIAS[raw.trim().toLowerCase()] || null;
+}
+
+// Charity records may carry the Every.org slug under a few field names
+// (client models use everyOrgSlug / charitySlug / causeID). Sanitized to a
+// safe Firestore map key — slugs are kebab-case, but never trust the payload.
+function extractCauseSlug(data) {
+  const raw =
+    data.causeSlug || data.charitySlug || data.everyOrgSlug ||
+    data.causeID || data.cause;
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const slug = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 100);
+  return slug || null;
+}
+
 /**
  * onSessionEvent — Firestore trigger on users/{uid}/sessionEvents/{eventId}
  * Sets isInSession on the user doc via admin SDK (bypasses security rules).
@@ -1190,30 +1305,86 @@ exports.onSessionEvent = onDocumentWritten(
     if (!data) return; // deletion — ignore
 
     const type = data.type; // "start" or "end"
+    const eventId = event.params.eventId;
     const userRef = db.collection("users").doc(uid);
 
     if (type === "start") {
       await userRef.update({ isInSession: true });
 
-      // Increment sessionDelta on a random shard
+      // Increment sessionDelta on a random shard + activeUsersNow on the
+      // community aggregate — both inside the dedupe-guarded transaction so
+      // an at-least-once redelivery of this event counts exactly once.
       const shardIdx = Math.floor(Math.random() * 10);
       const shardRef = db.collection("stats").doc("shards").collection("shards").doc(`shard_${shardIdx}`);
-      await shardRef.set({ sessionDelta: admin.firestore.FieldValue.increment(1) }, { merge: true });
+      await applyCommunityAggregateOnce(`session_${uid}_${eventId}`, (tx, agg) => {
+        tx.set(shardRef, { sessionDelta: admin.firestore.FieldValue.increment(1) }, { merge: true });
+        return { ...agg, activeUsersNow: agg.activeUsersNow + 1 };
+      });
     } else if (type === "end") {
       await userRef.update({ isInSession: false });
 
-      // Compute duration in hours if timestamps provided
+      // Compute duration in hours.
+      // Preferred source: the payload's sessionStartTimestamp — clients from
+      // the V2-foundation build onward include it on every "end" event.
+      // FALLBACK (older clients omit it): look up the user's most recent
+      // "start" event in this sessionEvents collection and use its timestamp.
+      // The fallback query orders by timestamp only and filters type in
+      // memory — a where(type)+orderBy(timestamp) pair would require a
+      // composite index, and firestore.indexes.json is out of scope here.
+      // A candidate start older than 24h (or after the end) is treated as
+      // not-found and hours are skipped — the pre-existing behavior when no
+      // start timestamp was available.
       const startTimestamp = data.sessionStartTimestamp;
       const endTimestamp = data.timestamp;
-      if (startTimestamp && endTimestamp) {
-        const startMs = startTimestamp.toMillis ? startTimestamp.toMillis() : startTimestamp;
-        const endMs = endTimestamp.toMillis ? endTimestamp.toMillis() : endTimestamp;
-        const durationHours = Math.max(0, (endMs - startMs) / (1000 * 60 * 60));
-
-        const shardIdx = Math.floor(Math.random() * 10);
-        const shardRef = db.collection("stats").doc("shards").collection("shards").doc(`shard_${shardIdx}`);
-        await shardRef.set({ hoursDelta: admin.firestore.FieldValue.increment(durationHours) }, { merge: true });
+      const endMs = endTimestamp
+        ? (endTimestamp.toMillis ? endTimestamp.toMillis() : endTimestamp)
+        : null;
+      let startMs = null;
+      if (startTimestamp) {
+        startMs = startTimestamp.toMillis ? startTimestamp.toMillis() : startTimestamp;
+      } else if (endMs !== null) {
+        try {
+          const recentSnap = await db.collection("users").doc(uid)
+            .collection("sessionEvents")
+            .orderBy("timestamp", "desc")
+            .limit(25)
+            .get();
+          const lastStart = recentSnap.docs.find((d) => d.get("type") === "start");
+          const candidateMs = lastStart
+            ? (lastStart.get("timestamp")?.toMillis?.() ?? null)
+            : null;
+          const MAX_FALLBACK_START_AGE_MS = 24 * 60 * 60 * 1000;
+          if (
+            candidateMs !== null &&
+            candidateMs <= endMs &&
+            endMs - candidateMs <= MAX_FALLBACK_START_AGE_MS
+          ) {
+            startMs = candidateMs;
+          }
+        } catch (fallbackErr) {
+          // Skip hours on fallback failure — same contribution (none) as the
+          // pre-fallback behavior for a missing sessionStartTimestamp.
+          console.warn(`[Tithe] onSessionEvent start-timestamp fallback failed for ${uid} (skipping hours):`, fallbackErr.message);
+        }
       }
+      const durationHours = (startMs !== null && endMs !== null)
+        ? Math.max(0, (endMs - startMs) / (1000 * 60 * 60))
+        : null;
+
+      // Shard hoursDelta + community aggregate (activeUsersNow clamped at 0,
+      // totalSessionsCompleted) — one dedupe-guarded transaction, exactly once.
+      const shardIdx = Math.floor(Math.random() * 10);
+      const shardRef = db.collection("stats").doc("shards").collection("shards").doc(`shard_${shardIdx}`);
+      await applyCommunityAggregateOnce(`session_${uid}_${eventId}`, (tx, agg) => {
+        if (durationHours !== null) {
+          tx.set(shardRef, { hoursDelta: admin.firestore.FieldValue.increment(durationHours) }, { merge: true });
+        }
+        return {
+          ...agg,
+          activeUsersNow: Math.max(0, agg.activeUsersNow - 1),
+          totalSessionsCompleted: agg.totalSessionsCompleted + 1,
+        };
+      });
 
       // First-session replenishment: if this is the invitee's first session end,
       // replenish the inviter's invite count by 1 (capped at inviteLimit).
@@ -1261,20 +1432,62 @@ exports.onSessionEvent = onDocumentWritten(
 
 /**
  * onConsequenceRecord — Firestore trigger on users/{uid}/consequences/{consequenceId}
- * Increments redirectDelta on a random stats shard by the consequence amount.
+ * Increments redirectDelta on a random stats shard by the consequence amount,
+ * plus the community aggregate (totalRedirectedAllTime, redirectBreakdown by
+ * method, causeBreakdown by charity slug) — all exactly-once via the shared
+ * dedupe-marker transaction (see applyCommunityAggregateOnce above).
+ *
+ * Amount-based increments still require a valid positive amount (unchanged
+ * behavior); a record with a recognized method but no dollar amount (e.g. a
+ * fitness/wellbeing consequence, which is goal-based) now still bumps its
+ * redirectBreakdown bucket.
  */
 exports.onConsequenceRecord = onDocumentCreated(
   { document: "users/{uid}/consequences/{consequenceId}", region: "us-central1" },
   async (event) => {
     const data = event.data.data();
-    if (!data || data.amount == null) return;
+    if (!data) return;
 
-    const amount = Number(data.amount);
-    if (isNaN(amount) || amount <= 0) return;
+    const uid = event.params.uid;
+    const consequenceId = event.params.consequenceId;
+
+    const rawAmount = Number(data.amount);
+    const amount = (Number.isFinite(rawAmount) && rawAmount > 0) ? rawAmount : null;
+    const method = normalizeRedirectMethod(data.method);
+    const causeSlug = method === "charity" ? extractCauseSlug(data) : null;
+
+    // Nothing countable on this record — preserve the old early-return.
+    if (amount === null && method === null) return;
 
     const shardIdx = Math.floor(Math.random() * 10);
     const shardRef = db.collection("stats").doc("shards").collection("shards").doc(`shard_${shardIdx}`);
-    await shardRef.set({ redirectDelta: admin.firestore.FieldValue.increment(amount) }, { merge: true });
+
+    await applyCommunityAggregateOnce(`consequence_${uid}_${consequenceId}`, (tx, agg) => {
+      let next = { ...agg };
+      if (amount !== null) {
+        tx.set(shardRef, { redirectDelta: admin.firestore.FieldValue.increment(amount) }, { merge: true });
+        next = { ...next, totalRedirectedAllTime: agg.totalRedirectedAllTime + amount };
+      }
+      if (method !== null) {
+        next = {
+          ...next,
+          redirectBreakdown: {
+            ...agg.redirectBreakdown,
+            [method]: (agg.redirectBreakdown[method] || 0) + 1,
+          },
+        };
+      }
+      if (causeSlug !== null) {
+        next = {
+          ...next,
+          causeBreakdown: {
+            ...agg.causeBreakdown,
+            [causeSlug]: (agg.causeBreakdown[causeSlug] || 0) + 1,
+          },
+        };
+      }
+      return next;
+    });
   }
 );
 

@@ -163,6 +163,9 @@ struct TitheApp: App {
         // Wire CommunityService into SessionService so session events
         // can trigger Firestore writes for community stats (matching CalendarService pattern).
         let communitySvc = CommunityService()
+        // Model context lets the service read the local UserProfile for the
+        // communityOptIn gate — presence writes are refused without opt-in.
+        communitySvc.configure(modelContext: container.mainContext)
         sessionSvc.communityService = communitySvc
         _communityService = StateObject(wrappedValue: communitySvc)
 
