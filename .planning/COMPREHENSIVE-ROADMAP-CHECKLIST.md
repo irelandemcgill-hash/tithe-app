@@ -1,5 +1,10 @@
 # Comprehensive Roadmap Checklist — Tithe
 
+> **2026-07-07: `STATUS.md` is now the top-level source of truth for current state + gates.**
+> This file remains the detailed feature/QA *appendix* — the "what's in V1" checklist — but for
+> "where are we today," read `STATUS.md` first. Content below predates builds 8–12 and the
+> 2026-07-07 production deploy; trust STATUS.md on anything that conflicts.
+
 > Created 2026-07-01, the same day Bright Studios (Daniel) kicked off the full-app
 > redesign. **This is now the current source of truth**, superseding the week-by-week
 > plan in `LAUNCH-ROADMAP.md` and the phase tracker in `ROADMAP.md` (both still hold

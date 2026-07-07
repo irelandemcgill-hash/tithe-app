@@ -2,7 +2,7 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: — Full V1 Product
-status: LAUNCH HARDENING toward ~July 1 soft arrival. All feature phases (incl. Algorithm Audit) shipped in-app; GSD phase 04/11 SUMMARY backfill skipped as low-value. Real source of truth = .planning root docs (LAUNCH-ROADMAP.md, HANDOFF.json) + the task tracker, not the GSD phase folders.
+status: ⚠️ GSD RETIRED AS WORKING MODEL — the single source of truth is now `.planning/STATUS.md`. GSD phases were reconciled to 100% on 2026-07-07 (04-01 + 11-01..04 summaries back-filled, 14/15 retroactive markers added) so `/gsd:progress` stops emitting phantom routes, but do not resume the GSD plan/execute loop. Current reality: V1 feature-complete, build 2.0(12) uploaded, backend deployed to production, suite 475/0/4, in launch hardening toward Aug 10. Read STATUS.md.
 stopped_at: RESUMED 2026-06-10 — design-reference batch 1 (13 screens) fully implemented + WCAG-audited on ui-ux-audit-polish @ 590eef4 (suede retheme, real brand assets, audit fixes). 15 commits ahead, UNPUSHED. Live checkpoint = HANDOFF.json + phases/03.1-*/.continue-here.md. CEO priority outline delivered; next = external gates (Dwolla prod, Apple FC) + device Phase 8/9 + tail-screens decision.
 last_updated: "2026-06-10T18:20:00.000Z"
 last_activity: 2026-06-05 — GCal P1 hardening (idempotent connect + getGoogleCalendarStatus, sandbox); investments destination graceful failure (#69/#74, independent review caught a re-link race); investment legal+copy review + ToS draft; Starting Schedule P1 (flow + Settings + onboarding beat)

@@ -2,6 +2,11 @@
 
 > **Read `.planning/FOUNDER-FEEDBACK.md` first** — founder working preferences, corrections, and
 > cadence learnings from prior sessions. Honor it alongside the rules below.
+>
+> **`.planning/STATUS.md` is the single source of truth for project state** — current build,
+> deploy state, launch gates, and what's next. Read it to answer "where are we." The GSD phase
+> tracker (`phases/`, `ROADMAP.md`, `STATE.md`) is **retired as the working model** (kept
+> reconciled so `/gsd:progress` reads true, but not the model — don't resume plan/execute on it).
 
 ## Engineering Method (REQUIRED)
 
