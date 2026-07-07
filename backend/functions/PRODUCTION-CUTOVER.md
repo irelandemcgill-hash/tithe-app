@@ -1,7 +1,51 @@
 # Production Cutover Plan — Plaid + Dwolla → production
 
-**Status:** BLOCKED on Dwolla production approval (in progress, Ireland). Do NOT cut over until
-production keys are issued. This is the runbook for when they are.
+**Status:** BLOCKED on Dwolla production approval (in progress, Ireland) **and counsel sign-off**.
+Do NOT cut over until production keys are issued AND counsel has reviewed the money-rail changes.
+This is the runbook for when they are. Founder-run — the agent never deploys.
+
+---
+
+## 2026-07-06 update — this cutover now ALSO carries the money-hardening + kill-switch
+
+Three reviewed money-path changes landed after this runbook was first written. All are **inert in
+production until this deploy**:
+- **`658ced1`** — `initiateDwollaTransfer` hardening: required `sessionId`, transactional
+  velocity-slot reservation, `create()`-not-`set()` audit write, contained audit-write failure.
+  Reviewed twice (internal + adversarial `tithe-payments-eng`).
+- **`95ec1ad`** — **savings kill-switch**: server gates on `createDwollaCustomer` +
+  `initiateDwollaTransfer` + a `getLaunchConfig` callable, mirrored in-app. **Fails OPEN** —
+  absent/error = enabled — so deploying changes nothing until you deliberately set
+  `savingsEnabled:false`.
+- **`0d5b8da`** — Dwolla customer creation deferred to the savings KYC path (iOS-only; already in
+  build ≥ 10). **Counsel is mid-review on this data-sharing change (Q1/Q2) — do not deploy the
+  backend before counsel signs off.**
+- Pending from the earlier audit (`f549dd9` / `#100`): the **`dwollaWebhook`** + the transfer
+  velocity / `transferLookup` firestore rules.
+
+**Gate:** two independent code reviews done/finishing; **counsel review (returns ~Jul 13) is still
+required** before this deploy.
+
+### Additions to the steps below
+- **Deploy rules too** — step 3's command must be `--only functions,firestore:rules` (the new
+  `counters` + `transferLookup` rules are Cloud-Functions-only; without them the velocity counter
+  and webhook lookup are unprotected/absent).
+- **Webhook secret (one-time):** `openssl rand -hex 32` → add `DWOLLA_WEBHOOK_SECRET=<value>` to
+  `backend/functions/.env`; after deploy, create the Dwolla webhook subscription pointing at
+  `https://us-central1-tithe-app-192e5.cloudfunctions.net/dwollaWebhook` with the SAME secret
+  (Dwolla dashboard → Webhooks). Sandbox + production need separate subscriptions.
+
+### Kill-switch verification — do BOTH states after the $1 smoke test
+1. **Enabled (default):** with no `config/launch` doc (or `savingsEnabled` absent), confirm the
+   savings path is offered and the $1 transfer works (the smoke test below already covers this).
+2. **Disabled:** in Firestore set doc `config/launch` → `{ savingsEnabled: false }`. Confirm
+   (a) `initiateDwollaTransfer` + `createDwollaCustomer` now reject with `failed-precondition`;
+   (b) a fresh app launch hides the savings card in Screen6 (the iOS mirror reads `getLaunchConfig`).
+   Then **delete the field / set `true`** to re-enable and confirm it returns.
+3. This is the launch de-risk: if Dwolla approval slips at the Jul 25 gate, ship with savings dark
+   by config — no binary change.
+
+---
 
 ## Pre-reqs (confirm before cutover)
 - [ ] **Dwolla production** KEY + SECRET issued (from the approved production account).
@@ -20,8 +64,9 @@ production keys are issued. This is the runbook for when they are.
    - `DWOLLA_ENV=production`
    - `DWOLLA_KEY=<dwolla prod key>` · `DWOLLA_SECRET=<dwolla prod secret>`
    - keep `PLAID_CLIENT_ID`, `PLAID_REDIRECT_URI`, `PLAID_WEBHOOK_URL`.
-3. `firebase deploy --only functions --project tithe-app-192e5` (user-authorized; Gen-2 loads
-   `.env` at deploy, so this propagates the production env).
+3. `firebase deploy --only functions,firestore:rules --project tithe-app-192e5` (user-authorized;
+   Gen-2 loads `.env` at deploy, so this propagates the production env; rules ship the new
+   `counters` + `transferLookup` locks — see the 2026-07-06 section above).
 4. Verify deployed env in Cloud Console (Functions → a function → Variables) shows `production`.
 
 ## Verification — READ THIS
