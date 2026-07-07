@@ -26,6 +26,13 @@ Run exactly as written in `DEVICE_TEST_CHECKLIST.md`, with ONE addition inside t
 **Privacy redaction** *(new this cycle)*
 - [ ] Open the KYC screen (Screen 9A) with fields filled → swipe to the App Switcher → the card must be redacted/blurred, not showing address/DOB/SSN-last-4. Same check on the bank-link screen (9B).
 
+**TitheWatch — the wrist mirror** *(new this cycle; needs the paired Watch + build 11+)*
+- [ ] Open TitheWatch with no saved app selection on the phone → Begin is disabled with "Set up your apps on the phone first."
+- [ ] With a saved selection: pick a duration on the wrist → Begin → the PHONE starts the session (shields apply) and the watch flips to the countdown with the stake line under it. The line must match the phone's (member-named destination included).
+- [ ] Start a session from the phone instead → the watch mirrors it within a few seconds without touching the watch.
+- [ ] Let a session run out → the watch shows the quiet "Kept." beat, then returns to ready. An early exit must show NO beat on the wrist — the phone owns that moment.
+- [ ] Airplane-mode the watch mid-session → nothing breaks on the phone; the watch re-syncs on reconnect (last-writer-wins context).
+
 ## Accessibility spot-checks (10 min)
 - [ ] Settings → Accessibility → Display & Text Size → Larger Text → max AX size. Walk: Dashboard (Begin button wraps, never clips) → Sign-in screen → session complete (Return). 
 - [ ] **Known open item at AX sizes:** the fork's amount + destination line can collide — the fix is staged awaiting your approval (LAUNCH-HARDENING-REPORT §staged). Look at it once at AX5 so you can judge the staged fix.
