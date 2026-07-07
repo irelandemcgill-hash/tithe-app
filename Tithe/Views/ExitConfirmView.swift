@@ -58,6 +58,31 @@ struct ExitConfirmView: View {
         ZStack {
             AppGradient.creamWarm.ignoresSafeArea()
 
+            // Scroll container (2026-07-06 QA finding 1): at AX5 the fixed
+            // layout clipped BOTH actions off-screen — a member at the largest
+            // type size could neither confirm nor decline on the money screen.
+            // minHeight pins the content to the viewport at standard sizes so
+            // the Spacers keep today's exact composition (basedOnSize = no
+            // scroll, no bounce there); at accessibility sizes the content
+            // grows past the viewport and simply scrolls.
+            GeometryReader { geo in
+                ScrollView(showsIndicators: false) {
+                    exitConfirmContent
+                        .frame(minHeight: geo.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+        .onAppear {
+            guard !amountShown else { return }
+            if reduceMotion { amountShown = true; return }
+            // The number arrives a beat after the screen settles — deliberate,
+            // matching the gravity of the money moment (drawer curve, slow).
+            withAnimation(AppMotion.cover.delay(0.3)) { amountShown = true }
+        }
+    }
+
+    private var exitConfirmContent: some View {
             VStack(alignment: .leading, spacing: 0) {
                 AppText.displayTitle("Your tithe is due.")
                     .fixedSize(horizontal: false, vertical: true)
@@ -123,14 +148,6 @@ struct ExitConfirmView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.xl)
-        }
-        .onAppear {
-            guard !amountShown else { return }
-            if reduceMotion { amountShown = true; return }
-            // The number arrives a beat after the screen settles — deliberate,
-            // matching the gravity of the money moment (drawer curve, slow).
-            withAnimation(AppMotion.cover.delay(0.3)) { amountShown = true }
-        }
     }
 }
 
