@@ -22,6 +22,12 @@ correctly excluded Plaid Transfer** (see below).
   ([Creating transfers](https://plaid.com/docs/transfer/creating-transfers/)). Git history
   confirms the old Plaid `transferCreate` was a `type:"debit"` stub, never a me-to-me rail —
   which is exactly why the team built Plaid(link) + Dwolla(move) in June.
+- **Moov — OUT (written confirmation from Moov, 2026-07-07).** Their reply: *"we do not support
+  your use case. Me-to-Me at Moov is only allowed for banks funding an account or wallets
+  approved by Visa for funding another wallet… No P2P/consumer wallet use cases (Moov currently
+  supports business wallets only)."* Moov's "me-to-me" = funding a wallet (e.g. checking →
+  Venmo), **not** moving between a consumer's two own external bank accounts. Definitive no for
+  Tithe. (Was ranked #3 in the matrix below — the qualifying question correctly killed it.)
 
 ## Candidate comparison (founder diligence, publicly-sourced, July 2026)
 
@@ -94,7 +100,16 @@ vendor risk, no Evolve exposure. Founder has requested a call with NMI.
   5-month freeze, June-2024 Fed cease-and-desist, 2024 breach, CEO FBI-arrested Oct 2025).
   Viable ONLY if Tithe can be on **GBank** (Sila's Feb-2025 second sponsor), not Evolve. Also
   capital-light (no raise since Jul 2021). Do not pursue further until NMI plays out.
+- **Moov — OUT** (written no, 2026-07-07). **Plaid Transfer — OUT** (docs-verified).
+- **Astra — last untested backup** (ranked #4, least transparency). Fire the qualifying question
+  as insurance, but secondary to the NMI call.
 - **Savings-dark — the guaranteed Aug 10 floor** regardless of any vendor outcome.
+
+**Signal:** 2 of 4 alternatives now definitively eliminated on the *same* me-to-me question.
+True external→external same-owner me-to-me (provider as MT, platform takes no custody) is
+**rare** — most providers only fund wallets (Moov) or move to/from the platform (Plaid, Stripe).
+This *reinforces* that Dwolla was the right architectural choice and that our already-built
+integration is the asset. The NMI call is now the critical path.
 
 ## Open items
 
