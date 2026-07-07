@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import ManagedSettings
+import SwiftData
 
 // MARK: - FitnessConsequenceService
 
@@ -63,6 +64,19 @@ final class FitnessConsequenceService: ObservableObject {
     private var currentMethod: TitheMethod = .wellbeing
     private var isPollingActive: Bool = false
 
+    /// SwiftData context for the Attention Ledger's fitness-delta stamps
+    /// (fitnessAtRedirectStart / fitnessAtUnlock on SchemaV4.FocusSession).
+    /// Injected via configure(modelContext:) from TitheApp, following the
+    /// AuditService pattern. Optional and never load-bearing — when nil,
+    /// stamps silently no-op and the consequence flow is untouched.
+    private var modelContext: ModelContext?
+
+    /// Primary-metric value captured at startGoalPolling. Held so the
+    /// unlock-time stamp can backfill fitnessAtRedirectStart if the SwiftData
+    /// dual-write of the earlyExit session had not landed yet when polling
+    /// began (the dual-write and the consequence trigger race on early exit).
+    private var redirectStartSnapshot: Double?
+
     // MARK: - Initializer
 
     init(
@@ -73,6 +87,15 @@ final class FitnessConsequenceService: ObservableObject {
         self.healthKitService = healthKitService
         self.consequenceStore = consequenceStore
         self.defaults = defaults
+    }
+
+    // MARK: - Configuration
+
+    /// Called from TitheApp after the ModelContainer is ready (AuditService
+    /// pattern). Enables the Attention Ledger fitness-delta stamps; without
+    /// it the service runs exactly as before — stamps are strictly additive.
+    func configure(modelContext: ModelContext) {
+        self.modelContext = modelContext
     }
 
     // MARK: - Public API
@@ -100,6 +123,14 @@ final class FitnessConsequenceService: ObservableObject {
         // Persist clears any stale secondary keys when this session is single-goal.
         goal.persist(to: defaults, primaryCurrent: 0, secondaryCurrent: 0)
 
+        // Attention Ledger delta stamp (additive; no-op without modelContext).
+        // Snapshot the primary metric's current value as the redirect-window
+        // baseline. Uses the service's existing HealthKit read path — values
+        // may be a refresh behind, which is the same staleness the polling
+        // loop itself starts from.
+        redirectStartSnapshot = progressValue(for: goal.primary)
+        stampRedirectStart()
+
         // Start 30-second Combine timer
         pollingCancellable = Timer.publish(every: 30, on: .main, in: .common)
             .autoconnect()
@@ -116,6 +147,7 @@ final class FitnessConsequenceService: ObservableObject {
         pollingCancellable?.cancel()
         pollingCancellable = nil
         isPollingActive = false
+        redirectStartSnapshot = nil
         fitnessState = .idle
         currentProgress = 0
         currentSecondaryProgress = 0
@@ -182,6 +214,11 @@ final class FitnessConsequenceService: ObservableObject {
 
         // Clear App Group fitness keys (primary + secondary)
         CompoundFitnessGoal.clearKeys(from: defaults)
+
+        // Attention Ledger delta stamp (additive; no-op without modelContext).
+        // The tick that reached this handler just refreshed HealthKit, so the
+        // primary metric's value IS the unlock-moment reading.
+        stampUnlock(value: progressValue(for: goal.primary))
 
         fitnessState = .completed
     }
@@ -252,6 +289,90 @@ final class FitnessConsequenceService: ObservableObject {
         if let data = try? JSONEncoder().encode(debt) {
             defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
         }
+    }
+
+    // MARK: - Attention Ledger Delta Stamps
+    //
+    // Additive writes to the two SchemaV4.FocusSession fields reserved for
+    // the Attention Ledger (fitnessAtRedirectStart / fitnessAtUnlock).
+    // Record-matching rules:
+    //   start:  newest session by endedAt with outcome .earlyExit, ended
+    //           within the last 6 hours, fitnessAtRedirectStart == nil.
+    //   unlock: same criteria but fitnessAtUnlock == nil; if the matched
+    //           record is missing its start stamp (the dual-write landed
+    //           after startGoalPolling ran), it is backfilled from the
+    //           snapshot taken at polling start so the pair stays coherent.
+    // Every stamp is wrapped in its own do/catch with a log on failure —
+    // a stamp miss NEVER touches the consequence flow.
+
+    /// Seconds of lookback when matching the earlyExit session record.
+    private static let stampLookbackSeconds: TimeInterval = 6 * 60 * 60
+
+    /// Stamps `fitnessAtRedirectStart` on the session that opened this
+    /// redirect-earned unlock window. No-op without a configured context or
+    /// when no record matches (the dual-write may not have landed yet — the
+    /// unlock stamp backfills from `redirectStartSnapshot` in that case).
+    private func stampRedirectStart() {
+        guard modelContext != nil, let snapshot = redirectStartSnapshot else { return }
+        do {
+            guard let session = try fetchStampCandidate(requireStartStamped: false) else { return }
+            session.fitnessAtRedirectStart = snapshot
+            try modelContext?.save()
+        } catch {
+            TitheLog.session.error("FitnessConsequenceService: redirect-start stamp failed — ledger fitness delta unavailable for this session: \(error)")
+        }
+    }
+
+    /// Stamps `fitnessAtUnlock` on the same session when the goal is met.
+    private func stampUnlock(value: Double) {
+        guard modelContext != nil else { return }
+        do {
+            guard let session = try fetchStampCandidate(requireStartStamped: true)
+                ?? fetchStampCandidate(requireStartStamped: false) else { return }
+            if session.fitnessAtRedirectStart == nil {
+                // Start stamp missed its window (dual-write race) — backfill
+                // from the polling-start snapshot so the delta stays honest.
+                guard let snapshot = redirectStartSnapshot else { return }
+                session.fitnessAtRedirectStart = snapshot
+            }
+            session.fitnessAtUnlock = value
+            try modelContext?.save()
+        } catch {
+            TitheLog.session.error("FitnessConsequenceService: unlock stamp failed — ledger fitness delta unavailable for this session: \(error)")
+        }
+    }
+
+    /// Fetches the newest recent earlyExit session eligible for stamping.
+    /// `requireStartStamped` selects between the unlock-stamp shape
+    /// (start != nil, unlock == nil) and the start-stamp shape (start == nil).
+    private func fetchStampCandidate(requireStartStamped: Bool) throws -> SchemaV4.FocusSession? {
+        guard let context = modelContext else { return nil }
+        let cutoff = Date().addingTimeInterval(-Self.stampLookbackSeconds)
+        let earlyExitRaw = SessionOutcome.earlyExit.rawValue
+
+        let predicate: Predicate<SchemaV4.FocusSession>
+        if requireStartStamped {
+            predicate = #Predicate<SchemaV4.FocusSession> {
+                $0.outcome == earlyExitRaw
+                    && $0.endedAt >= cutoff
+                    && $0.fitnessAtRedirectStart != nil
+                    && $0.fitnessAtUnlock == nil
+            }
+        } else {
+            predicate = #Predicate<SchemaV4.FocusSession> {
+                $0.outcome == earlyExitRaw
+                    && $0.endedAt >= cutoff
+                    && $0.fitnessAtRedirectStart == nil
+                    && $0.fitnessAtUnlock == nil
+            }
+        }
+
+        var descriptor = FetchDescriptor<SchemaV4.FocusSession>(
+            predicate: predicate,
+            sortBy: [SortDescriptor(\.endedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
     }
 
     // MARK: - Helpers

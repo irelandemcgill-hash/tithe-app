@@ -1,0 +1,500 @@
+import Foundation
+import SwiftData
+
+// MARK: - LedgerNarrative
+
+/// The Attention Ledger's narrative layer (Task 05, V1.1): a value type
+/// computed on demand from session history + consequence records. NEVER
+/// stored — every render recomputes from the canonical stores, so the
+/// narrative can never drift from the ledger it describes.
+///
+/// `compute(period:sessions:records:selectedCharity:now:)` is a pure
+/// function — every input is injected, including `now` — so the entire
+/// narrative surface is unit-testable with fixed dates and synthetic data
+/// (see LedgerViewTests). The `fetch` convenience wires the live stores.
+///
+/// Outcome-counting rule ("redirected" money): only records with
+/// `outcome == .completed` count toward `redirectCount` and
+/// `totalAmountRedirected`. That covers both fresh executed consequences
+/// and `.owed` records later fulfilled through Settlement (settling flips
+/// outcome to `.completed`). `.owed`, `.pending`, and `.expired` are
+/// excluded — the witness register reports money that actually moved,
+/// never money that might. This matches DashboardAccumulationEngine's
+/// `secondaryStatValue` precedent exactly.
+struct LedgerNarrative: Equatable {
+
+    // MARK: - Period
+
+    /// The window the narrative describes. Windows are calendar-aligned
+    /// (the week/month/quarter containing `now`), not rolling.
+    enum Period {
+        case week
+        case month
+        case quarter
+
+        /// Display label — "This week" / "This month" / "This quarter".
+        var label: String {
+            switch self {
+            case .week:    return "This week"
+            case .month:   return "This month"
+            case .quarter: return "This quarter"
+            }
+        }
+
+        /// The lowercase in-sentence form ("this month") used inside
+        /// narrative lines.
+        var sentenceWord: String {
+            switch self {
+            case .week:    return "this week"
+            case .month:   return "this month"
+            case .quarter: return "this quarter"
+            }
+        }
+
+        /// The previous-window comparison form ("last month").
+        var previousSentenceWord: String {
+            switch self {
+            case .week:    return "last week"
+            case .month:   return "last month"
+            case .quarter: return "last quarter"
+            }
+        }
+    }
+
+    // MARK: - Fields
+
+    let periodLabel: String
+    /// Hours actually spent focused in the period: `durationSeconds` summed
+    /// over `.completed` and `.earlyExit` sessions (time spent is real either
+    /// way; `.interrupted` is a system artifact, not attention directed).
+    /// Sessions are windowed by `endedAt`.
+    let focusHours: Double
+    /// Count of consequence records in the period whose redirect actually
+    /// executed (`outcome == .completed`), across all three methods.
+    let redirectCount: Int
+    /// Dollars that actually moved in the period — `.completed` records on
+    /// the money methods (`.future` / `.cause`). Fitness records carry a
+    /// goal value in `amountOrGoal`, not dollars, and are never summed here.
+    let totalAmountRedirected: Double
+    let charityImpactLine: String?
+    let fitnessImpactLine: String?
+    let savingsProjectionLine: String?
+
+    // MARK: - Copy Templates
+    //
+    // Every user-facing string the narrative layer can produce, in one
+    // place. CopyBank is owned by another workstream, so these live here
+    // as documented constants. Brand rules (hard): second person, present
+    // tense, declarative; no em dashes; no exclamation marks; no wellness
+    // vocabulary; witness register, never celebration. Savings copy never
+    // implies financial advice or investment returns (no "return",
+    // "invest", "grow", "earn").
+
+    enum Copy {
+
+        /// Charity impact, known cause category. Placeholders:
+        /// sessions phrase ("2 sessions"), cause name, period word
+        /// ("this month"), dollar amount ("$10"), lowercased category
+        /// ("healthcare").
+        static let charityImpactKnownCategory =
+            "You redirected %@ to %@ %@. That is %@ toward %@."
+
+        /// Charity impact, unknown Every.org slug — the generic ending
+        /// per the brief. Placeholders: sessions phrase, cause name,
+        /// period word, dollar amount.
+        static let charityImpactUnknownCategory =
+            "You redirected %@ to %@ %@. That is %@ toward work that matters."
+
+        /// Fitness impact base sentence. Placeholders: formatted delta
+        /// ("750"), metric noun ("steps"), period word ("this month").
+        static let fitnessImpact = "Your redirects added %@ %@ %@."
+
+        /// Fitness comparison sentence, appended ONLY when the previous
+        /// equal-length window has a nonzero delta baseline AND the current
+        /// delta exceeds it ("more" must be literally true — the witness
+        /// register never claims growth that did not happen). Placeholders:
+        /// whole percent ("50"), previous-period word ("last month").
+        static let fitnessComparison = " That is %@%% more than %@."
+
+        /// Savings projection: current quarter's completed savings
+        /// redirects, times four. Deliberately framed as a description of
+        /// pace, not a promise — "redirects" is the verb, never "earns",
+        /// "grows", or "returns". Placeholder: annual dollar estimate.
+        static let savingsProjection =
+            "At this pace, your attention redirects %@ to savings this year."
+
+        /// Weekly recap sentence 1. Placeholders: duration ("3h 20m"),
+        /// sessions phrase ("4 sessions").
+        static let recapFocus = "You focused for %@ across %@ this week."
+
+        /// Weekly recap sentence 2, redirects present. Placeholder:
+        /// redirects phrase ("2 redirects").
+        static let recapRedirects = "%@ happened."
+
+        /// Weekly recap sentence 2, zero-redirect week.
+        static let recapNoRedirects = "No redirects happened."
+
+        /// Weekly recap sentence 3 (only when redirects happened).
+        /// Placeholder: method words joined ("savings and charity").
+        static let recapDestinations = "They went to %@."
+
+        /// Weekly recap sentence 4 — the forward-facing close.
+        static let recapForward = "Next week is unwritten."
+    }
+
+    // MARK: - Compute (pure)
+
+    /// Builds the narrative from injected inputs. Pure — no store, no
+    /// clock, no App Group. Only sessions/records inside the calendar
+    /// window containing `now` count.
+    static func compute(
+        period: Period,
+        sessions: [FocusSession],
+        records: [ConsequenceRecord],
+        selectedCharity: Charity?,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> LedgerNarrative {
+        let window = Self.window(for: period, containing: now, calendar: calendar)
+
+        let sessionsInPeriod = sessions.filter { window.contains($0.endedAt) }
+        let recordsInPeriod = records.filter { window.contains($0.triggeredAt) }
+
+        let focusSeconds = sessionsInPeriod
+            .filter { $0.outcome == .completed || $0.outcome == .earlyExit }
+            .reduce(0) { $0 + $1.durationSeconds }
+        let focusHours = Double(focusSeconds) / 3600.0
+
+        // "Redirected" = executed. See the type doc for the counting rule.
+        let executed = recordsInPeriod.filter { $0.outcome == .completed }
+        let redirectCount = executed.count
+        let totalAmountRedirected = executed
+            .filter { $0.method != .wellbeing }
+            .reduce(0) { $0 + $1.amountOrGoal }
+
+        return LedgerNarrative(
+            periodLabel: period.label,
+            focusHours: focusHours,
+            redirectCount: redirectCount,
+            totalAmountRedirected: totalAmountRedirected,
+            charityImpactLine: charityLine(
+                period: period,
+                executed: executed,
+                selectedCharity: selectedCharity
+            ),
+            fitnessImpactLine: fitnessLine(
+                period: period,
+                window: window,
+                sessions: sessions,
+                recordsInPeriod: recordsInPeriod,
+                calendar: calendar
+            ),
+            savingsProjectionLine: savingsLine(
+                executed: executed,
+                allRecords: records,
+                now: now,
+                calendar: calendar
+            )
+        )
+    }
+
+    // MARK: - Fetch (convenience)
+
+    /// Thin live-store wrapper around `compute`. Fetches SwiftData session
+    /// history, consequence records, and the selected charity from the App
+    /// Group, then delegates. Never cached — callers recompute per load.
+    @MainActor
+    static func fetch(
+        period: Period = .month,
+        from context: ModelContext,
+        consequenceStore: ConsequenceStore = ConsequenceStore(),
+        now: Date = Date()
+    ) -> LedgerNarrative {
+        compute(
+            period: period,
+            sessions: fetchSessions(from: context),
+            records: consequenceStore.loadAll(),
+            selectedCharity: DonationStore().loadSelectedCharity(),
+            now: now
+        )
+    }
+
+    /// Live-store wrapper for the Sunday recap card. Returns nil when the
+    /// week has nothing to witness.
+    @MainActor
+    static func fetchWeeklyRecap(
+        from context: ModelContext,
+        consequenceStore: ConsequenceStore = ConsequenceStore(),
+        now: Date = Date()
+    ) -> String? {
+        weeklyRecap(
+            sessions: fetchSessions(from: context),
+            records: consequenceStore.loadAll(),
+            now: now
+        )
+    }
+
+    /// Fetches all SchemaV4 sessions and maps them to the value-type
+    /// FocusSession the pure functions consume. A fetch failure degrades to
+    /// an empty narrative rather than blocking the dashboard.
+    @MainActor
+    private static func fetchSessions(from context: ModelContext) -> [FocusSession] {
+        let descriptor = FetchDescriptor<SchemaV4.FocusSession>(
+            sortBy: [SortDescriptor(\.endedAt, order: .reverse)]
+        )
+        let models: [SchemaV4.FocusSession]
+        do {
+            models = try context.fetch(descriptor)
+        } catch {
+            TitheLog.session.error("LedgerNarrative: session fetch failed — narrative renders empty: \(error)")
+            return []
+        }
+        return models.map { model in
+            FocusSession(
+                id: model.id,
+                startedAt: model.startedAt,
+                endedAt: model.endedAt,
+                durationSeconds: model.durationSeconds,
+                targetDurationSeconds: model.targetDurationSeconds,
+                selectedAppNames: model.selectedAppNames,
+                outcome: model.sessionOutcome,
+                source: model.source,
+                fitnessAtRedirectStart: model.fitnessAtRedirectStart,
+                fitnessAtUnlock: model.fitnessAtUnlock
+            )
+        }
+    }
+
+    // MARK: - Weekly Recap (pure)
+
+    /// One paragraph, four sentences max, witness register: what happened
+    /// this week and where redirects went. Returns nil when the week holds
+    /// no sessions and no redirects — there is nothing to witness, so no
+    /// card. "Happened" counts every triggered record regardless of outcome
+    /// (a redirect happened even if the transfer is still pending); the
+    /// ledger numbers below the card keep the stricter executed-money rule.
+    static func weeklyRecap(
+        sessions: [FocusSession],
+        records: [ConsequenceRecord],
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> String? {
+        let window = Self.window(for: .week, containing: now, calendar: calendar)
+
+        let weekSessions = sessions.filter {
+            window.contains($0.endedAt) && ($0.outcome == .completed || $0.outcome == .earlyExit)
+        }
+        let weekRecords = records.filter { window.contains($0.triggeredAt) }
+
+        guard !weekSessions.isEmpty || !weekRecords.isEmpty else { return nil }
+
+        let seconds = weekSessions.reduce(0) { $0 + $1.durationSeconds }
+        let sessionsPhrase = "\(weekSessions.count) \(weekSessions.count == 1 ? "session" : "sessions")"
+
+        var sentences: [String] = [
+            String(format: Copy.recapFocus, formatDuration(seconds: seconds), sessionsPhrase)
+        ]
+
+        if weekRecords.isEmpty {
+            sentences.append(Copy.recapNoRedirects)
+        } else {
+            let redirectsPhrase = "\(weekRecords.count) \(weekRecords.count == 1 ? "redirect" : "redirects")"
+            sentences.append(String(format: Copy.recapRedirects, redirectsPhrase))
+            sentences.append(String(format: Copy.recapDestinations, methodWords(for: weekRecords)))
+        }
+
+        sentences.append(Copy.recapForward)
+        return sentences.joined(separator: " ")
+    }
+
+    /// Plain method words in a fixed order (savings, charity, fitness),
+    /// joined as English prose: "savings", "savings and charity",
+    /// "savings, charity, and fitness".
+    private static func methodWords(for records: [ConsequenceRecord]) -> String {
+        let present = Set(records.map(\.method))
+        var words: [String] = []
+        if present.contains(.future) { words.append("savings") }
+        if present.contains(.cause) { words.append("charity") }
+        if present.contains(.wellbeing) { words.append("fitness") }
+        switch words.count {
+        case 0:  return ""
+        case 1:  return words[0]
+        case 2:  return "\(words[0]) and \(words[1])"
+        default: return "\(words.dropLast().joined(separator: ", ")), and \(words.last ?? "")"
+        }
+    }
+
+    // MARK: - Impact Lines
+
+    /// Charity impact — only when the period has executed charity redirects
+    /// AND a charity is selected. Cause category resolves through
+    /// `CuratedCause.category(forSlug:)`; unknown slugs get the generic
+    /// "toward work that matters." ending per the brief. Category is
+    /// lowercased into the sentence ("Healthcare" reads as "healthcare").
+    private static func charityLine(
+        period: Period,
+        executed: [ConsequenceRecord],
+        selectedCharity: Charity?
+    ) -> String? {
+        let charityRecords = executed.filter { $0.method == .cause }
+        guard !charityRecords.isEmpty, let charity = selectedCharity else { return nil }
+
+        let count = charityRecords.count
+        let sessionsPhrase = "\(count) \(count == 1 ? "session" : "sessions")"
+        let amount = charityRecords.reduce(0) { $0 + $1.amountOrGoal }
+
+        if let category = CuratedCause.category(forSlug: charity.everyOrgSlug) {
+            return String(
+                format: Copy.charityImpactKnownCategory,
+                sessionsPhrase, charity.name, period.sentenceWord,
+                formatDollars(amount), category.lowercased()
+            )
+        }
+        return String(
+            format: Copy.charityImpactUnknownCategory,
+            sessionsPhrase, charity.name, period.sentenceWord,
+            formatDollars(amount)
+        )
+    }
+
+    /// Fitness impact — sum of (fitnessAtUnlock − fitnessAtRedirectStart)
+    /// over in-period sessions where both stamps exist and the delta is
+    /// positive. The comparison sentence appends only when the previous
+    /// equal-length window has a nonzero baseline AND the current delta
+    /// exceeds it (division guarded; "more" stays literally true).
+    /// Metric noun comes from the period's wellbeing consequence records
+    /// (the primary goal type stamped at trigger time); defaults to "steps".
+    private static func fitnessLine(
+        period: Period,
+        window: DateInterval,
+        sessions: [FocusSession],
+        recordsInPeriod: [ConsequenceRecord],
+        calendar: Calendar
+    ) -> String? {
+        let currentDelta = fitnessDelta(in: window, sessions: sessions)
+        guard currentDelta > 0 else { return nil }
+
+        let noun = metricNoun(for: recordsInPeriod)
+        var line = String(
+            format: Copy.fitnessImpact,
+            Int(currentDelta).formatted(), noun, period.sentenceWord
+        )
+
+        let previousWindow = Self.previousWindow(before: window, period: period, calendar: calendar)
+        let previousDelta = fitnessDelta(in: previousWindow, sessions: sessions)
+        if previousDelta > 0, currentDelta > previousDelta {
+            let percent = Int((((currentDelta - previousDelta) / previousDelta) * 100).rounded())
+            line += String(format: Copy.fitnessComparison, "\(percent)", period.previousSentenceWord)
+        }
+        return line
+    }
+
+    /// Positive redirect-earned fitness deltas summed across a window.
+    private static func fitnessDelta(in window: DateInterval, sessions: [FocusSession]) -> Double {
+        sessions
+            .filter { window.contains($0.endedAt) }
+            .compactMap { session -> Double? in
+                guard let start = session.fitnessAtRedirectStart,
+                      let unlock = session.fitnessAtUnlock,
+                      unlock > start else { return nil }
+                return unlock - start
+            }
+            .reduce(0, +)
+    }
+
+    /// Noun for the fitness delta. Steps is always the primary onboarding
+    /// metric, so "steps" is the honest default; when the period's wellbeing
+    /// records carry a different primary goal type, use its noun.
+    private static func metricNoun(for records: [ConsequenceRecord]) -> String {
+        let goalType = records
+            .filter { $0.method == .wellbeing }
+            .sorted { $0.triggeredAt > $1.triggeredAt }
+            .first?.goalType
+        switch goalType {
+        case .activeCalories:          return "calories"
+        case .exerciseMinutes:         return "active minutes"
+        case .steps, .specificWorkout, nil: return "steps"
+        }
+    }
+
+    /// Savings projection — only when the displayed period has executed
+    /// savings redirects. The pace is always computed over the calendar
+    /// quarter containing `now` (regardless of the displayed period), times
+    /// four. Descriptive, never advisory: no rate, no account language.
+    private static func savingsLine(
+        executed: [ConsequenceRecord],
+        allRecords: [ConsequenceRecord],
+        now: Date,
+        calendar: Calendar
+    ) -> String? {
+        guard executed.contains(where: { $0.method == .future }) else { return nil }
+
+        let quarterWindow = Self.window(for: .quarter, containing: now, calendar: calendar)
+        let quarterTotal = allRecords
+            .filter { $0.method == .future && $0.outcome == .completed && quarterWindow.contains($0.triggeredAt) }
+            .reduce(0) { $0 + $1.amountOrGoal }
+        guard quarterTotal > 0 else { return nil }
+
+        return String(format: Copy.savingsProjection, formatDollars(quarterTotal * 4))
+    }
+
+    // MARK: - Windows
+
+    /// Calendar-aligned window containing `date`. Quarter is derived
+    /// manually from the month (Calendar's `.quarter` interval support is
+    /// unreliable across Foundation versions).
+    static func window(for period: Period, containing date: Date, calendar: Calendar) -> DateInterval {
+        switch period {
+        case .week:
+            return calendar.dateInterval(of: .weekOfYear, for: date)
+                ?? DateInterval(start: date, duration: 0)
+        case .month:
+            return calendar.dateInterval(of: .month, for: date)
+                ?? DateInterval(start: date, duration: 0)
+        case .quarter:
+            let comps = calendar.dateComponents([.year, .month], from: date)
+            let quarterStartMonth = (((comps.month ?? 1) - 1) / 3) * 3 + 1
+            var startComps = DateComponents()
+            startComps.year = comps.year
+            startComps.month = quarterStartMonth
+            startComps.day = 1
+            guard let start = calendar.date(from: startComps),
+                  let end = calendar.date(byAdding: .month, value: 3, to: start)
+            else { return DateInterval(start: date, duration: 0) }
+            return DateInterval(start: start, end: end)
+        }
+    }
+
+    /// The equal-length calendar window immediately preceding `window`.
+    private static func previousWindow(before window: DateInterval, period: Period, calendar: Calendar) -> DateInterval {
+        let previousStart: Date?
+        switch period {
+        case .week:    previousStart = calendar.date(byAdding: .weekOfYear, value: -1, to: window.start)
+        case .month:   previousStart = calendar.date(byAdding: .month, value: -1, to: window.start)
+        case .quarter: previousStart = calendar.date(byAdding: .month, value: -3, to: window.start)
+        }
+        guard let start = previousStart else { return DateInterval(start: window.start, duration: 0) }
+        return DateInterval(start: start, end: window.start)
+    }
+
+    // MARK: - Formatting
+
+    /// Whole dollars render without cents, fractional amounts with two —
+    /// the LedgerView / ReceiptView idiom, verbatim.
+    static func formatDollars(_ amount: Double) -> String {
+        amount.truncatingRemainder(dividingBy: 1) == 0
+            ? String(format: "$%.0f", amount)
+            : String(format: "$%.2f", amount)
+    }
+
+    /// "3h 20m" / "45m" / "0m" — SessionStore.focusHoursFormatted's idiom.
+    static func formatDuration(seconds: Int) -> String {
+        let totalMinutes = seconds / 60
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        if hours == 0 && minutes == 0 { return "0m" }
+        if hours == 0 { return "\(minutes)m" }
+        if minutes == 0 { return "\(hours)h" }
+        return "\(hours)h \(minutes)m"
+    }
+}

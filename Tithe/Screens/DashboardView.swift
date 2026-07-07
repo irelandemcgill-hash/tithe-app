@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import FamilyControls
 
 // MARK: - Dashboard View
@@ -62,6 +63,21 @@ struct DashboardView: View {
     // IS the accountability.
     @State private var unsettledTotal: Double = 0
     @State private var unsettledCount: Int = 0
+
+    // Attention Ledger narrative (Task 05, V1.1). Computed fresh on every
+    // appear from SwiftData session history + ConsequenceStore — never
+    // cached beyond the view's lifetime, mirroring the auditHistory pattern.
+    // Default period is the current month; no period selector in V1.1.
+    @State private var ledgerNarrative: LedgerNarrative?
+    @State private var weeklyRecapText: String?
+
+    /// Sunday-recap dismissal marker. Stores the dismissal Date; the card
+    /// stays hidden while that date falls in the current calendar week, so
+    /// it naturally returns the following Sunday. No notification is ever
+    /// scheduled for this card.
+    private static let weeklyRecapDismissedAtKey = "tithe.ledger.weeklyRecapDismissedAt"
+
+    @Environment(\.modelContext) private var modelContext
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var dashboardScenePhase
@@ -160,6 +176,14 @@ struct DashboardView: View {
                         Spacer().frame(height: 32)
                     }
 
+                    // Attention Ledger — narrative layer, below the fold by
+                    // design: the active-session hero stays primary and the
+                    // practice metrics stay secondary. The ledger witnesses
+                    // the period ("This is what happened"); it never scores.
+                    attentionLedgerSection
+                        .padding(.horizontal, 20)
+                    Spacer().frame(height: 32)
+
                     // Quote — contextual, thin divider above
                     quoteCard
                         .padding(.horizontal, 28)
@@ -171,6 +195,7 @@ struct DashboardView: View {
                     loadData()
                     animateEntrance()
                     refreshAuditState()
+                    refreshLedgerState()
                     #if DEBUG
                     if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] == "setup" {
                         showingSetup = true
@@ -325,6 +350,39 @@ struct DashboardView: View {
     private func refreshAuditState() {
         auditHistory = auditService.fetchAuditHistory()
         daysSinceLastAudit = auditService.daysSinceLastAudit()
+    }
+
+    /// Recomputes the Attention Ledger narrative from SwiftData session
+    /// history + ConsequenceStore. Called on `.onAppear`, same cadence as
+    /// `refreshAuditState`. The weekly recap only computes on Sundays
+    /// (user's calendar) and only when not dismissed this week; nil hides
+    /// the card entirely.
+    private func refreshLedgerState() {
+        ledgerNarrative = LedgerNarrative.fetch(period: .month, from: modelContext)
+
+        let now = Date()
+        let isSunday = Calendar.current.component(.weekday, from: now) == 1
+        guard isSunday, !isRecapDismissedThisWeek(now: now) else {
+            weeklyRecapText = nil
+            return
+        }
+        weeklyRecapText = LedgerNarrative.fetchWeeklyRecap(from: modelContext, now: now)
+    }
+
+    /// True when the stored dismissal date falls inside the current
+    /// calendar week — the card returns the following Sunday.
+    private func isRecapDismissedThisWeek(now: Date) -> Bool {
+        guard let dismissedAt = UserDefaults.standard.object(forKey: Self.weeklyRecapDismissedAtKey) as? Date
+        else { return false }
+        return Calendar.current.isDate(dismissedAt, equalTo: now, toGranularity: .weekOfYear)
+    }
+
+    private func dismissWeeklyRecap() {
+        TitheHaptics.tap()
+        UserDefaults.standard.set(Date(), forKey: Self.weeklyRecapDismissedAtKey)
+        withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
+            weeklyRecapText = nil
+        }
     }
 
     // MARK: - Staggered Entrance Animation
@@ -746,6 +804,157 @@ struct DashboardView: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(value) \(label)")
+    }
+
+    // MARK: - Attention Ledger Section
+    // Narrative layer over the same stores the ledger reads (Task 05, V1.1).
+    // Register is witness, not celebration: the numbers state what happened
+    // this month, the impact lines say where redirected attention went.
+    // Weekly recap card appears at the top of the section on Sundays only,
+    // dismissible until the following Sunday.
+
+    private var attentionLedgerSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let recap = weeklyRecapText {
+                weeklyRecapCard(recap)
+            }
+
+            HStack(alignment: .firstTextBaseline) {
+                Text("YOUR ATTENTION LEDGER")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .textCase(.uppercase)
+                    .tracking(1.5)
+
+                Spacer()
+
+                Text(ledgerNarrative?.periodLabel ?? "This month")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(TitheColors.secondaryText)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            // The numbers are always visible — zeros are a true statement
+            // about the period, not a state to hide. Same stat vocabulary
+            // as the lifetime stats row above.
+            HStack(spacing: 10) {
+                statCard(value: ledgerHoursText, label: "Hours")
+                statCard(value: "\(ledgerNarrative?.redirectCount ?? 0)", label: "Redirects")
+                statCard(value: ledgerAmountText, label: "Redirected")
+            }
+
+            if !ledgerImpactLines.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(ledgerImpactLines, id: \.self) { line in
+                        Text(line)
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.top, 4)
+                .padding(.horizontal, 8)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(ledgerSectionAccessibilityLabel)
+    }
+
+    /// Focus hours for the period in the app's duration idiom ("3h 20m").
+    private var ledgerHoursText: String {
+        let hours = ledgerNarrative?.focusHours ?? 0
+        return LedgerNarrative.formatDuration(seconds: Int(hours * 3600))
+    }
+
+    private var ledgerAmountText: String {
+        LedgerNarrative.formatDollars(ledgerNarrative?.totalAmountRedirected ?? 0)
+    }
+
+    /// The non-nil impact lines, in fixed order: charity, fitness, savings.
+    private var ledgerImpactLines: [String] {
+        guard let narrative = ledgerNarrative else { return [] }
+        return [
+            narrative.charityImpactLine,
+            narrative.fitnessImpactLine,
+            narrative.savingsProjectionLine,
+        ].compactMap { $0 }
+    }
+
+    private var ledgerSectionAccessibilityLabel: String {
+        let narrative = ledgerNarrative
+        var parts = [
+            "Your Attention Ledger, \(narrative?.periodLabel.lowercased() ?? "this month").",
+            "\(ledgerHoursText) focused.",
+            "\(narrative?.redirectCount ?? 0) redirects.",
+            "\(ledgerAmountText) redirected.",
+        ]
+        parts.append(contentsOf: ledgerImpactLines)
+        return parts.joined(separator: " ")
+    }
+
+    // MARK: - Weekly Recap Card
+    // Sundays only. One paragraph, four sentences max, witness register.
+    // Dismissal persists via UserDefaults date key until the following
+    // Sunday. No notification is scheduled for this card, ever.
+
+    private func weeklyRecapCard(_ recap: String) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("THIS WEEK")
+                    .font(TitheTypography.captionLarge)
+                    .foregroundColor(
+                        colorScheme == .dark
+                            ? TitheColors.skye.opacity(TitheOpacity.strong)
+                            : TitheColors.rouge
+                    )
+                    .textCase(.uppercase)
+                    .tracking(1.5)
+
+                Spacer()
+
+                Button(action: dismissWeeklyRecap) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(TitheColors.secondaryText)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss weekly recap")
+                .accessibilityHint("Hides this recap until next Sunday")
+            }
+
+            Text(recap)
+                .font(TitheTypography.bodyMedium)
+                .foregroundColor(TitheColors.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(recapCardBackground)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Weekly recap. \(recap)")
+        .accessibilityActions {
+            Button("Dismiss weekly recap", action: dismissWeeklyRecap)
+        }
+    }
+
+    /// Same surface treatment as DashboardAuditCard's non-due state so the
+    /// recap reads as a peer card, not an alert.
+    private var recapCardBackground: some View {
+        let shape = RoundedRectangle(cornerRadius: TitheRadius.lg)
+        return Group {
+            if colorScheme == .dark {
+                shape
+                    .fill(TitheColors.surface)
+                    .overlay(shape.strokeBorder(TitheColors.skye.opacity(0.08), lineWidth: 1))
+            } else {
+                shape
+                    .fill(Color.white.opacity(TitheOpacity.heavy))
+                    .overlay(shape.strokeBorder(Color.black.opacity(0.04), lineWidth: 1))
+            }
+        }
     }
 
     // MARK: - Quote Card

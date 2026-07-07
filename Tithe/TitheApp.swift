@@ -94,6 +94,10 @@ struct TitheApp: App {
             healthKitService: healthKitSvc,
             consequenceStore: consequenceStore
         )
+        // Model context enables the Attention Ledger's per-redirect fitness
+        // delta stamps (fitnessAtRedirectStart/fitnessAtUnlock). Never
+        // load-bearing: the consequence flow is unchanged when absent.
+        fitnessConsequenceSvc.configure(modelContext: container.mainContext)
 
         // Wire fitness dispatch closure into ConsequenceService
         let consequenceSvc = ConsequenceService(
