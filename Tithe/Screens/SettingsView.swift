@@ -14,6 +14,7 @@ struct SettingsView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var calendarSyncEnabled: Bool = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
+    @State private var showCalendarDeniedSheet = false
     @State private var showDeleteConfirmation = false
     @State private var isDeletingAccount = false
     @State private var showingPlaidLink = false
@@ -111,7 +112,7 @@ struct SettingsView: View {
         settingsGroup(title: "CALENDAR") {
             VStack(spacing: 0) {
                 HStack {
-                    Text("Sync with Calendar")
+                    Text(CopyBank.CalendarSync.syncToggleLabel)
                         .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.primaryText)
                     Spacer()
@@ -122,9 +123,19 @@ struct SettingsView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
                 .onChange(of: calendarSyncEnabled) { _, enabled in
-                    AppGroup.defaults.set(enabled, forKey: AppGroup.Keys.calendarSyncEnabled)
                     if enabled {
-                        Task { _ = await calendarService.requestCalendarAccess() }
+                        // enableCalendarSync persists the flag only when access
+                        // is actually granted — the toggle never stays ON
+                        // without calendar access. On denial, revert the toggle
+                        // and surface the path back (no silent failure).
+                        Task {
+                            if await calendarService.enableCalendarSync() == .denied {
+                                calendarSyncEnabled = false
+                                showCalendarDeniedSheet = true
+                            }
+                        }
+                    } else {
+                        AppGroup.defaults.set(false, forKey: AppGroup.Keys.calendarSyncEnabled)
                     }
                 }
 
@@ -132,7 +143,7 @@ struct SettingsView: View {
                     sectionDivider
 
                     NavigationLink(destination: CalendarChooserView()) {
-                        settingsNavRow(label: "Choose Calendars")
+                        settingsNavRow(label: CopyBank.CalendarSync.chooseCalendars)
                     }
                 }
 
@@ -170,6 +181,57 @@ struct SettingsView: View {
                 }
             }
         }
+        .sheet(isPresented: $showCalendarDeniedSheet) {
+            calendarDeniedSheet
+        }
+    }
+
+    /// Recovery sheet shown when the member turns calendar sync on but OS-level
+    /// calendar access is denied. Mirrors Screen7's denied-permission pattern:
+    /// deep-link to Settings.app, quiet dismiss.
+    private var calendarDeniedSheet: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(CopyBank.CalendarSync.deniedTitle)
+                .font(TitheTypography.headlineSmall)
+                .foregroundColor(TitheColors.primaryText)
+
+            Text(CopyBank.CalendarSync.deniedBody)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer()
+
+            Button {
+                showCalendarDeniedSheet = false
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            } label: {
+                Text(CopyBank.CalendarSync.deniedPrimary)
+                    .font(TitheTypography.labelMedium)
+                    .foregroundColor(TitheColors.accentForeground)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(TitheColors.accent)
+                    .cornerRadius(TitheRadius.md)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                showCalendarDeniedSheet = false
+            } label: {
+                Text(CopyBank.CalendarSync.deniedDismiss)
+                    .font(TitheTypography.labelMedium)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(32)
+        .presentationDetents([.height(280)])
+        .presentationDragIndicator(.visible)
+        .background(TitheColors.background)
     }
 
     // MARK: - Account

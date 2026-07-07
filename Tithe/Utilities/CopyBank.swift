@@ -331,6 +331,50 @@ enum CopyBank {
         static let settingsEntry = "Build a starting schedule"
     }
 
+    // MARK: - Calendar Sync
+    //
+    // Settings CALENDAR section + calendar-sourced session history line.
+    // Named `CalendarSync` (not `Calendar`) so Foundation.Calendar is never
+    // shadowed inside this namespace.
+    enum CalendarSync {
+
+        // Settings rows — labels were already live inline in SettingsView;
+        // centralized here unchanged.
+        // approved
+
+        /// Settings toggle label for calendar-triggered sessions.
+        static let syncToggleLabel = "Sync with Calendar"
+
+        /// Settings nav row to the calendar chooser.
+        static let chooseCalendars = "Choose Calendars"
+
+        // Denied-permission recovery sheet — shown when the member turns the
+        // toggle on but calendar access is denied at the OS level. States the
+        // condition and the path back; never pleads.
+        // pending review
+
+        /// Denied sheet title.
+        static let deniedTitle = "Calendar access is off."
+
+        /// Denied sheet body. "Events on the calendars you choose" — not
+        /// "confirmed events": personal events with no invitees carry no
+        /// confirmed status, and they trigger sessions too.
+        static let deniedBody = "Tithe starts sessions from events on the calendars you choose. Allow calendar access in Settings to turn this on."
+
+        /// Denied sheet primary action — deep-links to Settings.app.
+        static let deniedPrimary = "Open Settings"
+
+        /// Denied sheet quiet dismiss.
+        static let deniedDismiss = "Not now"
+
+        // Session history — witness register, no celebration.
+        // pending review
+
+        /// One-line source attribution in the expanded session detail for
+        /// sessions with source == .calendar.
+        static let historySourceLine = "Started from your calendar."
+    }
+
     /// Subscription notification copy. Voice: observational, factual.
     /// Identity-framed, never price-based.
     enum SubscriptionCopy {

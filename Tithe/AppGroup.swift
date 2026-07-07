@@ -175,6 +175,13 @@ enum AppGroup {
         /// String — rotating motivational quote written at session start, read by ShieldConfigExtension.
         static let shieldQuote = "tithe.shield.quote"
 
+        /// String (DeviceActivityName rawValue) — which activity applied the current
+        /// shields. Written by DeviceActivityMonitorExtension on intervalDidStart when
+        /// it applies shields; checked on intervalDidEnd so an unrelated scheduled
+        /// window ending cannot tear down another session's shields. Removed after
+        /// the owning activity clears. Absent = legacy behavior (clear unconditionally).
+        static let shieldOwnerActivity = "tithe.shield.ownerActivity"
+
         // MARK: Fitness Consequence (Phase 6)
 
         /// Double — current fitness progress toward goal (steps, calories, minutes).

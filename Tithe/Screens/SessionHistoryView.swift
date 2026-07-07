@@ -212,6 +212,15 @@ struct SessionHistoryView: View {
 
                     Spacer()
 
+                    // Quiet source indicator — calendar-triggered sessions only.
+                    // The expanded detail carries the words; this just marks the row.
+                    if session.sessionSource == .calendar {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 12))
+                            .foregroundColor(TitheColors.secondaryText)
+                            .accessibilityHidden(true)
+                    }
+
                     outcomeBadge(for: session.sessionOutcome)
 
                     Image(systemName: expandedSessionId == session.id ? "chevron.up" : "chevron.down")
@@ -224,7 +233,10 @@ struct SessionHistoryView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(formatDuration(session.durationSeconds)) session, \(outcomeName(session.sessionOutcome))")
+            .accessibilityLabel(
+                "\(formatDuration(session.durationSeconds)) session, \(outcomeName(session.sessionOutcome))"
+                + (session.sessionSource == .calendar ? ", started from your calendar" : "")
+            )
             .accessibilityHint(expandedSessionId == session.id ? "Collapse details" : "Show details")
 
             // Expanded detail
@@ -303,6 +315,13 @@ struct SessionHistoryView: View {
                         .font(TitheTypography.bodyXSmall)
                         .foregroundColor(TitheColors.primaryText)
                 }
+            }
+
+            // Source — calendar-triggered sessions only. One line, witness register.
+            if session.sessionSource == .calendar {
+                Text(CopyBank.CalendarSync.historySourceLine)
+                    .font(TitheTypography.bodyXSmall)
+                    .foregroundColor(TitheColors.secondaryText)
             }
 
             // Apps

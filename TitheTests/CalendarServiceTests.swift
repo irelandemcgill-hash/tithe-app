@@ -1,5 +1,6 @@
 import XCTest
 import EventKit
+import FamilyControls
 import BackgroundTasks
 @testable import Tithe
 
@@ -36,9 +37,11 @@ final class MockEventStore: EventStoreProtocol {
 
 final class MockBGTaskScheduler: BGTaskSchedulerProtocol {
     var submittedIdentifiers: [String] = []
+    var submittedRequests: [BGTaskRequest] = []
 
     func submit(_ taskRequest: BGTaskRequest) throws {
         submittedIdentifiers.append(taskRequest.identifier)
+        submittedRequests.append(taskRequest)
     }
 }
 
@@ -52,14 +55,50 @@ final class CalendarServiceTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        clearAppGroupSessionKeys()
         mockStore = MockEventStore()
         mockScheduler = MockBGTaskScheduler()
     }
 
     override func tearDown() {
+        clearAppGroupSessionKeys()
         mockStore = nil
         mockScheduler = nil
         super.tearDown()
+    }
+
+    /// The trigger tests drive a REAL SessionService, which writes wall-clock
+    /// session state into the shared App Group — clear it on both sides so no
+    /// test leaks an "active session" into its neighbors.
+    private func clearAppGroupSessionKeys() {
+        let keys = [
+            AppGroup.Keys.sessionScheduledEnd,
+            AppGroup.Keys.sessionStartedAt,
+            AppGroup.Keys.sessionActiveTargetSeconds,
+            AppGroup.Keys.sessionActiveAppNames,
+            AppGroup.Keys.sessionActiveSource,
+            AppGroup.Keys.sessionIsActive,
+            AppGroup.Keys.blockedAppsData,
+            AppGroup.Keys.calendarPendingEvent,
+        ]
+        for key in keys {
+            AppGroup.defaults.removeObject(forKey: key)
+        }
+    }
+
+    /// Writes a valid encoded FamilyActivitySelection where triggerIfAllowed reads it.
+    private func stageBlockedApps() throws {
+        let data = try JSONEncoder().encode(FamilyActivitySelection())
+        AppGroup.defaults.set(data, forKey: AppGroup.Keys.blockedAppsData)
+    }
+
+    private func makeProxy(startingIn startOffset: TimeInterval, endingIn endOffset: TimeInterval) -> CalendarEventProxy {
+        CalendarEventProxy(
+            eventIdentifier: "EK-TEST",
+            calendarTitle: "Work",
+            startDate: Date().addingTimeInterval(startOffset),
+            endDate: Date().addingTimeInterval(endOffset)
+        )
     }
 
     // MARK: - Test 1: Permission Gating (CAL-01)
@@ -84,6 +123,31 @@ final class CalendarServiceTests: XCTestCase {
         XCTAssertTrue(mockStore.requestAccessCalled)
     }
 
+    // MARK: - Test 1b: Denied-permission recovery — the sync flag never persists ON without access
+
+    func testEnableCalendarSync_granted_persistsEnabled() async {
+        mockStore.mockStatus = .fullAccess
+        let service = CalendarService(eventStore: mockStore, taskScheduler: mockScheduler)
+
+        let result = await service.enableCalendarSync()
+
+        XCTAssertEqual(result, .enabled)
+        XCTAssertTrue(AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled))
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.calendarSyncEnabled)
+    }
+
+    func testEnableCalendarSync_denied_persistsDisabled() async {
+        mockStore.mockStatus = .denied
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.calendarSyncEnabled)
+        let service = CalendarService(eventStore: mockStore, taskScheduler: mockScheduler)
+
+        let result = await service.enableCalendarSync()
+
+        XCTAssertEqual(result, .denied)
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled))
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.calendarSyncEnabled)
+    }
+
     // MARK: - Test 2: Proxy Round-Trip
 
     func testProxyRoundTrip() throws {
@@ -106,21 +170,92 @@ final class CalendarServiceTests: XCTestCase {
 
     // MARK: - Test 3: Priority Guard (CAL-03)
 
-    func testPriorityGuard_activeSession_doesNotTrigger() async {
-        // CalendarService without sessionService means sessionService is nil,
-        // which means phase.isActive defaults to false — session WOULD trigger.
-        // With nil sessionService, triggerIfAllowed should do nothing (no session service to call).
-        let service = CalendarService(eventStore: mockStore, sessionService: nil, taskScheduler: mockScheduler)
+    func testPriorityGuard_activeSession_doesNotTrigger() async throws {
+        // A REAL SessionService with a session in flight — the single §4B
+        // priority lock in startSession must refuse the calendar trigger.
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+        sessionService.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        XCTAssertTrue(sessionService.phase.isActive)
+        let phaseBefore = sessionService.phase
 
-        let proxy = CalendarEventProxy(
-            eventIdentifier: "EK-456",
-            calendarTitle: "Meeting",
-            startDate: Date(),
-            endDate: Date().addingTimeInterval(3600)
+        try stageBlockedApps()
+        AppGroup.defaults.set(Data([0x7B, 0x7D]), forKey: AppGroup.Keys.calendarPendingEvent)
+
+        let service = CalendarService(eventStore: mockStore, sessionService: sessionService, taskScheduler: mockScheduler)
+        await service.triggerIfAllowed(proxy: makeProxy(startingIn: 300, endingIn: 3900))
+
+        // The in-flight session is untouched — no second start.
+        XCTAssertEqual(sessionService.phase, phaseBefore)
+        XCTAssertEqual(sessionService.durationMinutes, 25)
+        // A refused start leaves the staged event in place so the next rescan retries.
+        XCTAssertNotNil(AppGroup.defaults.data(forKey: AppGroup.Keys.calendarPendingEvent))
+    }
+
+    func testPriorityGuard_idleSession_triggersWithCalendarSource() async throws {
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+        XCTAssertEqual(sessionService.phase, .idle)
+
+        try stageBlockedApps()
+        AppGroup.defaults.set(Data([0x7B, 0x7D]), forKey: AppGroup.Keys.calendarPendingEvent)
+
+        let service = CalendarService(eventStore: mockStore, sessionService: sessionService, taskScheduler: mockScheduler)
+        await service.triggerIfAllowed(proxy: makeProxy(startingIn: 0, endingIn: 1800))
+
+        XCTAssertTrue(sessionService.phase.isActive)
+        // Source recorded — the persisted active-session source is .calendar (§4B).
+        XCTAssertEqual(
+            AppGroup.defaults.string(forKey: AppGroup.Keys.sessionActiveSource),
+            SessionSource.calendar.rawValue
         )
+        // A successful start clears the staged event so stale metadata never lingers.
+        XCTAssertNil(AppGroup.defaults.data(forKey: AppGroup.Keys.calendarPendingEvent))
+    }
 
-        // Should not crash — sessionService is nil so no session starts
-        await service.triggerIfAllowed(proxy: proxy)
+    // MARK: - Test 3b: Session duration covers the event from NOW, not the event length
+
+    func testTriggerDuration_futureStart_coversUntilEventEnd() async throws {
+        // Event starts 10 min from now, ends 40 min from now. The session must
+        // run ~40 minutes (now -> event end), not the 30-minute event length —
+        // otherwise it ends before the meeting does.
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+
+        try stageBlockedApps()
+
+        let service = CalendarService(eventStore: mockStore, sessionService: sessionService, taskScheduler: mockScheduler)
+        await service.triggerIfAllowed(proxy: makeProxy(startingIn: 10 * 60, endingIn: 40 * 60))
+
+        XCTAssertTrue(sessionService.phase.isActive)
+        // Rounded down from now -> endDate; allow one minute of slack for test runtime.
+        XCTAssertTrue(
+            (39...40).contains(sessionService.durationMinutes),
+            "Expected ~40 min session, got \(sessionService.durationMinutes)"
+        )
+    }
+
+    func testTriggerDuration_eventAlreadyEnded_doesNotStart() async throws {
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+
+        try stageBlockedApps()
+
+        let service = CalendarService(eventStore: mockStore, sessionService: sessionService, taskScheduler: mockScheduler)
+        await service.triggerIfAllowed(proxy: makeProxy(startingIn: -3600, endingIn: -60))
+
+        XCTAssertEqual(sessionService.phase, .idle)
+    }
+
+    // MARK: - Test 3c: Event status filter — exclude cancelled/tentative, allow the rest
+
+    func testShouldTrigger_confirmedAndNoneAllowed_canceledAndTentativeExcluded() {
+        // .none is the status of most personal events with no invitees — filtering
+        // FOR .confirmed silently dropped them and the feature never fired.
+        XCTAssertTrue(CalendarService.shouldTrigger(status: .confirmed))
+        XCTAssertTrue(CalendarService.shouldTrigger(status: .none))
+        XCTAssertFalse(CalendarService.shouldTrigger(status: .canceled))
+        XCTAssertFalse(CalendarService.shouldTrigger(status: .tentative))
     }
 
     // MARK: - Test 4: Reschedule (CAL-04)
@@ -132,5 +267,20 @@ final class CalendarServiceTests: XCTestCase {
 
         XCTAssertEqual(mockScheduler.submittedIdentifiers.count, 1)
         XCTAssertEqual(mockScheduler.submittedIdentifiers.first, "tithe.calendar.rescan")
+    }
+
+    func testScheduleNextRescan_earliestBeginDateIsFifteenMinutesOut() throws {
+        let service = CalendarService(eventStore: mockStore, taskScheduler: mockScheduler)
+
+        service.scheduleNextRescan()
+
+        let request = try XCTUnwrap(mockScheduler.submittedRequests.first)
+        let earliest = try XCTUnwrap(request.earliestBeginDate)
+        XCTAssertEqual(
+            earliest.timeIntervalSinceNow,
+            15 * 60,
+            accuracy: 5,
+            "Rescan should be requested ~15 minutes out"
+        )
     }
 }

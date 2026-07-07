@@ -27,6 +27,14 @@ protocol BGTaskSchedulerProtocol {
 
 extension BGTaskScheduler: BGTaskSchedulerProtocol {}
 
+// MARK: - CalendarSyncEnableResult
+
+/// Outcome of a user-initiated attempt to turn calendar sync on.
+enum CalendarSyncEnableResult {
+    case enabled
+    case denied
+}
+
 // MARK: - CalendarService
 
 @MainActor
@@ -70,6 +78,19 @@ final class CalendarService: ObservableObject {
         }
     }
 
+    /// Turns calendar sync on, but only if calendar access is actually held.
+    /// The `calendarSyncEnabled` flag is written here — never optimistically by
+    /// the UI — so the toggle can never persist ON without access (no silent
+    /// failure: a denial reaches the caller, which surfaces recovery).
+    func enableCalendarSync() async -> CalendarSyncEnableResult {
+        if await requestCalendarAccess() {
+            AppGroup.defaults.set(true, forKey: AppGroup.Keys.calendarSyncEnabled)
+            return .enabled
+        }
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.calendarSyncEnabled)
+        return .denied
+    }
+
     // MARK: - Rescan (CAL-02)
 
     func rescanIfEnabled() async {
@@ -92,17 +113,27 @@ final class CalendarService: ObservableObject {
     /// arrives while any session is in flight is refused there and simply
     /// dropped here; the next rescan re-evaluates.
     func triggerIfAllowed(proxy: CalendarEventProxy) async {
-        let durationMinutes = Int(proxy.endDate.timeIntervalSince(proxy.startDate) / 60)
+        // Duration runs from NOW to the event's end, not the event's own length:
+        // the rescan can fire up to 15 minutes before the event starts, and a
+        // session sized to the event length would end before the meeting does.
+        let durationMinutes = Int(proxy.endDate.timeIntervalSinceNow / 60)
         guard durationMinutes > 0 else { return }
 
         // Read blocked apps from AppGroup — calendar sessions use the user's default app list
         if let appsData = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
            let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: appsData) {
-            sessionService?.startSession(
+            let started = sessionService?.startSession(
                 durationMinutes: durationMinutes,
                 activitySelection: selection,
                 source: .calendar
-            )
+            ) ?? false
+            // Clear the staged event only on a successful start. A refused start
+            // (priority lock) leaves it in place so the next rescan can retry;
+            // clearing on success keeps stale event metadata out of the shared
+            // container (it was previously written on every rescan and never removed).
+            if started {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.calendarPendingEvent)
+            }
         }
     }
 
@@ -116,6 +147,15 @@ final class CalendarService: ObservableObject {
 
     // MARK: - Fetch Events
 
+    /// Whether an event with this status may trigger a session. The Decision Log
+    /// (§4B) requires cancelled and tentative events to be explicitly ignored —
+    /// everything else triggers. Filtering FOR `.confirmed` (the old behavior)
+    /// silently dropped `.none`, the status of most personal events with no
+    /// invitees, so the feature never fired for typical users.
+    static func shouldTrigger(status: EKEventStatus) -> Bool {
+        status != .canceled && status != .tentative
+    }
+
     private func fetchUpcomingEvents(within minutes: Int = 15) -> [CalendarEventProxy] {
         guard eventStore.authorizationStatusForEvents() == .fullAccess else { return [] }
         let selectedIDs = Set(AppGroup.defaults.stringArray(forKey: AppGroup.Keys.calendarSelectedIDs) ?? [])
@@ -128,7 +168,7 @@ final class CalendarService: ObservableObject {
 
         let predicate = eventStore.predicateForEvents(withStart: now, end: end, calendars: calendars)
         return eventStore.events(matching: predicate)
-            .filter { $0.status == .confirmed }
+            .filter { Self.shouldTrigger(status: $0.status) }
             .map {
                 CalendarEventProxy(
                     eventIdentifier: $0.eventIdentifier,
