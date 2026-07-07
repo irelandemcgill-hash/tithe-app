@@ -218,8 +218,9 @@ struct WatchSessionView: View {
             .opacity(bridge.canStartRemotely ? 1 : 0.4)
 
             if !bridge.canStartRemotely {
-                // pending CMO review — one clear-register line, new copy.
-                Text("Set up your apps on the phone first.")
+                // CMO-blessed 2026-07-07: member's state as subject, witness
+                // register — Tithe reports, never instructs.
+                Text("Your apps aren't set up yet. That happens on the phone.")
                     .font(.footnote)
                     .foregroundColor(WatchPalette.cream.opacity(0.6))
                     .multilineTextAlignment(.center)

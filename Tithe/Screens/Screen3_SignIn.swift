@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Sign in with Apple (Dev-Handoff system — mist setup screen)
 //
-// Mist instrument ground: kicker callback ("No account needed, until now."),
+// Mist instrument ground: kicker callback ("No account needed. Until now."),
 // display title, a NoteBlock of what an account keeps (your audit / path /
 // schedule), the system-style Apple button, a trust footnote. Self-chromed.
 // Button label "Continue with Apple" (Apple-approved, ruling F5). The Apple
@@ -38,7 +38,7 @@ struct Screen3_SignIn: View {
                     Spacer()
                 }
 
-                Text("No account needed, until now.")
+                Text("No account needed. Until now.")
                     .font(AppFont.bodySmall)
                     .foregroundColor(AppColor.ink40)
                     .padding(.top, Space.lg)
