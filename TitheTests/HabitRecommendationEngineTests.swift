@@ -181,3 +181,187 @@ final class HabitRecommendationEngineTests: XCTestCase {
         }
     }
 }
+
+// MARK: - RedirectRecommendationEngineTests
+
+/// Pure-core tests for the Social Media Audit personalization engine (V1.1).
+/// The decision rules, guards, and context-line formatting are static and
+/// side-effect free; container-backed fingerprint tests live in
+/// SchemaV3Tests.swift (AuditPersonalizationV4Tests).
+@MainActor
+final class RedirectRecommendationEngineTests: XCTestCase {
+
+    private typealias Engine = RedirectRecommendationEngine
+    private typealias Response = AuditQuestionBank.UniversalQuestion.Response
+
+    private func signals(
+        intent: String? = nil,
+        pattern: String? = nil,
+        delta: String? = nil,
+        preferred: TitheMethod? = nil,
+        current: TitheMethod? = nil,
+        configured: Set<TitheMethod> = [],
+        calendarTitle: String? = nil,
+        hour: Int = 10
+    ) -> Engine.Signals {
+        Engine.Signals(
+            primaryUseIntent: intent,
+            emotionalPattern: pattern,
+            valuesDelta: delta,
+            preferredRedirect: preferred,
+            currentMethod: current,
+            configuredMethods: configured,
+            calendarEventTitle: calendarTitle,
+            hourOfDay: hour
+        )
+    }
+
+    // MARK: - Verbatim Mapping Rules
+
+    func test_inspirationPlusEmptier_recommendsCharity_withVerbatimRationale() {
+        let result = Engine.decide(signals(
+            intent: Response.inspiration,
+            pattern: Response.emptier,
+            current: .future,
+            configured: [.cause, .future]
+        ))
+
+        XCTAssertEqual(result?.method, .cause)
+        XCTAssertEqual(result?.rationale, "Your attention is worth more than what this gives you.")
+    }
+
+    func test_dopaminePlusAway_recommendsSavings_withVerbatimRationale() {
+        let result = Engine.decide(signals(
+            intent: Response.dopamine,
+            delta: Response.away,
+            current: .cause,
+            configured: [.cause, .future]
+        ))
+
+        XCTAssertEqual(result?.method, .future)
+        XCTAssertEqual(result?.rationale, "Put that impulse to work.")
+    }
+
+    // MARK: - Configuration Guard
+
+    func test_mappedMethodUnconfigured_returnsNil_neverSubstitutes() {
+        // Rule 1 maps to charity, but charity is unconfigured. The fingerprint
+        // fallback (savings) must NOT be substituted.
+        let result = Engine.decide(signals(
+            intent: Response.inspiration,
+            pattern: Response.emptier,
+            preferred: .future,
+            current: .wellbeing,
+            configured: [.future, .wellbeing]
+        ))
+
+        XCTAssertNil(result, "Unconfigured mapped method must yield nil, not a substitute")
+    }
+
+    func test_fallbackPreferredMethodUnconfigured_returnsNil() {
+        let result = Engine.decide(signals(
+            preferred: .cause,
+            current: .future,
+            configured: [.future]
+        ))
+
+        XCTAssertNil(result)
+    }
+
+    // MARK: - Same-Method Suppression
+
+    func test_mappedMethodEqualsCurrentMethod_returnsNil() {
+        let result = Engine.decide(signals(
+            intent: Response.dopamine,
+            delta: Response.away,
+            current: .future,
+            configured: [.future, .cause]
+        ))
+
+        XCTAssertNil(result, "Recommending the method already selected is noise")
+    }
+
+    func test_fallbackPreferredEqualsCurrentMethod_returnsNil() {
+        let result = Engine.decide(signals(
+            preferred: .cause,
+            current: .cause,
+            configured: [.cause]
+        ))
+
+        XCTAssertNil(result)
+    }
+
+    // MARK: - No Signal
+
+    func test_noAuditSignalAndNoFingerprint_returnsNil() {
+        let result = Engine.decide(signals(
+            current: .future,
+            configured: [.future, .cause, .wellbeing]
+        ))
+
+        XCTAssertNil(result, "No signal must never fabricate a recommendation")
+    }
+
+    // MARK: - Fingerprint Fallback
+
+    func test_fallback_usesPreferredRedirect_withContextRationale() {
+        let result = Engine.decide(signals(
+            intent: Response.connection, // no mapped rule fires
+            preferred: .cause,
+            current: .future,
+            configured: [.cause, .future],
+            calendarTitle: "Deep Work",
+            hour: 9
+        ))
+
+        XCTAssertEqual(result?.method, .cause)
+        XCTAssertEqual(result?.rationale, "During Deep Work, you usually redirect to charity.")
+    }
+
+    // MARK: - Context Line Formatting (pure)
+
+    func test_contextRationale_calendarTitleWinsOverTimeOfDay() {
+        let line = Engine.contextRationale(for: .future, calendarEventTitle: "Board Prep", hourOfDay: 9)
+        XCTAssertEqual(line, "During Board Prep, you usually redirect to savings.")
+    }
+
+    func test_contextRationale_emptyCalendarTitleFallsBackToDaypart() {
+        let line = Engine.contextRationale(for: .wellbeing, calendarEventTitle: "", hourOfDay: 9)
+        XCTAssertEqual(line, "Your morning sessions usually redirect to fitness.")
+    }
+
+    func test_contextRationale_daypartLines() {
+        XCTAssertEqual(
+            Engine.contextRationale(for: .cause, calendarEventTitle: nil, hourOfDay: 13),
+            "Your afternoon sessions usually redirect to charity."
+        )
+        XCTAssertEqual(
+            Engine.contextRationale(for: .future, calendarEventTitle: nil, hourOfDay: 20),
+            "Your evening sessions usually redirect to savings."
+        )
+        XCTAssertEqual(
+            Engine.contextRationale(for: .future, calendarEventTitle: nil, hourOfDay: 23),
+            "Your late night sessions usually redirect to savings."
+        )
+    }
+
+    func test_daypartBoundaries() {
+        XCTAssertEqual(Engine.daypart(for: 4), "late night")
+        XCTAssertEqual(Engine.daypart(for: 5), "morning")
+        XCTAssertEqual(Engine.daypart(for: 11), "morning")
+        XCTAssertEqual(Engine.daypart(for: 12), "afternoon")
+        XCTAssertEqual(Engine.daypart(for: 16), "afternoon")
+        XCTAssertEqual(Engine.daypart(for: 17), "evening")
+        XCTAssertEqual(Engine.daypart(for: 21), "evening")
+        XCTAssertEqual(Engine.daypart(for: 22), "late night")
+    }
+
+    // MARK: - Attention Style
+
+    func test_attentionStyle_derivation() {
+        XCTAssertEqual(Engine.attentionStyle(from: [Response.emptier, Response.emptier, Response.neutral]), "depleting")
+        XCTAssertEqual(Engine.attentionStyle(from: [Response.satisfied]), "restorative")
+        XCTAssertEqual(Engine.attentionStyle(from: [Response.neutral, Response.neutral]), "neutral")
+        XCTAssertNil(Engine.attentionStyle(from: []))
+    }
+}

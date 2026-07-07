@@ -53,9 +53,12 @@ private struct AuditHistoryRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var platformCount: Int {
-        let platforms = Set(audit.responses.map { $0.questionText })
-        // Each platform has 4 questions. Count unique platforms by dividing total responses.
-        return max(1, audit.responses.count / 4)
+        // Re-identify platforms from the persisted legacy question texts —
+        // correct for both 4-question (pre-V1.1) and 7-question audits.
+        let platforms = Set(audit.responses.compactMap {
+            AuditQuestionBank.platform(forQuestionText: $0.questionText)
+        })
+        return max(1, platforms.count)
     }
 
     private var completedCommitmentCount: Int {

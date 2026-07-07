@@ -3,7 +3,8 @@ import Foundation
 // MARK: - Audit Platform
 
 /// Platforms supported by the Algorithm Audit.
-/// Each platform has 4 questions targeting specific algorithmic manipulation patterns.
+/// Each platform has 4 legacy questions targeting specific algorithmic
+/// manipulation patterns, plus 3 universal personalization questions.
 enum AuditPlatform: String, CaseIterable, Identifiable, Codable {
     case instagram
     case tiktok
@@ -47,6 +48,14 @@ enum AuditPlatform: String, CaseIterable, Identifiable, Codable {
 struct AuditQuestion: Identifiable {
     let id: UUID
     let platform: AuditPlatform
+
+    /// Stable identity for the universal personalization questions, read back
+    /// later by matching persisted `AuditResponse.questionText` against the
+    /// bank (see `AuditQuestionBank.key(forQuestionText:)`). Nil for the
+    /// legacy per-platform questions. This struct is never persisted, so the
+    /// field is safe to add against the frozen SchemaV4.
+    let key: String?
+
     let questionText: String
     let context: String
     let responseOptions: [String]
@@ -55,10 +64,12 @@ struct AuditQuestion: Identifiable {
         platform: AuditPlatform,
         questionText: String,
         context: String,
-        responseOptions: [String] = AuditQuestionBank.defaultResponses
+        responseOptions: [String] = AuditQuestionBank.defaultResponses,
+        key: String? = nil
     ) {
         self.id = UUID()
         self.platform = platform
+        self.key = key
         self.questionText = questionText
         self.context = context
         self.responseOptions = responseOptions
@@ -79,8 +90,25 @@ enum AuditQuestionBank {
         CopyBank.AlgorithmAudit.responseOften,
     ]
 
-    /// Returns exactly 4 questions for the given platform.
+    /// Questions each platform receives: 4 legacy mechanism questions plus
+    /// the universal personalization questions. AuditService derives its
+    /// progress and navigation math from this — never hardcode the count.
+    static var questionsPerPlatform: Int {
+        legacyQuestionsPerPlatform + UniversalQuestion.all.count
+    }
+
+    /// The frozen legacy count. The commitment map in
+    /// CommitmentGeneratorService is indexed against these four.
+    static let legacyQuestionsPerPlatform = 4
+
+    /// Returns the full question list for the given platform:
+    /// 4 legacy mechanism questions followed by the 3 universal questions.
     static func questions(for platform: AuditPlatform) -> [AuditQuestion] {
+        legacyQuestions(for: platform) + universalQuestions(for: platform)
+    }
+
+    /// The 4 platform-specific mechanism questions only.
+    static func legacyQuestions(for platform: AuditPlatform) -> [AuditQuestion] {
         switch platform {
         case .instagram: return instagramQuestions
         case .tiktok: return tiktokQuestions
@@ -89,6 +117,127 @@ enum AuditQuestionBank {
         case .snapchat: return snapchatQuestions
         case .facebook: return facebookQuestions
         case .reddit: return redditQuestions
+        }
+    }
+
+    // MARK: - Stable-Key Lookup
+
+    /// Canonical question text for a universal question key. AuditResponse
+    /// persists only questionText, so this is the single source of truth
+    /// stored responses are matched against.
+    static func questionText(for key: String) -> String? {
+        UniversalQuestion.all.first { $0.key == key }?.questionText
+    }
+
+    /// Reverse lookup: re-identifies a persisted response's universal key
+    /// from its stored questionText. Nil for legacy questions and free text.
+    static func key(forQuestionText text: String) -> String? {
+        UniversalQuestion.all.first { $0.questionText == text }?.key
+    }
+
+    /// Re-identifies which platform a persisted LEGACY response belongs to
+    /// from its stored questionText. Nil for the universal questions (they
+    /// are asked once per platform and carry no platform identity) and for
+    /// unrecognized text.
+    static func platform(forQuestionText text: String) -> AuditPlatform? {
+        legacyQuestionPlatformByText[text]
+    }
+
+    private static let legacyQuestionPlatformByText: [String: AuditPlatform] = {
+        var map: [String: AuditPlatform] = [:]
+        for platform in AuditPlatform.allCases {
+            for question in legacyQuestions(for: platform) {
+                map[question.questionText] = platform
+            }
+        }
+        return map
+    }()
+
+    // MARK: - Universal Questions (V1.1 personalization)
+
+    /// The three audit-wide questions appended to every platform's list.
+    /// Their answers feed RedirectRecommendationEngine and the values
+    /// fingerprint. Keys are stable identifiers; the questionText is the
+    /// canonical persisted form.
+    enum UniversalQuestion {
+
+        enum Key {
+            static let primaryUseIntent = "primary_use_intent"
+            static let emotionalPattern = "emotional_pattern"
+            static let valuesDelta = "values_delta"
+        }
+
+        /// Response options for the universal questions. Persisted verbatim
+        /// as AuditResponse.responseText — treat as frozen once shipped.
+        enum Response {
+            static let dopamine = "Dopamine"
+            static let distraction = "Distraction"
+            static let inspiration = "Inspiration"
+            static let connection = "Connection"
+
+            static let satisfied = "Satisfied"
+            static let neutral = "Neutral"
+            static let emptier = "Emptier than when I started"
+
+            static let toward = "Toward"
+            static let neither = "Neither"
+            static let away = "Away"
+        }
+
+        struct Template {
+            let key: String
+            let questionText: String
+            let context: String
+            let responseOptions: [String]
+        }
+
+        static let all: [Template] = [
+            Template(
+                key: Key.primaryUseIntent,
+                questionText: "What do you come here for?",
+                context: "The reason you open an app and the reason it keeps you there are rarely the same. Naming the first makes the second visible.",
+                responseOptions: [
+                    Response.dopamine,
+                    Response.distraction,
+                    Response.inspiration,
+                    Response.connection,
+                ]
+            ),
+            Template(
+                key: Key.emotionalPattern,
+                questionText: "How does scrolling usually end for you?",
+                context: "Feeds are tuned to extend the session, not to end it well. How you feel at the end is a more honest measure than how long you stayed.",
+                responseOptions: [
+                    Response.satisfied,
+                    Response.neutral,
+                    Response.emptier,
+                ]
+            ),
+            Template(
+                key: Key.valuesDelta,
+                questionText: "Is this platform moving you toward or away from what you care about?",
+                context: "Engagement metrics measure attention, not direction. You are the only one keeping score of where this time actually goes.",
+                responseOptions: [
+                    Response.toward,
+                    Response.neither,
+                    Response.away,
+                ]
+            ),
+        ]
+    }
+
+    /// Builds the universal questions for a platform. The questionText is
+    /// identical across platforms by design — responses are audit-wide
+    /// signals, aggregated per key rather than per platform.
+    static func universalQuestions(for platform: AuditPlatform) -> [AuditQuestion] {
+        UniversalQuestion.all.map { template in
+            AuditQuestion(
+                platform: platform,
+                questionText: template.questionText,
+                context: template.context,
+                responseOptions: template.responseOptions,
+                key: template.key
+            )
         }
     }
 

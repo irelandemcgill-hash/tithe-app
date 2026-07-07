@@ -76,14 +76,13 @@ final class AuditService: ObservableObject {
     /// Calculated as (total questions answered) / (total questions across all selected platforms).
     var progress: Double {
         guard !selectedPlatforms.isEmpty else { return 0 }
-        let totalQuestions = selectedPlatforms.count * 4
         let answeredQuestions = responses.values.reduce(0) { $0 + $1.count }
         return Double(answeredQuestions) / Double(totalQuestions)
     }
 
     /// Total number of questions across all selected platforms.
     var totalQuestions: Int {
-        selectedPlatforms.count * 4
+        selectedPlatforms.count * AuditQuestionBank.questionsPerPlatform
     }
 
     /// Number of questions answered so far.
@@ -109,7 +108,9 @@ final class AuditService: ObservableObject {
     ///
     /// - Parameters:
     ///   - questionText: The question text being answered.
-    ///   - responseText: The user's selected response ("Never", "Rarely", "Sometimes", "Often").
+    ///   - responseText: The user's selected response (one of the question's
+    ///     responseOptions — the frequency scale for legacy questions, custom
+    ///     options for the universal questions).
     func recordResponse(questionText: String, responseText: String) {
         guard let platform = currentPlatform else { return }
 
@@ -136,7 +137,7 @@ final class AuditService: ObservableObject {
     func advanceToNextQuestion() -> Bool {
         guard isAuditInProgress else { return false }
 
-        let questionsPerPlatform = 4
+        let questionsPerPlatform = AuditQuestionBank.questionsPerPlatform
 
         if currentQuestionIndex < questionsPerPlatform - 1 {
             // More questions for the current platform
@@ -164,7 +165,7 @@ final class AuditService: ObservableObject {
             return true
         } else if currentPlatformIndex > 0 {
             currentPlatformIndex -= 1
-            currentQuestionIndex = 3 // last question of the previous platform
+            currentQuestionIndex = AuditQuestionBank.questionsPerPlatform - 1 // last question of the previous platform
             return true
         } else {
             return false
@@ -267,13 +268,19 @@ final class AuditService: ObservableObject {
             pendingPersistInserts = []
             TitheLog.audit.info("AuditService: audit completed — \(self.selectedPlatforms.count) platforms, \(finalCommitments.count) commitments")
 
-            // 7. Mirror aggregate data to Firestore (non-blocking, non-fatal)
+            // 7. Refresh the values fingerprint from the just-persisted audit.
+            // Local only — fingerprint mirroring to Firestore is gated on
+            // communityOptIn and lands with V2. The aggregate mirror below is
+            // unchanged and carries no fingerprint fields.
+            RedirectRecommendationEngine(modelContext: context).refreshValuesFingerprint()
+
+            // 8. Mirror aggregate data to Firestore (non-blocking, non-fatal)
             mirrorToFirestore(audit: audit, platforms: selectedPlatforms, commitmentCount: finalCommitments.count)
 
-            // 8. Snapshot current blocked apps for behaviour trigger comparison
+            // 9. Snapshot current blocked apps for behaviour trigger comparison
             snapshotBlockedApps()
 
-            // 9. Schedule 30-day check-in notification
+            // 10. Reset the 30-day check-in cadence (dashboard card, no push)
             scheduleAuditCheckIn()
 
         } catch {
@@ -339,6 +346,26 @@ final class AuditService: ObservableObject {
             return try context.fetch(descriptor)
         } catch {
             TitheLog.audit.error("AuditService: fetch history failed — \(error)")
+            return []
+        }
+    }
+
+    /// Fetches every prior commitment across all audits, newest first.
+    /// Drives the check-in sheet's completion toggles: commitments are
+    /// reviewed before any new questions are asked.
+    func fetchAllCommitments() -> [SchemaV4.AuditCommitment] {
+        guard let context = modelContext else {
+            TitheLog.audit.error("AuditService: modelContext not configured — cannot fetch commitments")
+            return []
+        }
+
+        do {
+            let descriptor = FetchDescriptor<SchemaV4.AuditCommitment>(
+                sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+            )
+            return try context.fetch(descriptor)
+        } catch {
+            TitheLog.audit.error("AuditService: fetch commitments failed — \(error)")
             return []
         }
     }
@@ -432,14 +459,18 @@ final class AuditService: ObservableObject {
         defaults.removeObject(forKey: Keys.auditInProgress)
     }
 
-    // MARK: - Periodic Check-In Scheduling
+    // MARK: - Periodic Check-In Cadence
 
-    /// Schedules a local notification 30 days after the most recent audit.
-    /// Cancels any existing check-in first. Called automatically on audit completion.
+    /// Resets the 30-day periodic check-in cadence after an audit completes.
+    ///
+    /// The periodic check-in is a dashboard-card cadence, never a push:
+    /// DashboardAuditCard renders "Audit due" once `daysSinceLastAudit() >= 30`,
+    /// and the foreground behaviour check offers the dismissible sheet. This
+    /// method only cancels the push notification older builds scheduled for
+    /// the 30-day path so existing installs stop receiving it. Behaviour-
+    /// triggered notifications, if any, are a separate path and unaffected.
     func scheduleAuditCheckIn() {
-        guard let lastDate = lastAuditDate() else { return }
-        guard let checkInDate = Calendar.current.date(byAdding: .day, value: 30, to: lastDate) else { return }
-        NotificationService.shared.scheduleAuditCheckIn(at: checkInDate)
+        NotificationService.shared.cancelAuditCheckIn()
     }
 
     // MARK: - Behaviour Triggers

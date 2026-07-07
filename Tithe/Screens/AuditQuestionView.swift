@@ -29,7 +29,7 @@ struct AuditQuestionView: View {
 
             // Kicker: platform · position.
             if let platform = platform {
-                Text("\(platform.displayName) · \(auditService.currentQuestionIndex + 1) of 4")
+                Text("\(platform.displayName) · \(auditService.currentQuestionIndex + 1) of \(AuditQuestionBank.questionsPerPlatform)")
                     .font(TitheTypography.suedeKicker)
                     .tracking(3.2)
                     .textCase(.uppercase)

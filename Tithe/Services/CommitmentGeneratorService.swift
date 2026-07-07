@@ -20,8 +20,9 @@ enum CommitmentGeneratorService {
     ///
     /// - Parameters:
     ///   - platform: The platform being audited.
-    ///   - responses: The user's responses to the 4 questions for this platform.
-    /// - Returns: 2-3 `SchemaV4.AuditCommitment` instances targeting mechanisms the user experiences.
+    ///   - responses: The user's responses to the platform's questions
+    ///     (4 legacy mechanism questions plus the universal questions).
+    /// - Returns: Up to 3 `SchemaV4.AuditCommitment` instances targeting mechanisms the user experiences.
     static func generateCommitments(
         for platform: AuditPlatform,
         responses: [SchemaV4.AuditResponse]
@@ -32,7 +33,21 @@ enum CommitmentGeneratorService {
         // A response of "Never" means the user does not experience that mechanism — skip it.
         var selectedTexts: [String] = []
 
-        for (index, response) in responses.enumerated() {
+        // Universal signal: the user says this platform moves them away from
+        // what they care about. The honest response to that is a boundary,
+        // not a settings tweak — the block list commitment leads the list.
+        if saidMovingAway(in: responses) {
+            selectedTexts.append(blockListActionDescription(for: platform))
+        }
+
+        // The index mapping below pairs LEGACY responses with the commitment
+        // map (indices 0-3). Universal responses carry a stable key and are
+        // excluded so they can never shift or misfire the legacy mapping.
+        let legacyResponses = responses.filter {
+            AuditQuestionBank.key(forQuestionText: $0.questionText) == nil
+        }
+
+        for (index, response) in legacyResponses.enumerated() {
             guard response.responseText != CopyBank.AlgorithmAudit.responseNever else { continue }
             guard index < commitmentTexts.count else { continue }
 
@@ -65,7 +80,34 @@ enum CommitmentGeneratorService {
         }
     }
 
+    // MARK: - Block List Commitment
+
+    /// Canonical action text for the block list commitment. Completing it is
+    /// wired to the system FamilyActivityPicker (see CommitmentToggleRow) —
+    /// the picker result persists to the user's default block list.
+    static func blockListActionDescription(for platform: AuditPlatform) -> String {
+        "Add \(platform.displayName) to your Tithe block list"
+    }
+
+    /// Re-identifies a persisted commitment as the block list commitment so
+    /// the completion UI can present the FamilyActivityPicker instead of a
+    /// bare toggle. Matches on the canonical action text.
+    static func isBlockListCommitment(_ commitment: SchemaV4.AuditCommitment) -> Bool {
+        guard let platform = AuditPlatform(rawValue: commitment.platform) else { return false }
+        return commitment.actionDescription == blockListActionDescription(for: platform)
+    }
+
     // MARK: - Private Helpers
+
+    /// True when the values_delta universal question was answered "Away"
+    /// for this platform's response set.
+    private static func saidMovingAway(in responses: [SchemaV4.AuditResponse]) -> Bool {
+        typealias Universal = AuditQuestionBank.UniversalQuestion
+        return responses.contains { response in
+            AuditQuestionBank.key(forQuestionText: response.questionText) == Universal.Key.valuesDelta
+                && response.responseText == Universal.Response.away
+        }
+    }
 
     /// Returns true for "Often" responses — indicates stronger algorithmic pull.
     private static func isHighEngagement(_ responseText: String) -> Bool {

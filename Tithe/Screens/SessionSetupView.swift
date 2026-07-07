@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import FamilyControls
 
 // MARK: - SessionSetupView (UI 2.0 — "01 Cover · set the session", pearl ground)
@@ -17,6 +18,7 @@ struct SessionSetupView: View {
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @Environment(\.dismiss) var dismiss
+    @Environment(\.modelContext) private var modelContext
 
     // MARK: - Local State
 
@@ -27,6 +29,10 @@ struct SessionSetupView: View {
     @State private var pickerHours: Int = 0
     @State private var pickerMinutes: Int = 25
     @State private var showAuthAlert: Bool = false
+
+    // Redirect recommendation card — computed once on appear, nil = no card.
+    @State private var recommendation: RedirectRecommendation? = nil
+    @State private var recommendationApplied: Bool = false
 
     private let presetDurations = [15, 25, 45, 60]
 
@@ -70,6 +76,15 @@ struct SessionSetupView: View {
                 appSelectionSection
                     .padding(.top, Space.lg)
 
+                // Redirect recommendation — one sentence, one CTA, quiet
+                // dismiss. Inline and never blocking: sits below the config
+                // controls, above the cover display.
+                if let recommendation {
+                    recommendationCard(recommendation)
+                        .padding(.top, Space.lg)
+                        .transition(.opacity)
+                }
+
                 Spacer(minLength: Space.lg)
 
                 // Cover display (lower graphite area) — champagne hero.
@@ -111,6 +126,7 @@ struct SessionSetupView: View {
                let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
                 activitySelection = saved
             }
+            loadRecommendationIfNeeded()
         }
         .alert("Screen Time Access Required", isPresented: $showAuthAlert) {
             Button("Enable Access") { Task { await focusAuthService.requestAuthorization() } }
@@ -242,6 +258,84 @@ struct SessionSetupView: View {
         if appCount > 0 { parts.append("\(appCount) app\(appCount == 1 ? "" : "s")") }
         if catCount > 0 { parts.append("\(catCount) categor\(catCount == 1 ? "y" : "ies")") }
         return parts.joined(separator: ", ") + " selected"
+    }
+
+    // MARK: - Recommendation Card
+
+    /// One sentence + one CTA + a quiet dismiss. Applying writes the
+    /// recommended method through OnboardingState (the same App Group write
+    /// Settings makes) and confirms in-card; dismissing snoozes the card for
+    /// the rest of the day.
+    private func recommendationCard(_ rec: RedirectRecommendation) -> some View {
+        typealias Copy = RedirectRecommendationEngine.Copy
+        return VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(alignment: .center) {
+                AppText.eyebrow(Copy.cardKicker, color: AppColor.ink40)
+                Spacer()
+                Button(action: dismissRecommendation) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(AppColor.ink40)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+                .accessibilityLabel("Dismiss suggestion")
+                .accessibilityHint("Hides this suggestion for the rest of the day")
+            }
+
+            Text(recommendationApplied ? Copy.appliedConfirmation(for: rec.method) : rec.rationale)
+                .font(AppFont.body)
+                .foregroundColor(AppColor.ink)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if !recommendationApplied {
+                Button {
+                    applyRecommendation(rec)
+                } label: {
+                    Text(Copy.ctaLabel(for: rec.method).uppercased())
+                        .font(AppFont.ctaLabel)
+                        .tracking(AppFont.Track.ctaLabel)
+                        .foregroundColor(AppColor.ink)
+                        .padding(.horizontal, Space.md)
+                        .frame(minHeight: 36)
+                        .overlay(Capsule().strokeBorder(AppColor.ink.opacity(0.30), lineWidth: 1))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+                .padding(.top, Space.xxs)
+                .accessibilityLabel(Copy.ctaLabel(for: rec.method))
+            }
+        }
+        .padding(.horizontal, Space.md)
+        .padding(.vertical, Space.sm)
+        .overlay(
+            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                .strokeBorder(AppColor.hair, lineWidth: 1)
+        )
+        .accessibilityElement(children: .contain)
+    }
+
+    /// Computed once per appearance. Nothing renders when the engine returns
+    /// nil or the card was dismissed earlier today.
+    private func loadRecommendationIfNeeded() {
+        guard recommendation == nil,
+              !recommendationApplied,
+              !RedirectRecommendationEngine.CardDismissal.isDismissedToday() else { return }
+        recommendation = RedirectRecommendationEngine(modelContext: modelContext).recommendation()
+    }
+
+    /// Deliberate, user-initiated method change — identical to the write
+    /// Settings makes (OnboardingState persists to AppGroup.Keys.selectedMethod).
+    private func applyRecommendation(_ rec: RedirectRecommendation) {
+        TitheHaptics.selection()
+        onboardingState.selectedMethod = rec.method
+        withAnimation { recommendationApplied = true }
+    }
+
+    private func dismissRecommendation() {
+        RedirectRecommendationEngine.CardDismissal.recordDismissal()
+        withAnimation { recommendation = nil }
     }
 
     // MARK: - Consequence row (hairline-bracketed, cream on the dark cover)

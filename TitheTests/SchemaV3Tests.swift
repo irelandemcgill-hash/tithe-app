@@ -199,3 +199,229 @@ final class SchemaV3Tests: XCTestCase {
         }
     }
 }
+
+// MARK: - AuditPersonalizationV4Tests
+
+/// V1.1 Social Media Audit personalization: question bank stable keys,
+/// block-list commitment generation, and values-fingerprint derivation
+/// against a seeded in-memory SchemaV4 container. Pure decision-rule tests
+/// live in HabitRecommendationEngineTests.swift (RedirectRecommendationEngineTests).
+@MainActor
+final class AuditPersonalizationV4Tests: XCTestCase {
+
+    private typealias Universal = AuditQuestionBank.UniversalQuestion
+
+    private var container: ModelContainer!
+    private var context: ModelContext!
+    private var suite: UserDefaults!
+    private let suiteName = "test.audit.personalization"
+
+    override func setUpWithError() throws {
+        let schema = Schema(versionedSchema: SchemaV4.self)
+        let config = ModelConfiguration(isStoredInMemoryOnly: true)
+        container = try ModelContainer(for: schema, configurations: [config])
+        context = ModelContext(container)
+        suite = UserDefaults(suiteName: suiteName)
+        suite.removePersistentDomain(forName: suiteName)
+    }
+
+    override func tearDown() {
+        suite.removePersistentDomain(forName: suiteName)
+        suite = nil
+        context = nil
+        container = nil
+    }
+
+    // MARK: - Question Bank: 7 Questions Per Platform
+
+    func test_everyPlatformHasSevenQuestions_legacyThenUniversal() {
+        for platform in AuditPlatform.allCases {
+            let questions = AuditQuestionBank.questions(for: platform)
+            XCTAssertEqual(questions.count, 7, "\(platform.rawValue) should have 4 legacy + 3 universal questions")
+            XCTAssertEqual(AuditQuestionBank.questionsPerPlatform, questions.count)
+
+            // First four are legacy (no key), last three carry stable keys in order.
+            XCTAssertTrue(questions.prefix(4).allSatisfy { $0.key == nil })
+            XCTAssertEqual(
+                questions.suffix(3).map(\.key),
+                [Universal.Key.primaryUseIntent, Universal.Key.emotionalPattern, Universal.Key.valuesDelta]
+            )
+        }
+    }
+
+    func test_universalQuestions_carryCustomResponseOptions() {
+        let questions = AuditQuestionBank.questions(for: .instagram)
+
+        let intent = questions.first { $0.key == Universal.Key.primaryUseIntent }
+        XCTAssertEqual(intent?.responseOptions, ["Dopamine", "Distraction", "Inspiration", "Connection"])
+
+        let pattern = questions.first { $0.key == Universal.Key.emotionalPattern }
+        XCTAssertEqual(pattern?.responseOptions, ["Satisfied", "Neutral", "Emptier than when I started"])
+
+        let delta = questions.first { $0.key == Universal.Key.valuesDelta }
+        XCTAssertEqual(delta?.responseOptions, ["Toward", "Neither", "Away"])
+
+        // Legacy questions keep the default frequency scale.
+        XCTAssertEqual(questions[0].responseOptions, AuditQuestionBank.defaultResponses)
+    }
+
+    // MARK: - Question Bank: Stable-Key Round-Trip
+
+    func test_keyForQuestionText_roundTripsForAllThreeKeys() throws {
+        let keys = [
+            Universal.Key.primaryUseIntent,
+            Universal.Key.emotionalPattern,
+            Universal.Key.valuesDelta,
+        ]
+        for key in keys {
+            let text = try XCTUnwrap(AuditQuestionBank.questionText(for: key), "Missing canonical text for \(key)")
+            XCTAssertEqual(AuditQuestionBank.key(forQuestionText: text), key)
+        }
+        XCTAssertNil(AuditQuestionBank.questionText(for: "unknown_key"))
+        XCTAssertNil(AuditQuestionBank.key(forQuestionText: "Not a bank question"))
+    }
+
+    func test_platformForQuestionText_resolvesLegacyOnly() {
+        for platform in AuditPlatform.allCases {
+            for question in AuditQuestionBank.legacyQuestions(for: platform) {
+                XCTAssertEqual(AuditQuestionBank.platform(forQuestionText: question.questionText), platform)
+            }
+        }
+        // Universal questions are shared across platforms — no platform identity.
+        let universalText = AuditQuestionBank.questionText(for: Universal.Key.valuesDelta)!
+        XCTAssertNil(AuditQuestionBank.platform(forQuestionText: universalText))
+    }
+
+    // MARK: - Block-List Commitment Generation
+
+    func test_valuesDeltaAway_generatesBlockListCommitmentFirst() {
+        let legacy = AuditQuestionBank.legacyQuestions(for: .instagram)
+        let responses = [
+            SchemaV4.AuditResponse(questionText: legacy[0].questionText, responseText: "Sometimes"),
+            SchemaV4.AuditResponse(
+                questionText: AuditQuestionBank.questionText(for: Universal.Key.valuesDelta)!,
+                responseText: Universal.Response.away
+            ),
+        ]
+
+        let commitments = CommitmentGeneratorService.generateCommitments(for: .instagram, responses: responses)
+
+        XCTAssertEqual(commitments.first?.actionDescription, "Add Instagram to your Tithe block list")
+        XCTAssertTrue(commitments.count <= 3, "Restraint cap must hold")
+        XCTAssertTrue(CommitmentGeneratorService.isBlockListCommitment(commitments.first!))
+        XCTAssertFalse(commitments.dropFirst().contains { CommitmentGeneratorService.isBlockListCommitment($0) })
+    }
+
+    func test_noAwayAnswer_generatesNoBlockListCommitment() {
+        let legacy = AuditQuestionBank.legacyQuestions(for: .tiktok)
+        let responses = [
+            SchemaV4.AuditResponse(questionText: legacy[0].questionText, responseText: "Often"),
+            SchemaV4.AuditResponse(
+                questionText: AuditQuestionBank.questionText(for: Universal.Key.valuesDelta)!,
+                responseText: Universal.Response.toward
+            ),
+        ]
+
+        let commitments = CommitmentGeneratorService.generateCommitments(for: .tiktok, responses: responses)
+
+        XCTAssertFalse(commitments.contains { CommitmentGeneratorService.isBlockListCommitment($0) })
+    }
+
+    // MARK: - Fingerprint Derivation (seeded in-memory SchemaV4 container)
+
+    func test_refreshValuesFingerprint_derivesAllKeysFromSeededAudit() throws {
+        // Profile
+        let profile = SchemaV4.UserProfile(firebaseUID: "test-uid", displayName: "Test", email: "test@example.com")
+        context.insert(profile)
+
+        // Latest audit: instagram + tiktok, universal answers dominant
+        // Inspiration / Emptier, instagram carrying the most "Often" answers.
+        let audit = SchemaV4.AlgorithmAudit(completedAt: Date())
+        let instagramLegacy = AuditQuestionBank.legacyQuestions(for: .instagram)
+        let tiktokLegacy = AuditQuestionBank.legacyQuestions(for: .tiktok)
+        let intentText = AuditQuestionBank.questionText(for: Universal.Key.primaryUseIntent)!
+        let patternText = AuditQuestionBank.questionText(for: Universal.Key.emotionalPattern)!
+
+        let seededResponses = [
+            SchemaV4.AuditResponse(questionText: instagramLegacy[0].questionText, responseText: "Often"),
+            SchemaV4.AuditResponse(questionText: instagramLegacy[1].questionText, responseText: "Often"),
+            SchemaV4.AuditResponse(questionText: tiktokLegacy[0].questionText, responseText: "Often"),
+            SchemaV4.AuditResponse(questionText: intentText, responseText: Universal.Response.inspiration),
+            SchemaV4.AuditResponse(questionText: intentText, responseText: Universal.Response.inspiration),
+            SchemaV4.AuditResponse(questionText: patternText, responseText: Universal.Response.emptier),
+            SchemaV4.AuditResponse(questionText: patternText, responseText: Universal.Response.emptier),
+        ]
+        for response in seededResponses {
+            response.audit = audit
+            audit.responses.append(response)
+        }
+        audit.userProfile = profile
+        profile.audits.append(audit)
+        context.insert(audit)
+        try context.save()
+
+        // App Group surrogate: charity + fitness configured, savings selected.
+        let charity = Charity(name: "Test Charity", category: "Other", everyOrgSlug: "test-charity")
+        suite.set(try JSONEncoder().encode(charity), forKey: AppGroup.Keys.selectedCharity)
+        suite.set(5000, forKey: AppGroup.Keys.stepsBenchmark)
+        suite.set(TitheMethod.future.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        // Redirect history: charity is the most-used configured method.
+        let store = ConsequenceStore(defaults: suite)
+        store.append(ConsequenceRecord(id: UUID(), triggeredAt: Date(), method: .cause, amountOrGoal: 5, goalType: nil, outcome: .completed))
+        store.append(ConsequenceRecord(id: UUID(), triggeredAt: Date(), method: .cause, amountOrGoal: 5, goalType: nil, outcome: .completed))
+        store.append(ConsequenceRecord(id: UUID(), triggeredAt: Date(), method: .wellbeing, amountOrGoal: 5000, goalType: .steps, outcome: .completed))
+
+        let engine = RedirectRecommendationEngine(
+            modelContext: context,
+            appGroupDefaults: suite,
+            consequenceStore: store
+        )
+        engine.refreshValuesFingerprint()
+
+        let fetched = try XCTUnwrap(context.fetch(FetchDescriptor<SchemaV4.UserProfile>()).first)
+        let fingerprint = fetched.valuesFingerprint
+        typealias Key = SchemaV4.UserProfile.ValuesFingerprintKey
+
+        XCTAssertEqual(fingerprint[Key.preferredRedirect], TitheMethod.cause.rawValue)
+        XCTAssertEqual(fingerprint[Key.primaryMotivation], "Inspiration")
+        XCTAssertEqual(fingerprint[Key.topTrigger], AuditPlatform.instagram.rawValue)
+        XCTAssertEqual(fingerprint[Key.attentionStyle], "depleting")
+        XCTAssertEqual(fingerprint[Key.topCause], "test-charity")
+    }
+
+    func test_recommendation_endToEnd_inspirationEmptierYieldsCharity() throws {
+        // Same seeding shape as above: rule 1 should fire against the live
+        // container + surrogate App Group.
+        let profile = SchemaV4.UserProfile(firebaseUID: "test-uid-2", displayName: "Test", email: "test@example.com")
+        context.insert(profile)
+
+        let audit = SchemaV4.AlgorithmAudit(completedAt: Date())
+        let intentText = AuditQuestionBank.questionText(for: Universal.Key.primaryUseIntent)!
+        let patternText = AuditQuestionBank.questionText(for: Universal.Key.emotionalPattern)!
+        let seededResponses = [
+            SchemaV4.AuditResponse(questionText: intentText, responseText: Universal.Response.inspiration),
+            SchemaV4.AuditResponse(questionText: patternText, responseText: Universal.Response.emptier),
+        ]
+        for response in seededResponses {
+            response.audit = audit
+            audit.responses.append(response)
+        }
+        context.insert(audit)
+        try context.save()
+
+        let charity = Charity(name: "Test Charity", category: "Other", everyOrgSlug: "test-charity")
+        suite.set(try JSONEncoder().encode(charity), forKey: AppGroup.Keys.selectedCharity)
+        suite.set(TitheMethod.future.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        let engine = RedirectRecommendationEngine(
+            modelContext: context,
+            appGroupDefaults: suite,
+            consequenceStore: ConsequenceStore(defaults: suite)
+        )
+        let recommendation = engine.recommendation()
+
+        XCTAssertEqual(recommendation?.method, .cause)
+        XCTAssertEqual(recommendation?.rationale, "Your attention is worth more than what this gives you.")
+    }
+}
