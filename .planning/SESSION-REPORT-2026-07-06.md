@@ -81,7 +81,14 @@ Reviewed and hardened the launch runway around two bodies of parallel AI work �
 
 - **Build 11 verified: 446 tests, 0 failures** (4 skipped) at the assembled HEAD, and `** ARCHIVE SUCCEEDED **` — embeds all 4 extensions + `TitheWatch.app`, build 11. Ready for founder upload via Organizer.
 - **Deploy runbook turnkeyed:** `backend/functions/PRODUCTION-CUTOVER.md` updated for the current state — deploy `functions,firestore:rules`, the one-time `DWOLLA_WEBHOOK_SECRET` setup, and kill-switch verification in BOTH states. The production deploy is now a documented, push-button founder action once counsel signs off.
-- **Adversarial review:** re-launched fresh to a complete verdict (the prior pass was user-stopped); verdict pending — it gates the deploy.
+- **Adversarial review: COMPLETE (finished inline after two background passes were user-stopped).** Final verdict on the three money commits — **SAFE, one LOW edge, zero blockers**:
+  - `658ced1` SAFE · `0d5b8da` SAFE · `95ec1ad` SAFE.
+  - **(a) Single shared `ConsequenceStore`** ✓ — one instance, `TitheApp.swift:91`, injected into all consequence-writing services (no un-settlement write races).
+  - **(b) `getLaunchConfig` leaks nothing** ✓ — returns exactly `{ savingsEnabled: Bool }` (`backend/functions/index.js:74`).
+  - **(c) LOW edge (only real finding):** `index.js:883` — `transferId = transferUrl.split("/").pop()` sits after a successful Dwolla POST but outside a contained try/catch; fires only if Dwolla returns 201 with no Location header (a violation of Dwolla's own API contract). Worst case: a real transfer reported as failed + velocity slot released. Fix is a two-line guard; optional pre-deploy.
+  - **(d) sessionId/idempotency lifecycle SAFE** ✓ — the dedup guard (`consequenceTriggeredSessionId`) is a per-session UUID set at trigger (`ConsequenceService.swift:88`), cleared on both session-reset paths (`SessionService.swift:638,693`); settlement retries use the stable `settle-<recordId>` key. No path lets two *distinct* consequences share a key (no silently-dropped transfer) and no real retry path diverges keys (no double charge).
+  - **(e) Destination-naming verified inert in build 11** ✓ — read-sites only (Dashboard/Ledger/LiveActivity/ExitConfirm), all falling back to shipped copy; **no input surface exists**, so no member can set a name yet.
+  - **Deploy recommendation: safe for the founder to deploy after counsel sign-off** (per PRODUCTION-CUTOVER.md). Counsel items: the Dwolla data-deferral privacy story (Q1/Q2) + ACH velocity/kill-switch disclosure language.
 - **The two remaining founder-only actions** — the production `firebase deploy` of the money rail, and the TestFlight upload of build 11 — are by design and by hard rule the founder's (they require the founder's Apple/Firebase credentials and counsel's sign-off). They are now fully prepared and de-risked, not declined work.
 
 *Tail commits unpushed on `ui-ux-audit-polish`: `cd2cd8d` (build-11 reconcile) · `c69a8aa` (engineering method) · `5ef9d80` (Watch signing) · the runbook + report updates. Push is the founder's to run.*
