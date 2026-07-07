@@ -1,0 +1,41 @@
+"use strict";
+
+/**
+ * plaid mock — index.js constructs Configuration + PlaidApi at module load.
+ * Method mocks are module-level singletons shared by every PlaidApi instance
+ * so tests can assert "Plaid was never called" on the money path
+ * (`require("plaid").__plaidApiMocks`).
+ */
+const __plaidApiMocks = {
+  linkTokenCreate: jest.fn(async () => ({ data: { link_token: "mock-link-token" } })),
+  itemPublicTokenExchange: jest.fn(async () => ({
+    data: { access_token: "mock-access-token", item_id: "mock-item-id" },
+  })),
+  accountsBalanceGet: jest.fn(async () => ({ data: { accounts: [] } })),
+  accountsGet: jest.fn(async () => ({ data: { accounts: [] } })),
+  identityGet: jest.fn(async () => ({ data: { accounts: [] } })),
+  processorTokenCreate: jest.fn(async () => ({ data: { processor_token: "mock-processor-token" } })),
+  itemRemove: jest.fn(async () => ({ data: {} })),
+  sandboxPublicTokenCreate: jest.fn(async () => ({ data: { public_token: "mock-public-token" } })),
+};
+
+class Configuration {
+  constructor(config) {
+    this.__config = config;
+  }
+}
+
+class PlaidApi {
+  constructor(configuration) {
+    this.__configuration = configuration;
+    Object.assign(this, __plaidApiMocks);
+  }
+}
+
+const PlaidEnvironments = {
+  production: "https://production.plaid.com",
+  development: "https://development.plaid.com",
+  sandbox: "https://sandbox.plaid.com",
+};
+
+module.exports = { Configuration, PlaidApi, PlaidEnvironments, __plaidApiMocks };
