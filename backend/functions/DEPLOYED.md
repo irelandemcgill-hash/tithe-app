@@ -9,8 +9,9 @@ Format: `| UTC time | commit | scope | who | notes |`
 | UTC time | commit | scope | deployed by | notes |
 |---|---|---|---|---|
 | 2026-07-06 ~23:37Z | ≈`95ec1ad` era | `--only functions` (rules NOT included) | founder-granted session | **ASSERTED-BY-REPORT, unverified** — reconstructed from the session report, not a stamp. Kill-switch went live here. |
+| 2026-07-07 | `c1ddf00` | `--only functions,firestore:rules` (21 functions ✔ + rules released ✔, confirmed by output) | conductor session, founder-named grant | Closed the drift below: R3 authorizationText, R1+R2 idempotency salt/correlationId, 880a23f batch, deleteAccount purges, community aggregate, **owner-only users/{uid} rules (email exposure CLOSED)**. Verified live: `getLaunchConfig` → `{"savingsEnabled":true}` (fail-open). OFF state pinned by 4 jest + 9 unit tests; live OFF flip remains a deliberate founder console act. `dwollaWebhook` live at its run.app URL but inert-closed until `DWOLLA_WEBHOOK_SECRET` is set + the Dwolla subscription is registered (post-approval step). |
 
-## ⚠️ Current known drift (as of 2026-07-07, commit `052bd57`)
+## ✅ Drift CLOSED by the 2026-07-07 deploy (row above) — section kept for history
 
 Production is **9 commits behind** the repo on `backend/`:
 `fec69f4` (authorizationText gate) · `876810c` (correlationId + idempotency salt) ·
