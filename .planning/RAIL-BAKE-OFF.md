@@ -63,10 +63,43 @@ clearance. 4) Astra — solid ACH automation, least regulatory transparency for 
 - **Response:** savings-dark locked for launch (Decision #9); qualify a live backup now via the
   Plaid-partner me-to-me list (Plaid-partner = lower friction, already integrated).
 
+## PRIMARY ACTIVE PATH — NMI-via-Dwolla (2026-07-07)
+
+**We are not shopping for a new rail. We are an already-integrated Dwolla customer, live in
+sandbox, whose production approval stalled *because of* the NMI acquisition.** That makes the
+NMI call the lowest-friction path to a live savings rail by far — zero new integration, no new
+vendor risk, no Evolve exposure. Founder has requested a call with NMI.
+
+- **NMI's own dev docs ([docs.nmi.com](https://docs.nmi.com/)) offer nothing usable** — pure
+  card-payment gateway (Payment API, Query API, Customer Vault, card-present SDKs); zero ACH
+  me-to-me / A2A / Dwolla content. The me-to-me capability stayed on the Dwolla API we're
+  already built on.
+- **Combined-platform page** ([dwolla-joins-nmi](https://www.dwolla.com/updates/dwolla-joins-nmi)):
+  confirms existing customers/capabilities continue; **silent on new-customer onboarding,
+  timeline, pricing** — the exact ambiguity the call must resolve.
+
+**NMI call agenda (frame: "unstick the customer you already inherited"):**
+1. Continuity — does the Dwolla API (verified customers, funding sources, me-to-me) continue
+   unchanged under NMI, or will we migrate to a combined platform?
+2. The ask — complete our production approval; the integration is done, we need a signature.
+3. Timeline — realistic path to production go-live for an already-built customer (launch ~Aug 10).
+4. Terms — pricing / onboarding / product changes post-acquisition to plan for.
+5. Ownership — single point of contact going forward (Dwolla- or NMI-side).
+6. In writing — the me-to-me qualifying question + brokerage-destination clearance.
+
+## Board state (2026-07-07)
+
+- **NMI-via-Dwolla — strongest active path** (95% built; blocker is a signature NMI can provide).
+- **Sila — PARKED, high risk.** Deep-dive: still sponsored by **Evolve Bank & Trust** (Synapse
+  5-month freeze, June-2024 Fed cease-and-desist, 2024 breach, CEO FBI-arrested Oct 2025).
+  Viable ONLY if Tithe can be on **GBank** (Sila's Feb-2025 second sponsor), not Evolve. Also
+  capital-light (no raise since Jul 2021). Do not pursue further until NMI plays out.
+- **Savings-dark — the guaranteed Aug 10 floor** regardless of any vendor outcome.
+
 ## Open items
 
+- [ ] **NMI call** — run the agenda above; get production-approval path + written me-to-me confirm.
 - [ ] Get the Plaid-partner me-to-me list from the AM; cross-reference against this table.
-- [ ] Fire the qualifying question (in writing) at the top 1–2 candidates + re-fire at Dwolla/NMI.
-- [ ] Verify Sila's **current** sponsor bank (Evolve status) — decides its rank.
+- [ ] Sila (only if NMI fails): confirm GBank-not-Evolve sponsorship in writing before any spend.
 - [ ] Confirm Dwolla "Balance interim stop" custody posture before the counsel packet.
 - [ ] Counsel: which rails keep Tithe out of money-transmitter status (with Q1/Q2).
