@@ -124,7 +124,7 @@ struct Screen7_FamilyControlsPriming: View {
                 .foregroundColor(AppColor.ink62)
              + Text("No access, no commitment")
                 .foregroundColor(AppColor.oxblood)
-             + Text(" — and nothing charged.")
+             + Text(", and nothing charged.")
                 .foregroundColor(AppColor.ink62))
                 .font(AppFont.body)
                 .lineSpacing(6)

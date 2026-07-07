@@ -536,7 +536,7 @@ private struct FulfillSheet: View {
             .disabled(isWorking)
             .padding(.horizontal, TitheSpacing.xl)
             .padding(.bottom, TitheSpacing.xl)
-            .accessibilityHint("Final action — moves money now")
+            .accessibilityHint("Final action. Moves money now.")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(TitheColors.background)

@@ -623,7 +623,7 @@ enum CopyBank {
 
             static let beat1Diagnosis = "What are you spending your attention on now?"
             static let beat2Evaluation = "Is this where you want your attention to be?"
-            static let beat3Redirection = "If not — where?"
+            static let beat3Redirection = "If not, where?"
 
             static let auditCardHeading = "Your attention audit."
             static let retakePrompt = "Thirty days have passed. Your patterns may have shifted. Revisit your audit."
@@ -702,18 +702,18 @@ enum CopyBank {
             static let appsSectionTitle = "Your apps."
 
             static func appsRow(count: Int, exampleNames: String, remaining: Int) -> String {
-                "\(count) apps blocked — \(exampleNames), and \(remaining) more."
+                "\(count) apps blocked: \(exampleNames), and \(remaining) more."
             }
 
             static let appearanceSectionTitle = "Appearance"
             static let subscriptionSectionTitle = "Your subscription."
 
             static func subscriptionActive(plan: String, renewsDate: String) -> String {
-                "Tithe \(plan) — renews \(renewsDate)."
+                "Tithe \(plan). Renews \(renewsDate)."
             }
 
             static func subscriptionTrial(daysRemaining: Int) -> String {
-                "Free trial — \(daysRemaining) days remaining."
+                "Free trial. \(daysRemaining) days remaining."
             }
 
             static let subscriptionLapsed = "Your trial has ended."
