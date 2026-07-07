@@ -48,3 +48,24 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
 8. **Production deploy — remains founder-run.** Drift ledger opened at
    `backend/functions/DEPLOYED.md`; the pending deploy closes a live rules exposure and
    activates 9 committed backend commits.
+
+9. **Payments rail — Dwolla acquired by NMI (announced 2026-05-19). Savings-dark LOCKED for
+   launch; backup-rail qualification now ACTIVE (not theoretical).**
+   - **Fact (verified, multiple sources):** NMI acquired Dwolla, announced 2026-05-19 —
+     specifically *for* Dwolla's account-to-account / me-to-me infrastructure (NMI CEO's stated
+     rationale). Dwolla CEO → NMI COO; ~60 staff + 400 customers move over. Surfaced by the
+     Plaid AM as the likely reason Dwolla sales went unreachable; corroborated by the
+     "Are you a current NMI customer?" item on Dwolla's own onboarding form.
+   - **Read:** product Tithe depends on is the crown jewel of the deal (safe, likely invested
+     in) — *not* a product risk. The risk is **scheduling**: onboarding a small pre-launch
+     account during early integration is exactly what gets deprioritized. Aug 10 cannot depend
+     on Dwolla's onboarding clearing.
+   - **Decisions:** (a) **Launch savings-dark on Aug 10** — charity + fitness + subscription
+     carry launch; savings flips on when a rail clears. No longer "consider" — locked.
+     (b) Dwolla stays the **long-term primary** (product safe) + the Plaid warm-intro upside.
+     (c) **Qualify a live backup NOW** via the Plaid-partner me-to-me list the AM provided —
+     Plaid-partner = lower friction (already integrated). See `RAIL-BAKE-OFF.md`.
+   - **Gate:** every candidate must give the written me-to-me qualifying question a YES before
+     it's real (the filter that correctly excluded Plaid Transfer). Marketing ≠ confirmation.
+   - **Verified this session:** Plaid Transfer does NOT support me-to-me
+     (per Plaid docs, quoted in `RAIL-BAKE-OFF.md`) — permanently off the list.

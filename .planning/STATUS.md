@@ -25,7 +25,7 @@
 
 | # | Gate | Owner | State |
 |---|---|---|---|
-| 1 | **Dwolla production approval** | Dwolla (external) | 🔴 Escalation live; Moov fallback staged; **Jul 25 Gate-1** decision. The critical path. |
+| 1 | **Savings rail** (was "Dwolla prod approval") | You + rail vendor | 🟡 **De-risked, no longer the critical path.** Dwolla acquired by NMI (May 2026) → onboarding disrupted, sales unreachable. **Decision: launch savings-dark; savings flips on when a rail clears.** Dwolla stays long-term primary; live backup qualification active via Plaid-partner list. See [`RAIL-BAKE-OFF.md`](RAIL-BAKE-OFF.md) + Decision #9. |
 | 2 | **Counsel review** | Counsel + you | 🟡 Pack audited clean, send **Jul 13**. Q1/Q2 answers gate launch posture + the retention-hold flip. |
 | 3 | **Device QA on build 12** | You (hardware) | 🟡 The seven-session union has never run on a physical phone. Runsheet: [`QA-RUNSHEET-BUILD12.md`](QA-RUNSHEET-BUILD12.md). |
 | 4 | **KYC-retry dead-loop** | Counsel-gated, then eng | 🟡 Corrected KYC re-submissions silently discarded; needs the drafted Dwolla/counsel answer, then a fix. |
