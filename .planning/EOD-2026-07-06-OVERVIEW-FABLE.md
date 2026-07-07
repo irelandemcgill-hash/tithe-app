@@ -129,5 +129,13 @@ Full reports live in the session transcript; every claim was file:line-verified.
 6. **Jul 13**: counsel cover email (placeholders, then send — pack now carries 25 questions).
 7. Standing watches: Dwolla escalation reply, Moov intake response.
 
-*QA note: a simulator QA agent was still mid-sweep at writing time; its pass/fail report will
-land separately and anything red gets triaged first thing.*
+*QA results (landed after this doc was first written):* **ship-shaped on sim except one HIGH
+defect — and that defect is now fixed.** The sweep passed cold launch, all three consequence
+cards, the core loop with Live Activity, the Every.org handoff presenter, the ledger
+aggregate, and dark rendering. The HIGH finding: at the largest accessibility size,
+ExitConfirmView clipped BOTH actions off-screen — a member at AX5 could neither confirm nor
+decline on the money screen. **Fixed same night** (scroll container that changes nothing at
+standard sizes; verified at AX5 on-sim, suite 417/0/4). Two follow-ups remain on the device
+checklist: the Every.org amount-pre-fill needs one manual Donate tap on hardware (Phase
+8.3/8.4), and the path-selection CONTINUE pill slightly occludes the third card at rest (LOW,
+scrollable — left for a designed pass, not a midnight patch).*
