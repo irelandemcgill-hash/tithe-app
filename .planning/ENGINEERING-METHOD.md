@@ -40,6 +40,18 @@ Treat every written artifact — checklists, specs, the counsel pack, prior note
 
 Money-path logic (Dwolla / Plaid / StoreKit / settlement / consequence execution) is **never changed autonomously.** Findings are staged as evidence; the founder converts them to change with an explicit approval. The agent **never deploys** and **never executes or simulates money movement.** Deploy is a founder-run action; money-rail changes get licensed-counsel review before they go live.
 
+## Multi-session governance (added 2026-07-07, from the seven-session retrospective)
+
+Seven parallel sessions on one branch shipped a launch's worth of work in a day — and produced a false DO-NOT-DEPLOY alarm, a non-compiling window in history (`66396bf`→`e1b63a1`), muddled commit attribution, a handoff that claimed a clean tree while 28 files were dirty, and an unapproved schema migration. The code held because every session suite-gated; the *process* rules below make that survivable by design instead of by luck:
+
+1. **One writer per branch.** A second concurrent session works in its own branch or git worktree — never two live writers on one branch. Before writing, check liveness: `git log -1 --format='%h %cd'` freshness + `git status` cleanliness, twice, seconds apart.
+2. **No self-certification.** A commit message never says "founder-approved" unless it quotes an explicit grant; approvals live in dated `.planning/DECISIONS-*.md` notes, written when granted.
+3. **Rule-gated change types hard-stop even under blanket grants:** schema migrations (need founder approval + a real pre-upgrade-data migration test), money-path logic, production deploys, App Store copy holds. A blanket "keep going" never overrides a named gate.
+4. **Handoffs are generated, not asserted.** `uncommitted_files` comes from `git status` at write time; every handoff carries its as-of commit hash. A handoff that says "clean" while the tree is dirty is worse than no handoff.
+5. **Deploys are stamped.** Every `firebase deploy` appends a line to `backend/functions/DEPLOYED.md` (commit hash, UTC time, scope). Before any backend work, read it — "committed" and "live" diverged for 10+ hours once, leaving production weaker than the repo.
+6. **Archives are stamped** with their commit hash (in the archive name). A stale `.xcarchive` is indistinguishable from a fresh one without it — one nearly shipped pre-migration code.
+7. **One founder overview per day.** Corrections are dated edits to that file, never a competing second file. Superseded alarms get a visible retraction at the top.
+
 ## In one sentence
 
 **Assume every claim is stale until the code, a grep, or a running simulator says otherwise — then leave behind evidence, tests, and corrected documents so the truth stays established after you stop looking.**

@@ -12,6 +12,7 @@
 - **Run / build / test to verify — reading lies by omission.** Execute anything executable; leave a test as a tripwire so the finding can't silently regress.
 - **Label every claim by verification status:** *verified-in-code* (cite file:line) · *asserted-by-others* (quarantine as their number) · *not-yet-checked* (say so out loud). Guards against confidence laundering.
 - **Money-path is a HARD GATE.** Dwolla / Plaid / StoreKit / settlement / consequence-execution logic is NEVER changed autonomously — findings are staged as proposals; the founder converts them with an explicit approval. The agent never deploys, and never executes or simulates money movement.
+- **Multi-session governance** (method doc §Multi-session governance): one writer per branch — second sessions use their own branch/worktree; no "founder-approved" language in commits without a quotable grant; schema migrations / money-path / deploys / copy holds hard-stop even under blanket grants; handoffs generated from `git status` and stamped with the as-of hash; every deploy stamps `backend/functions/DEPLOYED.md`; archives carry their commit hash; one founder overview per day.
 
 ## Project Overview
 
