@@ -75,12 +75,31 @@ finalized.
 
 #### Account information
 
-**[STANDARD]**
-> - Name and email address, provided during sign-up via Sign in with Apple or email and password
+**[FACT-CHECK]**
+> - Name and email address, provided during sign-up via Sign in with Apple
 > - Account creation date
-> - IP address, collected at the time of Dwolla account creation as required by federal regulation
+> - IP address, collected at the time of Dwolla account creation as required by federal regulation,
+>   and again each time you accept or revoke an ACH debit authorization, as part of the auditable
+>   consent record described under "Dwolla" and "Data retention" below
 
-*(Retained verbatim, lines 160-163.)*
+**Corrected 2026-07-08 (was retained verbatim from the live policy, lines 160-163):**
+
+**Sign-in method.** The live policy says accounts are created "via Sign in with Apple or email and
+password." Tithe ships Sign in with Apple only. `Screen3_SignIn.swift` presents a single "Continue
+with Apple" control with no email or password fields; `AuthService.swift`'s only sign-in entry point
+is `startSignInWithApple()` / `signInToFirebase(with:)`; `Tithe.entitlements` declares
+`com.apple.developer.applesignin` with no email/password provider configured. The bullet above is
+corrected to remove the email/password reference.
+
+**IP address.** The live policy's "collected at the time of Dwolla account creation" line is true
+but incomplete. `backend/functions/index.js`'s `recordConsent` function (lines 1714-1725) writes the
+caller's IP address into every `users/{uid}/consents` document created when a member accepts the
+Dwolla ToS or the ACH debit authorization, and `revokeBankAuthorization` (lines 1773-1781) does the
+same on every revocation. This is additional collection the draft did not previously disclose. It is
+also a compliance positive worth framing as such to counsel: capturing IP and a timestamp on both
+the authorization event and the revocation event strengthens the auditable-record evidence Nacha and
+Dwolla's Platform Agreement expect for ACH authorizations. See the Data retention section's
+authorization-record discussion below.
 
 #### Identity information for verified (savings) customers — NEW SECTION
 
@@ -98,19 +117,34 @@ finalized.
 > This information is entered directly into the Tithe app and transmitted to Dwolla in a single
 > request. **Tithe does not store your Social Security number.** It exists in the app's memory only
 > for the duration of that request and is never written to Tithe's database, to your device's local
-> storage, or to any file Tithe retains. The full address and date of birth you provide are also
-> not retained by Tithe after the request completes; Tithe retains only a reference to your Dwolla
-> customer account (a URL and a verification status) — not the underlying identity data.
+> storage, to any file Tithe retains, or to Tithe's own application logs. The full address and date
+> of birth you provide are also not retained by Tithe after the request completes; Tithe retains
+> only a reference to your Dwolla customer account (a URL and a verification status), not the
+> underlying identity data.
 
 **Evidence for [FACT-CHECK]:** `Tithe/Screens/Screen9A_KYCCollection.swift` lines 25-33 (SSN and
 identity fields held only in local `@State`), lines 12-14 (doc comment: "the SSN lives only in this
 view's local `@State`. It is never written to `OnboardingState`, SwiftData, or any persistent
-store"), and `backend/functions/index.js` lines 386-401 (the `createDwollaCustomer` function
-receives `address1, city, state, postalCode, dateOfBirth, ssn` and forwards them directly to
-Dwolla in the `verifiedBody` object — the function's `persist()` helper, lines 407-411, writes only
-`dwollaCustomerUrl`, `dwollaCustomerStatus`, `dwollaCustomerType` to Firestore, never the KYC
-fields themselves). `LEGAL-READINESS.md` line 28 separately confirms a log audit: "`createDwollaCustomer`
-logs only `uid` / `status` / `error.message`; SSN is never written to `console.log`/`console.error`."
+store"), and line 139 (`ssnLast4 = String(newValue.filter(\.isNumber).prefix(4))` truncates input to
+4 digits as it is typed, so nothing beyond the last 4 digits is ever held). `BankConnectionService.swift`
+line 410 (doc comment: "SSN is passed through to Dwolla, never persisted by us") and lines 411-420
+(KYC fields are attached to the Dwolla payload only when all six are present, i.e. only on the
+savings path; the charity and wellbeing paths never populate or send this data). `backend/functions/
+index.js` lines 440-443 (the `createDwollaCustomer` function receives `address1, city, state,
+postalCode, dateOfBirth, ssn` from the request) and line 453 (these fields are placed in the
+`verifiedBody` object sent to Dwolla in a single `dwollaClient.post` call) — the function's
+`persist()` helper, lines 461-465, writes only `dwollaCustomerUrl`, `dwollaCustomerStatus`,
+`dwollaCustomerType` to Firestore, never the KYC fields themselves. `LEGAL-READINESS.md` line 28
+separately confirms a log audit: "`createDwollaCustomer` logs only `uid` / `status` /
+`error.message`; SSN is never written to `console.log`/`console.error`" — independently re-verified
+2026-07-08 against the current file: the function's five `console.log`/`console.error` call sites
+(lines 478, 491, 494, 508, 515) log only `uid`, `customerUrl`, `status`, and `error.message`, never
+`ssn`, `address1`, or `dateOfBirth`.
+
+**Strengthened 2026-07-08:** added "or to Tithe's own application logs" to the paragraph above,
+scoped narrowly to Tithe's own `console.log`/`console.error` calls per the re-verified evidence
+above. This does not resolve COUNSEL open item 1 below, which concerns platform-level (Google Cloud
+infrastructure) logging outside Tithe's own code — a separate, still-open question.
 
 **[COUNSEL] open items on this paragraph:**
 1. Confirm whether stating the specific claim "Tithe does not store your Social Security number"
@@ -174,93 +208,116 @@ sync, server-side token storage). Do not let a reader conflate the two — see t
 #### Google Calendar data (optional) — NEW SECTION
 
 **[FACT-CHECK] [COUNSEL]**
-> If you connect your Google account, Tithe accesses your Google Calendar through the Google
-> Calendar API. Tithe requests only the `calendar.app.created` scope, which limits access to
-> calendars that Tithe itself creates. Tithe does not read, access, or modify any other calendars in
-> your Google account — your personal, work, or any other pre-existing calendars remain entirely
+> If you connect your Google account, Tithe requests access to your Google Calendar through the
+> Google Calendar API, limited to the `calendar.app.created` scope. This scope limits Tithe to
+> calendars that Tithe itself creates. Tithe cannot read, access, or modify any other calendar in
+> your Google account. Your personal, work, and any other pre-existing calendars remain entirely
 > inaccessible to Tithe.
 >
-> Upon connecting, Tithe creates a single dedicated secondary calendar named "Tithe" in your Google
-> Calendar account and stores the identifier for that calendar.
+> Upon connecting, Tithe creates a single dedicated calendar named "Tithe" in your Google Calendar
+> account and stores the identifier for that calendar.
 >
-> **What Tithe accesses on that calendar:**
-> - Events you create on the Tithe calendar, so that each becomes a scheduled focus session in the
->   app
-> - Events Tithe creates, updates, or removes on the Tithe calendar to reflect focus sessions you
->   schedule, edit, or cancel inside the app
+> **What Tithe does with that calendar today:** Tithe creates the "Tithe" calendar and keeps the
+> connection active so that calendar-based scheduling features can be built in a future release.
+> Tithe does not currently read, create, update, or delete any events on the Tithe calendar or on
+> any other calendar, and does not sync focus sessions with Google Calendar in either direction. If
+> and when event sync ships, this section will be rewritten to describe it before that release goes
+> out, consistent with "Changes to this policy" below.
 >
 > **What Tithe stores:**
-> - An OAuth refresh token, used to maintain the integration between sessions. This token is stored
->   server-side in Tithe's secure database (Google Cloud Firestore, hosted in the United States) and
->   is never transmitted to or stored on your device. It is accessible only to Tithe's backend
->   services, under access-controlled rules.
-> - Metadata associated with synced events: event identifiers, start and end times, and the mapping
->   between a Google Calendar event and its corresponding focus session record in Tithe. Tithe does
->   not store the full text of event titles or descriptions entered in Google Calendar beyond what
->   is necessary to operate the sync.
+> - An OAuth refresh token, used to keep the connection to your Google account active between app
+>   sessions. This token is stored server-side in Tithe's secure database (Google Cloud Firestore,
+>   hosted in the United States) and is never transmitted to or stored on your device. It is
+>   accessible only to Tithe's backend services, under rules that deny all direct client read or
+>   write access.
+> - The identifier of the "Tithe" calendar created in your Google account, and the date you
+>   connected.
 >
-> **How the sync works:** Changes flow in both directions. When you add, edit, or delete an event on
-> the Tithe calendar, Tithe receives a notification from Google and updates the corresponding focus
-> session. When you schedule, edit, or cancel a focus session inside Tithe, Tithe creates, updates,
-> or deletes the corresponding event on the Tithe calendar. A focus session that is currently in
-> progress cannot be modified or deleted via Google Calendar; any such attempt is rejected and your
-> commitment is preserved.
+> **Retention:** The refresh token and calendar identifier are retained for as long as your Tithe
+> account exists, or until you delete your account, whichever is sooner.
 >
-> **Retention:** Synced event metadata is retained for as long as your Google Calendar integration
-> remains connected and for a reasonable period thereafter to allow dispute resolution. The OAuth
-> refresh token is deleted upon disconnection.
->
-> **Disconnection and deletion:** You may disconnect the Google Calendar integration at any time in
-> Settings. Upon disconnection, Tithe revokes its access, stops all sync activity, and deletes the
-> stored OAuth refresh token. You may also be given the option to delete the Tithe calendar from
-> your Google account at the time of disconnection.
+> **Disconnection and deletion:** Tithe does not currently offer a standalone, in-app control to
+> disconnect Google Calendar independent of deleting your Tithe account. Deleting your account
+> deletes Tithe's stored copy of the refresh token and the calendar identifier. Deleting your Tithe
+> account does not, by itself, notify Google to revoke the permission grant; you can remove Tithe's
+> access at any time from your Google Account's third-party access settings
+> (myaccount.google.com/permissions), and you may delete the "Tithe" calendar itself from within
+> Google Calendar. [COUNSEL FLAG, DO NOT PUBLISH THIS PARAGRAPH AS WRITTEN UNTIL RESOLVED: an
+> earlier version of this policy promised an in-app Settings control to disconnect Google Calendar
+> on demand, independent of account deletion. That control does not exist in the shipped app. Until
+> it ships, this paragraph must describe deletion-only removal, not a Settings disconnect. Whether
+> shipping without a standalone disconnect is acceptable for the Google API Services User Data
+> Policy (Limited Use) verification review is an open question below, not a decision this team has
+> made.]
 
-**Evidence:** `PRIVACY-POLICY-DRAFT-CLAUSES.md` Clause 5 (this section is substantively that draft
-clause, condensed); `backend/functions/index.js` lines 1380-1511 (the `integrations/googleCalendar`
-document holds `refreshToken`; the token is read at lines 1381-1382 and 1445-1484 for the OAuth
-flow). `firestore.rules` lines 57-62 confirm `integrations/{integrationId}` denies all client
-read/write — server-managed only, consistent with the claim that the token "is never transmitted
-to or stored on your device."
+**Evidence:** `Tithe/Services/GoogleCalendarService.swift` lines 19-20 (doc comment: "Phase 1 is
+connect-only. Two-way sync, the in-flight lock, stakes, and disconnect/data-deletion arrive in later
+phases"); `Tithe/Screens/SettingsView.swift` line 172 (the "Connect Google Calendar" row is
+`.disabled(googleCalendar.isConnecting || googleCalendar.isConnected)`, so once connected there is
+no disconnect action reachable from Settings); `backend/functions/index.js` lines 1927-2077, the
+entire shipped Google Calendar backend surface: `connectGoogleCalendar` (lines 1971-2060) exchanges
+a PKCE auth code for tokens, stores `refreshToken`, `titheCalendarId`, `scope`, and `connectedAt` on
+`users/{uid}/integrations/googleCalendar` (lines 2046-2051), and creates the "Tithe" calendar if one
+does not already exist (lines 2027-2043); `getGoogleCalendarStatus` (lines 2067-2077) is a read-only
+connection check. No function in the file reads, writes, updates, or deletes a calendar event, and
+no function calls Google's token-revocation endpoint. `backend/firestore.rules` lines 84-86 confirm
+`integrations/{integrationId}` denies all client read/write, consistent with the token never being
+transmitted to or stored on the device.
 
-**[FACT-CHECK] — CRITICAL, DO NOT PUBLISH THIS SECTION UNCHANGED:** The sentence *"the same
-deletion steps are performed automatically [upon account deletion]"* that appears in
-`PRIVACY-POLICY-DRAFT-CLAUSES.md` Clause 5 has been **removed from this draft** because it is
-currently **false**. `backend/functions/index.js` line 1334 defines the `deleteAccount` function's
-Firestore subcollection purge list as:
-```
-const subcollections = ["plaidItems", "transfers", "sessionEvents", "connections", "consequences", "consents"];
-```
-This list **does not include `integrations`** — the collection holding the Google Calendar OAuth
-refresh token (confirmed at lines 1380, 1459, 1511). As coded today, deleting a Tithe account does
-**not** delete the stored Google Calendar refresh token. This draft's "Retention" and "Disconnection
-and deletion" paragraphs above describe only the **explicit in-app disconnect** flow (which does
-appear to correctly delete the token — verify the specific disconnect handler) and intentionally
-omit the account-deletion claim until engineering closes this gap. **This is an engineering fix,
-not a wording fix** — do not paper over it with softer language; fix the `deleteAccount`
-subcollection list to include `integrations`, then restore an accurate account-deletion sentence.
-Flagged in `04-COUNSEL-QUESTIONS.md` Q2 and `02-COMPLIANCE-MATRIX.md`.
+**[FACT-CHECK] — RESOLVED 2026-07-06/07, kept for the record:** an earlier version of this section
+flagged that `deleteAccount`'s Firestore subcollection purge list omitted `integrations`, so the
+stored Google Calendar refresh token survived account deletion. As of the current
+`backend/functions/index.js` (subcollection list at lines 1835-1838), `integrations` is included in
+the purge, so account deletion does now delete the stored token. This does not resolve the separate
+gap above: account deletion was never the mechanism this section promised for routine disconnection,
+an in-app Settings control was, and that control still does not exist. Do not read the
+`deleteAccount` fix as closing this section's open item.
 
 **[COUNSEL] open items on this section:**
 1. Confirm whether Firestore's role as a data processor requires explicit disclosure or a
    data-processing agreement under GDPR or equivalent law (if Tithe has or anticipates any
    EU/UK/other-jurisdiction users — confirm current user base scope).
-2. Confirm whether the connect/disconnect deletion flow, **once the `deleteAccount` gap above is
-   fixed**, satisfies the deletion requirements under the Google API Services User Data Policy
-   (Limited Use).
+2. Confirm whether shipping with account deletion as the only way to remove a stored Google Calendar
+   token, with no standalone in-app disconnect control, is sufficient for Google API Services User
+   Data Policy (Limited Use) verification, or whether Google's review requires a dedicated
+   disconnect control before Calendar-scope verification can pass. Building the control is an
+   engineering decision, not a counsel one; whether its absence blocks verification is counsel's
+   question to answer.
 3. Confirm whether the "no log exposure" representation about the refresh token needs to be an
    affirmative statement in the policy or is adequately covered by the general security section
    below.
 
 ### What we don't collect
 
-**[STANDARD]**
+**[FACT-CHECK] — CORRECTED 2026-07-08**
 > - Location data
 > - Contacts, photos, or camera access
 > - Browsing history
 > - Advertising identifiers
-> - Usage analytics or behavioral tracking
+>
+> We do not use third-party analytics or advertising SDKs, and we never track you across other apps
+> or websites. We do record first-party product events tied to your account (for example, when you
+> complete onboarding or a focus session, and counts of consequence outcomes) to understand and
+> improve how Tithe works.
 
-*(Retained verbatim, lines 193-199.)*
+**Corrected 2026-07-08.** The live policy (lines 193-199) lists "Usage analytics or behavioral
+tracking" as a fifth bullet under "What we don't collect," and this draft previously retained that
+bullet verbatim. It is false against shipped code and against the App Privacy label being submitted
+for App Store review (Usage Data, Product Interaction category, linked to identity, used for
+Analytics). `Tithe/Services/ActivationMilestones.swift` writes onboarding and first-session funnel
+timestamps to `users/{uid}` (write-once, uid-keyed). `Tithe/Services/ConsequenceTelemetry.swift`
+writes armed/fired/rearmed counters by consequence (stake) method to `users/{uid}` as
+`telemetry_<event>_<method>` fields. `Tithe/Services/CommunityService.swift` lines 350-364
+(`writeSessionEvent`) writes a session start/end event to `users/{uid}/sessionEvents` for every
+signed-in user on every session, with no community-opt-in gate (contrast `writePresence` just below
+it in the same file, which is gated on `communityOptIn`). None of this is third-party analytics,
+advertising, or cross-app tracking, but it is first-party usage/behavioral data collection, and the
+"Usage analytics or behavioral tracking" bullet cannot be retained as written. Do not restore it
+without a corresponding product change that removes this instrumentation.
+
+**[COUNSEL]** — confirm the replacement paragraph above is sufficient disclosure for the first-party
+event collection described, and whether it should also appear as its own bullet or subsection
+elsewhere in "What we collect" rather than only as a qualification of "What we don't collect."
 
 #### Community data (optional)
 
@@ -309,8 +366,9 @@ consent record are both purged on account deletion. Flag this against the retent
 >   savings redirect, confirming your identity with Dwolla as a verified customer using the address,
 >   date of birth, and SSN last-4 you provide
 > - **Fitness verification** — checking whether you met your fitness goal
-> - **Calendar sync** — creating, updating, and reflecting focus sessions from a dedicated Google
->   Calendar, if you connect that integration
+> - **Google Calendar connection:** creating a dedicated "Tithe" calendar in your Google account
+>   and keeping the connection active, if you connect that integration. Tithe does not yet sync
+>   focus sessions with Google Calendar; see "Google Calendar data" above
 > - **Community statistics** — computing anonymous, aggregated metrics (total hours focused, total
 >   amount redirected, members currently in session) from session events. No individual data is
 >   exposed
@@ -321,7 +379,9 @@ consent record are both purged on account deletion. Flag this against the retent
 
 *(Adapted from lines 217-225 — the "Identity verification" bullet is extended to name the Dwolla
 verified-customer step explicitly, which the live policy currently omits entirely, consistent with
-the SSN gap noted at the top of this document. A new "Calendar sync" bullet is added.)*
+the SSN gap noted at the top of this document. A "Google Calendar connection" bullet is added,
+corrected 2026-07-08 from an earlier "Calendar sync" bullet that described unshipped two-way sync as
+a current data use. See "Google Calendar data" above for the full correction.)*
 
 ---
 
@@ -395,13 +455,14 @@ and whether that changes the disclosure language required here (carried from
 **[STANDARD] [FACT-CHECK]**
 > Firebase provides authentication, cloud database, serverless backend functions, and crash
 > reporting. Your account data and transaction records are stored in Google Cloud infrastructure
-> (Firebase Firestore), encrypted at rest and in transit. Firebase also powers Sign in with Apple
-> and email/password authentication flows, and stores the OAuth refresh token for the optional
-> Google Calendar integration described above. Firebase's privacy documentation:
-> firebase.google.com/support/privacy.
+> (Firebase Firestore), encrypted at rest and in transit. Firebase also powers Sign in with Apple,
+> and stores the OAuth refresh token for the optional Google Calendar integration described above.
+> Firebase's privacy documentation: firebase.google.com/support/privacy.
 
 *(Expanded from line 238 to reference the Google Calendar refresh-token storage, so this section
-and the new Google Calendar section above are cross-consistent.)*
+and the new Google Calendar section above are cross-consistent. Corrected 2026-07-08: removed "and
+email/password authentication flows" — Tithe ships Sign in with Apple only. See the "Account
+information" correction above for the evidence.)*
 
 #### Apple (App Store, HealthKit, Family Controls)
 
@@ -518,17 +579,20 @@ to the right-to-delete.
 >   settings, subject to the compliance-retention exception described above
 > - **Disconnect bank accounts** — unlink your bank at any time through the app; this stops future
 >   ACH debits (it does not reverse transfers already initiated)
-> - **Disconnect Google Calendar** — unlink your Google Calendar integration at any time in
->   Settings
+> - **Google Calendar:** there is currently no standalone control to disconnect Google Calendar.
+>   Deleting your account removes Tithe's stored copy of your Google Calendar connection. See
+>   "Google Calendar data" above
 > - **Revoke permissions** — disable HealthKit, calendar, or notification access through your
 >   device settings at any time
 >
 > For data access requests or questions, contact support@takeyourtithe.com.
 
-*(Expanded from lines 274-278 to add the Google Calendar disconnect right and to qualify the
-delete-account bullet against the retention exception above, and to clarify that disconnecting a
-bank account is prospective-only — consistent with `revokeBankAuthorization`'s doc comment,
-`backend/functions/index.js` line 1239: "revocation stops FUTURE debits only.")*
+*(Expanded from lines 274-278 to qualify the delete-account bullet against the retention exception
+above, and to clarify that disconnecting a bank account is prospective-only — consistent with
+`revokeBankAuthorization`'s doc comment, `backend/functions/index.js` line 1737: "revocation stops
+FUTURE debits only." The Google Calendar bullet is corrected 2026-07-08: it previously promised a
+Settings disconnect control that does not exist in the shipped app. See the "Google Calendar data"
+section above for the full correction and its counsel flag.)*
 
 ---
 
@@ -650,9 +714,10 @@ just a policy-text change — flag to counsel and engineering together.
 4. Dwolla's and Plaid's classification (service provider / contractor / third party) under
    CCPA/CPRA, and whether that changes required disclosure language.
 5. Whether other state privacy laws (CO, VA, TX, etc.) require dedicated sections.
-6. Whether the Google Calendar section's connect/disconnect/deletion description — once the
-   `deleteAccount`/`integrations` code gap is fixed — satisfies Google API Services User Data
-   Policy (Limited Use) deletion requirements.
+6. Whether shipping Google Calendar with account deletion as the only way to remove a stored token
+   (the `deleteAccount`/`integrations` code gap is already fixed), and no standalone in-app
+   disconnect control (still missing as of 2026-07-08), satisfies Google API Services User Data
+   Policy (Limited Use) verification requirements.
 7. Whether Firestore/Google Cloud's role warrants explicit processor disclosure or a
    data-processing agreement under GDPR or equivalent, depending on actual/anticipated user
    geography.

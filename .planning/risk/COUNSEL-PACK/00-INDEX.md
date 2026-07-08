@@ -27,6 +27,64 @@ members on the charity or wellbeing paths share no data with Dwolla).
 send to a 501(c)(3)" language, contradicting the corrected KYC row — fixed. Full code-verified
 trace of the charity rail: `.planning/risk/CHARITY-RAIL-PRE-DECISION-MEMO.md`.
 
+**Correction log — 2026-07-08 (code-grounded privacy audit, pre-handoff):** five factual mismatches
+between `01-PRIVACY-POLICY-DRAFT.md` and shipping code, found by re-reading the code this pack cites
+against the draft two days after assembly. All five are corrected in place in `01`; this entry is
+the required cross-reference.
+1. **"What we don't collect: Usage analytics or behavioral tracking" (`01`, "What we don't collect"
+   section) was false.** The app writes first-party, uid-keyed product events:
+   `Tithe/Services/ActivationMilestones.swift` (onboarding/first-session funnel timestamps mirrored
+   to `users/{uid}`), `Tithe/Services/ConsequenceTelemetry.swift` (armed/fired/rearmed counters by
+   stake method, mirrored to `users/{uid}`), and `writeSessionEvent`
+   (`Tithe/Services/CommunityService.swift:350-364`, unconditional for every signed-in user). This
+   also matches the App Privacy label being submitted (Usage Data, Product Interaction, Linked,
+   Analytics). `01`'s bullet is corrected to disclose first-party product-event collection while
+   confirming no third-party analytics or advertising SDKs are used.
+2. **Sign-in method overstated (`01`, "Account information" section, plus the same claim repeated in
+   the "Firebase (Google)" third-party-services section).** The draft said accounts are created "via
+   Sign in with Apple or email and password," and separately that Firebase "powers Sign in with
+   Apple and email/password authentication flows." Tithe ships Sign in with Apple only —
+   `Tithe/Screens/Screen3_SignIn.swift` and `Tithe/Services/AuthService.swift` have no email/password
+   path, and `Tithe/Tithe.entitlements` declares `com.apple.developer.applesignin` with no
+   corresponding provider. Both instances corrected.
+3. **Google Calendar section (`01`, "Google Calendar data" section, plus the "Your rights"
+   disconnect bullet and the "How we use your data" Calendar sync bullet) described unshipped
+   Phase 2-3 behavior as shipped.** The shipped code
+   (`backend/functions/index.js:1927-2077` — `connectGoogleCalendar` and `getGoogleCalendarStatus`)
+   is connect-only: PKCE token exchange, refresh-token storage, and creation of one "Tithe"
+   calendar. There is no event read/write, no sync in either direction, and no standalone disconnect
+   control (`Tithe/Services/GoogleCalendarService.swift:19-20` says so directly;
+   `Tithe/Screens/SettingsView.swift:172` disables the connect row once connected, with no disconnect
+   action reachable). The only way to remove the stored token today is full account deletion, which
+   does work (`integrations` was added to `deleteAccount`'s subcollection purge list
+   `backend/functions/index.js:1835-1838`, as this same pack's 2026-07-06 addendum already noted).
+   `01` is rewritten to describe only shipped behavior and carries a counsel flag: shipping with
+   account deletion as the only removal path, and no dedicated disconnect control, is a Google API
+   Services User Data Policy (Limited Use) verification question, not just a wording question. Item
+   6 of `01`'s own "Needs licensed counsel" list is updated to match.
+4. **IP-address retention under-disclosed (`01`, "Account information" section).** The draft said IP
+   is collected "at the time of Dwolla account creation." True but incomplete:
+   `recordConsent` (`backend/functions/index.js:1714-1725`) and `revokeBankAuthorization`
+   (`backend/functions/index.js:1773-1781`) each write the caller's IP into `users/{uid}/consents` on
+   every ACH authorization and revocation event. `01` is expanded to disclose this, framed as the
+   Nacha/Dwolla auditable-record positive it is, not just a new collection point.
+5. **SSN disclosure strengthened (`01`, "Identity information for verified (savings) customers"
+   section).** The clause already correctly stated the SSN is collected only for the savings path,
+   sent to Dwolla once, and not persisted by Tithe (`Tithe/Screens/Screen9A_KYCCollection.swift:139`
+   truncates input to 4 digits; `Tithe/Services/BankConnectionService.swift:410`'s doc comment: "SSN
+   is passed through to Dwolla, never persisted by us"; `backend/functions/index.js`'s `persist()`
+   helper, lines 461-465, writes only `dwollaCustomerUrl`/`Status`/`Type`). Added "or to Tithe's own
+   application logs," independently re-verified against the current `createDwollaCustomer`'s five
+   log call sites (none log `ssn`, `address1`, or `dateOfBirth`). The existing `[COUNSEL]` flag about
+   platform-level (Google Cloud infrastructure) logging outside Tithe's own code is unchanged and
+   still open — this correction narrows what is claimed, it does not close that question.
+
+Stale line-number citations inside the paragraphs touched by corrections 3 and 5 were also updated
+to match the current `backend/functions/index.js` (the file has moved since this pack's 2026-07-06
+assembly — e.g. `createDwollaCustomer` is now at line 428, not ~386). This pass did not audit every
+citation in `01`; only the ones inside the five corrected paragraphs were re-verified. No other pack
+file was changed.
+
 ---
 
 ## How to use this pack
