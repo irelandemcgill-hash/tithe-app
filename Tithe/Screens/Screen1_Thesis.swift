@@ -42,17 +42,23 @@ struct Screen1_Thesis: View {
                         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                         .appReveal(headlineShown)
 
-                    // The promise — quiet sentence-case counterpoint.
+                    // The promise — quiet sentence-case counterpoint. Vertical
+                    // fixedSize so height compression at accessibility sizes
+                    // wraps the line instead of truncating it ("For once, you
+                    // g…" at AX5 — 2026-07-08 sweep, F5).
                     Text("For once, you get to set it.")
                         .font(AppFont.bodyLarge)
                         .foregroundColor(AppColor.ink62)
+                        .fixedSize(horizontal: false, vertical: true)
                         .appReveal(bodyShown)
 
                     VStack(spacing: Space.sm) {
                         GhostPill(title: "Begin", surface: .light) { state.advance() }
                             .accessibilityHidden(!actionShown)
                         // Sign-in is deferred — reassure up front (tracked caps).
+                        // Same F5 wrap-not-truncate treatment as the promise line.
                         AppText.eyebrow("No account needed yet.", color: AppColor.ink40)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .accessibilityHidden(!actionShown)
                     }

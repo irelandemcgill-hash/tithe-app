@@ -160,7 +160,10 @@ struct LedgerView: View {
 
     private func dateSection(header: String, group: [ConsequenceRecord]) -> some View {
         VStack(alignment: .leading, spacing: TitheSpacing.sm) {
-            Text(header.uppercased())
+            // textCase, not .uppercased(): VoiceOver reads the original string
+            // instead of risking letter-by-letter spelling (a11y batch item 4).
+            Text(header)
+                .textCase(.uppercase)
                 .font(TitheTypography.captionLarge)
                 .foregroundColor(TitheColors.secondaryText)
                 .padding(.horizontal, TitheSpacing.xs)
@@ -220,6 +223,10 @@ struct LedgerView: View {
         withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
             fulfilledToast = model
         }
+        // The toast auto-dismisses without ever taking focus — VoiceOver
+        // members never heard the settle confirmation. Announce the toast's
+        // own label verbatim (a11y batch item 3).
+        TitheAccessibility.announce("fulfilled. \(model.detail)")
         // Auto-dismiss after 3.5s — short by design, matches the muted
         // confirmation register (no celebration, no checkmark animation).
         Task {
@@ -325,6 +332,12 @@ private struct LedgerRowView: View {
                                 RoundedRectangle(cornerRadius: TitheRadius.xs)
                                     .stroke(TitheColors.interactive, lineWidth: 1)
                             )
+                            // Visual pill stays compact; the hittable region
+                            // extends to the HIG minimum — the money action on
+                            // this row was only ~26pt tall (a11y batch item 1;
+                            // same device as the Dashboard duration chips).
+                            .frame(minHeight: TitheLayout.minTapTarget)
+                            .contentShape(Rectangle())
                     }
                     .padding(.top, 2)
                     .accessibilityLabel("Fulfill \(amountText)")
@@ -536,6 +549,10 @@ private struct FulfillSheet: View {
             .disabled(isWorking)
             .padding(.horizontal, TitheSpacing.xl)
             .padding(.bottom, TitheSpacing.xl)
+            // While the transfer runs the visual label hides behind the
+            // spinner but VoiceOver kept reading the stale CTA — say what is
+            // actually happening on the money surface (a11y batch item 2).
+            .accessibilityLabel(isWorking ? "Moving money" : ctaLabel)
             .accessibilityHint("Final action. Moves money now.")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

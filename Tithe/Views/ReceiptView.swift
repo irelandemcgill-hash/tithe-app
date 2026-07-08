@@ -119,7 +119,11 @@ struct ReceiptView: View {
         VStack(spacing: 0) {
             if !isFirst { Rectangle().fill(AppColor.hair).frame(height: 1) }
             HStack(alignment: .firstTextBaseline, spacing: 16) {
-                Text(label.uppercased())
+                // textCase, not .uppercased(): VoiceOver gets the original
+                // word ("Amount", "Status") instead of risking letter-by-
+                // letter spelling on the money receipt (a11y batch item 21).
+                Text(label)
+                    .textCase(.uppercase)
                     .font(AppFont.fieldLabel)
                     .tracking(AppFont.Track.fieldLabel)
                     .foregroundColor(AppColor.ink40)

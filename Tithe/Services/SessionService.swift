@@ -143,6 +143,7 @@ final class SessionService: ObservableObject {
             case "earlyExitPending": self?.phase = .earlyExitPending
             case "earlyExitConfirm": self?.phase = .earlyExitConfirm
             case "earlyExit":        self?.phase = .earlyExit
+            case "sessionComplete":  self?.phase = .completed  // completion cover AX coverage (2026-07-08, F8)
             default:                 break  // "setup" is driven by DashboardView
             }
         }

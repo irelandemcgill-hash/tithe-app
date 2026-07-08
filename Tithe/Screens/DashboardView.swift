@@ -575,6 +575,10 @@ struct DashboardView: View {
         }
         .padding(24)
         .background(focusCardBackground)
+        // Without an explicit element the label/hint below sat on a plain
+        // VStack and never reached VoiceOver (a11y batch item 5). .contain
+        // keeps the chips/Begin individually focusable inside the group.
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Focus session, \(focusDurationMinutes) minutes")
         .accessibilityHint("Select a duration chip, then tap Begin")
     }
@@ -585,15 +589,22 @@ struct DashboardView: View {
     /// with the duration row. "Change apps" persists as a trailing-aligned
     /// utility action — no leading anchor needed.
     private var focusCardHeader: some View {
-        Button("Change apps") { showingSetup = true }
-            .font(TitheTypography.bodySmall)
-            .foregroundColor(
-                colorScheme == .dark
-                    ? TitheColors.secondaryText
-                    : TitheColors.rouge.opacity(TitheOpacity.strong)
-            )
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.bottom, 20)
+        // Label-closure form so the HIG tap minimum lives INSIDE the button's
+        // hit region — the bare text was only ~20pt tall (a11y batch item 7).
+        // Same visual text, same trailing anchor.
+        Button { showingSetup = true } label: {
+            Text("Change apps")
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(
+                    colorScheme == .dark
+                        ? TitheColors.secondaryText
+                        : TitheColors.rouge.opacity(TitheOpacity.strong)
+                )
+                .frame(minHeight: TitheLayout.minTapTarget)
+                .contentShape(Rectangle())
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.bottom, 20)
     }
 
     private var focusCardDuration: some View {
@@ -610,6 +621,10 @@ struct DashboardView: View {
                 .foregroundColor(TitheColors.secondaryText)
         }
         .padding(.bottom, 6)
+        // One utterance — "25" and "min" were two disconnected VoiceOver
+        // stops on the card's central number (a11y batch item 5).
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(focusDurationMinutes) minutes")
     }
 
     private var focusCardChips: some View {
@@ -633,6 +648,11 @@ struct DashboardView: View {
         } label: {
             Text("\(mins)")
                 .font(TitheTypography.bodySmall)
+                // One line always — at AX5 the unclamped digits wrapped
+                // vertically ("15" rendered 1-over-5, 2026-07-08 sweep F6).
+                // Scale floor matches the sibling duration display (0.7).
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundColor(isActive ? activeColor : TitheColors.secondaryText)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
@@ -857,7 +877,10 @@ struct DashboardView: View {
                 .padding(.horizontal, 8)
             }
         }
-        .accessibilityElement(children: .contain)
+        // .combine, not .contain — the narrative label below must actually be
+        // read as the section's utterance (a11y batch item 6). There are no
+        // interactive children here to preserve.
+        .accessibilityElement(children: .combine)
         .accessibilityLabel(ledgerSectionAccessibilityLabel)
     }
 

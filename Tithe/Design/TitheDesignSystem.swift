@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Accessibility
 
 // MARK: - Color Tokens
 
@@ -716,6 +717,29 @@ enum TitheShadowLevel {
 enum TitheLayout {
     /// Apple HIG minimum tap target. All interactive elements must meet this.
     static let minTapTarget: CGFloat = 44
+}
+
+// MARK: - Accessibility
+
+/// Centralized VoiceOver vocabulary — programmatic announcements route through
+/// one seam (mirrors TitheHaptics: one place, deliberate voice). Use for state
+/// changes that have no focusable element to carry them: toasts, interstitials,
+/// async completions. Watch note: TitheWatchApp cannot compile this file (UIKit
+/// import), so the wrist calls AccessibilityNotification directly.
+enum TitheAccessibility {
+
+    /// Posts a VoiceOver announcement. Harmless when VoiceOver is off — the
+    /// system drops announcements with no assistive tech listening. Keep
+    /// messages in the witness register: short, factual, already-shipped copy
+    /// where one exists (e.g. the toast's own label).
+    static func announce(_ message: String) {
+        AccessibilityNotification.Announcement(message).post()
+    }
+
+    /// Auto-dismiss beats multiply by this when VoiceOver is running, so a
+    /// spoken announcement finishes before its surface disappears out from
+    /// under the member (2026-07-08 a11y batch, item 9).
+    static let voiceOverDwellMultiplier: Double = 2
 }
 
 // MARK: - Tithe Logo View

@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchConnectivity
+import Accessibility
 
 // MARK: - TitheWatch (vision §5 — "presence on the wrist")
 //
@@ -94,6 +95,12 @@ final class WatchBridge: NSObject, ObservableObject, WCSessionDelegate {
             if wasInSession, !self.isInSession,
                let end = priorEnd, end.timeIntervalSinceNow <= 1 {
                 self.justKept = true
+                // VoiceOver hears the beat the sighted wrist sees — the view
+                // swap alone announces nothing (2026-07-08 a11y batch,
+                // item 11). Same wording as keptView's label. TitheAccessibility
+                // (TitheDesignSystem.swift) can't compile here — UIKit import —
+                // so the wrist calls the API directly.
+                AccessibilityNotification.Announcement("Session kept").post()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
                     self.justKept = false
                 }
@@ -124,7 +131,21 @@ struct WatchSessionView: View {
     @EnvironmentObject private var bridge: WatchBridge
     @State private var selectedMinutes = 25
 
+    /// Countdown numeral tracks Dynamic Type instead of sitting fixed at 40pt
+    /// (2026-07-08 a11y batch, item 12). System font is sanctioned here — the
+    /// brand faces don't ship to the wrist (see file header).
+    @ScaledMetric(relativeTo: .largeTitle) private var countdownSize: CGFloat = 40
+
     private let durations = [15, 25, 45]
+
+    /// One string, two surfaces: the visible empty-state line and the disabled
+    /// Begin button's VoiceOver hint (item 14). CMO-blessed 2026-07-07 wording.
+    private let appsNotSetUpLine = "Your apps aren't set up yet. That happens on the phone."
+
+    /// HIG minimum tap target. The shared token layer (TitheLayout) can't
+    /// compile on watchOS — UIKit import — so the value is mirrored here the
+    /// same way WatchPalette mirrors the colors.
+    private let minTapTarget: CGFloat = 44
 
     var body: some View {
         Group {
@@ -148,11 +169,14 @@ struct WatchSessionView: View {
                 .foregroundColor(WatchPalette.cream.opacity(0.7))
 
             Text(timerInterval: start...end, countsDown: true)
-                .font(.system(size: 40, weight: .medium, design: .default))
+                .font(.system(size: countdownSize, weight: .medium, design: .default))
                 .monospacedDigit()
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
                 .foregroundColor(WatchPalette.cream)
+                // Ticks every second — the trait stops VoiceOver re-reading
+                // the whole combined element on each tick (item 10).
+                .accessibilityAddTraits(.updatesFrequently)
 
             if !bridge.consequenceLine.isEmpty {
                 Text(bridge.consequenceLine)
@@ -188,16 +212,23 @@ struct WatchSessionView: View {
 
             HStack(spacing: 6) {
                 ForEach(durations, id: \.self) { minutes in
-                    Button("\(minutes)") {
+                    // Label-closure form so the HIG minimum sits inside each
+                    // pill's hit region — the visual capsule (~26pt) stays
+                    // exactly as shipped (item 13).
+                    Button {
                         selectedMinutes = minutes
+                    } label: {
+                        Text("\(minutes)")
+                            .font(.footnote.monospacedDigit())
+                            .foregroundColor(selectedMinutes == minutes ? WatchPalette.espressoDeep : WatchPalette.cream)
+                            .padding(.vertical, 6)
+                            .padding(.horizontal, 10)
+                            .background(selectedMinutes == minutes ? WatchPalette.skye : WatchPalette.cream.opacity(0.12))
+                            .clipShape(Capsule())
+                            .frame(minHeight: minTapTarget)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .font(.footnote.monospacedDigit())
-                    .foregroundColor(selectedMinutes == minutes ? WatchPalette.espressoDeep : WatchPalette.cream)
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 10)
-                    .background(selectedMinutes == minutes ? WatchPalette.skye : WatchPalette.cream.opacity(0.12))
-                    .clipShape(Capsule())
                     .accessibilityLabel("\(minutes) minutes")
                     .accessibilityAddTraits(selectedMinutes == minutes ? .isSelected : [])
                 }
@@ -212,15 +243,22 @@ struct WatchSessionView: View {
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .background(WatchPalette.cream)
                     .clipShape(Capsule())
+                    // Visual pill unchanged; hit region meets the HIG
+                    // minimum (item 13).
+                    .frame(minHeight: minTapTarget)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!bridge.canStartRemotely)
             .opacity(bridge.canStartRemotely ? 1 : 0.4)
+            // A VoiceOver member landing on the dimmed Begin hears WHY it is
+            // disabled without hunting for the caption below (item 14).
+            .accessibilityHint(bridge.canStartRemotely ? "" : appsNotSetUpLine)
 
             if !bridge.canStartRemotely {
                 // CMO-blessed 2026-07-07: member's state as subject, witness
                 // register — Tithe reports, never instructs.
-                Text("Your apps aren't set up yet. That happens on the phone.")
+                Text(appsNotSetUpLine)
                     .font(.footnote)
                     .foregroundColor(WatchPalette.cream.opacity(0.6))
                     .multilineTextAlignment(.center)

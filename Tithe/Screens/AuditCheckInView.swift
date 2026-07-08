@@ -54,7 +54,9 @@ struct AuditCheckInView: View {
                     .padding(.bottom, 16)
                 }
 
-                // Actions (pinned below the scroll)
+                // Actions (pinned below the scroll). Both were bare ~20pt text
+                // buttons — HIG minimum applied inside each hit region
+                // (a11y batch item 8); visuals unchanged.
                 VStack(spacing: 16) {
                     Button {
                         showRetakeAudit = true
@@ -62,6 +64,8 @@ struct AuditCheckInView: View {
                         Text(CopyBank.AlgorithmAudit.retakeAction)
                             .font(TitheTypography.bodyMedium)
                             .foregroundStyle(TitheColors.interactive)
+                            .frame(minHeight: TitheLayout.minTapTarget)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Retake algorithm audit")
 
@@ -72,6 +76,8 @@ struct AuditCheckInView: View {
                         Text("Not now")
                             .font(TitheTypography.bodySmall)
                             .foregroundStyle(TitheColors.secondaryText)
+                            .frame(minHeight: TitheLayout.minTapTarget)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Dismiss check-in")
                     .accessibilityHint("Will not prompt again today")

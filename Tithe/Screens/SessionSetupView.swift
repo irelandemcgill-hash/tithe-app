@@ -53,6 +53,46 @@ struct SessionSetupView: View {
         ZStack {
             AppGradient.pearl.ignoresSafeArea()
 
+            // Scroll container (2026-07-08 AX5 sweep, F2): the fixed cover was
+            // an inescapable trap at the largest type size — presented as a
+            // fullScreenCover with no drag-dismiss, and BOTH Begin and Cancel
+            // sat below the fold. House pattern (ExitConfirmView): minHeight
+            // pins the content to the viewport at standard sizes so the Spacer
+            // keeps the cover's fixed composition (basedOnSize = no scroll, no
+            // bounce there); at accessibility sizes the content grows past the
+            // viewport and simply scrolls.
+            GeometryReader { geo in
+                ScrollView(showsIndicators: false) {
+                    setupContent
+                        .frame(minHeight: geo.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+        .familyActivityPicker(isPresented: $showPicker, selection: $activitySelection)
+        .sheet(isPresented: $showWheelSheet) { durationWheelSheet }
+        .onChange(of: activitySelection) { _, newSelection in
+            if let encoded = try? JSONEncoder().encode(newSelection) {
+                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+            }
+        }
+        .onAppear {
+            durationMinutes = sessionService.durationMinutes
+            if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+               let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+                activitySelection = saved
+            }
+            loadRecommendationIfNeeded()
+        }
+        .alert("Screen Time Access Required", isPresented: $showAuthAlert) {
+            Button("Enable Access") { Task { await focusAuthService.requestAuthorization() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Tithe needs Family Controls permission to block apps during your focus sessions.")
+        }
+    }
+
+    private var setupContent: some View {
             VStack(alignment: .leading, spacing: 0) {
                 // Top chrome — wordmark + date (ink on the light upper area).
                 HStack {
@@ -88,11 +128,23 @@ struct SessionSetupView: View {
                 Spacer(minLength: Space.lg)
 
                 // Cover display (lower graphite area) — champagne hero.
+                // Dynamic-Type management (AppDesignSystem Rule #10): uncapped,
+                // the 46pt display face tripled at AX5 and broke mid-word
+                // (MINU/TES). The cap alone still left ~89pt — "MINUTES" is a
+                // single word that must fit the measure, and a bare scale
+                // factor never engages while wrapping is legal. lineLimit(2)
+                // makes the scale factor operative (ExitConfirmView's numeral
+                // device); the 0.5 floor covers 3-digit custom durations. At
+                // standard sizes all three are no-ops — the hero is two lines
+                // at 46pt exactly as shipped.
                 Text("\(durationMinutes) minutes\nfor focus.".uppercased())
                     .font(AppFont.displayHero)
                     .tracking(AppFont.Track.displayHero)
                     .foregroundColor(AppColor.ink)        // ink on baby-blue ground
                     .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
 
                 consequenceRow
                     .padding(.top, Space.lg)
@@ -112,28 +164,6 @@ struct SessionSetupView: View {
                     .padding(.bottom, Space.xxl)
             }
             .padding(.horizontal, Space.xl)
-        }
-        .familyActivityPicker(isPresented: $showPicker, selection: $activitySelection)
-        .sheet(isPresented: $showWheelSheet) { durationWheelSheet }
-        .onChange(of: activitySelection) { _, newSelection in
-            if let encoded = try? JSONEncoder().encode(newSelection) {
-                AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
-            }
-        }
-        .onAppear {
-            durationMinutes = sessionService.durationMinutes
-            if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
-               let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
-                activitySelection = saved
-            }
-            loadRecommendationIfNeeded()
-        }
-        .alert("Screen Time Access Required", isPresented: $showAuthAlert) {
-            Button("Enable Access") { Task { await focusAuthService.requestAuthorization() } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Tithe needs Family Controls permission to block apps during your focus sessions.")
-        }
     }
 
     // MARK: - Duration

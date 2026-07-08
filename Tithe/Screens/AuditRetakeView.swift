@@ -141,8 +141,18 @@ struct AuditRetakeView: View {
         withAnimation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion)) {
             showInterstitial = true
         }
+        // The interstitial takes the whole screen and dismisses itself —
+        // without an announcement a VoiceOver member never hears "Noted."
+        // before the cover vanishes (a11y batch item 9).
+        TitheAccessibility.announce(CopyBank.AlgorithmAudit.auditComplete)
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        // Double the beat under VoiceOver so the announcement finishes before
+        // the dismissal; sighted timing unchanged (item 9).
+        let baseDelay = 1.5
+        let dismissDelay = UIAccessibility.isVoiceOverRunning
+            ? baseDelay * TitheAccessibility.voiceOverDwellMultiplier
+            : baseDelay
+        DispatchQueue.main.asyncAfter(deadline: .now() + dismissDelay) {
             dismiss()
         }
     }

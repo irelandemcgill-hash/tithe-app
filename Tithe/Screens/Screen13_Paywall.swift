@@ -12,6 +12,14 @@ import StoreKit
 struct Screen13_Paywall: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var subscriptionService: SubscriptionService
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The plan price is a display numeral — Rule #10 (AppDesignSystem) says
+    /// display faces are Dynamic-Type-managed at the call site. ScaledMetric
+    /// gives it controlled headline-tracked scaling instead of the custom
+    /// font's unbounded default; at the base size this is exactly 22.
+    @ScaledMetric(relativeTo: .headline) private var planPriceSize: CGFloat = 22
 
     @State private var isLoading = false
     @State private var showError = false
@@ -41,6 +49,81 @@ struct Screen13_Paywall: View {
             // cream body, a champagne CreamPill primary.
             CommitmentCover()
 
+            // Scroll container (2026-07-08 AX5 sweep, F4): at the largest type
+            // size the price was unreadable and the subscribe CTA sat below the
+            // fold — on the screen where the member agrees to pay. House
+            // pattern (ExitConfirmView): minHeight pins the content to the
+            // viewport at standard sizes so the Spacers keep today's exact
+            // composition (basedOnSize = no scroll, no bounce there); at
+            // accessibility sizes the content grows past the viewport and
+            // simply scrolls. Purchase, product-loading and alert logic are
+            // untouched — this is layout only.
+            GeometryReader { geo in
+                ScrollView(showsIndicators: false) {
+                    paywallContent
+                        .frame(minHeight: geo.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+        .task {
+            if subscriptionService.products.isEmpty {
+                await subscriptionService.setup()
+            } else {
+                // Products were already loaded (e.g. SubscriptionService.setup ran
+                // at launch), so the block above is skipped. Still refresh the
+                // entitlement state on entry — otherwise isSubscribed can be stale
+                // (false) for an already-entitled user, who then gets stranded on
+                // the paywall and hits StoreKit's "you're currently subscribed" wall.
+                await subscriptionService.refreshSubscriptionStatus()
+            }
+            // If the user already holds an active entitlement when they reach
+            // this screen (common on re-entry — a reinstall/re-onboard with an
+            // active App Store subscription, or a persisted StoreKit-testing
+            // trial), advance immediately so they are not stranded here.
+            // Forward arrival only — auto-advancing when the user navigated
+            // Back onto the paywall would bounce them forward again and make
+            // every screen before the paywall unreachable (same pattern as
+            // Screen3_SignIn's onAppear guard).
+            if subscriptionService.isSubscribed && !state.lastNavigationWasBack {
+                advancePastPaywall()
+                return
+            }
+            // Default to annual — "annual preferred" is house law; monthly
+            // stays one tap away with its full price shown.
+            if selectedProduct == nil {
+                selectedProduct = annualProduct ?? subscriptionService.products.first
+            }
+        }
+        .onChange(of: subscriptionService.products) { _, products in
+            if selectedProduct == nil {
+                selectedProduct = products.first(where: { $0.id == SubscriptionService.annualProductID })
+                    ?? products.first
+            }
+        }
+        // Alert title was "Purchase Failed" — payment-terminal register. CMO
+        // revision names what happened without assigning failure to the user
+        // or performing alarm. Message body comes from StoreKit upstream and
+        // is not Tithe-authored. Dismiss button stays "OK" (universal, and
+        // making a dismissal precious would be the wrong move).
+        .alert("something interrupted", isPresented: $showError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(errorMessage)
+        }
+        // Auto-advance if subscription becomes active — forward flow only.
+        // After a Back navigation, the entitlement refresh in .task can flip
+        // isSubscribed and would otherwise bounce the user forward off the
+        // screen they intentionally returned to. (A fresh purchase from this
+        // screen still advances via handlePurchase → advancePastPaywall.)
+        .onChange(of: subscriptionService.isSubscribed) { _, isSubscribed in
+            if isSubscribed && !state.lastNavigationWasBack {
+                advancePastPaywall()
+            }
+        }
+    }
+
+    private var paywallContent: some View {
             VStack(spacing: 0) {
                 PageHeader(surface: .dark, showsWordmark: false, onBack: { state.goBack() })
                     .padding(.top, Space.top)
@@ -55,9 +138,14 @@ struct Screen13_Paywall: View {
                 // reassurance framing belongs to a focus app, not to tithe.
                 // The revised headline frames the trial as the first 14 days
                 // of a commitment already made.
+                // Dynamic-Type cap + scale floor on the display face (Rule #10;
+                // F4 named the mid-word headline break — same recipe as
+                // Screen1/Screen2/SessionSetup). No effect at standard sizes.
                 AppText.displayTitle("14 days to find out\nwhat you already decided.", color: AppColor.blue)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                    .minimumScaleFactor(0.75)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .padding(.horizontal, Space.xl)
 
                 // Trial timeline removed. The countdown-style visualization
@@ -125,10 +213,13 @@ struct Screen13_Paywall: View {
                         handlePurchase()
                     }
 
-                    // Fine print
+                    // Fine print — cream72, not cream40: this is the
+                    // subscription-compliance disclosure (timing, amount,
+                    // cancellation path), and cream40 on espresso sat below
+                    // AA for 13.5pt text (2026-07-08 a11y batch, item 16).
                     Text(finePrintText)
                         .font(AppFont.bodySmall)
-                        .foregroundColor(AppColor.cream40)
+                        .foregroundColor(AppColor.cream72)
                         .multilineTextAlignment(.center)
                         .lineSpacing(3)
                         .padding(.horizontal, 8)
@@ -149,62 +240,6 @@ struct Screen13_Paywall: View {
                 .padding(.horizontal, Space.xl)
                 .padding(.bottom, Space.xxl)
             }
-        }
-        .task {
-            if subscriptionService.products.isEmpty {
-                await subscriptionService.setup()
-            } else {
-                // Products were already loaded (e.g. SubscriptionService.setup ran
-                // at launch), so the block above is skipped. Still refresh the
-                // entitlement state on entry — otherwise isSubscribed can be stale
-                // (false) for an already-entitled user, who then gets stranded on
-                // the paywall and hits StoreKit's "you're currently subscribed" wall.
-                await subscriptionService.refreshSubscriptionStatus()
-            }
-            // If the user already holds an active entitlement when they reach
-            // this screen (common on re-entry — a reinstall/re-onboard with an
-            // active App Store subscription, or a persisted StoreKit-testing
-            // trial), advance immediately so they are not stranded here.
-            // Forward arrival only — auto-advancing when the user navigated
-            // Back onto the paywall would bounce them forward again and make
-            // every screen before the paywall unreachable (same pattern as
-            // Screen3_SignIn's onAppear guard).
-            if subscriptionService.isSubscribed && !state.lastNavigationWasBack {
-                advancePastPaywall()
-                return
-            }
-            // Default to annual — "annual preferred" is house law; monthly
-            // stays one tap away with its full price shown.
-            if selectedProduct == nil {
-                selectedProduct = annualProduct ?? subscriptionService.products.first
-            }
-        }
-        .onChange(of: subscriptionService.products) { _, products in
-            if selectedProduct == nil {
-                selectedProduct = products.first(where: { $0.id == SubscriptionService.annualProductID })
-                    ?? products.first
-            }
-        }
-        // Alert title was "Purchase Failed" — payment-terminal register. CMO
-        // revision names what happened without assigning failure to the user
-        // or performing alarm. Message body comes from StoreKit upstream and
-        // is not Tithe-authored. Dismiss button stays "OK" (universal, and
-        // making a dismissal precious would be the wrong move).
-        .alert("something interrupted", isPresented: $showError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorMessage)
-        }
-        // Auto-advance if subscription becomes active — forward flow only.
-        // After a Back navigation, the entitlement refresh in .task can flip
-        // isSubscribed and would otherwise bounce the user forward off the
-        // screen they intentionally returned to. (A fresh purchase from this
-        // screen still advances via handlePurchase → advancePastPaywall.)
-        .onChange(of: subscriptionService.isSubscribed) { _, isSubscribed in
-            if isSubscribed && !state.lastNavigationWasBack {
-                advancePastPaywall()
-            }
-        }
     }
 
     // MARK: - Fine Print
@@ -245,11 +280,19 @@ struct Screen13_Paywall: View {
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        Button {
+        // At accessibility sizes the single HStack forced title+detail+price+
+        // radio into one row and the price rendered clipped ("…/ y…") — the
+        // card goes vertical there instead (2026-07-08 AX5 sweep, F4; same
+        // AnyLayout device as ExitConfirmView's amount row). Standard sizes
+        // keep the exact shipped row.
+        let cardLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+            : AnyLayout(HStackLayout(spacing: 14))
+        return Button {
             TitheHaptics.selection()
             action()
         } label: {
-            HStack(spacing: 14) {
+            cardLayout {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(AppFont.labelStrong)
@@ -262,17 +305,25 @@ struct Screen13_Paywall: View {
                     }
                 }
 
-                Spacer(minLength: 8)
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: 8)
+                }
 
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    // ScaledMetric-managed display numeral (item 15) — renders
+                    // at exactly 22 at the base size; fixedSize stops the
+                    // custom font from double-scaling on top of the metric.
                     Text(price)
-                        .font(.custom(AppFont.blackFace, size: 22))
+                        .font(.custom(AppFont.blackFace, fixedSize: planPriceSize))
                         .monospacedDigit()
                         .foregroundColor(AppColor.cream)
 
+                    // cream72, not cream40 — "/year" qualifies the price the
+                    // member is agreeing to; below-AA contrast was the wrong
+                    // tradeoff on the money row (item 16).
                     Text(period)
                         .font(AppFont.bodySmall)
-                        .foregroundColor(AppColor.cream40)
+                        .foregroundColor(AppColor.cream72)
                 }
 
                 planRadio(isSelected: isSelected)
@@ -307,7 +358,10 @@ struct Screen13_Paywall: View {
                 Circle().fill(AppColor.oxblood).frame(width: 12, height: 12)
             }
         }
-        .animation(.easeOut(duration: 0.12), value: isSelected)
+        // Through the house gate (item 17): press token (0.13 ease-out) in
+        // place of the raw 0.12 curve, collapsing to instant under Reduce
+        // Motion — the raw .animation bypassed that entirely.
+        .animation(AppMotion.gated(AppMotion.press, reduceMotion: reduceMotion), value: isSelected)
     }
 
     // MARK: - Purchase

@@ -14,6 +14,12 @@ struct Screen6_Redirect: View {
     @EnvironmentObject var state: OnboardingState
     @ObservedObject private var launchConfig = LaunchConfigService.shared
 
+    /// Measured height of the pinned Continue block. The old hardcoded 116pt
+    /// clearance didn't scale — at AX5 the grown pill occluded the first path
+    /// card (2026-07-08 sweep, F7). Seeded with the shipped value so the first
+    /// frame is identical; the measurement replaces it before interaction.
+    @State private var pillClearance: CGFloat = 116
+
     private struct PathCard {
         let method: TitheMethod
         let title: String
@@ -77,7 +83,7 @@ struct Screen6_Redirect: View {
                         }
                     }
                     .padding(.top, Space.md)
-                    .padding(.bottom, 116) // clearance for the pinned pill
+                    .padding(.bottom, pillClearance) // tracks the pinned pill's real height (F7)
                     .animation(AppMotion.dropdown, value: state.selectedMethod)
                 }
             }
@@ -99,6 +105,14 @@ struct Screen6_Redirect: View {
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
             )
+            // Feed the block's real height (pill + its paddings) back to the
+            // ScrollView clearance above, so growing type can never tuck the
+            // last card under the pinned Continue (F7).
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { newHeight in
+                pillClearance = newHeight
+            }
         }
     }
 }

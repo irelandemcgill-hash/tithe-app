@@ -347,7 +347,10 @@ struct StartingScheduleFlowView: View {
                 Circle().fill(AppColor.oxblood).frame(width: 11, height: 11)
             }
         }
-        .animation(.easeOut(duration: 0.12), value: isSelected)
+        // Through the house gate (a11y batch item 17): quick token in place of
+        // the raw 0.12 curve — this file's established gate is TitheAnimation
+        // — collapsing to instant under Reduce Motion.
+        .animation(TitheAnimation.motion(TitheAnimation.quick, reduceMotion: reduceMotion), value: isSelected)
     }
 
     private func blockRow(_ block: StartingScheduleBlock) -> some View {

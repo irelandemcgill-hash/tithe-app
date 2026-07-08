@@ -100,15 +100,18 @@ struct RedesignRootTabView: View {
 // not a "finish the placeholder" task.
 struct CommunityComingSoonView: View {
     var body: some View {
-        VStack(spacing: 12) {
+        // Tokens, not raw system fonts/colors (a11y batch item 22 — house
+        // rule; the surrounding file speaks the Tithe token system).
+        VStack(spacing: TitheSpacing.md) {
             Text(CopyBank.Redesign.Navigation.communityComingSoonHeadline)
-                .font(.title2)
+                .font(TitheTypography.headlineSmall)
+                .foregroundColor(TitheColors.primaryText)
             Text(CopyBank.Redesign.Navigation.communityComingSoonBody)
-                .font(.subheadline)
-                .foregroundColor(.secondary)
+                .font(TitheTypography.bodySmall)
+                .foregroundColor(TitheColors.secondaryText)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 32)
+                .padding(.horizontal, TitheSpacing.xxxl)
         }
         .navigationTitle(CopyBank.Redesign.Navigation.communityTab)
         .accessibilityElement(children: .combine)

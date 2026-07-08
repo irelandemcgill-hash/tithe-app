@@ -55,19 +55,17 @@ struct TrialBannerCardView: View {
                 }
                 .buttonStyle(.plain)
 
-                // Dismiss X
-                Button(action: {
-                    withAnimation(TitheAnimation.motion(.easeOut(duration: 0.2), reduceMotion: reduceMotion)) {
-                        dismissedForDays = subscriptionService.trialDaysRemaining
-                    }
-                }) {
+                // Dismiss X — glyph unchanged; the invisible frame grows to
+                // the HIG minimum (was 28×28, a11y batch item 20). The double
+                // accessibilityLabel is collapsed to the specific one (item 19).
+                Button(action: dismissBanner) {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(TitheColors.secondaryText)
-                        .frame(width: 28, height: 28)
+                        .frame(width: TitheLayout.minTapTarget, height: TitheLayout.minTapTarget)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Dismiss")
                 .accessibilityLabel("Dismiss trial ending banner")
             }
             .padding(.horizontal, 16)
@@ -91,6 +89,21 @@ struct TrialBannerCardView: View {
             .transition(.opacity.combined(with: .move(edge: .top)))
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(bannerCopy) View plans or dismiss.")
+            // .combine swallowed the interior buttons — VoiceOver could hear
+            // "View plans or dismiss" but reach neither (a11y batch item 18).
+            // Surface both as rotor actions on the combined element.
+            .accessibilityActions {
+                Button("View plans") { showPaywall = true }
+                Button("Dismiss trial ending banner", action: dismissBanner)
+            }
+        }
+    }
+
+    /// One dismissal, two entry points (the X and the VoiceOver action) —
+    /// identical persistence write either way.
+    private func dismissBanner() {
+        withAnimation(TitheAnimation.motion(.easeOut(duration: 0.2), reduceMotion: reduceMotion)) {
+            dismissedForDays = subscriptionService.trialDaysRemaining
         }
     }
 }

@@ -24,6 +24,53 @@ struct Screen3_SignIn: View {
         ZStack {
             AuditMistGround()
 
+            // Scroll container (2026-07-08 AX5 sweep, F1): the fixed layout
+            // left ZERO reachable controls at the largest type size — back
+            // chevron clipped off the top, the Apple button off the bottom.
+            // House pattern (ExitConfirmView): minHeight pins the content to
+            // the viewport at standard sizes so the Spacer keeps today's
+            // exact composition (basedOnSize = no scroll, no bounce there);
+            // at accessibility sizes the content grows past the viewport and
+            // simply scrolls.
+            GeometryReader { geo in
+                ScrollView(showsIndicators: false) {
+                    signInContent
+                        .frame(minHeight: geo.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+
+            if authService.isLoading {
+                AppColor.ink.opacity(0.22).ignoresSafeArea().accessibilityHidden(true)
+                ProgressView()
+                    .progressViewStyle(CircularProgressViewStyle(tint: AppColor.ink))
+                    .scaleEffect(1.4)
+                    .accessibilityLabel("Signing in")
+            }
+        }
+        .onAppear {
+            // Skip only on FORWARD arrival for already-authenticated users.
+            if isSignedIn && !state.lastNavigationWasBack {
+                state.advance()
+            }
+        }
+        .onChange(of: authService.currentUser) { _, newUser in
+            if newUser != nil { state.advance() }
+        }
+        .sheet(isPresented: $showWhyModal) {
+            SuedeInfoSheet(
+                title: "Why Sign in with Apple?",
+                bullets: [
+                    "No passwords to remember or manage.",
+                    "No tracking. No data shared with third parties.",
+                    "Your email stays private unless you choose to share it.",
+                    "Built into every Apple device you own."
+                ]
+            )
+        }
+    }
+
+    private var signInContent: some View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Button { state.goBack() } label: {
@@ -89,35 +136,6 @@ struct Screen3_SignIn: View {
             .padding(.horizontal, Space.xl)
             .padding(.top, Space.top)
             .padding(.bottom, Space.xxl)
-
-            if authService.isLoading {
-                AppColor.ink.opacity(0.22).ignoresSafeArea().accessibilityHidden(true)
-                ProgressView()
-                    .progressViewStyle(CircularProgressViewStyle(tint: AppColor.ink))
-                    .scaleEffect(1.4)
-                    .accessibilityLabel("Signing in")
-            }
-        }
-        .onAppear {
-            // Skip only on FORWARD arrival for already-authenticated users.
-            if isSignedIn && !state.lastNavigationWasBack {
-                state.advance()
-            }
-        }
-        .onChange(of: authService.currentUser) { _, newUser in
-            if newUser != nil { state.advance() }
-        }
-        .sheet(isPresented: $showWhyModal) {
-            SuedeInfoSheet(
-                title: "Why Sign in with Apple?",
-                bullets: [
-                    "No passwords to remember or manage.",
-                    "No tracking. No data shared with third parties.",
-                    "Your email stays private unless you choose to share it.",
-                    "Built into every Apple device you own."
-                ]
-            )
-        }
     }
 
     // The OS sign-in surface — black + system font are the sanctioned exception
