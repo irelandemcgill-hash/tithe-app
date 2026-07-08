@@ -1,6 +1,5 @@
 import Foundation
 import SwiftData
-import FirebaseFunctions
 
 // MARK: - AuditService
 
@@ -275,7 +274,12 @@ final class AuditService: ObservableObject {
             RedirectRecommendationEngine(modelContext: context).refreshValuesFingerprint()
 
             // 8. Mirror aggregate data to Firestore (non-blocking, non-fatal)
-            mirrorToFirestore(audit: audit, platforms: selectedPlatforms, commitmentCount: finalCommitments.count)
+            // Firestore mirror removed 2026-07-08 (privacy audit): the
+            // `recordAuditCompletion` callable was never shipped server-side,
+            // so this transmitted audited-platform names to a 404 endpoint —
+            // an undocumented data flow the App Privacy label doesn't cover.
+            // Restore only together with a real backend function AND a label
+            // review (platform names = product-interaction data).
 
             // 9. Snapshot current blocked apps for behaviour trigger comparison
             snapshotBlockedApps()
@@ -557,25 +561,6 @@ final class AuditService: ObservableObject {
     private func snapshotBlockedApps() {
         if let currentData = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData) {
             UserDefaults.standard.set(currentData, forKey: Keys.lastAuditBlockedApps)
-        }
-    }
-
-    // MARK: - Firestore Mirror
-
-    /// Mirrors aggregate audit data to Firestore via Cloud Function.
-    /// Non-blocking, non-fatal. No PII — only platform counts and commitment types.
-    private func mirrorToFirestore(audit: AlgorithmAudit, platforms: [AuditPlatform], commitmentCount: Int) {
-        let callable = Functions.functions().httpsCallable("recordAuditCompletion")
-        let data: [String: Any] = [
-            "platformCount": platforms.count,
-            "platforms": platforms.map { $0.rawValue },
-            "commitmentCount": commitmentCount,
-            "completedAt": ISO8601DateFormatter().string(from: audit.completedAt),
-        ]
-        callable.call(data) { _, error in
-            if let error = error {
-                TitheLog.audit.error("AuditService: Firestore mirror failed — \(error)")
-            }
         }
     }
 
