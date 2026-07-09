@@ -69,3 +69,22 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
      it's real (the filter that correctly excluded Plaid Transfer). Marketing ≠ confirmation.
    - **Verified this session:** Plaid Transfer does NOT support me-to-me
      (per Plaid docs, quoted in `RAIL-BAKE-OFF.md`) — permanently off the list.
+
+## Addendum — 2026-07-08 (UX Pass 1 review rulings)
+
+10. **Countdown ring — REOPENED with direction.** The Phase-3.1 removal targeted scoreboard
+    language, not shapes. If it returns: quiet ring (hairline, no ticks, muted, held-commitment
+    label — never "Time left"), OR the dark-to-light ambient ground shift. Final call at the
+    Bright Studios visual pass. Nothing changes for launch.
+11. **Community tab — REOPENED for a light V1** (supersedes the #91 coming-soon-only ruling):
+    Tithe-authored read-only editorial feed; member-to-member features stay Coming Soon; no
+    member data surfaces (privacy posture unchanged). Targets build 14; go/no-go ~Jul 18-20;
+    slips to day-one post-launch rather than moving the date. Content ops: CMO (~6-10 pieces).
+12. **Paywall annual framing — no-discount substitute set:** keep "Commit for the year." +
+    designer's trial-hours subline; annual chip becomes "for the decided"; both full prices
+    shown. "Get 4 months free" and the chip math are out (brand law). CMO ratifies wording.
+13. **Profile method "Change" — ruled a gated wizard** (settle outstanding -> KYC -> link ->
+    confirm), designed next phase; money parts founder-gated. Not a settings row.
+14. **Designer memo issued:** .planning/DESIGNER-FEEDBACK-UX-PASS-1.md (all 10 boards —
+    ShieldConfiguration anatomy, brand-law collisions, money-surface constraints, free-wins
+    map, a11y baseline, launch-adoption candidates).
