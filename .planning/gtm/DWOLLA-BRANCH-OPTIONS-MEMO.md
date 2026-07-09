@@ -6,6 +6,20 @@ bottom before treating any fact here as current on Jul 24.**
 
 **This memo presents options; it does not decide. The Jul 25 call is Ireland's alone.**
 
+> **⚠️ Update 2026-07-09 — the Gate-1 lean has shifted toward branch (a) (launch savings-dark).**
+> New facts since this draft: (1) Dwolla was acquired by NMI (announced 2026-05-19), which
+> explains the sales silence and injects integration-timeline risk; (2) the 2026-07-09 NMI
+> call produced goodwill but **no owner and no timeline** — the rep is relaying our follow-up
+> email internally to find an approver. (3) The alternative-rail search narrowed hard: Plaid
+> Transfer and Moov are both OUT (don't support same-owner me-to-me), Sila is parked on Evolve
+> sponsor-bank risk, Astra is the last untested candidate. See `RAIL-BAKE-OFF.md`.
+> **Practical read for Jul 25:** treat "Dwolla production access in hand" as the *unlikely*
+> case, not the base case. Base case = **branch (a), savings-dark**, with savings flipping on
+> post-launch the day a rail (NMI/Dwolla, or Astra) clears — which the kill-switch already makes
+> a config toggle, not a build. The Jul 25 call is now mostly "confirm savings-dark launch copy
+> is locked," not "which branch." Keep monitoring the NMI relay + fire the Astra qualifying note
+> in the meantime; nothing about launch depends on either resolving.
+
 ---
 
 ## Required first line: the charity rail is fully Every.org, with no Dwolla dependency.

@@ -93,9 +93,31 @@ vendor risk, no Evolve exposure. Founder has requested a call with NMI.
 5. Ownership — single point of contact going forward (Dwolla- or NMI-side).
 6. In writing — the me-to-me qualifying question + brokerage-destination clearance.
 
-## Board state (2026-07-07)
+## NMI call outcome (2026-07-09)
 
-- **NMI-via-Dwolla — strongest active path** (95% built; blocker is a signature NMI can provide).
+Founder took the call. **Rep was kind but had no in-the-moment solution** — she is not the
+owner and couldn't approve or commit a timeline. She asked for a **follow-up email
+summarizing the issue + what we need**, which she'll use to try to find and connect us with
+the right internal person. Follow-up email drafted + sent by founder (already-integrated
+posture, production-approval ask, me-to-me written-confirmation ask, named-contact ask;
+savings-dark leverage deliberately withheld).
+
+- **Read:** goodwill, no timeline. This confirms the acquisition-integration risk is real —
+  even a live human at NMI can't yet route a small pre-launch account to an approver. It is
+  a warm relay, not a decision. Do not treat it as progress toward a *date*.
+- **Net:** NMI stays the strongest *eventual* path (product safe, now a human in the loop),
+  but it is **no longer safe to assume it clears before Aug 10.** The email → internal-contact
+  loop could take days to weeks during integration.
+- **Consequence:** savings-dark is now the *expected* launch posture, not just the floor.
+  Re-weight effort: (a) keep the NMI relay warm, (b) **activate the Astra backup now** (the
+  last untested me-to-me candidate — a written YES from Astra would give a real alternative
+  if NMI stays slow), (c) lock the savings-dark launch checklist so Aug 10 needs zero rail.
+
+## Board state (2026-07-07, updated 2026-07-09)
+
+- **NMI-via-Dwolla — strongest EVENTUAL path, now a warm relay (no timeline).** 95% built;
+  blocker is a signature. Post-call (2026-07-09): human in the loop, but no owner/date yet —
+  **do not assume it clears before Aug 10.**
 - **Sila — PARKED, high risk.** Deep-dive: still sponsored by **Evolve Bank & Trust** (Synapse
   5-month freeze, June-2024 Fed cease-and-desist, 2024 breach, CEO FBI-arrested Oct 2025).
   Viable ONLY if Tithe can be on **GBank** (Sila's Feb-2025 second sponsor), not Evolve. Also
@@ -111,9 +133,13 @@ True external→external same-owner me-to-me (provider as MT, platform takes no 
 This *reinforces* that Dwolla was the right architectural choice and that our already-built
 integration is the asset. The NMI call is now the critical path.
 
-## Open items
+## Open items (updated 2026-07-09, post-call)
 
-- [ ] **NMI call** — run the agenda above; get production-approval path + written me-to-me confirm.
+- [x] **NMI call** — done 2026-07-09; goodwill, no timeline; follow-up email sent, rep relaying internally.
+- [ ] **Keep the NMI relay warm** — respond same-day if she surfaces a contact; that contact = the approver ask.
+- [ ] **Fire the Astra qualifying note now** (note drafted 2026-07-08) — the last untested me-to-me candidate; a written YES = a real alternative if NMI stays slow.
+- [ ] **Lock the savings-dark launch checklist** — Aug 10 must need zero rail (base case now).
+- [ ] Get the Plaid-partner me-to-me list from the AM; cross-reference against this table.
 - [ ] Get the Plaid-partner me-to-me list from the AM; cross-reference against this table.
 - [ ] Sila (only if NMI fails): confirm GBank-not-Evolve sponsorship in writing before any spend.
 - [ ] Confirm Dwolla "Balance interim stop" custody posture before the counsel packet.
