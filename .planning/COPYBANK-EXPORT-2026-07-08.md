@@ -2,13 +2,21 @@
 
 > Generated 2026-07-08 from `Tithe/Utilities/CopyBank.swift` (the single source of
 > truth, CMO-governed). Use these verbatim in Phase 2 skeletons. Do not hand-author
-> member-facing copy; flag gaps instead.
+> member-facing copy; flag gaps instead. Witness register; no em dashes.
 
 
-## PredictiveFriction
+## 2. Dashboard
+
+## 3. Active Session (block screen)
+
+## 5. Session Complete
+
+## 7. Community
+
+### PredictiveFriction
 - **elevatedRiskLine**: "This hour has been hard to hold."
 
-## Community
+### Community
 - **emptyStateHeadline**: "This is a members\u{2019} table."
 - **emptyStateSubheadline**: "Invite someone worth sitting with."
 - **inviteButtonTitle**: "Generate Invite Link"
@@ -24,7 +32,9 @@
 - **loadErrorMessage**: "Could not load community data."
 - **retryLabel**: "Try again"
 
-## AlgorithmAudit
+## 8. Algorithm Audit
+
+### AlgorithmAudit
 - **sectionTitle**: "Algorithm Audit"
 - **onboardingIntro**: "The platforms you use are designed to keep you scrolling. This is how."
 - **introTitle**: "A clear look at your feeds."
@@ -51,7 +61,11 @@
 - **checkInNewPlatformSubtitle**: "You added a new app to your block list. Worth understanding how it works."
 - **checkInPeriodicSubtitle**: "Your last audit was a while ago. Platforms change. Your awareness should keep pace."
 
-## StartingSchedule
+## 9. Notifications (subscription category only)
+
+## Starting Schedule
+
+### StartingSchedule
 - **intakeTitle**: "A few questions."
 - **intakeSubtitle**: "Your answers become a starting schedule you can change."
 - **intakeContinue**: "Build it"
@@ -65,7 +79,9 @@
 - **revealEmpty**: "Pick at least one day to build a schedule."
 - **settingsEntry**: "Build a starting schedule"
 
-## CalendarSync
+## Calendar Sync
+
+### CalendarSync
 - **syncToggleLabel**: "Sync with Calendar"
 - **chooseCalendars**: "Choose Calendars"
 - **deniedTitle**: "Calendar access is off."
@@ -74,7 +90,7 @@
 - **deniedDismiss**: "Not now"
 - **historySourceLine**: "Started from your calendar."
 
-## SubscriptionCopy
+### SubscriptionCopy
 - **upsellDay11**: "Eleven days. The pattern is on the record."
 - **upsellDay12**: "Twelve days. This is no longer a trial."
 - **upsellDay13**: "Three days left. Your data is here when you decide."
@@ -84,9 +100,13 @@
 - **postTrialWeek3**: "Your history is here."
 - **postTrialFinal**: "Your data is still here."
 
-## Redesign
+## 10. Bright Studios Redesign (2026-07-01 brief) — DEFERRED
 
-## Navigation
+### Redesign
+
+## Navigation — 5-tab IA (order + names locked)
+
+### Navigation
 - **dashboardTab**: "Dashboard"
 - **scheduleTab**: "Schedule"
 - **clarityTab**: "Clarity"
@@ -95,19 +115,25 @@
 - **communityComingSoonHeadline**: "Coming soon."
 - **communityComingSoonBody**: "The community layer is on its way. Your history and habits are building toward it."
 
-## Shield
+## Shield — native ShieldConfigurationExtension
+
+### Shield
 - **stayButton**: "Stay"
 - **unlockOptionsButton**: "Unlock Options"
 
-## UnlockFlow
+## Unlock flow — 2 screens per path, shown after "Unlock Options"
+
+### UnlockFlow
 - **confirmationHeading**: "Your attention is about to redirect."
 - **confirmationStayFocused**: "Stay Focused"
 
-## Dashboard
+## Dashboard additions — accumulation + projection engine (task #83)
+
+### Dashboard
 - **whyInputPrompt**: "What is this time for?"
 - **quickFocusCTA**: "Lock In"
 
-## Projection
+### Projection
 - **under5h**: "Your attention is beginning to go somewhere worthy."
 - **at5h**: "Five hours of attention, reclaimed. The apps you blocked made nothing from it. You did."
 - **at10h**: "Ten hours back. Most people give this away without asking what they got in return. You asked."
@@ -117,7 +143,9 @@
 - **at250h**: "Two hundred and fifty hours of attention, yours again. The platforms built something with less."
 - **at500h**: "Five hundred hours back. What you chose to fund instead has already changed the return."
 
-## Schedule
+## Schedule tab
+
+### Schedule
 - **emptyHeading**: "Your attention has no protected time yet."
 - **emptySubline**: "Add a schedule to change that."
 - **addScheduleCTA**: "Add a schedule."
@@ -126,7 +154,9 @@
 - **activeLabel**: "Active."
 - **confirmCTA**: "Protect this time."
 
-## Clarity
+## Clarity tab — Algorithm Audit entry + Goals + Patterns
+
+### Clarity
 - **entryHeading**: "Where are you spending your attention?"
 - **entrySubheading**: "Six questions. Your answers change what happens next."
 - **auditCTA**: "Begin the Audit."
@@ -142,11 +172,15 @@
 - **patternsHeading**: "When your attention moves."
 - **patternsEmptyState**: "Patterns surface after a week of sessions. Come back then."
 
-## AnnualAccount
+## The Annual Account (C1 — STAGED prototype strings)
+
+### AnnualAccount
 - **hoursLine**: "hours, reclaimed"
 - **intentionsHeading**: "What you said mattered"
 
-## Profile
+## Profile tab — single scroll, 6 sections
+
+### Profile
 - **redirectSectionTitle**: "Your redirect."
 - **appsSectionTitle**: "Your apps."
 - **appearanceSectionTitle**: "Appearance"
@@ -161,7 +195,9 @@
 - **deleteConfirm**: "This will permanently delete your session history, redirect settings, and account. This cannot be undone."
 - **support**: "Get help."
 
-## Paywall
+## Paywall — day 12-13 upsell + day 15+ hard wall
+
+### Paywall
 - **day12ModalHeadline**: "Commit for the year. Get 4 months free."
 - **day12StatFallback**: "In your trial, you built something worth keeping."
 - **day12PrimaryCTA**: "Switch to Annual"
@@ -171,7 +207,9 @@
 - **day15PrimaryCTA**: "Start My Subscription"
 - **day15HistoryLink**: "View my history"
 
-## Onboarding
+## Onboarding — locked 10-screen structure (task #81, ON HOLD)
+
+### Onboarding
 - **screen1Welcome**: "For those who know what their attention is worth."
 - **screen2Line1**: "The apps on your phone were not built for you."
 - **screen2Line2**: "They were built on you."
@@ -206,3 +244,5 @@
 - **screen9GotItCTA**: "Got it"
 - **screen10Headline**: "14 days. Full access. No commitment."
 - **screen10CTA**: "Start My Free Trial"
+
+## Helpers — random selection
