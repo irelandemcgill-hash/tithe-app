@@ -29,6 +29,14 @@ struct SettingsView: View {
     @State private var isSourceLinking = false
 
     @StateObject private var googleCalendar = GoogleCalendarService()
+    @State private var showGoogleDisconnectConfirm = false
+
+    /// Row label across the four Google Calendar states.
+    private var googleCalendarRowLabel: String {
+        if googleCalendar.isDisconnecting { return "Disconnecting" }
+        if googleCalendar.isConnecting { return "Connecting" }
+        return googleCalendar.isConnected ? "Google Calendar connected" : "Connect Google Calendar"
+    }
 
     /// 0 = System, 1 = Light, 2 = Dark
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
@@ -150,12 +158,14 @@ struct SettingsView: View {
                 sectionDivider
 
                 Button {
-                    googleCalendar.connect()
+                    if googleCalendar.isConnected {
+                        showGoogleDisconnectConfirm = true
+                    } else {
+                        googleCalendar.connect()
+                    }
                 } label: {
                     HStack {
-                        Text(googleCalendar.isConnected
-                             ? "Google Calendar connected"
-                             : (googleCalendar.isConnecting ? "Connecting" : "Connect Google Calendar"))
+                        Text(googleCalendarRowLabel)
                             .font(TitheTypography.bodySmall)
                             .foregroundColor(googleCalendar.isConnected ? TitheColors.secondaryText : TitheColors.primaryText)
                         Spacer()
@@ -169,7 +179,22 @@ struct SettingsView: View {
                     .padding(.vertical, 14)
                     .contentShape(Rectangle())
                 }
-                .disabled(googleCalendar.isConnecting || googleCalendar.isConnected)
+                .disabled(googleCalendar.isConnecting || googleCalendar.isDisconnecting)
+                .accessibilityHint(googleCalendar.isConnected
+                    ? "Disconnects Google Calendar from Tithe"
+                    : "Connects your Google account so Tithe can create its calendar")
+                .confirmationDialog(
+                    "Disconnect Google Calendar?",
+                    isPresented: $showGoogleDisconnectConfirm,
+                    titleVisibility: .visible
+                ) {
+                    Button("Disconnect", role: .destructive) {
+                        Task { await googleCalendar.disconnect() }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Tithe removes its access and deletes its stored connection. The Tithe calendar stays in your Google account.")
+                }
 
                 if let googleErr = googleCalendar.connectError {
                     Text(googleErr)

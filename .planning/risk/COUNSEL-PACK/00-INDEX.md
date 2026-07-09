@@ -27,6 +27,14 @@ members on the charity or wellbeing paths share no data with Dwolla).
 send to a 501(c)(3)" language, contradicting the corrected KYC row — fixed. Full code-verified
 trace of the charity rail: `.planning/risk/CHARITY-RAIL-PRE-DECISION-MEMO.md`.
 
+**Correction log — 2026-07-09 (Google Calendar disconnect shipped in code):** the 01 draft's
+Google Calendar "Disconnection and deletion" paragraph was rewritten from deletion-only to the
+Settings-disconnect description, because the control now exists in code (SettingsView row +
+`disconnectGoogleCalendar` callable: revokes at Google's endpoint + deletes the stored token; 6
+backend tests). Flag updated, NOT removed: publication still gated on the founder-run deploy +
+the next TestFlight build carrying the Settings control. Resolves the 2026-07-08
+promised-but-unbuilt flag and the Limited Use open question's factual premise.
+
 **Correction log — 2026-07-08 (code-grounded privacy audit, pre-handoff):** five factual mismatches
 between `01-PRIVACY-POLICY-DRAFT.md` and shipping code, found by re-reading the code this pack cites
 against the draft two days after assembly. All five are corrected in place in `01`; this entry is

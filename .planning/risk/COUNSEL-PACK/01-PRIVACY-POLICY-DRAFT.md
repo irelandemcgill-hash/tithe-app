@@ -236,19 +236,19 @@ sync, server-side token storage). Do not let a reader conflate the two — see t
 > **Retention:** The refresh token and calendar identifier are retained for as long as your Tithe
 > account exists, or until you delete your account, whichever is sooner.
 >
-> **Disconnection and deletion:** Tithe does not currently offer a standalone, in-app control to
-> disconnect Google Calendar independent of deleting your Tithe account. Deleting your account
-> deletes Tithe's stored copy of the refresh token and the calendar identifier. Deleting your Tithe
-> account does not, by itself, notify Google to revoke the permission grant; you can remove Tithe's
-> access at any time from your Google Account's third-party access settings
-> (myaccount.google.com/permissions), and you may delete the "Tithe" calendar itself from within
-> Google Calendar. [COUNSEL FLAG, DO NOT PUBLISH THIS PARAGRAPH AS WRITTEN UNTIL RESOLVED: an
-> earlier version of this policy promised an in-app Settings control to disconnect Google Calendar
-> on demand, independent of account deletion. That control does not exist in the shipped app. Until
-> it ships, this paragraph must describe deletion-only removal, not a Settings disconnect. Whether
-> shipping without a standalone disconnect is acceptable for the Google API Services User Data
-> Policy (Limited Use) verification review is an open question below, not a decision this team has
-> made.]
+> **Disconnection and deletion:** You can disconnect Google Calendar at any time from Settings.
+> Disconnecting revokes Tithe's access with Google and deletes Tithe's stored copy of the refresh
+> token and the calendar identifier. The "Tithe" calendar itself remains in your Google account,
+> and you may delete it from within Google Calendar. You can also remove Tithe's access at any time
+> from your Google Account's third-party access settings (myaccount.google.com/permissions).
+> Deleting your Tithe account likewise deletes Tithe's stored copy.
+> [COUNSEL FLAG — status updated 2026-07-09: the in-app Settings disconnect control NOW EXISTS in
+> code (built this date): `SettingsView` row → confirmation → `disconnectGoogleCalendar` callable,
+> which POSTs the token to Google's revocation endpoint (oauth2.googleapis.com/revoke) and deletes
+> the server-side copy; covered by 6 backend tests. NOT YET DEPLOYED — the callable goes live with
+> the next founder-run `firebase deploy`, and the app control ships in the next TestFlight build.
+> Do not publish this paragraph until both are live. The earlier flag (promised-but-unbuilt
+> control / Limited Use question) is resolved by this build, pending deploy.]
 
 **Evidence:** `Tithe/Services/GoogleCalendarService.swift` lines 19-20 (doc comment: "Phase 1 is
 connect-only. Two-way sync, the in-flight lock, stakes, and disconnect/data-deletion arrive in later

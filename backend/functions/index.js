@@ -2076,6 +2076,63 @@ exports.getGoogleCalendarStatus = onCall(
   }
 );
 
+/**
+ * disconnectGoogleCalendar — the member-facing disconnect control (and the
+ * data-deletion half of Google's Limited Use posture). Revokes the stored
+ * refresh token at Google's revocation endpoint, then deletes Tithe's
+ * server-side copy. Until 2026-07-09 the only path that removed the token
+ * was full account deletion — counsel-flagged as a promised-but-unbuilt
+ * control; this closes it.
+ *
+ * Semantics, deliberately:
+ * - Revocation is BEST-EFFORT: Google returns 400 for already-invalid
+ *   tokens; we delete our copy regardless. The invariant is "Tithe holds
+ *   nothing," not "Google confirmed."
+ * - The "Tithe" calendar created at connect time stays in the member's
+ *   Google account (their data, their delete). We remove our access only.
+ * - Idempotent: no integration doc means success, nothing to do.
+ */
+exports.disconnectGoogleCalendar = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign-in required");
+    }
+    const uid = request.auth.uid;
+    const integrationRef = db.collection("users").doc(uid)
+      .collection("integrations").doc("googleCalendar");
+    try {
+      const snap = await integrationRef.get();
+      if (!snap.exists) {
+        return { success: true, revoked: false };
+      }
+      const refreshToken = snap.data().refreshToken;
+      let revoked = false;
+      if (refreshToken) {
+        try {
+          const resp = await fetch("https://oauth2.googleapis.com/revoke", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ token: refreshToken }),
+          });
+          revoked = resp.ok;
+          if (!resp.ok) {
+            console.warn(`[disconnectGoogleCalendar] revoke returned ${resp.status} for ${uid} — deleting stored copy anyway`);
+          }
+        } catch (revokeErr) {
+          console.warn(`[disconnectGoogleCalendar] revoke call failed for ${uid}: ${revokeErr.message} — deleting stored copy anyway`);
+        }
+      }
+      await integrationRef.delete();
+      console.log(`[disconnectGoogleCalendar] disconnected ${uid} (revoked=${revoked})`);
+      return { success: true, revoked };
+    } catch (error) {
+      console.error("[disconnectGoogleCalendar] error:", error.message);
+      return { success: false, error: "requestFailed" };
+    }
+  }
+);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Plaid Webhooks
 // ─────────────────────────────────────────────────────────────────────────────

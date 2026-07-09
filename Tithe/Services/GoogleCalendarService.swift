@@ -53,6 +53,35 @@ final class GoogleCalendarService: NSObject, ObservableObject {
         }
     }
 
+    // MARK: - Disconnect
+
+    /// True while a disconnect round-trip is in flight; drives the row state.
+    @Published var isDisconnecting = false
+
+    /// Disconnect the integration: the backend revokes the stored refresh
+    /// token at Google and deletes Tithe's copy. The "Tithe" calendar itself
+    /// stays in the member's Google account (their data, their delete).
+    /// Requires the deployed `disconnectGoogleCalendar` callable.
+    func disconnect() async {
+        guard isConnected, !isDisconnecting else { return }
+        isDisconnecting = true
+        connectError = nil
+        defer { isDisconnecting = false }
+        do {
+            let callable = Functions.functions().httpsCallable("disconnectGoogleCalendar")
+            let result = try await callable.call()
+            if let data = result.data as? [String: Any],
+               data["success"] as? Bool == true {
+                isConnected = false
+            } else {
+                connectError = "Could not disconnect. Try again."
+            }
+        } catch {
+            TitheLog.calendar.error("disconnectGoogleCalendar failed: \(error.localizedDescription)")
+            connectError = "Could not disconnect. Try again."
+        }
+    }
+
     // MARK: - Connect
 
     /// Launch the Google consent flow, then hand the code to the backend.
