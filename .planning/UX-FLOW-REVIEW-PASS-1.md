@@ -24,11 +24,15 @@ it. That's the single highest-leverage change for review quality.
 
 ## The five flow gaps (all confirmed in the prototype)
 
-1. **The dollar amount is missing from every confirm screen.** All ten confirm variants
-   (6–12, 23–25) say "Your rate moves from checking to savings" — but the member first
-   sees **$2.00** *after* the money moves (frame 13). The exact amount must be on the
-   screen where they commit: informed consent, and the slot where required authorization
-   language will live. One-line fix, ten frames.
+1. **The confirmation screen never shows the concrete stake before the member commits.**
+   The redirect-confirm screen ("Your attention is about to redirect") is one screen shown
+   across a few visual treatments and the three methods; every version shows only
+   qualitative copy ("Your rate moves from checking to savings"). The concrete stake —
+   **$2.00** for savings/philanthropy, or the step goal for fitness — appears only on the
+   terminal beat *after* the money has moved (frame 13). Surface the exact stake on the
+   confirmation itself: it's the informed-consent moment, and it's where required
+   payment-authorization copy will need to live (please reserve a small-print slot). Because
+   it's one screen, this is a single-template change all variants inherit, not a per-screen fix.
 2. **There is no completion beat.** All three terminal beats (13–15) are break outcomes.
    The moment the product exists to create — the member holds the full hour — has no
    frame anywhere in the 46. If the loop celebrates only its failure modes, the emotional
