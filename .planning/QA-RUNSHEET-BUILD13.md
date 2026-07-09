@@ -1,9 +1,14 @@
-# Build-12 hardware QA runsheet (2026-07-07)
+# Build-13 hardware QA runsheet (2026-07-08 — supersedes the build-12 pass, never walked)
 
-**Vehicle:** TestFlight 2.0 (12) — uploaded from archive `Tithe-2.0-build12-88d1a9b.xcarchive`;
-expect Apple's "ready to test" email within ~30 min. **Update over your existing install** —
-that upgrade IS the real-data SchemaV4 migration test (already passed on-sim against a real V3
-store; your phone is the final word).
+**Vehicle:** TestFlight 2.0 (13) — uploaded from archive `Tithe-2.0-build13-2fd1c11.xcarchive`.
+**Update over your existing install** — the upgrade IS the real-data SchemaV4 migration test
+(passed on-sim against a real V3 store; your phone is the final word). Build 13 adds over 12:
+the App Privacy manifest fixes, the full accessibility batch (4 AX5 flow-blockers + VoiceOver
+fixes + paywall contrast), and consequence telemetry.
+
+**One added leg for 13:** in iOS Settings, crank Text Size to the largest accessibility size
+once and confirm sign-in, session setup, and the paywall all scroll and stay usable (the AX5
+fixes on real hardware), then set it back.
 
 Machine-verified already (don't re-test): suite 467/0/4 ×2 · V3→V4 migration liveness on sim ·
 kill-switch fail-open live in prod · Live Activity + Island rendering (sim, build-10 era) ·
