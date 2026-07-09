@@ -24,3 +24,9 @@ backend/.firebase/
 .netlify
 .gstack/
 Tithe 2026-06-11 10-05-43/
+
+# Machine-local preview-server config (per UNTRACKED-TRIAGE-2026-07-07)
+.claude/launch.json
+
+# QA screenshot evidence — regenerable, ~17MB of binaries; findings live in the committed .md docs
+.planning/qa-artifacts/ax-sweep-*/
