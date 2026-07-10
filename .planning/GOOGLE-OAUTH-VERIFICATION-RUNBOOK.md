@@ -1,5 +1,26 @@
 # Google OAuth verification runbook (#60) — founder console steps
 
+> **☀️ 2026-07-09 UPDATE — CONFIRMED IN CONSOLE: `calendar.app.created` is NON-SENSITIVE.**
+> The founder added the scope in Data Access and it landed in the non-sensitive table.
+> This collapses Phase B: **no verification review, no scope justification, no demo video,
+> no ~10-day wait.** Publishing to production is effectively one click, doable NOW:
+> - Publish (Audience page → Publish app) → the 7-day Testing-mode refresh-token expiry
+>   lifts immediately; no "unverified app" warning, no 100-user cap (those apply to
+>   sensitive/restricted scopes only).
+> - The privacy-policy correction (Jul 13, counsel) proceeds on its own track — with no
+>   Google reviewer involved, it no longer gates the console side.
+> - Search Console domain verification: no longer a blocker (only needed if a logo/brand
+>   verification is added later). Still harmless to do.
+> **Architectural rule this hands us (record it):** stay on `calendar.app.created` forever
+> and keep all calendar READING on EventKit. The moment the two-way epic (#59) asks Google
+> for read scopes (calendarlist/events.readonly), those ARE sensitive and the full
+> verification burden returns. Write-to-our-own-calendar via Google, read via EventKit =
+> never face verification.
+
+*(Original runbook below, kept for reference — Phase B steps 9-11 are now moot for the
+current scope set.)*
+
+
 *2026-07-09. Closes the Google Cloud side of the Calendar integration. Nothing here blocks
 Aug 10 (EventKit is the launch calendar path); Phase A is do-anytime, Phase B unlocks when
 the corrected privacy policy goes live after counsel (Jul 13). Code prerequisites are DONE:
