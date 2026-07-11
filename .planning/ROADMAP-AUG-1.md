@@ -76,7 +76,10 @@ Roadmap artifact. Owners: **You** (founder) · **Fable** (eng/agents) · **CMO**
       App Review confirmed (sandbox rails + reviewer account; keep the reviewer keep-alive
       out of prod community aggregates) · age rating, category, support/marketing URLs ·
       watch icon (Daniel's replacement if it lands; the current brand-mark placeholder is
-      submission-safe if not).
+      submission-safe if not) · **attach both subscriptions on the version page**
+      (In-App Purchases and Subscriptions section) — first-time subscriptions only get
+      reviewed if attached to the version; ASC warns but won't block a submission
+      without them.
 - [ ] **SUBMIT for App Store review** (You, **by Fri Aug 1**). 🎯
 
 ## Aug 1–10 — buffer (by design, not slack)
