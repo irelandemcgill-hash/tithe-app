@@ -27,7 +27,7 @@
 |---|---|---|---|
 | 1 | **Savings rail** (was "Dwolla prod approval") | You + rail vendor | 🟡 **De-risked, no longer the critical path.** Dwolla acquired by NMI (May 2026) → onboarding disrupted, sales unreachable. **Decision: launch savings-dark; savings flips on when a rail clears.** Dwolla stays long-term primary; live backup qualification active via Plaid-partner list. See [`RAIL-BAKE-OFF.md`](RAIL-BAKE-OFF.md) + Decision #9. |
 | 2 | **Counsel review** | Counsel + you | 🟡 Pack audited clean, send **Jul 13**. Q1/Q2 answers gate launch posture + the retention-hold flip. |
-| 3 | **Device QA on build 12** | You (hardware) | 🟡 The seven-session union has never run on a physical phone. Runsheet: [`QA-RUNSHEET-BUILD12.md`](QA-RUNSHEET-BUILD12.md). |
+| 3 | **Device QA on build 14** | You (hardware) | 🟡 Still the biggest unknown: the merged build has never run on a physical phone. One walk on 14 covers everything. Runsheet: [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md). |
 | 4 | **KYC-retry dead-loop** | Counsel-gated, then eng | 🟡 Corrected KYC re-submissions silently discarded; needs the drafted Dwolla/counsel answer, then a fix. |
 | 5 | **ACH-return posture** | Counsel-gated | 🟡 Returns after "processed" don't reach the member; posture decision before code. |
 
@@ -35,10 +35,10 @@
 
 ## Do next (in order)
 
-1. **When Apple's "ready to test" email lands** → update TestFlight over your existing install (that upgrade *is* the final real-data SchemaV4 migration test) → walk [`QA-RUNSHEET-BUILD12.md`](QA-RUNSHEET-BUILD12.md) (~30 min).
-2. **Jul 13** — send the counsel pack (fill name/phone in `risk/COUNSEL-PACK/COVER-EMAIL.md`; consider committing the rendered PDF per `UNTRACKED-TRIAGE-2026-07-07.md`).
-3. **Keep watching** the Dwolla escalation; take the Moov call if it lands (written me-to-me confirmation is the gate).
-4. **Next build** carries the consequence telemetry that shipped after build 12 was cut — ship one more TestFlight build before launch so the cohort has day-one data.
+1. **When build 14's "ready to test" email lands** → update over your existing install (the upgrade is the real-data migration check) → walk [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md) (~35 min, includes the GCal disconnect/reconnect leg that mints your durable token).
+2. **Jul 13 (2 days)** — send the counsel pack (fill name/phone in `risk/COUNSEL-PACK/COVER-EMAIL.md`).
+3. **NMI relay** — respond same-day if the rep surfaces a contact; savings-dark is the locked base case either way.
+4. **Community light V1 go/no-go ~Jul 18-20** (#104) — rides build 15 if green; day-one post-launch update if not.
 
 ---
 
@@ -50,7 +50,7 @@
 - [`DECISIONS-2026-07-07.md`](DECISIONS-2026-07-07.md) — rulings of record (SchemaV4 approval, paywall/rating, push policy).
 - [`backend/functions/DEPLOYED.md`](../backend/functions/DEPLOYED.md) — every production deploy, stamped.
 - [`ENGINEERING-METHOD.md`](ENGINEERING-METHOD.md) — how we work, incl. multi-session governance.
-- `DEVICE_TEST_CHECKLIST.md` / `QA-RUNSHEET-BUILD12.md` — hardware QA.
+- `DEVICE_TEST_CHECKLIST.md` / `QA-RUNSHEET-BUILD14.md` — hardware QA.
 - `risk/COUNSEL-PACK/` + `DWOLLA-PRODUCTION-CHECKLIST.md` — the legal + cutover gates.
 
 **History — don't act on, kept for provenance:** `archive/` (dated session overviews, superseded handoffs, the retracted DO-NOT-DEPLOY alarm).
