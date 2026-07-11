@@ -6,7 +6,7 @@
 > tracker. If another doc disagrees with this one about *current state*, this one wins — and
 > fix the other doc.
 
-**Last updated:** 2026-07-07 · **Launch target:** Aug 10, 2026 (**34 days**) · **Branch:** `ui-ux-audit-polish` @ `3be1d58` (pushed, origin even)
+**Last updated:** 2026-07-11 · **Launch target:** Aug 10, 2026 (**30 days**) · **Branch:** `ui-ux-audit-polish` @ `d1858b1` (pushed, origin even)
 
 ---
 
@@ -14,9 +14,9 @@
 
 | | |
 |---|---|
-| **Build** | **2.0 (12)** uploaded → App Store Connect, processing. Live to testers: **2.0 (10)**. |
+| **Build** | **2.0 (14)** uploaded Jul 11 (processing) — carries the a11y batch, privacy labels, telemetry, and the Google Calendar disconnect control. Live to testers: 2.0 (13). |
 | **Backend** | Production **matches HEAD** — deployed 2026-07-07 (21 functions + firestore rules). Email-exposure hole closed; all money guards live; kill-switch verified fail-open. Ledger: [`backend/functions/DEPLOYED.md`](../backend/functions/DEPLOYED.md). |
-| **Tests** | **475 / 0 / 4** (iOS) · **42 / 42** (backend money rail). |
+| **Tests** | **475 / 0 / 4** (iOS) · **48 / 48** (backend: money rail + GCal disconnect). |
 | **Feature state** | **V1 feature-complete.** Money rail, calendar, community V2, algorithm audit, ledger, watch, Live Activity all in the uploaded build. Remaining work is hardening + external gates, not features. |
 
 ---

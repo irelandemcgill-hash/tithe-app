@@ -1,4 +1,9 @@
-# Build-13 hardware QA runsheet (2026-07-08 — supersedes the build-12 pass, never walked)
+# Build-14 hardware QA runsheet (updated 2026-07-11; applies to 2.0 (14) — same walk as 13 + one new leg)
+
+**New leg for 14 (Google Calendar):** Settings → Disconnect Google Calendar (confirmation
+sheet → disconnects; this exercises the newly deployed revoke path) → Connect again → the
+fresh token is minted under the production-status consent screen (no 7-day expiry). Mark a
+calendar note ~9 days out: still connected = expiry-lift confirmed.
 
 **Vehicle:** TestFlight 2.0 (13) — uploaded from archive `Tithe-2.0-build13-2fd1c11.xcarchive`.
 **Update over your existing install** — the upgrade IS the real-data SchemaV4 migration test
