@@ -25,6 +25,10 @@ struct Screen13_Paywall: View {
     @State private var showError = false
     @State private var errorMessage = ""
 
+    /// Guards the products-unavailable retry against double-taps while a
+    /// re-fetch is in flight.
+    @State private var isRetryingProducts = false
+
     /// The product selected for purchase. Defaults to monthly.
     @State private var selectedProduct: Product? = nil
 
@@ -191,6 +195,36 @@ struct Screen13_Paywall: View {
                         isSelected: selectedProduct?.id == SubscriptionService.monthlyProductID,
                         action: { selectedProduct = monthlyProduct }
                     )
+                }
+                // With no products the cards can never select — dim them so
+                // they don't impersonate live controls (2026-07-11, found
+                // on-device in the build-14 QA walk: empty products left the
+                // radios unfillable and the CTA a silent no-op).
+                .opacity(subscriptionService.productsUnavailable ? 0.45 : 1)
+                .disabled(subscriptionService.productsUnavailable)
+
+                // Store-unreachable state: name the condition and hand back a
+                // retry instead of leaving the screen a dead end. Fires only
+                // after a fetch attempt has come back empty — never during the
+                // normal in-flight load.
+                if subscriptionService.productsUnavailable {
+                    VStack(spacing: 10) {
+                        Text("The App Store can't be reached, so the plans can't load.")
+                            .font(AppFont.bodySmall)
+                            .foregroundColor(AppColor.cream72)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 8)
+                        QuietAction(title: isRetryingProducts ? "Trying…" : "Try again", surface: .dark) {
+                            guard !isRetryingProducts else { return }
+                            Task {
+                                isRetryingProducts = true
+                                await subscriptionService.setup()
+                                isRetryingProducts = false
+                            }
+                        }
+                        .disabled(isRetryingProducts)
+                    }
+                    .padding(.top, 12)
                 }
 
                 Spacer()

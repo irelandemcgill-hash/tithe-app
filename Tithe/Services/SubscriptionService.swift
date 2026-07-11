@@ -146,6 +146,14 @@ final class SubscriptionService: ObservableObject {
 
     // MARK: - Product Fetch
 
+    /// True after a fetch attempt that produced no purchasable products —
+    /// either the request threw (network) or the App Store returned an empty
+    /// list (product IDs unknown, or the Paid Applications agreement is not
+    /// active in App Store Connect). Drives the paywalls' visible error +
+    /// retry state; before 2026-07-11 this failed silently and the paywall
+    /// became a dead end (found on-device, build-14 QA walk).
+    @Published private(set) var productsUnavailable = false
+
     /// Fetches the monthly and annual `Product` objects from the App Store or local StoreKit config.
     ///
     /// Products are used by `PaywallView` to display prices via `product.displayPrice`.
@@ -155,8 +163,10 @@ final class SubscriptionService: ObservableObject {
                 Self.monthlyProductID,
                 Self.annualProductID
             ])
+            productsUnavailable = products.isEmpty
         } catch {
             products = []
+            productsUnavailable = true
         }
     }
 

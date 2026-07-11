@@ -10,9 +10,18 @@ Roadmap artifact. Owners: **You** (founder) · **Fable** (eng/agents) · **CMO**
 
 ## Week 0 — now through Sun Jul 13
 
+- [ ] **🔴 ASC paid-agreement + subscription products check** (You, ~10 min, **ASAP — found
+      Jul 11**): the build-14 walk hit a dead paywall (StoreKit returned zero products on
+      device). Verify in App Store Connect: (a) Business → Agreements, Tax, and Banking →
+      **Paid Applications agreement is Active** (banking + tax forms; this is a *different*
+      agreement from the developer one signed Jul 6, and Apple's bank verification can take
+      days — start today if missing), (b) Monetization → Subscriptions has both product IDs
+      complete with prices. Without this, **no revenue works and App Review rejects the
+      submission.** App-side silent-failure fix (visible error + retry) rides build 15.
 - [ ] **Build-14 QA walk** (~35 min, You, **by Jul 12**) — the biggest unknown left; one walk
       covers the merged build + real-data migration + AX legs + GCal disconnect/reconnect
       (mints your durable token). Runsheet: `QA-RUNSHEET-BUILD14.md`. Gate for everything.
+      The non-paywall legs don't wait on the ASC fix; re-walk the paywall leg after it.
 - [ ] **Counsel pack SEND** (You, **Jul 13 — hard date**) — fill name/phone in
       `COUNSEL-PACK/COVER-EMAIL.md`; pack is audited clean. Include #99 (Plaid security-note
       copy) in the same send.

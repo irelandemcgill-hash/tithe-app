@@ -25,6 +25,10 @@ struct PaywallView: View {
     @State private var showTerms = false
     @State private var showPrivacy = false
 
+    /// Guards the products-unavailable retry against double-taps while a
+    /// re-fetch is in flight.
+    @State private var isRetryingProducts = false
+
     @Environment(\.colorScheme) private var colorScheme
 
     private var isExpiredMode: Bool {
@@ -198,6 +202,37 @@ struct PaywallView: View {
             } else {
                 planCardPlaceholder(title: "Monthly", price: "$9.99", isRecommended: false)
             }
+
+            // Store-unreachable state (2026-07-11, found on-device in the
+            // build-14 QA walk): a failed product fetch used to leave the
+            // skeleton rows up forever with a disabled CTA and no
+            // explanation. Name the condition and hand back a retry.
+            if subscriptionService.productsUnavailable {
+                VStack(spacing: 8) {
+                    Text("The App Store can't be reached, so the plans can't load.")
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.secondaryText)
+                        .multilineTextAlignment(.center)
+                    Button(action: retryProducts) {
+                        Text(isRetryingProducts ? "Trying…" : "Try again")
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.interactive)
+                            .underline()
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isRetryingProducts)
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    private func retryProducts() {
+        guard !isRetryingProducts else { return }
+        Task {
+            isRetryingProducts = true
+            await subscriptionService.setup()
+            isRetryingProducts = false
         }
     }
 
