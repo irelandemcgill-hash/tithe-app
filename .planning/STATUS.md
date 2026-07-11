@@ -35,6 +35,9 @@
 
 ## Do next (in order)
 
+> Full dated plan through the Aug 1 RC line: [`ROADMAP-AUG-1.md`](ROADMAP-AUG-1.md) ·
+> interactive version: the "Tithe — Road to Aug 1" artifact (checkable, shareable).
+
 1. **When build 14's "ready to test" email lands** → update over your existing install (the upgrade is the real-data migration check) → walk [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md) (~35 min, includes the GCal disconnect/reconnect leg that mints your durable token).
 2. **Jul 13 (2 days)** — send the counsel pack (fill name/phone in `risk/COUNSEL-PACK/COVER-EMAIL.md`).
 3. **NMI relay** — respond same-day if the rep surfaces a contact; savings-dark is the locked base case either way.
