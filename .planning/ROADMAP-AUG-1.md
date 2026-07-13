@@ -10,15 +10,13 @@ Roadmap artifact. Owners: **You** (founder) · **Fable** (eng/agents) · **CMO**
 
 ## Week 0 — now through Sun Jul 13
 
-- [ ] **🟡 ASC paid-agreement + subscription products** (You + Apple; root cause of the
-      dead paywall the build-14 walk caught Jul 11 — the Paid Apps agreement didn't exist):
-      **founder side done Jul 11** — terms accepted (effective Jul 11), W-9 Active, bank
-      (Wealthfront) submitted; ASC quotes ~24h verification, then the agreement flips
-      Active automatically (Apple emails). Remaining: (a) Apple's clock, (b) confirm both
-      subscription products "Ready to Submit" in Monetization → Subscriptions, (c) re-walk
-      the paywall QA leg after Active (force-quit → reopen → annual pre-selects). Without
-      this, no revenue works and App Review rejects. App-side silent-failure fix (visible
-      error + retry, `f4a2add`) rides build 15.
+- [x] **✅ ASC paid-agreement + subscription products — CLOSED Jul 13, verified on device.**
+      The build-14 walk caught a dead paywall Jul 11; root cause was double (no Paid Apps
+      agreement, no products). Agreement accepted Jul 11 + bank verified; group + both
+      products created Jul 13 ($79.99/yr + $9.99/mo, Free 2-week intro offers, all
+      territories); founder purchased through the sandbox payment sheet on hardware.
+      Riders: app-side silent-failure fix (`f4a2add`) in build 15 · attach both
+      subscriptions on the version page at RC (Week 3).
 - [ ] **Build-14 QA walk** (~35 min, You, **by Jul 12**) — the biggest unknown left; one walk
       covers the merged build + real-data migration + AX legs + GCal disconnect/reconnect
       (mints your durable token). Runsheet: `QA-RUNSHEET-BUILD14.md`. Gate for everything.

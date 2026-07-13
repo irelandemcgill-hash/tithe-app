@@ -30,7 +30,7 @@
 | 3 | **Device QA on build 14** | You (hardware) | 🟡 Still the biggest unknown: the merged build has never run on a physical phone. One walk on 14 covers everything. Runsheet: [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md). |
 | 4 | **KYC-retry dead-loop** | Counsel-gated, then eng | 🟡 Corrected KYC re-submissions silently discarded; needs the drafted Dwolla/counsel answer, then a fix. |
 | 5 | **ACH-return posture** | Counsel-gated | 🟡 Returns after "processed" don't reach the member; posture decision before code. |
-| 6 | **StoreKit products live in ASC** | You (App Store Connect) + Apple | 🟡 **ASC side DONE Jul 13.** Root cause was double: no Paid Apps agreement AND no products. Agreement accepted Jul 11 (W-9 Active, bank verifying ~24h — likely Active by now); Tithe Membership group + both products created Jul 13, **both Ready to Submit** ($79.99/yr + $9.99/mo, Free 2-week intro offers, 175 territories; 1-Year-Upfront availability was the hidden Missing-Metadata blocker). Remaining: on-device confirm — force-quit → reopen → live prices + annual pre-selected + "2 weeks free" on the payment sheet = gate closed. Submission note: attach both subscriptions on the version page at RC (roadmap Week 3). App fix `f4a2add` rides build 15 (task #105). |
+| 6 | **StoreKit products live in ASC** | You (App Store Connect) + Apple | ✅ **CLOSED Jul 13 — paywall verified on-device.** Root cause was double: no Paid Apps agreement AND no products. Fixed in 48h: agreement accepted Jul 11 (W-9 Active, bank verified), Tithe Membership group + both products created Jul 13 ($79.99/yr + $9.99/mo, Free 2-week intro offers, 175 territories; the per-billing-option Availability setup was the hidden Missing-Metadata blocker). Founder purchased through the sandbox payment sheet on hardware. Still riding: app-side silent-failure fix `f4a2add` (build 15) · attach both subscriptions on the version page at RC (roadmap Week 3). |
 
 ---
 
@@ -39,11 +39,10 @@
 > Full dated plan through the Aug 1 RC line: [`ROADMAP-AUG-1.md`](ROADMAP-AUG-1.md) ·
 > interactive version: the "Tithe — Road to Aug 1" artifact (checkable, shareable).
 
-1. **Unblock the paywall (gate #6, ~10 min in App Store Connect)** — check the Paid Applications agreement is Active (Business → Agreements, Tax, and Banking) and both subscription products are complete in Monetization → Subscriptions. Then force-quit + reopen build 14 and resume the QA walk; the other runsheet legs don't depend on the paywall and can be walked meanwhile.
-2. **Finish the build-14 QA walk** — [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md) (~35 min, includes the GCal disconnect/reconnect leg that mints your durable token).
-3. **Jul 13 (2 days)** — send the counsel pack (fill name/phone in `risk/COUNSEL-PACK/COVER-EMAIL.md`).
-4. **NMI relay** — respond same-day if the rep surfaces a contact; savings-dark is the locked base case either way.
-5. **Community light V1 go/no-go ~Jul 18-20** (#104) — rides build 15 if green; day-one post-launch update if not.
+1. **Finish the build-14 QA walk** — [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md) (paywall leg ✅ passed Jul 13; remaining legs incl. the GCal disconnect/reconnect that mints your durable token).
+2. **TODAY Jul 13 (hard date)** — send the counsel pack (fill name/phone in `risk/COUNSEL-PACK/COVER-EMAIL.md`; PDFs staged in `~/Downloads/tithe-counsel-pack/`).
+3. **NMI relay** — respond same-day if the rep surfaces a contact; savings-dark is the locked base case either way.
+4. **Community light V1 go/no-go ~Jul 18-20** (#104) — rides build 15 if green; day-one post-launch update if not.
 
 ---
 
