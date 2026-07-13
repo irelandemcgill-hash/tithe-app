@@ -1,0 +1,19 @@
+# Build-14 QA walk — findings intake (feeds build 15)
+
+*Started 2026-07-13. One row per finding from the founder's on-device walk of
+`QA-RUNSHEET-BUILD14.md`. Build 15 is the fix batch for whatever lands here
+(ROADMAP-AUG-1 Week 1). Fixed-in-place items keep their row for provenance.*
+
+| # | Leg | Finding | Severity | State |
+|---|---|---|---|---|
+| 1 | Paywall | StoreKit products never loaded → both radios unfillable, Begin CTA a silent no-op (guard returned with nothing selected; fetch failure swallowed). Root cause was ASC-side (no Paid Apps agreement, no products — both stood up Jul 11–13, verified on device Jul 13, gate #6 closed). App must never fail silently regardless. | Launch-critical | **Fixed** — `f4a2add` (SubscriptionService.productsUnavailable + visible "App Store can't be reached" + retry on Screen13 and PaywallView; CTA disabled while unselectable). Rides build 15. |
+| 2 | Google Calendar | Connected Google Calendar, then expected Google calendars in Settings → Choose Calendars — they don't appear unless the member's Google account is also added to iOS (Settings → Apps → Calendar → Calendar Accounts). Architecture is correct (write rail = server-side app.created; read rail = EventKit only), but the connected state implies the picker will show Google. Founder himself hit this. | UX — member confusion, support-ticket generator | **Open — build 15 candidate.** Proposed: in Choose Calendars (and/or under the GCal row), when `googleCalendar.isConnected` and EventKit has no Google-type source, show a quiet hint: "Your Google calendars appear here once your Google account is added to iPhone Settings → Calendar." Copy through CopyBank + CMO register check. Detection: EKSource list contains no CalDAV/Google source. |
+
+## Notes
+
+- Paywall pass condition met on hardware Jul 13: live prices, annual pre-selected,
+  sandbox purchase completed through Apple's payment sheet (Settings shows
+  Subscription Status: Active).
+- Founder's fresh GCal connect (post-production consent screen) minted a durable
+  token — the runsheet's disconnect→reconnect leg still runs once to exercise the
+  disconnect control itself.
