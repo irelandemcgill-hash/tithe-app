@@ -6,7 +6,7 @@
 > tracker. If another doc disagrees with this one about *current state*, this one wins — and
 > fix the other doc.
 
-**Last updated:** 2026-07-11 · **Launch target:** Aug 10, 2026 (**30 days**) · **Branch:** `ui-ux-audit-polish` @ `d1858b1` (pushed, origin even)
+**Last updated:** 2026-07-14 · **Launch target:** Aug 10, 2026 (**27 days**) · **Branch:** `ui-ux-audit-polish` (**13 commits ahead of origin — founder push pending**)
 
 ---
 
@@ -14,9 +14,9 @@
 
 | | |
 |---|---|
-| **Build** | **2.0 (14)** uploaded Jul 11 (processing) — carries the a11y batch, privacy labels, telemetry, and the Google Calendar disconnect control. Live to testers: 2.0 (13). |
+| **Build** | **2.0 (14)** live and founder-walked on hardware (paywall + purchase ✅ Jul 13, GCal disconnect/reconnect ✅, migration over real data ✅). QA findings intake: [`QA-FINDINGS-BUILD14.md`](QA-FINDINGS-BUILD14.md) → build 15 (~Jul 15-16) carries the paywall silent-failure fix `f4a2add`. |
 | **Backend** | Production **matches HEAD** — deployed 2026-07-07 (21 functions + firestore rules). Email-exposure hole closed; all money guards live; kill-switch verified fail-open. Ledger: [`backend/functions/DEPLOYED.md`](../backend/functions/DEPLOYED.md). |
-| **Tests** | **475 / 0 / 4** (iOS) · **48 / 48** (backend: money rail + GCal disconnect). |
+| **Tests** | **471 passed / 0 failed / 4 skipped** (iOS, 475 total) · **48 / 48** (backend: money rail + GCal disconnect). |
 | **Feature state** | **V1 feature-complete.** Money rail, calendar, community V2, algorithm audit, ledger, watch, Live Activity all in the uploaded build. Remaining work is hardening + external gates, not features. |
 
 ---
@@ -26,7 +26,7 @@
 | # | Gate | Owner | State |
 |---|---|---|---|
 | 1 | **Savings rail** (was "Dwolla prod approval") | You + rail vendor | 🟡 **De-risked, no longer the critical path.** Dwolla acquired by NMI (May 2026) → onboarding disrupted, sales unreachable. **Decision: launch savings-dark; savings flips on when a rail clears.** Dwolla stays long-term primary; live backup qualification active via Plaid-partner list. See [`RAIL-BAKE-OFF.md`](RAIL-BAKE-OFF.md) + Decision #9. |
-| 2 | **Counsel review** | Counsel + you | 🟡 Pack audited clean, send **Jul 13**. Q1/Q2 answers gate launch posture + the retention-hold flip. |
+| 2 | **Counsel review** | Counsel + you | 🟡 **SENT Jul 14** (25 questions incl. Q22 Plaid copy; pack refreshed same-day to shipped/verified GCal state). Answers expected **~Jul 21–23** — the only external clock inside the Aug-1 plan; escalate politely Jul 21 if quiet. Q1/Q2 gate launch posture + the retention-hold flip; answers unlock the policy publish (#58/#103), hosted ToS, and Q23 exit-copy slot. |
 | 3 | **Device QA on build 14** | You (hardware) | 🟡 Still the biggest unknown: the merged build has never run on a physical phone. One walk on 14 covers everything. Runsheet: [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md). |
 | 4 | **KYC-retry dead-loop** | Counsel-gated, then eng | 🟡 Corrected KYC re-submissions silently discarded; needs the drafted Dwolla/counsel answer, then a fix. |
 | 5 | **ACH-return posture** | Counsel-gated | 🟡 Returns after "processed" don't reach the member; posture decision before code. |
@@ -39,10 +39,11 @@
 > Full dated plan through the Aug 1 RC line: [`ROADMAP-AUG-1.md`](ROADMAP-AUG-1.md) ·
 > interactive version: the "Tithe — Road to Aug 1" artifact (checkable, shareable).
 
-1. **Finish the build-14 QA walk** — [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md) (paywall leg ✅ passed Jul 13; remaining legs incl. the GCal disconnect/reconnect that mints your durable token).
-2. **TODAY Jul 13 (hard date)** — send the counsel pack (fill name/phone in `risk/COUNSEL-PACK/COVER-EMAIL.md`; PDFs staged in `~/Downloads/tithe-counsel-pack/`).
-3. **NMI relay** — respond same-day if the rep surfaces a contact; savings-dark is the locked base case either way.
-4. **Community light V1 go/no-go ~Jul 18-20** (#104) — rides build 15 if green; day-one post-launch update if not.
+1. ~~Counsel pack~~ **SENT Jul 14** — answer clock running (~Jul 21–23); escalate politely Jul 21 if quiet.
+2. **Finish any remaining build-14 QA legs** — [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md) (paywall ✅, GCal disconnect/reconnect ✅, migration ✅); findings land in [`QA-FINDINGS-BUILD14.md`](QA-FINDINGS-BUILD14.md).
+3. **Ratify (1 line, overdue from Week 0):** investments destination descoped to rail activation — closes #69/#70 for launch.
+4. **Community light V1 go/no-go ~Jul 18-20** (#104) — rides build 15/16 if green; day-one post-launch update if not.
+5. **NMI relay** — respond same-day if the rep surfaces a contact; savings-dark is the locked base case either way.
 
 ---
 

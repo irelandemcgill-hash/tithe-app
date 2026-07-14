@@ -21,9 +21,9 @@ Roadmap artifact. Owners: **You** (founder) · **Fable** (eng/agents) · **CMO**
       covers the merged build + real-data migration + AX legs + GCal disconnect/reconnect
       (mints your durable token). Runsheet: `QA-RUNSHEET-BUILD14.md`. Gate for everything.
       The non-paywall legs don't wait on the ASC fix; re-walk the paywall leg after it.
-- [ ] **Counsel pack SEND** (You, **Jul 13 — hard date**) — fill name/phone in
-      `COUNSEL-PACK/COVER-EMAIL.md`; pack is audited clean. Include #99 (Plaid security-note
-      copy) in the same send.
+- [x] **Counsel pack SENT Jul 14** (one day past the hard date, refreshed same-day to the
+      shipped/verified GCal state before send). 25 questions incl. Q22 = #99 Plaid
+      security-note copy. Answer clock: **~Jul 21–23**; polite escalation Jul 21 if quiet.
 - [ ] **Ratify: investments destination descoped to rail activation** (You, 1 line, this
       week) — under savings-dark it cannot ship at launch anyway (it rides the savings
       rail); ratifying closes #69/#70 for launch and drops the thorniest copy-compliance
