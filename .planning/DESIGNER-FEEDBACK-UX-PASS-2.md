@@ -1,11 +1,18 @@
-# UX Revision Pass 2 — feedback for the designer
+# UX Revision Pass 2 — internal review + ingest checklist
 
 *2026-07-14. Review of the 11-board revision (Shield, Unlock/Redirect Confirmation,
 Transition, Schedule Create, Schedule Active, Dashboard, Profile, Paywall modals,
-Community, Onboarding, Clarity) against the Pass-1 feedback. Written to be
-delivered as-is. Scope note: copy is ours — we ingest your structures and
-implement strings from our locked copy system, so nothing below is a copy
-correction. Everything here is flow, layout, interaction, or platform.*
+Community, Onboarding, Clarity) against the Pass-1 feedback.*
+
+> **Status / routing (Jul 14, founder ruling):** the designer's scope is visual
+> cohesion + aesthetic UX; structural deltas between his frames and the shipped
+> app are resolved on OUR side at ingest, like copy. Of the five "corrections"
+> below, only the platform/scope/states items went to him (shield constraint,
+> light-only V1, slide-confirm states, system-first frame, one ground-truth line
+> that method is global). **Corrections #1 (paywall annual-first) and #2
+> (per-schedule method step) are OURS — they become ingest tasks: implement his
+> visual language onto our shipped structures.** This doc is the internal record
+> and ingest checklist, no longer a to-designer deliverable.
 
 ---
 
