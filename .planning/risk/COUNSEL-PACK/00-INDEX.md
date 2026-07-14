@@ -27,6 +27,17 @@ members on the charity or wellbeing paths share no data with Dwolla).
 send to a 501(c)(3)" language, contradicting the corrected KYC row — fixed. Full code-verified
 trace of the charity rail: `.planning/risk/CHARITY-RAIL-PRE-DECISION-MEMO.md`.
 
+**Correction log — 2026-07-14 (Google Calendar disconnect LIVE, pre-send refresh):** the 01
+draft's disconnect COUNSEL FLAG and its Evidence block were updated from built-pending-deploy to
+the shipped state: `disconnectGoogleCalendar` deployed to production 2026-07-09 (verified; ledger
+row in `backend/functions/DEPLOYED.md`), the Settings control shipped in TestFlight build 2.0
+(14) on 2026-07-11, and the disconnect → reconnect round trip was founder-verified on hardware
+2026-07-13. The 2026-07-09 entry below is superseded on one point: the publication precondition
+it kept open (deploy + build) is now satisfied — the paragraph describes shipped, verified
+behavior and awaits only counsel's review. The stale in-code doc comment this pack previously
+cited as evidence of no-disconnect (`GoogleCalendarService.swift` "connect-only… later phases")
+was corrected the same day.
+
 **Correction log — 2026-07-09 (Google Calendar disconnect shipped in code):** the 01 draft's
 Google Calendar "Disconnection and deletion" paragraph was rewritten from deletion-only to the
 Settings-disconnect description, because the control now exists in code (SettingsView row +

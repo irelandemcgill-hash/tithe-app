@@ -16,8 +16,8 @@ import FirebaseFunctions
 // Cloud Function, which exchanges them server-side, stores the refresh token
 // (never on device), and creates the user's dedicated "Tithe" calendar.
 //
-// Phase 1 is connect-only. Two-way sync, the in-flight lock, stakes, and
-// disconnect/data-deletion arrive in later phases.
+// Phase 1 is connect + disconnect (revoke at Google, delete the server-side
+// record). Two-way sync, the in-flight lock, and stakes arrive in later phases.
 
 @MainActor
 final class GoogleCalendarService: NSObject, ObservableObject {

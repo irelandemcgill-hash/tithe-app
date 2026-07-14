@@ -242,36 +242,44 @@ sync, server-side token storage). Do not let a reader conflate the two — see t
 > and you may delete it from within Google Calendar. You can also remove Tithe's access at any time
 > from your Google Account's third-party access settings (myaccount.google.com/permissions).
 > Deleting your Tithe account likewise deletes Tithe's stored copy.
-> [COUNSEL FLAG — status updated 2026-07-09: the in-app Settings disconnect control NOW EXISTS in
-> code (built this date): `SettingsView` row → confirmation → `disconnectGoogleCalendar` callable,
-> which POSTs the token to Google's revocation endpoint (oauth2.googleapis.com/revoke) and deletes
-> the server-side copy; covered by 6 backend tests. NOT YET DEPLOYED — the callable goes live with
-> the next founder-run `firebase deploy`, and the app control ships in the next TestFlight build.
-> Do not publish this paragraph until both are live. The earlier flag (promised-but-unbuilt
-> control / Limited Use question) is resolved by this build, pending deploy.]
+> [COUNSEL FLAG — status updated 2026-07-14: the disconnect control is LIVE end to end. The
+> `disconnectGoogleCalendar` callable deployed to production 2026-07-09 (verified); it POSTs the
+> token to Google's revocation endpoint (oauth2.googleapis.com/revoke) and deletes the server-side
+> copy; covered by 6 backend tests (backend suite 48/48). The in-app Settings control (row →
+> confirmation dialog → disconnect) shipped in TestFlight build 2.0 (14), uploaded 2026-07-11, and
+> was founder-verified on hardware 2026-07-13 (disconnect → revoke + delete → reconnect round
+> trip). This paragraph now describes shipped, verified behavior with no publication precondition
+> beyond counsel's review. The earlier flags (promised-but-unbuilt control; built-pending-deploy)
+> are fully resolved.]
 
-**Evidence:** `Tithe/Services/GoogleCalendarService.swift` lines 19-20 (doc comment: "Phase 1 is
-connect-only. Two-way sync, the in-flight lock, stakes, and disconnect/data-deletion arrive in later
-phases"); `Tithe/Screens/SettingsView.swift` line 172 (the "Connect Google Calendar" row is
-`.disabled(googleCalendar.isConnecting || googleCalendar.isConnected)`, so once connected there is
-no disconnect action reachable from Settings); `backend/functions/index.js` lines 1927-2077, the
-entire shipped Google Calendar backend surface: `connectGoogleCalendar` (lines 1971-2060) exchanges
-a PKCE auth code for tokens, stores `refreshToken`, `titheCalendarId`, `scope`, and `connectedAt` on
-`users/{uid}/integrations/googleCalendar` (lines 2046-2051), and creates the "Tithe" calendar if one
-does not already exist (lines 2027-2043); `getGoogleCalendarStatus` (lines 2067-2077) is a read-only
-connection check. No function in the file reads, writes, updates, or deletes a calendar event, and
-no function calls Google's token-revocation endpoint. `backend/firestore.rules` lines 84-86 confirm
-`integrations/{integrationId}` denies all client read/write, consistent with the token never being
-transmitted to or stored on the device.
+**Evidence (updated 2026-07-14 to the shipped state):** `backend/functions/index.js` line 2095:
+`exports.disconnectGoogleCalendar` — auth-gated callable, idempotent when no connection exists
+(line 2107 returns `{ success: true, revoked: false }`); POSTs the stored refresh token to
+Google's revocation endpoint (`oauth2.googleapis.com/revoke`) and deletes
+`users/{uid}/integrations/googleCalendar` regardless of revocation outcome. Deployed to
+production 2026-07-09 (surgical deploy, verified live; ledger row in
+`backend/functions/DEPLOYED.md`). Covered by 6 tests in
+`backend/functions/__tests__/disconnectGoogleCalendar.test.js`; backend suite 48/48.
+`Tithe/Services/GoogleCalendarService.swift` line 65: `disconnect()` (re-entry guarded by
+`isDisconnecting`, line 59) invokes the callable and clears local connected state.
+`Tithe/Screens/SettingsView.swift` lines 162-188: when connected, the Google Calendar row opens a
+destructive confirmation dialog ("Tithe removes its access and deletes its stored connection. The
+Tithe calendar stays in your Google account."), then calls `disconnect()`. The control shipped in
+TestFlight build 2.0 (14), uploaded 2026-07-11; the disconnect → reconnect round trip was
+founder-verified on hardware 2026-07-13. `connectGoogleCalendar` (PKCE code exchange; token
+stored server-side only) and `getGoogleCalendarStatus` (read-only check) are unchanged, no
+function reads or edits calendar events, and `backend/firestore.rules` still denies all client
+read/write on `integrations/{integrationId}`, consistent with the token never being transmitted
+to or stored on the device.
 
 **[FACT-CHECK] — RESOLVED 2026-07-06/07, kept for the record:** an earlier version of this section
 flagged that `deleteAccount`'s Firestore subcollection purge list omitted `integrations`, so the
 stored Google Calendar refresh token survived account deletion. As of the current
 `backend/functions/index.js` (subcollection list at lines 1835-1838), `integrations` is included in
-the purge, so account deletion does now delete the stored token. This does not resolve the separate
-gap above: account deletion was never the mechanism this section promised for routine disconnection,
-an in-app Settings control was, and that control still does not exist. Do not read the
-`deleteAccount` fix as closing this section's open item.
+the purge, so account deletion does now delete the stored token. The separate gap this note used to
+flag — that routine disconnection required an in-app Settings control which did not exist — has
+since been closed by the shipped control (see the 2026-07-14 flag above). Both deletion paths now
+exist and are live: routine disconnect from Settings, and full purge on account deletion.
 
 **[COUNSEL] open items on this section:**
 1. Confirm whether Firestore's role as a data processor requires explicit disclosure or a
