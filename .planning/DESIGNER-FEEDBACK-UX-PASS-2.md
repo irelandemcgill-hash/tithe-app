@@ -127,3 +127,44 @@ purchase disabled) is now shipped app behavior and belongs in the skeletons.
 *Net: excellent pass. Flip the paywall emphasis, flatten the per-schedule method
 step, treat the shield as Apple's five slots, spec the slide fallback, park
 theming — and phase 2 has a clean runway.*
+
+---
+
+## The fastest path from here: system-first, not screen-first
+
+A framing that should make phases 2 and 3 faster for you and more durable for
+us: **the deliverable we value most is the template system, not the screen
+count.** Your own boards already show the app reducing to roughly nine
+repeating templates:
+
+1. **Statement screen** — the dark manifesto/brand moments (headline block,
+   optional subtext, continue affordance)
+2. **Wizard step sheet** — onboarding steps + schedule create (question title,
+   input zone, continue/back)
+3. **Selection card list** — method choice, app picker, audit answers (cards
+   with title + description + selection accessory)
+4. **Consequence confirm** — the app's most important surface: dark ground,
+   headline + method subtext, slide-to-confirm slot, escape action, fine-print
+   disclosure slot
+5. **Tab home scaffold** — search header + section stack (Profile, Community)
+6. **Dashboard module system** — stat hero (number + label + chips), module
+   card (title/body/CTA), chart slot
+7. **Entity/overview card** — schedule cards with meta rows + status chip
+8. **Modal confirm** — sign out / delete / method change (title, body,
+   cancel + committing action pair)
+9. **Shield** — Apple's fixed five-slot template, configured rather than drawn
+
+Nearly every screen in the file is an assembly of these. So for **phase 2**,
+lock the templates and their state matrices (loading / empty / error / success /
+disabled per template, not per screen) plus the flow maps — individual screens
+only need skeletons where they introduce a new pattern. For **phase 3**, full
+visual treatment on one representative screen per template + the component
+library as Figma components with variants + the token sheet (color, type,
+spacing, radius, elevation). Screens beyond the representatives can be
+assemblies — we don't need each one hand-finished.
+
+On our side, every template maps 1:1 onto an existing code component system
+(our design tokens and component set are already built and shippable), so a
+component-with-variants handoff ingests directly. This is also why the system
+matters more than the screens: once the library exists, new and evolved screens
+get composed on both sides without a fresh design cycle each time.
