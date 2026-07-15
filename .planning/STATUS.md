@@ -6,7 +6,7 @@
 > tracker. If another doc disagrees with this one about *current state*, this one wins — and
 > fix the other doc.
 
-**Last updated:** 2026-07-14 · **Launch target:** Aug 10, 2026 (**27 days**) · **Branch:** `ui-ux-audit-polish` (**13 commits ahead of origin — founder push pending**)
+**Last updated:** 2026-07-15 · **Launch target:** Aug 10, 2026 (**26 days**) · **Branch:** `ui-ux-audit-polish` (**ahead of origin — founder push pending**)
 
 ---
 
@@ -14,9 +14,9 @@
 
 | | |
 |---|---|
-| **Build** | **2.0 (14)** live and founder-walked on hardware (paywall + purchase ✅ Jul 13, GCal disconnect/reconnect ✅, migration over real data ✅). QA findings intake: [`QA-FINDINGS-BUILD14.md`](QA-FINDINGS-BUILD14.md) → build 15 (~Jul 15-16) carries the paywall silent-failure fix `f4a2add`. |
+| **Build** | **2.0 (15)** uploaded Jul 15 (processing) — the QA-findings batch: paywall silent-failure fix (`f4a2add`) + Google-source Settings hint (`ef030ce`). Founder-walked on hardware: 2.0 (14) (paywall + purchase ✅, GCal disconnect/reconnect ✅, migration ✅). Findings ledger: [`QA-FINDINGS-BUILD14.md`](QA-FINDINGS-BUILD14.md) — #1 ✅ #2 ✅ #3 parked. |
 | **Backend** | Production **matches HEAD** — deployed 2026-07-07 (21 functions + firestore rules). Email-exposure hole closed; all money guards live; kill-switch verified fail-open. Ledger: [`backend/functions/DEPLOYED.md`](../backend/functions/DEPLOYED.md). |
-| **Tests** | **471 passed / 0 failed / 4 skipped** (iOS, 475 total) · **48 / 48** (backend: money rail + GCal disconnect). |
+| **Tests** | **477 passed / 0 failed / 4 skipped** (iOS, 481 total) · **48 / 48** (backend: money rail + GCal disconnect). |
 | **Feature state** | **V1 feature-complete.** Money rail, calendar, community V2, algorithm audit, ledger, watch, Live Activity all in the uploaded build. Remaining work is hardening + external gates, not features. |
 
 ---

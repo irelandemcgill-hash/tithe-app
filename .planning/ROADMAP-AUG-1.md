@@ -31,8 +31,10 @@ Roadmap artifact. Owners: **You** (founder) · **Fable** (eng/agents) · **CMO**
 
 ## Week 1 — Jul 14–20
 
-- [ ] **Build 15: QA-findings fix batch** (Fable, ~Jul 15–16) — whatever the walk surfaces;
-      suite-gated as always. If the walk is clean, build 15 waits for community/counsel copy.
+- [x] **Build 15: QA-findings fix batch — UPLOADED Jul 15** (`ef030ce`): paywall
+      silent-failure fix (finding #1, `f4a2add`) + Google-source Settings hint (finding #2).
+      Suite 477/0/4 (481 total, +6 new detection tests). Finding #3 parked by founder ruling.
+      Community/counsel copy rides build 16 if/when green.
 - [ ] **Community light V1 GO/NO-GO** (You, **Jul 18–20**) — decision criteria: eng feed
       ready (~2–3 days, Fable) + 6–10 content pieces drafted (CMO). GO → rides build 15/16.
       NO-GO → becomes the day-one post-launch update; launch unaffected either way.
