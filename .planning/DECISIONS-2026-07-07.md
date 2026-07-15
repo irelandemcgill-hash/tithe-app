@@ -105,4 +105,4 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     copy — CMO register touch) + any pre-commitment adjust surface. Counsel: no amendment
     needed — the pack cites no amount range (verified 2026-07-15). Correction rider: the
     Jul-15 Sila/Astra notes said "typically $2, capped at $10" (stale design-frame figures)
-    — real figures (default $5, cap $100) go in the first follow-up with each vendor.
+    — real figures (range $10–$100, default $10) go in the first follow-up with each vendor.
