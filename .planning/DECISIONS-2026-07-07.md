@@ -88,3 +88,21 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
 14. **Designer memo issued:** .planning/DESIGNER-FEEDBACK-UX-PASS-1.md (all 10 boards —
     ShieldConfiguration anatomy, brand-law collisions, money-surface constraints, free-wins
     map, a11y baseline, launch-adoption candidates).
+15. **Destination positioning — savings OR brokerage, never savings-only (founder,
+    2026-07-15):** the Future method's destination is the member's own savings *or* their
+    own brokerage/investment account; all forward-looking positioning (vendor
+    qualifications, counsel framing, copy, design) says both. App already supports both
+    destinations (#69). Rollout of member-facing investment strings stays counsel-gated
+    (Q3–Q6/Q16/Q18 in the sent pack). Vendor follow-ups (Sila/Astra/Dwolla) clarify the
+    destination may be either account type — same me-to-me regulatory shape. Compatible
+    with the still-open Week-0 ratification (both destinations rail-gated at launch under
+    savings-dark).
+16. **Authorization amount range — floor raised, cap confirmed (founder, 2026-07-15):**
+    cap **$100** (already true end-to-end: StakeDial 1...100 + server MAX_TRANSFER_AMOUNT
+    = 100); floor moves **$1 → founder band $5–10, exact value pending founder pick**;
+    default already $5. Implementation once picked (small batch, rides build 16/RC):
+    Screen9_Amount dial range + a11y decrement floor + "From $X to $100" line (LOCKED-v2
+    copy — CMO register touch) + any pre-commitment adjust surface. Counsel: no amendment
+    needed — the pack cites no amount range (verified 2026-07-15). Correction rider: the
+    Jul-15 Sila/Astra notes said "typically $2, capped at $10" (stale design-frame figures)
+    — real figures (default $5, cap $100) go in the first follow-up with each vendor.
