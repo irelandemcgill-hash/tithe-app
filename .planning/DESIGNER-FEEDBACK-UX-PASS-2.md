@@ -111,8 +111,10 @@ downstream depends on it.
 6. **Fitness goal carryover** (Dashboard: "600 carried forward"). On-brand, but
    new consequence logic that doesn't exist in the engine — pending an internal
    ruling. Keep the module generic (or design both states) until we confirm.
-7. **Rate slider floor and range.** Expect a non-zero floor and a locked default;
-   we'll confirm numbers.
+7. **Rate slider floor and range — ANSWERED (founder, Jul 15):** range is **floor $5–10
+   (exact value being finalized) to a $100 cap**, default $5 — not the $0–$10 shown in
+   the onboarding frames. Design the rate control around that spread (a $5→$100 range
+   reads differently than $0→$10 — consider snap points).
 8. **Benchmark set.** V1 ships **steps + active minutes**; calories and stand
    hours are candidates — keep them visually separable.
 9. **Dashboard analytics module** ("Session completion vs. redirect rate") —
