@@ -113,11 +113,33 @@ savings-dark leverage deliberately withheld).
   last untested me-to-me candidate — a written YES from Astra would give a real alternative
   if NMI stays slow), (c) lock the savings-dark launch checklist so Aug 10 needs zero rail.
 
-## Board state (2026-07-07, updated 2026-07-09)
+## Dwolla developer-support ticket (2026-07-14) — new channel, chase downgraded
 
-- **NMI-via-Dwolla — strongest EVENTUAL path, now a warm relay (no timeline).** 95% built;
-  blocker is a signature. Post-call (2026-07-09): human in the loop, but no owner/date yet —
-  **do not assume it clears before Aug 10.**
+Post-call relay went quiet: the follow-up email plus **two founder pushes in the week after
+the call got no response.** Read: acquisition-integration freeze (sales/partnerships can't
+route or commit during re-org), not a signal about Tithe. Response:
+
+- **Filed a Dwolla developer-support ticket (2026-07-14, founder)** — the one untried channel.
+  We are an *existing sandbox developer* with a complete integration, which support can see on
+  the account; sales-frozen orgs usually keep support queues alive. Ask: current process +
+  expected timeline for production/go-live approval post-acquisition; whether onboarding is
+  paused (and until when); a partnerships contact accepting new applications. Even "paused
+  until Q4" is actionable intelligence.
+- **Chase downgraded to passive cadence:** one polite NMI nudge every two weeks — **next
+  2026-07-27** — zero founder attention otherwise. Respond same-day if either channel surfaces
+  a contact.
+- **Leverage note:** post-Aug-10 we re-engage as a live app with paying members and a built
+  integration — a materially stronger partner posture. September remains the realistic
+  rail-activation window; the acquisition settling and our launch run on the same clock.
+- Launch impact: **none.** Savings-dark unchanged as the base case.
+
+## Board state (2026-07-07, updated 2026-07-14)
+
+- **NMI-via-Dwolla — strongest EVENTUAL path; relay unanswered, chase downgraded (2026-07-14).**
+  95% built; blocker is a signature. Post-call relay + two pushes unanswered (acquisition
+  freeze). Now: developer-support ticket filed 2026-07-14 (untried channel), biweekly nudge
+  cadence (next 2026-07-27), full re-engage post-launch with live-app leverage. **Do not
+  assume it clears before Aug 10 — or in August at all.**
 - **Sila — PARKED, high risk.** Deep-dive: still sponsored by **Evolve Bank & Trust** (Synapse
   5-month freeze, June-2024 Fed cease-and-desist, 2024 breach, CEO FBI-arrested Oct 2025).
   Viable ONLY if Tithe can be on **GBank** (Sila's Feb-2025 second sponsor), not Evolve. Also
@@ -133,14 +155,18 @@ True external→external same-owner me-to-me (provider as MT, platform takes no 
 This *reinforces* that Dwolla was the right architectural choice and that our already-built
 integration is the asset. The NMI call is now the critical path.
 
-## Open items (updated 2026-07-09, post-call)
+## Open items (updated 2026-07-14)
 
 - [x] **NMI call** — done 2026-07-09; goodwill, no timeline; follow-up email sent, rep relaying internally.
-- [ ] **Keep the NMI relay warm** — respond same-day if she surfaces a contact; that contact = the approver ask.
-- [ ] **Fire the Astra qualifying note now** (note drafted 2026-07-08) — the last untested me-to-me candidate; a written YES = a real alternative if NMI stays slow.
-- [ ] **Lock the savings-dark launch checklist** — Aug 10 must need zero rail (base case now).
-- [ ] Get the Plaid-partner me-to-me list from the AM; cross-reference against this table.
+- [x] **NMI relay follow-through** — email + two pushes unanswered by 2026-07-14 → chase
+      downgraded to **biweekly nudge (next 2026-07-27)**; respond same-day if a contact surfaces.
+- [x] **Dwolla developer-support ticket** — filed 2026-07-14 (production-approval path/timeline
+      post-acquisition). Await response; log the answer here.
+- [ ] **Lock the savings-dark launch checklist** (Fable, by Jul 20) — Aug 10 must need zero rail (base case).
+- [ ] Astra qualifying note — **DEFERRED by founder ruling ("not right now," 2026-07-08).**
+      Note stays drafted; revisit only if both NMI channels are still dark at re-engage time (Sep).
 - [ ] Get the Plaid-partner me-to-me list from the AM; cross-reference against this table.
 - [ ] Sila (only if NMI fails): confirm GBank-not-Evolve sponsorship in writing before any spend.
-- [ ] Confirm Dwolla "Balance interim stop" custody posture before the counsel packet.
-- [ ] Counsel: which rails keep Tithe out of money-transmitter status (with Q1/Q2).
+- [ ] Counsel: which rails keep Tithe out of money-transmitter status — **in counsel's hands
+      as of the 2026-07-14 pack send (Q1/Q2)**; custody-posture question (Dwolla "Balance
+      interim stop") rides the same pack.
