@@ -43,7 +43,7 @@
 2. **Finish any remaining build-14 QA legs** — [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md) (paywall ✅, GCal disconnect/reconnect ✅, migration ✅); findings land in [`QA-FINDINGS-BUILD14.md`](QA-FINDINGS-BUILD14.md).
 3. **Ratify (1 line, overdue from Week 0):** investments destination descoped to rail activation — closes #69/#70 for launch.
 4. **Community light V1 go/no-go ~Jul 18-20** (#104) — rides build 15/16 if green; day-one post-launch update if not.
-5. **NMI relay** — respond same-day if the rep surfaces a contact; savings-dark is the locked base case either way.
+5. **NMI/Dwolla — downgraded to passive cadence (Jul 14):** post-call follow-up + two pushes went unanswered (acquisition-freeze pattern, not a signal about us). Posture: biweekly nudge (next ~Jul 27), open a **Dwolla developer-support ticket** re production-approval path post-acquisition (untried channel; we're an existing sandbox developer), and re-engage with real leverage post-launch (live app + paying members + built integration). Savings-dark unchanged; zero launch impact.
 
 ---
 
