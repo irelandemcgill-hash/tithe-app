@@ -34,10 +34,10 @@ final class SessionLiveActivityControllerTests: XCTestCase {
 
     func test_wellbeingMethod_speaksFitness() {
         store.saveSelectedMethod(.wellbeing)
-        store.saveTitheAmount(5)
+        store.saveTitheAmount(15)
         XCTAssertEqual(
             SessionLiveActivityController.currentConsequenceLine(),
-            "$5 to fitness if you break early"
+            "$15 to fitness if you break early"
         )
     }
 
@@ -50,19 +50,19 @@ final class SessionLiveActivityControllerTests: XCTestCase {
         )
     }
 
-    func test_missingAmount_defaultsToFiveMatchingEveryDisplaySurface() {
+    func test_missingAmount_defaultsToPolicyFloorMatchingEveryDisplaySurface() {
         store.saveSelectedMethod(.cause)
         XCTAssertEqual(
             SessionLiveActivityController.currentConsequenceLine(),
-            "$5 to charity if you break early"
+            "$\(Int(TitheAmountPolicy.floor)) to charity if you break early"
         )
     }
 
     func test_missingMethod_fallsBackToSavings() {
-        store.saveTitheAmount(5)
+        store.saveTitheAmount(15)
         XCTAssertEqual(
             SessionLiveActivityController.currentConsequenceLine(),
-            "$5 to savings if you break early"
+            "$15 to savings if you break early"
         )
     }
 
@@ -80,11 +80,11 @@ final class SessionLiveActivityControllerTests: XCTestCase {
         // The name belongs to the future path only — a charity member's
         // line still names the charity label, never the savings name.
         store.saveSelectedMethod(.cause)
-        store.saveTitheAmount(5)
+        store.saveTitheAmount(15)
         store.saveDestinationName("the house")
         XCTAssertEqual(
             SessionLiveActivityController.currentConsequenceLine(),
-            "$5 to charity if you break early"
+            "$15 to charity if you break early"
         )
     }
 }

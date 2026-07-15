@@ -1,5 +1,16 @@
 import Foundation
 
+// MARK: - TitheAmountPolicy
+
+/// The member's per-session amount range — Decision #16 (2026-07-15): floor
+/// $10 ("sends the right message"), cap $100. The server enforces the same
+/// cap independently (`MAX_TRANSFER_AMOUNT` in backend/functions/index.js);
+/// the floor is a product rule enforced at the choose surface and on load.
+enum TitheAmountPolicy {
+    static let floor: Double = 10
+    static let cap: Double = 100
+}
+
 // MARK: - OnboardingStore
 
 /// Persists extension-relevant onboarding state to the App Group shared container.
@@ -39,10 +50,13 @@ struct OnboardingStore {
         AppGroup.defaults.set(amount, forKey: AppGroup.Keys.titheAmount)
     }
 
-    /// Returns nil if never set — callers should supply a default (e.g. 5.0).
+    /// Returns nil if never set — callers should supply
+    /// `TitheAmountPolicy.floor` as the default. Stored values below the
+    /// floor ride up on read: Decision #16 raised the floor $1 → $10 after
+    /// installs existed with lower saved amounts.
     func loadTitheAmount() -> Double? {
         guard AppGroup.defaults.object(forKey: AppGroup.Keys.titheAmount) != nil else { return nil }
-        return AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
+        return max(TitheAmountPolicy.floor, AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount))
     }
 
     // MARK: - stepsBenchmark

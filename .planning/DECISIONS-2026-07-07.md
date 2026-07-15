@@ -99,8 +99,8 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     savings-dark).
 16. **Authorization amount range — floor raised, cap confirmed (founder, 2026-07-15):**
     cap **$100** (already true end-to-end: StakeDial 1...100 + server MAX_TRANSFER_AMOUNT
-    = 100); floor moves **$1 → founder band $5–10, exact value pending founder pick**;
-    default already $5. Implementation once picked (small batch, rides build 16/RC):
+    = 100); floor moves **$1 → $10 (founder pick, 2026-07-15: "sends the right message")**;
+    default moves to the floor. Implementation once picked (small batch, rides build 16/RC):
     Screen9_Amount dial range + a11y decrement floor + "From $X to $100" line (LOCKED-v2
     copy — CMO register touch) + any pre-commitment adjust surface. Counsel: no amendment
     needed — the pack cites no amount range (verified 2026-07-15). Correction rider: the

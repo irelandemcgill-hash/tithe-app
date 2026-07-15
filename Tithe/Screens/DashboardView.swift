@@ -682,8 +682,8 @@ struct DashboardView: View {
         // Same missing-key guard as SessionService's consequence triggers: a raw
         // double(forKey:) returns 0.0 for fitness-path users (who never visit
         // Screen9_Amount), rendering "$0 … if you break early" on the card that
-        // frames the entire commitment. ?? 5.0 matches every other surface.
-        let amount = Int(OnboardingStore().loadTitheAmount() ?? 5.0)
+        // frames the entire commitment. TitheAmountPolicy.floor default matches every other surface.
+        let amount = Int(OnboardingStore().loadTitheAmount() ?? TitheAmountPolicy.floor)
         // Member-named destination (founder-approved display wiring): her own
         // words replace the generic label on the future path only; the exact
         // shipped wording otherwise (DestinationNaming falls back verbatim).

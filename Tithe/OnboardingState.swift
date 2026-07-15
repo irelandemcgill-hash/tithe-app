@@ -229,7 +229,7 @@ class OnboardingState: ObservableObject {
         // Restore from App Group
         self.isOnboardingComplete = onboardingStore.loadIsOnboardingComplete()
         self.selectedMethod = onboardingStore.loadSelectedMethod()
-        self.titheAmount = onboardingStore.loadTitheAmount() ?? 5.0
+        self.titheAmount = onboardingStore.loadTitheAmount() ?? TitheAmountPolicy.floor
         self.stepsBenchmark = onboardingStore.loadStepsBenchmark() ?? 5000
         self.caloriesBenchmark = onboardingStore.loadCaloriesBenchmark() ?? 200
         self.activeMinutesBenchmark = onboardingStore.loadActiveMinutesBenchmark() ?? 30
@@ -351,7 +351,7 @@ class OnboardingState: ObservableObject {
         let linkedAccountStore = LinkedAccountStore()
         self.isOnboardingComplete = store.loadIsOnboardingComplete()
         if let method = store.loadSelectedMethod() { self.selectedMethod = method }
-        self.titheAmount = store.loadTitheAmount() ?? 5.0
+        self.titheAmount = store.loadTitheAmount() ?? TitheAmountPolicy.floor
         self.stepsBenchmark = store.loadStepsBenchmark() ?? 5000
         self.caloriesBenchmark = store.loadCaloriesBenchmark() ?? 200
         self.activeMinutesBenchmark = store.loadActiveMinutesBenchmark() ?? 30

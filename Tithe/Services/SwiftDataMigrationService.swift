@@ -43,7 +43,7 @@ struct SwiftDataMigrationService {
             email: ""
         )
         profile.titheMethod = store.loadSelectedMethod()?.rawValue
-        profile.titheAmount = store.loadTitheAmount() ?? 5.0
+        profile.titheAmount = store.loadTitheAmount() ?? TitheAmountPolicy.floor
         profile.stepsBenchmark = store.loadStepsBenchmark() ?? 5000
         profile.caloriesBenchmark = store.loadCaloriesBenchmark() ?? 200
         profile.isOnboardingComplete = true

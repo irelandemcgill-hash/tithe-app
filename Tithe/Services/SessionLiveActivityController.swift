@@ -83,7 +83,7 @@ enum SessionLiveActivityController {
     /// centralizes during the redesign wiring.
     static func currentConsequenceLine() -> String {
         let store = OnboardingStore()
-        let amount = Int(store.loadTitheAmount() ?? 5.0)
+        let amount = Int(store.loadTitheAmount() ?? TitheAmountPolicy.floor)
         // Parse through TitheMethod's frozen rawValues — the store writes
         // rawValue ("A Worthy Cause"), so short-string cases never match
         // (2026-07 fix, same defect as DashboardView's original mapping).

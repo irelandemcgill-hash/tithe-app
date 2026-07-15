@@ -10,8 +10,8 @@ import SwiftUI
 struct Screen9_Amount: View {
     @EnvironmentObject var state: OnboardingState
 
-    @State private var amount: Double = 5
-    @State private var lastTickValue: Int = 5
+    @State private var amount: Double = TitheAmountPolicy.floor
+    @State private var lastTickValue: Int = Int(TitheAmountPolicy.floor)
 
     var body: some View {
         ZStack {
@@ -57,7 +57,10 @@ struct Screen9_Amount: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Tithe amount: \(Int(amount)) dollars")
 
-                StakeDial(value: $amount, range: 1...100) { newValue in
+                // Range is TitheAmountPolicy (floor $10 / cap $100, Decision
+                // #16): the floor is the product's message, the cap matches
+                // the server's independent MAX_TRANSFER_AMOUNT check.
+                StakeDial(value: $amount, range: TitheAmountPolicy.floor...TitheAmountPolicy.cap) { newValue in
                     if newValue % 5 == 0 && newValue != lastTickValue {
                         TitheHaptics.tap()
                         lastTickValue = newValue
@@ -69,8 +72,8 @@ struct Screen9_Amount: View {
                 .accessibilityValue("$\(Int(amount))")
                 .accessibilityAdjustableAction { direction in
                     switch direction {
-                    case .increment: amount = min(100, amount + 1)
-                    case .decrement: amount = max(1, amount - 1)
+                    case .increment: amount = min(TitheAmountPolicy.cap, amount + 1)
+                    case .decrement: amount = max(TitheAmountPolicy.floor, amount - 1)
                     @unknown default: break
                     }
                 }
@@ -79,7 +82,7 @@ struct Screen9_Amount: View {
                     .font(AppFont.body)
                     .foregroundColor(AppColor.ink62)
                     .padding(.top, 18)
-                Text("From $1 to $100.")
+                Text("From $10 to $100.")
                     .font(AppFont.bodySmall)
                     .foregroundColor(AppColor.ink40)
                     .padding(.top, 5)

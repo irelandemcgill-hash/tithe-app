@@ -71,8 +71,10 @@ final class OnboardingStoreTests: XCTestCase {
     }
 
     func test_saveLoad_titheAmount_fractional() {
-        store.saveTitheAmount(7.5)
-        XCTAssertEqual(store.loadTitheAmount() ?? 0.0, 7.5, accuracy: 0.001)
+        // Above TitheAmountPolicy.floor so the round-trip isn't clamped —
+        // sub-floor clamping has its own test in ProtectedDataGuardTests.
+        store.saveTitheAmount(17.5)
+        XCTAssertEqual(store.loadTitheAmount() ?? 0.0, 17.5, accuracy: 0.001)
     }
 
     func test_loadTitheAmount_emptyStore_returnsNil() {

@@ -403,11 +403,11 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
         clearActiveSession()
 
-        // Read through OnboardingStore with the same ?? 5.0 default every UI
+        // Read through OnboardingStore with the same TitheAmountPolicy.floor default every UI
         // surface uses. A raw double(forKey:) returns 0.0 when the key was
         // never written (fitness-path users never visit Screen9_Amount) —
         // which would execute a $0 consequence against a UI that promised $5.
-        let titheAmount = OnboardingStore().loadTitheAmount() ?? 5.0
+        let titheAmount = OnboardingStore().loadTitheAmount() ?? TitheAmountPolicy.floor
         let capturedConsequenceService = consequenceService
         let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
         Task {
@@ -530,7 +530,7 @@ final class SessionService: ObservableObject {
         // Same missing-key guard as the early-exit path above: fitness-path
         // users have no persisted amount, and FitnessExitDecisionView displays
         // "$5 goes to charity." — the recorded consequence must match.
-        let titheAmount = OnboardingStore().loadTitheAmount() ?? 5.0
+        let titheAmount = OnboardingStore().loadTitheAmount() ?? TitheAmountPolicy.floor
         let capturedConsequenceService = consequenceService
         let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
         Task {

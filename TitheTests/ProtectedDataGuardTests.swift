@@ -91,6 +91,19 @@ final class ProtectedDataGuardTests: XCTestCase {
         XCTAssertEqual(state.titheAmount, 25.0, accuracy: 0.001)
     }
 
+    func test_loadTitheAmount_clampsStoredValuesBelowFloor() {
+        // Decision #16 raised the floor $1 -> $10 after installs existed
+        // with lower saved amounts; stored sub-floor values ride up on read.
+        onboardingStore.saveTitheAmount(2.0)
+        XCTAssertEqual(onboardingStore.loadTitheAmount() ?? 0, TitheAmountPolicy.floor, accuracy: 0.001)
+
+        onboardingStore.saveTitheAmount(TitheAmountPolicy.floor)
+        XCTAssertEqual(onboardingStore.loadTitheAmount() ?? 0, TitheAmountPolicy.floor, accuracy: 0.001)
+
+        onboardingStore.saveTitheAmount(42.0)
+        XCTAssertEqual(onboardingStore.loadTitheAmount() ?? 0, 42.0, accuracy: 0.001)
+    }
+
     func test_handleProtectedDataAvailable_reloadsStepsBenchmark() {
         onboardingStore.saveStepsBenchmark(7000)
         let state = OnboardingState()
@@ -167,7 +180,7 @@ final class ProtectedDataGuardTests: XCTestCase {
 
         XCTAssertFalse(state.isOnboardingComplete)
         XCTAssertNil(state.selectedMethod)
-        XCTAssertEqual(state.titheAmount, 5.0, accuracy: 0.001)
+        XCTAssertEqual(state.titheAmount, TitheAmountPolicy.floor, accuracy: 0.001)
         XCTAssertEqual(state.stepsBenchmark, 5000)
         XCTAssertEqual(state.caloriesBenchmark, 200)
         XCTAssertNil(state.linkedAccount)
@@ -188,7 +201,7 @@ final class ProtectedDataGuardTests: XCTestCase {
 
         XCTAssertTrue(state.isOnboardingComplete)
         XCTAssertEqual(state.selectedMethod, .wellbeing)
-        XCTAssertEqual(state.titheAmount, 5.0, accuracy: 0.001)
+        XCTAssertEqual(state.titheAmount, TitheAmountPolicy.floor, accuracy: 0.001)
         XCTAssertEqual(state.stepsBenchmark, 5000)
         XCTAssertEqual(state.caloriesBenchmark, 200)
         XCTAssertNil(state.linkedAccount)
