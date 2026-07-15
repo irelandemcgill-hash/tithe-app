@@ -1,5 +1,18 @@
 # Community Light V1 — Content Set
 
+> **Compliance note (2026-07-15, pre-read):** the one money-adjacent line the CMO flagged
+> ("what moved, moved" in `no-grade-this-week`) came back **SHIP-SAFE as written** from the
+> compliance glance — no dollar figure, no mechanism claim, no growth implication; more
+> oblique than the Q17 metaphorical strings already shipping in the app. Belt-and-suspenders
+> option (not required): log it as a Q17-style record-only item at the next counsel-pack
+> refresh. Fast scan of the other 7: piece 4's slot-machine comparison is tech-critique
+> register about OTHER apps (not gating; editorial call whether to keep); piece 8's own
+> product claim ("no streak... nobody is compiling one") was fact-checked against the code
+> and holds. No health claims anywhere in the set. Draft compliance read, not counsel
+> clearance.
+
+
+
 Prepared for the Jul 18–20 go/no-go (#104). Content criterion per `STATUS.md`: "6–10 content pieces drafted (CMO)." This set delivers exactly 8, sized for the approved UX direction — a week strip (one piece anchored per day) plus editorial cards, title + body, optional imagery slot, system share sheet, no likes, nothing member-generated. Every piece passes the paragraph test: readable and understandable on its own if screenshotted and sent to a friend, since that's literally how it can leave the app.
 
 ## The arc
