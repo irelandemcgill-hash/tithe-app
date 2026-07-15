@@ -43,7 +43,7 @@
 2. **Finish any remaining build-14 QA legs** — [`QA-RUNSHEET-BUILD14.md`](QA-RUNSHEET-BUILD14.md) (paywall ✅, GCal disconnect/reconnect ✅, migration ✅); findings land in [`QA-FINDINGS-BUILD14.md`](QA-FINDINGS-BUILD14.md).
 3. **Ratify (1 line, overdue from Week 0):** investments destination descoped to rail activation — closes #69/#70 for launch.
 4. **Community light V1 go/no-go ~Jul 18-20** (#104) — rides build 15/16 if green; day-one post-launch update if not.
-5. **NMI/Dwolla — downgraded to passive cadence (Jul 14):** post-call follow-up + two pushes went unanswered (acquisition-freeze pattern, not a signal about us). Posture: biweekly nudge (next ~Jul 27), open a **Dwolla developer-support ticket** re production-approval path post-acquisition (untried channel; we're an existing sandbox developer), and re-engage with real leverage post-launch (live app + paying members + built integration). Savings-dark unchanged; zero launch impact.
+5. **Savings rail — funnel widened Jul 15, four clocks running:** ① Dwolla support ticket (filed Jul 14), ② NMI biweekly nudge (next Jul 27), ③ **Sila qualifying questions fired Jul 15** (me-to-me + GBank-not-Evolve + minimums, in writing; Evolve stays disqualifying), ④ **Astra qualifying question fired Jul 15** (un-deferred; their original product = self-transfers, our exact shape). Vendor nudges Jul 22, treat-as-pass Jul 29. Even a written YES ≠ savings by Aug 10 (no compressed money-path testing) — it means savings live *in August*. Savings-dark unchanged; zero launch impact. Ledger: [`RAIL-BAKE-OFF.md`](RAIL-BAKE-OFF.md). |
 
 ---
 

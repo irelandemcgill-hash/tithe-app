@@ -133,20 +133,47 @@ route or commit during re-org), not a signal about Tithe. Response:
   rail-activation window; the acquisition settling and our launch run on the same clock.
 - Launch impact: **none.** Savings-dark unchanged as the base case.
 
-## Board state (2026-07-07, updated 2026-07-14)
+## Qualifying notes fired — Sila + Astra (2026-07-15)
+
+Founder ruling: savings going live matters enough to widen the funnel now rather than wait
+out NMI's silence ("I really don't want to go live without it"). Both remaining candidates
+got the written qualifying question the same day, via their own intake forms:
+
+- **Sila — UN-PARKED, question fired 2026-07-15** (intake form: products = ACH + KYC only;
+  bootstrapped answered truthfully; use-case note in the message field). Three written asks:
+  (1) the me-to-me shape with Sila as regulated transfer agent, (2) **which sponsor bank a
+  new program lands on — GBank availability specifically**, (3) agreement→production
+  timeline + monthly minimums at launch volume. **Evolve remains disqualifying regardless
+  of their answer** — the GBank condition from the Jul-8 deep-dive stands unchanged.
+- **Astra — UN-DEFERRED, question fired 2026-07-15** (astrafi.com/demo intake). The one
+  written ask: platform-initiated transfers between a single user's own linked accounts,
+  Astra as the regulated party, platform never in the flow of funds. Plus timeline +
+  minimums if yes.
+
+**Response clocks:** if either is silent by **2026-07-22**, one nudge each; silent by
+**2026-07-29**, treat as a pass and note it here. Timeline honesty (set with the founder
+Jul-14): even a written YES this week does not make savings live *by* Aug 10 — new-vendor
+onboarding + integration + money-path testing doesn't compress into 26 days — but it
+plausibly makes savings live *in August*, well ahead of waiting out NMI. Launch posture
+(savings-dark) unchanged.
+
+## Board state (2026-07-07, updated 2026-07-15)
 
 - **NMI-via-Dwolla — strongest EVENTUAL path; relay unanswered, chase downgraded (2026-07-14).**
   95% built; blocker is a signature. Post-call relay + two pushes unanswered (acquisition
   freeze). Now: developer-support ticket filed 2026-07-14 (untried channel), biweekly nudge
   cadence (next 2026-07-27), full re-engage post-launch with live-app leverage. **Do not
   assume it clears before Aug 10 — or in August at all.**
-- **Sila — PARKED, high risk.** Deep-dive: still sponsored by **Evolve Bank & Trust** (Synapse
-  5-month freeze, June-2024 Fed cease-and-desist, 2024 breach, CEO FBI-arrested Oct 2025).
-  Viable ONLY if Tithe can be on **GBank** (Sila's Feb-2025 second sponsor), not Evolve. Also
-  capital-light (no raise since Jul 2021). Do not pursue further until NMI plays out.
+- **Sila — question FIRED 2026-07-15 (un-parked); Evolve still disqualifying.** Deep-dive
+  stands: sponsored by **Evolve Bank & Trust** (Synapse 5-month freeze, June-2024 Fed
+  cease-and-desist, 2024 breach, CEO FBI-arrested Oct 2025). Viable ONLY on **GBank**
+  (their Feb-2025 second sponsor) — the written question asks exactly this. Also
+  capital-light (no raise since Jul 2021); minimums asked up front for the same reason.
 - **Moov — OUT** (written no, 2026-07-07). **Plaid Transfer — OUT** (docs-verified).
-- **Astra — last untested backup** (ranked #4, least transparency). Fire the qualifying question
-  as insurance, but secondary to the NMI call.
+- **Astra — question FIRED 2026-07-15 (un-deferred).** Was the last untested me-to-me
+  candidate (ranked #4, least transparency); their original core product was self-transfers
+  between a user's own accounts, which is exactly our shape. A written YES is the strongest
+  possible outcome of this round.
 - **Savings-dark — the guaranteed Aug 10 floor** regardless of any vendor outcome.
 
 **Signal:** 2 of 4 alternatives now definitively eliminated on the *same* me-to-me question.
@@ -163,10 +190,11 @@ integration is the asset. The NMI call is now the critical path.
 - [x] **Dwolla developer-support ticket** — filed 2026-07-14 (production-approval path/timeline
       post-acquisition). Await response; log the answer here.
 - [ ] **Lock the savings-dark launch checklist** (Fable, by Jul 20) — Aug 10 must need zero rail (base case).
-- [ ] Astra qualifying note — **DEFERRED by founder ruling ("not right now," 2026-07-08).**
-      Note stays drafted; revisit only if both NMI channels are still dark at re-engage time (Sep).
+- [x] Astra qualifying note — **FIRED 2026-07-15** (founder un-deferred given NMI silence).
+      Nudge if silent by 2026-07-22; treat as a pass by 2026-07-29.
+- [x] Sila written questions — **FIRED 2026-07-15** (me-to-me shape, GBank availability,
+      timeline + minimums). Evolve stays disqualifying. Same clocks: nudge 07-22, pass 07-29.
 - [ ] Get the Plaid-partner me-to-me list from the AM; cross-reference against this table.
-- [ ] Sila (only if NMI fails): confirm GBank-not-Evolve sponsorship in writing before any spend.
 - [ ] Counsel: which rails keep Tithe out of money-transmitter status — **in counsel's hands
       as of the 2026-07-14 pack send (Q1/Q2)**; custody-posture question (Dwolla "Balance
       interim stop") rides the same pack.
