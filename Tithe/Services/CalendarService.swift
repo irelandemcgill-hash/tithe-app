@@ -11,11 +11,31 @@ protocol EventStoreProtocol {
     func calendars(for entityType: EKEntityType) -> [EKCalendar]
     func predicateForEvents(withStart startDate: Date, end endDate: Date, calendars: [EKCalendar]?) -> NSPredicate
     func events(matching predicate: NSPredicate) -> [EKEvent]
+    func sourceDescriptors() -> [CalendarSourceDescriptor]
+}
+
+/// EKSource reduced to what source-detection logic needs. EKSource can't be
+/// constructed in tests, so the protocol vends this instead.
+struct CalendarSourceDescriptor: Equatable {
+    let title: String
+    let isCalDAV: Bool
+}
+
+extension EventStoreProtocol {
+    // Default keeps existing mocks compiling; EKEventStore overrides with
+    // the real source list.
+    func sourceDescriptors() -> [CalendarSourceDescriptor] { [] }
 }
 
 extension EKEventStore: EventStoreProtocol {
     func authorizationStatusForEvents() -> EKAuthorizationStatus {
         EKEventStore.authorizationStatus(for: .event)
+    }
+
+    func sourceDescriptors() -> [CalendarSourceDescriptor] {
+        sources.map {
+            CalendarSourceDescriptor(title: $0.title, isCalDAV: $0.sourceType == .calDAV)
+        }
     }
 }
 
@@ -58,6 +78,29 @@ final class CalendarService: ObservableObject {
 
     func configure(sessionService: SessionService) {
         self.sessionService = sessionService
+    }
+
+    // MARK: - Google source detection (build-14 QA finding #2)
+
+    /// Whether the phone's own calendar accounts include a Google source.
+    /// The Google Calendar *connection* is server-side (write rail); the
+    /// Choose Calendars picker lists EventKit sources (read rail) — Settings
+    /// shows a hint when the two don't overlap so "connected" doesn't read
+    /// as broken.
+    func hasGoogleSource() -> Bool {
+        Self.containsGoogleSource(eventStore.sourceDescriptors())
+    }
+
+    /// Google accounts mount on iOS as CalDAV sources titled "Gmail" or
+    /// "Google" (a member-renamed account can miss — the hint then shows to
+    /// someone who technically has Google mounted, which is harmless).
+    static func containsGoogleSource(_ descriptors: [CalendarSourceDescriptor]) -> Bool {
+        descriptors.contains { descriptor in
+            descriptor.isCalDAV && (
+                descriptor.title.localizedCaseInsensitiveContains("gmail")
+                    || descriptor.title.localizedCaseInsensitiveContains("google")
+            )
+        }
     }
 
     // MARK: - Permission (CAL-01)

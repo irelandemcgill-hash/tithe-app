@@ -204,6 +204,22 @@ struct SettingsView: View {
                         .padding(.horizontal, 16)
                         .padding(.bottom, 12)
                 }
+
+                // Build-14 QA finding #2: "connected" + a picker with no
+                // Google section reads as broken. The write rail (server-side
+                // connection) and read rail (the phone's calendar accounts)
+                // are separate on purpose — name the path instead of leaving
+                // the member to wonder. Informational, not an error.
+                if calendarSyncEnabled,
+                   googleCalendar.isConnected,
+                   !calendarService.hasGoogleSource() {
+                    Text(CopyBank.CalendarSync.googleSourceHint)
+                        .font(TitheTypography.labelSmall)
+                        .foregroundColor(TitheColors.secondaryText)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
+                }
             }
         }
         .sheet(isPresented: $showCalendarDeniedSheet) {

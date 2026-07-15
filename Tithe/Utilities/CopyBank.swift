@@ -348,6 +348,14 @@ enum CopyBank {
         /// Settings nav row to the calendar chooser.
         static let chooseCalendars = "Choose Calendars"
 
+        /// Shown under the connected Google row when the phone's calendar
+        /// accounts include no Google source (build-14 QA finding #2): the
+        /// connection is server-side, but Choose Calendars lists the phone's
+        /// accounts — states the path without apologizing for the
+        /// architecture. "iPhone Settings" not "Settings" — the member is
+        /// already inside a screen named Settings.
+        static let googleSourceHint = "Your Google calendars appear in Choose Calendars once your Google account is added in iPhone Settings → Calendar."
+
         // Denied-permission recovery sheet — shown when the member turns the
         // toggle on but calendar access is denied at the OS level. States the
         // condition and the path back; never pleads.

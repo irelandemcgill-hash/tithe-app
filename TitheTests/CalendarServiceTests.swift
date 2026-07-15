@@ -31,6 +31,12 @@ final class MockEventStore: EventStoreProtocol {
     func events(matching predicate: NSPredicate) -> [EKEvent] {
         []
     }
+
+    var sourceDescriptorsToReturn: [CalendarSourceDescriptor] = []
+
+    func sourceDescriptors() -> [CalendarSourceDescriptor] {
+        sourceDescriptorsToReturn
+    }
 }
 
 // MARK: - MockBGTaskScheduler
@@ -282,5 +288,51 @@ final class CalendarServiceTests: XCTestCase {
             accuracy: 5,
             "Rescan should be requested ~15 minutes out"
         )
+    }
+
+    // MARK: - Google source detection (build-14 QA finding #2)
+
+    func testContainsGoogleSource_gmailTitledCalDAVSourceDetected() {
+        let sources = [
+            CalendarSourceDescriptor(title: "iCloud", isCalDAV: true),
+            CalendarSourceDescriptor(title: "Gmail", isCalDAV: true)
+        ]
+        XCTAssertTrue(CalendarService.containsGoogleSource(sources))
+    }
+
+    func testContainsGoogleSource_googleTitleDetectedCaseInsensitively() {
+        let sources = [CalendarSourceDescriptor(title: "google calendar", isCalDAV: true)]
+        XCTAssertTrue(CalendarService.containsGoogleSource(sources))
+    }
+
+    func testContainsGoogleSource_iCloudAndYahooOnlyIsFalse() {
+        let sources = [
+            CalendarSourceDescriptor(title: "iCloud", isCalDAV: true),
+            CalendarSourceDescriptor(title: "Yahoo!", isCalDAV: true),
+            CalendarSourceDescriptor(title: "Other", isCalDAV: false)
+        ]
+        XCTAssertFalse(CalendarService.containsGoogleSource(sources))
+    }
+
+    func testContainsGoogleSource_nonCalDAVGoogleTitleIsFalse() {
+        // A subscribed calendar someone titled "Google stuff" is not a
+        // mounted Google account; the hint should still show.
+        let sources = [CalendarSourceDescriptor(title: "Google stuff", isCalDAV: false)]
+        XCTAssertFalse(CalendarService.containsGoogleSource(sources))
+    }
+
+    func testContainsGoogleSource_emptySourcesIsFalse() {
+        XCTAssertFalse(CalendarService.containsGoogleSource([]))
+    }
+
+    func testHasGoogleSource_usesInjectedEventStoreDescriptors() {
+        mockStore.sourceDescriptorsToReturn = [
+            CalendarSourceDescriptor(title: "Gmail", isCalDAV: true)
+        ]
+        let service = CalendarService(eventStore: mockStore, taskScheduler: mockScheduler)
+        XCTAssertTrue(service.hasGoogleSource())
+
+        mockStore.sourceDescriptorsToReturn = []
+        XCTAssertFalse(service.hasGoogleSource())
     }
 }
