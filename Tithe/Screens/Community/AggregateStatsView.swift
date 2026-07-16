@@ -36,9 +36,12 @@ struct AggregateStatsView: View {
                 label: CopyBank.Community.redirectedLabel,
                 isLive: false
             )
+            // Decision #18 (founder, 2026-07-15): presence/practice framing,
+            // not streak framing — label only; the value still reads the same
+            // server activeMemberCount field. Data logic unchanged.
             statCard(
                 value: "\(stats.activeStreaksCount)",
-                label: CopyBank.Community.activeLabel,
+                label: CopyBank.Community.practicingLabel,
                 isLive: false
             )
             liveMemberCard

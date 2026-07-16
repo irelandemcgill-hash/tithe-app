@@ -1,0 +1,58 @@
+[
+  {
+    "slug": "commitment-device",
+    "title": "The Original Commitment Device",
+    "body": "A tithe was never framed as a loss. For most of economic history, setting aside a fixed portion of what you had wasn't sacrifice \u2014 it was proof. Proof that something mattered enough to plan around before you had the chance to talk yourself out of it. The farmer who set aside a tenth of the harvest before eating from it wasn't being generous. He was being honest about his priorities before he lost the nerve to be. That's the idea sitting underneath the name, older than any app: not devotion for its own sake, but a structure that makes your priorities visible, including to yourself, before the moment arrives when you'd rather not remember what you said you wanted.",
+    "dayAnchor": null,
+    "order": 0
+  },
+  {
+    "slug": "nobody-sends-monday",
+    "title": "Nobody Sends You a Monday",
+    "body": "Monday doesn't arrive with instructions. Nobody hands you a mood, a pace, or a plan for it \u2014 the calendar just turns over, indifferent, and whatever meaning the day has is the meaning you bring to it. Most people spend the first hour reacting: an inbox, a notification, someone else's agenda dressed up as urgent. By the time they choose anything on purpose, half the day already belongs to somebody else. The fix isn't a better morning routine. It's noticing, once, early, that the day was never going to organize itself around what matters to you. That part is yours to do. Nobody is going to assign you a better Monday. This week, you're the one holding the pen.",
+    "dayAnchor": "monday",
+    "order": 1
+  },
+  {
+    "slug": "already-spoken-for",
+    "title": "Most of Today Was Already Spoken For",
+    "body": "Before you've decided anything today, several companies already have plans for your morning. The lock screen is a queue. The badge counts are a queue. Somewhere, a product team chose the exact shade of red for that notification dot because red gets noticed faster than blue \u2014 that wasn't an accident, it was a meeting. None of this is a conspiracy. It's just an industry that gets paid by the minute you spend somewhere else, and it is very good at its job. Attention has always had a price. The difference now is that almost none of it is being paid to you. A session is a small, specific refusal: for this hour, whatever you're building costs more than whatever they're selling. That isn't discipline. That's just deciding, for once, who gets paid first.",
+    "dayAnchor": "tuesday",
+    "order": 2
+  },
+  {
+    "slug": "phone-face-down",
+    "title": "The Phone, Face-Down, Still Loud",
+    "body": "There's a specific kind of quiet that isn't quiet at all: the phone, face-down on the desk, screen dark, doing nothing. You can still feel it. Some part of the brain keeps a running count of what might be arriving \u2014 a reply, a like, a piece of news that changes the shape of the day. That pull isn't weakness. It's design. Variable reward is the same mechanism that keeps a slot machine profitable, borrowed by engineers who studied the same research a casino did. Knowing this doesn't make the pull disappear. It just means the middle of a session, the part where nothing has happened yet and you still want to check, isn't a failure of will. It's the part that was always going to be hardest. You're not supposed to enjoy it. You're supposed to get through it.",
+    "dayAnchor": "wednesday",
+    "order": 3
+  },
+  {
+    "slug": "didnt-miss-anything",
+    "title": "You Didn't Miss Anything",
+    "body": "A feed is built to feel like a river: continuous, moving without you, somehow richer downstream than wherever you happen to be standing. That feeling isn't information. It's architecture. A feed has no ending because an ending would give you a reason to leave, so the people who built it made sure there would never be one \u2014 no back cover, no last page, no natural place to stop. You didn't miss anything today by not opening it. There was no bottom to reach, no version of today's feed that concludes. There's just more of it, always, for whoever is still scrolling. The dinner you had instead, the two hours you kept for a book: those had endings. They're already finished. That's the one thing the feed can never give you.",
+    "dayAnchor": "thursday",
+    "order": 4
+  },
+  {
+    "slug": "nobody-claps",
+    "title": "Nobody Claps When a Session Ends",
+    "body": "Nobody claps when a session ends. There's no confetti, no badge unlocking, no small ceremony to mark that you did the thing you said you would do. The timer just stops, and the apps you paused are quietly available again, exactly as loud as they were before. This is on purpose. The reward was never supposed to be the celebration. It was supposed to be the hour itself: the work that got made, the page that got read, the conversation that happened because nobody's phone lit up in the middle of it. Friction isn't the obstacle in a session. It's the finish. The part where you notice you did something difficult on purpose, and nobody had to tell you it counted. You already know. That's the whole point of doing it quietly.",
+    "dayAnchor": "friday",
+    "order": 5
+  },
+  {
+    "slug": "no-phones-on-the-table",
+    "title": "Two People, No Phones on the Table",
+    "body": "At a dinner like this, nobody announces the rule. It just becomes true for an hour \u2014 nothing feels more interesting than the person across the table. You notice it in small things. How long someone holds eye contact before looking away. The pause before a response that means they're actually thinking, not composing. The way a story gets better in the retelling because someone asked a real follow-up question instead of reaching for their glass and their screen in the same motion. None of this requires an app. It requires deciding, before you sit down, that this hour already belongs to the people in it. Everything else can wait. It always could. Nobody had said so out loud until now.",
+    "dayAnchor": "saturday",
+    "order": 6
+  },
+  {
+    "slug": "no-grade-this-week",
+    "title": "A Week Doesn't Need a Grade",
+    "body": "No version of this week gets graded. No streak resetting at midnight, no percentage quietly judging Tuesday against Thursday. Some sessions held. Some didn't. What moved, moved, exactly the way you set it up to. None of it needs a summary, and nobody is compiling one. What's worth noticing instead: somewhere else right now, at this exact hour, someone you've never met is also sitting with a phone turned face-down, choosing the same kind of quiet you just chose, for reasons that are probably close to yours. You can't see them. There's no feed that would show you. But the room isn't as empty as it looks from in here. It rarely was.",
+    "dayAnchor": "sunday",
+    "order": 7
+  }
+]

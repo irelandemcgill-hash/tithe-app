@@ -337,13 +337,14 @@ struct TitheApp: App {
                         }
                         .tag(0)
 
-                        // V1 hard rule (task #91 + July 2026 brief): no community UI
-                        // ships until V2. The tab stays visible — the user sees where
-                        // the social layer will live — but hosts the coming-soon
-                        // state, never CommunityView. Swapping CommunityView() back
-                        // in is the V2 cutover.
+                        // Community light V1 (Decision #17, founder GO 2026-07-15):
+                        // the tab hosts the Tithe-authored editorial feed — day strip,
+                        // pieces, aggregate module. It replaces the coming-soon state
+                        // (task #91). The V2 SOCIAL layer stays parked: CommunityView
+                        // (friends, invites) never mounts in V1; swapping it in
+                        // remains the V2 cutover. Invite deep links stay parked below.
                         NavigationStack {
-                            CommunityComingSoonView()
+                            CommunityFeedView()
                         }
                         .tabItem {
                             Image(systemName: "person.2")

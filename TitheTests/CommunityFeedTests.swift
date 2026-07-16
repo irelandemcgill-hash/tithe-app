@@ -1,0 +1,271 @@
+import XCTest
+@testable import Tithe
+
+/// Community light V1 (Decision #17): CommunityPost decoding, the bundled
+/// seed fallback, day-anchor ordering, visible failure state, and the
+/// feed-appearance telemetry counter. Remote fetch is injected everywhere —
+/// no Firestore traffic; the telemetry mirror self-skips (no signed-in user
+/// in the unit-test host), matching the ConsequenceTelemetryTests posture.
+@MainActor
+final class CommunityFeedTests: XCTestCase {
+
+    private var defaults: UserDefaults!
+    private let suiteName = "CommunityFeedTests"
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults = nil
+        super.tearDown()
+    }
+
+    // MARK: - Fixtures
+
+    /// UTC gregorian calendar so weekday math never depends on the test
+    /// host's locale or timezone.
+    private var utcCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        utcCalendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+    }
+
+    private func post(_ slug: String, order: Int, anchor: String?) -> CommunityPost {
+        CommunityPost(
+            slug: slug, title: "Title \(slug)", body: "Body \(slug)",
+            dayAnchor: anchor, order: order, publishedAt: .distantPast
+        )
+    }
+
+    /// The 8 locked slugs in editorial order (mirrors community-seed.json).
+    private let seedSlugsByOrder = [
+        "commitment-device",       // 0, evergreen
+        "nobody-sends-monday",     // 1
+        "already-spoken-for",      // 2
+        "phone-face-down",         // 3
+        "didnt-miss-anything",     // 4
+        "nobody-claps",            // 5
+        "no-phones-on-the-table",  // 6
+        "no-grade-this-week",      // 7
+    ]
+
+    // MARK: - CommunityPost decode (JSON fixture)
+
+    func testDecodesFromJSONFixture() throws {
+        let json = Data("""
+        [
+          {"slug": "a", "title": "Full Piece", "body": "Body A.",
+           "dayAnchor": "monday", "order": 1,
+           "publishedAt": "2026-07-01T12:00:00Z"},
+          {"slug": "b", "title": "Seed-Shaped Piece", "body": "Body B.",
+           "dayAnchor": null, "order": 0}
+        ]
+        """.utf8)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        let posts = try decoder.decode([CommunityPost].self, from: json)
+
+        XCTAssertEqual(posts.count, 2)
+        XCTAssertEqual(posts[0].slug, "a")
+        XCTAssertEqual(posts[0].title, "Full Piece")
+        XCTAssertEqual(posts[0].dayAnchor, "monday")
+        XCTAssertEqual(posts[0].order, 1)
+        let expected = ISO8601DateFormatter().date(from: "2026-07-01T12:00:00Z")
+        XCTAssertEqual(posts[0].publishedAt, expected)
+        XCTAssertEqual(posts[0].id, "a")
+        // Seed shape: null anchor → evergreen; missing publishedAt → sentinel.
+        XCTAssertNil(posts[1].dayAnchor)
+        XCTAssertEqual(posts[1].publishedAt, .distantPast)
+    }
+
+    func testBundledSeedDecodesAllEightPieces() {
+        // Doubles as the resource-registration check: fails if
+        // community-seed.json ever drops out of the app target.
+        let seed = CommunityFeedService.seedPosts(bundle: .main)
+        XCTAssertEqual(seed.count, 8)
+        XCTAssertEqual(
+            seed.sorted { $0.order < $1.order }.map(\.slug),
+            seedSlugsByOrder
+        )
+        let evergreen = seed.filter { $0.dayAnchor == nil }
+        XCTAssertEqual(evergreen.map(\.slug), ["commitment-device"])
+        // Every non-evergreen anchor is a real weekday from the vocabulary.
+        for piece in seed where piece.dayAnchor != nil {
+            XCTAssertTrue(
+                CommunityFeedService.weekAnchors.contains(piece.dayAnchor!),
+                "unknown anchor \(piece.dayAnchor!) on \(piece.slug)"
+            )
+        }
+    }
+
+    // MARK: - Day anchor (date → weekday string)
+
+    func testDayAnchorMapsKnownDates() {
+        XCTAssertEqual(CommunityFeedService.dayAnchor(for: date(2026, 7, 13), calendar: utcCalendar), "monday")
+        XCTAssertEqual(CommunityFeedService.dayAnchor(for: date(2026, 7, 15), calendar: utcCalendar), "wednesday")
+        XCTAssertEqual(CommunityFeedService.dayAnchor(for: date(2026, 7, 16), calendar: utcCalendar), "thursday")
+        XCTAssertEqual(CommunityFeedService.dayAnchor(for: date(2026, 7, 19), calendar: utcCalendar), "sunday")
+    }
+
+    // MARK: - Ordering (pure seam)
+
+    func testTodaysAnchoredPieceSortsFirstThenOrderAscending() {
+        let posts = [
+            post("evergreen", order: 0, anchor: nil),
+            post("mon", order: 1, anchor: "monday"),
+            post("thu", order: 4, anchor: "thursday"),
+            post("sun", order: 7, anchor: "sunday"),
+        ]
+        let ordered = CommunityFeedService.orderedPosts(
+            posts, todayAnchor: "thursday", isFirstVisit: false
+        )
+        XCTAssertEqual(ordered.map(\.slug), ["thu", "evergreen", "mon", "sun"])
+    }
+
+    func testFirstVisitLeadsWithEvergreenThenTodaysPiece() {
+        let posts = [
+            post("mon", order: 1, anchor: "monday"),
+            post("evergreen", order: 0, anchor: nil),
+            post("thu", order: 4, anchor: "thursday"),
+        ]
+        let ordered = CommunityFeedService.orderedPosts(
+            posts, todayAnchor: "thursday", isFirstVisit: true
+        )
+        XCTAssertEqual(ordered.map(\.slug), ["evergreen", "thu", "mon"])
+    }
+
+    func testOrderingWithNoAnchorMatchFallsBackToOrderField() {
+        let posts = [
+            post("b", order: 2, anchor: "monday"),
+            post("a", order: 1, anchor: "tuesday"),
+        ]
+        // Saturday matches nothing — pure order-ascending result.
+        let ordered = CommunityFeedService.orderedPosts(
+            posts, todayAnchor: "saturday", isFirstVisit: false
+        )
+        XCTAssertEqual(ordered.map(\.slug), ["a", "b"])
+    }
+
+    // MARK: - Seed fallback (empty remote → bundled 8, ordered)
+
+    func testEmptyRemoteFallsBackToBundledSeedOrdered() async {
+        // Not a first visit: counter pre-set so today's piece leads.
+        defaults.set(1, forKey: CommunityFeedTelemetry.localKey)
+        let service = CommunityFeedService(
+            remoteFetch: { [] },
+            seedBundle: .main,
+            defaults: defaults,
+            now: { self.date(2026, 7, 15) } // a Wednesday
+        )
+
+        await service.load()
+
+        XCTAssertEqual(service.state, .loaded, "pre-seed empty remote is a normal condition, not a failure")
+        XCTAssertEqual(service.posts.count, 8)
+        XCTAssertEqual(service.posts.first?.slug, "phone-face-down", "Wednesday's anchored piece leads")
+        // The remaining seven ascend by order.
+        let rest = service.posts.dropFirst().map(\.order)
+        XCTAssertEqual(rest, rest.sorted())
+        XCTAssertEqual(Set(service.posts.map(\.slug)), Set(seedSlugsByOrder))
+    }
+
+    func testFirstVisitSeedFallbackLeadsWithEvergreen() async {
+        // Fresh defaults — counter is 0, so this is a brand-new member.
+        let service = CommunityFeedService(
+            remoteFetch: { [] },
+            seedBundle: .main,
+            defaults: defaults,
+            now: { self.date(2026, 7, 15) } // a Wednesday
+        )
+
+        await service.load()
+
+        XCTAssertEqual(service.posts.first?.slug, "commitment-device", "evergreen premise piece greets a first visit")
+        XCTAssertEqual(service.posts.dropFirst().first?.slug, "phone-face-down", "then today's anchored piece")
+    }
+
+    // MARK: - Failure is visible, never blank
+
+    func testRemoteFailureShowsFailedStateWithSeedStillVisible() async {
+        defaults.set(1, forKey: CommunityFeedTelemetry.localKey)
+        let service = CommunityFeedService(
+            remoteFetch: { () async throws -> [CommunityPost] in
+                throw URLError(.notConnectedToInternet)
+            },
+            seedBundle: .main,
+            defaults: defaults,
+            now: { self.date(2026, 7, 16) } // a Thursday
+        )
+
+        await service.load()
+
+        XCTAssertEqual(service.state, .failed, "failure must be visible (finding-#1 law)")
+        XCTAssertEqual(service.posts.count, 8, "the surface is never blank — seed shows under the notice")
+        XCTAssertEqual(service.posts.first?.slug, "didnt-miss-anything", "Thursday's piece still leads")
+    }
+
+    func testRetryAfterFailureRecovers() async {
+        defaults.set(1, forKey: CommunityFeedTelemetry.localKey)
+        var shouldFail = true
+        let remote = [post("only", order: 0, anchor: nil)]
+        let service = CommunityFeedService(
+            remoteFetch: {
+                if shouldFail { throw URLError(.timedOut) }
+                return remote
+            },
+            seedBundle: .main,
+            defaults: defaults,
+            now: { self.date(2026, 7, 16) }
+        )
+
+        await service.load()
+        XCTAssertEqual(service.state, .failed)
+
+        shouldFail = false
+        await service.load()
+        XCTAssertEqual(service.state, .loaded)
+        XCTAssertEqual(service.posts.map(\.slug), ["only"])
+    }
+
+    // MARK: - Firestore document mapping
+
+    func testFirestoreMappingHandlesNullAnchorAndMissingStamp() {
+        let mapped = CommunityFeedService.post(fromFirestore: [
+            "slug": "x", "title": "T", "body": "B",
+            "dayAnchor": NSNull(), "order": 3,
+        ])
+        XCTAssertNotNil(mapped)
+        XCTAssertNil(mapped?.dayAnchor)
+        XCTAssertEqual(mapped?.order, 3)
+        XCTAssertEqual(mapped?.publishedAt, .distantPast)
+
+        // Malformed document drops instead of failing the feed.
+        XCTAssertNil(CommunityFeedService.post(fromFirestore: ["slug": "no-title"]))
+    }
+
+    // MARK: - Telemetry (one counter, flat field)
+
+    func testFeedViewedCounterIncrements() {
+        XCTAssertEqual(CommunityFeedTelemetry.localCount(defaults: defaults), 0)
+        CommunityFeedTelemetry.recordFeedViewed(defaults: defaults)
+        CommunityFeedTelemetry.recordFeedViewed(defaults: defaults)
+        XCTAssertEqual(CommunityFeedTelemetry.localCount(defaults: defaults), 2)
+    }
+
+    func testTelemetryFieldStaysFlat() {
+        // ConsequenceTelemetry convention: underscores, never dots or spaces,
+        // so setData(merge:) semantics stay unambiguous.
+        XCTAssertFalse(CommunityFeedTelemetry.firestoreField.contains("."))
+        XCTAssertFalse(CommunityFeedTelemetry.firestoreField.contains(" "))
+        XCTAssertTrue(CommunityFeedTelemetry.firestoreField.hasPrefix("telemetry_"))
+    }
+}

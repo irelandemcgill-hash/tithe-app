@@ -159,6 +159,31 @@ enum CopyBank {
 
         /// Retry button label.
         static let retryLabel = "Try again"
+
+        // Community light V1 feed (Decision #17) + aggregate reposition
+        // (Decision #18). Piece titles/bodies are NOT here — they are locked
+        // CMO content, shipped in Firestore `communityPosts` + the bundled
+        // community-seed.json, byte-identical to
+        // .planning/COMMUNITY-V1-CONTENT-DRAFT.md.
+        // pending review
+
+        /// Aggregate-stats label for the activeMemberCount card. Replaces
+        /// "Returning Daily" per Decision #18: drop streak/return framing for
+        /// presence/practice framing. Data logic unchanged (same server
+        /// field). CMO: confirm "week" matches the rollup's actual window.
+        static let practicingLabel = "Practicing This Week"
+
+        /// Quiet inline notice when the remote feed fetch fails and the
+        /// bundled pieces are showing instead. Paired with retryLabel —
+        /// visible failure, never a dead surface.
+        static let feedUnreachableNotice = "The feed could not be reached. These pieces are kept on this device."
+
+        /// Honest empty state: remote returned nothing and no bundled pieces
+        /// could be loaded. States a fact, promises nothing.
+        static let feedEmptyLine = "Nothing published yet."
+
+        /// VoiceOver label for the share affordance on a feed card.
+        static let sharePieceLabel = "Share this piece"
     }
 
     // ============================================================

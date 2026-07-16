@@ -45,6 +45,62 @@ struct FriendStatus: Identifiable, Equatable {
     }
 }
 
+// MARK: - CommunityPost (Community light V1 — Decision #17)
+
+/// One Tithe-authored editorial piece in the Community feed. Sourced from the
+/// Firestore `communityPosts` collection (doc ID = slug; client reads only —
+/// all writes are Admin-SDK via backend/scripts/seed-community.js), with the
+/// bundled `community-seed.json` as the local fallback so the tab is never
+/// blank pre-seed or offline.
+///
+/// `Decodable` covers the bundled seed + test fixtures. Firestore documents
+/// are mapped in CommunityFeedService (Timestamp → Date lives there so this
+/// file stays Foundation-only).
+struct CommunityPost: Identifiable, Equatable, Decodable {
+    let slug: String
+    let title: String
+    let body: String
+    /// "monday"..."sunday"; nil = evergreen (not calendar-bound).
+    let dayAnchor: String?
+    /// Editorial sort key, ascending. The evergreen premise piece is 0 by
+    /// convention so it leads for a first-time reader.
+    let order: Int
+    /// Server publish stamp. `.distantPast` marks a bundled piece that has no
+    /// server stamp yet — never displayed, never used for ordering.
+    let publishedAt: Date
+
+    var id: String { slug }
+
+    /// Explicit init — house rule for persisted/decoded models: a stored
+    /// property that ever gains an inline default would silently drop out of
+    /// the synthesized memberwise init (see FocusSession.sessionIntent).
+    init(slug: String, title: String, body: String, dayAnchor: String?, order: Int, publishedAt: Date) {
+        self.slug = slug
+        self.title = title
+        self.body = body
+        self.dayAnchor = dayAnchor
+        self.order = order
+        self.publishedAt = publishedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case slug, title, body, dayAnchor, order, publishedAt
+    }
+
+    /// Custom decode: `publishedAt` is absent in the bundled seed (the server
+    /// stamps it at seed time) and `dayAnchor` is JSON `null` for the
+    /// evergreen piece — both must decode without failing the whole array.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        slug = try container.decode(String.self, forKey: .slug)
+        title = try container.decode(String.self, forKey: .title)
+        body = try container.decode(String.self, forKey: .body)
+        dayAnchor = try container.decodeIfPresent(String.self, forKey: .dayAnchor)
+        order = try container.decode(Int.self, forKey: .order)
+        publishedAt = try container.decodeIfPresent(Date.self, forKey: .publishedAt) ?? .distantPast
+    }
+}
+
 // MARK: - V2 Foundation Schema (Firestore mirrors — schema only, no UI in V1)
 
 /// Community-wide aggregate counters. Lives at `/community/aggregate`.

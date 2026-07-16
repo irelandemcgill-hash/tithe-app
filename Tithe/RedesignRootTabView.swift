@@ -66,8 +66,12 @@ struct RedesignRootTabView: View {
             }
             .tag(2)
 
+            // Community light V1 (Decision #17) — same feed the live root
+            // mounts. Requires CommunityService + AuthService in the
+            // environment; TitheApp already injects both at the level where
+            // this root would be swapped in.
             NavigationStack {
-                CommunityComingSoonView()
+                CommunityFeedView()
             }
             .tabItem {
                 Image(systemName: "person.2")
@@ -88,35 +92,16 @@ struct RedesignRootTabView: View {
     }
 }
 
-// MARK: - Community V1 "coming soon" (task #91)
+// MARK: - Community V1 history (tasks #91 → Decision #17)
 //
-// Brief: "Community ships as a coming-soon state in V1 -- not hidden. The
-// user sees where the social layer will live." NOT a placeholder like
-// Clarity/Profile below — this IS the locked V1 behavior, not a stand-in for
-// missing work. The existing CommunityView (Phase 13 — aggregate stats,
-// friends, invites, Firestore anti-spoof backend) is untouched and
-// code-complete; it becomes the V2 foundation as-is once the social layer
-// actually ships. Swapping this back to CommunityView() is the V2 cutover,
-// not a "finish the placeholder" task.
-struct CommunityComingSoonView: View {
-    var body: some View {
-        // Tokens, not raw system fonts/colors (a11y batch item 22 — house
-        // rule; the surrounding file speaks the Tithe token system).
-        VStack(spacing: TitheSpacing.md) {
-            Text(CopyBank.Redesign.Navigation.communityComingSoonHeadline)
-                .font(TitheTypography.headlineSmall)
-                .foregroundColor(TitheColors.primaryText)
-            Text(CopyBank.Redesign.Navigation.communityComingSoonBody)
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.secondaryText)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, TitheSpacing.xxxl)
-        }
-        .navigationTitle(CopyBank.Redesign.Navigation.communityTab)
-        .accessibilityElement(children: .combine)
-    }
-}
+// The task-#91 coming-soon state ("Community ships as a coming-soon state in
+// V1 -- not hidden") was superseded by Decision #17 (founder GO, 2026-07-15):
+// the tab now hosts CommunityFeedView — the Tithe-authored editorial feed.
+// The CommunityComingSoonView struct that lived here is retired; its CopyBank
+// strings (Redesign.Navigation.communityComingSoon*) stay in the bank per its
+// do-not-delete convention. The existing CommunityView (Phase 13 — aggregate
+// stats, friends, invites, Firestore anti-spoof backend) remains untouched
+// and code-complete; swapping it in is still the V2 cutover.
 
 // MARK: - Placeholders (screens that don't exist in the current build yet)
 

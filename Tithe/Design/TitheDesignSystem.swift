@@ -717,6 +717,11 @@ enum TitheShadowLevel {
 enum TitheLayout {
     /// Apple HIG minimum tap target. All interactive elements must meet this.
     static let minTapTarget: CGFloat = 44
+
+    /// Hairline stroke for card borders and dividers. Tokenizes the 0.5 the
+    /// Community surfaces already draw inline; new code uses this token
+    /// (existing 0.5 call sites migrate opportunistically, not in bulk).
+    static let hairline: CGFloat = 0.5
 }
 
 // MARK: - Accessibility

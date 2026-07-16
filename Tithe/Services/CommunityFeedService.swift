@@ -1,0 +1,241 @@
+import Foundation
+import FirebaseAuth
+import FirebaseFirestore
+
+// MARK: - CommunityFeedService (Community light V1 — Decision #17)
+
+/// Fetches the Tithe-authored editorial feed from the Firestore
+/// `communityPosts` collection — one `getDocuments` per appearance, no
+/// listeners (the content changes on an editorial cadence, not live).
+///
+/// Failure posture (finding-#1 law: nothing fails silently):
+///   - remote returns posts        → `.loaded`, remote posts
+///   - remote returns EMPTY        → `.loaded`, bundled seed (pre-seed is a
+///                                    normal condition, not an error)
+///   - remote throws               → `.failed`, bundled seed still shown —
+///                                    the view surfaces a quiet notice +
+///                                    retry, never a dead or blank surface
+///
+/// Ordering is a pure seam (`orderedPosts`) so it is table-testable without
+/// Firestore: today's anchored piece leads, the rest ascend by `order`; on a
+/// member's first-ever feed visit the evergreen piece (dayAnchor == nil)
+/// leads instead, so the premise piece is the first thing a brand-new member
+/// reads regardless of weekday.
+@MainActor
+final class CommunityFeedService: ObservableObject {
+
+    // MARK: - State
+
+    enum FeedState: Equatable {
+        case idle
+        case loading
+        case loaded
+        case failed
+    }
+
+    @Published private(set) var posts: [CommunityPost] = []
+    @Published private(set) var state: FeedState = .idle
+
+    // MARK: - Injectable Seams
+
+    typealias RemoteFetch = () async throws -> [CommunityPost]
+
+    private let remoteFetch: RemoteFetch
+    private let seedBundle: Bundle
+    private let defaults: UserDefaults
+    private let now: () -> Date
+
+    /// Captured from the local telemetry counter BEFORE it increments, so
+    /// "first visit" means "never opened the feed before this appearance."
+    private var isFirstVisit: Bool
+
+    /// All parameters injectable for tests; production call sites take every
+    /// default (live Firestore fetch, main bundle, App Group defaults).
+    init(
+        remoteFetch: RemoteFetch? = nil,
+        seedBundle: Bundle = .main,
+        defaults: UserDefaults = AppGroup.defaults,
+        now: @escaping () -> Date = Date.init
+    ) {
+        self.remoteFetch = remoteFetch ?? Self.firestoreFetch
+        self.seedBundle = seedBundle
+        self.defaults = defaults
+        self.now = now
+        self.isFirstVisit = CommunityFeedTelemetry.localCount(defaults: defaults) == 0
+    }
+
+    // MARK: - Appearance
+
+    /// One telemetry event per feed appearance (Decision #17 instrumentation).
+    /// Captures the first-visit flag before the counter moves so `load()`
+    /// orders correctly for a brand-new member.
+    func recordAppearance() {
+        isFirstVisit = CommunityFeedTelemetry.localCount(defaults: defaults) == 0
+        CommunityFeedTelemetry.recordFeedViewed(defaults: defaults)
+    }
+
+    // MARK: - Load
+
+    /// One fetch per call. Retry re-enters here; already-visible posts stay
+    /// on screen while a refresh is in flight (no blanking).
+    func load() async {
+        if posts.isEmpty { state = .loading }
+        let todayAnchor = Self.dayAnchor(for: now())
+        do {
+            let remote = try await remoteFetch()
+            let source = remote.isEmpty ? Self.seedPosts(bundle: seedBundle) : remote
+            posts = Self.orderedPosts(source, todayAnchor: todayAnchor, isFirstVisit: isFirstVisit)
+            state = .loaded
+        } catch {
+            TitheLog.community.error("[CommunityFeed] fetch failed: \(error.localizedDescription)")
+            if posts.isEmpty {
+                posts = Self.orderedPosts(
+                    Self.seedPosts(bundle: seedBundle),
+                    todayAnchor: todayAnchor,
+                    isFirstVisit: isFirstVisit
+                )
+            }
+            state = .failed
+        }
+    }
+
+    // MARK: - Default Remote Fetch (Firestore)
+
+    private static func firestoreFetch() async throws -> [CommunityPost] {
+        let snapshot = try await Firestore.firestore().collection("communityPosts").getDocuments()
+        return snapshot.documents.compactMap { Self.post(fromFirestore: $0.data()) }
+    }
+
+    /// Firestore document → model. A malformed document drops (compactMap)
+    /// rather than failing the whole feed; the seed script validates shape on
+    /// the way in, so this is a belt against hand-edited documents.
+    static func post(fromFirestore data: [String: Any]) -> CommunityPost? {
+        guard
+            let slug = data["slug"] as? String,
+            let title = data["title"] as? String,
+            let body = data["body"] as? String,
+            let order = data["order"] as? Int
+        else { return nil }
+
+        // Firestore null arrives as NSNull; `as? String` correctly yields nil
+        // for the evergreen piece.
+        let dayAnchor = data["dayAnchor"] as? String
+
+        let publishedAt: Date
+        if let stamp = data["publishedAt"] as? Timestamp {
+            publishedAt = stamp.dateValue()
+        } else if let date = data["publishedAt"] as? Date {
+            publishedAt = date
+        } else {
+            publishedAt = .distantPast
+        }
+
+        return CommunityPost(
+            slug: slug, title: title, body: body,
+            dayAnchor: dayAnchor, order: order, publishedAt: publishedAt
+        )
+    }
+
+    // MARK: - Bundled Seed (local fallback)
+
+    /// Loads community-seed.json — byte-identical to the server seed at
+    /// backend/scripts/community-seed.json, both sourced from the locked CMO
+    /// set in .planning/COMMUNITY-V1-CONTENT-DRAFT.md. Content edits happen
+    /// THERE (CMO-owned), then propagate to both copies; never edit either
+    /// JSON directly.
+    static func seedPosts(bundle: Bundle = .main) -> [CommunityPost] {
+        guard
+            let url = bundle.url(forResource: "community-seed", withExtension: "json"),
+            let data = try? Data(contentsOf: url)
+        else {
+            TitheLog.community.error("[CommunityFeed] bundled seed missing from bundle")
+            return []
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        do {
+            return try decoder.decode([CommunityPost].self, from: data)
+        } catch {
+            TitheLog.community.error("[CommunityFeed] bundled seed decode failed: \(error.localizedDescription)")
+            return []
+        }
+    }
+
+    // MARK: - Ordering (pure seams, table-tested)
+
+    /// The anchor vocabulary, Monday-first — matches the editorial arc
+    /// (Monday's sovereignty → Sunday's reflection) and drives the day strip.
+    static let weekAnchors = [
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
+    ]
+
+    /// Maps a date to its anchor string. `Calendar.component(.weekday)` is
+    /// 1 = Sunday … 7 = Saturday regardless of the calendar's firstWeekday.
+    static func dayAnchor(for date: Date, calendar: Calendar = .current) -> String {
+        let sundayFirst = [
+            "sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"
+        ]
+        return sundayFirst[calendar.component(.weekday, from: date) - 1]
+    }
+
+    /// Today's anchored piece first, then the rest ascending by `order`
+    /// (slug tie-break for determinism). First-ever visit leads with the
+    /// evergreen piece, then today's, then the rest — the premise piece
+    /// greets a brand-new member on any weekday.
+    static func orderedPosts(
+        _ posts: [CommunityPost],
+        todayAnchor: String,
+        isFirstVisit: Bool
+    ) -> [CommunityPost] {
+        let base = posts.sorted {
+            ($0.order, $0.slug) < ($1.order, $1.slug)
+        }
+        let todays = base.filter { $0.dayAnchor == todayAnchor }
+        let evergreen = base.filter { $0.dayAnchor == nil }
+        let lead = isFirstVisit ? evergreen + todays : todays
+        let leadSlugs = Set(lead.map(\.slug))
+        return lead + base.filter { !leadSlugs.contains($0.slug) }
+    }
+}
+
+// MARK: - CommunityFeedTelemetry
+
+/// Feed-appearance counter, mirroring the ConsequenceTelemetry design:
+/// App-Group defaults hold the authoritative local count; the Firestore
+/// mirror is best-effort, as a flat `telemetry_*` field on the member's own
+/// user doc — covered by the existing owner-only rules, no rules change.
+/// Zero UI, zero behavior beyond the count itself (which also answers
+/// "has this member ever opened the feed" for first-visit ordering).
+enum CommunityFeedTelemetry {
+
+    /// Local authoritative counter (App-Group defaults).
+    static let localKey = "telemetry.communityFeed.viewed"
+
+    /// Flat (underscore) field name — not nested, not dotted, so
+    /// `setData(merge:)` semantics stay unambiguous (ConsequenceTelemetry
+    /// convention).
+    static let firestoreField = "telemetry_community_feed_viewed"
+
+    static func recordFeedViewed(defaults: UserDefaults = AppGroup.defaults) {
+        defaults.set(defaults.integer(forKey: localKey) + 1, forKey: localKey)
+        mirrorToFirestore()
+    }
+
+    static func localCount(defaults: UserDefaults = AppGroup.defaults) -> Int {
+        defaults.integer(forKey: localKey)
+    }
+
+    private static func mirrorToFirestore() {
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        // Best-effort — a lost mirror is a dashboard gap, never a
+        // correctness problem.
+        Firestore.firestore().collection("users").document(uid).setData(
+            [firestoreField: FieldValue.increment(Int64(1))],
+            merge: true
+        ) { error in
+            if let error {
+                TitheLog.community.error("[CommunityFeed] telemetry mirror failed: \(error.localizedDescription)")
+            }
+        }
+    }
+}
