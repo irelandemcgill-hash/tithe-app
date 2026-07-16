@@ -106,3 +106,16 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     needed — the pack cites no amount range (verified 2026-07-15). Correction rider: the
     Jul-15 Sila/Astra notes said "typically $2, capped at $10" (stale design-frame figures)
     — real figures (range $10–$100, default $10) go in the first follow-up with each vendor.
+17. **Community light V1 — GO (founder, 2026-07-15, two days early):** 8-piece CMO set
+    approved (compliance-cleared inline); feed builds now, rides build 16 by ~Jul 24.
+    Firestore-fed editorial content (publish without app releases), designer's explore
+    treatment, no likes, no member-generated content.
+18. **Community aggregate counter — KEEP, reposition away from streak framing (founder,
+    2026-07-15):** founder ruling: habit-tracking psychology matters ("science and
+    psychology behind tracking your habits") — do not remove; rethink positioning so it's
+    on-brand, not gamified. Execution per the tracking≠streaks distinction: personal habit
+    VISIBILITY already ships on-brand (30-day density, session history, Clarity patterns
+    — the surfaces that replaced personal streaks); the community module keeps its ambient
+    aggregate but drops "streak" language for presence/practice framing (copy via
+    CopyBank; deeper placement rides the designer's community pass). Decision #95 (no
+    PERSONAL streak counter/chain-reset mechanic) stands intact and unmodified.
