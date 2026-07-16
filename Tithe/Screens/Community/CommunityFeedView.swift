@@ -4,23 +4,20 @@ import SwiftUI
 
 /// The Community tab's editorial feed: a day strip (visual orientation only —
 /// NOT a completion tracker; no checkmarks, no progress) above Tithe-authored
-/// pieces (title + full body, no truncation, no "read more"), with the
-/// aggregate presence module beneath. No likes, no comments, nothing
-/// member-generated — those are the mechanics this product indicts.
+/// pieces (title + full body, no truncation, no "read more"). No likes, no
+/// comments, nothing member-generated — those are the mechanics this product
+/// indicts.
 ///
 /// Content: CommunityFeedService (one fetch per appearance, bundled seed as
-/// the never-blank fallback). Aggregate stats: the existing CommunityService
-/// listener, started/stopped on the COMM-05 lifecycle exactly as
-/// CommunityView (V2, still parked) does.
+/// the never-blank fallback). The tab is feed-only at launch — the aggregate
+/// presence module is deferred per Decision #19 (see the note in `body`);
+/// this view intentionally starts no CommunityService listeners.
 ///
 /// Share: the system share sheet on each card — the set was written to be
 /// screenshot/share-legible. Sharing is the only outbound affordance.
 struct CommunityFeedView: View {
 
-    @EnvironmentObject var communityService: CommunityService
-    @EnvironmentObject var authService: AuthService
     @StateObject private var feedService = CommunityFeedService()
-    @Environment(\.scenePhase) private var scenePhase
 
     /// Ghost cards for the loading skeleton — real card geometry from the
     /// bundled seed so the placeholder respects Dynamic Type. Static: the
@@ -46,17 +43,13 @@ struct CommunityFeedView: View {
                     feedContent
                         .padding(.horizontal, TitheSpacing.xl)
 
-                    Spacer().frame(height: TitheSpacing.xxxl)
-
-                    Rectangle()
-                        .fill(TitheColors.divider)
-                        .frame(height: TitheLayout.hairline)
-                        .padding(.horizontal, TitheSpacing.xl)
-
-                    Spacer().frame(height: TitheSpacing.xxl)
-
-                    statsSection
-                        .padding(.horizontal, TitheSpacing.xl)
+                    // Aggregate-stats module DEFERRED to post-launch (Decision
+                    // #19): its live fields are structurally zero at launch
+                    // (lastSessionAt is never written), the totals are dev-era
+                    // residue, and truthful single-digit counts undercut the
+                    // surface. Returns with the instrumentation + threshold
+                    // design — see task #107. AggregateStatsView stays in the
+                    // target for that return.
 
                     Spacer().frame(height: TitheSpacing.safeBottom)
                 }
@@ -65,20 +58,6 @@ struct CommunityFeedView: View {
         .navigationTitle(CopyBank.Redesign.Navigation.communityTab)
         .onAppear {
             feedService.recordAppearance()
-            startStatsListeningIfNeeded()
-        }
-        .onDisappear {
-            communityService.stopListening()
-        }
-        .onChange(of: scenePhase) { _, newPhase in
-            switch newPhase {
-            case .background:
-                communityService.stopListening()
-            case .active:
-                startStatsListeningIfNeeded()
-            default:
-                break
-            }
         }
         // Re-runs on every appearance (cancelled on disappear) — the "one
         // fetch per appearance" contract lives here, not in the service.
@@ -182,64 +161,6 @@ struct CommunityFeedView: View {
         .padding(.vertical, TitheSpacing.xxxl)
     }
 
-    // MARK: - Aggregate Stats ("The Collective" — kept per Decision #18)
-
-    @ViewBuilder
-    private var statsSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(CopyBank.Community.statsHeaderTitle)
-                .font(TitheTypography.headlineLarge)
-                .foregroundColor(TitheColors.primaryText)
-                .accessibilityAddTraits(.isHeader)
-
-            Spacer().frame(height: TitheSpacing.xs)
-
-            Text(CopyBank.Community.statsSubtitle)
-                .font(TitheTypography.bodyXSmall)
-                .foregroundColor(TitheColors.secondaryText)
-
-            Spacer().frame(height: TitheSpacing.xl)
-
-            if let error = communityService.loadError {
-                statsErrorView(message: error)
-            } else if communityService.isLoading {
-                AggregateStatsView(stats: .empty)
-                    .redacted(reason: .placeholder)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            } else {
-                AggregateStatsView(stats: communityService.stats)
-            }
-        }
-    }
-
-    private func statsErrorView(message: String) -> some View {
-        VStack(spacing: TitheSpacing.md) {
-            Text(message)
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.secondaryText)
-                .multilineTextAlignment(.center)
-
-            Button {
-                startStatsListeningIfNeeded()
-            } label: {
-                Text(CopyBank.Community.retryLabel)
-                    .font(TitheTypography.labelMedium)
-                    .foregroundColor(TitheColors.interactive)
-                    .frame(minHeight: TitheLayout.minTapTarget)
-            }
-            .buttonStyle(.plain)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, TitheSpacing.xxl)
-    }
-
-    // MARK: - Helpers
-
-    private func startStatsListeningIfNeeded() {
-        let uid = authService.currentUser?.uid ?? ""
-        communityService.startListening(uid: uid)
-    }
 }
 
 // MARK: - CommunityDayStrip
@@ -353,6 +274,4 @@ private struct CommunityPostCard: View {
     NavigationStack {
         CommunityFeedView()
     }
-    .environmentObject(CommunityService())
-    .environmentObject(AuthService())
 }
