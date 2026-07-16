@@ -154,12 +154,20 @@ final class SubscriptionService: ObservableObject {
     /// became a dead end (found on-device, build-14 QA walk).
     @Published private(set) var productsUnavailable = false
 
+    /// Injectable fetch seam so tests can drive the empty/throw branches
+    /// without StoreKit (build-16 sweep, code-review P1 — this flag is the
+    /// only thing between a failed fetch and a dead paywall, and it had
+    /// zero coverage). Default hits the real App Store.
+    var productFetcher: (Set<String>) async throws -> [Product] = { ids in
+        try await Product.products(for: ids)
+    }
+
     /// Fetches the monthly and annual `Product` objects from the App Store or local StoreKit config.
     ///
     /// Products are used by `PaywallView` to display prices via `product.displayPrice`.
     func fetchProducts() async {
         do {
-            products = try await Product.products(for: [
+            products = try await productFetcher([
                 Self.monthlyProductID,
                 Self.annualProductID
             ])

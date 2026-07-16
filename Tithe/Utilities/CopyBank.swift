@@ -142,7 +142,9 @@ enum CopyBank {
         /// Label for total redirected stat.
         static let redirectedLabel = "Redirected"
 
-        /// Label for active members stat.
+        /// Label for active members stat. RETIRED by Decision #18
+        /// (practicingLabel replaced it); kept per the bank's do-not-delete
+        /// convention. No live references.
         static let activeLabel = "Returning Daily"
 
         /// Label for live members stat.
@@ -184,6 +186,13 @@ enum CopyBank {
 
         /// VoiceOver label for the share affordance on a feed card.
         static let sharePieceLabel = "Share this piece"
+
+        /// Per-card VoiceOver share label: rotor users hear which piece each
+        /// share button belongs to instead of eight identical buttons
+        /// (build-16 sweep, copywriter aside).
+        static func sharePieceLabel(title: String) -> String {
+            "Share \u{201C}\(title)\u{201D}"
+        }
     }
 
     // ============================================================

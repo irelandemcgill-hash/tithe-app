@@ -240,8 +240,14 @@ struct Screen13_Paywall: View {
                     // SaaS onboarding language. Renders as "BEGIN THE PRACTICE"
                     // via CreamPill's uppercase treatment — the champagne primary
                     // on the espresso ground (the one committed action).
+                    // isEnabled mirrors PaywallView's guard: with no
+                    // selectable product the primary must visibly disable —
+                    // handlePurchase()'s nil-guard alone is a silent no-op,
+                    // the exact dead-CTA class the 2026-07-11 finding named
+                    // (build-16 sweep, code-review P0).
                     CreamPill(
                         title: "begin the practice",
+                        isEnabled: selectedProduct != nil,
                         isLoading: isLoading
                     ) {
                         handlePurchase()

@@ -105,10 +105,14 @@ Dwolla production approval has issued.
 
 6. Navigate to Settings > Session History to view past sessions grouped by date.
 
-7. Tap the Community tab (person.2 icon) to view aggregate stats and the friends list. The
-   pre-seeded reviewer account ensures live data is visible.
+7. Tap the Community tab (person.2 icon) to view the Tithe-authored editorial feed: a
+   weekday strip above short pieces published by Tithe. Content is read-only — there is
+   no user-generated content in this app. *(Updated 2026-07-16 for build 16: the
+   aggregate-stats/friends/invites description that previously lived here described a
+   deferred social layer that does not render in this build.)*
 
-8. Tap the invite button to generate an invite link and test the share sheet.
+8. Tap the share icon on any piece to test the system share sheet (shares the piece
+   text only).
 
 The app will not charge any real money in this build — the Dwolla transfer rail runs in sandbox.
 Plaid is used only to link and verify the bank account. Family Controls authorization is required

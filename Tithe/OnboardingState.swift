@@ -429,7 +429,7 @@ class OnboardingState: ObservableObject {
     func reset() {
         currentScreen = .thesis
         selectedMethod = nil
-        titheAmount = 5.0
+        titheAmount = TitheAmountPolicy.floor
         stepsBenchmark = 5000
         caloriesBenchmark = 200
         activeMinutesBenchmark = 30

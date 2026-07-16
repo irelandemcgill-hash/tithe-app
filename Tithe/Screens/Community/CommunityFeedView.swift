@@ -19,6 +19,10 @@ struct CommunityFeedView: View {
 
     @StateObject private var feedService = CommunityFeedService()
 
+    /// Guards both retry buttons against double-taps while a re-fetch is in
+    /// flight (build-16 sweep — mirrors the paywall retries).
+    @State private var isRetrying = false
+
     /// Ghost cards for the loading skeleton — real card geometry from the
     /// bundled seed so the placeholder respects Dynamic Type. Static: the
     /// bundle read happens once, not per render.
@@ -129,7 +133,12 @@ struct CommunityFeedView: View {
             Spacer(minLength: TitheSpacing.sm)
 
             Button {
-                Task { await feedService.load() }
+                guard !isRetrying else { return }
+                Task {
+                    isRetrying = true
+                    await feedService.load()
+                    isRetrying = false
+                }
             } label: {
                 Text(CopyBank.Community.retryLabel)
                     .font(TitheTypography.labelMedium)
@@ -137,6 +146,7 @@ struct CommunityFeedView: View {
                     .frame(minHeight: TitheLayout.minTapTarget)
             }
             .buttonStyle(.plain)
+            .disabled(isRetrying)
         }
     }
 
@@ -148,7 +158,12 @@ struct CommunityFeedView: View {
                 .multilineTextAlignment(.center)
 
             Button {
-                Task { await feedService.load() }
+                guard !isRetrying else { return }
+                Task {
+                    isRetrying = true
+                    await feedService.load()
+                    isRetrying = false
+                }
             } label: {
                 Text(CopyBank.Community.retryLabel)
                     .font(TitheTypography.labelMedium)
@@ -156,6 +171,7 @@ struct CommunityFeedView: View {
                     .frame(minHeight: TitheLayout.minTapTarget)
             }
             .buttonStyle(.plain)
+            .disabled(isRetrying)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, TitheSpacing.xxxl)
@@ -250,7 +266,7 @@ private struct CommunityPostCard: View {
                             height: TitheLayout.minTapTarget
                         )
                 }
-                .accessibilityLabel(CopyBank.Community.sharePieceLabel)
+                .accessibilityLabel(CopyBank.Community.sharePieceLabel(title: post.title))
             }
         }
         .padding(TitheSpacing.xl)

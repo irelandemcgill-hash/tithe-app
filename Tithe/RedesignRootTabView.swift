@@ -67,9 +67,9 @@ struct RedesignRootTabView: View {
             .tag(2)
 
             // Community light V1 (Decision #17) — same feed the live root
-            // mounts. Requires CommunityService + AuthService in the
-            // environment; TitheApp already injects both at the level where
-            // this root would be swapped in.
+            // mounts. Self-contained (own @StateObject feed service); it
+            // needs no CommunityService/AuthService in the environment and
+            // starts no listeners (Decision #19).
             NavigationStack {
                 CommunityFeedView()
             }

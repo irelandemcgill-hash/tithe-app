@@ -268,12 +268,11 @@ Tithe is a technology platform, not the financial institution that performs mone
 
 ### Community Tab
 
-The Community tab displays aggregate focus statistics and a friends list with live session status. All data is sourced from Firestore.
+The Community tab is a Tithe-authored, read-only editorial feed: a weekday strip (visual orientation only — not a progress tracker) above short editorial pieces (title + full text). There is no user-generated content of any kind — no posting, comments, likes, profiles, or messaging. The only outbound action is the system share sheet on each piece.
 
-- `isInSession` is written exclusively by a server-side Cloud Function. The iOS client never writes this field. Firestore security rules explicitly deny client writes to `isInSession`.
-- Aggregate stats use distributed counters aggregated by a scheduled Cloud Function every 5 minutes.
-- Invite links use Universal Links (`tithe.app/invite/{token}`). Tokens expire after 48 hours.
-- A pre-seeded reviewer account ensures the Community tab displays live data during review.
+- Content is published exclusively by Tithe via the Firebase Admin SDK into a read-only Firestore collection (`communityPosts`); security rules deny all client writes unconditionally. This is first-party editorial content, not UGC.
+- The build also bundles the same pieces as a local fallback, so the tab renders even offline or before first fetch.
+- Aggregate community statistics, friends lists, and invite links are NOT part of this release — that social layer is deferred to a post-launch update and does not render anywhere in this build.
 
 ### Subscription
 
@@ -302,9 +301,9 @@ To test the full app:
 
 6. Navigate to Settings > Session History to view past sessions grouped by date.
 
-7. Tap the Community tab (person.2 icon) to view aggregate stats and the friends list. The pre-seeded reviewer account ensures live data is visible.
+7. Tap the Community tab (person.2 icon) to view the Tithe-authored editorial feed: a weekday strip above short pieces published by Tithe. Content is read-only — there is no user-generated content in this app.
 
-8. Tap the invite button to generate an invite link and test the share sheet.
+8. Tap the share icon on any piece to test the system share sheet (shares the piece text only).
 
 The app will not charge any real money in this build — the Dwolla transfer rail runs in sandbox. Plaid is used only to link and verify the bank account. Family Controls authorization is required to enable app blocking. Please approve the Screen Time prompt when it appears.
 

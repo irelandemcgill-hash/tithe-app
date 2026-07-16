@@ -70,10 +70,13 @@ struct Screen9_Amount: View {
                 .padding(.top, 24)
                 .accessibilityLabel("Tithe amount")
                 .accessibilityValue("$\(Int(amount))")
+                // Adjustable step is $5, matching the haptic tick: at a
+                // $10-$100 range a $1 step is 90 swipes end to end for a
+                // VoiceOver member (build-16 sweep, design lens).
                 .accessibilityAdjustableAction { direction in
                     switch direction {
-                    case .increment: amount = min(TitheAmountPolicy.cap, amount + 1)
-                    case .decrement: amount = max(TitheAmountPolicy.floor, amount - 1)
+                    case .increment: amount = min(TitheAmountPolicy.cap, amount + 5)
+                    case .decrement: amount = max(TitheAmountPolicy.floor, amount - 5)
                     @unknown default: break
                     }
                 }

@@ -24,7 +24,7 @@ class DonationService: ObservableObject {
     private let store = DonationStore()
 
     /// Pending donation amount (set before opening browser, used when callback arrives)
-    var pendingAmount: Double = 5.0
+    var pendingAmount: Double = TitheAmountPolicy.floor
 
     // MARK: - Init
 
@@ -59,7 +59,7 @@ class DonationService: ObservableObject {
         // Removed by the ios-clean pass.
         if ProcessInfo.processInfo.environment["TITHE_DONATION_PHASE"] == "donating" {
             selectedCharity = Charity.curated.first
-            pendingAmount = 5
+            pendingAmount = TitheAmountPolicy.floor
             // 2.5s, not the 0.6-0.8s the session hook uses: a gate-condition
             // flag flickering during startup recreates the Gate-4 TabView, and
             // a cover binding that is already true at the new identity's first

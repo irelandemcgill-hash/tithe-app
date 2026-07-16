@@ -185,7 +185,7 @@ struct PaywallView: View {
                     onSelect: { selectedProduct = annual }
                 )
             } else {
-                planCardPlaceholder(title: "Annual", price: "$79.99", isRecommended: true)
+                planCardPlaceholder(title: "Annual", price: SubscriptionService.fallbackAnnualPrice, isRecommended: true)
             }
 
             // Monthly — below, understated
@@ -200,7 +200,7 @@ struct PaywallView: View {
                     onSelect: { selectedProduct = monthly }
                 )
             } else {
-                planCardPlaceholder(title: "Monthly", price: "$9.99", isRecommended: false)
+                planCardPlaceholder(title: "Monthly", price: SubscriptionService.fallbackMonthlyPrice, isRecommended: false)
             }
 
             // Store-unreachable state (2026-07-11, found on-device in the

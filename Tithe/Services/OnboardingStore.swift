@@ -46,17 +46,23 @@ struct OnboardingStore {
 
     // MARK: - titheAmount
 
+    /// Clamped to policy range on write AND read (build-16 sweep, security
+    /// P1): the pair guarantees no surface can display or dispatch an
+    /// out-of-range amount even if a future write path slips past the dial.
     func saveTitheAmount(_ amount: Double) {
-        AppGroup.defaults.set(amount, forKey: AppGroup.Keys.titheAmount)
+        let clamped = min(TitheAmountPolicy.cap, max(TitheAmountPolicy.floor, amount))
+        AppGroup.defaults.set(clamped, forKey: AppGroup.Keys.titheAmount)
     }
 
     /// Returns nil if never set — callers should supply
-    /// `TitheAmountPolicy.floor` as the default. Stored values below the
-    /// floor ride up on read: Decision #16 raised the floor $1 → $10 after
-    /// installs existed with lower saved amounts.
+    /// `TitheAmountPolicy.floor` as the default. Stored out-of-range values
+    /// clamp on read: Decision #16 raised the floor $1 → $10 after installs
+    /// existed with lower saved amounts, and the cap guard mirrors the
+    /// server's independent MAX_TRANSFER_AMOUNT check.
     func loadTitheAmount() -> Double? {
         guard AppGroup.defaults.object(forKey: AppGroup.Keys.titheAmount) != nil else { return nil }
-        return max(TitheAmountPolicy.floor, AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount))
+        let stored = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
+        return min(TitheAmountPolicy.cap, max(TitheAmountPolicy.floor, stored))
     }
 
     // MARK: - stepsBenchmark

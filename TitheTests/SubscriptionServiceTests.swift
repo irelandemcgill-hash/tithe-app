@@ -186,4 +186,56 @@ final class SubscriptionServiceTests: XCTestCase {
         //   3. XCTAssertTrue(AppGroup.defaults.bool(forKey: AppGroup.Keys.isSubscribed))
         throw XCTSkip("Requires StoreKit Configuration in scheme — see comment above")
     }
+
+    // MARK: - productsUnavailable (build-16 sweep, code-review P1)
+    //
+    // The flag is the only thing between a failed product fetch and a dead
+    // paywall (found on-device, build-14 QA walk). These pin the empty/throw
+    // branches via the injectable fetch seam; the non-empty success branch
+    // needs a real StoreKit Product and stays with the config-gated stubs.
+
+    @MainActor
+    func testProductsUnavailable_initiallyFalse() {
+        let service = SubscriptionService()
+        XCTAssertFalse(service.productsUnavailable)
+    }
+
+    @MainActor
+    func testFetchProducts_emptyReturn_setsUnavailable() async {
+        let service = SubscriptionService()
+        service.productFetcher = { _ in [] }
+
+        await service.fetchProducts()
+
+        XCTAssertTrue(service.productsUnavailable)
+        XCTAssertTrue(service.products.isEmpty)
+    }
+
+    @MainActor
+    func testFetchProducts_throw_setsUnavailableAndClearsProducts() async {
+        struct FetchFailed: Error {}
+        let service = SubscriptionService()
+        service.productFetcher = { _ in throw FetchFailed() }
+
+        await service.fetchProducts()
+
+        XCTAssertTrue(service.productsUnavailable)
+        XCTAssertTrue(service.products.isEmpty)
+    }
+
+    @MainActor
+    func testFetchProducts_retryAfterThrow_staysUnavailableOnSecondEmpty() async {
+        struct FetchFailed: Error {}
+        let service = SubscriptionService()
+        service.productFetcher = { _ in throw FetchFailed() }
+        await service.fetchProducts()
+        XCTAssertTrue(service.productsUnavailable)
+
+        // Member taps Try again; the store answers but with nothing — the
+        // notice must persist, not flicker off.
+        service.productFetcher = { _ in [] }
+        await service.fetchProducts()
+
+        XCTAssertTrue(service.productsUnavailable)
+    }
 }

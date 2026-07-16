@@ -104,6 +104,16 @@ final class ProtectedDataGuardTests: XCTestCase {
         XCTAssertEqual(onboardingStore.loadTitheAmount() ?? 0, 42.0, accuracy: 0.001)
     }
 
+    func test_saveTitheAmount_clampsBothDirections() {
+        // Build-16 sweep (security P1): the store clamps on write as well as
+        // read, so no future write path can persist an out-of-range amount.
+        onboardingStore.saveTitheAmount(250.0)
+        XCTAssertEqual(onboardingStore.loadTitheAmount() ?? 0, TitheAmountPolicy.cap, accuracy: 0.001)
+
+        onboardingStore.saveTitheAmount(1.0)
+        XCTAssertEqual(onboardingStore.loadTitheAmount() ?? 0, TitheAmountPolicy.floor, accuracy: 0.001)
+    }
+
     func test_handleProtectedDataAvailable_reloadsStepsBenchmark() {
         onboardingStore.saveStepsBenchmark(7000)
         let state = OnboardingState()

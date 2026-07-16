@@ -35,6 +35,10 @@ const db = admin.firestore();
       console.error(`Malformed piece: ${JSON.stringify(p).slice(0, 80)}…`);
       process.exit(1);
     }
+    // batch.set overwrites whole docs: publishedAt resets on ALL pieces
+    // every run. Harmless today (nothing reads it for ordering/display);
+    // switch to merge + conditional stamp before building any
+    // freshness/"new" feature on this field.
     batch.set(db.collection("communityPosts").doc(p.slug), {
       slug: p.slug,
       title: p.title,
