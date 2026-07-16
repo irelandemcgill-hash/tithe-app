@@ -87,12 +87,15 @@ Roadmap artifact. Owners: **You** (founder) · **Fable** (eng/agents) · **CMO**
 App Review typically 24–48h; one rejection cycle costs 2–5 days — that's what this window
 absorbs. Meanwhile: launch-day marketing (CMO's separate 30-day grid), founding-member
 sequence checks, and the rail-activation package gets written (kill-switch flip runbook,
-KYC-retry fix, ACH-return posture — all post-launch by design under savings-dark).
+KYC-retry fix, ACH-return posture — all post-launch by design under savings-dark). The
+**community aggregate module (task #107)** rides the same post-launch backend window:
+lastSessionAt instrumentation, stuck isInSession flags, stats-doc cleanup, threshold design.
 
 ## Explicitly NOT before Aug 1 (so nothing sneaks back in)
 
 Savings/investments rail activation (vendor + counsel gated) · KYC-retry + ACH-return fixes
-(rail-activation package) · dark mode (#98, Daniel's palette) · onboarding restructure /
+(rail-activation package) · **community aggregate module (Decision #19, task #107 — founder:
+do not drop; returns with instrumentation + threshold design)** · dark mode (#98, Daniel's palette) · onboarding restructure /
 designer V1.1 build (phase 2–3 track) · two-way Google Calendar (#59) · per-schedule
 methods · method-change wizard · new features of any kind.
 

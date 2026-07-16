@@ -119,3 +119,12 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     aggregate but drops "streak" language for presence/practice framing (copy via
     CopyBank; deeper placement rides the designer's community pass). Decision #95 (no
     PERSONAL streak counter/chain-reset mechanic) stands intact and unmodified.
+19. **Community ships FEED-ONLY at launch; aggregate module deferred, not killed (founder,
+    2026-07-16):** the stats module's live fields are structurally broken (lastSessionAt
+    never written → activeMemberCount always 0; liveMemberCount inflated by the
+    keepAliveReviewer demo account + stuck flags) and its totals are dev-era residue
+    (lastRollup dead since April). Even repaired, truthful single-digit counts at launch
+    undercut the surface. Founder condition: DO NOT DROP — the module returns post-launch
+    via task #107 (instrument lastSessionAt, stuck-flag investigation, stats-doc cleanup,
+    hide-below-N threshold via the designer's community pass). Decision #18's "Practicing
+    This Week" label rides along when it returns. AggregateStatsView stays in the target.

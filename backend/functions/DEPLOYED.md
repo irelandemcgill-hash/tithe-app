@@ -23,3 +23,4 @@ email + isInSession to any authenticated user is presumed still live**).
 
 **Next deploy (founder-run):** `firebase deploy --only functions,firestore:rules --project tithe-app-192e5`
 per `PRODUCTION-CUTOVER.md`, then verify both kill-switch states and stamp a line above.
+| 2026-07-16 | founder | `firebase deploy --only firestore:rules` | firestore.rules only — adds `communityPosts` (auth read / client-write deny; Decision #17). Functions untouched. Verified by founder in Terminal ("Deploy complete"). |
