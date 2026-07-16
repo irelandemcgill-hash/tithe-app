@@ -30,3 +30,6 @@ Tithe 2026-06-11 10-05-43/
 
 # QA screenshot evidence — regenerable, ~17MB of binaries; findings live in the committed .md docs
 .planning/qa-artifacts/ax-sweep-*/
+
+# Local build archives — never commit (multi-GB xcarchives)
+Archives/
