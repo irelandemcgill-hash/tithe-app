@@ -24,3 +24,4 @@ email + isInSession to any authenticated user is presumed still live**).
 **Next deploy (founder-run):** `firebase deploy --only functions,firestore:rules --project tithe-app-192e5`
 per `PRODUCTION-CUTOVER.md`, then verify both kill-switch states and stamp a line above.
 | 2026-07-16 | founder | `firebase deploy --only firestore:rules` | firestore.rules only — adds `communityPosts` (auth read / client-write deny; Decision #17). Functions untouched. Verified by founder in Terminal ("Deploy complete"). |
+| 2026-07-16 | founder | `node ../scripts/seed-community.js` (Admin SDK) | Seeded `communityPosts` — 8 documents, verbatim from the locked CMO draft (Decision #17). Idempotent; re-running the script is the standing publish flow. Founder-verified: "Seeded 8 communityPosts." |

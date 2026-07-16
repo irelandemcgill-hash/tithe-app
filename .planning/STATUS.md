@@ -15,7 +15,7 @@
 | | |
 |---|---|
 | **Build** | **2.0 (15)** uploaded Jul 15 (processing) — the QA-findings batch: paywall silent-failure fix (`f4a2add`) + Google-source Settings hint (`ef030ce`). Founder-walked on hardware: 2.0 (14) (paywall + purchase ✅, GCal disconnect/reconnect ✅, migration ✅). Findings ledger: [`QA-FINDINGS-BUILD14.md`](QA-FINDINGS-BUILD14.md) — #1 ✅ #2 ✅ #3 parked. |
-| **Backend** | Production **matches HEAD** — deployed 2026-07-07 (21 functions + firestore rules). Email-exposure hole closed; all money guards live; kill-switch verified fail-open. Ledger: [`backend/functions/DEPLOYED.md`](../backend/functions/DEPLOYED.md). |
+| **Backend** | Production **matches HEAD** — functions deployed 2026-07-07 (21 fns); **rules redeployed + `communityPosts` seeded 2026-07-16** (8 pieces live, founder-run). Money guards live; kill-switch fail-open. Ledger: [`backend/functions/DEPLOYED.md`](../backend/functions/DEPLOYED.md). |
 | **Tests** | **491 passed / 0 failed / 4 skipped** (iOS, 495 total) · **48 / 48** (backend: money rail + GCal disconnect). |
 | **Feature state** | **V1 feature-complete — now incl. Community light V1** (GO ruled + built Jul 15-16, `55b2d39`; rides build 16 with the $10 floor. Founder-run before/with build 16: rules deploy + community seed). Money rail, calendar, community V2, algorithm audit, ledger, watch, Live Activity all in the uploaded build. Remaining work is hardening + external gates, not features. |
 
