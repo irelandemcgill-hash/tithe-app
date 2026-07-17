@@ -56,7 +56,7 @@ Roadmap artifact. Owners: **You** (founder) · **Fable** (eng/agents) · **CMO**
   - [ ] **ToS final + hosted** (You + counsel) — App Store metadata links to it.
   - [ ] **Q23 exit-moment authorization copy** (if counsel requires it): one reserved-slot
         copy edit on the exit confirm (Fable) → rides the RC build.
-- [ ] **Community build lands if GO** (Fable + CMO, by ~Jul 24) → **build 16**.
+- [x] **Community build LANDED — build 16 UPLOADED Jul 16, 8 days early** (`3c402f1`): feed-only community (Decisions #17/#19), $10 floor (#16), 7-lens diligence sweep batch (`ed7bba7`). Suite 496/0/4 (500).
 - [ ] **Screenshot set** (Fable stages sim captures, You/CMO pick; **Jul 24–28**) — 6.7" set
       incl. reworking caption 6 ("Invite-only." = App Review 2.3 exposure, options staged in
       LISTING.md). Shot on the final UI, after build 15/16 content settles.
