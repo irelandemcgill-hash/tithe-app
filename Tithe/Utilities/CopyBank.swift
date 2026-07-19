@@ -27,6 +27,22 @@ import Foundation
 enum CopyBank {
 
     // ============================================================
+    // MARK: 1. Sign In
+    // ============================================================
+    // Members never see raw error plumbing. Register: states the
+    // condition and the path back; never apologizes, never alarms.
+    // pending review
+
+    enum SignIn {
+        /// ASAuthorizationError.unknown — the device has no Apple Account.
+        static let errorNoAppleAccount = "Signing in needs an Apple Account on this device. Add one in Settings, then try again."
+
+        /// Any other non-cancel sign-in failure.
+        static let errorGeneric = "Sign in did not complete. Try again."
+    }
+
+
+    // ============================================================
     // MARK: 2. Dashboard
     // ============================================================
     // Inventory: section 2 (DashboardView.swift)

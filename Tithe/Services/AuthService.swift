@@ -121,7 +121,29 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         controller: ASAuthorizationController,
         didCompleteWithError error: Error
     ) {
-        errorMessage = error.localizedDescription
+        errorMessage = Self.memberMessage(for: error)
+    }
+
+    /// Members never see plumbing (raw NSError text violates the register —
+    /// found on-device 2026-07-19: "AuthorizationError error 1000" rendered
+    /// verbatim on the sign-in screen). Maps the common AuthenticationServices
+    /// failures to CopyBank strings; user-cancelled stays silent.
+    static func memberMessage(for error: Error) -> String? {
+        guard let asError = error as? ASAuthorizationError else {
+            return CopyBank.SignIn.errorGeneric
+        }
+        switch asError.code {
+        case .canceled:
+            // The member changed their mind — not an error, no message.
+            return nil
+        case .unknown:
+            // Fires when the device has no Apple Account signed in.
+            return CopyBank.SignIn.errorNoAppleAccount
+        case .notInteractive, .failed, .invalidResponse, .notHandled:
+            return CopyBank.SignIn.errorGeneric
+        @unknown default:
+            return CopyBank.SignIn.errorGeneric
+        }
     }
 
     // ASAuthorizationControllerPresentationContextProviding
@@ -164,7 +186,9 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
                 // reintroduce eager creation here (founder decision, 2026-07-06).
             }
         } catch {
-            errorMessage = error.localizedDescription
+            // Firebase-side failure (network, token exchange). Member-facing
+            // register: no plumbing.
+            errorMessage = CopyBank.SignIn.errorGeneric
         }
     }
 

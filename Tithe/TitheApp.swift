@@ -602,6 +602,13 @@ struct TitheApp: App {
                 }
             }
             .preferredColorScheme(colorSchemeOverride)
+            // Dynamic Type ceiling (founder ruling 2026-07-19): text scales
+            // for accessibility through .accessibility1 (~135% of default);
+            // the largest accessibility notches render at the ceiling
+            // instead of breaking composition. System dialogs are
+            // OS-rendered and unaffected by this. VoiceOver, contrast, and
+            // motion accommodations are untouched.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         .modelContainer(container)
     }
