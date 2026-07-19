@@ -1,6 +1,6 @@
 # Tithe — Demo Brief
 
-**For:** Interim CMO + GTM Brand Strategist · **Tuesday, July 21, 2026** · Prepared July 16
+**For:** Interim CMO + GTM Brand Strategist · **Tuesday, July 21, 2026** · Prepared July 19
 
 ---
 
@@ -48,4 +48,4 @@ Tithe is an iOS focus app where breaking your own commitment carries a real cons
 
 ---
 
-*Prepared by the eng/ops side. Numbers and dates current as of July 16; the single source of truth for status is the internal dashboard.*
+*Prepared by the eng/ops side. Numbers and dates current as of July 19; the single source of truth for status is the internal dashboard.*
