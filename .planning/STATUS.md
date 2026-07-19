@@ -6,7 +6,7 @@
 > tracker. If another doc disagrees with this one about *current state*, this one wins — and
 > fix the other doc.
 
-**Last updated:** 2026-07-16 (build 16 cut) · **Launch target:** Aug 10, 2026 (**25 days**) · **Branch:** `ui-ux-audit-polish` (**ahead of origin — founder push pending**)
+**Last updated:** 2026-07-19 · **Launch target:** Aug 10, 2026 (**22 days**) · **Branch:** `ui-ux-audit-polish` (**ahead of origin — founder push pending**)
 
 ---
 
@@ -14,9 +14,9 @@
 
 | | |
 |---|---|
-| **Build** | **2.0 (16)** uploaded Jul 16 (processing) — community editorial feed (Decisions #17/#19) + $10 floor (#16) + the 7-lens diligence sweep batch (`ed7bba7`: P0 CTA disable, both-way clamps, privacy-manifest 1C8F.1, subscription test seam, +13 findings). Prior: 15 (Jul 15, QA-findings), 14 founder-walked on hardware. |
+| **Build** | **2.0 (17)** archived clean Jul 19, **awaiting founder upload word** — brand typography end-to-end (Neue Haas + Futura, widgets fixed, registration test) + zero-raw-value sweep (131 value-identical swaps) for the Tue Jul 21 CMO/GTM demo. **2.0 (16)** uploaded Jul 16 — community editorial feed (Decisions #17/#19) + $10 floor (#16) + the 7-lens diligence sweep batch (`ed7bba7`: P0 CTA disable, both-way clamps, privacy-manifest 1C8F.1, subscription test seam, +13 findings). Prior: 15 (Jul 15, QA-findings), 14 founder-walked on hardware. |
 | **Backend** | Production **matches HEAD** — functions deployed 2026-07-07 (21 fns); **rules redeployed + `communityPosts` seeded 2026-07-16** (8 pieces live, founder-run). Money guards live; kill-switch fail-open. Ledger: [`backend/functions/DEPLOYED.md`](../backend/functions/DEPLOYED.md). |
-| **Tests** | **496 passed / 0 failed / 4 skipped** (iOS, 500 total) · **48 / 48** (backend: money rail + GCal disconnect). |
+| **Tests** | **497 passed / 0 failed / 4 skipped** (iOS, 501 total) · **48 / 48** (backend: money rail + GCal disconnect). |
 | **Feature state** | **V1 feature-complete — now incl. Community light V1** (GO ruled + built Jul 15-16, `55b2d39`; rides build 16 with the $10 floor. Founder-run before/with build 16: rules deploy + community seed). Money rail, calendar, community V2, algorithm audit, ledger, watch, Live Activity all in the uploaded build. Remaining work is hardening + external gates, not features. |
 
 ---
