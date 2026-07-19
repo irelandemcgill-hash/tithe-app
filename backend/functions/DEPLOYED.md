@@ -25,3 +25,4 @@ email + isInSession to any authenticated user is presumed still live**).
 per `PRODUCTION-CUTOVER.md`, then verify both kill-switch states and stamp a line above.
 | 2026-07-16 | founder | `firebase deploy --only firestore:rules` | firestore.rules only — adds `communityPosts` (auth read / client-write deny; Decision #17). Functions untouched. Verified by founder in Terminal ("Deploy complete"). |
 | 2026-07-16 | founder | `node ../scripts/seed-community.js` (Admin SDK) | Seeded `communityPosts` — 8 documents, verbatim from the locked CMO draft (Decision #17). Idempotent; re-running the script is the standing publish flow. Founder-verified: "Seeded 8 communityPosts." |
+| 2026-07-16 | founder | `firebase deploy --only hosting` | Hosting only — ToS + marketing FAQ floor corrected "$1 to $100" → "$10 to $100" (Decision #16; build-16 sweep legal P0). Privacy policy deliberately untouched (counsel-gated, #103). Founder-verified "Deploy complete." |
