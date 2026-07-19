@@ -286,6 +286,21 @@ enum TitheColors {
 // .monospacedDigit() money/ledger displays.
 
 struct TitheTypography {
+
+    // MARK: Icons — SF Symbol sizing (build-16 UI-consistency pass)
+    // The text ramp below is fully token-enforced; the drift the audit found
+    // was symbol-size literals repeated across screens. Fixed sizes (no
+    // relativeTo) to match existing rendering exactly — Dynamic-Type-scaling
+    // icons is a deliberate phase-3 question, not a cleanup side effect.
+    /// Empty/error-state hero symbol (was `.system(size: 36, weight: .ultraLight)` ×2).
+    static let iconHero = Font.system(size: 36, weight: .ultraLight)
+    /// Inline symbol beside body text (checkmarks, status glyphs).
+    static let iconInline = Font.system(size: 16)
+    /// Small badge/row symbol (source markers, outcome glyphs).
+    static let iconBadge = Font.system(size: 12, weight: .medium)
+    /// Disclosure chevron.
+    static let iconChevron = Font.system(size: 11, weight: .medium)
+
     // Display — Figtree SemiBold (hero numbers, feature titles). 64 > 56 > 48.
     static let displayLarge = Font.custom("Figtree-SemiBold", size: 64, relativeTo: .largeTitle)  // 64 = brand special max
     static let displayMedium = Font.custom("Figtree-SemiBold", size: 56, relativeTo: .largeTitle)

@@ -44,20 +44,20 @@ struct SessionHistoryView: View {
                     emptyState
                 } else {
                     summaryBanner
-                        .padding(.horizontal, 24)
-                        .padding(.top, 16)
-                        .padding(.bottom, 20)
+                        .padding(.horizontal, TitheSpacing.xxl)
+                        .padding(.top, TitheSpacing.lg)
+                        .padding(.bottom, TitheSpacing.xl)
 
                     sessionsList
 
                     if hasMore {
                         loadMoreButton
-                            .padding(.horizontal, 24)
-                            .padding(.bottom, 24)
+                            .padding(.horizontal, TitheSpacing.xxl)
+                            .padding(.bottom, TitheSpacing.xxl)
                     }
                 }
             }
-            .padding(.bottom, 40)
+            .padding(.bottom, TitheSpacing.bottom)
         }
         .background(TitheColors.background.ignoresSafeArea())
         .navigationTitle("Session History")
@@ -72,11 +72,11 @@ struct SessionHistoryView: View {
 
     /// Shown when the SwiftData fetch itself failed (distinct from empty).
     private var errorState: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: TitheSpacing.lg) {
             Spacer().frame(height: 60)
 
             Image(systemName: "exclamationmark.circle")
-                .font(.system(size: 36, weight: .ultraLight))
+                .font(TitheTypography.iconHero)
                 .foregroundColor(TitheColors.secondaryText)
 
             Text("Couldn't load your history.")
@@ -99,7 +99,7 @@ struct SessionHistoryView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 40)
+        .padding(.top, TitheSpacing.bottom)
         .accessibilityElement(children: .combine)
     }
 
@@ -158,7 +158,7 @@ struct SessionHistoryView: View {
                 sectionView(header: section.header, sessions: section.sessions)
             }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, TitheSpacing.xxl)
     }
 
     private func sectionView(header: String, sessions: [SchemaV4.FocusSession]) -> some View {
@@ -216,7 +216,7 @@ struct SessionHistoryView: View {
                     // The expanded detail carries the words; this just marks the row.
                     if session.sessionSource == .calendar {
                         Image(systemName: "calendar")
-                            .font(.system(size: 12))
+                            .font(TitheTypography.iconBadge)
                             .foregroundColor(TitheColors.secondaryText)
                             .accessibilityHidden(true)
                     }
@@ -224,7 +224,7 @@ struct SessionHistoryView: View {
                     outcomeBadge(for: session.sessionOutcome)
 
                     Image(systemName: expandedSessionId == session.id ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(TitheTypography.iconChevron)
                         .foregroundColor(TitheColors.secondaryText)
                         .accessibilityHidden(true)
                 }
@@ -252,9 +252,9 @@ struct SessionHistoryView: View {
     }
 
     private func outcomeBadge(for outcome: SessionOutcome) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: TitheSpacing.xs) {
             Image(systemName: outcome == .completed ? "checkmark.circle.fill" : "arrow.right.circle.fill")
-                .font(.system(size: 12))
+                .font(TitheTypography.iconBadge)
             Text(outcomeName(outcome))
                 .font(TitheTypography.captionLarge)
         }
