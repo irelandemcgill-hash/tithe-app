@@ -82,7 +82,7 @@ enum TitheColors {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(Color(hex: "1E1515"))   // espressoDeep
-                : UIColor(Color(hex: "FFF6D0"))   // cream
+                : UIColor(Color(hex: "A8C8E6"))   // skye — grounds are skye or espresso, never cream (founder ruling 2026-07-19)
         })
     }
 
@@ -106,7 +106,7 @@ enum TitheColors {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(Color(hex: "8E8B87"))    // stone — 5.4:1 on espressoDeep ✓ AA
-                : UIColor(Color(hex: "6B6864"))    // darkened stone — 5.1:1 on cream ✓ AA
+                : UIColor(Color(hex: "4A4744"))    // deep stone — 5.3:1 on skye ground, 11:1 on creamDark cards ✓ AA (re-verified for the skye ground, 2026-07-19)
         })
     }
 
@@ -132,7 +132,7 @@ enum TitheColors {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
                 ? UIColor(Color(hex: "A8C8E6"))    // skye
-                : UIColor(Color(hex: "D32929"))    // rouge
+                : UIColor(Color(hex: "69161D"))    // rougeDark — 6.9:1 on skye ground ✓ AA (rouge measured 3.0 on skye; rouge stays available as a FILL/large-graphic token)
         })
     }
 

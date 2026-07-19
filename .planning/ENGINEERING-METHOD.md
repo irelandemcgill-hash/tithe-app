@@ -55,3 +55,12 @@ Seven parallel sessions on one branch shipped a launch's worth of work in a day 
 ## In one sentence
 
 **Assume every claim is stale until the code, a grep, or a running simulator says otherwise — then leave behind evidence, tests, and corrected documents so the truth stays established after you stop looking.**
+
+## Simulator hygiene (added 2026-07-19, learned the hard way)
+
+Any pass that changes simulator state for testing (AX text sizes via
+`simctl ui <udid> content_size …`, locale, appearance) MUST reset it at the
+end of the pass (`content_size medium`). Persistent sim settings survive
+across sessions and read as app bugs to anyone who opens the sim later —
+the 2026-07-19 "giant text" alarm was a leftover AX5 setting from the
+build-14 accessibility screenshots.
