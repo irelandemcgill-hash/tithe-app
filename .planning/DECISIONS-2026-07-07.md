@@ -128,3 +128,20 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     via task #107 (instrument lastSessionAt, stuck-flag investigation, stats-doc cleanup,
     hide-below-N threshold via the designer's community pass). Decision #18's "Practicing
     This Week" label rides along when it returns. AggregateStatsView stays in the target.
+20. **Grounds are skye or espresso — never cream (founder, 2026-07-19):** core backgrounds
+    are light blue (skye A8C8E6) or espresso; cream lives as type/buttons on dark and as
+    creamDark card surfaces only. Encoded in TitheColors.background with re-verified WCAG
+    pairings (secondaryText 4A4744 at 5.3:1, interactive 69161D at 6.9:1). Commit 6982a7a.
+21. **Phase-2 board-alignment pass approved (founder, 2026-07-19):** the designer's
+    mid-fidelity wireframe boards implement as STRUCTURE over the locked brand system
+    (his notes confirm colors/imagery come later). Founder's three scope calls:
+    (a) session timer — BOTH treatments ship behind a TestFlight-only toggle
+    (BuildChannel receipt detection; App Store always renders the calm elapsed mark);
+    (b) Schedule calendar suite — build the OUTLINE (month grid, day rail, week strip;
+    read-only over existing schedules); (c) Profile appearance — expressed in core brand
+    colors (skye = light ground, espresso = dark, System) on the existing scheme override;
+    the board's blue/green/purple/orange swatches and any accent picker do not ship.
+    Onboarding statements go espresso per the boards (Screen2's rouge stays as the one
+    cascade beat). Board deviations standing: no "$2/session" anywhere (policy floor $10),
+    no Community coming-soon pill or heart icon (feed is live; no engagement bait), no
+    board Dwolla-disclosure copy (Q22 counsel-gated). Landed as 55cd681, build 19.
