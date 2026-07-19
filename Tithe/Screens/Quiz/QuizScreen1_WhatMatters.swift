@@ -50,7 +50,7 @@ struct QuizScreen1_WhatMatters: View {
                         ) {
                             HStack(spacing: 12) {
                                 Image(systemName: category.systemImage)
-                                    .font(.system(size: 16))
+                                    .font(TitheTypography.iconInline)
                                 Text(category.displayName)
                                     .font(TitheTypography.bodySmall)
                             }

@@ -41,7 +41,7 @@ struct HabitsView: View {
                     Spacer().frame(height: 40)
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, TitheSpacing.xxl)
         }
         .background(TitheColors.background.ignoresSafeArea())
         .navigationTitle("Worthy Habits")
@@ -54,11 +54,11 @@ struct HabitsView: View {
     // MARK: - Empty State
 
     private var emptyState: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: TitheSpacing.xl) {
             Spacer().frame(height: 60)
 
             Image(systemName: "leaf")
-                .font(.system(size: 36, weight: .ultraLight))
+                .font(TitheTypography.iconHero)
                 .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.half))
 
             Text("Your habits live here.")
@@ -85,7 +85,7 @@ struct HabitsView: View {
                     )
             }
             .buttonStyle(.plain)
-            .padding(.top, 8)
+            .padding(.top, TitheSpacing.sm)
 
             Spacer()
         }
@@ -98,7 +98,7 @@ struct HabitsView: View {
         let completed = activeHabits.filter(\.isCompletedToday).count
         let total = activeHabits.count
 
-        return VStack(spacing: 8) {
+        return VStack(spacing: TitheSpacing.sm) {
             Text("\(completed) of \(total)")
                 .font(TitheTypography.displaySmall)
                 .foregroundColor(TitheColors.primaryText)
@@ -108,7 +108,7 @@ struct HabitsView: View {
                 .foregroundColor(TitheColors.secondaryText)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
+        .padding(.vertical, TitheSpacing.xl)
     }
 
     private func summaryLabel(completed: Int, total: Int) -> String {
@@ -124,13 +124,13 @@ struct HabitsView: View {
         let grouped = Dictionary(grouping: activeHabits, by: \.category)
         let categories = grouped.keys.sorted { $0.rawValue < $1.rawValue }
 
-        return VStack(spacing: 12) {
+        return VStack(spacing: TitheSpacing.md) {
             // 2-column layout
             let rows = stride(from: 0, to: categories.count, by: 2).map { i in
                 Array(categories[i..<min(i + 2, categories.count)])
             }
             ForEach(rows, id: \.self) { row in
-                HStack(spacing: 12) {
+                HStack(spacing: TitheSpacing.md) {
                     ForEach(row, id: \.self) { category in
                         categoryCard(category, habits: grouped[category] ?? [])
                     }
@@ -194,7 +194,7 @@ struct HabitsView: View {
                 }
                 .frame(height: 2)
             }
-            .padding(16)
+            .padding(TitheSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 14)
@@ -222,7 +222,7 @@ struct HabitsView: View {
                 if habit.id != habits.last?.id {
                     Divider()
                         .background(TitheColors.divider)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, TitheSpacing.lg)
                 }
             }
         }
@@ -286,7 +286,7 @@ struct HabitsView: View {
 
                 Spacer()
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, TitheSpacing.lg)
             .padding(.vertical, 14)
             .contentShape(Rectangle())
         }
@@ -304,15 +304,15 @@ struct HabitsView: View {
         Button {
             showAddHabit = true
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: TitheSpacing.sm) {
                 Image(systemName: "plus")
                     .font(.system(size: 13, weight: .medium))
                 Text("Add habit")
                     .font(TitheTypography.labelMedium)
             }
             .foregroundColor(TitheColors.secondaryText)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+            .padding(.horizontal, TitheSpacing.xl)
+            .padding(.vertical, TitheSpacing.md)
             .overlay(
                 RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
                     .strokeBorder(TitheColors.divider, lineWidth: 1)

@@ -23,16 +23,16 @@ struct ScheduleEditorView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
+            VStack(spacing: TitheSpacing.xxl) {
                 daySection
                 timeSection
                 appSection
                 redirectSection
                 saveButton
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 40)
+            .padding(.horizontal, TitheSpacing.xxl)
+            .padding(.top, TitheSpacing.md)
+            .padding(.bottom, TitheSpacing.bottom)
         }
         .background(TitheColors.background.ignoresSafeArea())
         .navigationTitle(isEditing ? "Edit Schedule" : "New Schedule")
@@ -61,7 +61,7 @@ struct ScheduleEditorView: View {
             }
             .pickerStyle(.menu)
             .tint(TitheColors.accent)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, TitheSpacing.lg)
             .padding(.vertical, 14)
         }
     }
@@ -75,23 +75,23 @@ struct ScheduleEditorView: View {
                     .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.primaryText)
                     .tint(TitheColors.accent)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 10)
 
-                Divider().background(TitheColors.divider).padding(.horizontal, 16)
+                Divider().background(TitheColors.divider).padding(.horizontal, TitheSpacing.lg)
 
                 DatePicker("End", selection: $endTime, displayedComponents: .hourAndMinute)
                     .font(TitheTypography.bodySmall)
                     .foregroundColor(TitheColors.primaryText)
                     .tint(TitheColors.accent)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 10)
 
                 if showTimeError {
                     Text("End time must be after start time.")
                         .font(TitheTypography.captionLarge)
                         .foregroundColor(TitheColors.destructive)
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, TitheSpacing.lg)
                         .padding(.bottom, 10)
                 }
             }
@@ -113,10 +113,10 @@ struct ScheduleEditorView: View {
                         .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.secondaryText)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(TitheTypography.iconBadge)
                         .foregroundColor(TitheColors.secondaryText)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, TitheSpacing.lg)
                 .padding(.vertical, 14)
             }
             .buttonStyle(.plain)
@@ -134,11 +134,11 @@ struct ScheduleEditorView: View {
                     Text("Fitness").tag("wellbeing")
                 }
                 .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, TitheSpacing.lg)
+                .padding(.vertical, TitheSpacing.md)
 
                 if redirectMethod != "wellbeing" {
-                    Divider().background(TitheColors.divider).padding(.horizontal, 16)
+                    Divider().background(TitheColors.divider).padding(.horizontal, TitheSpacing.lg)
 
                     HStack {
                         Text("Amount")
@@ -162,8 +162,8 @@ struct ScheduleEditorView: View {
                                 if clamped != newValue { redirectAmount = clamped }
                             }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, TitheSpacing.lg)
+                    .padding(.vertical, TitheSpacing.md)
                 }
             }
         }
@@ -177,7 +177,7 @@ struct ScheduleEditorView: View {
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.accentForeground)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
+                .padding(.vertical, TitheSpacing.lg)
                 .background(TitheColors.accent)
                 .cornerRadius(TitheRadius.md)
         }
@@ -241,7 +241,7 @@ struct ScheduleEditorView: View {
     // MARK: - Reusable
 
     private func sectionGroup<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: TitheSpacing.md) {
             Text(title)
                 .font(TitheTypography.captionLarge)
                 .foregroundColor(TitheColors.secondaryText)

@@ -84,7 +84,7 @@ private struct AuditHistoryRow: View {
             Spacer(minLength: 8)
 
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .regular))
+                .font(TitheTypography.iconBadge)
                 .foregroundStyle(TitheColors.secondaryText)
                 .accessibilityHidden(true)
         }

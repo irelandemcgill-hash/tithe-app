@@ -24,13 +24,13 @@ struct PresetPillsRow: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(TitheTypography.iconBadge)
                     Text("New Preset")
                         .font(TitheTypography.labelXSmall)
                 }
                 .foregroundColor(TitheColors.primaryText)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                .padding(.horizontal, TitheSpacing.lg)
+                .padding(.vertical, TitheSpacing.sm)
                 .background(TitheColors.surface)
                 .cornerRadius(TitheRadius.pill)
                 .overlay(RoundedRectangle(cornerRadius: TitheRadius.lg).strokeBorder(TitheColors.border, lineWidth: 1))
@@ -46,8 +46,8 @@ struct PresetPillsRow: View {
                             Text(preset.name)
                                 .font(TitheTypography.labelXSmall)
                                 .foregroundColor(TitheColors.primaryText)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 8)
+                                .padding(.horizontal, TitheSpacing.lg)
+                                .padding(.vertical, TitheSpacing.sm)
                                 .background(TitheColors.surface)
                                 .cornerRadius(TitheRadius.pill)
                                 .overlay(RoundedRectangle(cornerRadius: TitheRadius.lg).strokeBorder(TitheColors.border, lineWidth: 1))

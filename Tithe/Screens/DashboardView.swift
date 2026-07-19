@@ -110,14 +110,14 @@ struct DashboardView: View {
                     if subscriptionService.isInTrial && subscriptionService.trialDaysRemaining <= 4 {
                         TrialBannerCardView()
                             .environmentObject(subscriptionService)
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, TitheSpacing.xl)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                         Spacer().frame(height: 16)
                     }
 
                     // Primary CTA — Focus card with duration anchor + Begin
                     beginFocusCard
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, TitheSpacing.xl)
                         .opacity(cardVisible ? 1 : 0)
                         .offset(y: cardVisible ? 0 : 16)
 
@@ -133,7 +133,7 @@ struct DashboardView: View {
                     if unsettledTotal > 0 {
                         unsettledStandingLine
                             .padding(.horizontal, 28)
-                            .padding(.bottom, 24)
+                            .padding(.bottom, TitheSpacing.xxl)
                     }
 
                     // Density row removed. Surfacing a count of consecutive
@@ -153,7 +153,7 @@ struct DashboardView: View {
 
                     // Worthy Habits card — inline rows, not progress ring
                     DashboardHabitCard()
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, TitheSpacing.xl)
                     Spacer().frame(height: 24)
 
                     // Algorithm Audit card — three states: no-audit prompt,
@@ -164,13 +164,13 @@ struct DashboardView: View {
                         onTapTakeAudit: { showAuditRetake = true },
                         onTapViewHistory: { showAuditHistory = true }
                     )
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, TitheSpacing.xl)
                     Spacer().frame(height: 24)
 
                     // Stats — hidden until earned, reveal with animation
                     if sessionStore.totalSessions > 0 {
                         statsSection
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, TitheSpacing.xl)
                             .opacity(statsVisible ? 1 : 0)
                             .offset(y: statsVisible ? 0 : 12)
                         Spacer().frame(height: 32)
@@ -181,7 +181,7 @@ struct DashboardView: View {
                     // practice metrics stay secondary. The ledger witnesses
                     // the period ("This is what happened"); it never scores.
                     attentionLedgerSection
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, TitheSpacing.xl)
                     Spacer().frame(height: 32)
 
                     // Quote — contextual, thin divider above
@@ -480,13 +480,13 @@ struct DashboardView: View {
             }
             .accessibilityLabel("Settings")
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, TitheSpacing.xs)
     }
 
     // MARK: - Greeting Section
 
     private var greetingSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: TitheSpacing.sm) {
             Text(greetingLine)
                 .font(TitheTypography.displaySmall)
                 .foregroundColor(TitheColors.primaryText)
@@ -508,7 +508,7 @@ struct DashboardView: View {
                     .font(TitheTypography.captionLarge)
                     .foregroundColor(TitheColors.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 4)
+                    .padding(.top, TitheSpacing.xs)
             }
         }
         .accessibilityElement(children: .combine)
@@ -573,7 +573,7 @@ struct DashboardView: View {
             }
             focusCardBeginButton
         }
-        .padding(24)
+        .padding(TitheSpacing.xxl)
         .background(focusCardBackground)
         // Without an explicit element the label/hint below sat on a plain
         // VStack and never reached VoiceOver (a11y batch item 5). .contain
@@ -604,7 +604,7 @@ struct DashboardView: View {
                 .contentShape(Rectangle())
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.bottom, 20)
+        .padding(.bottom, TitheSpacing.xl)
     }
 
     private var focusCardDuration: some View {
@@ -628,12 +628,12 @@ struct DashboardView: View {
     }
 
     private var focusCardChips: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: TitheSpacing.sm) {
             ForEach(presetDurations, id: \.self) { mins in
                 durationChip(mins)
             }
         }
-        .padding(.bottom, 20)
+        .padding(.bottom, TitheSpacing.xl)
     }
 
     private func durationChip(_ mins: Int) -> some View {
@@ -789,7 +789,7 @@ struct DashboardView: View {
     }
 
     private func statCard(value: String, label: String) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: TitheSpacing.xs) {
             Text(value)
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.primaryText)
@@ -834,7 +834,7 @@ struct DashboardView: View {
     // dismissible until the following Sunday.
 
     private var attentionLedgerSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: TitheSpacing.lg) {
             if let recap = weeklyRecapText {
                 weeklyRecapCard(recap)
             }
@@ -873,8 +873,8 @@ struct DashboardView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(.top, 4)
-                .padding(.horizontal, 8)
+                .padding(.top, TitheSpacing.xs)
+                .padding(.horizontal, TitheSpacing.sm)
             }
         }
         // .combine, not .contain — the narrative label below must actually be
@@ -922,7 +922,7 @@ struct DashboardView: View {
     // Sunday. No notification is scheduled for this card, ever.
 
     private func weeklyRecapCard(_ recap: String) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: TitheSpacing.lg) {
             HStack {
                 Text("THIS WEEK")
                     .font(TitheTypography.captionLarge)
@@ -938,7 +938,7 @@ struct DashboardView: View {
 
                 Button(action: dismissWeeklyRecap) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(TitheTypography.iconBadge)
                         .foregroundColor(TitheColors.secondaryText)
                         .frame(minWidth: 44, minHeight: 44, alignment: .topTrailing)
                         .contentShape(Rectangle())
@@ -953,7 +953,7 @@ struct DashboardView: View {
                 .foregroundColor(TitheColors.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(24)
+        .padding(TitheSpacing.xxl)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(recapCardBackground)
         .accessibilityElement(children: .combine)
@@ -984,7 +984,7 @@ struct DashboardView: View {
     // Contextual quotes (Oura "One Big Thing"): the quote reads the room.
 
     private var quoteCard: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: TitheSpacing.xl) {
             // Thin centered divider
             Rectangle()
                 .fill(TitheColors.secondaryText.opacity(TitheOpacity.faint))
@@ -997,8 +997,8 @@ struct DashboardView: View {
                 .lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, 20)
-        .padding(.horizontal, 32)
+        .padding(.vertical, TitheSpacing.xl)
+        .padding(.horizontal, TitheSpacing.xxxl)
         .frame(maxWidth: .infinity)
         .accessibilityLabel("Daily quote: \(currentQuote)")
     }
@@ -1018,7 +1018,7 @@ struct DashboardView: View {
     // MARK: - Save Preset Sheet
 
     private var savePresetSheet: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: TitheSpacing.xxl) {
             Text("Save as Preset")
                 .font(TitheTypography.headlineSmall)
                 .foregroundColor(TitheColors.primaryText)
@@ -1029,7 +1029,7 @@ struct DashboardView: View {
                 .background(TitheColors.surface)
                 .cornerRadius(TitheRadius.md)
 
-            HStack(spacing: 16) {
+            HStack(spacing: TitheSpacing.lg) {
                 Button("Skip") {
                     showSavePresetSheet = false
                 }
@@ -1061,7 +1061,7 @@ struct DashboardView: View {
                 .cornerRadius(TitheSpacing.radiusPill)
             }
         }
-        .padding(32)
+        .padding(TitheSpacing.xxxl)
         .presentationDetents([.height(280)])
         .presentationDragIndicator(.visible)
         .background(TitheColors.background)

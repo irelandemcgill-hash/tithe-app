@@ -45,7 +45,7 @@ struct DashboardAuditCard: View {
 
     @ViewBuilder
     private var cardContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: TitheSpacing.lg) {
             headerRow
             primaryLine
             if let subtitle = subtitleText {
@@ -55,7 +55,7 @@ struct DashboardAuditCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(24)
+        .padding(TitheSpacing.xxl)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(cardBackground)
     }
@@ -76,7 +76,7 @@ struct DashboardAuditCard: View {
             // is tappable in all states. A "due" pill or count badge would
             // read as engagement decoration.
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .medium))
+                .font(TitheTypography.iconBadge)
                 .foregroundColor(TitheColors.secondaryText.opacity(TitheOpacity.heavy))
                 .accessibilityHidden(true)
         }
@@ -245,7 +245,7 @@ struct DashboardAuditCard: View {
         onTapTakeAudit: {},
         onTapViewHistory: {}
     )
-    .padding(20)
+    .padding(TitheSpacing.xl)
     .background(TitheColors.background)
     .preferredColorScheme(.dark)
 }

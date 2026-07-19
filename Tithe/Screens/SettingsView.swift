@@ -69,9 +69,9 @@ struct SettingsView: View {
                 legalSection
                 aboutSection
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 40)
+            .padding(.horizontal, TitheSpacing.xxl)
+            .padding(.top, TitheSpacing.md)
+            .padding(.bottom, TitheSpacing.bottom)
         }
         .background(TitheColors.background.ignoresSafeArea())
         .navigationTitle("Settings")
@@ -103,7 +103,7 @@ struct SettingsView: View {
                             .foregroundColor(TitheColors.interactive)
                         Spacer()
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 14)
                 }
                 .buttonStyle(.plain)
@@ -128,7 +128,7 @@ struct SettingsView: View {
                         .tint(TitheColors.accent)
                         .labelsHidden()
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, TitheSpacing.lg)
                 .padding(.vertical, 14)
                 .onChange(of: calendarSyncEnabled) { _, enabled in
                     if enabled {
@@ -171,11 +171,11 @@ struct SettingsView: View {
                         Spacer()
                         if googleCalendar.isConnected {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 16))
+                                .font(TitheTypography.iconInline)
                                 .foregroundColor(TitheColors.interactive)
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 14)
                     .contentShape(Rectangle())
                 }
@@ -201,8 +201,8 @@ struct SettingsView: View {
                         .font(TitheTypography.labelSmall)
                         .foregroundColor(TitheColors.destructive)
                         .multilineTextAlignment(.leading)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 12)
+                        .padding(.horizontal, TitheSpacing.lg)
+                        .padding(.bottom, TitheSpacing.md)
                 }
 
                 // Build-14 QA finding #2: "connected" + a picker with no
@@ -217,8 +217,8 @@ struct SettingsView: View {
                         .font(TitheTypography.labelSmall)
                         .foregroundColor(TitheColors.secondaryText)
                         .multilineTextAlignment(.leading)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 12)
+                        .padding(.horizontal, TitheSpacing.lg)
+                        .padding(.bottom, TitheSpacing.md)
                 }
             }
         }
@@ -231,7 +231,7 @@ struct SettingsView: View {
     /// calendar access is denied. Mirrors Screen7's denied-permission pattern:
     /// deep-link to Settings.app, quiet dismiss.
     private var calendarDeniedSheet: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: TitheSpacing.md) {
             Text(CopyBank.CalendarSync.deniedTitle)
                 .font(TitheTypography.headlineSmall)
                 .foregroundColor(TitheColors.primaryText)
@@ -269,7 +269,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(32)
+        .padding(TitheSpacing.xxxl)
         .presentationDetents([.height(280)])
         .presentationDragIndicator(.visible)
         .background(TitheColors.background)
@@ -309,7 +309,7 @@ struct SettingsView: View {
                             .foregroundColor(TitheColors.destructive)
                         Spacer()
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 14)
                 }
                 .alert("Couldn't sign out", isPresented: $showSignOutError) {
@@ -330,7 +330,7 @@ struct SettingsView: View {
                             Text("Deleting...")
                                 .font(TitheTypography.bodySmall)
                                 .foregroundColor(TitheColors.destructive)
-                                .padding(.leading, 8)
+                                .padding(.leading, TitheSpacing.sm)
                         } else {
                             Text("Delete Account")
                                 .font(TitheTypography.bodySmall)
@@ -338,7 +338,7 @@ struct SettingsView: View {
                         }
                         Spacer()
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 14)
                 }
                 .disabled(isDeletingAccount)
@@ -386,10 +386,10 @@ struct SettingsView: View {
                             .foregroundColor(TitheColors.primaryText)
                         Spacer()
                         Image(systemName: "arrow.up.right")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(TitheTypography.iconBadge)
                             .foregroundColor(TitheColors.secondaryText)
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 14)
                 }
                 .buttonStyle(.plain)
@@ -463,7 +463,7 @@ struct SettingsView: View {
                         .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.destructive)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 8)
+                        .padding(.top, TitheSpacing.sm)
                 }
 
                 // Destination account (savings/investment) — only for .future method
@@ -486,7 +486,7 @@ struct SettingsView: View {
                             .font(TitheTypography.bodySmall)
                             .foregroundColor(TitheColors.destructive)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 8)
+                            .padding(.top, TitheSpacing.sm)
                     }
                 }
 
@@ -625,7 +625,7 @@ struct SettingsView: View {
                         .foregroundColor(TitheColors.accent)
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, TitheSpacing.lg)
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
@@ -650,11 +650,11 @@ struct SettingsView: View {
                         .tint(TitheColors.accent)
                 } else {
                     Image(systemName: "link")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(TitheTypography.iconBadge)
                         .foregroundColor(TitheColors.accent)
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, TitheSpacing.lg)
             .padding(.vertical, 14)
         }
         .buttonStyle(.plain)
@@ -800,11 +800,11 @@ struct SettingsView: View {
                         }
 
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(TitheTypography.iconBadge)
                             .foregroundColor(TitheColors.secondaryText)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 14)
                 }
 
@@ -819,7 +819,7 @@ struct SettingsView: View {
                             .foregroundColor(TitheColors.interactive)
                         Spacer()
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 14)
                 }
                 .accessibilityLabel("Take the algorithm audit again")
@@ -842,9 +842,9 @@ struct SettingsView: View {
                     .foregroundColor(TitheColors.secondaryText)
                     .tracking(1.0)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.top, 14)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, TitheSpacing.sm)
 
                 // OS permission note shown when notifications are denied
                 if !notifications.isAuthorized {
@@ -852,8 +852,8 @@ struct SettingsView: View {
                         .font(TitheTypography.labelSmall)
                         .foregroundColor(TitheColors.secondaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 8)
+                        .padding(.horizontal, TitheSpacing.lg)
+                        .padding(.bottom, TitheSpacing.sm)
                 }
 
                 notifToggleRow(label: "Reminders", isOn: $notifReminders)
@@ -896,9 +896,9 @@ struct SettingsView: View {
                     .foregroundColor(TitheColors.secondaryText)
                     .tracking(1.0)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, TitheSpacing.lg)
                     .padding(.top, 14)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, TitheSpacing.sm)
 
                 notifToggleRow(label: "Session Sounds", isOn: $sessionSounds)
 
@@ -927,7 +927,7 @@ struct SettingsView: View {
                 .tint(TitheColors.accent)
                 .labelsHidden()
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, TitheSpacing.lg)
         .padding(.vertical, 10)
     }
 
@@ -941,7 +941,7 @@ struct SettingsView: View {
                     appearancePill("Light", index: 1)
                     appearancePill("Dark", index: 2)
                 }
-                .padding(4)
+                .padding(TitheSpacing.xs)
             }
             .background(TitheColors.surface)
             .cornerRadius(TitheRadius.md)
@@ -1008,7 +1008,7 @@ struct SettingsView: View {
     // MARK: - Reusable Components
 
     private func settingsGroup<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: TitheSpacing.md) {
             Text(title)
                 .font(TitheTypography.captionLarge)
                 .foregroundColor(TitheColors.secondaryText)
@@ -1032,7 +1032,7 @@ struct SettingsView: View {
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.secondaryText)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, TitheSpacing.lg)
         .padding(.vertical, 14)
     }
 
@@ -1045,18 +1045,18 @@ struct SettingsView: View {
             Spacer()
 
             Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .medium))
+                .font(TitheTypography.iconBadge)
                 .foregroundColor(TitheColors.secondaryText)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, TitheSpacing.lg)
         .padding(.vertical, 14)
     }
 
     private var sectionDivider: some View {
         Divider()
             .background(TitheColors.divider)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, TitheSpacing.lg)
     }
 }
 

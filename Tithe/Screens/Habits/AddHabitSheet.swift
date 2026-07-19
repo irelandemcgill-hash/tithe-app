@@ -77,7 +77,7 @@ struct AddHabitSheet: View {
                 }
             }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, TitheSpacing.xxl)
     }
 
     // MARK: - Library List
@@ -86,13 +86,13 @@ struct AddHabitSheet: View {
         let activeCuratedIDs = Set(activeHabits.compactMap(\.curatedID))
 
         return ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: TitheSpacing.xxl) {
                 ForEach(HabitCategory.allCases, id: \.self) { category in
                     let habits = CuratedHabit.libraryByCategory[category] ?? []
                     if !habits.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: TitheSpacing.sm) {
                             // Category header
-                            HStack(spacing: 8) {
+                            HStack(spacing: TitheSpacing.sm) {
                                 Image(systemName: category.systemImage)
                                     .font(.system(size: 13, weight: .light))
                                     .foregroundColor(TitheColors.interactive)
@@ -112,9 +112,9 @@ struct AddHabitSheet: View {
                     }
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
-            .padding(.bottom, 40)
+            .padding(.horizontal, TitheSpacing.xxl)
+            .padding(.top, TitheSpacing.xl)
+            .padding(.bottom, TitheSpacing.bottom)
         }
     }
 
@@ -131,7 +131,7 @@ struct AddHabitSheet: View {
                 TitheLog.general.error("Habit add save failed: \(error.localizedDescription)")
             }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: TitheSpacing.md) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(curated.name)
                         .font(TitheTypography.bodySmall)
@@ -165,11 +165,11 @@ struct AddHabitSheet: View {
     // MARK: - Custom Form
 
     private var customForm: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: TitheSpacing.xxl) {
             Spacer().frame(height: 20)
 
             // Name field
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: TitheSpacing.sm) {
                 Text("HABIT NAME")
                     .font(TitheTypography.captionLarge)
                     .foregroundColor(TitheColors.secondaryText)
@@ -184,14 +184,14 @@ struct AddHabitSheet: View {
             }
 
             // Category picker
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: TitheSpacing.sm) {
                 Text("CATEGORY")
                     .font(TitheTypography.captionLarge)
                     .foregroundColor(TitheColors.secondaryText)
                     .tracking(1.0)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: TitheSpacing.sm) {
                         ForEach(HabitCategory.allCases, id: \.self) { category in
                             let isSelected = customCategory == category
                             Button {
@@ -199,13 +199,13 @@ struct AddHabitSheet: View {
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: category.systemImage)
-                                        .font(.system(size: 12))
+                                        .font(TitheTypography.iconBadge)
                                     Text(category.displayName)
                                         .font(TitheTypography.captionLarge)
                                 }
                                 .foregroundColor(isSelected ? TitheColors.accentForeground : TitheColors.secondaryText)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
+                                .padding(.horizontal, TitheSpacing.md)
+                                .padding(.vertical, TitheSpacing.sm)
                                 .background(
                                     RoundedRectangle(cornerRadius: TitheSpacing.radiusPill)
                                         .fill(isSelected ? TitheColors.accent : .clear)
@@ -241,8 +241,8 @@ struct AddHabitSheet: View {
                 Text("Add")
                     .font(TitheTypography.labelMedium)
                     .foregroundColor(TitheColors.accentForeground)
-                    .padding(.horizontal, 32)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, TitheSpacing.xxxl)
+                    .padding(.vertical, TitheSpacing.md)
                     .background(TitheColors.accent)
                     .cornerRadius(TitheSpacing.radiusPill)
             }
@@ -251,6 +251,6 @@ struct AddHabitSheet: View {
 
             Spacer()
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, TitheSpacing.xxl)
     }
 }

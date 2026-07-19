@@ -33,7 +33,7 @@ struct TrialBannerCardView: View {
 
     var body: some View {
         if !isDismissed {
-            HStack(spacing: 12) {
+            HStack(spacing: TitheSpacing.md) {
                 // Indicator dot
                 Circle()
                     .fill(TitheColors.interactive.opacity(TitheOpacity.intense))
@@ -60,7 +60,7 @@ struct TrialBannerCardView: View {
                 // accessibilityLabel is collapsed to the specific one (item 19).
                 Button(action: dismissBanner) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(TitheTypography.iconChevron)
                         .foregroundColor(TitheColors.secondaryText)
                         .frame(width: TitheLayout.minTapTarget, height: TitheLayout.minTapTarget)
                         .contentShape(Rectangle())
@@ -68,8 +68,8 @@ struct TrialBannerCardView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss trial ending banner")
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, TitheSpacing.lg)
+            .padding(.vertical, TitheSpacing.md)
             .background(
                 RoundedRectangle(cornerRadius: 14)
                     .fill(
