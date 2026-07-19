@@ -44,6 +44,10 @@ Roadmap artifact. Owners: **You** (founder) · **Fable** (eng/agents) · **CMO**
 - [ ] **Savings-dark launch checklist** (Fable, by Jul 20) — the doc that makes Aug 10 need
       zero rail: kill-switch state confirm, two-path onboarding verify, dashboard Connect
       nudge verify, listing copy variant. Feeds the Jul 25 gate.
+- [ ] **CMO/GTM strategy demo (You, Tue Jul 21)** — interim CMO + GTM brand strategist;
+      demo on TestFlight. Build 16 (community + $10 floor) is live-demoable now; build 17
+      (full brand typography + zero-raw-value UI pass) lands ~Jul 17 with days of margin.
+      Same day: counsel escalation check (politely nudge if the pack is still silent).
 - [ ] *(Parallel, not gating)* NMI relay watch (You) · designer phase-2 skeletons in flight
       (Ext) · Daniel Jul 22 checkpoint prep (You).
 
