@@ -41,6 +41,20 @@ enum CopyBank {
         static let errorGeneric = "Sign in did not complete. Try again."
     }
 
+    /// The blocking re-authorization gate (ReAuthorizationModalView) and the
+    /// session-setup permission alert. Member-facing name for the permission is
+    /// "Screen Time" — never "Family Controls" (Apple's internal framework name).
+    enum ScreenTimeGate {
+        static let headline = "Focus requires Screen Time access."
+        static let body = "Tithe needs Screen Time permission to block apps during your focus sessions."
+        static let revokedNotice = "Your membership was suspended. Re-enable access and complete your tithe to continue."
+        static let enableCTA = "Enable Access"
+
+        /// Shown when the system request fails or the member declines Apple's sheet.
+        static let errorLine = "Access did not complete. You can also turn it on in Settings."
+        static let openSettingsCTA = "Open Settings"
+    }
+
 
     // ============================================================
     // MARK: 2. Dashboard

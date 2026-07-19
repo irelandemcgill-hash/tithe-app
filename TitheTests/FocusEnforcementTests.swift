@@ -131,4 +131,29 @@ final class FocusEnforcementTests: XCTestCase {
         XCTAssertEqual(freshService.strikeCount, 2, "Should load persisted strike count")
         XCTAssertTrue(freshService.isMembershipRevoked, "Should load persisted membership revocation")
     }
+
+    // MARK: - Simulator Grant (sim-only escape hatch; absent from device builds)
+
+    #if targetEnvironment(simulator)
+    func testSimulatorGrantAuthorizesOnInit() {
+        testDefaults.set(true, forKey: FocusAuthorizationService.simulatorGrantKey)
+
+        let freshService = FocusAuthorizationService(defaults: testDefaults)
+
+        XCTAssertTrue(freshService.isAuthorized, "A persisted simulator grant should authorize at launch")
+    }
+
+    func testSimulatorGrantSurvivesSceneRecheckAndNeverFabricatesStrikes() {
+        testDefaults.set(true, forKey: FocusAuthorizationService.simulatorGrantKey)
+        testDefaults.set(true, forKey: AppGroup.Keys.sessionIsActive)
+        let freshService = FocusAuthorizationService(defaults: testDefaults)
+
+        // Scene-active re-check reads the real AuthorizationCenter (never
+        // .approved on a simulator) — the grant must hold and no strike land.
+        freshService.checkAuthorization(isApproved: false)
+
+        XCTAssertTrue(freshService.isAuthorized, "Simulator grant must survive scene-active re-checks")
+        XCTAssertEqual(freshService.strikeCount, 0, "Simulator grant must never fabricate strikes")
+    }
+    #endif
 }

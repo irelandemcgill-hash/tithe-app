@@ -88,7 +88,7 @@ struct SessionSetupView: View {
             Button("Enable Access") { Task { await focusAuthService.requestAuthorization() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Tithe needs Family Controls permission to block apps during your focus sessions.")
+            Text(CopyBank.ScreenTimeGate.body)
         }
     }
 

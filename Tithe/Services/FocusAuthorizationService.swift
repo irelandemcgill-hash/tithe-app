@@ -52,6 +52,16 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
 
     private let defaults: UserDefaults
 
+    #if targetEnvironment(simulator)
+    /// The simulator has no Screen Time infrastructure — `AuthorizationCenter`
+    /// throws on every request, which would leave the re-authorization gate
+    /// covering the app forever. Tapping a grant affordance on a simulator
+    /// records a persisted grant so flows past the gate can be walked.
+    /// `targetEnvironment(simulator)` code is absent from device builds.
+    /// Internal (not private) so tests can seed the grant.
+    static let simulatorGrantKey = "tithe.permission.simulatorGrant"
+    #endif
+
     // MARK: - Init
 
     /// Creates a new service.
@@ -62,6 +72,11 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
         // Read current authorization status eagerly to avoid false-negative flash on launch
         self.isAuthorized = AuthorizationCenter.shared.authorizationStatus == .approved
         loadPersistedState()
+        #if targetEnvironment(simulator)
+        if defaults.bool(forKey: Self.simulatorGrantKey) {
+            isAuthorized = true
+        }
+        #endif
         #if DEBUG
         // Session-screen verification: a fresh sim has no Family Controls grant,
         // which would present the unauthorized gate cover over the session covers.
@@ -82,6 +97,15 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
         #if DEBUG
         // Keep the debug session-phase override from being reset on scene-active.
         if ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil {
+            isAuthorized = true
+            return
+        }
+        #endif
+        #if targetEnvironment(simulator)
+        // Honor the simulator grant so scene-active re-checks neither re-lock
+        // the app nor fabricate strikes against a permission a simulator
+        // cannot actually hold.
+        if defaults.bool(forKey: Self.simulatorGrantKey) {
             isAuthorized = true
             return
         }
@@ -132,7 +156,15 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
             isMembershipRevoked = false
             defaults.set(false, forKey: AppGroup.Keys.membershipRevoked)
         } catch {
+            #if targetEnvironment(simulator)
+            // The request always throws here; treat the tap as a grant.
+            defaults.set(true, forKey: Self.simulatorGrantKey)
+            isAuthorized = true
+            isMembershipRevoked = false
+            defaults.set(false, forKey: AppGroup.Keys.membershipRevoked)
+            #else
             isAuthorized = false
+            #endif
         }
     }
 

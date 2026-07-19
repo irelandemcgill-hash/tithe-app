@@ -9,6 +9,9 @@ struct ReAuthorizationModalView: View {
 
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
 
+    @State private var isRequesting = false
+    @State private var requestFailed = false
+
     // MARK: - Body
 
     var body: some View {
@@ -26,7 +29,7 @@ struct ReAuthorizationModalView: View {
                 Spacer().frame(height: 32)
 
                 // Headline
-                Text("Focus requires Screen Time access.")
+                Text(CopyBank.ScreenTimeGate.headline)
                     .font(TitheTypography.headlineMedium)
                     .foregroundColor(TitheColors.primaryText)
                     .multilineTextAlignment(.center)
@@ -34,7 +37,7 @@ struct ReAuthorizationModalView: View {
                 Spacer().frame(height: 16)
 
                 // Explanation
-                Text("Tithe needs Family Controls permission to block apps during your focus sessions.")
+                Text(CopyBank.ScreenTimeGate.body)
                     .font(TitheTypography.bodyMedium)
                     .foregroundColor(TitheColors.secondaryText)
                     .multilineTextAlignment(.center)
@@ -43,7 +46,7 @@ struct ReAuthorizationModalView: View {
                 // Membership revoked warning
                 if focusAuthService.isMembershipRevoked {
                     Spacer().frame(height: 16)
-                    Text("Your membership was suspended. Re-enable access and complete your tithe to continue.")
+                    Text(CopyBank.ScreenTimeGate.revokedNotice)
                         .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.destructive)
                         .multilineTextAlignment(.center)
@@ -54,11 +57,15 @@ struct ReAuthorizationModalView: View {
 
                 // Enable Access button
                 Button(action: {
+                    guard !isRequesting else { return }
+                    isRequesting = true
                     Task {
                         await focusAuthService.requestAuthorization()
+                        isRequesting = false
+                        requestFailed = !focusAuthService.isAuthorized
                     }
                 }) {
-                    Text("Enable Access")
+                    Text(CopyBank.ScreenTimeGate.enableCTA)
                         .font(TitheTypography.ctaLarge)
                         .foregroundColor(TitheColors.accentForeground)
                         .frame(maxWidth: .infinity)
@@ -67,6 +74,28 @@ struct ReAuthorizationModalView: View {
                         .cornerRadius(TitheSpacing.radiusMd)
                 }
                 .padding(.horizontal, 32)
+
+                // Failure path — the request threw or the member declined
+                // Apple's sheet. This gate is undismissable by design, so the
+                // failure must be visible and Settings must be reachable.
+                if requestFailed {
+                    Spacer().frame(height: 20)
+                    Text(CopyBank.ScreenTimeGate.errorLine)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundColor(TitheColors.destructive)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 300)
+
+                    Spacer().frame(height: 12)
+                    Button(CopyBank.ScreenTimeGate.openSettingsCTA) {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                    }
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundColor(TitheColors.primaryText)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
 
                 Spacer()
             }
