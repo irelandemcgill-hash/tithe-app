@@ -106,6 +106,16 @@ struct DashboardView: View {
 
                     Spacer().frame(height: 32)
 
+                    // Reclaimed-hours hero — the accumulation metric as the
+                    // dashboard's anchor (designer boards: Dashboard/Empty +
+                    // Idle). Display-only read of SessionStore; the idle
+                    // deltas ride the Phase-2 sweep.
+                    reclaimedHeroSection
+                        .padding(.horizontal, TitheSpacing.xl)
+                        .opacity(cardVisible ? 1 : 0)
+
+                    Spacer().frame(height: 28)
+
                     // Trial banner — shown on day 10 (trialDaysRemaining <= 4) while still in trial
                     if subscriptionService.isInTrial && subscriptionService.trialDaysRemaining <= 4 {
                         TrialBannerCardView()
@@ -317,6 +327,29 @@ struct DashboardView: View {
             // line so it reflects the just-completed fulfillment.
             if newPhase == .active { loadUnsettledState() }
         }
+    }
+
+    // MARK: - Reclaimed Hero (designer boards: Dashboard/Empty + Idle)
+
+    private var reclaimedHours: Int { sessionStore.totalFocusMinutes / 60 }
+
+    private var reclaimedHeroSection: some View {
+        VStack(spacing: TitheSpacing.xs) {
+            Text(reclaimedHours == 0 ? "00" : "\(reclaimedHours)")
+                .font(TitheTypography.displayLarge)
+                .foregroundColor(TitheColors.primaryText)
+            Text(CopyBank.Reclaimed.caption)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundColor(TitheColors.secondaryText)
+            if sessionStore.totalSessions == 0 {
+                Text(CopyBank.Reclaimed.emptyLine)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundColor(TitheColors.secondaryText)
+                    .padding(.top, TitheSpacing.sm)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Data Loading

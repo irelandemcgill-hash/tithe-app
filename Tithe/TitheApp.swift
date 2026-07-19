@@ -337,6 +337,29 @@ struct TitheApp: App {
                         }
                         .tag(0)
 
+                        // Schedule tab (designer boards, Schedule Active) —
+                        // month-view home; ScheduleListView remains the
+                        // secondary list surface reachable from settings.
+                        NavigationStack {
+                            ScheduleMonthView()
+                        }
+                        .tabItem {
+                            Image(systemName: "calendar")
+                            Text(CopyBank.Redesign.Navigation.scheduleTab)
+                        }
+                        .tag(1)
+
+                        // Clarity tab (boards: Clarity home) — audit entry,
+                        // goals, patterns.
+                        NavigationStack {
+                            ClarityHomeView()
+                        }
+                        .tabItem {
+                            Image(systemName: "sparkles")
+                            Text(CopyBank.Redesign.Navigation.clarityTab)
+                        }
+                        .tag(2)
+
                         // Community light V1 (Decision #17, founder GO 2026-07-15):
                         // the tab hosts the Tithe-authored editorial feed — day strip,
                         // pieces, aggregate module. It replaces the coming-soon state
@@ -350,7 +373,19 @@ struct TitheApp: App {
                             Image(systemName: "person.2")
                             Text(CopyBank.Redesign.Navigation.communityTab)
                         }
-                        .tag(1)
+                        .tag(3)
+
+                        // Profile tab (boards: Profile main) — the single-scroll
+                        // settings surface; the Dashboard gear route remains as
+                        // a secondary entry.
+                        NavigationStack {
+                            SettingsView()
+                        }
+                        .tabItem {
+                            Image(systemName: "person.crop.circle")
+                            Text(CopyBank.Redesign.Navigation.profileTab)
+                        }
+                        .tag(4)
                     }
                     .task {
                         // Invite deep links are PARKED for V1: the token stays in

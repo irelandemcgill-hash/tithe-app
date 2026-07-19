@@ -61,6 +61,13 @@ enum CopyBank {
     // ============================================================
     // Inventory: section 2 (DashboardView.swift)
 
+    /// Dashboard reclaimed-hours hero (designer boards: Dashboard/Empty + Idle).
+    enum Reclaimed {
+        static let caption = "hours reclaimed"
+        /// Empty state — shown before the first completed session.
+        static let emptyLine = "Your first session starts the count."
+    }
+
     /// Rotating dashboard greetings selected via `randomDashboard()`.
     /// Currently consumed by the `currentQuote` selection logic in DashboardView.
     // approved

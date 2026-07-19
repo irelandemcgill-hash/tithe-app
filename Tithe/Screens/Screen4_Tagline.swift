@@ -15,15 +15,15 @@ struct Screen4_Tagline: View {
 
     var body: some View {
         ZStack {
-            AppGradient.pearl.ignoresSafeArea()  // brand: flat baby blue
+            AppGradient.slate.ignoresSafeArea()  // statement ground: flat deep espresso (designer boards — statements are dark)
 
             VStack(spacing: 0) {
-                PageHeader(surface: .light, onBack: { state.goBack() })
+                PageHeader(surface: .dark, onBack: { state.goBack() })
                     .padding(.top, Space.top)
 
                 Spacer()
 
-                AppText.displayTitle("For those who know what their attention is worth.", color: AppColor.ink)
+                AppText.displayTitle("For those who know what their attention is worth.", color: AppColor.cream)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .minimumScaleFactor(0.8)
@@ -33,7 +33,7 @@ struct Screen4_Tagline: View {
 
                 Spacer().frame(height: Space.lg)
 
-                GhostPill(title: "Continue", surface: .light) {
+                GhostPill(title: "Continue", surface: .dark) {
                     state.advance()
                 }
                 .appReveal(actionShown)

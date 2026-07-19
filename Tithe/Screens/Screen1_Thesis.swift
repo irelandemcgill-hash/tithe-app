@@ -19,11 +19,11 @@ struct Screen1_Thesis: View {
 
     var body: some View {
         ZStack {
-            AppGradient.pearl.ignoresSafeArea()  // brand: flat baby blue (foundation)
+            AppGradient.slate.ignoresSafeArea()  // statement ground: flat deep espresso (designer boards — statements are dark)
 
             VStack(spacing: 0) {
-                // Monogram + wordmark lockup, centered at top (antique gold on light silver).
-                WordmarkLockup(color: AppColor.gold, height: 72)
+                // Monogram + wordmark lockup, centered at top (cream on espresso).
+                WordmarkLockup(color: AppColor.cream, height: 72)
                     .frame(maxWidth: .infinity)
                     .padding(.top, Space.top)
 
@@ -35,7 +35,7 @@ struct Screen1_Thesis: View {
                     Text("YOUR ATTENTION\nHAS A PRICE.")
                         .font(.custom(AppFont.blackFace, size: 40))
                         .tracking(AppFont.Track.displayHero)
-                        .foregroundColor(AppColor.ink)        // ink on baby-blue ground
+                        .foregroundColor(AppColor.cream)      // cream on espresso ground
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .minimumScaleFactor(0.75)
@@ -48,16 +48,16 @@ struct Screen1_Thesis: View {
                     // g…" at AX5 — 2026-07-08 sweep, F5).
                     Text("For once, you get to set it.")
                         .font(AppFont.bodyLarge)
-                        .foregroundColor(AppColor.ink62)
+                        .foregroundColor(AppColor.cream72)
                         .fixedSize(horizontal: false, vertical: true)
                         .appReveal(bodyShown)
 
                     VStack(spacing: Space.sm) {
-                        GhostPill(title: "Begin", surface: .light) { state.advance() }
+                        GhostPill(title: "Begin", surface: .dark) { state.advance() }
                             .accessibilityHidden(!actionShown)
                         // Sign-in is deferred — reassure up front (tracked caps).
                         // Same F5 wrap-not-truncate treatment as the promise line.
-                        AppText.eyebrow("No account needed yet.", color: AppColor.ink40)
+                        AppText.eyebrow("No account needed yet.", color: AppColor.cream40)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .accessibilityHidden(!actionShown)

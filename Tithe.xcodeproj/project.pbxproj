@@ -60,6 +60,7 @@
 		81B2A9C87CCAEEFFE7D64F77 /* TimeRestitutionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6840F2CCCB1A50FF1BD08F7 /* TimeRestitutionEngine.swift */; };
 		8E602D82ADEAA5826D2D76A1 /* LedgerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */; };
 		91B1AD1A9BE56625C4B0A599 /* Goal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19945A3A4D37D080E6AFD044 /* Goal.swift */; };
+		96E460CCA1329011D9738B30 /* ScheduleMonthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78BC63FF8B846CCB396EEC15 /* ScheduleMonthView.swift */; };
 		9863AD366296F6010601895D /* NeueHaasDisplayMediu.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F50EA9409E7A29F7B6DE2DD9 /* NeueHaasDisplayMediu.ttf */; };
 		9BC7B3D98AC95ABEB4144D54 /* TitheWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68DA6580D743F1339B1239D4 /* TitheWidgetsBundle.swift */; };
 		9F00809F262A857F3B1D1321 /* LedgerNarrative.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944B53474DEA8E0AEA5B8949 /* LedgerNarrative.swift */; };
@@ -205,6 +206,7 @@
 		B005CFF9833ECFCD14B32E34 /* WatchSessionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68E2AAEFBD67E4B06D5DABC8 /* WatchSessionBridge.swift */; };
 		B1057EC30C7DBEED168D302F /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
 		B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */; };
+		B7B89C4D14CD374F213C2E32 /* ScheduleDayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD4C4F27CFC224E2739C3128 /* ScheduleDayView.swift */; };
 		B8378A26DF60F1EEC39B079B /* GoalAttributionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22A0ACDEB8A4FED49F5A0A6 /* GoalAttributionEngineTests.swift */; };
 		BA0F0DD0F90D44B888C7C6A9 /* HabitCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9534BB48AD94C349C06B0DE /* HabitCategory.swift */; };
 		BA454C21DC26BE9090573DEC /* DashboardAccumulationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A4EED32B3A2C03902293E4 /* DashboardAccumulationEngine.swift */; };
@@ -218,6 +220,7 @@
 		C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4823DE2201A20BFC5BDD3F3 /* HealthKitService.swift */; };
 		C20EE64393A0E480D7B03801 /* TitheWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB645BB6198AC15B5E0ADBFE /* TitheWatchApp.swift */; };
 		C3AD454E92878C864C5113FF /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
+		C62DA2762E50170BD12890AE /* ScheduleOverviewRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5FC69FF42C572B6D02BCBB /* ScheduleOverviewRow.swift */; };
 		CC1A6D25F5DF12C3E2C079B3 /* FitnessRingPrototypeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 556881300B13F95A719D1CCE /* FitnessRingPrototypeView.swift */; };
 		CCCC00000000000000000001 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000001 /* Figtree-SemiBold.ttf */; };
 		CCCC00000000000000000002 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
@@ -392,6 +395,7 @@
 		745F2397B1A5C9E15A770D37 /* CommunityFeedView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommunityFeedView.swift; sourceTree = "<group>"; };
 		7591606A6606CAB84EE9A5F3 /* ScheduleService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleService.swift; sourceTree = "<group>"; };
 		78335A4EC1CD54738E21DC90 /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = ManagedSettings.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		78BC63FF8B846CCB396EEC15 /* ScheduleMonthView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleMonthView.swift; path = Tithe/Screens/Schedules/ScheduleMonthView.swift; sourceTree = SOURCE_ROOT; };
 		846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheScreenWrapper.swift; sourceTree = "<group>"; };
 		86A2E758AB3C02A01C075A1F /* BankConnectionServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BankConnectionServiceTests.swift; path = TitheTests/BankConnectionServiceTests.swift; sourceTree = SOURCE_ROOT; };
 		8A5EFED7C8F3FA7E0C3099EB /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -560,6 +564,8 @@
 		CCC00002 /* ShieldConfigExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldConfigExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC00003 /* DeviceActivityMonitorExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DeviceActivityMonitorExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC50001 /* TitheTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TitheTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CD4C4F27CFC224E2739C3128 /* ScheduleDayView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleDayView.swift; path = Tithe/Screens/Schedules/ScheduleDayView.swift; sourceTree = SOURCE_ROOT; };
+		CF5FC69FF42C572B6D02BCBB /* ScheduleOverviewRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScheduleOverviewRow.swift; path = Tithe/Screens/Schedules/ScheduleOverviewRow.swift; sourceTree = SOURCE_ROOT; };
 		D20DE2622F82EFF500681790 /* Tithe-SK.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Tithe-SK.storekit"; sourceTree = "<group>"; };
 		D4D1B691302A0D34786BCB38 /* HealthKit.framework */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
 		D5150F818E17CC9B8E413A9C /* ConsequenceTelemetry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConsequenceTelemetry.swift; sourceTree = "<group>"; };
@@ -857,6 +863,9 @@
 				BBB00074 /* SessionCompleteView.swift */,
 				939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */,
 				BBB00140 /* ScheduleListView.swift */,
+				CD4C4F27CFC224E2739C3128 /* ScheduleDayView.swift */,
+				78BC63FF8B846CCB396EEC15 /* ScheduleMonthView.swift */,
+				CF5FC69FF42C572B6D02BCBB /* ScheduleOverviewRow.swift */,
 				BBB00141 /* ScheduleEditorView.swift */,
 				BBB000S1 /* StartingScheduleFlowView.swift */,
 				BBB00160 /* SessionHistoryView.swift */,
@@ -1626,6 +1635,9 @@
 				D4D56E1AF00CB8D3CAA58FCA /* ConsequenceTelemetry.swift in Sources */,
 				A3E15CDC539722E547F37B2B /* CommunityFeedService.swift in Sources */,
 				FB6C74B7FEEE9787F6D8684B /* CommunityFeedView.swift in Sources */,
+				C62DA2762E50170BD12890AE /* ScheduleOverviewRow.swift in Sources */,
+				96E460CCA1329011D9738B30 /* ScheduleMonthView.swift in Sources */,
+				B7B89C4D14CD374F213C2E32 /* ScheduleDayView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1748,7 +1760,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1777,7 +1789,7 @@
 				CODE_SIGN_ENTITLEMENTS = ShieldActionExtension/ShieldActionExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShieldActionExtension/Info.plist;
@@ -1805,7 +1817,7 @@
 				CODE_SIGN_ENTITLEMENTS = ShieldActionExtension/ShieldActionExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShieldActionExtension/Info.plist;
@@ -1833,7 +1845,7 @@
 				CODE_SIGN_ENTITLEMENTS = TitheWidgets/TitheWidgets.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TitheWidgets/Info.plist;
@@ -1862,7 +1874,7 @@
 				CODE_SIGN_ENTITLEMENTS = TitheWidgets/TitheWidgets.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = TitheWidgets/Info.plist;
@@ -1891,7 +1903,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2040,7 +2052,7 @@
 				CODE_SIGN_ENTITLEMENTS = Tithe/Tithe.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Tithe/Info.plist;
@@ -2078,7 +2090,7 @@
 				CODE_SIGN_ENTITLEMENTS = Tithe/Tithe.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Tithe/Info.plist;
@@ -2114,7 +2126,7 @@
 				CODE_SIGN_ENTITLEMENTS = ShieldConfigExtension/ShieldConfigExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShieldConfigExtension/Info.plist;
@@ -2142,7 +2154,7 @@
 				CODE_SIGN_ENTITLEMENTS = ShieldConfigExtension/ShieldConfigExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShieldConfigExtension/Info.plist;
@@ -2170,7 +2182,7 @@
 				CODE_SIGN_ENTITLEMENTS = DeviceActivityMonitorExtension/DeviceActivityMonitorExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DeviceActivityMonitorExtension/Info.plist;
@@ -2198,7 +2210,7 @@
 				CODE_SIGN_ENTITLEMENTS = DeviceActivityMonitorExtension/DeviceActivityMonitorExtension.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DeviceActivityMonitorExtension/Info.plist;
@@ -2225,7 +2237,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 2.0;
@@ -2245,7 +2257,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 19;
 				DEVELOPMENT_TEAM = L3H8JK34PA;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 2.0;

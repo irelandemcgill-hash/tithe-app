@@ -19,11 +19,30 @@ struct ActiveSessionView: View {
 
     @State private var appeared = false
 
+    /// TestFlight-only comparison toggle (founder ruling 2026-07-19): the
+    /// boards' countdown ring vs the shipped calm elapsed mark. App Store
+    /// installs always render elapsed regardless of the stored preference.
+    @AppStorage("tithe.session.timerStyle") private var sessionTimerStyle = "elapsed"
+    private var usesCountdown: Bool {
+        BuildChannel.isTestFlight && sessionTimerStyle == "countdown"
+    }
+
     /// Whole minutes elapsed since the session began (display reads "X MINUTES
     /// IN."). Derived from the live timer — no separate clock.
     private var minutesIn: Int {
         let elapsed = sessionService.durationMinutes * 60 - max(0, sessionService.remainingSeconds)
         return max(0, elapsed / 60)
+    }
+
+    /// Countdown display pieces — same live timer, remaining direction.
+    private var remainingClock: String {
+        let remaining = max(0, sessionService.remainingSeconds)
+        return String(format: "%d:%02d", remaining / 60, remaining % 60)
+    }
+    private var elapsedFraction: CGFloat {
+        let total = max(1, sessionService.durationMinutes * 60)
+        let elapsed = total - max(0, sessionService.remainingSeconds)
+        return min(1, max(0, CGFloat(elapsed) / CGFloat(total)))
     }
 
     /// The consequence line, cream on slate (no oxblood here — the money accent
@@ -51,13 +70,38 @@ struct ActiveSessionView: View {
 
                 Spacer()
 
-                // Elapsed hero — the one anchor.
-                AppText.displayHero("\(minutesIn) minutes in.", color: AppColor.champagne)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                // Hero — one anchor, two displays. Elapsed is the shipped
+                // default; the countdown ring (designer boards, Dashboard/
+                // Active) exists behind the TestFlight comparison toggle.
+                if usesCountdown {
+                    ZStack {
+                        Circle()
+                            .stroke(AppColor.cream22, lineWidth: 6)
+                        Circle()
+                            .trim(from: 0, to: elapsedFraction)
+                            .stroke(AppColor.cream, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                        VStack(spacing: Space.xs) {
+                            Text(remainingClock)
+                                .font(AppFont.numeralHero)
+                                .foregroundColor(AppColor.champagne)
+                                .monospacedDigit()
+                            AppText.eyebrow("Time left", color: AppColor.cream40)
+                        }
+                    }
+                    .frame(width: 230, height: 230)
                     .opacity(appeared ? 1 : 0)
-                    .accessibilityLabel("\(minutesIn) minutes into your session")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(remainingClock) left in your session")
                     .accessibilityAddTraits(.updatesFrequently)
+                } else {
+                    AppText.displayHero("\(minutesIn) minutes in.", color: AppColor.champagne)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .opacity(appeared ? 1 : 0)
+                        .accessibilityLabel("\(minutesIn) minutes into your session")
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
 
                 Spacer()
 

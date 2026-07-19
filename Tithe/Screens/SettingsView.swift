@@ -16,7 +16,12 @@ struct SettingsView: View {
     @State private var calendarSyncEnabled: Bool = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
     @State private var showCalendarDeniedSheet = false
     @State private var showDeleteConfirmation = false
+    @State private var showSignOutConfirmation = false
+    @State private var showMethodChangeConfirm = false
     @State private var isDeletingAccount = false
+    /// TestFlight-only session display preference (founder ruling 2026-07-19:
+    /// both treatments behind a toggle for comparison; App Store always elapsed).
+    @AppStorage("tithe.session.timerStyle") private var sessionTimerStyle = "elapsed"
     @State private var showingPlaidLink = false
     @State private var showValuesQuiz = false
     @State private var showRetakeAudit = false
@@ -57,6 +62,7 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
+                memberHeader
                 schedulesSection
                 calendarSection
                 accountSection
@@ -66,6 +72,9 @@ struct SettingsView: View {
                 auditSection
                 sessionSection
                 appearanceSection
+                if BuildChannel.isTestFlight {
+                    sessionDisplaySection
+                }
                 legalSection
                 aboutSection
             }
@@ -81,6 +90,54 @@ struct SettingsView: View {
             // reflects reality after an app restart (the service is in-memory).
             await googleCalendar.refreshStatus()
         }
+    }
+
+    // MARK: - Member Header (designer boards: Profile main)
+
+    /// "Member since" from the auth account's creation date; falls back to
+    /// nothing rather than a fabricated date.
+    private var memberSinceText: String? {
+        guard let created = authService.currentUser?.metadata.creationDate else { return nil }
+        let fmt = DateFormatter()
+        fmt.dateFormat = "MMM yyyy"
+        return "Member since \(fmt.string(from: created))"
+    }
+
+    private var memberInitials: String {
+        let source = authService.currentUser?.displayName
+            ?? authService.currentUser?.email
+            ?? "T"
+        let parts = source.split(separator: " ").prefix(2)
+        if parts.count >= 2, let a = parts.first?.first, let b = parts.last?.first {
+            return "\(a)\(b)".uppercased()
+        }
+        return String(source.prefix(1)).uppercased()
+    }
+
+    private var memberHeader: some View {
+        VStack(spacing: TitheSpacing.sm) {
+            ZStack {
+                Circle()
+                    .fill(TitheColors.surface)
+                    .frame(width: 72, height: 72)
+                Text(memberInitials)
+                    .font(TitheTypography.headlineSmall)
+                    .foregroundColor(TitheColors.primaryText)
+            }
+            if let name = authService.currentUser?.displayName, !name.isEmpty {
+                Text(name)
+                    .font(TitheTypography.headlineSmall)
+                    .foregroundColor(TitheColors.primaryText)
+            }
+            if let since = memberSinceText {
+                Text(since)
+                    .font(TitheTypography.labelSmall)
+                    .foregroundColor(TitheColors.secondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, TitheSpacing.sm)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Schedules
@@ -288,20 +345,7 @@ struct SettingsView: View {
                 sectionDivider
 
                 Button(action: {
-                    do {
-                        try authService.signOut()
-                        // Only after a REAL sign-out: a signed-out member
-                        // should not keep receiving summaries, check-ins,
-                        // or schedule reminders — and a failed sign-out
-                        // should not strip a signed-in member's reminders.
-                        NotificationService.shared.cancelAll()
-                    } catch {
-                        // Firebase can throw (keychain error class); the
-                        // member must not believe they signed out when the
-                        // auth listener never fired.
-                        TitheLog.auth.error("Sign out failed: \(error.localizedDescription)")
-                        showSignOutError = true
-                    }
+                    showSignOutConfirmation = true
                 }) {
                     HStack {
                         Text("Sign Out")
@@ -311,6 +355,29 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, 14)
+                }
+                .confirmationDialog(
+                    "Sign out of Tithe?",
+                    isPresented: $showSignOutConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button("Sign Out", role: .destructive) {
+                        do {
+                            try authService.signOut()
+                            // Only after a REAL sign-out: a signed-out member
+                            // should not keep receiving summaries, check-ins,
+                            // or schedule reminders — and a failed sign-out
+                            // should not strip a signed-in member's reminders.
+                            NotificationService.shared.cancelAll()
+                        } catch {
+                            // Firebase can throw (keychain error class); the
+                            // member must not believe they signed out when the
+                            // auth listener never fired.
+                            TitheLog.auth.error("Sign out failed: \(error.localizedDescription)")
+                            showSignOutError = true
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {}
                 }
                 .alert("Couldn't sign out", isPresented: $showSignOutError) {
                     Button("OK", role: .cancel) {}
@@ -421,10 +488,33 @@ struct SettingsView: View {
     private var titheSection: some View {
         settingsGroup(title: "YOUR TITHE") {
             VStack(spacing: 0) {
-                settingsRow(
-                    label: "Method",
-                    value: onboardingState.selectedMethod?.rawValue ?? "Not set"
-                )
+                // Method row — tappable (boards: Profile "Change ›"). The
+                // confirmation sets expectations before the existing values
+                // quiz reroutes the method; no new logic.
+                Button(action: { showMethodChangeConfirm = true }) {
+                    HStack(spacing: TitheSpacing.xs) {
+                        settingsRow(
+                            label: "Method",
+                            value: onboardingState.selectedMethod?.rawValue ?? "Not set"
+                        )
+                        Image(systemName: "chevron.right")
+                            .font(TitheTypography.iconChevron)
+                            .foregroundColor(TitheColors.secondaryText)
+                            .padding(.trailing, TitheSpacing.lg)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .confirmationDialog(
+                    "Are you sure you want to continue?",
+                    isPresented: $showMethodChangeConfirm,
+                    titleVisibility: .visible
+                ) {
+                    Button("Continue") { showValuesQuiz = true }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Changing your method may involve identity verification and linking accounts — a few guided minutes.")
+                }
 
                 sectionDivider
 
@@ -948,13 +1038,72 @@ struct SettingsView: View {
         }
     }
 
+    /// Brand-ground swatch for the appearance pills (founder ruling 2026-07-19:
+    /// appearance expressed in core brand colors — skye = light ground,
+    /// espresso = dark ground, System = both).
+    @ViewBuilder
+    private func appearanceSwatch(index: Int) -> some View {
+        switch index {
+        case 1: Circle().fill(TitheColors.skye).frame(width: 12, height: 12)
+        case 2: Circle().fill(TitheColors.espresso).frame(width: 12, height: 12)
+        default:
+            ZStack {
+                Circle().fill(TitheColors.skye)
+                Circle().trim(from: 0, to: 0.5).fill(TitheColors.espresso)
+            }
+            .frame(width: 12, height: 12)
+        }
+    }
+
+    // MARK: - Session Display (TestFlight-only; founder ruling 2026-07-19)
+
+    /// Comparison toggle between the shipped elapsed mark and the boards'
+    /// countdown ring. Hidden on App Store installs (BuildChannel), where the
+    /// display is always elapsed.
+    private var sessionDisplaySection: some View {
+        settingsGroup(title: "SESSION DISPLAY (TESTFLIGHT)") {
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    sessionDisplayPill("Elapsed", style: "elapsed")
+                    sessionDisplayPill("Countdown", style: "countdown")
+                }
+                .padding(TitheSpacing.xs)
+            }
+            .background(TitheColors.surface)
+            .cornerRadius(TitheRadius.md)
+        }
+    }
+
+    private func sessionDisplayPill(_ label: String, style: String) -> some View {
+        Button(action: {
+            withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
+                sessionTimerStyle = style
+            }
+        }) {
+            Text(label)
+                .font(TitheTypography.labelSmall)
+                .foregroundColor(sessionTimerStyle == style ? TitheColors.accentForeground : TitheColors.secondaryText)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(sessionTimerStyle == style ? TitheColors.accent : Color.clear)
+                .cornerRadius(TitheRadius.sm)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(sessionTimerStyle == style ? .isSelected : [])
+    }
+
     private func appearancePill(_ label: String, index: Int) -> some View {
         Button(action: {
             withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
                 appearanceMode = index
             }
         }) {
-            Text(label)
+            HStack(spacing: TitheSpacing.xs) {
+                appearanceSwatch(index: index)
+                Text(label)
+            }
                 .font(TitheTypography.labelSmall)
                 .foregroundColor(appearanceMode == index ? TitheColors.accentForeground : TitheColors.secondaryText)
                 .frame(maxWidth: .infinity)

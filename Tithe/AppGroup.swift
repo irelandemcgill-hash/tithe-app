@@ -295,3 +295,16 @@ enum AppGroup {
         static let calendarSelectedIDs = "tithe.calendar.selectedCalendarIDs"
     }
 }
+
+// MARK: - BuildChannel
+
+/// Distribution-channel detection. TestFlight (and dev/simulator) installs
+/// carry a sandbox receipt; App Store installs carry a production receipt.
+/// Used to gate TestFlight-only affordances (e.g. the session-timer display
+/// toggle, founder ruling 2026-07-19) so they never appear in the App Store
+/// build without a code change.
+enum BuildChannel {
+    static var isTestFlight: Bool {
+        Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+    }
+}
