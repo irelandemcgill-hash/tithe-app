@@ -302,55 +302,55 @@ struct TitheTypography {
     static let iconChevron = Font.system(size: 11, weight: .medium)
 
     // Display — Figtree SemiBold (hero numbers, feature titles). 64 > 56 > 48.
-    static let displayLarge = Font.custom("Figtree-SemiBold", size: 64, relativeTo: .largeTitle)  // 64 = brand special max
-    static let displayMedium = Font.custom("Figtree-SemiBold", size: 56, relativeTo: .largeTitle)
-    static let displaySmall = Font.custom("Figtree-SemiBold", size: 48, relativeTo: .largeTitle)
+    static let displayLarge = Font.custom("NeueHaasDisplay-Bold", size: 64, relativeTo: .largeTitle)  // 64 = brand special max
+    static let displayMedium = Font.custom("NeueHaasDisplay-Bold", size: 56, relativeTo: .largeTitle)
+    static let displaySmall = Font.custom("NeueHaasDisplay-Bold", size: 48, relativeTo: .largeTitle)
 
     // Headlines — Figtree Medium (section titles, screen headers).
-    static let headlineLarge = Font.custom("Figtree-Medium", size: 32, relativeTo: .title)
-    static let headlineMedium = Font.custom("Figtree-Medium", size: 28, relativeTo: .title2)
-    static let headlineSmall = Font.custom("Figtree-Medium", size: 24, relativeTo: .title3)
+    static let headlineLarge = Font.custom("NeueHaasDisplay-Mediu", size: 32, relativeTo: .title)
+    static let headlineMedium = Font.custom("NeueHaasDisplay-Mediu", size: 28, relativeTo: .title2)
+    static let headlineSmall = Font.custom("NeueHaasDisplay-Mediu", size: 24, relativeTo: .title3)
     // Was RomeluVomelu-Italic; now upright Figtree Medium (token kept for source compatibility).
-    static let headlineItalic = Font.custom("Figtree-Medium", size: 32, relativeTo: .title)
+    static let headlineItalic = Font.custom("NeueHaasDisplay-Mediu", size: 32, relativeTo: .title)
 
     // Titles — Figtree Medium (priming screens, sub-section headers).
-    static let titleLarge = Font.custom("Figtree-Medium", size: 26, relativeTo: .title2)
+    static let titleLarge = Font.custom("NeueHaasDisplay-Mediu", size: 26, relativeTo: .title2)
 
     // Subtitles — Inter Regular (descriptive, secondary emphasis). Upright now
     // (were RomeluVomelu-Italic).
-    static let subtitleLarge = Font.custom("Inter18pt-Regular", size: 17, relativeTo: .subheadline)
-    static let subtitleMedium = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .subheadline)
-    static let subtitleSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
+    static let subtitleLarge = Font.custom("NeueHaasDisplay-Roman", size: 17, relativeTo: .subheadline)
+    static let subtitleMedium = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .subheadline)
+    static let subtitleSmall = Font.custom("NeueHaasDisplay-Roman", size: 14, relativeTo: .footnote)
 
     // Body — Inter Regular (interface font, 18pt optical cut).
-    static let bodyLarge = Font.custom("Inter18pt-Regular", size: 18, relativeTo: .body)
-    static let bodyMedium = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body)
-    static let bodySmall = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .subheadline)  // 16 = brand body minimum
-    static let bodyXSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
+    static let bodyLarge = Font.custom("NeueHaasDisplay-Roman", size: 18, relativeTo: .body)
+    static let bodyMedium = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .body)
+    static let bodySmall = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .subheadline)  // 16 = brand body minimum
+    static let bodyXSmall = Font.custom("NeueHaasDisplay-Roman", size: 14, relativeTo: .footnote)
 
     // Labels + Captions — Inter Regular.
-    static let labelLarge = Font.custom("Inter18pt-Regular", size: 17, relativeTo: .callout)
-    static let labelMedium = Font.custom("Inter18pt-Regular", size: 15, relativeTo: .subheadline)
-    static let labelSmall = Font.custom("Inter18pt-Regular", size: 14, relativeTo: .footnote)
-    static let labelXSmall = Font.custom("Inter18pt-Regular", size: 13, relativeTo: .footnote)
-    static let captionLarge = Font.custom("Inter18pt-Regular", size: 12, relativeTo: .caption)
-    static let captionSmall = Font.custom("Inter18pt-Regular", size: 12, relativeTo: .caption2)  // 12 = brand UI-scale floor
+    static let labelLarge = Font.custom("NeueHaasDisplay-Roman", size: 17, relativeTo: .callout)
+    static let labelMedium = Font.custom("NeueHaasDisplay-Roman", size: 15, relativeTo: .subheadline)
+    static let labelSmall = Font.custom("NeueHaasDisplay-Roman", size: 14, relativeTo: .footnote)
+    static let labelXSmall = Font.custom("NeueHaasDisplay-Roman", size: 13, relativeTo: .footnote)
+    static let captionLarge = Font.custom("NeueHaasDisplay-Roman", size: 12, relativeTo: .caption)
+    static let captionSmall = Font.custom("NeueHaasDisplay-Roman", size: 12, relativeTo: .caption2)  // 12 = brand UI-scale floor
 
     // CTA — Figtree Medium (buttons and calls to action).
-    static let ctaLarge = Font.custom("Figtree-Medium", size: 22, relativeTo: .title3)
-    static let ctaMedium = Font.custom("Figtree-Medium", size: 20, relativeTo: .title3)
+    static let ctaLarge = Font.custom("NeueHaasDisplay-Mediu", size: 22, relativeTo: .title3)
+    static let ctaMedium = Font.custom("NeueHaasDisplay-Mediu", size: 20, relativeTo: .title3)
 
     // Script — Inter Italic (quotes, celebrations, sparingly). The one
     // expressive accent: real Inter italics carry the flourish LuxuriousScript
     // used to provide.
-    static let scriptLarge = Font.custom("Inter18pt-Italic", size: 28, relativeTo: .title2)
-    static let scriptMedium = Font.custom("Inter18pt-Italic", size: 22, relativeTo: .title3)
-    static let scriptSmall = Font.custom("Inter18pt-Italic", size: 18, relativeTo: .body)
+    static let scriptLarge = Font.custom("FuturaCyrillicBook", size: 28, relativeTo: .title2)
+    static let scriptMedium = Font.custom("FuturaCyrillicBook", size: 22, relativeTo: .title3)
+    static let scriptSmall = Font.custom("FuturaCyrillicBook", size: 18, relativeTo: .body)
 
     // Serif accent — Inter Regular (special labels). Was RoyaleCouture-Serif;
     // token name retained for source compatibility (no serif in use anymore).
-    static let serifAccentLarge = Font.custom("Inter18pt-Regular", size: 20, relativeTo: .callout)
-    static let serifAccentMedium = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .subheadline)
+    static let serifAccentLarge = Font.custom("NeueHaasDisplay-Roman", size: 20, relativeTo: .callout)
+    static let serifAccentMedium = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .subheadline)
 
     // MARK: Suede ramp (design reference 2026-06 — Figtree Bold/ExtraBold)
     //
@@ -360,53 +360,53 @@ struct TitheTypography {
     // Spec: .planning/audit-intake/DESIGN-REFERENCE-SPEC.md §A1.
 
     /// Welcome hero line ("Your attention has a price.") — 41/0.98.
-    static let suedeHero = Font.custom("Figtree-ExtraBold", size: 41, relativeTo: .largeTitle)
+    static let suedeHero = Font.custom("NeueHaasDisplay-Bold", size: 41, relativeTo: .largeTitle)
     /// Moment-screen headline, large (Your tithe) — 40.
-    static let suedeMomentLarge = Font.custom("Figtree-ExtraBold", size: 40, relativeTo: .largeTitle)
+    static let suedeMomentLarge = Font.custom("NeueHaasDisplay-Bold", size: 40, relativeTo: .largeTitle)
     /// Moment-screen headline (Permission) — 38.
-    static let suedeMoment = Font.custom("Figtree-ExtraBold", size: 38, relativeTo: .largeTitle)
+    static let suedeMoment = Font.custom("NeueHaasDisplay-Bold", size: 38, relativeTo: .largeTitle)
     /// Moment-screen headline, compact (Name apps) — 36.
-    static let suedeMomentCompact = Font.custom("Figtree-ExtraBold", size: 36, relativeTo: .largeTitle)
+    static let suedeMomentCompact = Font.custom("NeueHaasDisplay-Bold", size: 36, relativeTo: .largeTitle)
     /// Terminal word ("Named.") — 46.
-    static let suedeTerminal = Font.custom("Figtree-ExtraBold", size: 46, relativeTo: .largeTitle)
+    static let suedeTerminal = Font.custom("NeueHaasDisplay-Bold", size: 46, relativeTo: .largeTitle)
     /// Terminal phrase ("The door is held.") — 34.
-    static let suedeTerminalPhrase = Font.custom("Figtree-ExtraBold", size: 34, relativeTo: .title)
+    static let suedeTerminalPhrase = Font.custom("NeueHaasDisplay-Bold", size: 34, relativeTo: .title)
     /// List-screen headline (Reclaim / How it works / Choose path) — 28/1.05.
-    static let suedeTitle = Font.custom("Figtree-ExtraBold", size: 28, relativeTo: .title)
+    static let suedeTitle = Font.custom("NeueHaasDisplay-Bold", size: 28, relativeTo: .title)
     /// Emphatic screen headline (Path made concrete) — 30/1.08.
-    static let suedeTitleEmphatic = Font.custom("Figtree-ExtraBold", size: 30, relativeTo: .title)
+    static let suedeTitleEmphatic = Font.custom("NeueHaasDisplay-Bold", size: 30, relativeTo: .title)
     /// The Deal terms — Figtree SemiBold 24/1.34 (600; design says 600 = existing SemiBold).
-    static let suedeDealTerms = Font.custom("Figtree-SemiBold", size: 24, relativeTo: .title2)
+    static let suedeDealTerms = Font.custom("NeueHaasDisplay-Bold", size: 24, relativeTo: .title2)
     /// The Deal close line — 26 ExtraBold.
-    static let suedeDealClose = Font.custom("Figtree-ExtraBold", size: 26, relativeTo: .title2)
+    static let suedeDealClose = Font.custom("NeueHaasDisplay-Bold", size: 26, relativeTo: .title2)
     /// Problem stat hero — 118/0.84 tabular (apply .monospacedDigit() at call site).
-    static let suedeStatHero = Font.custom("Figtree-ExtraBold", size: 118, relativeTo: .largeTitle)
+    static let suedeStatHero = Font.custom("NeueHaasDisplay-Bold", size: 118, relativeTo: .largeTitle)
     /// Stake amount — 92/0.9 tabular.
-    static let suedeStakeAmount = Font.custom("Figtree-ExtraBold", size: 92, relativeTo: .largeTitle)
+    static let suedeStakeAmount = Font.custom("NeueHaasDisplay-Bold", size: 92, relativeTo: .largeTitle)
     /// Card/option title (path cards) — Figtree Bold 19.
-    static let suedeCardTitle = Font.custom("Figtree-Bold", size: 19, relativeTo: .headline)
+    static let suedeCardTitle = Font.custom("NeueHaasDisplay-Bold", size: 19, relativeTo: .headline)
     /// Selection pill label — Figtree SemiBold 18.
-    static let suedePill = Font.custom("Figtree-SemiBold", size: 18, relativeTo: .body)
+    static let suedePill = Font.custom("NeueHaasDisplay-Bold", size: 18, relativeTo: .body)
     /// Tracked-uppercase CTA label — Inter SemiBold 14.5/.16em (track at call site: ~2.3).
-    static let suedeCTA = Font.custom("Inter18pt-SemiBold", size: 14.5, relativeTo: .callout)
+    static let suedeCTA = Font.custom("NeueHaasDisplay-Mediu", size: 14.5, relativeTo: .callout)
     /// Kicker — Inter SemiBold 11.5/.28em uppercase (track ~3.2).
-    static let suedeKicker = Font.custom("Inter18pt-SemiBold", size: 11.5, relativeTo: .caption)
+    static let suedeKicker = Font.custom("NeueHaasDisplay-Mediu", size: 11.5, relativeTo: .caption)
     /// Micro under CTA — Inter Regular 12.5/1.45.
-    static let suedeMicro = Font.custom("Inter18pt-Regular", size: 12.5, relativeTo: .caption)
+    static let suedeMicro = Font.custom("NeueHaasDisplay-Roman", size: 12.5, relativeTo: .caption)
     /// Sub / helper under headlines — Inter Regular 15.5/1.5 (sizes 14.5–16.5 in spec; one token).
-    static let suedeSub = Font.custom("Inter18pt-Regular", size: 15.5, relativeTo: .subheadline)
+    static let suedeSub = Font.custom("NeueHaasDisplay-Roman", size: 15.5, relativeTo: .subheadline)
     /// Moment-screen body — Inter Regular 16 (roomier than suedeSub; pair with
     /// lineSpacing 8). The priming bodies (Permission, Select apps, Health,
     /// Notifications) share this role.
-    static let suedeBody = Font.custom("Inter18pt-Regular", size: 16, relativeTo: .body)
+    static let suedeBody = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .body)
     /// Tertiary text link (Why this matters, Try again, Edit selection,
     /// Restore purchases…) — Inter Medium 13.5, one size for the link tier.
-    static let suedeLink = Font.custom("Inter18pt-Medium", size: 13.5, relativeTo: .footnote)
+    static let suedeLink = Font.custom("NeueHaasDisplay-Mediu", size: 13.5, relativeTo: .footnote)
     /// Audit intro headline — Figtree ExtraBold 32 (sits between screenTitle 28
     /// and terminalPhrase 34 in the design file's ramp).
-    static let suedeTitleHero = Font.custom("Figtree-ExtraBold", size: 32, relativeTo: .title)
+    static let suedeTitleHero = Font.custom("NeueHaasDisplay-Bold", size: 32, relativeTo: .title)
     /// Audit question prompt — Figtree ExtraBold 24.
-    static let suedeQuestionTitle = Font.custom("Figtree-ExtraBold", size: 24, relativeTo: .title2)
+    static let suedeQuestionTitle = Font.custom("NeueHaasDisplay-Bold", size: 24, relativeTo: .title2)
 }
 
 // MARK: - Spacing Tokens

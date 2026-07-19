@@ -88,7 +88,7 @@ struct AuditPill: View {
                         .foregroundStyle(TitheColors.espressoDeep.opacity(isSelected ? 1 : 0.6))
                 }
                 Text(label)
-                    .font(Font.custom("Figtree-SemiBold", size: 17.5, relativeTo: .body))
+                    .font(Font.custom("NeueHaasDisplay-Bold", size: 17.5, relativeTo: .body))
                     .foregroundStyle(TitheColors.espressoDeep)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

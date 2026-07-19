@@ -10,6 +10,7 @@
 		012E5B7B9B51DE284900353F /* PrivacyPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */; };
 		01D0DB6A6059C13C11C2CF82 /* PatternsEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD1A5EB76B69653E27A63A72 /* PatternsEngineTests.swift */; };
 		0218DE02E916592C7CCFC414 /* ConsequenceTelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B558A1AC86988EE91BB160 /* ConsequenceTelemetryTests.swift */; };
+		0507B97CCA7947889AC3EB5A /* NeueHaasDisplayBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B58BC83F4105425B2FB9C611 /* NeueHaasDisplayBold.ttf */; };
 		0C831A716C807DACEB34293E /* TitheSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */; };
 		1452617268D4935158F96666 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 85CE81397BB34C5C62600E51 /* FirebaseFunctions */; };
 		1561EEE712B59D25ED3B4A0C /* TitheWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 71AD6548540DB58FF9B64A64 /* TitheWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -59,6 +60,7 @@
 		81B2A9C87CCAEEFFE7D64F77 /* TimeRestitutionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6840F2CCCB1A50FF1BD08F7 /* TimeRestitutionEngine.swift */; };
 		8E602D82ADEAA5826D2D76A1 /* LedgerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */; };
 		91B1AD1A9BE56625C4B0A599 /* Goal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19945A3A4D37D080E6AFD044 /* Goal.swift */; };
+		9863AD366296F6010601895D /* NeueHaasDisplayMediu.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F50EA9409E7A29F7B6DE2DD9 /* NeueHaasDisplayMediu.ttf */; };
 		9BC7B3D98AC95ABEB4144D54 /* TitheWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68DA6580D743F1339B1239D4 /* TitheWidgetsBundle.swift */; };
 		9F00809F262A857F3B1D1321 /* LedgerNarrative.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944B53474DEA8E0AEA5B8949 /* LedgerNarrative.swift */; };
 		A1B2C3D400000002 /* LegalWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D400000001 /* LegalWebView.swift */; };
@@ -202,6 +204,7 @@
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B005CFF9833ECFCD14B32E34 /* WatchSessionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68E2AAEFBD67E4B06D5DABC8 /* WatchSessionBridge.swift */; };
 		B1057EC30C7DBEED168D302F /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
+		B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */; };
 		B8378A26DF60F1EEC39B079B /* GoalAttributionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22A0ACDEB8A4FED49F5A0A6 /* GoalAttributionEngineTests.swift */; };
 		BA0F0DD0F90D44B888C7C6A9 /* HabitCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9534BB48AD94C349C06B0DE /* HabitCategory.swift */; };
 		BA454C21DC26BE9090573DEC /* DashboardAccumulationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A4EED32B3A2C03902293E4 /* DashboardAccumulationEngine.swift */; };
@@ -247,10 +250,12 @@
 		DA7E9CA7DDA9F33D04CA2612 /* SchemaV4.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91A0FD028F556B8CC138D2F0 /* SchemaV4.swift */; };
 		DF5AEE02F77B3D55EADA582F /* TitheSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */; };
 		E019ACA0E77CDE16E5F57C97 /* GoalStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35F941F7C6D38AB4BA0339E /* GoalStoreTests.swift */; };
+		E0FC43280DE3F06FAAFAF8C1 /* NeueHaasDisplayRoman.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C2CA21D41C61DCCCAF6B15D7 /* NeueHaasDisplayRoman.ttf */; };
 		E713040001000002 /* InviteLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E713040001000001 /* InviteLinkView.swift */; };
 		E713050001000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E713050001000001 /* PrivacyInfo.xcprivacy */; };
 		E8E8A952BC0309672882D62E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8A5EFED7C8F3FA7E0C3099EB /* Foundation.framework */; };
 		EFA779B80B02B64F64578298 /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D4D1B691302A0D34786BCB38 /* HealthKit.framework */; };
+		F5930FAE386D143610E1FA88 /* FuturaCyrillicBook.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7171ED471A6E5DFB51735177 /* FuturaCyrillicBook.ttf */; };
 		F62CB49E0DF032E7F5BB43F3 /* TitheSelectionPill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30EF06556474E89A7BB2B0B9 /* TitheSelectionPill.swift */; };
 		F7564E327190AE7F1701E32F /* AnnualAccountEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2794B2FFA781F1826DDAF0B2 /* AnnualAccountEngine.swift */; };
 		FB6C74B7FEEE9787F6D8684B /* CommunityFeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 745F2397B1A5C9E15A770D37 /* CommunityFeedView.swift */; };
@@ -392,6 +397,7 @@
 		8A5EFED7C8F3FA7E0C3099EB /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TitheSessionAttributes.swift; path = Tithe/Models/TitheSessionAttributes.swift; sourceTree = SOURCE_ROOT; };
 		91A0FD028F556B8CC138D2F0 /* SchemaV4.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SchemaV4.swift; sourceTree = "<group>"; };
+		9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BrandFontTests.swift; path = BrandFontTests.swift; sourceTree = "<group>"; };
 		939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerView.swift; sourceTree = "<group>"; };
 		944B53474DEA8E0AEA5B8949 /* LedgerNarrative.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerNarrative.swift; sourceTree = "<group>"; };
 		97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PrivacyPolicyView.swift; path = Tithe/Views/PrivacyPolicyView.swift; sourceTree = SOURCE_ROOT; };
@@ -1098,6 +1104,7 @@
 				A964D454ABD74E1FEC746B60 /* ActivationAndReviewGateTests.swift */,
 				53B558A1AC86988EE91BB160 /* ConsequenceTelemetryTests.swift */,
 				F5224C40A3C5F237AEF3DDA2 /* CommunityFeedTests.swift */,
+				9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1333,6 +1340,10 @@
 				170C80E675D15E3279E82E01 /* Figtree-SemiBold.ttf in Resources */,
 				B1057EC30C7DBEED168D302F /* Figtree-Medium.ttf in Resources */,
 				401B97FADBA7EE53C268F186 /* Inter_18pt-Regular.ttf in Resources */,
+				0507B97CCA7947889AC3EB5A /* NeueHaasDisplayBold.ttf in Resources */,
+				9863AD366296F6010601895D /* NeueHaasDisplayMediu.ttf in Resources */,
+				E0FC43280DE3F06FAAFAF8C1 /* NeueHaasDisplayRoman.ttf in Resources */,
+				F5930FAE386D143610E1FA88 /* FuturaCyrillicBook.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1688,6 +1699,7 @@
 				698EA8876BCC33754687EA1E /* ActivationAndReviewGateTests.swift in Sources */,
 				0218DE02E916592C7CCFC414 /* ConsequenceTelemetryTests.swift in Sources */,
 				36F61395D863BD420D7D4466 /* CommunityFeedTests.swift in Sources */,
+				B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

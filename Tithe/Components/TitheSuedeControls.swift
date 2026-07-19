@@ -29,7 +29,7 @@ struct SuedeInfoSheet: View {
 
             VStack(spacing: 0) {
                 Text(title)
-                    .font(Font.custom("Figtree-ExtraBold", size: 24, relativeTo: .title2))
+                    .font(Font.custom("NeueHaasDisplay-Bold", size: 24, relativeTo: .title2))
                     .tracking(-0.6)
                     .foregroundColor(TitheColors.espressoDeep)
                     .multilineTextAlignment(.center)
@@ -57,7 +57,7 @@ struct SuedeInfoSheet: View {
 
                 Button(action: { dismiss() }) {
                     Text("Close")
-                        .font(Font.custom("Inter18pt-Medium", size: 14.5, relativeTo: .callout))
+                        .font(Font.custom("NeueHaasDisplay-Mediu", size: 14.5, relativeTo: .callout))
                         .foregroundColor(TitheColors.ink70)
                         .frame(minHeight: 44)
                 }

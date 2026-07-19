@@ -25,6 +25,10 @@
 	</dict>
 	<key>UIAppFonts</key>
 	<array>
+		<string>NeueHaasDisplayBold.ttf</string>
+		<string>NeueHaasDisplayMediu.ttf</string>
+		<string>NeueHaasDisplayRoman.ttf</string>
+		<string>FuturaCyrillicBook.ttf</string>
 		<string>Figtree-SemiBold.ttf</string>
 		<string>Figtree-Medium.ttf</string>
 		<string>Inter_18pt-Regular.ttf</string>
