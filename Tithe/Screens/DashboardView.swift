@@ -510,6 +510,9 @@ struct DashboardView: View {
                 Image(systemName: "person.circle")
                     .font(.system(size: 20, weight: .ultraLight))
                     .foregroundColor(TitheColors.secondaryText)
+                    // 44pt target around the 20pt glyph; visual size unchanged.
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Settings")
         }

@@ -306,7 +306,8 @@ struct SessionSetupView: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(AppColor.ink40)
-                        .frame(width: 28, height: 28)
+                        // 44pt target around the 11pt glyph; visual size unchanged.
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))

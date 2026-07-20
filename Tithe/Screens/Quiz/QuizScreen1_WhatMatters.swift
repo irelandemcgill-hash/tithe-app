@@ -94,4 +94,7 @@ func quizProgress(step: Int, of total: Int) -> some View {
     .frame(height: 2)
     .padding(.horizontal, 32)
     .padding(.top, 16)
+    // One VoiceOver element for the whole bar; bare Rectangles say nothing.
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Step \(step) of \(total)")
 }

@@ -67,6 +67,14 @@ struct SignInView: View {
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: TitheColors.accentForeground))
                     .scaleEffect(1.5)
+                    .accessibilityLabel("Signing in")
+            }
+        }
+        // VoiceOver hears the auth error when it appears; the inline text alone
+        // is silent for members who cannot see it.
+        .onChange(of: authService.errorMessage) { _, newValue in
+            if let newValue {
+                AccessibilityNotification.Announcement(newValue).post()
             }
         }
     }

@@ -375,7 +375,9 @@ struct FieldRow<Value: View>: View {
                 .padding(.bottom, 8)
             }
         }
-        .accessibilityElement(children: .combine)
+        // `.contain`, not `.combine`: the value slot holds a live TextField (KYC
+        // rows) — combining would collapse it into a static VoiceOver element.
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -485,44 +487,43 @@ struct SilverCard: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack(alignment: .bottomLeading) {
-                AppGradient.silverCard
-
-                // Top row — CHOSEN badge (left) + glass affordance (right).
-                VStack {
-                    HStack(alignment: .top) {
-                        if isSelected {
-                            Text("Chosen".uppercased())
-                                .font(AppFont.eyebrow)
-                                .tracking(AppFont.Track.eyebrow)
-                                .foregroundColor(AppColor.cream)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(AppColor.oxblood)
-                                .clipShape(Capsule())
-                        }
-                        Spacer(minLength: 0)
-                        affordance
+            // Name + one-line descriptor, lower-left (Title Case, not UPPER).
+            // The text block drives the height: minHeight keeps the 156pt
+            // composition at default type, and the card grows instead of
+            // clipping when Dynamic Type scales the subtitle. Gradient and the
+            // top row live in background/overlay so they never compete for size.
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(name)
+                    .font(.custom(AppFont.blackFace, size: 26))
+                    .tracking(AppFont.Track.displaySection)
+                    .foregroundColor(AppColor.ink)        // card is now light → ink title
+                Text(subtitle)
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink62)      // light card → ink body
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(Space.md)
+            .padding(.top, 34 + Space.md) // stay clear of the badge/affordance row
+            .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .bottomLeading)
+            .background(AppGradient.silverCard)
+            // Top row — CHOSEN badge (left) + glass affordance (right).
+            .overlay(alignment: .top) {
+                HStack(alignment: .top) {
+                    if isSelected {
+                        Text("Chosen".uppercased())
+                            .font(AppFont.eyebrow)
+                            .tracking(AppFont.Track.eyebrow)
+                            .foregroundColor(AppColor.cream)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(AppColor.oxblood)
+                            .clipShape(Capsule())
                     }
                     Spacer(minLength: 0)
-                }
-                .padding(Space.md)
-
-                // Name + one-line descriptor, lower-left (Title Case, not UPPER).
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(name)
-                        .font(.custom(AppFont.blackFace, size: 26))
-                        .tracking(AppFont.Track.displaySection)
-                        .foregroundColor(AppColor.ink)        // card is now light → ink title
-                    Text(subtitle)
-                        .font(AppFont.body)
-                        .foregroundColor(AppColor.ink62)      // light card → ink body
-                        .fixedSize(horizontal: false, vertical: true)
+                    affordance
                 }
                 .padding(Space.md)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: cardHeight)
             .clipShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
@@ -621,12 +622,15 @@ struct SegmentedRating: View {
             ForEach(options.indices, id: \.self) { i in
                 let on = selectedIndex == i
                 Button { onSelect(i) } label: {
+                    // 44pt minimum target; no lineLimit so labels wrap and the
+                    // segment grows under Dynamic Type instead of truncating.
                     Text(options[i])
                         .font(AppFont.bodySmall)
-                        .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.center)
                         .foregroundColor(on ? AppColor.cream : AppColor.ink62)
-                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background(on ? AppColor.oxblood : Color.clear,
                                     in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                         .overlay(
@@ -681,6 +685,8 @@ struct SlideToAct: View {
                     .overlay(Capsule().strokeBorder(AppColor.ink.opacity(0.10), lineWidth: 1))
 
                 // "Step away" destination label (right) — fades in as the knob nears.
+                // Decorative: hidden from VoiceOver (it sits at opacity 0 at rest);
+                // the action is exposed on the "Keep going" button below.
                 Text(stepAwayLabel)
                     .font(AppFont.bodyMedium)
                     .foregroundColor(AppColor.ink40)
@@ -688,6 +694,7 @@ struct SlideToAct: View {
                     .padding(.trailing, 22)
                     .opacity(progress)
                     .allowsHitTesting(false)
+                    .accessibilityHidden(true)
 
                 // "Keep going" — the safe default, tappable. Sits clear of the knob
                 // and fades out as the knob slides over it.
@@ -705,6 +712,10 @@ struct SlideToAct: View {
                 }
                 .buttonStyle(PressOpacityStyle(pressedOpacity: 0.55))
                 .opacity(max(0, 1 - progress * 1.8))
+                // The custom action lives on the focusable button (not the
+                // `.contain` container, where VoiceOver would never reach it) —
+                // the non-drag path to the consequence confirm.
+                .accessibilityAction(named: Text(stepAwayLabel)) { performStepAway() }
 
                 // Draggable white knob — the lone sanctioned shadow.
                 Elevation.floatingControl(
@@ -715,6 +726,7 @@ struct SlideToAct: View {
                             Image(systemName: "arrow.right")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundColor(AppColor.ink)
+                                .accessibilityHidden(true)
                         )
                 )
                 .offset(x: pad + offset)
@@ -749,12 +761,15 @@ struct SlideToAct: View {
         }
         .frame(height: trackHeight)
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: Text(stepAwayLabel)) {
-            guard !completed else { return }
-            completed = true
-            TitheHaptics.consequence()
-            onStepAway()
-        }
+    }
+
+    /// Non-drag "Step away" path, exposed as a VoiceOver custom action on the
+    /// "Keep going" button (the element focus actually lands on).
+    private func performStepAway() {
+        guard !completed else { return }
+        completed = true
+        TitheHaptics.consequence()
+        onStepAway()
     }
 }
 

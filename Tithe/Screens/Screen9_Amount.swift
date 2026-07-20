@@ -66,8 +66,11 @@ struct Screen9_Amount: View {
                         lastTickValue = newValue
                     }
                 }
-                .frame(height: 24)
-                .padding(.top, 24)
+                // 44pt drag/tap target (the track + knob visual stays centered
+                // at its former size; contentShape fills the frame). Top paddings
+                // here and below shed 10pt each to keep the visual rhythm.
+                .frame(height: 44)
+                .padding(.top, 14)
                 .accessibilityLabel("Tithe amount")
                 .accessibilityValue("$\(Int(amount))")
                 // Adjustable step is $5, matching the haptic tick: at a
@@ -84,7 +87,7 @@ struct Screen9_Amount: View {
                 Text("Enough to sting. Not enough to break you.")
                     .font(AppFont.body)
                     .foregroundColor(AppColor.ink62)
-                    .padding(.top, 18)
+                    .padding(.top, 8)
                 Text("From $10 to $100.")
                     .font(AppFont.bodySmall)
                     .foregroundColor(AppColor.ink40)
