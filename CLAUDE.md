@@ -50,12 +50,16 @@ Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnima
 
 ## Agent Cadence — Tier 2 (Per-Session)
 
+> The team's roles, one-goal statement, and handoff routes live in **`.planning/AGENT-ROSTER.md`** — who reports to whom, which channel (report, shared agent memory, `.planning/` doc), and the two dispatch rules (background + named; borrowed numbers stay labeled).
+
 ### Session Start
 - Run `gsd:resume-work` to restore context.
+- Dispatch `tithe-session-bridge` in the background at the same time — it diffs git state against `.planning/HANDOFF.json` to catch outside-session changes. Read its report before making claims about project state.
 
 ### After Code Changes
 - Dispatch `swift-reviewer` after meaningful edit batches.
 - Dispatch `a11y-architect` after any screen file edit.
+- Dispatch `tithe-qa` in the background after a flow-affecting edit batch — keep working while it builds and drives the sim; read its report before commit. Ask it to consult its agent memory first (sim quirks, launch hooks, baselines live there).
 
 ### Before Commit
 - Run `/requesting-code-review` for cross-cutting quality review.
@@ -74,8 +78,8 @@ Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnima
 ## Agent Cadence — Tier 3 (Campaigns)
 
 ### Weekly
-- Design system compliance sweep: `anthropic-skills:ckmdesign-system` + `anthropic-skills:ckmui-styling`
-- Brand voice audit: `anthropic-skills:ckmbrand`
+- Run the `/tithe-audit` workflow — tokens, brand voice, accessibility, and silent failures scanned in parallel with every finding verified against code before it reaches the report. Replaces the separate ckm skill sweeps as the default; use `anthropic-skills:ckmdesign-system` / `ckmbrand` for deep dives on what the audit surfaces.
+- Run `tithe-token-migration` for the compliance trend (it keeps score history in agent memory).
 
 ### Monthly
 - Full accessibility audit: `a11y-architect` (all screens)
@@ -92,3 +96,17 @@ Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnima
 - `architect` — major feature additions
 - `security-reviewer` — auth/payment changes
 - `code-simplifier` — files exceeding 400 lines
+
+## Agent Memory
+
+`tithe-qa`, `tithe-launch-readiness`, and `tithe-token-migration` keep persistent memory under `.claude/agent-memory/` (project scope, committed). Ask them to consult memory before work and save learnings after. Treat memory files as institutional knowledge: review diffs to them like code.
+
+## Intelligence Briefs
+
+Canonical location: `.planning/intelligence/` with dated filenames (`YYYY-MM-DD-brief.md`). Never write briefs to repo-root `intelligence/` or `intelligence-briefs/` — those were session-cwd drift, consolidated 2026-07-20.
+
+## Parallel Work Rules
+
+- Subagents run in the background by default — dispatch verification (`tithe-qa`, reviewers) early and keep working; collect reports before commit.
+- Worktrees branch from the current `HEAD` (`worktree.baseRef: "head"` in settings), so isolated subagents see in-progress branch work, consistent with the one-writer-per-branch governance rule.
+- Batch edits across many files (e.g. token migrations) go to a worktree-isolated subagent, not inline edits racing the main session.

@@ -33,3 +33,6 @@ Tithe 2026-06-11 10-05-43/
 
 # Local build archives — never commit (multi-GB xcarchives)
 Archives/
+
+# Claude Code subagent/session worktrees — never commit
+.claude/worktrees/

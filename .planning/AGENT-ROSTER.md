@@ -1,6 +1,6 @@
 # Tithe — Agent Roster
 
-*Living reference for the Tithe specialist agents. Last updated 2026-07-06.*
+*Living reference for the Tithe specialist agents. Last updated 2026-07-20.*
 
 Agents are **delegatable specialists** — you hand them a task via the Agent tool (`subagent_type`). They're only as good as the docs they read, so the **Content resources** column is your maintenance list: keep those current and every agent gets smarter automatically.
 
@@ -20,9 +20,11 @@ Agents are **delegatable specialists** — you hand them a task via the Agent to
 
 | Agent | What it does | Reads from |
 |---|---|---|
-| **tithe-launch-readiness** | Go/no-go score: design-system compliance, a11y, tap targets | the codebase |
-| **tithe-session-bridge** | Detects changes made outside Claude sessions | `.planning/HANDOFF.json` + git |
-| **tithe-token-migration** | Flags hardcoded colors/fonts that should use tokens | codebase + `TitheDesignSystem.swift` |
+| **tithe-launch-readiness** | Go/no-go score across 6 dimensions; keeps score history in agent memory; consumes sibling memories, labeled *asserted-by-others* until spot-checked | the codebase + `.claude/agent-memory/` |
+| **tithe-session-bridge** | Detects changes made outside Claude sessions; dispatched in the background at every session start (haiku) | `.planning/HANDOFF.json` + git |
+| **tithe-token-migration** | Flags hardcoded colors/fonts that should use tokens; trend history in agent memory (haiku) | codebase + `TitheDesignSystem.swift` |
+
+*Repaired 2026-07-20: all three had no YAML frontmatter and never actually registered as agents — the cadence referenced them, but they couldn't load. Now registered, model-routed, and memory-backed.*
 
 ## Live — specialist team (`Tithe/.claude/agents/`, added 2026-07-06, self-tested)
 
@@ -37,6 +39,31 @@ The builders/guardians that complete the eng+product side:
 | **tithe-growth** | Retention/activation/funnel/ASO inside brand law — growth by refusal; three deciding metrics; provenance-labeled evidence | Read, Grep, Glob, WebSearch, WebFetch | vision §7, all three `research/` docs, `04_execution_doc`, `01_first_90_days`, `02_creative_brief` |
 
 **Deliberately not built:** a standalone **a11y** agent (`tithe-launch-readiness` audits it; `tithe-ios-engineer` owns the fixes) or a standalone **editor** (`tithe-cmo` owns essays). Honest overlap, not worth the duplication.
+
+---
+
+## One goal and handoff routes (added 2026-07-20)
+
+Everything routes to one goal: **ship a calm, honest, launch-ready Tithe** — code verified against the shipping build, money paths founder-gated, brand law intact.
+
+Agents speak to each other through three channels: **reports back to the dispatching session** (every subagent), **shared agent memory** under `.claude/agent-memory/` (qa, launch-readiness, token-migration — committed, reviewed like code), and **`.planning/` documents** (handoffs, decisions, checklists). Standing routes:
+
+| From | To | Channel |
+|---|---|---|
+| tithe-session-bridge | main session | session-start report — read before any claim about project state |
+| tithe-ios-engineer | swift-reviewer / a11y-architect → tithe-qa | edit batch → review → background QA before commit |
+| tithe-qa | tithe-ios-engineer | findings with exact repro; QA never fixes, the engineer never self-certifies |
+| tithe-token-migration | tithe-launch-readiness | token-compliance trend via agent memory (Dimension 1 input) |
+| tithe-qa | tithe-launch-readiness | test baseline + flaky-flow list via agent memory (Dimension 4 input) |
+| tithe-payments-eng | founder | proposals with file:line evidence only — money-path logic is a hard gate |
+| tithe-launch-readiness | founder | go/no-go verdict with trend vs previous report |
+| `/tithe-audit` workflow | main session | weekly verified findings → fixes dispatched to tithe-ios-engineer |
+| tithe-product-designer | tithe-ios-engineer / founder | proposals; locked decisions vs designer's-call vs founder-gate |
+
+Two dispatch rules that make the routes work:
+
+- **Dispatch verification in the background, named.** Background subagents run while the main session keeps working; a named subagent can be resumed with a follow-up (`SendMessage`) instead of respawned, keeping its context.
+- **Borrowed numbers stay labeled.** When one agent consumes another's memory or report, the figure is *asserted-by-others* until spot-checked against code — same rule as the engineering method.
 
 ---
 
