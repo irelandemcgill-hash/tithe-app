@@ -23,8 +23,10 @@ struct Screen11_FitnessConfig: View {
     @State private var activeMinutes: Double = 30
     @State private var addActiveMinutes = false
 
-    private let stepsRange: ClosedRange<Double> = 2000...15000
-    private let minutesRange: ClosedRange<Double> = 10...90
+    private let stepsRange: ClosedRange<Double> =
+        Double(FitnessGoalPolicy.stepsFloor)...Double(FitnessGoalPolicy.stepsCap)
+    private let minutesRange: ClosedRange<Double> =
+        Double(FitnessGoalPolicy.minutesFloor)...Double(FitnessGoalPolicy.minutesCap)
     private let stepIncrement: Double = 500
     private let minuteIncrement: Double = 5
 

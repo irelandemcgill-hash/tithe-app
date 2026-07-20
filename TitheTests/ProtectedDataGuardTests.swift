@@ -115,9 +115,9 @@ final class ProtectedDataGuardTests: XCTestCase {
     }
 
     func test_handleProtectedDataAvailable_reloadsStepsBenchmark() {
-        onboardingStore.saveStepsBenchmark(7000)
+        onboardingStore.saveStepsBenchmark(9000)
         let state = OnboardingState()
-        XCTAssertEqual(state.stepsBenchmark, 7000)
+        XCTAssertEqual(state.stepsBenchmark, 9000)
 
         onboardingStore.saveStepsBenchmark(12000)
 
@@ -191,7 +191,7 @@ final class ProtectedDataGuardTests: XCTestCase {
         XCTAssertFalse(state.isOnboardingComplete)
         XCTAssertNil(state.selectedMethod)
         XCTAssertEqual(state.titheAmount, TitheAmountPolicy.floor, accuracy: 0.001)
-        XCTAssertEqual(state.stepsBenchmark, 5000)
+        XCTAssertEqual(state.stepsBenchmark, FitnessGoalPolicy.stepsFloor)
         XCTAssertEqual(state.caloriesBenchmark, 200)
         XCTAssertNil(state.linkedAccount)
         XCTAssertNil(state.selectedCharity)
@@ -212,7 +212,7 @@ final class ProtectedDataGuardTests: XCTestCase {
         XCTAssertTrue(state.isOnboardingComplete)
         XCTAssertEqual(state.selectedMethod, .wellbeing)
         XCTAssertEqual(state.titheAmount, TitheAmountPolicy.floor, accuracy: 0.001)
-        XCTAssertEqual(state.stepsBenchmark, 5000)
+        XCTAssertEqual(state.stepsBenchmark, FitnessGoalPolicy.stepsFloor)
         XCTAssertEqual(state.caloriesBenchmark, 200)
         XCTAssertNil(state.linkedAccount)
         XCTAssertNil(state.selectedCharity)

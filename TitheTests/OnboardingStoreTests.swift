@@ -92,6 +92,26 @@ final class OnboardingStoreTests: XCTestCase {
         XCTAssertNil(store.loadStepsBenchmark())
     }
 
+    // FitnessGoalPolicy (founder ruling 2026-07-20): 8,000–30,000 steps,
+    // 30–180 active minutes, clamped both directions like TitheAmountPolicy.
+
+    func test_stepsBenchmark_clampsLegacyBelowFloor() {
+        store.saveStepsBenchmark(2000)
+        XCTAssertEqual(store.loadStepsBenchmark(), FitnessGoalPolicy.stepsFloor)
+    }
+
+    func test_stepsBenchmark_clampsAboveCap() {
+        store.saveStepsBenchmark(45_000)
+        XCTAssertEqual(store.loadStepsBenchmark(), FitnessGoalPolicy.stepsCap)
+    }
+
+    func test_activeMinutesBenchmark_clampsIntoPolicyRange() {
+        store.saveActiveMinutesBenchmark(10)
+        XCTAssertEqual(store.loadActiveMinutesBenchmark(), FitnessGoalPolicy.minutesFloor)
+        store.saveActiveMinutesBenchmark(300)
+        XCTAssertEqual(store.loadActiveMinutesBenchmark(), FitnessGoalPolicy.minutesCap)
+    }
+
     // MARK: - caloriesBenchmark
 
     func test_saveLoad_caloriesBenchmark() {

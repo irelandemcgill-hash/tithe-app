@@ -145,3 +145,8 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     cascade beat). Board deviations standing: no "$2/session" anywhere (policy floor $10),
     no Community coming-soon pill or heart icon (feed is live; no engagement bait), no
     board Dwolla-disclosure copy (Q22 counsel-gated). Landed as 55cd681, build 19.
+22. **Fitness goal ranges (founder, 2026-07-20):** daily steps 8,000–30,000 (was
+    2,000–15,000), active minutes 30–180 (was 10–90). Encoded as FitnessGoalPolicy in
+    OnboardingStore, clamped both directions on save AND load (TitheAmountPolicy
+    pattern) so legacy stored goals ride into range; defaults move to the floors.
+    Calories benchmark untouched.

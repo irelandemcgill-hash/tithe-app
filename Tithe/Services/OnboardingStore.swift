@@ -11,6 +11,19 @@ enum TitheAmountPolicy {
     static let cap: Double = 100
 }
 
+// MARK: - FitnessGoalPolicy
+
+/// Fitness earn-back goal ranges — founder ruling 2026-07-20: steps
+/// 8,000–30,000, active minutes 30–180. Clamped both directions on save
+/// AND load (TitheAmountPolicy pattern) so legacy stored goals ride into
+/// range. The calories benchmark is untouched by this ruling.
+enum FitnessGoalPolicy {
+    static let stepsFloor = 8_000
+    static let stepsCap = 30_000
+    static let minutesFloor = 30
+    static let minutesCap = 180
+}
+
 // MARK: - OnboardingStore
 
 /// Persists extension-relevant onboarding state to the App Group shared container.
@@ -68,13 +81,17 @@ struct OnboardingStore {
     // MARK: - stepsBenchmark
 
     func saveStepsBenchmark(_ steps: Int) {
-        AppGroup.defaults.set(steps, forKey: AppGroup.Keys.stepsBenchmark)
+        let clamped = min(FitnessGoalPolicy.stepsCap, max(FitnessGoalPolicy.stepsFloor, steps))
+        AppGroup.defaults.set(clamped, forKey: AppGroup.Keys.stepsBenchmark)
     }
 
-    /// Returns nil if never set — callers should supply a default (e.g. 5000).
+    /// Returns nil if never set — callers should supply a default (the policy
+    /// floor). Stored values clamp into policy range on the way out too, so
+    /// legacy goals saved under the old 2,000–15,000 range ride up.
     func loadStepsBenchmark() -> Int? {
         guard AppGroup.defaults.object(forKey: AppGroup.Keys.stepsBenchmark) != nil else { return nil }
-        return AppGroup.defaults.integer(forKey: AppGroup.Keys.stepsBenchmark)
+        let stored = AppGroup.defaults.integer(forKey: AppGroup.Keys.stepsBenchmark)
+        return min(FitnessGoalPolicy.stepsCap, max(FitnessGoalPolicy.stepsFloor, stored))
     }
 
     // MARK: - caloriesBenchmark
@@ -92,13 +109,16 @@ struct OnboardingStore {
     // MARK: - activeMinutesBenchmark (optional secondary fitness goal)
 
     func saveActiveMinutesBenchmark(_ minutes: Int) {
-        AppGroup.defaults.set(minutes, forKey: AppGroup.Keys.activeMinutesBenchmark)
+        let clamped = min(FitnessGoalPolicy.minutesCap, max(FitnessGoalPolicy.minutesFloor, minutes))
+        AppGroup.defaults.set(clamped, forKey: AppGroup.Keys.activeMinutesBenchmark)
     }
 
-    /// Returns nil if never set — callers should supply a default (e.g. 30).
+    /// Returns nil if never set — callers should supply a default (the policy
+    /// floor). Clamps stored values into policy range on load (legacy 10–90).
     func loadActiveMinutesBenchmark() -> Int? {
         guard AppGroup.defaults.object(forKey: AppGroup.Keys.activeMinutesBenchmark) != nil else { return nil }
-        return AppGroup.defaults.integer(forKey: AppGroup.Keys.activeMinutesBenchmark)
+        let stored = AppGroup.defaults.integer(forKey: AppGroup.Keys.activeMinutesBenchmark)
+        return min(FitnessGoalPolicy.minutesCap, max(FitnessGoalPolicy.minutesFloor, stored))
     }
 
     func saveActiveMinutesEnabled(_ enabled: Bool) {

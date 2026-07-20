@@ -230,9 +230,9 @@ class OnboardingState: ObservableObject {
         self.isOnboardingComplete = onboardingStore.loadIsOnboardingComplete()
         self.selectedMethod = onboardingStore.loadSelectedMethod()
         self.titheAmount = onboardingStore.loadTitheAmount() ?? TitheAmountPolicy.floor
-        self.stepsBenchmark = onboardingStore.loadStepsBenchmark() ?? 5000
+        self.stepsBenchmark = onboardingStore.loadStepsBenchmark() ?? FitnessGoalPolicy.stepsFloor
         self.caloriesBenchmark = onboardingStore.loadCaloriesBenchmark() ?? 200
-        self.activeMinutesBenchmark = onboardingStore.loadActiveMinutesBenchmark() ?? 30
+        self.activeMinutesBenchmark = onboardingStore.loadActiveMinutesBenchmark() ?? FitnessGoalPolicy.minutesFloor
         self.activeMinutesEnabled = onboardingStore.loadActiveMinutesEnabled()
         self.destinationType = onboardingStore.loadDestinationType() ?? .savings
 
@@ -352,9 +352,9 @@ class OnboardingState: ObservableObject {
         self.isOnboardingComplete = store.loadIsOnboardingComplete()
         if let method = store.loadSelectedMethod() { self.selectedMethod = method }
         self.titheAmount = store.loadTitheAmount() ?? TitheAmountPolicy.floor
-        self.stepsBenchmark = store.loadStepsBenchmark() ?? 5000
+        self.stepsBenchmark = store.loadStepsBenchmark() ?? FitnessGoalPolicy.stepsFloor
         self.caloriesBenchmark = store.loadCaloriesBenchmark() ?? 200
-        self.activeMinutesBenchmark = store.loadActiveMinutesBenchmark() ?? 30
+        self.activeMinutesBenchmark = store.loadActiveMinutesBenchmark() ?? FitnessGoalPolicy.minutesFloor
         self.activeMinutesEnabled = store.loadActiveMinutesEnabled()
         self.destinationType = store.loadDestinationType() ?? .savings
         self.linkedAccount = linkedAccountStore.load()
@@ -430,9 +430,9 @@ class OnboardingState: ObservableObject {
         currentScreen = .thesis
         selectedMethod = nil
         titheAmount = TitheAmountPolicy.floor
-        stepsBenchmark = 5000
+        stepsBenchmark = FitnessGoalPolicy.stepsFloor
         caloriesBenchmark = 200
-        activeMinutesBenchmark = 30
+        activeMinutesBenchmark = FitnessGoalPolicy.minutesFloor
         activeMinutesEnabled = false
         destinationType = .savings
         linkedAccount = nil               // didSet clears LinkedAccountStore (source)
