@@ -203,9 +203,19 @@ final class SessionService: ObservableObject {
         self.activeTargetSeconds = targetSeconds
         self.remainingSeconds = targetSeconds
 
-        // 1. Encode and write FamilyActivitySelection to App Group for extension access
-        if let encoded = try? JSONEncoder().encode(activitySelection) {
+        // 1. Encode and write FamilyActivitySelection to App Group for extension access.
+        // Abort on failure — the shield extension (intervalDidStart) and
+        // reapplyShields both read this blob; starting anyway would enforce
+        // stale or missing selections while the UI claims the apps are blocked.
+        // No shields, App Group flags, or phase transitions have happened yet,
+        // so returning false here leaves the state machine untouched (same
+        // contract callers already handle for a priority-lock refusal).
+        do {
+            let encoded = try JSONEncoder().encode(activitySelection)
             AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+        } catch {
+            TitheLog.session.error("startSession aborted — FamilyActivitySelection encode failed; shield extension would read stale/missing data: \(error)")
+            return false
         }
 
         // 2. Apply shields immediately from main app (belt-and-suspenders)
@@ -500,7 +510,9 @@ final class SessionService: ObservableObject {
         deferredFitnessSession = nil
         deferredEarlyExitSession = nil
 
-        shieldService.reapplyShields()
+        if !shieldService.reapplyShields() {
+            TitheLog.session.error("SessionService.reapplyShields: shield restore failed — session resuming WITHOUT app blocking")
+        }
 
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
 
@@ -643,7 +655,9 @@ final class SessionService: ObservableObject {
         // Re-block the apps and restore monitoring as a backstop for the remaining
         // window. FitnessConsequenceService.handleExpired also clears shields on the
         // polling timer, so the user can never be left permanently locked out.
-        shieldService.reapplyShields()
+        if !shieldService.reapplyShields() {
+            TitheLog.session.error("chooseFitnessEarnBack: shield restore failed — earn-back window running WITHOUT app blocking")
+        }
         let remainingMinutes = max(0, Int(scheduledEnd.timeIntervalSinceNow / 60))
         if remainingMinutes > 0 {
             shieldService.startMonitoring(durationMinutes: remainingMinutes)

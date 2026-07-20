@@ -9,6 +9,12 @@ class SessionStore: ObservableObject {
 
     @Published private(set) var sessions: [FocusSession] = []
 
+    /// Set when load() found persisted data that failed to decode. While true,
+    /// save() refuses to write — otherwise the empty in-memory array would
+    /// overwrite the blob and permanently erase the user's session history.
+    /// Cleared only by an explicit clear() (the user intentionally discarding it).
+    private var loadFailed = false
+
     init() {
         sessions = load()
     }
@@ -28,6 +34,8 @@ class SessionStore: ObservableObject {
     func clear() {
         sessions = []
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionHistory)
+        // The (possibly undecodable) blob is intentionally gone — writing is safe again.
+        loadFailed = false
     }
 
     // MARK: - Computed Stats
@@ -109,14 +117,30 @@ class SessionStore: ObservableObject {
     // MARK: - Persistence
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(sessions) else { return }
-        AppGroup.defaults.set(data, forKey: AppGroup.Keys.sessionHistory)
+        guard !loadFailed else {
+            TitheLog.session.error("SessionStore.save skipped — earlier decode failure; refusing to overwrite persisted session history")
+            return
+        }
+        do {
+            let data = try JSONEncoder().encode(sessions)
+            AppGroup.defaults.set(data, forKey: AppGroup.Keys.sessionHistory)
+        } catch {
+            TitheLog.session.error("SessionStore.save failed to encode \(self.sessions.count) sessions — latest session NOT persisted: \(error)")
+        }
     }
 
     private func load() -> [FocusSession] {
-        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.sessionHistory),
-              let decoded = try? JSONDecoder().decode([FocusSession].self, from: data)
-        else { return [] }
-        return decoded
+        // No data at all is the normal first-launch case — distinct from a
+        // blob that exists but cannot be decoded.
+        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.sessionHistory) else {
+            return []
+        }
+        do {
+            return try JSONDecoder().decode([FocusSession].self, from: data)
+        } catch {
+            loadFailed = true
+            TitheLog.session.error("SessionStore.load failed to decode session history (\(data.count) bytes) — running with empty in-memory history; persisted blob preserved: \(error)")
+            return []
+        }
     }
 }

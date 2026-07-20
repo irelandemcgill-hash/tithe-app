@@ -20,7 +20,10 @@ protocol ShieldEnforcementProtocol {
     func stopMonitoring()
 
     /// Reads persisted FamilyActivitySelection from the App Group and re-applies shields.
-    func reapplyShields()
+    /// Returns false when the persisted selection is missing or fails to decode —
+    /// shields are NOT restored in that case and the caller must react.
+    @discardableResult
+    func reapplyShields() -> Bool
 }
 
 // MARK: - ShieldEnforcementService
@@ -82,12 +85,24 @@ final class ShieldEnforcementService: ShieldEnforcementProtocol {
     ///
     /// Used after the user taps "Stay Focused" in Gate 2 to restore shields that were
     /// temporarily lifted when evaluating the early-exit request.
-    func reapplyShields() {
-        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
-              let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)
-        else { return }
-
-        applyShields(selection: selection)
+    ///
+    /// Returns false when the persisted selection is missing or fails to decode.
+    /// A silent return here previously left the user believing blocking resumed
+    /// while every app stayed unshielded.
+    @discardableResult
+    func reapplyShields() -> Bool {
+        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData) else {
+            TitheLog.session.error("reapplyShields failed: no blockedAppsData in App Group — shields NOT restored")
+            return false
+        }
+        do {
+            let selection = try JSONDecoder().decode(FamilyActivitySelection.self, from: data)
+            applyShields(selection: selection)
+            return true
+        } catch {
+            TitheLog.session.error("reapplyShields failed: blockedAppsData decode error — shields NOT restored: \(error)")
+            return false
+        }
     }
 
     // MARK: - Schedule Helper

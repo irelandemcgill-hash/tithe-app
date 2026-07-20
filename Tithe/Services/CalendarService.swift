@@ -66,6 +66,11 @@ final class CalendarService: ObservableObject {
 
     static let rescanTaskIdentifier = "tithe.calendar.rescan"
 
+    /// Set when a BGTaskScheduler submit throws. One swallowed failure used to
+    /// break the 15-minute rescan chain until relaunch; rescanIfEnabled (which
+    /// runs on every foreground pass) retries the submit while this is set.
+    private var needsRescanResubmit = false
+
     init(
         eventStore: EventStoreProtocol = EKEventStore(),
         sessionService: SessionService? = nil,
@@ -137,6 +142,12 @@ final class CalendarService: ObservableObject {
     // MARK: - Rescan (CAL-02)
 
     func rescanIfEnabled() async {
+        // Foreground-resubmit fallback: this method runs on every scene-phase
+        // .active pass (TitheApp), so a background-submit failure heals on the
+        // next foreground instead of killing the rescan chain until relaunch.
+        if needsRescanResubmit {
+            scheduleNextRescan()
+        }
         guard AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled) else { return }
         let events = fetchUpcomingEvents(within: 15)
         guard let first = events.first else { return }
@@ -185,7 +196,13 @@ final class CalendarService: ObservableObject {
     func scheduleNextRescan() {
         let request = BGAppRefreshTaskRequest(identifier: Self.rescanTaskIdentifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
-        try? taskScheduler.submit(request)
+        do {
+            try taskScheduler.submit(request)
+            needsRescanResubmit = false
+        } catch {
+            needsRescanResubmit = true
+            TitheLog.calendar.error("BGTaskScheduler submit failed — calendar rescan chain broken until resubmit: \(error.localizedDescription)")
+        }
     }
 
     // MARK: - Fetch Events

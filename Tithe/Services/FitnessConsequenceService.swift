@@ -286,8 +286,11 @@ final class FitnessConsequenceService: ObservableObject {
             weeklyBreakCount: weeklyBreakCount
         )
 
-        if let data = try? JSONEncoder().encode(debt) {
+        do {
+            let data = try JSONEncoder().encode(debt)
             defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+        } catch {
+            TitheLog.session.error("FitnessConsequenceService: carry-forward debt encode failed — owed fitness debt NOT persisted: \(error)")
         }
     }
 
