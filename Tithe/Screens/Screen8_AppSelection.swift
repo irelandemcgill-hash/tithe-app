@@ -33,6 +33,19 @@ struct Screen8_AppSelection: View {
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: hasSelected)
         .familyActivityPicker(isPresented: $showPicker, selection: $activitySelection)
+#if targetEnvironment(simulator)
+        // The picker is Apple's out-of-process Screen Time surface; the
+        // simulator's daemon never grants, so taps inside it don't register
+        // and the selection returns empty — Continue could never unlock here.
+        // On a simulator, closing the picker advances to the confirmation
+        // state regardless. Absent from device builds, where a real
+        // selection remains required.
+        .onChange(of: showPicker) { _, isShowing in
+            if !isShowing && !hasSelected {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) { hasSelected = true }
+            }
+        }
+#endif
         .onChange(of: activitySelection) { _, newSelection in
             let count = newSelection.applicationTokens.count +
                         newSelection.categoryTokens.count +
