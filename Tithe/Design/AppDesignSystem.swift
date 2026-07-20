@@ -86,6 +86,13 @@ enum AppColor {
     static let creamWarmBottom = Color(hex: "#E7DBC4")
     static let skyTop      = Color(hex: "#C7DBEC")
     static let skyBottom   = Color(hex: "#AEC9E0")
+    /// Radial highlight at the center of the mist instrument ground
+    /// (AuditMistGround) — a lighter mist that falls off to `mist`.
+    static let mistLight   = Color(hex: "#DDE7F4")
+    /// CommitmentCover 168° espresso gradient, top stop (mid stop = `deepEspresso`).
+    static let espressoCoverTop    = Color(hex: "#34251F")
+    /// CommitmentCover espresso gradient, bottom stop.
+    static let espressoCoverBottom = Color(hex: "#1D1413")
 }
 
 // MARK: - Gradient grounds (UI 2.0)

@@ -42,7 +42,7 @@ struct TitheSuedeBackground: View {
                     stops: [
                         .init(color: Color.white.opacity(0.6), location: 0),
                         .init(color: Color.white.opacity(0), location: 0.44),
-                        .init(color: Color(hex: "141E2D").opacity(0.32), location: 1),
+                        .init(color: TitheColors.suedeSheenShadow.opacity(0.32), location: 1),
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -54,7 +54,7 @@ struct TitheSuedeBackground: View {
                 RadialGradient(
                     stops: [
                         .init(color: Color.clear, location: 0.54),
-                        .init(color: Color(hex: "2C3C52").opacity(0.55), location: 1),
+                        .init(color: TitheColors.suedeVignette.opacity(0.55), location: 1),
                     ],
                     center: UnitPoint(x: 0.5, y: 0.06),
                     startRadius: 0,
@@ -241,7 +241,7 @@ enum TitheSuedeChrome {
     /// ground (below the 3:1 UI minimum), accepted because the ink FILL — which
     /// carries the actual progress value — passes at ~12:1. Bumped from the
     /// design's 0.14 for visibility.
-    static let progressTrack = Color(hex: "1E1515").opacity(0.22)
+    static let progressTrack = TitheColors.espressoDeep.opacity(0.22)
     static let progressFill = TitheColors.espressoDeep
 }
 

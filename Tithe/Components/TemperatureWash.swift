@@ -16,9 +16,9 @@ struct CommitmentCover: View {
         ZStack {
             LinearGradient(
                 stops: [
-                    .init(color: Color(hex: "#34251F"), location: 0),
-                    .init(color: Color(hex: "#271B1B"), location: 0.56),
-                    .init(color: Color(hex: "#1D1413"), location: 1),
+                    .init(color: AppColor.espressoCoverTop, location: 0),
+                    .init(color: AppColor.deepEspresso, location: 0.56),
+                    .init(color: AppColor.espressoCoverBottom, location: 1),
                 ],
                 startPoint: .top, endPoint: .bottom
             )

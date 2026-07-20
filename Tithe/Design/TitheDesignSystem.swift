@@ -230,6 +230,13 @@ enum TitheColors {
     /// knob (rgba(120,16,16,.4)); apply `.opacity(0.4)` at the call site.
     static let stakeKnobBorder = Color(hex: "781010")
 
+    /// Directional-sheen dark stop — the lower shadow of the suede sheen
+    /// gradient (TitheSuedeBackground); apply `.opacity(0.32)` at the call site.
+    static let suedeSheenShadow = Color(hex: "141E2D")
+    /// Vignette ink — the bottom stop of the suede vignette
+    /// (TitheSuedeBackground); apply `.opacity(0.55)` at the call site.
+    static let suedeVignette = Color(hex: "2C3C52")
+
     // Ink ramp on suede grounds (espressoDeep at the design file's exact alphas).
     /// Hairline borders + progress track on suede.
     static let inkLine = Color(hex: "1E1515").opacity(0.12)
@@ -407,6 +414,12 @@ struct TitheTypography {
     static let suedeTitleHero = Font.custom("NeueHaasDisplay-Bold", size: 32, relativeTo: .title)
     /// Audit question prompt — Figtree ExtraBold 24.
     static let suedeQuestionTitle = Font.custom("NeueHaasDisplay-Bold", size: 24, relativeTo: .title2)
+    /// Info-sheet title (SuedeInfoSheet) — Bold 24; same value as
+    /// suedeQuestionTitle, kept as its own semantic role.
+    static let suedeSheetTitle = Font.custom("NeueHaasDisplay-Bold", size: 24, relativeTo: .title2)
+    /// Audit selection-pill label (AuditPill) — Bold 17.5; sits just under
+    /// suedePill (18) and stays 17.5 to match the shipped rendering exactly.
+    static let suedeAuditPill = Font.custom("NeueHaasDisplay-Bold", size: 17.5, relativeTo: .body)
 }
 
 // MARK: - Spacing Tokens

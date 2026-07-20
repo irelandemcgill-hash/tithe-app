@@ -312,7 +312,7 @@ enum AuditContent {
 struct AuditMistGround: View {
     var body: some View {
         RadialGradient(
-            colors: [Color(hex: "#DDE7F4"), AppColor.mist],
+            colors: [AppColor.mistLight, AppColor.mist],
             center: UnitPoint(x: 0.75, y: 0.06),
             startRadius: 0, endRadius: 620
         )
