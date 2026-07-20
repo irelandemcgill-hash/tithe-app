@@ -17,7 +17,7 @@ struct FitnessRingView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Text("PROTOTYPE — not final design")
+            Text("PROTOTYPE. Not final design")
                 .font(.caption)
                 .foregroundColor(.secondary)
 
@@ -30,7 +30,7 @@ struct FitnessRingView: View {
                     Text(progress.isFullyMet ? "Unlocked" : "Keep moving")
                         .font(.title2)
                     if progress.isFullyMet {
-                        Text("Apps unlock automatically — no button needed")
+                        Text("Apps unlock automatically. No button needed.")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }

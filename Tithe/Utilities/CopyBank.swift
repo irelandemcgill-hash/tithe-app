@@ -340,14 +340,32 @@ enum CopyBank {
     }
 
     // ============================================================
-    // MARK: 9. Notifications (subscription category only)
+    // MARK: 9. Notifications
     // ============================================================
-    // Inventory: section 9.5 + 9.6. Focus reminders, session summaries,
-    // redirect encouragement, and re-engagement live in
+    // Inventory: section 9.5 + 9.6. Session summaries live in
     // NotificationService.Copy — they are functionally adjacent to the
-    // notification dispatch code and stay there. Only the subscription
+    // notification dispatch code and stay there. The subscription
     // upsell / post-trial cadence sits here, since those are calendar-
     // scheduled and gated on subscription state (not notification state).
+    // The schedule-reminder and weekly-summary bodies below were moved
+    // here from inline strings in NotificationService (2026-07 voice
+    // audit) so they sit under bank review like everything else.
+
+    /// Recurring reminder and summary notification bodies. Voice:
+    /// observational, factual. The app states what is happening; it
+    /// does not coach.
+    // pending review
+    enum Notifications {
+        /// Schedule reminder — fires 5 minutes before a recurring focus
+        /// schedule. States the fact; no coaching line.
+        static func scheduleReminderBody(timeString: String) -> String {
+            "Your \(timeString) focus session starts in 5 minutes."
+        }
+
+        /// Weekly summary — fires Sunday 7pm. States the fact and points
+        /// to the record.
+        static let weeklySummaryBody = "Another week is on the record. Your session history has the details."
+    }
 
     // MARK: - Starting Schedule
     //

@@ -287,7 +287,7 @@ final class NotificationService: ObservableObject {
         timeComponents.hour = startHour
         timeComponents.minute = startMinute
         let timeString = formatter.string(from: Calendar.current.date(from: timeComponents) ?? Date())
-        content.body = "Your \(timeString) focus session starts in 5 minutes. Time to show up."
+        content.body = CopyBank.Notifications.scheduleReminderBody(timeString: timeString)
         content.sound = .default
 
         // Compute 5-minute-before time
@@ -350,7 +350,7 @@ final class NotificationService: ObservableObject {
 
         let content = UNMutableNotificationContent()
         content.title = "Your Week in Focus"
-        content.body = "Another week of showing up. Check your session history to see how far you've come."
+        content.body = CopyBank.Notifications.weeklySummaryBody
         content.sound = .default
 
         var components = DateComponents()

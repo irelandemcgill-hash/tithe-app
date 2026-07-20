@@ -513,7 +513,7 @@ struct SettingsView: View {
                     Button("Continue") { showValuesQuiz = true }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text("Changing your method may involve identity verification and linking accounts — a few guided minutes.")
+                    Text("Changing your method may involve identity verification and linking accounts. A few guided minutes.")
                 }
 
                 sectionDivider
