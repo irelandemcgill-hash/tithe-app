@@ -354,6 +354,15 @@ struct PaywallView: View {
         Task {
             await subscriptionService.restore()
             isLoading = false
+            // A failed sync previously left this button a silent dead end.
+            // Surface the service-provided error through the same alert the
+            // purchase path uses. Skip it when restore actually revealed an
+            // active subscription, since the paywall dismisses reactively.
+            if !subscriptionService.isSubscribed,
+               let restoreError = subscriptionService.purchaseError {
+                errorMessage = restoreError
+                showError = true
+            }
         }
     }
 }

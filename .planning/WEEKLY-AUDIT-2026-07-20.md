@@ -105,3 +105,11 @@ Listed so future scans tune out these patterns.
 3. A11y HIGHs — FieldRow `.combine`, SlideToAct action attachment, SilverCard fixed height; all in AppControls.swift so they can land as one reviewed pass.
 4. Token MEDIUMs — two batch tokenization commits (TemperatureWash, TitheSuedeBackground) plus the four one-off font/color fixes.
 5. Re-queue the 17 unverified overflow candidates (6 a11y, 11 silent-failures) for next week's verification pass.
+
+---
+
+## Deferred to next week's review (2026-07-27)
+
+- **CMO review of `CopyBank.Notifications`** — the two strings added in commit 9b3221a (`scheduleReminderBody`, `weeklySummaryBody`) carry `// pending review` markers and ship-block on CMO sign-off. Founder deferred the review on 2026-07-20 ("skip the copybank review for now and mark as a review for next week").
+- **17 unverified-overflow candidates** (6 a11y, 11 silent-failures) from this run's Scan phase — re-verify in the next `/tithe-audit` pass.
+- **UpsellModalView has no Restore Purchases affordance** (found 2026-07-21 while wiring restore-error display; the other two paywall surfaces have it). SubscriptionService's own comments cite Guideline 3.1.1 on always exposing Restore. Triage whether this surface needs one — new UI, so founder/design call, routed through tithe-product-designer if pursued.

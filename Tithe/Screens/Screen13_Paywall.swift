@@ -273,6 +273,12 @@ struct Screen13_Paywall: View {
                             // If restore reveals an active subscription, advance
                             if subscriptionService.isSubscribed {
                                 advancePastPaywall()
+                            } else if let restoreError = subscriptionService.purchaseError {
+                                // A failed sync previously left this a silent
+                                // dead-end tap. Reuse the purchase-path alert
+                                // with the service-provided message.
+                                errorMessage = restoreError
+                                showError = true
                             }
                         }
                     }
