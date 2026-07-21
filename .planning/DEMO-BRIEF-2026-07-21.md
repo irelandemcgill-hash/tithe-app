@@ -16,7 +16,7 @@ Tithe is an iOS focus app where breaking your own commitment carries a real cons
 2. **Dashboard** — hours reclaimed as the primary accumulation, the Lock In action, projection copy.
 3. **A session and the shield** — start a focus session, then try to open a blocked app: Apple's shield renders the quote pool ("The world profits from your attention every day. This is the hour it profits you."). Attempting to leave a session reaches the consequence moment: *"What are you choosing right now?"* — deliberate friction, chosen on purpose.
 4. **The consequence** — charity is live (checkout completes on Every.org's own page); fitness sets a HealthKit earn-back goal with a live progress ring; savings is dark at launch (below).
-5. **Community** — the editorial feed that shipped this week: a weekday strip over eight Tithe-authored pieces. Full text inline, system share sheet, no likes, no comments, nothing member-generated. Quiet proof, not broadcast.
+5. **Community** — the editorial feed that shipped this week, redesigned to editorial discovery: image-led cards over eight Tithe-authored pieces opening into a full-text reader, plus a rotating Tithe quote card. System share sheet, no likes, no comments, nothing member-generated. Quiet proof, not broadcast.
 6. **Clarity** — the algorithm audit (three beats: diagnosis → evaluation → redirection), goals with per-session attribution, patterns that surface after a week of practice.
 
 **TestFlight notes:** purchases run in sandbox — nothing charges; the 14-day trial is time-compressed, so subscription states move faster than real time.

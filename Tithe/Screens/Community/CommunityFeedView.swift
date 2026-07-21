@@ -1,20 +1,28 @@
 import SwiftUI
+import UIKit
 
-// MARK: - CommunityFeedView (Community light V1 — Decision #17, founder GO 2026-07-15)
+// MARK: - CommunityFeedView (editorial discovery — founder discrepancy #2)
 
-/// The Community tab's editorial feed: a day strip (visual orientation only —
-/// NOT a completion tracker; no checkmarks, no progress) above Tithe-authored
-/// pieces (title + full body, no truncation, no "read more"). No likes, no
-/// comments, nothing member-generated — those are the mechanics this product
-/// indicts.
+/// The Community tab's editorial feed, redesigned from the calendar-flavored
+/// V1 (Decision #17) to imagery-led discovery: editorial cards (image on top
+/// when the piece has one, title, a two-line excerpt) that push a full
+/// reader, plus ONE typographic quote card after the first piece. The V1
+/// weekday strip is REMOVED — calendar semantics live on the Schedule tab;
+/// the service's day-anchor ordering (today's piece leads) is untouched.
+///
+/// Still true from V1: no likes, no comments, no search, nothing
+/// member-generated — those are the mechanics this product indicts. Sharing
+/// is the only outbound affordance.
 ///
 /// Content: CommunityFeedService (one fetch per appearance, bundled seed as
 /// the never-blank fallback). The tab is feed-only at launch — the aggregate
 /// presence module is deferred per Decision #19 (see the note in `body`);
 /// this view intentionally starts no CommunityService listeners.
 ///
-/// Share: the system share sheet on each card — the set was written to be
-/// screenshot/share-legible. Sharing is the only outbound affordance.
+/// Imagery contract: card/hero art is generated in parallel into
+/// Assets.xcassets as imagesets named `community-<piece id>`. A missing
+/// imageset degrades to the typographic card/reader with no image gap —
+/// never a placeholder, never a broken frame.
 struct CommunityFeedView: View {
 
     @StateObject private var feedService = CommunityFeedService()
@@ -22,6 +30,9 @@ struct CommunityFeedView: View {
     /// Guards both retry buttons against double-taps while a re-fetch is in
     /// flight (build-16 sweep — mirrors the paywall retries).
     @State private var isRetrying = false
+
+    /// The piece the member tapped into — drives the reader push.
+    @State private var openedPiece: CommunityPost?
 
     /// Ghost cards for the loading skeleton — real card geometry from the
     /// bundled seed so the placeholder respects Dynamic Type. Static: the
@@ -39,11 +50,6 @@ struct CommunityFeedView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Spacer().frame(height: TitheSpacing.xl)
 
-                    CommunityDayStrip(todayAnchor: CommunityFeedService.dayAnchor(for: Date()))
-                        .padding(.horizontal, TitheSpacing.xl)
-
-                    Spacer().frame(height: TitheSpacing.xxl)
-
                     feedContent
                         .padding(.horizontal, TitheSpacing.xl)
 
@@ -60,6 +66,9 @@ struct CommunityFeedView: View {
             }
         }
         .navigationTitle(CopyBank.Redesign.Navigation.communityTab)
+        .navigationDestination(item: $openedPiece) { piece in
+            CommunityPieceReaderView(piece: piece)
+        }
         .onAppear {
             feedService.recordAppearance()
         }
@@ -98,8 +107,19 @@ struct CommunityFeedView: View {
                     // (quiet notice + retry), never silent.
                     feedUnreachableNotice
                 }
-                ForEach(feedService.posts) { post in
-                    CommunityPostCard(post: post)
+                ForEach(Array(feedService.posts.enumerated()), id: \.element.id) { index, post in
+                    CommunityPieceCard(post: post) {
+                        openedPiece = post
+                    }
+
+                    // Quote-card placement + share format pending CMO pass.
+                    // ONE typographic quote after the first piece — drawn from
+                    // the locked shield pool, rotated by ISO week-of-year
+                    // (deterministic; every member sees the same quote all
+                    // week). Never a second one.
+                    if index == 0, let quote = CommunityEditorial.weeklyQuote(for: Date()) {
+                        CommunityQuoteCard(quote: quote)
+                    }
                 }
             }
         }
@@ -114,7 +134,7 @@ struct CommunityFeedView: View {
                     .padding(.vertical, TitheSpacing.xxxl)
             } else {
                 ForEach(Self.ghostPosts) { post in
-                    CommunityPostCard(post: post)
+                    CommunityPieceCard(post: post, open: {})
                         .redacted(reason: .placeholder)
                         .allowsHitTesting(false)
                 }
@@ -179,81 +199,165 @@ struct CommunityFeedView: View {
 
 }
 
-// MARK: - CommunityDayStrip
+// MARK: - CommunityEditorial (pure derivations — table-tested)
 
-/// Seven weekday anchors, Monday-first (the editorial arc opens on Monday's
-/// piece and closes on Sunday's), today marked with a quiet dot. Purely
-/// visual orientation — decorative for VoiceOver; the content order (today's
-/// piece sorts first) carries the same information.
-private struct CommunityDayStrip: View {
+/// Display-layer derivations for the editorial surfaces, kept pure so
+/// CommunityFeedTests can table-test them without rendering: the card
+/// excerpt, the weekly quote rotation, and the imagery naming contract.
+/// No store coupling, no Date.now inside — callers pass the date.
+enum CommunityEditorial {
 
-    let todayAnchor: String
-
-    /// Locale weekday symbols are Sunday-first; reorder to Monday-first to
-    /// match `CommunityFeedService.weekAnchors`.
-    private var letters: [String] {
-        let symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
-        return Array(symbols[1...]) + [symbols[0]]
+    /// Imagery contract: imagesets are generated into Assets.xcassets as
+    /// `community-<piece id>` (id == slug). Card and reader both resolve
+    /// through here so the convention cannot drift between surfaces.
+    static func imageName(for piece: CommunityPost) -> String {
+        "community-\(piece.id)"
     }
 
-    private var todayIndex: Int? {
-        CommunityFeedService.weekAnchors.firstIndex(of: todayAnchor)
-    }
+    /// Card/hero art aspect (width:height). 3:2, filled and clipped.
+    static let imageAspect: CGFloat = 3.0 / 2.0
 
-    var body: some View {
-        HStack(spacing: TitheSpacing.sm) {
-            ForEach(Array(letters.enumerated()), id: \.offset) { index, letter in
-                VStack(spacing: TitheSpacing.xs) {
-                    Text(letter)
-                        .font(TitheTypography.labelSmall)
-                        .foregroundColor(
-                            index == todayIndex
-                                ? TitheColors.primaryText
-                                : TitheColors.secondaryText
-                        )
-                        .lineLimit(1)
+    /// An opener under this length borrows the second sentence so the
+    /// excerpt reliably fills its two lines instead of dangling.
+    static let shortOpenerCharacterCount = 60
 
-                    Circle()
-                        .fill(index == todayIndex ? TitheColors.accent : Color.clear)
-                        .frame(width: TitheSpacing.xs, height: TitheSpacing.xs)
-                }
-                .frame(maxWidth: .infinity)
+    /// The card excerpt: the body's first sentence, plus the second when the
+    /// opener is short. The view clamps to two lines — this derivation only
+    /// decides which sentence(s) feed those lines. Foundation's sentence
+    /// enumeration handles abbreviation-safe boundaries; a body with no
+    /// terminal punctuation passes through whole (the line clamp still
+    /// governs).
+    static func excerpt(from body: String) -> String {
+        let text = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return "" }
+
+        var sentences: [String] = []
+        text.enumerateSubstrings(in: text.startIndex..., options: .bySentences) { substring, _, _, stop in
+            let trimmed = substring?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !trimmed.isEmpty {
+                sentences.append(trimmed)
             }
+            if sentences.count == 2 { stop = true }
         }
-        .accessibilityHidden(true)
+
+        guard let first = sentences.first else { return text }
+        if first.count < shortOpenerCharacterCount, sentences.count > 1 {
+            return first + " " + sentences[1]
+        }
+        return first
+    }
+
+    /// ISO-8601 calendar in the member's timezone — "this week" as the
+    /// member lives it, deterministic within it.
+    static var isoWeekCalendar: Calendar {
+        Calendar(identifier: .iso8601)
+    }
+
+    /// Pure index math for the weekly rotation, split out for table tests:
+    /// week 1 → index 0, ascending, wrapping at the pool size.
+    static func weeklyQuoteIndex(week: Int, poolCount: Int) -> Int {
+        guard poolCount > 0 else { return 0 }
+        return (max(week, 1) - 1) % poolCount
+    }
+
+    /// The week's quote from the locked shield pool
+    /// (CopyBank.Redesign.Shield.quotePool — six approved lines; this
+    /// surface writes NO quote copy of its own). Deterministic by ISO
+    /// week-of-year: same week, same quote, every member, no randomness.
+    static func weeklyQuote(
+        for date: Date,
+        calendar: Calendar = isoWeekCalendar,
+        pool: [String] = CopyBank.Redesign.Shield.quotePool
+    ) -> String? {
+        guard !pool.isEmpty else { return nil }
+        let week = calendar.component(.weekOfYear, from: date)
+        return pool[weeklyQuoteIndex(week: week, poolCount: pool.count)]
     }
 }
 
-// MARK: - CommunityPostCard
+// MARK: - CommunityEditorialCopy (staged strings — CopyBank candidates)
 
-/// One editorial piece: title + full body (80–150 words — no truncation, no
-/// "read more" engagement lever) + the system share sheet. Title and body
-/// combine into one VoiceOver element; the share affordance stays separately
-/// focusable.
-private struct CommunityPostCard: View {
+/// New editorial-discovery strings staged locally per the redesign contract
+/// (CopyBank is not edited from this surface). Every entry is queued for
+/// tithe-copywriter/CMO review before promotion into the bank.
+enum CommunityEditorialCopy {
+
+    /// VoiceOver label for a piece card — "<title>, article".
+    /// CopyBank candidate
+    static func articleCardLabel(title: String) -> String {
+        "\(title), article"
+    }
+
+    /// VoiceOver label for the quote card — "Quote: <text>".
+    /// CopyBank candidate
+    static func quoteCardLabel(text: String) -> String {
+        "Quote: \(text)"
+    }
+
+    /// VoiceOver label for the quote card's share affordance.
+    /// CopyBank candidate
+    static let shareQuoteLabel = "Share this quote"
+}
+
+// MARK: - CommunityPieceCard
+
+/// One editorial card: imagery on top when the piece has generated art
+/// (3:2, filled, clipped — absent art degrades to the typographic card with
+/// no gap), title, a two-line excerpt, and the share affordance. Tapping the
+/// card opens the full reader. creamDark surface on the skye ground.
+///
+/// Accessibility: the tappable editorial content is ONE button labeled
+/// "<title>, article"; the share affordance stays separately focusable with
+/// its per-piece label; the image is decorative.
+private struct CommunityPieceCard: View {
 
     let post: CommunityPost
+    let open: () -> Void
 
     private var shareText: String {
         "\(post.title)\n\n\(post.body)"
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: TitheSpacing.md) {
-            VStack(alignment: .leading, spacing: TitheSpacing.sm) {
-                Text(post.title)
-                    .font(TitheTypography.headlineSmall)
-                    .foregroundColor(TitheColors.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+    private var cardImage: UIImage? {
+        UIImage(named: CommunityEditorial.imageName(for: post))
+    }
 
-                Text(post.body)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.primaryText)
-                    .lineSpacing(TitheSpacing.xs)
-                    .fixedSize(horizontal: false, vertical: true)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: open) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let image = cardImage {
+                        Color.clear
+                            .aspectRatio(CommunityEditorial.imageAspect, contentMode: .fit)
+                            .overlay(
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .scaledToFill()
+                            )
+                            .clipped()
+                            .accessibilityHidden(true)
+                    }
+
+                    VStack(alignment: .leading, spacing: TitheSpacing.sm) {
+                        Text(post.title)
+                            .font(TitheTypography.headlineSmall)
+                            .foregroundColor(TitheColors.primaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(CommunityEditorial.excerpt(from: post.body))
+                            .font(TitheTypography.bodySmall)
+                            .foregroundColor(TitheColors.secondaryText)
+                            .lineSpacing(TitheSpacing.xs)
+                            .lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, TitheSpacing.xl)
+                    .padding(.top, TitheSpacing.xl)
+                    .multilineTextAlignment(.leading)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+            .buttonStyle(.plain)
+            .accessibilityLabel(CommunityEditorialCopy.articleCardLabel(title: post.title))
 
             HStack {
                 Spacer()
@@ -268,17 +372,66 @@ private struct CommunityPostCard: View {
                 }
                 .accessibilityLabel(CopyBank.Community.sharePieceLabel(title: post.title))
             }
+            .padding(.horizontal, TitheSpacing.md)
+            .padding(.bottom, TitheSpacing.xs)
         }
-        .padding(TitheSpacing.xl)
-        .background(
+        .background(TitheColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: TitheRadius.card))
+        .overlay(
             RoundedRectangle(cornerRadius: TitheRadius.card)
-                .fill(TitheColors.surface.opacity(TitheOpacity.heavy))
-                .overlay(
-                    RoundedRectangle(cornerRadius: TitheRadius.card)
-                        .strokeBorder(
-                            TitheColors.border.opacity(TitheOpacity.half),
-                            lineWidth: TitheLayout.hairline
+                .strokeBorder(
+                    TitheColors.border.opacity(TitheOpacity.half),
+                    lineWidth: TitheLayout.hairline
+                )
+        )
+    }
+}
+
+// MARK: - CommunityQuoteCard
+
+/// The typographic beat in the feed: one locked shield quote in display type
+/// on the creamDark surface — no attribution line, no interaction beyond the
+/// share affordance (the quote text shares as-is).
+// Quote-card placement + share format pending CMO pass
+private struct CommunityQuoteCard: View {
+
+    let quote: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(quote)
+                .font(TitheTypography.headlineMedium)
+                .foregroundColor(TitheColors.primaryText)
+                .lineSpacing(TitheSpacing.xs)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, TitheSpacing.xl)
+                .padding(.top, TitheSpacing.xxl)
+                .accessibilityLabel(CommunityEditorialCopy.quoteCardLabel(text: quote))
+
+            HStack {
+                Spacer()
+                ShareLink(item: quote) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(TitheTypography.labelLarge)
+                        .foregroundColor(TitheColors.secondaryText)
+                        .frame(
+                            width: TitheLayout.minTapTarget,
+                            height: TitheLayout.minTapTarget
                         )
+                }
+                .accessibilityLabel(CommunityEditorialCopy.shareQuoteLabel)
+            }
+            .padding(.horizontal, TitheSpacing.md)
+            .padding(.bottom, TitheSpacing.xs)
+        }
+        .background(TitheColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: TitheRadius.card))
+        .overlay(
+            RoundedRectangle(cornerRadius: TitheRadius.card)
+                .strokeBorder(
+                    TitheColors.border.opacity(TitheOpacity.half),
+                    lineWidth: TitheLayout.hairline
                 )
         )
     }

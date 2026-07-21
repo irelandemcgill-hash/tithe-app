@@ -126,6 +126,8 @@ enum CommitmentGeneratorService {
         case .snapchat: fallback = "Review notification frequency in Snapchat settings"
         case .facebook: fallback = "Review notification settings in Facebook"
         case .reddit: fallback = "Set a daily time reminder in Reddit settings"
+        case .shopping: fallback = "Move shopping apps off your first home screen"
+        case .other: fallback = "Review notification settings for your most-used apps"
         }
         return [SchemaV4.AuditCommitment(platform: platform.rawValue, actionDescription: fallback)]
     }
@@ -205,6 +207,26 @@ enum CommitmentGeneratorService {
             ["Turn off reply notifications for low-stakes comments"],
             // Q4: Subreddit recommendation rabbit holes
             ["Unsubscribe from subreddits you joined from recommendations but rarely visit"],
+        ],
+        .shopping: [
+            // Q1: Urgency notifications (sales, price drops, back in stock)
+            ["Turn off price-drop and back-in-stock notifications", "Disable push notifications for shopping apps"],
+            // Q2: Endless personalized product feeds
+            ["Search directly for what you need instead of browsing the feed"],
+            // Q3: Manufactured scarcity (timers, low-stock warnings)
+            ["Wait 24 hours before buying anything found through a deal timer"],
+            // Q4: Cart and wishlist reward loops
+            ["Clear your cart and wishlist at the end of each week"],
+        ],
+        .other: [
+            // Q1: Notification doorways into unplanned sessions
+            ["Turn off non-essential notifications for your most-opened apps"],
+            // Q2: Autoplay and next-up queues
+            ["Disable autoplay wherever the setting exists"],
+            // Q3: Below-deliberation launch habit
+            ["Move your most-reached-for apps off the first home screen"],
+            // Q4: Session drift past the original task
+            ["Set an app timer for the app that pulls hardest"],
         ],
     ]
 }

@@ -13,6 +13,12 @@ enum AuditPlatform: String, CaseIterable, Identifiable, Codable {
     case snapchat
     case facebook
     case reddit
+    // Beyond-social pulls (founder discrepancy #1, 2026-07-21): shopping
+    // addictions and everything the named platforms miss. Content pending
+    // CMO pass. rawValue persistence is additive — stored audits decode
+    // unchanged, and AuditService's compactMap tolerates both directions.
+    case shopping
+    case other
 
     var id: String { rawValue }
 
@@ -25,6 +31,8 @@ enum AuditPlatform: String, CaseIterable, Identifiable, Codable {
         case .snapchat: return "Snapchat"
         case .facebook: return "Facebook"
         case .reddit: return "Reddit"
+        case .shopping: return "Shopping"
+        case .other: return "Other apps"
         }
     }
 
@@ -37,6 +45,8 @@ enum AuditPlatform: String, CaseIterable, Identifiable, Codable {
         case .snapchat: return "message"
         case .facebook: return "person.2"
         case .reddit: return "text.bubble"
+        case .shopping: return "bag"
+        case .other: return "square.grid.2x2"
         }
     }
 }
@@ -117,6 +127,8 @@ enum AuditQuestionBank {
         case .snapchat: return snapchatQuestions
         case .facebook: return facebookQuestions
         case .reddit: return redditQuestions
+        case .shopping: return shoppingQuestions
+        case .other: return otherQuestions
         }
     }
 
@@ -413,6 +425,56 @@ enum AuditQuestionBank {
             platform: .reddit,
             questionText: "Do you browse subreddits that Reddit recommends, even when they are outside your usual interests?",
             context: "Subreddit recommendations create rabbit holes. The algorithm identifies adjacent communities based on behavioral overlap with other users, not your explicit interests."
+        ),
+    ]
+
+    // MARK: - Shopping (founder discrepancy #1, 2026-07-21 — pending CMO pass)
+
+    private static let shoppingQuestions = [
+        AuditQuestion(
+            platform: .shopping,
+            questionText: "Do you open shopping apps from notifications about sales, price drops, or items back in stock?",
+            context: "Shopping apps send urgency notifications tuned to your browsing history. The deadline is manufactured; the pull to check is the product."
+        ),
+        AuditQuestion(
+            platform: .shopping,
+            questionText: "When you open a shopping app for one item, do you end up browsing things you never planned to look at?",
+            context: "Product feeds are built like social feeds — algorithmically ranked, endless, and personalized to your taps. There is no end of the aisle to reach."
+        ),
+        AuditQuestion(
+            platform: .shopping,
+            questionText: "Do countdown timers, low-stock warnings, or limited-time deals speed up your buying decisions?",
+            context: "Scarcity cues are generated at display time to compress deliberation. The clock is a design element, not an inventory fact."
+        ),
+        AuditQuestion(
+            platform: .shopping,
+            questionText: "Do you add items to a cart or wishlist for the feeling of it, even when you know you may not buy them?",
+            context: "Carts and wishlists are reward loops of their own. Saving an item delivers a small completion hit that keeps the session going."
+        ),
+    ]
+
+    // MARK: - Other apps (founder discrepancy #1, 2026-07-21 — pending CMO pass)
+
+    private static let otherQuestions = [
+        AuditQuestion(
+            platform: .other,
+            questionText: "Do you pick up your phone for one notification and find yourself in a different app twenty minutes later?",
+            context: "Notifications are engineered doorways. Once the phone is in hand, every app on the first screen competes to capture the interruption."
+        ),
+        AuditQuestion(
+            platform: .other,
+            questionText: "Do the apps you use most queue up the next thing before you have finished the current one?",
+            context: "Autoplay and next-up queues remove the natural exit point. Continuing requires no decision; stopping does."
+        ),
+        AuditQuestion(
+            platform: .other,
+            questionText: "Do you sometimes find an app open in your hand without remembering deciding to open it?",
+            context: "High-frequency apps train a motor habit that runs below deliberation. The launch happens on cue — boredom, waiting, discomfort — not on intent."
+        ),
+        AuditQuestion(
+            platform: .other,
+            questionText: "Do your sessions run longer than the reason you opened the app required?",
+            context: "Feeds are optimized for time in the app, not task completion. The distance between done and closed is where the attention economy operates."
         ),
     ]
 }

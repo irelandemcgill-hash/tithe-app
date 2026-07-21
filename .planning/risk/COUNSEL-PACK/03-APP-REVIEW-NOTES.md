@@ -105,11 +105,13 @@ Dwolla production approval has issued.
 
 6. Navigate to Settings > Session History to view past sessions grouped by date.
 
-7. Tap the Community tab (person.2 icon) to view the Tithe-authored editorial feed: a
-   weekday strip above short pieces published by Tithe. Content is read-only — there is
-   no user-generated content in this app. *(Updated 2026-07-16 for build 16: the
-   aggregate-stats/friends/invites description that previously lived here described a
-   deferred social layer that does not render in this build.)*
+7. Tap the Community tab (person.2 icon) to view the Tithe-authored editorial feed:
+   editorial cards published by Tithe (title + short excerpt, with card imagery where
+   available) that open into a full-text reader, plus one rotating Tithe-authored
+   quote card. Content is read-only — there is no user-generated content in this app.
+   *(Updated 2026-07-21 for build 19: the weekday-strip layout described previously
+   was replaced by these editorial cards; content and read-only posture unchanged.
+   Prior update 2026-07-16 removed the deferred social-layer description.)*
 
 8. Tap the share icon on any piece to test the system share sheet (shares the piece
    text only).

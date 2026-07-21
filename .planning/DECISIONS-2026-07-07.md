@@ -158,3 +158,12 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     encode-failure logging. Scope of grant: error-visibility and write-protection only; no
     transfer, settlement, debit, purchase, or KYC logic changes. Source: /tithe-audit run
     2026-07-20 (WEEKLY-AUDIT-2026-07-20.md), silent-failures items 1-5, 7.
+23. **Founder walk discrepancies #1-2 (2026-07-21):** (a) Audit platforms widened beyond
+    social — Shopping + "Other apps" added to AuditPlatform with 4 mechanism questions
+    each and commitment-map coverage (content pending CMO pass); additive rawValues,
+    stored audits unaffected. (b) Community redesigned from day-strip feed to editorial
+    discovery per the founder's Open references: image-led cards + full-text reader +
+    one weekly quote card from the six locked shield quotes (no new quote copy; ISO-week
+    deterministic rotation). Day strip deleted — calendar semantics live in the Schedule
+    tab. Imagery via the tithe-imagery pipeline as `community-<id>` imagesets; cards
+    render typographic until assets land. Reviewer docs + demo brief updated same-day.

@@ -252,6 +252,82 @@ final class CommunityFeedTests: XCTestCase {
         XCTAssertNil(CommunityFeedService.post(fromFirestore: ["slug": "no-title"]))
     }
 
+    // MARK: - Editorial derivations (excerpt, weekly quote, imagery contract)
+
+    func testExcerptTakesFirstSentenceWhenOpenerCarries() {
+        let body = "The first sentence carries the premise and runs long enough to stand alone as the excerpt. The second sentence never shows. Neither does the third."
+        XCTAssertEqual(
+            CommunityEditorial.excerpt(from: body),
+            "The first sentence carries the premise and runs long enough to stand alone as the excerpt."
+        )
+    }
+
+    func testExcerptBorrowsSecondSentenceWhenOpenerIsShort() {
+        let body = "It works. The room stays quiet because presence, not applause, is the point of the practice. A third sentence."
+        XCTAssertEqual(
+            CommunityEditorial.excerpt(from: body),
+            "It works. The room stays quiet because presence, not applause, is the point of the practice."
+        )
+    }
+
+    func testExcerptPassesUnpunctuatedBodyThroughWhole() {
+        let body = "a single unpunctuated line"
+        XCTAssertEqual(CommunityEditorial.excerpt(from: body), body)
+    }
+
+    func testExcerptOfBlankBodyIsEmpty() {
+        XCTAssertEqual(CommunityEditorial.excerpt(from: "   \n  "), "")
+    }
+
+    func testEveryBundledSeedPieceYieldsAnExcerpt() {
+        for piece in CommunityFeedService.seedPosts(bundle: .main) {
+            XCTAssertFalse(
+                CommunityEditorial.excerpt(from: piece.body).isEmpty,
+                "empty excerpt for \(piece.slug)"
+            )
+        }
+    }
+
+    func testWeeklyQuoteIndexRotatesAndWraps() {
+        XCTAssertEqual(CommunityEditorial.weeklyQuoteIndex(week: 1, poolCount: 6), 0)
+        XCTAssertEqual(CommunityEditorial.weeklyQuoteIndex(week: 6, poolCount: 6), 5)
+        XCTAssertEqual(CommunityEditorial.weeklyQuoteIndex(week: 7, poolCount: 6), 0)
+        XCTAssertEqual(CommunityEditorial.weeklyQuoteIndex(week: 53, poolCount: 6), 4)
+        // Defensive floors — never trap on odd inputs.
+        XCTAssertEqual(CommunityEditorial.weeklyQuoteIndex(week: 0, poolCount: 6), 0)
+        XCTAssertEqual(CommunityEditorial.weeklyQuoteIndex(week: 5, poolCount: 0), 0)
+    }
+
+    func testWeeklyQuoteIsStableAcrossOneISOWeekAndDrawsFromLockedPool() {
+        // Fixed-timezone ISO calendar so the assertion never depends on the
+        // test host; production uses the member's timezone by default.
+        var iso = Calendar(identifier: .iso8601)
+        iso.timeZone = TimeZone(identifier: "UTC")!
+
+        let monday = CommunityEditorial.weeklyQuote(for: date(2026, 7, 20), calendar: iso)
+        let sunday = CommunityEditorial.weeklyQuote(for: date(2026, 7, 26), calendar: iso)
+        let nextMonday = CommunityEditorial.weeklyQuote(for: date(2026, 7, 27), calendar: iso)
+
+        XCTAssertNotNil(monday)
+        XCTAssertEqual(monday, sunday, "one quote per ISO week, edge to edge")
+        XCTAssertNotEqual(monday, nextMonday, "the week boundary rotates the quote")
+        XCTAssertTrue(
+            CopyBank.Redesign.Shield.quotePool.contains(monday!),
+            "the feed writes no quote copy of its own — locked shield pool only"
+        )
+    }
+
+    func testWeeklyQuoteOfEmptyPoolIsNil() {
+        XCTAssertNil(CommunityEditorial.weeklyQuote(for: date(2026, 7, 20), pool: []))
+    }
+
+    func testImageNameFollowsAssetContract() {
+        // Imagery is generated in parallel as `community-<piece id>`
+        // imagesets; this pins the code side of that contract.
+        let piece = post("phone-face-down", order: 3, anchor: "wednesday")
+        XCTAssertEqual(CommunityEditorial.imageName(for: piece), "community-phone-face-down")
+    }
+
     // MARK: - Telemetry (one counter, flat field)
 
     func testFeedViewedCounterIncrements() {

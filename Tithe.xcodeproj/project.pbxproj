@@ -202,6 +202,7 @@
 		AAA50025 /* Screen9B_LinkAccounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50025 /* Screen9B_LinkAccounts.swift */; };
 		AAA50100 /* SettlementServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50100 /* SettlementServiceTests.swift */; };
 		AAA50101 /* StartingScheduleBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50101 /* StartingScheduleBuilderTests.swift */; };
+		AB865A6ACF7F95C18DE76BFB /* CommunityPieceReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 074231F80F634C271D66B0A7 /* CommunityPieceReaderView.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B005CFF9833ECFCD14B32E34 /* WatchSessionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68E2AAEFBD67E4B06D5DABC8 /* WatchSessionBridge.swift */; };
 		B1057EC30C7DBEED168D302F /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
@@ -361,6 +362,7 @@
 		01A62F558E917A5A38D1557B /* SessionLiveActivityController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionLiveActivityController.swift; path = Tithe/Services/SessionLiveActivityController.swift; sourceTree = SOURCE_ROOT; };
 		0297B346A4A6D8C1E3193978 /* RedesignRootTabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RedesignRootTabView.swift; sourceTree = "<group>"; };
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
+		074231F80F634C271D66B0A7 /* CommunityPieceReaderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommunityPieceReaderView.swift; sourceTree = "<group>"; };
 		0AD0870C8757CEA982C338DC /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		12EE4B5B2E5CFA18546A8D50 /* RedirectRecommendationEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RedirectRecommendationEngine.swift; sourceTree = "<group>"; };
 		132AA72E5AEC335DBFD95266 /* CommunityService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CommunityService.swift; path = Tithe/Services/CommunityService.swift; sourceTree = SOURCE_ROOT; };
@@ -1062,6 +1064,7 @@
 				BBB00175 /* FriendsListView.swift */,
 				D7A1F30E4B9C82A1F6E50028 /* AmbientPresenceBackground.swift */,
 				745F2397B1A5C9E15A770D37 /* CommunityFeedView.swift */,
+				074231F80F634C271D66B0A7 /* CommunityPieceReaderView.swift */,
 			);
 			path = Community;
 			sourceTree = "<group>";
@@ -1638,6 +1641,7 @@
 				C62DA2762E50170BD12890AE /* ScheduleOverviewRow.swift in Sources */,
 				96E460CCA1329011D9738B30 /* ScheduleMonthView.swift in Sources */,
 				B7B89C4D14CD374F213C2E32 /* ScheduleDayView.swift in Sources */,
+				AB865A6ACF7F95C18DE76BFB /* CommunityPieceReaderView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

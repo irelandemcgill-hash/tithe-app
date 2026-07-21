@@ -55,8 +55,10 @@ struct FriendStatus: Identifiable, Equatable {
 ///
 /// `Decodable` covers the bundled seed + test fixtures. Firestore documents
 /// are mapped in CommunityFeedService (Timestamp → Date lives there so this
-/// file stays Foundation-only).
-struct CommunityPost: Identifiable, Equatable, Decodable {
+/// file stays Foundation-only). `Hashable` (synthesized, all stored fields)
+/// exists for `navigationDestination(item:)` — the feed pushes a piece into
+/// CommunityPieceReaderView (same pattern as ScheduleMonthView.PushedDay).
+struct CommunityPost: Identifiable, Equatable, Hashable, Decodable {
     let slug: String
     let title: String
     let body: String

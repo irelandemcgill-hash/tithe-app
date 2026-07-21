@@ -268,7 +268,7 @@ Tithe is a technology platform, not the financial institution that performs mone
 
 ### Community Tab
 
-The Community tab is a Tithe-authored, read-only editorial feed: a weekday strip (visual orientation only — not a progress tracker) above short editorial pieces (title + full text). There is no user-generated content of any kind — no posting, comments, likes, profiles, or messaging. The only outbound action is the system share sheet on each piece.
+The Community tab is a Tithe-authored, read-only editorial feed: editorial cards (title + short excerpt, with card imagery where available) that open into a full-text reader, plus one rotating Tithe-authored quote card. There is no user-generated content of any kind — no posting, comments, likes, profiles, or messaging. The only outbound action is the system share sheet.
 
 - Content is published exclusively by Tithe via the Firebase Admin SDK into a read-only Firestore collection (`communityPosts`); security rules deny all client writes unconditionally. This is first-party editorial content, not UGC.
 - The build also bundles the same pieces as a local fallback, so the tab renders even offline or before first fetch.
@@ -301,7 +301,7 @@ To test the full app:
 
 6. Navigate to Settings > Session History to view past sessions grouped by date.
 
-7. Tap the Community tab (person.2 icon) to view the Tithe-authored editorial feed: a weekday strip above short pieces published by Tithe. Content is read-only — there is no user-generated content in this app.
+7. Tap the Community tab (person.2 icon) to view the Tithe-authored editorial feed: editorial cards published by Tithe that open into a full-text reader. Content is read-only — there is no user-generated content in this app.
 
 8. Tap the share icon on any piece to test the system share sheet (shares the piece text only).
 
