@@ -198,3 +198,28 @@ integration is the asset. The NMI call is now the critical path.
 - [ ] Counsel: which rails keep Tithe out of money-transmitter status — **in counsel's hands
       as of the 2026-07-14 pack send (Q1/Q2)**; custody-posture question (Dwolla "Balance
       interim stop") rides the same pack.
+
+## Dwolla responds — terms received (2026-07-21)
+
+Jared (Dwolla, via Sindi) replied in writing after five weeks of channel silence.
+**The terms, verbatim class:**
+- Pricing "generally begins around **$5,000 per month**" (platform fee + minimum usage commitment)
+- Risk review requires **three months of business bank statements showing ~$100,000 ending balances**
+- **Reserve account required** before go-live (amount set in underwriting)
+- Timeline: 3–4 weeks initial-to-production; risk review 5–7 business days once docs complete
+- Asked for: expected ACH txns/month at launch + 6–12-month scaling projection
+
+**Assessment (recommended posture, founder decision pending):** enterprise-floor terms —
+de-facto disqualifying at launch stage. The $5k/mo minimum is ~$60k/yr, roughly the
+subscription revenue of ~750 annual members, against launch ACH volume measured in
+hundreds of $10–$100 me-to-me transfers/month (the product succeeds when money does NOT
+move). Fee would plausibly exceed volume moved. The statements/reserve profile targets
+funded, at-volume platforms.
+
+**Status change: Dwolla → PRICED OUT AT STAGE (revisit at scale).** No longer the
+long-term primary by default; the primary slot is open to whichever backup clears.
+**Activation path now runs through Sila / Astra** (founder-nudged 2026-07-21; treat-as-pass
+2026-07-29). Useful residue: Jared's letter previews the underwriting shape (statements,
+reserve, volume forecast) the backups will rhyme with in milder form — fold into the
+vendor-qualification checklist. Recommended reply: honest volumes + "is there an entry
+tier below $5k/mo?" + warm close; no call before the Jul 22 demo clears.

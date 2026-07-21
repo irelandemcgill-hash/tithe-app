@@ -6,7 +6,7 @@
 > tracker. If another doc disagrees with this one about *current state*, this one wins — and
 > fix the other doc.
 
-**Last updated:** 2026-07-19 · **Launch target:** Aug 10, 2026 (**22 days**) · **Branch:** `ui-ux-audit-polish` (**ahead of origin — founder push pending**)
+**Last updated:** 2026-07-21 · **Launch target:** Aug 10, 2026 (**20 days**) · **Branch:** `ui-ux-audit-polish` (**ahead of origin — founder push pending**)
 
 ---
 
@@ -25,7 +25,7 @@
 
 | # | Gate | Owner | State |
 |---|---|---|---|
-| 1 | **Savings rail** (was "Dwolla prod approval") | You + rail vendor | 🟡 **De-risked, no longer the critical path.** Dwolla acquired by NMI (May 2026) → onboarding disrupted, sales unreachable. **Decision: launch savings-dark; savings flips on when a rail clears.** Dwolla stays long-term primary; live backup qualification active via Plaid-partner list. See [`RAIL-BAKE-OFF.md`](RAIL-BAKE-OFF.md) + Decision #9. |
+| 1 | **Savings rail** (was "Dwolla prod approval") | You + rail vendor | 🟡 **De-risked, no longer the critical path.** **Dwolla RESPONDED Jul 21 — enterprise-floor terms (~$5k/mo minimum, $100k×3mo statements, reserve) → PRICED OUT at launch stage; revisit at scale.** Launch stays savings-dark; savings flips on when a rail clears. **Activation path now: Sila / Astra** (founder-nudged Jul 21, treat-as-pass Jul 29). See [`RAIL-BAKE-OFF.md`](RAIL-BAKE-OFF.md) + Decision #9. |
 | 2 | **Counsel review** | Counsel + you | 🟡 **SENT Jul 14** (25 questions incl. Q22 Plaid copy; pack refreshed same-day to shipped/verified GCal state). Answers expected **~Jul 21–23** — the only external clock inside the Aug-1 plan; escalate politely Jul 21 if quiet. Q1/Q2 gate launch posture + the retention-hold flip; answers unlock the policy publish (#58/#103), hosted ToS, and Q23 exit-copy slot. |
 | 3 | **Device QA** | You (hardware) | 🟢 **Substantially closed** — build 14 founder-walked Jul 12–13 (paywall+purchase, GCal disconnect/reconnect, migration over real data); it caught and closed gate #6. Remaining hardware passes ride the RC (full DEVICE_TEST_CHECKLIST Phase 8/9, Jul 29–30). Findings: [`QA-FINDINGS-BUILD14.md`](QA-FINDINGS-BUILD14.md). |
 | 4 | **KYC-retry dead-loop** | Counsel-gated, then eng | 🟡 Corrected KYC re-submissions silently discarded; needs the drafted Dwolla/counsel answer, then a fix. |
