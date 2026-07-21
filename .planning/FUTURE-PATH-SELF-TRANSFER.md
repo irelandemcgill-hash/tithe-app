@@ -93,3 +93,67 @@ enforcement to standing — brand-correct and fair.
 > attested transfer raise any consumer-protection issue beyond the
 > HealthKit-verified fitness unlock you have already reviewed? (c) Any
 > disclosure language you would require at the consequence moment?"
+
+---
+
+# THE PLAN (v2 — grounded by payments-eng analysis, 2026-07-21)
+
+**Analysis verdict (file:line evidence in the payments-eng report):** both the source
+checking and destination savings are FULL Plaid Items with independent read access —
+both sides of a member's self-transfer are observable today. Balance-delta verification
+needs zero consent changes; Transactions-grade (high-confidence) verification is a
+products-array change with an EMPTY re-consent population (production Plaid never
+activated — no production Items exist). The existing ledger absorbs attest-then-verify
+with no new outcome vocabulary (transferStatus is a free string; settle/revert/
+outstanding machinery reused verbatim). Build-cost centers: matcher ambiguity handling
++ consequence-moment UX — not rails.
+
+## Phases
+
+**P0 — Decisions & checks (this week, parallel to RC; no code):**
+founder decision packet below · Q26 to counsel (numbering vs the 25-question pack
+confirmed) · verify current Plaid docs for products/consent/Transactions pricing
+(analysis flagged its Plaid-platform claims as knowledge-dated, must re-verify) ·
+launch posture unchanged (savings-dark).
+
+**P1 — Backend, deployed dark (Jul 28–Aug 8; kill-switch-gated, zero launch risk):**
+`expectedTransfers` collection + rules (client-write-denied, transfers posture) ·
+`registerExpectedTransfer` callable (auth, bounds incl. server-side $10 floor,
+per-session dedupe, kill-switch) · balance-delta matcher (scheduled; baseline balance
+snapshot at registration; idempotent one-transaction-one-obligation markers;
+terminal-status regression guard) · `getVerificationStatus` callable ·
+**Plaid products flip for new links (+ TRANSACTIONS webhook branch + transactions
+matcher) — sequenced BEFORE production cutover so the re-consent population stays
+empty** · emulator/e2e coverage.
+
+**P2 — iOS (first post-launch update; product-designer flow first):**
+consequence-moment surface: member's linked accounts + open-bank handoff + attestation
+control (non-gesture a11y path) · new attestation consent type (recordConsent
+extension) · ConsequenceService `.future` rewire + reconciliation-loop swap +
+SettlementService.settleSavings swap · the required needsRelink UI surface
+(promoted from dormant flag to verification-integrity requirement) · `unverifiable`
+state distinct from `unsettled` (bank-hiccup ≠ non-compliance) · Screen9B ACH-POA
+removed/reworded for self-transfer members (a debit authorization for a debit Tithe
+never makes is wrong copy) · Screen9A KYC removed from this path (data minimization;
+SSN handling → zero).
+
+**P3 — Verify & activate (mid-late August):**
+sandbox e2e loop → Plaid-only production cutover → kill-switch flip = savings LIVE
+with no vendor on the critical path.
+
+## Founder decision packet (defaults recommended; veto anything)
+
+| # | Decision | Recommended default |
+|---|---|---|
+| 1 | Tolerance & windows | Exact amount (±$1 grace); attest window 48h; verification grace 5 business days before standing is touched |
+| 2 | Evidence standard | Destination credit alone suffices (the money reached their savings — that IS the consequence) |
+| 3 | Partial/mismatched amounts | `mismatch` state, surfaced in ledger, never auto-punished |
+| 4 | Escalation | V1 = standing display only (existing unsettled surfaces); session gating ships V1.5 after real-member data |
+| 5 | **Plaid Transactions enablement** | **YES for all new links** — high-confidence verification; per-item monthly cost trivial vs any rail; REQUIRES privacy-policy + App Store data-declaration updates (counsel routed) — **needs your yes (cost + privacy posture)** |
+| 6 | Reversal re-scan | V2 |
+| 7 | Brokerage | V2 (Plaid Investments = separate evaluation; positioning copy stays "savings or brokerage" per Decision #15 — verification ships savings-first) |
+| 8 | **KYC + ACH-POA in onboarding** | **Strip from the member-facing path now** (self-transfer needs neither; Dwolla machinery stays dormant server-side for the someday auto-ACH upgrade) — **needs your yes (onboarding flow change)** |
+| 9 | Docs (PAYMENTS-NOTES, PRODUCTION-CUTOVER) | Follow ratification |
+
+**The three that need you:** ratify the plan overall · #5 · #8. Everything else
+proceeds on the defaults unless vetoed.
