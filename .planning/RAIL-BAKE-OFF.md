@@ -223,3 +223,9 @@ long-term primary by default; the primary slot is open to whichever backup clear
 reserve, volume forecast) the backups will rhyme with in milder form — fold into the
 vendor-qualification checklist. Recommended reply: honest volumes + "is there an entry
 tier below $5k/mo?" + warm close; no call before the Jul 22 demo clears.
+
+**2026-07-21 (later):** Founder replied to Jared same-day — honest launch volumes,
+direct startup-tier question, call proposed Thu/Fri. Awaiting response. In parallel,
+the verified self-transfer concept (FUTURE-PATH-SELF-TRANSFER.md) is under
+payments-eng feasibility analysis — if ratified, no vendor sits on the critical
+path and this funnel becomes the someday auto-transfer upgrade.
