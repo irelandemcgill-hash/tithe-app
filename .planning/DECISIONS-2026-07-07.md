@@ -150,3 +150,11 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     OnboardingStore, clamped both directions on save AND load (TitheAmountPolicy
     pattern) so legacy stored goals ride into range; defaults move to the floors.
     Calories benchmark untouched.
+23. **Money-path silent-failure fixes approved (founder, 2026-07-20):** all six items in
+    `.planning/PROPOSALS-MONEY-PATH-2026-07-20.md` ("approve all" against the enumerated
+    list) — ConsequenceStore decode/write protection, KeychainService save status surfaced,
+    LinkedAccountStore migration read-back before legacy delete, BankConnectionService
+    failed-exchange relink state, SubscriptionService restore error surfaced, DonationService
+    encode-failure logging. Scope of grant: error-visibility and write-protection only; no
+    transfer, settlement, debit, purchase, or KYC logic changes. Source: /tithe-audit run
+    2026-07-20 (WEEKLY-AUDIT-2026-07-20.md), silent-failures items 1-5, 7.
