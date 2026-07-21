@@ -18,7 +18,9 @@ struct LinkedAccountStore {
     // MARK: - Role-Based API
 
     /// Saves the account to the Keychain under the specified role key.
-    func save(_ account: LinkedAccount, role: KeychainService.AccountKey) {
+    /// - Returns: `true` when persisted; `false` on failure (logged by KeychainService).
+    @discardableResult
+    func save(_ account: LinkedAccount, role: KeychainService.AccountKey) -> Bool {
         KeychainService.save(account, key: role)
     }
 
@@ -43,7 +45,9 @@ struct LinkedAccountStore {
 
     /// Saves the account to the legacy Keychain key.
     /// Used by existing code paths that haven't migrated to role-based storage.
-    func save(_ account: LinkedAccount) {
+    /// - Returns: `true` when persisted; `false` on failure (logged by KeychainService).
+    @discardableResult
+    func save(_ account: LinkedAccount) -> Bool {
         KeychainService.save(account)
     }
 
@@ -61,26 +65,44 @@ struct LinkedAccountStore {
         }
 
         // 2. Legacy Keychain (pre-role era) → migrate to .source
+        // The legacy entry is removed only after the new keyed copy reads back
+        // successfully — a silent save failure here would otherwise destroy
+        // the only copy of the linked account. On failure the legacy entry is
+        // preserved so the next load() retries the migration.
         if let legacyAccount = KeychainService.load() {
-            KeychainService.save(legacyAccount, key: .source)
-            KeychainService.clear()  // Remove legacy entry
+            if KeychainService.save(legacyAccount, key: .source),
+               KeychainService.load(key: .source) != nil {
+                KeychainService.clear()  // Remove legacy entry — new copy verified
+            } else {
+                TitheLog.bank.error("LinkedAccountStore.load: legacy Keychain → .source migration did not verify — legacy entry preserved for retry")
+            }
             return legacyAccount
         }
 
         // 3. App Group UserDefaults (prefixed key) → migrate to .source
+        // Same verify-before-delete rule as step 2.
         if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.linkedAccount),
            let account = try? JSONDecoder().decode(LinkedAccount.self, from: data) {
-            KeychainService.save(account, key: .source)
-            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.linkedAccount)
+            if KeychainService.save(account, key: .source),
+               KeychainService.load(key: .source) != nil {
+                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.linkedAccount)
+            } else {
+                TitheLog.bank.error("LinkedAccountStore.load: App Group (prefixed) → .source migration did not verify — App Group copy preserved for retry")
+            }
             return account
         }
 
         // 4. App Group UserDefaults (bare legacy key) → migrate to .source
+        // Same verify-before-delete rule as step 2.
         let legacyKey = "linkedAccount"
         if let legacyData = AppGroup.defaults.data(forKey: legacyKey),
            let account = try? JSONDecoder().decode(LinkedAccount.self, from: legacyData) {
-            KeychainService.save(account, key: .source)
-            AppGroup.defaults.removeObject(forKey: legacyKey)
+            if KeychainService.save(account, key: .source),
+               KeychainService.load(key: .source) != nil {
+                AppGroup.defaults.removeObject(forKey: legacyKey)
+            } else {
+                TitheLog.bank.error("LinkedAccountStore.load: App Group (bare key) → .source migration did not verify — App Group copy preserved for retry")
+            }
             return account
         }
 

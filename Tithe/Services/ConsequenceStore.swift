@@ -25,11 +25,32 @@ struct ConsequenceStore {
         self.defaults = defaults
     }
 
+    // MARK: - Load-Failure Guard
+
+    /// True when a persisted blob exists but cannot be decoded. While true,
+    /// writes must refuse to run — append()/update() would otherwise re-encode
+    /// the empty loadAll() result over the blob and permanently erase the
+    /// money-obligation ledger (and outstandingTotal() would read 0).
+    ///
+    /// Mirrors SessionStore.loadFailed; recomputed per call because
+    /// ConsequenceStore is a stateless value type re-instantiated at every
+    /// call site, so a stored flag would not survive between operations.
+    /// Cleared only by clear() removing the blob (the user intentionally
+    /// discarding it) — writing is safe again once the blob is gone.
+    private var loadFailed: Bool {
+        guard let data = defaults.data(forKey: Self.key) else { return false }
+        return (try? JSONDecoder().decode([ConsequenceRecord].self, from: data)) == nil
+    }
+
     // MARK: - Write
 
     /// Appends a new consequence record to the persisted array.
     /// Does not overwrite existing records — strictly additive.
     func append(_ record: ConsequenceRecord) {
+        guard !loadFailed else {
+            TitheLog.general.error("ConsequenceStore.append refused — persisted ledger failed to decode; record \(record.id) NOT persisted (writing would overwrite the ledger blob)")
+            return
+        }
         var records = loadAll()
         records.append(record)
         guard let data = try? JSONEncoder().encode(records) else {
@@ -46,10 +67,15 @@ struct ConsequenceStore {
 
     /// Returns all persisted consequence records, or an empty array if none exist.
     func loadAll() -> [ConsequenceRecord] {
-        guard let data = defaults.data(forKey: Self.key),
-              let decoded = try? JSONDecoder().decode([ConsequenceRecord].self, from: data)
-        else { return [] }
-        return decoded
+        // No data at all is the normal first-launch case — distinct from a
+        // blob that exists but cannot be decoded.
+        guard let data = defaults.data(forKey: Self.key) else { return [] }
+        do {
+            return try JSONDecoder().decode([ConsequenceRecord].self, from: data)
+        } catch {
+            TitheLog.general.error("ConsequenceStore.loadAll: decode failed (\(data.count) bytes) — returning empty in-memory only; persisted ledger blob preserved: \(error)")
+            return []
+        }
     }
 
     // MARK: - Update
@@ -61,6 +87,10 @@ struct ConsequenceStore {
     /// produce a new instance via `ConsequenceRecord.updatingTransferStatus(_:outcome:)`.
     /// No-op if the id is not found.
     func update(id: UUID, mutate: (ConsequenceRecord) -> ConsequenceRecord) {
+        guard !loadFailed else {
+            TitheLog.general.error("ConsequenceStore.update refused — persisted ledger failed to decode; record \(id) NOT updated (writing would overwrite the ledger blob)")
+            return
+        }
         var records = loadAll()
         guard let idx = records.firstIndex(where: { $0.id == id }) else { return }
         records[idx] = mutate(records[idx])
@@ -93,6 +123,8 @@ struct ConsequenceStore {
     // MARK: - Clear
 
     /// Removes all consequence records from the store.
+    /// Also the only reset for the load-failure write guard: once the
+    /// (possibly undecodable) blob is intentionally gone, writing is safe again.
     func clear() {
         defaults.removeObject(forKey: Self.key)
     }

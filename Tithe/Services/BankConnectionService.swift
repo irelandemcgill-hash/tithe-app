@@ -274,9 +274,12 @@ class BankConnectionService: ObservableObject {
             TitheLog.bank.info("Public token exchanged successfully (purpose: \(purposeString), accountId: \(accountId.isEmpty ? "none" : "set"))")
 
         } catch {
-            // Exchange failed, but account is already saved locally.
-            // Log error but don't disrupt the user experience.
+            // The backend has no access token — the link is NOT complete even
+            // though the account is already saved locally. Surface the failure
+            // (mirrors liveFetchLinkToken's .error path) so Screen9B can offer
+            // a retry instead of showing a linked bank that can never be debited.
             TitheLog.bank.error("Public token exchange error: \(error.localizedDescription)")
+            linkState = .error(.linkError(error.localizedDescription))
         }
     }
 

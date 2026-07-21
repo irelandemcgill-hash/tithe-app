@@ -286,7 +286,15 @@ final class SubscriptionService: ObservableObject {
     /// Required by App Store Review Guideline 3.1.1 — always expose a Restore Purchases button
     /// in `PaywallView`.
     func restore() async {
-        try? await AppStore.sync()
+        purchaseError = nil
+        do {
+            try await AppStore.sync()
+        } catch {
+            // A swallowed sync failure previously made the App-Store-required
+            // Restore button a silent dead-end tap. Surface it via the same
+            // published error the paywalls already display.
+            purchaseError = error.localizedDescription
+        }
         await refreshSubscriptionStatus()
     }
 

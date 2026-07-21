@@ -173,12 +173,18 @@ struct DonationStore {
     // MARK: - Save
 
     func saveLastDonation(_ result: DonationResult) {
-        guard let data = try? JSONEncoder().encode(result) else { return }
+        guard let data = try? JSONEncoder().encode(result) else {
+            TitheLog.general.error("DonationStore.saveLastDonation: encode failed — completed donation record NOT persisted")
+            return
+        }
         AppGroup.defaults.set(data, forKey: AppGroup.Keys.lastDonation)
     }
 
     func saveSelectedCharity(_ charity: Charity) {
-        guard let data = try? JSONEncoder().encode(charity) else { return }
+        guard let data = try? JSONEncoder().encode(charity) else {
+            TitheLog.general.error("DonationStore.saveSelectedCharity: encode failed — charity selection NOT persisted")
+            return
+        }
         AppGroup.defaults.set(data, forKey: AppGroup.Keys.selectedCharity)
     }
 

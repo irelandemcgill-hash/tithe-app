@@ -39,10 +39,13 @@ struct KeychainService {
 
     /// Encodes `account` as JSON and writes it to the Keychain under the specified key.
     /// Uses a delete-before-add (upsert) pattern to avoid errSecDuplicateItem.
-    static func save(_ account: LinkedAccount, key: AccountKey) {
+    /// - Returns: `true` when the item was persisted. `false` on encode or SecItemAdd
+    ///   failure (logged) — the preceding delete has already run, so nothing is stored.
+    @discardableResult
+    static func save(_ account: LinkedAccount, key: AccountKey) -> Bool {
         guard let data = try? JSONEncoder().encode(account) else {
             TitheLog.bank.error("KeychainService.save(key:): encode failed — linked account NOT persisted")
-            return
+            return false
         }
 
         let query = baseQuery(for: key.rawValue)
@@ -52,7 +55,12 @@ struct KeychainService {
         addQuery[kSecValueData] = data
         addQuery[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
 
-        SecItemAdd(addQuery as CFDictionary, nil)
+        let status = SecItemAdd(addQuery as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            TitheLog.bank.error("KeychainService.save(key: \(key.rawValue)): SecItemAdd failed (OSStatus \(status)) — linked account NOT persisted")
+            return false
+        }
+        return true
     }
 
     /// Returns the stored LinkedAccount for the specified key, or nil if none exists.
@@ -83,10 +91,13 @@ struct KeychainService {
 
     /// Encodes `account` as JSON and writes it to the Keychain under the legacy key.
     /// Used by existing code paths; new code should prefer the keyed methods.
-    static func save(_ account: LinkedAccount) {
+    /// - Returns: `true` when the item was persisted. `false` on encode or SecItemAdd
+    ///   failure (logged) — the preceding delete has already run, so nothing is stored.
+    @discardableResult
+    static func save(_ account: LinkedAccount) -> Bool {
         guard let data = try? JSONEncoder().encode(account) else {
             TitheLog.bank.error("KeychainService.save (legacy): encode failed — linked account NOT persisted")
-            return
+            return false
         }
 
         let query = baseQuery(for: legacyKey)
@@ -96,7 +107,12 @@ struct KeychainService {
         addQuery[kSecValueData] = data
         addQuery[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
 
-        SecItemAdd(addQuery as CFDictionary, nil)
+        let status = SecItemAdd(addQuery as CFDictionary, nil)
+        guard status == errSecSuccess else {
+            TitheLog.bank.error("KeychainService.save (legacy): SecItemAdd failed (OSStatus \(status)) — linked account NOT persisted")
+            return false
+        }
+        return true
     }
 
     /// Returns the stored LinkedAccount from the legacy key, or nil if none exists.
