@@ -167,3 +167,16 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     deterministic rotation). Day strip deleted — calendar semantics live in the Schedule
     tab. Imagery via the tithe-imagery pipeline as `community-<id>` imagesets; cards
     render typographic until assets land. Reviewer docs + demo brief updated same-day.
+24. **Self-transfer build decisions approved (founder, 2026-07-21):** (#5) **Plaid
+    Transactions ON for new links** — high-confidence verification of member self-
+    transfers; per-item monthly cost accepted (trivial vs any rail floor); privacy-
+    posture expansion acknowledged → privacy policy + App Store data declarations +
+    counsel routing required before it ships. (#8) **KYC + ACH debit-authorization
+    stripped from the member-facing path** — self-transfer needs neither; SSN handling
+    → zero (data-minimization win); the debit-POA would be affirmatively wrong copy for
+    a debit Tithe never makes. Dwolla/KYC machinery stays DORMANT server-side for the
+    someday auto-ACH convenience upgrade. Bank naming verified fully dynamic
+    (LinkedAccount.institutionName from Plaid; only literal bank names are in the
+    sandbox mock). These unblock the P1 backend schema (registerExpectedTransfer +
+    balance-delta matcher + Transactions webhook branch), deployable dark behind the
+    existing savings kill-switch.
