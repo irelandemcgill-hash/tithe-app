@@ -157,3 +157,56 @@ with no vendor on the critical path.
 
 **The three that need you:** ratify the plan overall · #5 · #8. Everything else
 proceeds on the defaults unless vetoed.
+
+---
+
+# FLOW OF RECORD — consequence moment (2026-07-21 working session)
+
+Decided with the founder walking the flow (artifact: self-transfer-flow). These are rulings; the schema is built against them.
+
+1. **Gating: Option C, pure — "attest with teeth," no escape.** The friction is the
+   ERRAND, not the wait. Apps do not return until the member has done the transfer; the
+   only two paths at the consequence moment are DO IT or STAY IN THE SESSION. Nothing
+   unlocks on a promise ("I'll do it later" rejected). Hard verification-gate rejected as
+   unfair to bank posting lag (jails the compliant member); pure attest-then-unlock
+   (Option B) rejected as too soft (a lie-able button). C keeps the founder's hard-gate
+   instinct (you must physically go) while respecting posting lag (verify after; standing
+   enforces).
+
+2. **Step 3/4: Plaid is data + verify, NOT navigation.** Plaid cannot open a bank's
+   transfer screen (its only transfer-originating product = Plaid Transfer, platform-
+   originated ACH, excluded). Hand-off = best-effort iOS universal-link "Open [Bank]"
+   keyed off Plaid's institution_id, a small maintained map of major consumer banks +
+   App Store fallback. Lands on the bank HOME screen, not a pre-filled transfer. The
+   written instruction (amount, from ••mask → to ••mask, copy button) is the source of
+   truth beneath the button. Imperfection is aligned — a seamless pre-filled transfer
+   would rebuild the silent auto-ACH we're escaping.
+
+3. **Screen sequence (pure C):** pause (EXISTS, unchanged) → instruction (rate + route +
+   Open-bank; attestation slider DISARMED) → the errand → RETURN arms the slider ("I
+   moved it" + teeth: "if it doesn't arrive, it stays on your ledger") → unlocked ("we'll
+   confirm it landed"). THE ARMING RULE is the heart: the slider is inert until the member
+   taps Open-bank / Copy-details — no hand-off, no unlock; you cannot slide back in from
+   the couch. Draft copy in the artifact; CMO pass pending.
+
+4. **No-detectable-errand edge (web-only / uninstalled bank): NO screenshot upload.**
+   Rejected — forgeable (faster to fake than to transfer; waves through the exact person
+   it should catch); redundant (Plaid verifies the real movement for these members
+   regardless — the gap is only arming ceremony, the lowest-stakes part); and a financial-
+   PII liability (storing bank-account images) directly against the data-minimization win
+   (no KYC/SSN) that made self-transfer attractive. Resolution: these members fall to the
+   same backstop as everyone — attest, unlock, Plaid verifies, standing catches a no-show
+   — with an OPTIONAL zero-data dwell ritual for ceremony. If ever revisited, screenshots
+   route to counsel first (collection / retention / App Store declarations).
+
+## Still open before schema
+- **Sub-decision (deferrable):** WHEN standing gates new sessions (threshold). Rec: V1
+  display-only; add gating after real-member behavior. Net-new logic — nothing gates
+  sessions today.
+- **The two plan-packet yeses that gate the build (need founder):**
+  - **#5 Plaid Transactions ON for new links** — high-confidence verification; per-item
+    monthly cost trivial vs any rail; BUT a privacy-posture expansion → privacy policy +
+    App Store data declarations + counsel. Rec: YES.
+  - **#8 Strip KYC + ACH-POA from the member path** — self-transfer needs neither; SSN
+    handling → zero; Dwolla machinery stays dormant server-side for the someday auto-ACH
+    upgrade. Rec: YES.
