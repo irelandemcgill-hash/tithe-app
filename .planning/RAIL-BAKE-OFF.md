@@ -229,3 +229,23 @@ direct startup-tier question, call proposed Thu/Fri. Awaiting response. In paral
 the verified self-transfer concept (FUTURE-PATH-SELF-TRANSFER.md) is under
 payments-eng feasibility analysis — if ratified, no vendor sits on the critical
 path and this funnel becomes the someday auto-transfer upgrade.
+
+## Plaid AM contacted — start-date push requested (2026-07-21)
+
+Founder emailed the Plaid account manager (sent 2026-07-21). Three things, all framed
+around the Dwolla disruption as the no-fault cause:
+1. **Named Dwolla explicitly** — NMI acquisition (May 2026) froze production onboarding,
+   then returned enterprise-floor terms ($5k/mo) unfit for a launching consumer app.
+2. **Product-mix change flagged** — re-architected to member-executed self-transfer
+   verified via Plaid (no third-party ACH originator); requests enabling **Transactions
+   for new Link sessions** alongside current Auth/Balance/Identity.
+3. **The ask** — move the Plaid **commitment start date** to align with the actual
+   money-movement go-live (delayed by Dwolla from the Aug launch to later this fall),
+   since the Plaid-heavy feature won't be live on day one. App still launches on schedule;
+   commitment should reflect real usage. Awaiting AM reply; call offered this week.
+
+Rationale strength: the account is *adding* Plaid product (Transactions), not churning —
+a growing account asking timing grace, not a discount. Treat a start-date "yes" as bonus;
+fallback is Plaid billing running a few weeks ahead of savings activation (annoyance, not
+a launch threat — app ships regardless). Ties to Decision #24 (self-transfer build) and
+FUTURE-PATH-SELF-TRANSFER.md.
