@@ -191,3 +191,11 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     destination noun to CMO. One engineering correction accepted into the brief: the
     automatic bank-app shield exemption is impossible (opaque tokens) — variant choice
     (member-assisted picker / timed full drop / web fallback) is an open founder call.
+26. **Shield-during-errand resolved (founder, 2026-07-22):** variant (a) — member-
+    assisted exemption. An optional one-time "point at your bank app" picker at
+    destination setup mints the bank's ApplicationToken; that token is subtracted from
+    the shield set only while an errand is open. Members who skip the picker get
+    variant (c) built in as the fallback: Open [Bank] opens the institution's website
+    instead. Closes the open item in Decision #25. Adds one small setup design surface
+    (picker step + skip state) — separate minor brief to the lead designer at iOS
+    build time.

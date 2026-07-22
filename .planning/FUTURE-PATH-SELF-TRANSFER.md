@@ -242,7 +242,7 @@ now the flow of record. What changed from v1:
 "time-boxed shield exemption for the linked institution's app." IMPOSSIBLE as written —
 shields are opaque ApplicationTokens (ShieldEnforcementService.swift:47); tokens cannot
 be derived from bundle IDs nor inspected, so we cannot find the bank inside the blocked
-set. Implementable variants, founder pick pending:
+set. Implementable variants — RESOLVED 2026-07-22: (a) chosen with (c) as built-in fallback (Decision #26):
   (a) RECOMMENDED — member-assisted: optional one-time "point at your bank app" picker
       at destination setup mints the bank's token; subtract it from the shield set only
       while an errand is open. Smallest honest scope; adds one small setup surface.
@@ -255,4 +255,4 @@ set. Implementable variants, founder pick pending:
 New engineering items from v2: backgrounding-clock state machine + server-config
 threshold · recall-match unlock (+ reveal-on-miss) · shield standing line (App Group →
 shield subtitle) · reversal watch (log-only) · destination-recommendation setup pill ·
-shield-during-errand variant (post-decision). Threshold tuning: founder, post-TestFlight.
+shield-during-errand: setup-time bank-app picker token + errand-window exemption, web fallback for skippers (Decision #26). Threshold tuning: founder, post-TestFlight.

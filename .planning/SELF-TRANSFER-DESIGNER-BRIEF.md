@@ -50,7 +50,7 @@ This imperfection is intentional. A seamless one-tap transfer would rebuild the 
 
 Bank and account names are fully dynamic, rendered from whatever the member actually linked. The destination may be a savings account or a brokerage account. Copy never says "savings" as a fixed noun. It renders the member's real account name. Any specific institution you see in mocks is placeholder.
 
-One engineering constraint you should know about, corrected from an earlier draft: if the member's bank app sits inside their blocked set, tapping Open [Bank] would hit our own shield mid-flow. Apple's screen-time system makes an automatic exemption impossible — blocked apps are opaque tokens, and we cannot tell which token is the bank. The resolution is a founder + engineering decision in flight (the leading option adds one small optional step at account setup — "point at your bank app" — which mints the token we can let through during an open errand; fallbacks are opening the bank's website instead, or accepting the rarity). Nothing for you to design in the consequence flow itself; if the setup-step option is chosen, that one small surface will come to you separately.
+One engineering constraint you should know about, corrected from an earlier draft: if the member's bank app sits inside their blocked set, tapping Open [Bank] would hit our own shield mid-flow. Apple's screen-time system makes an automatic exemption impossible — blocked apps are opaque tokens, and we cannot tell which token is the bank. **Resolved (founder, 2026-07-22):** an optional one-time "point at your bank app" step at destination setup mints the token we exempt while an errand is open; members who skip it get the built-in fallback — Open [Bank] opens the bank's website instead. Nothing for you to design in the consequence flow itself; the small setup surface (the picker step and its skip state) will come to you as a separate, minor brief.
 
 ## 5. The screen sequence
 
@@ -131,7 +131,7 @@ Fewer than v1, because most were mechanics and are now locked. These are genuine
 | Feedback on screen composition and the six questions above | **You (lead app designer)** |
 | Final copy pass on all drafted strings, including the "Your redirect" label ruling and the dynamic destination noun | CMO, via CopyBank |
 | Confirm the no-money-transmission read plus the privacy update for window-bounded verification | Outside counsel *(in flight)* |
-| Shield-during-errand resolution (see §4 — automatic exemption impossible; variant choice pending) | Founder + engineering |
+| Shield-during-errand: build the setup-time bank-app picker + errand-window exemption, web fallback for skippers (§4 — decided) | Engineering *(+ a minor setup-surface brief to you later)* |
 | Verification engine, threshold as server config, deployable behind a kill switch | Engineering |
 | Threshold tuning against TestFlight return-time data | Founder, post-TestFlight |
 
