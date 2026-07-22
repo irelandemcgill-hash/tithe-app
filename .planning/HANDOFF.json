@@ -1,62 +1,38 @@
 {
   "version": "1.0",
-  "timestamp": "2026-07-06T19:32:23.116Z",
+  "timestamp": "2026-07-22T14:30:00.000Z",
   "phase": "launch-runway",
-  "phase_name": "Launch runway (Aug 10) — founder confirmations, TitheWatch, Dwolla risk work, kill-switch",
+  "phase_name": "Launch runway (Aug 10) — RC prep, self-transfer design/spec, external clocks",
   "phase_dir": ".planning",
-  "plan": "gtm/LAUNCH-RUNBOOK-5WEEK.md",
-  "task": "week-1-executing-ahead-of-schedule",
-  "total_tasks": 10,
-  "status": "paused",
+  "plan": "STATUS.md",
+  "task": "awaiting-external-voices-then-RC",
+  "status": "current",
   "branch": "ui-ux-audit-polish",
-  "note": "Supersedes the Jun-18 handoff (UI 2.0 rebuild — preserved in git history; its leftovers are carried in remaining_tasks 8-10). ALL of today's work is committed AND pushed through 95ec1ad. Build number is now 11 (127e921). A parallel session contributed commits today (wellbeing copy sweep d684cc4+e8ab07b, money-hardening F1/F2/F5/F6 658ced1, device-checklist charity items a9aeb14, build-11 alignment 127e921) — the final 405/0/4 suite run covers the merged state.",
-  "completed_tasks": [
-    {"id": 1, "name": "Founder six confirmations executed: approved fix batch + destination-naming display wiring", "status": "done", "commit": "4c58109"},
-    {"id": 2, "name": "BankConnectionService money-rail tests (pure KYC-mapping extraction, 12 tests) + App Store name LOCKED 'Tithe: Own Your Attention'", "status": "done", "commit": "ad4b466"},
-    {"id": 3, "name": "TitheWatch watchOS target: WatchConnectivity bridge (phone = sole session authority), ready/held wrist views; watchOS 26.2 runtime installed (~3.9GB); embed-phase build-cycle fixed", "status": "done", "commit": "2a78da0 + 521c67a"},
-    {"id": 4, "name": "Paired Series 11 (46mm) sim booted + app verified live on wrist; placeholder watch icon (circle-safe mark reuse) + Daniel replacement spec in WATCH-IMPLEMENTATION-BRIEF; subtitle HOLD recorded in LISTING.md", "status": "done", "commit": "70aa732"},
-    {"id": 5, "name": "Dwolla customer creation DEFERRED to savings path — sign-up no longer sends name/email to Dwolla; charity/wellbeing members share nothing with Dwolla (founder-approved)", "status": "done", "commit": "0d5b8da"},
-    {"id": 6, "name": "Counsel pack charity-rail reconciliation: Q1 rescoped to me-to-me only, privacy Dwolla clause rewritten, compliance-matrix + Jun-3 checklist corrected, correction log in 00-INDEX", "status": "done", "commit": "11a13e0"},
-    {"id": 7, "name": "Four founder-facing drafts: DWOLLA-ESCALATION-EMAIL (SENT by founder), MOOV-SCOPING-CALL-SHEET (intake SUBMITTED), COUNSEL-PACK/COVER-EMAIL (send ~Jul 13), gtm/DWOLLA-BRANCH-OPTIONS-MEMO (Jul 24 artifact, drafted early)", "status": "done", "commit": "a36394c"},
-    {"id": 8, "name": "Kill-switch BUILT (runbook week-1 items, 4 days early): backend gates in createDwollaCustomer + initiateDwollaTransfer (failed-precondition when config/launch.savingsEnabled=false) + getLaunchConfig callable + iOS LaunchConfigService mirror hiding the savings card in Screen6; absent flag = enabled; 8 new tests", "status": "done", "commit": "95ec1ad"},
-    {"id": 9, "name": "12h synthesis updated — six confirmations marked resolved with hashes", "status": "done", "commit": "c0c8990"}
+  "note": "Supersedes the Jul-6 handoff entirely. Branch is PUSHED and synced through 57c8330. Build 2.0(19) UPLOADED to TestFlight Jul 21 (Phase-2 board-alignment UI pass + founder-walk fixes + fitness ranges 8k-30k/30-180 + sim escapes for Screen Time gate and app picker). Suite baseline: 511 passed / 0 failed / 4 skipped (515). CMO/GTM demo happened Jul 21 on build 19 era. THE BIG PIVOT: Dwolla returned enterprise-floor terms Jul 21 ($5k/mo, $100k statements, reserve) -> PRICED OUT; founder-conceived VERIFIED SELF-TRANSFER replaces vendor ACH as the savings activation path (member moves own money, Tithe verifies via Plaid read-only). Flow fully designed and ratified (Decisions #23-#27): Option C pure (errand-as-friction, no escape), backgrounding-clock arming (20s server-config), recall-entry attestation + terminal slide, standing V1 display-only, no screenshots, shield-during-errand = member-assisted picker token + web fallback (#26). Plaid Transactions ON for new links + KYC/POA stripped from member path (#24, Decision). Designer brief v2 (founder-authored, engineering-corrected) shared with lead designer via artifact. Community redesigned to editorial cards + reader + weekly quote card (day strip deleted); 8 piece photographs committed (f251d3c) but HELD out of uploads pending Daniel's final Community layout (#27). Audit platforms widened: Shopping + Other apps (#23).",
+  "key_docs": [
+    ".planning/STATUS.md (single source of truth)",
+    ".planning/FUTURE-PATH-SELF-TRANSFER.md (self-transfer plan + flow of record + payments ground truth)",
+    ".planning/SELF-TRANSFER-DESIGNER-BRIEF.md (v2, shared with lead designer)",
+    ".planning/DECISIONS-2026-07-07.md (#15-#27)",
+    ".planning/RAIL-BAKE-OFF.md (Dwolla priced out; Plaid AM start-date ask; Sila/Astra treat-as-pass Jul 29)"
   ],
-  "remaining_tasks": [
-    {"id": 1, "name": "Backend deploy — DONE 2026-07-06 under founder blanket grant (/goal): all functions deployed to tithe-app-192e5 incl. kill-switch gates, getLaunchConfig (verified live: returns savingsEnabled:true fail-open), and the never-before-deployed dwollaWebhook (URL must be registered with Dwolla when production lands). OFF-state flip remains founder-verified at decision time (would dark savings for real users).", "status": "done"},
-    {"id": 2, "name": "Counsel cover email — fill [COUNSEL NAME]/[PHONE] in COUNSEL-PACK/COVER-EMAIL.md, send ~Jul 13 with the corrected pack; Q1+Q2 gate the most", "status": "not_started"},
-    {"id": 3, "name": "Watch Dwolla escalation reply (sent 2026-07-06) — named contact + committed date feed the Jul 24 memo refresh", "status": "in_progress", "progress": "email sent by founder"},
-    {"id": 4, "name": "Moov: await intake response → 20-30min scoping call using MOOV-SCOPING-CALL-SHEET → if me-to-me confirmed in writing, consider strictly time-boxed 1-2 day port spike behind the rail-agnostic seam", "status": "in_progress", "progress": "intake submitted"},
-    {"id": 5, "name": "Finalize DWOLLA-BRANCH-OPTIONS-MEMO Jul 24 EOD (refresh checklist at bottom of memo) → Jul 25 Gate-1 decision (Ireland ONLY)", "status": "not_started"},
-    {"id": 6, "name": "Device-QA runbook pass on hardware incl. NEW paired-Watch leg (begin-from-wrist, countdown mirror) — next TestFlight build", "status": "not_started"},
-    {"id": 7, "name": "Brand sign-offs: subtitle HELD 2026-07-06 (3 candidates live in LISTING.md, revisit w/ Daniel/CMO); description money paragraph (counsel-gated); essay closers; Aug-28 caption; booklet pages; landing copy + waitlist provider + Neue Haas web license", "status": "not_started"},
-    {"id": 8, "name": "Daniel dependencies: watch icon replacement (spec in WATCH-IMPLEMENTATION-BRIEF), Clarity/Profile handoff (Jul 22 runbook checkpoint — no handoff = redesign rungs off launch build)", "status": "blocked"},
-    {"id": 9, "name": "deleteAccount purge conflicts — eng-ready the day counsel answers Q2; deliberately untouched (also: legacy unverified Dwolla customers from pre-deferral TestFlight sign-ups fold into this purge)", "status": "blocked"},
-    {"id": 10, "name": "Carried from Jun-18 handoff (still valid): ios-clean pass (DEBUG screen-jump hooks, orphaned Screen5_Intent/.intent case, AuditSwipeCard/AuditQuiz), launch-screen lockup PNG + official app icon (Daniel), real-device press/motion feel-check, founder color edits (deferred 6/18)", "status": "not_started"}
+  "external_clocks": [
+    {"who": "Outside counsel", "what": "25-question pack answers + Q26 (self-transfer no-money-transmission) to append", "due": "~Jul 21-23, escalate if silent"},
+    {"who": "Plaid AM", "what": "Transactions enablement + commitment start-date push (Dwolla-caused)", "sent": "2026-07-21"},
+    {"who": "Jared/Dwolla", "what": "startup-tier probe reply", "sent": "2026-07-21"},
+    {"who": "Sila + Astra", "what": "qualifying answers", "treat_as_pass": "2026-07-29"},
+    {"who": "Daniel (Bright Studios)", "what": "final Community layout (gates imagery verdict #27) + self-transfer brief feedback (6 questions)"}
   ],
-  "blockers": [
-    {"description": "Dwolla production approval — the launch-critical external", "type": "external", "workaround": "escalation sent 2026-07-06; Moov fallback being verified; kill-switch makes Jul 25 a config decision"},
-    {"description": "Counsel unavailable until ~Jul 13", "type": "external", "workaround": "pack corrected + cover email drafted, ready to fire on return"},
-    {"description": "Backend deploy is founder-run (standing rule: agent never deploys)", "type": "human_action", "workaround": "app designed to behave as-shipped until deploy — zero urgency coupling"},
-    {"description": "Daniel's Clarity/Profile redesign in flight — those surfaces untouched by agreement", "type": "external", "workaround": "engines + data wired and waiting; Jul 22 checkpoint decides launch inclusion"}
+  "next_scheduled": [
+    {"date": "Jul 24-28", "task": "App Store screenshot set"},
+    {"date": "Jul 28-29", "task": "RC build (attach subscriptions on version page)"},
+    {"date": "Jul 29-30", "task": "Full hardware QA: DEVICE_TEST_CHECKLIST Phase 8/9"},
+    {"date": "Aug 1", "task": "Submit to App Review"},
+    {"date": "Aug 10", "task": "Launch (savings dark; self-transfer activates weeks after)"}
   ],
-  "human_actions_pending": [
-    {"action": "Run backend deploy per backend/PRODUCTION-CUTOVER.md, then test kill-switch both states", "context": "makes the Jul 25 config-decision seam real", "blocking": true},
-    {"action": "Send counsel cover email Jul 13 (fill name/phone placeholders first)", "context": "Q1 answer ideally before Jul 25; Q2 unblocks queued eng work", "blocking": true},
-    {"action": "Monitor Dwolla escalation thread; log any named contact/committed date", "context": "feeds Jul 24 memo + Jul 25 decision", "blocking": false},
-    {"action": "Take the Moov call when intake responds (sheet ready); demand WRITTEN me-to-me confirmation", "context": "converts the fallback from theoretical to real", "blocking": false},
-    {"action": "Subtitle pick (held): 'You set the stake. It holds.' recommended; 2 alternates in LISTING.md", "context": "needed before submission assets lock, not before", "blocking": false},
-    {"action": "Device-QA runbook pass incl. paired-Watch leg on next TestFlight build", "context": "charity Safari handoff + Live Activity + wrist legs especially", "blocking": false}
-  ],
-  "decisions": [
-    {"decision": "App Store name LOCKED: 'Tithe: Own Your Attention' (25 chars, = trademark phrase); subtitle HELD", "rationale": "founder pick 2026-07-06; subtitle revisit with Daniel/CMO", "phase": "launch-runway"},
-    {"decision": "Dwolla customer creation deferred to savings path (eager at-sign-up call removed from AuthService)", "rationale": "data minimization: money architecture already Every.org-only for charity; now the DATA layer matches — charity/wellbeing members share nothing with Dwolla; simpler privacy story + purge", "phase": "launch-runway"},
-    {"decision": "Charity rail = Every.org only, reconciled across counsel pack with visible correction log", "rationale": "Q1 was asking counsel to analyze a product that doesn't exist ('charity sends' on Dwolla); Jul-25 branch (a) is genuinely charity+fitness, NOT fitness-only", "phase": "launch-runway"},
-    {"decision": "Kill-switch semantics: absent flag/doc/network = ENABLED; switch thrown only by writing savingsEnabled:false to Firestore config/launch; backend gates are authoritative, client mirror is presentation-only", "rationale": "adopting the code changes nothing until deliberately flipped; fail-open because the switch exists to go dark by CHOICE, not on a read blip", "phase": "launch-runway"},
-    {"decision": "Moov = verified fallback, NOT a switch — scoping call + optional time-boxed spike; Dwolla escalation runs in parallel", "rationale": "switching now trades an uncontrollable waiting problem for a must-be-perfect building problem 22 days before freeze; me-to-me support is unverified marketing until confirmed in writing", "phase": "launch-runway"},
-    {"decision": "Watch: phone is sole session authority; wrist = mirror + request-only; no notifications/pause/celebration/money on wrist; placeholder icon now, Daniel replaces", "rationale": "restraint doctrine + unblocks TestFlight (ASC validation requires watchOS icon)", "phase": "launch-runway"}
-  ],
-  "uncommitted_files": [],
-  "untracked_preexisting": [".claude/launch.json", ".planning/COUNSEL-PACKET-investment-and-tos.pdf", ".planning/FABLE-12H-PROMPT.md", ".planning/audit-intake/mockups/ (jsx)", ".planning/audit-intake/mockups-png/", ".DS_Store", ".agent/", ".agents/"],
-  "next_action": "Check Dwolla escalation + Moov intake for replies; if founder ready, run backend deploy and verify kill-switch both states against production; Jul 13 = counsel cover send. Suite baseline: 405 tests / 0 failures / 4 skipped at 95ec1ad.",
-  "context_notes": "Week 1 of the 5-week runbook is executing ahead of schedule: escalation sent, Moov intake in, kill-switch built (Jul-10 slot done Jul-6), counsel pack corrected before its Jul-13 handoff. Verify continuously: cd /Users/irelandmcgill/Tithe (bash cwd resets!), xcodebuild -scheme Tithe -destination 'platform=iOS Simulator,id=4206FD84-D611-497B-BE90-272CE03199F1' -derivedDataPath /tmp/tithe-dd test. Frozen TitheMethod rawValues: 'Your Future'/'A Worthy Cause'/'Your Wellbeing'. Money-path changes need founder stop-and-ask (deferral + kill-switch were explicitly approved). Never push without approval EXCEPT this branch's ongoing work-stream (established norm). Paired sims: iPhone 17 Pro 4206FD84 + Watch Series 11 8F8B842E (pair CC0EE8C4). Stale-placeholder note: .planning/phases/05-shield-ui-branding/05-01-SUMMARY.md, 13-community-tab/13-01-SUMMARY.md + 13-05-PLAN.md contain TBD/placeholder text (historical phases, not today's work)."
+  "open_founder_items": [
+    "Schema green-light for verification engine (deployable dark, kill-switch-gated) — open offer",
+    "Investments-descope ratification one-liner (overdue from Week 0)",
+    "Imagery verdict — HELD pending Daniel's layout (#27)"
+  ]
 }
