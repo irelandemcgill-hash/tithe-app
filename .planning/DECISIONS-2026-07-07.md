@@ -180,3 +180,14 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     sandbox mock). These unblock the P1 backend schema (registerExpectedTransfer +
     balance-delta matcher + Transactions webhook branch), deployable dark behind the
     existing savings kill-switch.
+25. **Self-transfer flow v2 ratified (founder-authored, 2026-07-22):** the designer
+    brief v2 supersedes v1 in full. Arming = silent backgrounding clock (20s,
+    server-config) — no control on the instruction screen; attestation = recall entry
+    (match-to-unlock, one-miss reveal) + terminal slide; identical rules for deep-link
+    and copy-details paths; standing V1 = display + presence (incl. shield line), no
+    session gate (V1.1, data-dependent); reversals watched in-window, log-only,
+    nothing member-facing; different-institution destination marked "recommended" at
+    setup; ledger elevated to first-class surface; "Your redirect" label + dynamic
+    destination noun to CMO. One engineering correction accepted into the brief: the
+    automatic bank-app shield exemption is impossible (opaque tokens) — variant choice
+    (member-assisted picker / timed full drop / web fallback) is an open founder call.

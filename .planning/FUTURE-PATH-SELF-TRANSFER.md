@@ -210,3 +210,49 @@ Decided with the founder walking the flow (artifact: self-transfer-flow). These 
   - **#8 Strip KYC + ACH-POA from the member path** — self-transfer needs neither; SSN
     handling → zero; Dwolla machinery stays dormant server-side for the someday auto-ACH
     upgrade. Rec: YES.
+
+---
+
+# FLOW v2 (founder-authored, 2026-07-22) — supersedes the v1 arming mechanic
+
+The founder reworked the consequence mechanics; SELF-TRANSFER-DESIGNER-BRIEF.md v2 is
+now the flow of record. What changed from v1:
+
+- **Arming is a backgrounding CLOCK, not a tap.** No confirmation control on the
+  instruction screen at all. Leaving Tithe starts a silent threshold (20s,
+  server-configurable). Early return → same screen, uncommented. Return past
+  threshold → attestation. Deep-link and copy-details paths run on IDENTICAL rules
+  (the v1 tap-to-arm treated the deep-link tap as evidence; it was gameable from the
+  couch and unequal across bank types — the clock prices the errand for everyone).
+- **Attestation = RECALL ENTRY + terminal slide.** Amount not displayed; member enters
+  it from memory (number pad, whole dollars, no symbol/autofill); must match to
+  unlock; one miss → reveal, never trap. Slide stays the only "this is done" gesture.
+- **Standing V1 locked: display + presence, NO gate** — ledger, dashboard line, and a
+  standing line on the pre-session shield (within Apple's shield template). Gating is
+  V1.1 against real settlement data. Unsettled/mismatch surface on next open or
+  pre-session — never cold push.
+- **Reversals:** watch inside the existing verification window only; log internally;
+  nothing member-facing. Structural defense = different-institution destination marked
+  "recommended" at setup (annual-plan pattern; same-institution allowed).
+- **Ledger elevated to first-class surface** — the consequence accrues to the member.
+- **Copy:** "Your redirect" label; destination noun always dynamic (savings OR
+  brokerage — Decision #15 honored). CMO pass pending via CopyBank.
+
+**Engineering correction applied to the founder's draft (v2 §4):** the draft claimed a
+"time-boxed shield exemption for the linked institution's app." IMPOSSIBLE as written —
+shields are opaque ApplicationTokens (ShieldEnforcementService.swift:47); tokens cannot
+be derived from bundle IDs nor inspected, so we cannot find the bank inside the blocked
+set. Implementable variants, founder pick pending:
+  (a) RECOMMENDED — member-assisted: optional one-time "point at your bank app" picker
+      at destination setup mints the bank's token; subtract it from the shield set only
+      while an errand is open. Smallest honest scope; adds one small setup surface.
+  (b) Time-boxed FULL shield drop during an open errand. No design surface; briefly
+      unshields everything (teeth soften for the errand window; needs a re-shield
+      timeout for the never-returns case).
+  (c) Accept rarity + web fallback: Open [Bank] falls back to the bank's website when
+      the app is shielded/absent. Zero new surface; weakest hand-off.
+
+New engineering items from v2: backgrounding-clock state machine + server-config
+threshold · recall-match unlock (+ reveal-on-miss) · shield standing line (App Group →
+shield subtitle) · reversal watch (log-only) · destination-recommendation setup pill ·
+shield-during-errand variant (post-decision). Threshold tuning: founder, post-TestFlight.

@@ -1,150 +1,148 @@
 # Tithe — Self-Transfer Consequence Flow
-### Design brief + open questions for feedback
+### Design brief v2 — supersedes v1 in full
 
 **Prepared for:** Lead app designer
-**Status:** flow logic locked; screen sequence drafted; open design questions below.
-**Timing:** this activates **weeks after** our August launch (savings is dark at launch), so there is genuine room to get it right — this is not a fire drill.
+**Status:** flow logic and mechanics locked. Screen composition and state tone are yours.
+**Timing:** this activates weeks after launch. Savings is dark at launch. There is genuine room to get it right.
 
 ---
 
 ## 1. Why the flow is changing
 
-Tithe's **Future path** (the "save your money" consequence) used to work invisibly: a member breaks a focus session early, and Tithe automatically moves their chosen amount ($10–$100) from their checking to their savings via an ACH processor. Silent, automatic, painless.
+Tithe's Future path used to work invisibly. A member breaks a focus session early and Tithe automatically moves their chosen amount from checking to savings through an ACH processor. Silent, automatic, painless.
 
-Two things changed that:
+Two things changed that. Our processor became unviable at our stage. More importantly, we realized the silent auto-debit was the weaker product. A painless background transfer is not a consequence you feel.
 
-- **Our ACH processor (Dwolla) became unviable at our stage** — acquired mid-2026, their terms moved to an enterprise floor ($5k/month minimum) that doesn't fit a launching consumer app.
-- More importantly, we realized **the silent auto-debit was the weaker product.** A painless background transfer isn't a consequence you *feel*.
+The new model: the member moves their own money, between their own linked accounts, themselves. Tithe verifies it happened afterward, read-only, via Plaid. Tithe never touches the money. The consequence becomes a deliberate act the member performs at the moment of temptation. For a product built on meaningful friction chosen on purpose, that is a feature, not a compromise.
 
-**The new model:** the member moves their own money, between their own linked bank accounts, **themselves** — and Tithe simply *verifies* it happened (read-only, via Plaid). **Tithe never touches the money.** This turns the consequence from an invisible debit into a deliberate act the member performs at the moment of temptation. For a product whose entire thesis is *meaningful friction, chosen on purpose*, that's a feature, not a compromise.
+One more thing v1 undersold. Every completed errand deposits money into the member's own savings or brokerage. **The consequence makes the member richer.** The ledger is where that accumulates and displays, which makes the ledger a first-class surface in this flow, not an afterthought.
 
----
+## 2. The core mechanic, locked
 
-## 2. The core decision (locked): "attest with teeth"
+We cannot observe the member inside their bank. iOS tells us four things only: they tapped, they left, time passed, they returned. Everything in this flow is built honestly on that instrument.
 
-We considered three ways to gate the member's return to their blocked apps:
+So the flow does not try to verify the errand in the moment. **It prices it.** The arming rule works like this:
 
-| | Approach | Verdict |
-|---|---|---|
-| **A** | **Hard gate** — apps stay locked until we confirm the transfer landed | ✗ **Rejected.** Bank transfers aren't visible to us for hours (same bank) to days (different banks). A hard gate punishes the *compliant* member — locked out of their phone for their bank's posting speed. |
-| **B** | **Attest, then unlock** — member taps "I moved it," apps unlock, we verify in the background | ~ **Too soft.** A lie-able button, tapped from the couch. The friction evaporates. |
-| **C** | **Attest with teeth** | ✓ **CHOSEN.** The unlock control only *arms* after the member has been sent to their bank. Unlock on return; verify in the background; a false attestation carries a real, visible standing cost. |
+- On the instruction screen, there is **no confirmation control at all**. Nothing to slide, nothing to fake.
+- When Tithe goes to background, a silent clock starts. The threshold is 20 seconds, server-configurable, invisible to the member.
+- Returning **before** the threshold shows the instruction screen again, unchanged and uncommented. The app notices. It never scolds.
+- Returning **after** the threshold moves to attestation: the member states the amount they moved **from memory**, then slides to confirm. Apps unlock.
+- Verification runs afterward in the background against real Plaid transaction data.
 
-**The heart of it — the "arming rule":** the confirmation control is **dead until the member taps to go to their bank.** Coming back from the bank is what arms it. You cannot slide your way back into your apps without leaving to do the errand. **The friction is the errand** — the leaving, the doing — and it lands in real time, at the moment of temptation, not weeks later as an abstract penalty.
+The deep link to the member's bank is a courtesy that saves a navigation step. It is not evidence of anything, and the flow never treats it as evidence. This means the deep-link path and the copy-details path (web-only banks, app not installed) run on **identical rules**. There is no separate ceremony for the no-detect case. The backgrounding clock is the ceremony, and it applies to everyone equally.
 
-*Also locked: there is **no "I'll do it later" escape.* The only two paths at the consequence moment are **do the transfer** or **stay in the session**. Nothing unlocks on a promise.
-
----
+Also locked: there is **no "I'll do it later" escape**. The two paths at the consequence moment are do the transfer or stay in the session. Nothing unlocks on a promise.
 
 ## 3. The flow, step by step
 
-1. **Break the session** *(exists today)* — member taps "Step away," or hits the app-block shield and chooses to unlock.
-2. **The pause** *(exists today)* — "What are you choosing right now?" The deliberate-friction beat. Unchanged.
-3. **The instruction** *(new)* — their real accounts, named and masked: "Move $40 from [their bank] ••4821 to [their bank] ••3390." A best-effort **Open [Bank]** button, with the written instruction as the source of truth. *(The confirmation slider is present but disarmed here.)*
-4. **The errand** *(new)* — the member goes to their bank, moves the money, returns to Tithe. **Returning arms the slider.**
-5. **Attest** *(new)* — "I moved it" (slide to confirm). Apps unlock.
-6. **Unlocked** *(new)* — brief confirmation. Verification runs quietly in the background from here.
-
----
+1. **Break the session** *(exists today)*. Member taps "Step away," or hits the shield and chooses to unlock.
+2. **The pause** *(exists today)*. "What are you choosing right now?" Unchanged.
+3. **The instruction** *(new)*. Their real accounts, named and masked. Amount leads. Open [Bank] and Copy transfer details sit beneath as equal courtesies. The written instruction is the source of truth. No slider on this screen.
+4. **The errand** *(new)*. Member leaves, moves the money, returns. The silent clock governs what happens next.
+5. **Attest** *(new)*. Member enters the amount from memory, then slides. Apps unlock.
+6. **Unlocked** *(new)*. Brief confirmation. Verification runs quietly from here.
 
 ## 4. The constraint that shapes everything: Plaid is data, not navigation
 
-**This is the single most important thing to design around.** Plaid **cannot** open a bank's app to a pre-filled transfer screen — it is a data layer (it tells us which accounts the member has, and later confirms money moved), **not** a navigation layer. So the "go to your bank" hand-off is:
+Plaid cannot open a bank app to a pre-filled transfer screen. It is a data layer, not a navigation layer. The Open [Bank] button lands on the bank's home screen at best. The member navigates to transfers themselves.
 
-- A **best-effort "Open [Bank]" button.** We know the member's bank from the account they linked, so we deep-link where we can — but it lands on the bank app's **home screen**, not a transfer form. The member navigates to transfers themselves.
-- A **written instruction as the source of truth** beneath the button: the amount, the from/to accounts (masked), and a copy button.
+This imperfection is intentional. A seamless one-tap transfer would rebuild the silent auto-debit we are leaving behind. The errand needs to feel like an errand.
 
-**This imperfection is intentional.** A seamless one-tap transfer would rebuild the silent auto-debit we're deliberately leaving behind. The errand needs to feel like an errand.
+Bank and account names are fully dynamic, rendered from whatever the member actually linked. The destination may be a savings account or a brokerage account. Copy never says "savings" as a fixed noun. It renders the member's real account name. Any specific institution you see in mocks is placeholder.
 
-*(Bank names are fully dynamic — whatever institution the member actually links. Any "Chase/Ally" you see in the mocks is placeholder.)*
+One engineering constraint you should know about, corrected from an earlier draft: if the member's bank app sits inside their blocked set, tapping Open [Bank] would hit our own shield mid-flow. Apple's screen-time system makes an automatic exemption impossible — blocked apps are opaque tokens, and we cannot tell which token is the bank. The resolution is a founder + engineering decision in flight (the leading option adds one small optional step at account setup — "point at your bank app" — which mints the token we can let through during an open errand; fallbacks are opening the bank's website instead, or accepting the rarity). Nothing for you to design in the consequence flow itself; if the setup-step option is chosen, that one small surface will come to you separately.
 
----
+## 5. The screen sequence
 
-## 5. The screen sequence (draft copy — your feedback wanted)
-
-Copy is drafted in the Tithe register (observational, spare, never coaching) and is **not final** — our CMO owns the final pass. React freely.
+Copy is drafted in the Tithe register and is not final. The CMO owns the final pass. React freely.
 
 **① The pause** *(exists)*
 > **What are you choosing right now?**
-> You're about to trade this hour for something you didn't plan for. That's allowed — just make it on purpose.
-> `[ Continue anyway ]`   ·   Stay Focused
+> You're about to trade this hour for something you didn't plan for. That's allowed. Just make it on purpose.
+> `[ Continue anyway ]` · Stay Focused
 
-**② The instruction** *(new — slider DISARMED)*
-> *Your rate*
+**② The instruction** *(new)*
+> *Your redirect*
 > **$40**
-> [their bank] ••4821 → [their bank] ••3390
-> Move it yourself to end the session. Nothing unlocks until you do.
-> `[ Open [Bank] ]`   ·   Copy transfer details
-> `▷ Slide once you've moved it` *(inert)*
+> [their bank] ••4821 → [their account name] ••3390
+> Moving it is how the session ends.
+> `[ Open [Bank] ]` · Copy transfer details
+> *Return here once you've moved it.*
 
-**③ Returned — slider ARMED** *(new)*
-> **Did you move the $40?**
-> [their bank] ••4821 → [their bank] ••3390
-> `▷ I moved it →` *(active)*
+No slider here. The closing line is static text, not a control. This is deliberate: a visible control that does nothing reads as broken before it reads as meaningful, and it spends the slider's meaning on an inert object.
+
+**③ Attestation** *(new — shown only after the member has left and returned past the threshold)*
+> **How much did you move?**
+> ••4821 → ••3390
+> `[ amount field ]`
+> `▷ I moved it`
 > *If it doesn't arrive, it stays on your ledger.*
+
+The amount is not displayed anywhere on this screen. The member states it from memory. Someone who typed it into their bank forty seconds ago has it cold. Someone who did not must actively assert a specific figure. Entry must match to unlock. After one miss, reveal the figure rather than trapping them. Number pad, whole dollars, no currency symbol in the field, no autofill, no remembered value.
+
+The order is fixed: written act first, slide last. The slide is the only gesture in Tithe that means "this is done," and it stays terminal here, same weight as the redirect slider.
 
 **④ Unlocked** *(new)*
 > **Your apps are back.**
 > We'll confirm the $40 landed. If it doesn't, you'll see it on your ledger.
 > *Verifying quietly · nothing else to do*
 
----
+## 6. After the unlock: verification and the four states
 
-## 6. After the unlock: the four verification states
+The member unlocks on attestation. We verify the real movement in the background inside a bounded window. Four outcomes:
 
-The member unlocks on attestation; we then verify the real money movement in the background. Four outcomes:
+- **Settled.** The matching transfer landed. Ledger entry closes. The clean path.
+- **Unsettled.** The window lapsed with no matching transfer. Not framed as failed. It sits in the member's standing the way an owed amount does.
+- **Unverifiable.** The bank connection broke mid-window. Distinct from unsettled. We never punish a member for their bank's outage. Prompts a re-link.
+- **Mismatch.** A transfer landed at the wrong amount. Surfaced for the member to reconcile, never auto-punished.
 
-- **Settled** — we saw the matching transfer land. Ledger entry closes. The clean path.
-- **Unsettled** — the window lapsed and we never saw the transfer. Not framed as "failed" — it sits in the member's standing, the way an owed amount does. (Persistent non-settlement can eventually gate new sessions — see open question 5.)
-- **Unverifiable** — the member's bank connection broke mid-window (needs re-linking). **Distinct from unsettled** — we must never punish a member for their bank's outage. Prompts a re-link.
-- **Mismatch** — a transfer landed, but not the right amount (e.g. $30 of $40). Surfaced for the member to reconcile — never auto-punished.
+Unsettled and mismatch surface on next open or before the next session. Never as a cold push notification arriving hours later with no context.
 
----
+**Standing, locked for V1: display plus presence, no gate.** Standing appears on the ledger, the dashboard line, and on the shield before the member commits to a new session. That is the point of maximum salience, and it costs the member nothing when our signal is wrong. Sessions are never blocked in V1. Whether standing ever gates sessions is a V1.1 decision made against real settlement data, not a design input now. *(Engineering note: the shield is Apple's fixed template — standing renders there as a text line, not free-form design.)*
 
-## 7. What's already decided (your guardrails)
+**Reversals:** a member could move the money and move it back the same evening. We watch for a matching return only inside the same verification window we already poll, log it internally, and do nothing member-facing. No penalty, no reopened obligation, no new data collection. The structural defense lives at setup instead: the destination recommendation below.
 
-- **Option C, pure** — friction is the errand; no "do it later"; nothing unlocks on a promise.
-- **No screenshot uploads.** (Considered and rejected — a transfer-confirmation screenshot is trivially forgeable, redundant against the real Plaid verification, and would make Tithe a collector of sensitive bank-account images. Not worth it.)
-- **Verification is read-only Plaid data;** Tithe never initiates or holds the money. Identity/SSN collection is being *removed* from this path (a data-minimization win).
-- **Brand law holds:** Tithe voice (the app notices; it never coaches), no engagement bait (no likes, streaks, urgency, dark patterns), and we reuse existing components — the attestation slider is meant to echo the existing redirect slider's weight.
+**Destination setup:** a destination at a different institution is marked recommended, the same quiet pattern as the annual plan on the paywall. Presented, marked, never argued. Same-institution remains allowed.
 
----
+## 7. What is already decided, your guardrails
 
-## 8. Open questions — where your eye helps most
+- The arming model in section 2, exactly as written. Backgrounding clock, silent threshold, recall entry, terminal slide.
+- No screenshot uploads. Considered and rejected. Forgeable, redundant against Plaid, and it would make Tithe a collector of bank-account images.
+- Verification is read-only Plaid data. Tithe never initiates or holds money. Identity and SSN collection are removed from this path.
+- No "later" path, no unlock on a promise.
+- Brand law holds. The app notices, it never coaches. No engagement bait, no streaks, no celebratory unlocks, no urgency. The attestation slide carries the same weight as the redirect slider.
+- Two of Nielsen's heuristics are violated on purpose. Recall over recognition on screen ③ is the friction working, not a usability gap. The absence of undo and of an escape path is the product thesis, and the honest exit (stay in the session) is always present. Please do not fix either.
 
-These are the design decisions we'd genuinely value your feedback on:
+## 8. Open questions, where your eye helps most
 
-1. **The attestation gesture.** Reuse the existing slide-to-confirm, or is there a stronger commitment gesture for "I moved my own money"? This is the weight-bearing moment.
-2. **The instruction screen composition (②).** What leads — the amount, the route, the action? How do the "Open [Bank]" button and the written instruction share hierarchy so the button feels like a courtesy and the instruction feels like the truth?
-3. **The open-bank hand-off + no-app fallback.** When we *can* deep-link, tapping "Open [Bank]" is our proof the member went. When we can't (web-only bank, or app not installed), the path is "Copy transfer details" — and we can't detect that they went. How do we make that path still *feel* like the errand?
-4. **The "ceremony" for the no-detect case.** Instead of screenshots, we're considering an optional zero-data **dwell ritual** — reveal the details, a real un-skippable pause, a deliberate confirm. Does that read as meaningful ceremony, or as friction-theater? Worth designing, or drop it?
-5. **Standing.** How should *unsettled* standing surface to the member? (We reuse the existing unsettled-ledger + dashboard line.) And if/when it eventually gates new sessions, what should that gate feel like? (Our lean: V1 is display-only — show standing, don't block sessions yet.)
-6. **The four states (§6).** Especially: how do *unverifiable* (bank hiccup, not their fault) and *mismatch* (wrong amount) surface **without feeling punitive**? The unverifiable-vs-unsettled distinction matters a lot for fairness.
-7. **The unlocked moment (④).** Is "your apps are back, we'll confirm it landed" the right note — or does the reassurance-that-verification-is-happening need more or less presence?
+Fewer than v1, because most were mechanics and are now locked. These are genuinely design:
 
----
+1. **Screen ② composition.** Amount, route, action: what leads? How do Open [Bank] and the written instruction share hierarchy so the button feels like a courtesy and the instruction feels like the truth?
+2. **The attestation moment (③).** The mechanic is fixed: recall entry, then slide. The feel is yours. How does an empty amount field read as a question rather than a test? How does the screen hold weight without hostility?
+3. **The four states.** Especially: how do unverifiable (bank hiccup, not their fault) and mismatch (wrong amount) surface without feeling punitive? The unverifiable-versus-unsettled distinction carries the fairness of the whole system.
+4. **Standing presence.** Unsettled renders on the shield and pre-session as presence, not a gate. What does that presence look like at $40? At $240? It should get heavier without ever becoming a lecture.
+5. **The unlocked moment (④).** Is "your apps are back, we'll confirm it landed" the right note, or does the quiet-verification reassurance need more or less presence?
+6. **The early return.** A member who comes back before the threshold sees screen ② again, unchanged. Is unchanged enough, or does the screen need any acknowledgment that they left? Our lean is fully silent.
 
 ## 9. What we need to move forward
 
 | Answer needed | Owner |
 |---|---|
-| Feedback on the screen sequence (§5) + the open questions (§8) — especially the attestation gesture, the instruction screen, and the no-detect ceremony | **You (lead app designer)** |
-| Ratify standing as **display-only for V1** (no session-gating until we see real behavior) | Founder |
-| Final copy pass on the drafted screens | CMO |
-| Confirm the no-money-transmission read (member moves their own money; we only verify) + privacy update for the new verification data | Outside counsel *(in flight)* |
-| Build the verification engine once the above land | Engineering *(deployable behind a kill-switch; zero launch risk)* |
-
----
+| Feedback on screen composition and the six questions above | **You (lead app designer)** |
+| Final copy pass on all drafted strings, including the "Your redirect" label ruling and the dynamic destination noun | CMO, via CopyBank |
+| Confirm the no-money-transmission read plus the privacy update for window-bounded verification | Outside counsel *(in flight)* |
+| Shield-during-errand resolution (see §4 — automatic exemption impossible; variant choice pending) | Founder + engineering |
+| Verification engine, threshold as server config, deployable behind a kill switch | Engineering |
+| Threshold tuning against TestFlight return-time data | Founder, post-TestFlight |
 
 ## 10. Out of scope for this feedback
 
-So we don't rabbit-hole:
-
-- **Launch timing** — the app ships in August regardless; this feature turns on later.
-- **The processor/vendor commercial situation** — resolved direction; not a design input.
-- **The backend verification mechanics** (how we match transfers, webhooks, timing windows) — engineering owns these.
-- **Whether to build this at all** — decided. This brief is about *how the member experiences it.*
+- Launch timing. The app ships regardless. This feature turns on later.
+- The processor situation. Resolved direction, not a design input.
+- Backend verification mechanics: matching, webhooks, windows. Engineering owns these.
+- Whether standing ever gates sessions. V1.1, data-dependent.
+- Whether to build this at all. Decided. This brief is about how the member experiences it.
 
 ---
 
-*A visual version of this flow (annotated screens + the decision tree) exists as an interactive page — the founder can share it directly if a visual reference would help.*
+*A visual version of this flow exists as an interactive page — the founder can share it directly if a reference would help.*
