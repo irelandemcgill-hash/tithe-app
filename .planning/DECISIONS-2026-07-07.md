@@ -199,3 +199,9 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     instead. Closes the open item in Decision #25. Adds one small setup design surface
     (picker step + skip state) — separate minor brief to the lead designer at iOS
     build time.
+27. **Community imagery HELD (founder, 2026-07-22):** the eight piece frames (committed
+    f251d3c, out of all uploads) await verdict until Daniel delivers the final Community
+    screen layout — judge the photography inside the real card design, not the interim
+    one. DO NOT DROP: when Daniel's layout lands → re-render the imagery review mock in
+    his layout → founder verdict → then the frames ride the next build. Build 20 is
+    gated on nothing else.
