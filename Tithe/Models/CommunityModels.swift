@@ -4,13 +4,16 @@ import Foundation
 
 /// Aggregated stats for the Tithe community, sourced from Firestore `stats/global`.
 ///
-/// Firestore document shape:
-///   { totalHoursFocused: Int, totalRedirected: Double, activeMemberCount: Int, liveMemberCount: Int, updatedAt: Timestamp }
+/// Firestore document shape (post Decision #28 rollup revival):
+///   { totalHoursFocused: Int, totalRedirected: Double, practicingThisWeek: Int, updatedAt: Timestamp }
+/// `activeMemberCount` and `liveMemberCount` are RETIRED server-side (the
+/// revived rollup deletes them); the legacy keys remain as read fallbacks
+/// only so this model tells the truth against any stale document.
 struct CommunityStats: Equatable {
     var totalHoursFocused: Int = 0
     var totalRedirected: Double = 0
-    var activeStreaksCount: Int = 0    // maps to `activeMemberCount` in Firestore
-    var liveMemberCount: Int = 0
+    var activeStreaksCount: Int = 0    // maps to `practicingThisWeek` in Firestore
+    var liveMemberCount: Int = 0       // retired server-side; reads 0 going forward
 
     static let empty = CommunityStats()
 
@@ -18,12 +21,63 @@ struct CommunityStats: Equatable {
     init(from data: [String: Any]) {
         totalHoursFocused = data["totalHoursFocused"] as? Int ?? 0
         totalRedirected   = data["totalRedirected"] as? Double ?? 0
-        activeStreaksCount = data["activeMemberCount"] as? Int ?? 0
+        // practicingThisWeek is the live field (Decision #18 label, #28
+        // instrumentation); activeMemberCount is the pre-revival key kept
+        // as a fallback for a not-yet-rolled-up document.
+        activeStreaksCount = data["practicingThisWeek"] as? Int
+            ?? data["activeMemberCount"] as? Int
+            ?? 0
         liveMemberCount   = data["liveMemberCount"] as? Int ?? 0
     }
 
     /// Default init — all zeros (used for `.empty` and initial state).
     init() {}
+}
+
+// MARK: - CommunityPresence (aggregate presence state — spec §2.1, Decision #28)
+
+/// The two `stats/global` fields the presence line needs, parsed to
+/// Foundation types by the fetching service (Timestamp → Date lives there so
+/// this file stays Foundation-only).
+struct CommunityPresenceSnapshot: Equatable {
+    let practicingThisWeek: Int?
+    let updatedAt: Date?
+
+    /// Explicit init — house rule for persisted/decoded models (see
+    /// FocusSession.sessionIntent).
+    init(practicingThisWeek: Int?, updatedAt: Date?) {
+        self.practicingThisWeek = practicingThisWeek
+        self.updatedAt = updatedAt
+    }
+}
+
+/// Pure display decision for "N people practicing this week" — a STATE, not
+/// a metric (spec §2.1): one number, no trend, no history, no comparisons.
+/// Small numbers display without apology; missing or stale data displays
+/// NOTHING — no zero, no placeholder, no apology. No store coupling, no
+/// Date.now inside — callers pass the clock (CommunityEditorial pattern).
+enum CommunityPresence {
+
+    /// A rollup stamp older than this hides the line: the rollup runs every
+    /// 5 minutes, so a day-old stamp means the pipeline is down and the
+    /// number can no longer be called "this week" in good faith.
+    static let staleAfter: TimeInterval = 24 * 60 * 60
+
+    /// The count to display, or nil to render nothing. nil when the field is
+    /// absent (rollup never ran), when it is zero or negative (never show an
+    /// apologetic zero), when the stamp is missing, or when the stamp is
+    /// stale. A stamp ahead of the member's clock counts as fresh — clock
+    /// skew must never hide a truthful state.
+    static func displayCount(_ snapshot: CommunityPresenceSnapshot?, now: Date) -> Int? {
+        guard
+            let snapshot,
+            let practicing = snapshot.practicingThisWeek,
+            practicing > 0,
+            let updatedAt = snapshot.updatedAt,
+            now.timeIntervalSince(updatedAt) <= staleAfter
+        else { return nil }
+        return practicing
+    }
 }
 
 // MARK: - FriendStatus

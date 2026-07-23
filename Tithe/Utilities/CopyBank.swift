@@ -206,11 +206,29 @@ enum CopyBank {
         // .planning/COMMUNITY-V1-CONTENT-DRAFT.md.
         // pending review
 
-        /// Aggregate-stats label for the activeMemberCount card. Replaces
-        /// "Returning Daily" per Decision #18: drop streak/return framing for
-        /// presence/practice framing. Data logic unchanged (same server
-        /// field). CMO: confirm "week" matches the rollup's actual window.
+        /// Aggregate-presence label per Decision #18 (drop streak/return
+        /// framing for presence/practice framing). Reads the server's
+        /// practicingThisWeek field (Decision #28 rollup — the window IS a
+        /// trailing week, confirming the copy's "week"). Rendered at launch
+        /// as the quiet presence line in CommunityFeedView; also the
+        /// deferred AggregateStatsView card label for the module's return.
         static let practicingLabel = "Practicing This Week"
+
+        /// VoiceOver label for the aggregate presence line — reads as a
+        /// natural sentence ("Forty-two people practicing this week"), never
+        /// as a bare figure + label pair. Count is spelled out so VoiceOver
+        /// gives it sentence weight, not stat weight; singular takes
+        /// "person". Presence is a state, not a metric (spec §2.1).
+        /// pending review
+        static func practicingAccessibilityLabel(count: Int) -> String {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .spellOut
+            formatter.locale = Locale(identifier: "en_US")
+            let spelled = formatter.string(from: NSNumber(value: count)) ?? "\(count)"
+            let capitalized = spelled.prefix(1).uppercased() + spelled.dropFirst()
+            let noun = count == 1 ? "person" : "people"
+            return "\(capitalized) \(noun) practicing this week"
+        }
 
         /// Quiet inline notice when the remote feed fetch fails and the
         /// bundled pieces are showing instead. Paired with retryLabel —

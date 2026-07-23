@@ -53,13 +53,14 @@ struct CommunityFeedView: View {
                     feedContent
                         .padding(.horizontal, TitheSpacing.xl)
 
-                    // Aggregate-stats module DEFERRED to post-launch (Decision
-                    // #19): its live fields are structurally zero at launch
-                    // (lastSessionAt is never written), the totals are dev-era
-                    // residue, and truthful single-digit counts undercut the
-                    // surface. Returns with the instrumentation + threshold
-                    // design — see task #107. AggregateStatsView stays in the
-                    // target for that return.
+                    // Aggregate presence ships at launch as a STATE (Decision
+                    // #28, spec §2.1 — supersedes #19's feed-only deferral):
+                    // ONE quiet line above the cards, one number, no trend,
+                    // no history, no member position. Absent or stale data
+                    // renders nothing (the pure gate lives in
+                    // CommunityPresence.displayCount). The full 2×2 stats
+                    // module (AggregateStatsView) stays deferred in-target
+                    // for the post-launch return.
 
                     Spacer().frame(height: TitheSpacing.safeBottom)
                 }
@@ -107,6 +108,9 @@ struct CommunityFeedView: View {
                     // (quiet notice + retry), never silent.
                     feedUnreachableNotice
                 }
+                if let practicing = feedService.practicingCount {
+                    presenceLine(count: practicing)
+                }
                 ForEach(Array(feedService.posts.enumerated()), id: \.element.id) { index, post in
                     CommunityPieceCard(post: post) {
                         openedPiece = post
@@ -141,6 +145,26 @@ struct CommunityFeedView: View {
             }
         }
         .accessibilityHidden(true)
+    }
+
+    // MARK: - Presence Line (aggregate presence state — spec §2.1)
+
+    /// "N PRACTICING THIS WEEK" — a state line over the publication, not a
+    /// hero stat: caption type in the surface family's label idiom (same
+    /// uppercase/tracking treatment as the Community stat-card labels), no
+    /// count-up animation, no transition. Only the approved Decision #18
+    /// string plus the figure; VoiceOver hears the natural sentence instead
+    /// ("Forty-two people practicing this week"). Renders only when
+    /// CommunityFeedService.practicingCount is non-nil — absent or stale
+    /// data means this view simply does not exist.
+    private func presenceLine(count: Int) -> some View {
+        Text("\(count) \(CopyBank.Community.practicingLabel)")
+            .font(TitheTypography.captionLarge)
+            .foregroundColor(TitheColors.secondaryText)
+            .textCase(.uppercase)
+            .tracking(0.8)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(CopyBank.Community.practicingAccessibilityLabel(count: count))
     }
 
     private var feedUnreachableNotice: some View {

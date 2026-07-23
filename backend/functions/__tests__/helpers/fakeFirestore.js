@@ -8,15 +8,20 @@
  *   db.collection(path).doc(id?) / .where(f, op, v).limit(n).get()
  *   db.collection(path).where(...).count().get()
  *   db.runTransaction(async (tx) => { tx.get(docRef); tx.set(ref, data); })
+ *   db.batch() → .set/.update/.create/.delete, applied on .commit()
  *
  * Documents live in a Map keyed by full doc path ("users/u1/transfers/t1").
  * Queries scan direct children of the collection path. Transaction writes are
  * buffered and applied only if the callback resolves (so a thrown HttpsError
  * inside runTransaction leaves the store untouched, like real Firestore).
+ * Batch writes are likewise buffered until commit().
+ *
+ * FieldValue.delete() removes the key on merge writes and is simply absent
+ * from non-merge writes — matching real Firestore (added for the rollupStats
+ * retired-field tests).
  *
  * Known simplifications (fine for the tested branches):
  *  - set(..., { merge: true }) merges shallowly (real Firestore deep-merges)
- *  - FieldValue.delete() is ignored on merge writes
  *  - no orderBy support (index.js's money path deliberately avoids orderBy)
  */
 
@@ -330,13 +335,55 @@ class FakeFirestore {
     return result;
   }
 
+  batch() {
+    const bufferedWrites = [];
+    const batchApi = {
+      set: (ref, data, options) => {
+        bufferedWrites.push(() => this._applySet(ref.path, data, options));
+        return batchApi;
+      },
+      update: (ref, data) => {
+        bufferedWrites.push(() => {
+          if (!this.docs.has(ref.path)) {
+            throw grpcError(5, `5 NOT_FOUND: No document to update: ${ref.path}`);
+          }
+          this._applySet(ref.path, data, { merge: true });
+        });
+        return batchApi;
+      },
+      create: (ref, data) => {
+        bufferedWrites.push(() => {
+          if (this.docs.has(ref.path)) {
+            throw grpcError(6, `6 ALREADY_EXISTS: Document already exists: ${ref.path}`);
+          }
+          this._applySet(ref.path, data, undefined);
+        });
+        return batchApi;
+      },
+      delete: (ref) => {
+        bufferedWrites.push(() => this.docs.delete(ref.path));
+        return batchApi;
+      },
+      commit: async () => {
+        for (const applyWrite of bufferedWrites) applyWrite();
+        return [];
+      },
+    };
+    return batchApi;
+  }
+
   _applySet(path, data, options) {
     const existing = this.docs.get(path);
     const resolved = resolveWriteData(data, existing);
-    const next =
-      options && (options.merge || options.mergeFields) && existing !== undefined
-        ? { ...deepClone(existing), ...resolved }
-        : resolved;
+    const merging = options && (options.merge || options.mergeFields) && existing !== undefined;
+    const next = merging ? { ...deepClone(existing), ...resolved } : resolved;
+    if (merging) {
+      // FieldValue.delete() removes the key from the merged result (real
+      // Firestore semantics). Non-merge writes simply never carry the key.
+      for (const [key, value] of Object.entries(data || {})) {
+        if (isSentinel(value, "delete")) delete next[key];
+      }
+    }
     this.docs.set(path, next);
   }
   _maybeThrowGetError(path) {

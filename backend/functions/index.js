@@ -24,6 +24,14 @@ const admin = require("firebase-admin");
 //   curl "https://app-site-association.cdn-apple.com/a/v1/app.takeyourtithe.com"
 //   → Verify Apple CDN has cached the AASA file
 const REVIEWER_UID = "2B6YWlf387Wxif7CaCBzKYTlsxq1";
+
+// Aggregate-presence exclusion (Community spec §2.1, Decision #28): demo and
+// reviewer accounts NEVER count toward practicingThisWeek. Excluded by UID —
+// never by displayName, which is member-editable and unreliable.
+// "reviewerAppStore001" is the April-seeded placeholder doc id (from the
+// one-time seedReviewerData, removed 2026-04-13) — belt-and-braces should
+// that residual doc ever gain a lastSessionAt. Future demo accounts go here.
+const PRESENCE_EXCLUDED_UIDS = new Set([REVIEWER_UID, "reviewerAppStore001"]);
 const { Configuration, PlaidApi, PlaidEnvironments } = require("plaid");
 const Client = require("dwolla-v2").Client;
 
@@ -1321,7 +1329,18 @@ exports.onSessionEvent = onDocumentWritten(
         return { ...agg, activeUsersNow: agg.activeUsersNow + 1 };
       });
     } else if (type === "end") {
-      await userRef.update({ isInSession: false });
+      // lastSessionAt is the aggregate-presence signal (spec §2.1, Decision
+      // #28): "practicing" means practiced — an "end" event fires for kept
+      // AND broken sessions alike, and brand law §6.3 forbids outcome
+      // distinctions in anything observable, so both count identically.
+      // Written server-side (Admin SDK, server timestamp) because the
+      // client-side users/{uid} rules blocklist over-blocks ALL client
+      // writes once isInSession exists on the doc (hasAny sees the merged
+      // future state) — and because no client-supplied time is trusted.
+      await userRef.update({
+        isInSession: false,
+        lastSessionAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
 
       // Compute duration in hours.
       // Preferred source: the payload's sessionStartTimestamp — clients from
@@ -1492,8 +1511,31 @@ exports.onConsequenceRecord = onDocumentCreated(
 );
 
 /**
- * rollupStats — Scheduled function every 5 minutes.
- * Aggregates shard deltas into stats/global, resets shards, and snapshots live/active member counts.
+ * rollupStats — Scheduled function every 5 minutes. Revived for launch
+ * (Decision #28 pulls task #107's instrumentation into launch scope).
+ *
+ * Two jobs:
+ *  1. Aggregates shard deltas into the stats/global totals and resets the
+ *     shards — UNCHANGED. The exactly-once totals keep accruing for the
+ *     deferred Collective module (Decision #19: deferred, not killed).
+ *  2. Computes practicingThisWeek — the launch presence STATE (spec §2.1):
+ *     distinct members whose lastSessionAt (written by onSessionEvent's
+ *     "end" branch, server timestamp) falls inside the trailing 7 days,
+ *     excluding demo/reviewer accounts by UID (PRESENCE_EXCLUDED_UIDS).
+ *     ONE number. No trend, no history, no prior value is ever kept —
+ *     presence is a state, never a metric (brand law §6.6).
+ *
+ * RETIRED FIELDS (2026-07-23): the previous rollup wrote
+ *   - liveMemberCount  — users.where(isInSession == true) snapshot,
+ *     permanently inflated by keepAliveReviewer (pins the reviewer
+ *     in-session every 3 minutes, by design) and by stuck flags from
+ *     clients killed mid-session. Nothing at launch displays it; no
+ *     successor until the aggregate module returns post-launch.
+ *   - activeMemberCount — the same 7-day lastSessionAt query, structurally
+ *     ALWAYS 0 because lastSessionAt was never written anywhere until now.
+ *     Superseded by practicingThisWeek under an honest name + exclusions.
+ * Both fields are actively DELETED from stats/global on every run so the
+ * April-era seeded residue can never be mistaken for live data.
  */
 exports.rollupStats = onSchedule(
   { schedule: "every 5 minutes", region: "us-central1" },
@@ -1511,17 +1553,21 @@ exports.rollupStats = onSchedule(
       totalSessionsDelta += d.sessionDelta || 0;
     }
 
-    // Compute live and active member counts
-    const liveSnap = await db.collection("users").where("isInSession", "==", true).get();
-    const liveMemberCount = liveSnap.size;
-
+    // practicingThisWeek: distinct members with the practice signal inside
+    // the trailing 7 days. The users collection is keyed by uid, so the
+    // snapshot is distinct by construction. Exclusion happens in memory on
+    // the (small, window-bounded) result set — a query-side not-in cannot
+    // combine with the range filter and would silently cap at 10 uids.
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    const activeSnap = await db.collection("users")
+    const practicingSnap = await db.collection("users")
       .where("lastSessionAt", ">=", admin.firestore.Timestamp.fromDate(sevenDaysAgo))
       .get();
-    const activeMemberCount = activeSnap.size;
+    const practicingThisWeek = practicingSnap.docs
+      .filter((doc) => !PRESENCE_EXCLUDED_UIDS.has(doc.id))
+      .length;
 
-    // Atomic batch: increment global stats, reset shard deltas
+    // Atomic batch: increment global totals, publish the presence state,
+    // delete the retired fields, reset shard deltas.
     const batch = db.batch();
 
     const globalRef = db.collection("stats").doc("global");
@@ -1529,8 +1575,10 @@ exports.rollupStats = onSchedule(
       totalHoursFocused: admin.firestore.FieldValue.increment(totalHoursDelta),
       totalRedirected: admin.firestore.FieldValue.increment(totalRedirectedDelta),
       totalSessions: admin.firestore.FieldValue.increment(totalSessionsDelta),
-      liveMemberCount: liveMemberCount,
-      activeMemberCount: activeMemberCount,
+      practicingThisWeek: practicingThisWeek,
+      // Retired (see header). Deleted every run — idempotent, keeps residue out.
+      liveMemberCount: admin.firestore.FieldValue.delete(),
+      activeMemberCount: admin.firestore.FieldValue.delete(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
 

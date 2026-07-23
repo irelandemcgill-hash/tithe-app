@@ -58,6 +58,121 @@ final class CommunityModelsTests: XCTestCase {
         XCTAssertEqual(stats.liveMemberCount, 0)
     }
 
+    // MARK: - Aggregate Presence (spec §2.1, Decision #28)
+
+    /// practicingThisWeek is the live server field; activeMemberCount is the
+    /// retired pre-revival key kept only as a read fallback. When both are
+    /// present (a mid-migration document), the live field wins.
+    func testCommunityStatsPrefersPracticingThisWeekOverRetiredKey() throws {
+        let stats = CommunityStats(from: [
+            "practicingThisWeek": 4,
+            "activeMemberCount": 47  // April-era residue
+        ])
+        XCTAssertEqual(stats.activeStreaksCount, 4)
+    }
+
+    func testCommunityStatsFallsBackToRetiredKeyWhenLiveFieldAbsent() throws {
+        let stats = CommunityStats(from: ["activeMemberCount": 6])
+        XCTAssertEqual(stats.activeStreaksCount, 6)
+    }
+
+    // Pure display gate: the line renders ONLY for a fresh, positive count.
+    // Everything else renders nothing — no zero, no placeholder, no apology.
+
+    private let rollupNow = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func snapshot(_ count: Int?, updatedSecondsAgo: TimeInterval?) -> CommunityPresenceSnapshot {
+        CommunityPresenceSnapshot(
+            practicingThisWeek: count,
+            updatedAt: updatedSecondsAgo.map { rollupNow.addingTimeInterval(-$0) }
+        )
+    }
+
+    func testPresenceDisplaysFreshPositiveCount() throws {
+        XCTAssertEqual(
+            CommunityPresence.displayCount(snapshot(42, updatedSecondsAgo: 300), now: rollupNow),
+            42
+        )
+    }
+
+    /// Small numbers display without apology (spec §2.1) — one member is a
+    /// fact, not an embarrassment.
+    func testPresenceDisplaysSmallCountWithoutApology() throws {
+        XCTAssertEqual(
+            CommunityPresence.displayCount(snapshot(1, updatedSecondsAgo: 60), now: rollupNow),
+            1
+        )
+    }
+
+    func testPresenceHidesWhenSnapshotMissing() throws {
+        XCTAssertNil(CommunityPresence.displayCount(nil, now: rollupNow))
+    }
+
+    func testPresenceHidesWhenFieldAbsent() throws {
+        XCTAssertNil(
+            CommunityPresence.displayCount(snapshot(nil, updatedSecondsAgo: 300), now: rollupNow)
+        )
+    }
+
+    func testPresenceHidesZeroAndNegative() throws {
+        XCTAssertNil(
+            CommunityPresence.displayCount(snapshot(0, updatedSecondsAgo: 300), now: rollupNow)
+        )
+        XCTAssertNil(
+            CommunityPresence.displayCount(snapshot(-3, updatedSecondsAgo: 300), now: rollupNow)
+        )
+    }
+
+    func testPresenceHidesWhenStampMissing() throws {
+        XCTAssertNil(
+            CommunityPresence.displayCount(snapshot(42, updatedSecondsAgo: nil), now: rollupNow)
+        )
+    }
+
+    func testPresenceHidesWhenStale() throws {
+        // Just past the 24h staleness bound — the rollup pipeline is down;
+        // the number can no longer honestly be called "this week."
+        XCTAssertNil(
+            CommunityPresence.displayCount(
+                snapshot(42, updatedSecondsAgo: CommunityPresence.staleAfter + 1),
+                now: rollupNow
+            )
+        )
+        // AT the bound is still fresh (inclusive).
+        XCTAssertEqual(
+            CommunityPresence.displayCount(
+                snapshot(42, updatedSecondsAgo: CommunityPresence.staleAfter),
+                now: rollupNow
+            ),
+            42
+        )
+    }
+
+    /// A server stamp ahead of the member's clock is fresh — clock skew must
+    /// never hide a truthful state.
+    func testPresenceToleratesClockSkew() throws {
+        XCTAssertEqual(
+            CommunityPresence.displayCount(snapshot(7, updatedSecondsAgo: -600), now: rollupNow),
+            7
+        )
+    }
+
+    /// VoiceOver reads a natural sentence, never a figure + label pair.
+    func testPracticingAccessibilityLabelReadsNaturally() throws {
+        XCTAssertEqual(
+            CopyBank.Community.practicingAccessibilityLabel(count: 42),
+            "Forty-two people practicing this week"
+        )
+        XCTAssertEqual(
+            CopyBank.Community.practicingAccessibilityLabel(count: 1),
+            "One person practicing this week"
+        )
+        XCTAssertEqual(
+            CopyBank.Community.practicingAccessibilityLabel(count: 7),
+            "Seven people practicing this week"
+        )
+    }
+
     // MARK: - V2 Foundation Schema
 
     /// CuratedCause.curated must bridge Charity.curated 1:1 — same names,

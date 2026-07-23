@@ -268,11 +268,12 @@ Tithe is a technology platform, not the financial institution that performs mone
 
 ### Community Tab
 
-The Community tab is a Tithe-authored, read-only editorial feed: editorial cards (title + short excerpt, with card imagery where available) that open into a full-text reader, plus one rotating Tithe-authored quote card. There is no user-generated content of any kind — no posting, comments, likes, profiles, or messaging. The only outbound action is the system share sheet.
+The Community tab is a Tithe-authored, read-only editorial feed: editorial cards (title + short excerpt, with card imagery where available) that open into a full-text reader, plus one rotating Tithe-authored quote card. An anonymous aggregate count of members practicing this week is displayed; no per-member data is visible. There is no user-generated content of any kind — no posting, comments, likes, profiles, or messaging. The only outbound action is the system share sheet.
 
 - Content is published exclusively by Tithe via the Firebase Admin SDK into a read-only Firestore collection (`communityPosts`); security rules deny all client writes unconditionally. This is first-party editorial content, not UGC.
 - The build also bundles the same pieces as a local fallback, so the tab renders even offline or before first fetch.
-- Aggregate community statistics, friends lists, and invite links are NOT part of this release — that social layer is deferred to a post-launch update and does not render anywhere in this build.
+- The aggregate count is a single server-computed number (read-only `stats/global` document; client writes denied by security rules). It carries no names, no per-member activity, no history, and no trends. If the server value is absent or stale, the line is simply not rendered.
+- Friends lists and invite links are NOT part of this release — that social layer is deferred to a post-launch update and does not render anywhere in this build.
 
 ### Subscription
 
@@ -301,7 +302,7 @@ To test the full app:
 
 6. Navigate to Settings > Session History to view past sessions grouped by date.
 
-7. Tap the Community tab (person.2 icon) to view the Tithe-authored editorial feed: editorial cards published by Tithe that open into a full-text reader. Content is read-only — there is no user-generated content in this app.
+7. Tap the Community tab (person.2 icon) to view the Tithe-authored editorial feed: editorial cards published by Tithe that open into a full-text reader. An anonymous aggregate count of members practicing this week is displayed; no per-member data is visible. Content is read-only — there is no user-generated content in this app.
 
 8. Tap the share icon on any piece to test the system share sheet (shares the piece text only).
 

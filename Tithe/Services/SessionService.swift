@@ -824,6 +824,24 @@ final class SessionService: ObservableObject {
         store.record(session)
         clearActiveSession()
         notificationService.fireSessionComplete()
+
+        // Notify CommunityService — mirrors completeNaturally. This path was
+        // the stuck-flag source (Decision #19): a session that auto-completes
+        // after a relaunch never emitted its "end" event, so isInSession
+        // stayed true server-side forever AND the practice never registered
+        // for aggregate presence (lastSessionAt rides the same "end" event —
+        // Decision #28). startedAt/session were captured above, before
+        // clearActiveSession() reset the in-memory state.
+        if let uid = Auth.auth().currentUser?.uid, let communityService = communityService {
+            Task { @MainActor in
+                communityService.writeSessionEvent(uid: uid, type: "end", sessionStartedAt: startedAt)
+                communityService.writePresence(
+                    uid: uid, isActive: false, sessionStartedAt: nil,
+                    sessionSource: session.source ?? SessionSource.adHoc.rawValue
+                )
+            }
+        }
+
         remainingSeconds = 0
         phase = .completed
     }

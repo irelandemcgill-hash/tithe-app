@@ -162,6 +162,7 @@ final class CommunityFeedTests: XCTestCase {
         defaults.set(1, forKey: CommunityFeedTelemetry.localKey)
         let service = CommunityFeedService(
             remoteFetch: { [] },
+            presenceFetch: { nil }, // no Firestore traffic in unit tests
             seedBundle: .main,
             defaults: defaults,
             now: { self.date(2026, 7, 15) } // a Wednesday
@@ -182,6 +183,7 @@ final class CommunityFeedTests: XCTestCase {
         // Fresh defaults — counter is 0, so this is a brand-new member.
         let service = CommunityFeedService(
             remoteFetch: { [] },
+            presenceFetch: { nil }, // no Firestore traffic in unit tests
             seedBundle: .main,
             defaults: defaults,
             now: { self.date(2026, 7, 15) } // a Wednesday
@@ -201,6 +203,7 @@ final class CommunityFeedTests: XCTestCase {
             remoteFetch: { () async throws -> [CommunityPost] in
                 throw URLError(.notConnectedToInternet)
             },
+            presenceFetch: { nil }, // no Firestore traffic in unit tests
             seedBundle: .main,
             defaults: defaults,
             now: { self.date(2026, 7, 16) } // a Thursday
@@ -222,6 +225,7 @@ final class CommunityFeedTests: XCTestCase {
                 if shouldFail { throw URLError(.timedOut) }
                 return remote
             },
+            presenceFetch: { nil }, // no Firestore traffic in unit tests
             seedBundle: .main,
             defaults: defaults,
             now: { self.date(2026, 7, 16) }
@@ -234,6 +238,94 @@ final class CommunityFeedTests: XCTestCase {
         await service.load()
         XCTAssertEqual(service.state, .loaded)
         XCTAssertEqual(service.posts.map(\.slug), ["only"])
+    }
+
+    // MARK: - Aggregate presence (spec §2.1 — hide-when-absent at the service seam)
+
+    /// A fresh, positive snapshot publishes the count for the presence line.
+    func testPresencePublishesFreshCount() async {
+        defaults.set(1, forKey: CommunityFeedTelemetry.localKey)
+        let now = date(2026, 7, 15)
+        let service = CommunityFeedService(
+            remoteFetch: { [] },
+            presenceFetch: {
+                CommunityPresenceSnapshot(
+                    practicingThisWeek: 5,
+                    updatedAt: now.addingTimeInterval(-300) // rolled up 5 min ago
+                )
+            },
+            seedBundle: .main,
+            defaults: defaults,
+            now: { now }
+        )
+
+        await service.load()
+
+        XCTAssertEqual(service.practicingCount, 5)
+    }
+
+    /// A presence-fetch failure hides the line and NEVER touches the feed:
+    /// no error state, no placeholder — the line simply does not exist.
+    func testPresenceFetchFailureHidesLineAndLeavesFeedIntact() async {
+        defaults.set(1, forKey: CommunityFeedTelemetry.localKey)
+        let service = CommunityFeedService(
+            remoteFetch: { [self.post("only", order: 0, anchor: nil)] },
+            presenceFetch: { throw URLError(.notConnectedToInternet) },
+            seedBundle: .main,
+            defaults: defaults,
+            now: { self.date(2026, 7, 15) }
+        )
+
+        await service.load()
+
+        XCTAssertNil(service.practicingCount)
+        XCTAssertEqual(service.state, .loaded, "presence failure must not degrade the feed")
+        XCTAssertEqual(service.posts.map(\.slug), ["only"])
+    }
+
+    /// Zero (or absent) data renders nothing — no zero, no apology. The
+    /// pure gate is table-tested in CommunityModelsTests; this pins the
+    /// service actually routing through it.
+    func testPresenceZeroHidesLine() async {
+        defaults.set(1, forKey: CommunityFeedTelemetry.localKey)
+        let now = date(2026, 7, 15)
+        let service = CommunityFeedService(
+            remoteFetch: { [] },
+            presenceFetch: {
+                CommunityPresenceSnapshot(practicingThisWeek: 0, updatedAt: now)
+            },
+            seedBundle: .main,
+            defaults: defaults,
+            now: { now }
+        )
+
+        await service.load()
+
+        XCTAssertNil(service.practicingCount)
+    }
+
+    /// A count that was fresh on one appearance and stale on the next hides
+    /// again — the decision re-runs on every load, never cached.
+    func testPresenceGoesQuietWhenRollupGoesStale() async {
+        defaults.set(1, forKey: CommunityFeedTelemetry.localKey)
+        let stamp = date(2026, 7, 15)
+        var now = stamp.addingTimeInterval(600) // 10 minutes after rollup
+        let service = CommunityFeedService(
+            remoteFetch: { [] },
+            presenceFetch: {
+                CommunityPresenceSnapshot(practicingThisWeek: 9, updatedAt: stamp)
+            },
+            seedBundle: .main,
+            defaults: defaults,
+            now: { now }
+        )
+
+        await service.load()
+        XCTAssertEqual(service.practicingCount, 9)
+
+        now = stamp.addingTimeInterval(CommunityPresence.staleAfter + 3600) // pipeline down
+        await service.load()
+        XCTAssertNil(service.practicingCount)
     }
 
     // MARK: - Firestore document mapping

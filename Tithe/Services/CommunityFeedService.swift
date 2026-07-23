@@ -36,11 +36,21 @@ final class CommunityFeedService: ObservableObject {
     @Published private(set) var posts: [CommunityPost] = []
     @Published private(set) var state: FeedState = .idle
 
+    /// The aggregate presence count to display, already gated by the pure
+    /// display decision (CommunityPresence.displayCount): nil means render
+    /// NOTHING — the spec'd posture for missing or stale data (§2.1). One
+    /// read per appearance, same contract as the feed; a presence failure
+    /// never touches the feed's own state (no error surface — the line
+    /// simply does not exist this appearance).
+    @Published private(set) var practicingCount: Int?
+
     // MARK: - Injectable Seams
 
     typealias RemoteFetch = () async throws -> [CommunityPost]
+    typealias PresenceFetch = () async throws -> CommunityPresenceSnapshot?
 
     private let remoteFetch: RemoteFetch
+    private let presenceFetch: PresenceFetch
     private let seedBundle: Bundle
     private let defaults: UserDefaults
     private let now: () -> Date
@@ -53,11 +63,13 @@ final class CommunityFeedService: ObservableObject {
     /// default (live Firestore fetch, main bundle, App Group defaults).
     init(
         remoteFetch: RemoteFetch? = nil,
+        presenceFetch: PresenceFetch? = nil,
         seedBundle: Bundle = .main,
         defaults: UserDefaults = AppGroup.defaults,
         now: @escaping () -> Date = Date.init
     ) {
         self.remoteFetch = remoteFetch ?? Self.firestoreFetch
+        self.presenceFetch = presenceFetch ?? Self.firestorePresenceFetch
         self.seedBundle = seedBundle
         self.defaults = defaults
         self.now = now
@@ -97,6 +109,18 @@ final class CommunityFeedService: ObservableObject {
             }
             state = .failed
         }
+
+        // Aggregate presence (spec §2.1, Decision #28) — read AFTER the
+        // editorial content so the cards always land first. Fail-quiet by
+        // spec: any failure (or absent/stale data, decided by the pure
+        // engine) renders nothing at all — logged at debug, never surfaced.
+        do {
+            let snapshot = try await presenceFetch()
+            practicingCount = CommunityPresence.displayCount(snapshot, now: now())
+        } catch {
+            TitheLog.community.debug("[CommunityFeed] presence fetch failed (line hidden): \(error.localizedDescription)")
+            practicingCount = nil
+        }
     }
 
     // MARK: - Default Remote Fetch (Firestore)
@@ -104,6 +128,19 @@ final class CommunityFeedService: ObservableObject {
     private static func firestoreFetch() async throws -> [CommunityPost] {
         let snapshot = try await Firestore.firestore().collection("communityPosts").getDocuments()
         return snapshot.documents.compactMap { Self.post(fromFirestore: $0.data()) }
+    }
+
+    /// One-shot read of the two presence fields on `stats/global` (rules:
+    /// authenticated read, client writes denied). No listener — presence is
+    /// a state, not a live-ticking metric (spec §2.1). Timestamp → Date
+    /// happens here so CommunityModels stays Foundation-only.
+    private static func firestorePresenceFetch() async throws -> CommunityPresenceSnapshot? {
+        let snapshot = try await Firestore.firestore().document("stats/global").getDocument()
+        guard let data = snapshot.data() else { return nil }
+        return CommunityPresenceSnapshot(
+            practicingThisWeek: data["practicingThisWeek"] as? Int,
+            updatedAt: (data["updatedAt"] as? Timestamp)?.dateValue()
+        )
     }
 
     /// Firestore document → model. A malformed document drops (compactMap)
