@@ -205,3 +205,17 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     one. DO NOT DROP: when Daniel's layout lands → re-render the imagery review mock in
     his layout → founder verdict → then the frames ride the next build. Build 20 is
     gated on nothing else.
+28. **Community Tab Specification v2 ratified (founder, 2026-07-23):** canonical spec
+    filed as COMMUNITY-SPEC-2026-07-23.md — anything not permitted there is not
+    permitted. Headlines: editorial = publicly finite SEASONS (Season One = 12 letters:
+    8 live + 4 to be written and BANKED before any schedule announcement); **aggregate
+    presence ("N people practicing this week") now SHIPS AT LAUNCH as a state** —
+    partially supersedes #19's feed-only ruling and pulls task #107's instrumentation
+    into launch scope (lastSessionAt writes, rollup revival, reviewer-account exclusion,
+    no-history display); circles specced for post-launch (now-and-next visibility,
+    broken-session opacity, per-session invisibility, join = own session, silent
+    disconnection) — the parked friends/invites V2 layer must be REWORKED to circle
+    semantics, not mounted as-is; LETTERS MODEL KILLED (selective publication =
+    variable-ratio reward with a human in the loop); 8 brand-law additions adopted
+    (§6); measurement = resonance (share sends, reader retention differential), never
+    visits. Open field: §2.2 circle-density succession threshold — Ireland to set.
