@@ -219,3 +219,14 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     variable-ratio reward with a human in the loop); 8 brand-law additions adopted
     (§6); measurement = resonance (share sends, reader retention differential), never
     visits. Open field: §2.2 circle-density succession threshold — Ireland to set.
+29. **Completion screen goes bare (founder-delegated ruling, 2026-07-24):** founder asked
+    for the research-grounded answer independent of brand law #5, via the Hook-model
+    diagnostic. Verdict: the Worthy Habits prompt on completion was a complete Hook
+    cycle (trigger at peak receptivity, low-friction suggested action, mild variable
+    reward, investment loading future triggers) — the app queuing the member's next
+    action, the exact mechanic the Algorithm Audit names; peak-end research says the
+    bare "Noted." ending IS the brand signature. Research and law #5 converge: prompt
+    removed from SessionCompleteView (0bb41c5). Feature intact where members seek it
+    (Clarity + dashboard habit card). Supersedes the completion-mount aspect of the
+    original Worthy Habits placement; Decision #79's fold-into-Clarity direction now
+    fully realized.
