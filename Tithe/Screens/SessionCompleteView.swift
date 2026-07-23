@@ -71,10 +71,12 @@ struct SessionCompleteView: View {
                         .accessibilityHidden(!contentRevealed)
                 }
 
-                Spacer().frame(height: 32)
-                WorthyHabitPrompt()
-                    .opacity(contentRevealed ? 1 : 0)
-                    .accessibilityHidden(!contentRevealed)
+                // Worthy Habits prompt removed from completion (founder ruling
+                // 2026-07-24 via Hook-model diagnostic): a suggestion surface at
+                // the completion moment is the app queuing the member's next
+                // action — the mechanic the Algorithm Audit names. Completion
+                // stays bare (brand law #5); the habits system lives in Clarity
+                // and the dashboard card, where a member goes looking for it.
                 Spacer()
                 returnButton
                     .opacity(contentRevealed ? 1 : 0)
