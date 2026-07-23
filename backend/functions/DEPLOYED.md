@@ -26,3 +26,15 @@ per `PRODUCTION-CUTOVER.md`, then verify both kill-switch states and stamp a lin
 | 2026-07-16 | founder | `firebase deploy --only firestore:rules` | firestore.rules only — adds `communityPosts` (auth read / client-write deny; Decision #17). Functions untouched. Verified by founder in Terminal ("Deploy complete"). |
 | 2026-07-16 | founder | `node ../scripts/seed-community.js` (Admin SDK) | Seeded `communityPosts` — 8 documents, verbatim from the locked CMO draft (Decision #17). Idempotent; re-running the script is the standing publish flow. Founder-verified: "Seeded 8 communityPosts." |
 | 2026-07-16 | founder | `firebase deploy --only hosting` | Hosting only — ToS + marketing FAQ floor corrected "$1 to $100" → "$10 to $100" (Decision #16; build-16 sweep legal P0). Privacy policy deliberately untouched (counsel-gated, #103). Founder-verified "Deploy complete." |
+
+## 2026-07-23 18:10 EDT — presence launch state (spec §2.1) — DEPLOYED BY CLAUDE ON FOUNDER WORD
+- `firebase deploy --only functions` — all functions updated, exit 0, "Deploy complete".
+- Env posture verified pre-deploy: PLAID_ENV=sandbox, DWOLLA_ENV=sandbox (both baked).
+- New behavior live: onSessionEvent end-branch stamps lastSessionAt (server timestamp);
+  rollupStats revived — computes practicingThisWeek (trailing 7d, reviewer UIDs excluded),
+  actively deletes April-era liveMemberCount/activeMemberCount residue each run.
+- Cloud Scheduler: API ensured enabled during deploy; rollupStats update successful.
+- PENDING FIRST-TICK VERIFICATION: confirm stats/global gains practicingThisWeek after
+  the first scheduled run (in-app presence line renders only once the field exists —
+  hide-when-absent is the designed behavior, so a quiet tab before first tick is correct,
+  not broken).
