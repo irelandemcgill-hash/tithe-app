@@ -35,3 +35,43 @@ and members tapping Privacy/Terms in-app currently reach a 404.
 `LegalConsentView.swift:8-9`, `PrivacyPolicyView.swift:10`, `TermsOfServiceView.swift:10`,
 AppStoreMetadata.md URLs, and the Google OAuth consent-screen links. (Code change is
 trivial; it must ride a build, so decide before the RC cut Jul 28-29.)
+
+---
+
+## RESOLVED 2026-07-24 — Webflow build, live
+
+**Root cause confirmed:** Webflow had a page at slug `privacy-policy` that was
+**completely blank** (created Jul 6, never filled — 0 chars of body text), and **no terms
+page at all**. The app/listing/OAuth all reference `/privacy` and `/terms`, which did not
+exist. Firebase pages were fine but unreachable from the marketing domain.
+
+**Actions taken (founder-authorized "do the webflow build"):**
+1. Renamed the blank page's slug `privacy-policy` → `privacy` (page id 6a4b785238ee8b25aa5b3da2).
+2. Created a new `terms` page (id 6a6386ce1248dcc6e005b101).
+3. Inserted full policy + terms content into both via the Webflow WHTML builder, with
+   per-element classes (`tl-wrap/h1/h2/p/ul/li/b/i/a/eff`) — Webflow's style parser
+   rejects descendant selectors, so single-class selectors only.
+4. Styled to the marketing site's own typography (Figtree headings / Inter body) and
+   brand colors, 46rem measure.
+5. Published to takeyourtithe.com + www.
+
+**Verified live:** /privacy 200 (8,530 chars), /terms 200 (8,512 chars); both carry
+"Take Your Tithe LLC", the Jul 24 effective date, and the savings-dark disclosure.
+/privacy-policy now 404s (slug moved) — nothing linked to it.
+
+**No app code change was required** — the six in-app/listing references already pointed
+at the correct URLs.
+
+## SYNC PROCEDURE (for Evan's revisions and every future edit)
+
+Webflow is now **canonical for the public legal pages**. The repo copies
+(`backend/public/privacy|terms/index.html`) remain the drafting source and the Firebase
+mirror. When the text changes:
+1. Edit the repo copy; `firebase deploy --only hosting` keeps the mirror true.
+2. Re-run the Webflow insertion: extract body inner HTML, add the `tl-*` classes,
+   delete the existing `tl-wrap` element on the page, insert the new one, publish.
+   (Webflow site id 6a281c55bd8ef21adef7e3c9; page ids above.)
+3. Verify both live URLs return the new effective date.
+
+Do NOT edit one and not the other — divergence here is exactly what produced the stale
+May-13 policy that described a Dwolla architecture the product had abandoned.
