@@ -19,7 +19,7 @@
 | **Primary Category** | Productivity |
 | **Secondary Category** | Lifestyle |
 | **Content Rights** | Does not contain third-party content |
-| **Age Rating** | 4+ (no objectionable content) |
+| **Age Rating** | **17+** — set to match the Terms of Service, which require members to be 18 or older. A 4+ rating contradicted that on its face for an app that moves real money; 17+ is the highest rating Apple offers. (Corrected 2026-07-24.) |
 
 ---
 

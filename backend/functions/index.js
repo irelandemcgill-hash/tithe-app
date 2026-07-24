@@ -48,12 +48,21 @@ const db = admin.firestore();
 async function isSavingsEnabled() {
   try {
     const snap = await db.doc("config/launch").get();
-    return snap.get("savingsEnabled") !== false;
+    // FAIL CLOSED (inverted 2026-07-24, founder-authorized). Previously an
+    // absent doc/field meant ENABLED, and the doc was never written — so the
+    // savings rail (and with it Screen9A's SSN/DOB collection) was live in
+    // production while the published Privacy Policy stated the opposite.
+    // A money path must require deliberate enablement, never inherit it from
+    // a missing config. Only an explicit `savingsEnabled: true` turns it on.
+    return snap.get("savingsEnabled") === true;
   } catch (err) {
-    // Fail open: the switch exists to hold savings dark by CHOICE, not to
-    // take the rail down on a Firestore read blip.
-    console.error("[Tithe] isSavingsEnabled read failed (failing open):", err.message);
-    return true;
+    // Fail closed on read failure too: a Firestore blip must never be the
+    // reason money movement or identity collection becomes reachable.
+    // NOTE: revisit this default when savings genuinely activates — at that
+    // point an outage taking the rail down is the worse failure, and the doc
+    // will exist with an explicit value either way.
+    console.error("[Tithe] isSavingsEnabled read failed (failing closed):", err.message);
+    return false;
   }
 }
 

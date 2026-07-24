@@ -28,15 +28,21 @@ final class LaunchConfigService: ObservableObject {
         savingsEnabled = Self.cachedSavingsEnabled()
     }
 
-    /// Pure mapping seam: only an explicit `savingsEnabled: false` disables.
+    /// Pure mapping seam: only an explicit `savingsEnabled: true` enables.
+    /// FAIL CLOSED (inverted 2026-07-24, founder-authorized) — mirrors the
+    /// server gate in backend/functions/index.js. A missing config must never
+    /// be the reason the savings path (and Screen9A's SSN/DOB collection)
+    /// becomes reachable; the published Privacy Policy states it is off.
     nonisolated static func savingsEnabled(from data: Any?) -> Bool {
         guard let dict = data as? [String: Any],
-              let flag = dict["savingsEnabled"] as? Bool else { return true }
+              let flag = dict["savingsEnabled"] as? Bool else { return false }
         return flag
     }
 
+    /// Cold offline start also fails closed: no cached value means the member
+    /// is not offered a money path we cannot currently confirm is enabled.
     nonisolated static func cachedSavingsEnabled(defaults: UserDefaults = .standard) -> Bool {
-        guard defaults.object(forKey: cacheKey) != nil else { return true }
+        guard defaults.object(forKey: cacheKey) != nil else { return false }
         return defaults.bool(forKey: cacheKey)
     }
 

@@ -47,6 +47,11 @@ let dateNowSpy;
 
 beforeEach(() => {
   db.__reset();
+  // The kill-switch fails CLOSED as of 2026-07-24, so every test that
+  // exercises transfer behavior (rather than the switch itself) must state
+  // the precondition explicitly. Kill-switch tests in section (e) override
+  // or clear this deliberately.
+  db.__setDoc("config/launch", { savingsEnabled: true });
   dateNowSpy = jest.spyOn(Date, "now").mockReturnValue(T0);
   dwolla.__postMock.mockReset();
   dwolla.__postMock.mockImplementation(async () => dwolla.makeDwollaResponse(DEFAULT_TRANSFER_URL));
@@ -209,12 +214,34 @@ describe("e. kill-switch", () => {
     expectNoMoneyMovementSideEffects();
   });
 
-  test("absent config/launch doc → proceeds (fail-open) and completes the transfer", async () => {
+  // Inverted 2026-07-24 (founder-authorized). This test previously asserted
+  // fail-OPEN. The doc was never written in production, so the savings rail
+  // — and Screen9A's SSN/DOB collection — was live while the published
+  // Privacy Policy said it was off. A money path must require deliberate
+  // enablement, never inherit it from an absent config.
+  test("absent config/launch doc → fails CLOSED, no side effects", async () => {
+    db.__reset(); // clear the beforeEach precondition entirely
     seedLinkedUser();
     expect(db.__hasDoc("config/launch")).toBe(false);
-    const result = await callTransfer(validData());
-    expect(result).toEqual({ success: true, transferId: DEFAULT_TRANSFER_ID });
-    expect(dwolla.__postMock).toHaveBeenCalledTimes(1);
+    const promise = callTransfer(validData());
+    await expectHttpsError(promise, "failed-precondition", "not currently available");
+    expectNoMoneyMovementSideEffects();
+  });
+
+  test("config/launch present but savingsEnabled field missing → fails CLOSED", async () => {
+    seedLinkedUser();
+    db.__setDoc("config/launch", { someOtherFlag: true });
+    const promise = callTransfer(validData());
+    await expectHttpsError(promise, "failed-precondition", "not currently available");
+    expectNoMoneyMovementSideEffects();
+  });
+
+  test("non-boolean savingsEnabled → fails CLOSED", async () => {
+    seedLinkedUser();
+    db.__setDoc("config/launch", { savingsEnabled: "true" });
+    const promise = callTransfer(validData());
+    await expectHttpsError(promise, "failed-precondition", "not currently available");
+    expectNoMoneyMovementSideEffects();
   });
 
   test("savingsEnabled === true → proceeds", async () => {
@@ -224,11 +251,16 @@ describe("e. kill-switch", () => {
     expect(result).toEqual({ success: true, transferId: DEFAULT_TRANSFER_ID });
   });
 
-  test("config read failure → fails OPEN (rail stays up on a Firestore blip)", async () => {
+  // Also inverted 2026-07-24: a Firestore blip must never be the reason
+  // money movement or identity collection becomes reachable. Revisit when
+  // savings genuinely activates — at that point the doc exists with an
+  // explicit value and an outage taking the rail down is the worse failure.
+  test("config read failure → fails CLOSED, no side effects", async () => {
     seedLinkedUser();
     db.__failNextGet("config/launch", new Error("firestore unavailable"));
-    const result = await callTransfer(validData());
-    expect(result).toEqual({ success: true, transferId: DEFAULT_TRANSFER_ID });
+    const promise = callTransfer(validData());
+    await expectHttpsError(promise, "failed-precondition", "not currently available");
+    expectNoMoneyMovementSideEffects();
   });
 });
 

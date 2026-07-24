@@ -230,3 +230,26 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     (Clarity + dashboard habit card). Supersedes the completion-mount aspect of the
     original Worthy Habits placement; Decision #79's fold-into-Clarity direction now
     fully realized.
+30. **Kill-switch inverted to FAIL CLOSED + privacy policy hardened (founder-authorized,
+    2026-07-24).** Root cause found during the privacy gap analysis: `config/launch` was
+    NEVER written, and both gates failed OPEN, so the savings rail — and with it
+    Screen9A's SSN/DOB collection — was LIVE in production while the same-day published
+    Privacy Policy stated savings was off and that Tithe never asks for government ID.
+    Verified live via getLaunchConfig returning `savingsEnabled: true`. FIX: inverted both
+    gates to require an explicit `savingsEnabled === true` (backend/functions/index.js;
+    Tithe/Services/LaunchConfigService.swift), deployed; getLaunchConfig now returns
+    `false`, which also proved the doc was absent. Rationale of record: **a money path
+    must require deliberate enablement, never inherit it from a missing config.** Revisit
+    the default when savings genuinely activates (then an outage taking the rail down is
+    the worse failure and the doc will exist explicitly). Tests inverted to match
+    (+2 backend fail-closed cases, iOS mapping tests rewritten); backend 62/62, iOS
+    526/0/4. POLICY additions shipped to Firebase + Webflow: consumer-health-data section
+    naming WA MHMDA / NV SB 370; GPC + sale/share substitute statement; CCPA statutory
+    categories with per-category retention; sensitive-PI statement; request verification,
+    authorized agents, 10-day ack / 45-day response, and an appeals path; breach-
+    notification commitment; automated-processing ("a mirror, not a judgment") disclosure;
+    Crashlytics-tied-to-account-identifier disclosure; honest US-operation language.
+    App Store age rating corrected 4+ → 17+ to stop contradicting the 18+ ToS.
+    DELIBERATELY NOT CLAIMED: "offered only to US residents" — that sentence goes in only
+    after App Store territories are actually restricted, or it becomes a new false
+    statement of exactly the kind this decision fixed.
