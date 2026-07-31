@@ -84,10 +84,21 @@ These get misremembered repeatedly. All four are verified false in the shipped c
 1. **It does not terminate subscriptions.** The "3 strikes" mechanic counts one thing only:
    turning Screen Time permission *off while a session is running*
    ([FocusAuthorizationService.swift:121](Tithe/Services/FocusAuthorizationService.swift#L121)).
-   Three in a single session suspends access until the member re-grants the permission.
-   Fully recoverable, strikes reset every session, no subscription is cancelled.
-   *(The label on [EarlyExitDecisionView.swift:54](Tithe/Views/EarlyExitDecisionView.swift#L54)
-   says "Exit N of 3", which misdescribes what is counted — known defect, unfixed.)*
+   Three in a single session revokes app access until the member re-grants the permission.
+   Fully recoverable, strikes reset every session, no StoreKit call is made, nothing is
+   cancelled or refunded.
+
+   **This IS disclosed in-app**, accurately, at
+   [Screen7_FamilyControlsPriming.swift:39](Tithe/Screens/Screen7_FamilyControlsPriming.swift#L39):
+   *"Revoking this permission during an active session counts as a strike. After three
+   strikes, your Tithe membership is revoked."* Do not conclude otherwise from a CopyBank
+   search — that string is a literal in the view, not a CopyBank entry, and searching
+   CopyBank + terms + privacy returns nothing. Two open gaps, neither of which is a
+   missing disclosure: the sheet does not mention that revocation is recoverable, and the
+   counsel pack calls it "subscription termination" (task #110).
+
+   *(Separately, the label on [EarlyExitDecisionView.swift:54](Tithe/Views/EarlyExitDecisionView.swift#L54)
+   says "Exit N of 3", which misdescribes what is counted — known defect, task #111.)*
 2. **It does not take a cut.** Not of the tithe, not of the donation. Subscription only.
 3. **It does not hold member funds.** The savings path is me-to-me; Tithe is never a party.
 4. **There is no streak counter**, in any form — settled decision, task #95.
