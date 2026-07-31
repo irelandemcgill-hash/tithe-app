@@ -39,7 +39,28 @@ struct SessionSetupView: View {
     private var hasApps: Bool {
         !activitySelection.applicationTokens.isEmpty || !activitySelection.categoryTokens.isEmpty
     }
-    private var canStart: Bool { durationMinutes > 0 && !activitySelection.applicationTokens.isEmpty }
+
+    /// Begin is enabled once there is a duration AND something to shield.
+    ///
+    /// BUG FIX (2026-07-27): this previously required `applicationTokens`
+    /// specifically, while `hasApps` above — which drives the summary line the
+    /// member reads — also accepts `categoryTokens`. A member who shielded a
+    /// whole CATEGORY ("Social") and no individual apps saw their selection
+    /// acknowledged on screen and then found Begin still dead, with nothing
+    /// explaining why. Both now agree on `hasApps`.
+    ///
+    /// SIMULATOR: Apple's Screen Time daemon never grants on a simulator, so
+    /// `FamilyActivityPicker` always returns an empty selection and Begin
+    /// could never unlock there. Duration alone is sufficient in that
+    /// environment — same bypass `Screen8_AppSelection` already carries.
+    /// Absent from device builds, where a real selection remains required.
+    private var canStart: Bool {
+        #if targetEnvironment(simulator)
+        return durationMinutes > 0
+        #else
+        return durationMinutes > 0 && hasApps
+        #endif
+    }
 
     private var dateString: String {
         let formatter = DateFormatter()

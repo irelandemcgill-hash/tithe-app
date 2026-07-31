@@ -284,7 +284,7 @@ struct FitnessExitDecisionView: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("Continue session")
-        .accessibilityHint("Returns to your focus session without triggering a fitness consequence")
+        .accessibilityHint("Returns to your focus session without starting the fitness earn-back")
     }
 }
 

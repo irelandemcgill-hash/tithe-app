@@ -146,7 +146,7 @@ struct ConsequenceConfirmationView: View {
         // fulfill action without a CTA. Deliberately NOT "you can settle this"
         // — that would be pedagogical and badly-timed right after a failure.
         case .owed:
-            return "the consequence did not execute. it's in your ledger."
+            return "the transfer did not execute. it's in your ledger."
         default:
             return ""
         }

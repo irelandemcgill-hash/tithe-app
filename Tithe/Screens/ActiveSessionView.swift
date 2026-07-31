@@ -95,11 +95,11 @@ struct ActiveSessionView: View {
                     .accessibilityLabel("\(remainingClock) left in your session")
                     .accessibilityAddTraits(.updatesFrequently)
                 } else {
-                    AppText.displayHero("\(minutesIn) minutes in.", color: AppColor.champagne)
+                    AppText.displayHero("\(minutesIn) \(minutesIn == 1 ? "minute" : "minutes") in.", color: AppColor.champagne)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .opacity(appeared ? 1 : 0)
-                        .accessibilityLabel("\(minutesIn) minutes into your session")
+                        .accessibilityLabel("\(minutesIn) \(minutesIn == 1 ? "minute" : "minutes") into your session")
                         .accessibilityAddTraits(.updatesFrequently)
                 }
 
@@ -123,10 +123,10 @@ struct ActiveSessionView: View {
                     sessionService.requestEarlyExit()
                 }
                 .opacity(appeared ? 1 : 0)
-                // The exit triggers a real consequence — keep VoiceOver from
+                // The exit triggers a real transfer — keep VoiceOver from
                 // activating it before the context has faded in.
                 .accessibilityHidden(!appeared)
-                .accessibilityHint("Ends the session early and triggers your consequence")
+                .accessibilityHint("Ends the session early and moves the amount you set")
                 .padding(.bottom, Space.xxl)
             }
             .padding(.horizontal, Space.xl)

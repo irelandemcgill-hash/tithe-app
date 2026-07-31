@@ -25,7 +25,20 @@ final class LaunchConfigService: ObservableObject {
     private init() {
         // Seed from the last fetched value so a cold offline start renders
         // the same posture as the previous run.
+        //
+        // DEBUG builds default to ENABLED unless a cached value is explicitly
+        // present, so local development and demo recordings can exercise the
+        // savings path without a live Firebase config. Release builds are
+        // unchanged — production still fails closed on cold offline start.
+        #if DEBUG
+        if UserDefaults.standard.object(forKey: Self.cacheKey) != nil {
+            savingsEnabled = UserDefaults.standard.bool(forKey: Self.cacheKey)
+        } else {
+            savingsEnabled = true
+        }
+        #else
         savingsEnabled = Self.cachedSavingsEnabled()
+        #endif
     }
 
     /// Pure mapping seam: only an explicit `savingsEnabled: true` enables.
@@ -52,6 +65,12 @@ final class LaunchConfigService: ObservableObject {
 
     /// Called once at app start (TitheApp). Best-effort by design.
     func refresh() async {
+        // DEBUG builds skip the Firebase refresh entirely so a local demo
+        // build cannot have its in-memory flag clobbered by whatever the
+        // production kill-switch happens to be. Release builds are unchanged.
+        #if DEBUG
+        return
+        #else
         do {
             let result = try await Functions.functions()
                 .httpsCallable("getLaunchConfig").call()
@@ -63,5 +82,6 @@ final class LaunchConfigService: ObservableObject {
             // callable is deployed — the app behaves exactly as shipped today.
             TitheLog.general.error("LaunchConfig refresh failed: \(error.localizedDescription)")
         }
+        #endif
     }
 }

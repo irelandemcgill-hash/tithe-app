@@ -71,6 +71,19 @@ struct Screen13_Paywall: View {
             }
         }
         .task {
+            // DEBUG bypass: the Xcode scheme's StoreKit test configuration is
+            // not set on the sim (audit Tier 2 item), so sandbox purchases hang
+            // and the user is stranded here. Advance immediately in Debug so
+            // local development and demo recordings clear the paywall. Forward
+            // arrival only — Back nav still lets a user return to review. This
+            // block is compiled out of Release builds; production users always
+            // see the paywall.
+            #if DEBUG
+            if !state.lastNavigationWasBack {
+                advancePastPaywall()
+                return
+            }
+            #endif
             if subscriptionService.products.isEmpty {
                 await subscriptionService.setup()
             } else {

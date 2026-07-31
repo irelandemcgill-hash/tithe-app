@@ -34,7 +34,7 @@ struct Screen5B_HowItWorks: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Space.lg)
 
-                Text("Choose where your attention goes if you step away. Three destinations, all yours.")
+                Text("Choose where it goes if you step away. Three destinations, all yours.")
                     .font(AppFont.body)
                     .foregroundColor(AppColor.ink62)
                     .lineSpacing(6)

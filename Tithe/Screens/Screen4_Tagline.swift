@@ -2,9 +2,26 @@ import SwiftUI
 
 // MARK: - Screen 4 — Tagline / Intent (UI 2.0 — 02_Intent, pearl)
 //
-// The locked tagline in the display voice, lower-left, champagne over the
+// The tagline in the display voice, lower-left, champagne over the
 // pearl→graphite metallic ground with a bottom legibility scrim. Wordmark top.
-// Copy: LOCKED v2 doc. Ease-out reveal (AppMotion, fade + subtle rise); Reduce Motion shows all.
+// Ease-out reveal (AppMotion, fade + subtle rise); Reduce Motion shows all.
+//
+// COPY DECISION HISTORY (2026-07-27):
+//   v1 "For those who know what their attention is worth." — restated
+//      Screen2_Problem:62 ("who knows exactly what your attention is worth")
+//      almost verbatim; four consecutive screens ran price/worth.
+//   v2 "For those who notice their attention slipping." — kept the
+//      "For those who…" identity frame (previously ruled REQUIRED), resolved
+//      repetition by swapping vocabulary. Shipped mid-morning.
+//   v3 (current, founder ruling PM) "With Tithe, you get to set the price."
+//      Founder revised: drop the identity frame entirely in favor of naming
+//      Tithe directly with the pricing mechanic. Named trade-off: overlaps
+//      Screen1's "For once, you get to set it." at the sentence level, but
+//      earns Tithe's name onto the screen and simplifies the mechanic.
+//
+// Collision guard for any future revision: do NOT open with "Your attention
+// has…" — Screen 5B opens "Your attention has always had a price…" at zero
+// distance.
 
 struct Screen4_Tagline: View {
     @EnvironmentObject var state: OnboardingState
@@ -23,7 +40,7 @@ struct Screen4_Tagline: View {
 
                 Spacer()
 
-                AppText.displayTitle("For those who know what their attention is worth.", color: AppColor.cream)
+                AppText.displayTitle("With Tithe, you get to set the price.", color: AppColor.cream)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .minimumScaleFactor(0.8)

@@ -124,7 +124,7 @@ struct ExitConfirmView: View {
                     .frame(maxWidth: 320, alignment: .leading)
                     .padding(.top, 18)
 
-                Text("You set this consequence. We're just keeping your word.")
+                Text("You set this price. We're just keeping your word.")
                     .font(AppFont.body)
                     .foregroundColor(AppColor.ink)
                     .lineSpacing(5)
