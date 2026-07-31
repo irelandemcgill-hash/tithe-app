@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Screen 09 — Set your Tithe (Dev-Handoff system — the money moment)
+// MARK: - Screen 09 — What's it worth? (Dev-Handoff system — the money moment)
 //
 // Mist ground, left-aligned. The stake is the hero: an oxblood $ amount (the one
 // accent — this is the money moment), a slim ink dial that snaps to whole dollars
@@ -31,7 +31,27 @@ struct Screen9_Amount: View {
                     Spacer()
                 }
 
-                AppText.displayTitle("Set your Tithe.")
+                // Founder ruling 2026-07-31: "Set your Tithe." → "What's it worth?"
+                //
+                // Was the only imperative in an onboarding sequence that otherwise
+                // asks — screen 05 opens "What do you value?", and 05B closes on
+                // "Now you decide what it's worth." This screen is where that
+                // question gets a number, so it asks it rather than instructing.
+                //
+                // Placed here, not on Screen9B's destination picker (the line's
+                // first candidate home): 9B is reached only when selectedMethod
+                // == .future (OnboardingState.nextScreen(after: .amount)), and
+                // savings is dark at launch — no member would have read it. This
+                // screen is on both the savings and charity paths.
+                //
+                // ASCII apostrophe, matching every shipped display title in the app
+                // (Screen3_SignIn "you've", Screen5B_HowItWorks "it's" — the latter
+                // is the same component at the same size and already ships). There
+                // are zero U+2019 characters in Screens/; the curly-quote fix from
+                // this period was on the website, a different font stack. Do not
+                // "smarten" this one in isolation — if the app moves to typographic
+                // quotes it is a sweep, not a one-line edit.
+                AppText.displayTitle("What's it worth?")
                     .padding(.top, Space.lg)
 
                 Text("Your attention has always had a price. This is the first time you're setting the value.")
