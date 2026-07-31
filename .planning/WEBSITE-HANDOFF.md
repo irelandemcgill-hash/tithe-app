@@ -155,6 +155,10 @@ Newer uploads seen live: `tithe-lamb-hero`, plus a swapped background on The App
 
 **Recommendation:** most of the small decorative slots should be **removed**, not replaced. Small stock-ish photos are most of what makes a page read as a template.
 
+> **Layout lives in `WEBSITE-BUILD-SPEC.md`.** This document is the content of record — copy,
+> FAQs, claims, assets, open decisions. The build spec is the structure: bands, type scale,
+> tracking, and which asset goes in which slot. Read both before building.
+
 **Already prepped and on disk — use these before re-downloading anything from Webflow.**
 `~/Desktop/Tithe/site/assets/img/` holds the brand photography already exported at multiple
 widths, plus vector marks:

@@ -17,6 +17,10 @@ The **live Webflow site is currently in acceptable shape** — there is no emerg
 
 Read `.planning/WEBSITE-HANDOFF.md` before doing anything. It carries the full content inventory, the corrected copy, the brand assets, and the mistakes already made and paid for.
 
+Then read `.planning/WEBSITE-BUILD-SPEC.md` — the layout system for the Canva rebuild (bands,
+type scale, tracking, asset placement, the blue rule). Handoff is *content*; build spec is
+*layout*. The site is a fresh Canva Site, not an edit of the "Tithe 2.0" template.
+
 ## Hard constraints
 
 **1. STAGE ONLY — never publish without explicit founder consent for that specific publish.**
