@@ -238,4 +238,41 @@ final class SubscriptionServiceTests: XCTestCase {
 
         XCTAssertTrue(service.productsUnavailable)
     }
+
+    // MARK: - Entitlement Resolution (Gate 3 paywall safety)
+
+    /// The Gate 3 paywall in TitheApp fails CLOSED: no entitlement ⇒ hard paywall.
+    /// That is only safe once an entitlement check has actually run, because
+    /// `isSubscribed` is `false` at launch for subscriber and non-subscriber
+    /// alike. If this flag ever defaulted to `true`, every paying member would be
+    /// shown the paywall on cold launch until StoreKit answered — and `setup()`
+    /// awaits a network product fetch BEFORE the entitlement check, so that window
+    /// is not brief. False-until-proven is the entire safety property.
+    @MainActor
+    func testHasResolvedEntitlements_initiallyFalse() {
+        let service = SubscriptionService()
+
+        XCTAssertFalse(
+            service.hasResolvedEntitlements,
+            "Must be false before any entitlement check — Gate 3 fails closed on it"
+        )
+        XCTAssertFalse(service.isSubscribed, "Pre-check default, not a real answer")
+    }
+
+    /// And it must flip once the check completes, including when the answer is
+    /// "no entitlement" — that is precisely the case Gate 3 exists to catch. A
+    /// flag that only set itself on success would leave the gate permanently open
+    /// for exactly the members it is meant to stop.
+    @MainActor
+    func testHasResolvedEntitlements_trueAfterRefresh_evenWithNoEntitlement() async {
+        let service = SubscriptionService()
+
+        await service.refreshSubscriptionStatus()
+
+        XCTAssertTrue(
+            service.hasResolvedEntitlements,
+            "Set unconditionally at the end of the refresh, not only on success"
+        )
+        XCTAssertFalse(service.isSubscribed, "No entitlement in the test environment")
+    }
 }

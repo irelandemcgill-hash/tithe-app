@@ -43,14 +43,37 @@ struct ExitConfirmView: View {
     }
 
     /// Settlement copy, method-aware.
+    ///
+    /// Enumerated exhaustively rather than `default:`-ed so a fourth method has to
+    /// be given a line here instead of silently inheriting someone else's.
     private var settleCopy: String {
         switch onboardingState.selectedMethod {
         case .future:
+            // Left as-is deliberately (founder, 2026-07-31). Under self-transfer
+            // Tithe initiates nothing, so "settles in 1 to 3 business days" is not
+            // true either — but the honest sentence depends on the self-transfer
+            // flow (open bank → move → attest → Plaid verifies), and that UI does
+            // not exist yet. Savings is dark at launch. Write this line with the
+            // screen, not before it.
             return "Settles to your linked account in 1 to 3 business days. You'll get a confirmation when it does."
         case .cause:
-            return "Goes to your chosen cause in 1 to 3 business days. You'll get a confirmation when it does."
-        default:
-            return "Your tithe is on its way. You'll get a confirmation when it settles."
+            // Was "Goes to your chosen cause in 1 to 3 business days." Nothing takes
+            // days: Every.org resolves through the deep link during the session, and
+            // ConsequenceService records `.owed` if the member has not finished
+            // inside five minutes (donationTimeoutInterval = 300). The old line also
+            // contradicted ConsequenceConfirmationView — "the donation is complete."
+            // on the very next screen — leaving members waiting days for a
+            // confirmation they had already been given.
+            return "You'll finish this with Every.org in a moment. It's done as soon as you are."
+        case .wellbeing, .none:
+            // Unreachable. Wellbeing never reaches the money exit screen: it routes
+            // through FitnessExitDecisionView, where breaking a session rolls the
+            // fitness goal forward instead of moving money (founder-confirmed
+            // 2026-07-31). This previously fell into `default:` and promised "Your
+            // tithe is on its way… when it settles" — a settlement that would never
+            // happen, on a path where no money exists. Empty rather than invented,
+            // matching `destinationTrailer` above.
+            return ""
         }
     }
 

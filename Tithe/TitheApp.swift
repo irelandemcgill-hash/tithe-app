@@ -348,8 +348,24 @@ struct TitheApp: App {
                     // Gate 2: Auth safety net — catches returning users who signed out post-onboarding
                     SignInView()
                         .environmentObject(authService)
-                } else if subscriptionService.trialExpired && !subscriptionService.isSubscribed && sessionService.phase == .idle && !debugSessionPhaseActive {
-                    // Gate 3: Trial expired — hard paywall for returning users whose trial ended.
+                } else if subscriptionService.hasResolvedEntitlements && !subscriptionService.isSubscribed && sessionService.phase == .idle && !debugSessionPhaseActive {
+                    // Gate 3: No entitlement — hard paywall for anyone past onboarding
+                    // who is neither subscribed nor in trial.
+                    //
+                    // Was `trialExpired && !isSubscribed`, which failed OPEN: `trialExpired`
+                    // requires `trialStartDate`, and that key is written ONLY on a successful
+                    // purchase (see SubscriptionService), so a member who never bought could
+                    // never trip it. The gate held solely because Screen13_Paywall ships no
+                    // skip button — one dismiss control away from free access to a paid app.
+                    // Now it asks the question directly: is there an entitlement?
+                    //
+                    // `hasResolvedEntitlements` is what makes failing closed safe — see its
+                    // doc comment. Without it this would paywall real subscribers on every
+                    // cold launch until StoreKit answered. A trial member is entitled
+                    // (`isSubscribed == true` during trial), so trials pass untouched; that
+                    // also holds on iOS 17.0/17.1, where `isInTrial` is undetectable and
+                    // testing it instead would have locked trial members out.
+                    //
                     // Deferred while a session is in progress to avoid yanking user mid-focus.
                     PaywallView()
                         .environmentObject(subscriptionService)

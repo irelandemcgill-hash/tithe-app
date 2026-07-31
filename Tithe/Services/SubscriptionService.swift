@@ -87,7 +87,28 @@ final class SubscriptionService: ObservableObject {
     @Published private(set) var products: [Product] = []
 
     /// `true` when the user has a verified, non-revoked active subscription entitlement.
+    ///
+    /// READ THIS WITH `hasResolvedEntitlements`. It is `false` at launch until
+    /// `refreshSubscriptionStatus()` finishes, so `!isSubscribed` alone does NOT
+    /// mean "not a subscriber" — it also means "we have not looked yet."
     @Published private(set) var isSubscribed: Bool = false
+
+    /// `true` once `refreshSubscriptionStatus()` has completed at least one pass,
+    /// i.e. the subscription booleans above reflect an actual entitlement check
+    /// rather than their pre-launch defaults.
+    ///
+    /// Load-bearing for the Gate 3 paywall in `TitheApp`. That gate fails CLOSED
+    /// (no entitlement ⇒ paywall), which is only safe once we have actually
+    /// looked. Without this flag a paying subscriber would be shown the hard
+    /// paywall on every cold launch for the whole of `setup()` — and `setup()`
+    /// awaits `fetchProducts()` (a network call) BEFORE the entitlement check, so
+    /// that window is as long as the App Store takes to answer, not milliseconds.
+    ///
+    /// Never reset to `false`. A later refresh may change the booleans, but the
+    /// fact that we have looked at least once is permanent for the session.
+    /// `Transaction.currentEntitlements` reads locally-cached entitlements, so
+    /// this still flips true offline.
+    @Published private(set) var hasResolvedEntitlements: Bool = false
 
     /// `true` when the user is subscribed AND their current entitlement is in a free-trial period.
     /// Derived from `transaction.offer?.paymentMode == .freeTrial` (iOS 17.2+).
@@ -370,6 +391,12 @@ final class SubscriptionService: ObservableObject {
         if subscribed && !inTrial {
             NotificationService.shared.cancelAllSubscriptionNotifications()
         }
+
+        // The entitlement check has now actually run. Set LAST so no observer can
+        // read `hasResolvedEntitlements == true` alongside stale booleans, and
+        // set unconditionally — "we looked" is true even when the answer is
+        // "no entitlement", which is precisely the case Gate 3 must act on.
+        hasResolvedEntitlements = true
 
         // Write App Group booleans for extension targets.
         AppGroup.defaults.set(subscribed, forKey: AppGroup.Keys.isSubscribed)
