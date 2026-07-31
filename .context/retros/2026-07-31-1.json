@@ -1,0 +1,28 @@
+{
+  "date": "2026-07-31",
+  "window": "7d",
+  "branch": "ui-ux-audit-polish",
+  "note": "Run against the working branch, not origin/main. origin/main last moved 2026-06-01; the branch is 352 commits ahead and 0 behind.",
+  "metrics": {
+    "commits": 13,
+    "contributors": 1,
+    "files_changed": 60,
+    "insertions": 5405,
+    "deletions": 718,
+    "net_loc": 4687,
+    "active_days": 2,
+    "docs_pct": 0.46,
+    "fix_pct": 0.15,
+    "feat_pct": 0.08,
+    "ios_tests_passing": 545,
+    "backend_tests_passing": 62,
+    "test_files_touched": 3
+  },
+  "authors": {
+    "Ireland McGill": { "commits": 13, "insertions": 5405, "deletions": 718, "top_area": "Tithe/Screens + .planning" }
+  },
+  "branch_state": { "ahead_of_main": 352, "behind_main": 0, "clean_fast_forward": true },
+  "streak_days": 1,
+  "streak_note": "Broken: Jul 24 then Jul 31, six-day gap. Jul 13-24 was near-daily.",
+  "tweetable": "Week of Jul 24: 13 commits, +4.7k net LOC, 545 iOS tests green. Shipped SwiftData crash recovery, deleted an SSN-collecting screen, killed fabricated demo data. 352 commits still unmerged from main."
+}
