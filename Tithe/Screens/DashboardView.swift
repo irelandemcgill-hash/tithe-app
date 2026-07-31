@@ -114,6 +114,30 @@ struct DashboardView: View {
                         .padding(.horizontal, TitheSpacing.xl)
                         .opacity(cardVisible ? 1 : 0)
 
+                    // v4A modules — milestone rule, shield card, context card.
+                    // Context-aware: the copy and the numbers follow whichever
+                    // destination the member chose. Hidden entirely in Release
+                    // until there is real data to speak to.
+                    if let content = moduleContent {
+                        Spacer().frame(height: 22)
+
+                        milestoneRule(content.milestone)
+                            .padding(.horizontal, TitheSpacing.xl)
+                            .opacity(cardVisible ? 1 : 0)
+
+                        Spacer().frame(height: 22)
+
+                        shieldCard(content)
+                            .padding(.horizontal, TitheSpacing.xl)
+                            .opacity(cardVisible ? 1 : 0)
+
+                        Spacer().frame(height: 12)
+
+                        contextCard(content)
+                            .padding(.horizontal, TitheSpacing.xl)
+                            .opacity(cardVisible ? 1 : 0)
+                    }
+
                     Spacer().frame(height: 28)
 
                     // Trial banner — shown on day 10 (trialDaysRemaining <= 4) while still in trial
@@ -333,23 +357,391 @@ struct DashboardView: View {
 
     private var reclaimedHours: Int { sessionStore.totalFocusMinutes / 60 }
 
+    /// v4A espresso hero card — matches `tithe-dashboard-interactive.html`'s
+    /// `hero` module structure exactly:
+    ///   row 1  label (left)              +  delta chip (right)
+    ///   row 2  numeral (72pt display)    +  unit "this month" (small, suffix)
+    ///   row 3  progress bar (blue fill on white/16% track)
+    ///   row 4  foot (left, direction)    +  target (right, countdown)
+    ///   row 5  3-dot page indicator (hours → dollars → steps in the full spec)
+    ///
+    /// The v4A demo seed (42 hours, +4 vs October, 18 to go) is now OPT-IN behind
+    /// `TITHE_DEMO_DATA`, matching `moduleContent`. It previously ran on every DEBUG
+    /// build, which put a fabricated "42 hours reclaimed" directly above the real
+    /// "0 hours back" milestone — the two contradicted each other on screen, and any
+    /// demo build overstated the member's history.
+    ///
+    /// Release behaviour is unchanged. The pageable behavior (swipe through hours /
+    /// dollars / steps) is deferred pending ledger / step data wiring; page 1 is
+    /// shown with all three dot positions rendered.
     private var reclaimedHeroSection: some View {
-        VStack(spacing: TitheSpacing.xs) {
-            Text(reclaimedHours == 0 ? "00" : "\(reclaimedHours)")
-                .font(TitheTypography.displayLarge)
-                .foregroundColor(TitheColors.primaryText)
-            Text(CopyBank.Reclaimed.caption)
-                .font(TitheTypography.subtitleSmall)
-                .foregroundColor(TitheColors.secondaryText)
-            if sessionStore.totalSessions == 0 {
-                Text(CopyBank.Reclaimed.emptyLine)
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.secondaryText)
-                    .padding(.top, TitheSpacing.sm)
+        #if DEBUG
+        let useDemo = ProcessInfo.processInfo.environment["TITHE_DEMO_DATA"] != nil
+        #else
+        let useDemo = false
+        #endif
+        let hours = reclaimedHours
+        let value = useDemo ? "42" : (hours == 0 ? "00" : "\(hours)")
+        let unit = "this month"
+        let chip = useDemo ? "+4 vs October"
+                           : (hours == 0 ? "Just started" : "+\(hours) vs last month")
+        let foot = "Toward your 60-hour standard"
+        let target = useDemo ? "18 to go"
+                             : (hours >= 60 ? "Standard held" : "\(60 - hours) to go")
+        let progress: Double = useDemo ? 0.70 : min(Double(hours) / 60.0, 1.0)
+
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center) {
+                Text("Hours reclaimed")
+                    .font(FocusHomeType.body(14))
+                    .foregroundColor(FocusHomePalette.espresso300)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Text(chip)
+                    .font(FocusHomeType.body(12.5))
+                    .foregroundColor(FocusHomePalette.paper)
+                    .lineLimit(1)
+                    .padding(.vertical, 5)
+                    .padding(.horizontal, 11)
+                    .background(Capsule().fill(Color.white.opacity(0.14)))
             }
+
+            HStack(alignment: .lastTextBaseline, spacing: 7) {
+                Text(value)
+                    .font(FocusHomeType.display(72))
+                    .tracking(FocusHomeMetrics.heroTracking)
+                    .monospacedDigit()
+                    .foregroundColor(FocusHomePalette.paper)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(unit)
+                    .font(FocusHomeType.body(15))
+                    .foregroundColor(FocusHomePalette.espresso300)
+                    .lineLimit(1)
+            }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .padding(.top, 14)
+            .padding(.bottom, -6)
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.16))
+                    Capsule()
+                        .fill(AppColor.babyBlue)
+                        .frame(width: geo.size.width * progress)
+                }
+            }
+            .frame(height: 6)
+            .padding(.top, 18)
+            .accessibilityHidden(true)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    Text(foot)
+                    Spacer(minLength: 0)
+                    Text(target)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(foot)
+                    Text(target)
+                }
+            }
+            .font(FocusHomeType.body(13))
+            .foregroundColor(FocusHomePalette.espresso300)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 12)
+
+            // 3-dot page indicator (7pt). Page 1 filled (hours), 2 & 3 muted;
+            // pageable swipe behavior deferred to the ledger / step wiring pass.
+            HStack(spacing: 6) {
+                ForEach(0..<3, id: \.self) { i in
+                    Circle()
+                        .fill(i == 0 ? FocusHomePalette.paper : Color.white.opacity(0.28))
+                        .frame(width: 7, height: 7)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.top, 18)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Page 1 of 3")
         }
-        .frame(maxWidth: .infinity)
+        .padding(FocusHomeMetrics.heroPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: FocusHomeMetrics.heroRadius, style: .continuous)
+                .fill(FocusHomePalette.espresso800)
+        )
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("Hours reclaimed \(value) \(unit). \(chip). \(foot). \(target).")
+    }
+
+    // MARK: - v4A Dashboard Modules (milestone · shield · context)
+    //
+    // Ported from `tithe-dashboard-interactive.html` (v4A) on 2026-07-27. The
+    // mockup renders one destination's worth of content; these modules are
+    // CONTEXT-AWARE per founder direction — the copy and the numbers follow
+    // whichever destination the member actually chose, so a Future member sees
+    // savings language and a Wellbeing member sees step language.
+    //
+    // DEBUG builds seed realistic demo values so the sim and the demo recording
+    // show a populated dashboard. Release builds derive from real state and
+    // return `nil` where there is nothing true to say yet — a module with no
+    // data does not render rather than showing a zero.
+    //
+    // ⚠️ ONE DELIBERATE DEVIATION FROM THE MOCKUP: the design's `--text-muted`
+    // resolves to `espresso-400 #9C8A8A`, which measures 3.00:1 on this ground
+    // and fails WCAG 1.4.3 while carrying the shield subtitle and the week
+    // caption. These use `FocusHomePalette.textMuted` (espresso-500 #756464,
+    // 5.11:1) instead — the same substitution already documented for the hero.
+
+    private struct DashboardModuleContent {
+        let milestone: String
+        let shieldTitle: String
+        let shieldSubtitle: String
+        let shieldCaption: String
+        let contextValue: String
+        let contextChip: String
+        let contextBody: String
+        let contextAction: String
+    }
+
+    /// The destination the member committed to. Drives every branch below.
+    private var activeMethod: TitheMethod {
+        onboardingState.selectedMethod
+            ?? OnboardingStore().loadSelectedMethod()
+            ?? .future
+    }
+
+    private var moduleContent: DashboardModuleContent? {
+        // ── Demo data is OPT-IN, not the DEBUG default ─────────────────────────
+        // This block used to run on every DEBUG build, so any build the founder
+        // opened — including one shown to an investor — asserted sessions that
+        // were never run, money that never moved, and a shield that was not
+        // holding. Release was always correctly guarded; the harm was that a
+        // demo build silently lied about the member's own history.
+        //
+        // Now it requires an explicit launch flag, so DEBUG shows REAL state by
+        // default and matches what a member would actually see:
+        //     SIMCTL_CHILD_TITHE_DEMO_DATA=1 xcrun simctl launch <udid> com.takeyourtithe.tithe
+        // or add TITHE_DEMO_DATA=1 to the scheme's environment variables.
+        // ───────────────────────────────────────────────────────────────────────
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["TITHE_DEMO_DATA"] != nil {
+            return demoModuleContent
+        }
+        #endif
+        return liveModuleContent
+    }
+
+    #if DEBUG
+    /// Fabricated showcase copy. Never reachable without `TITHE_DEMO_DATA`, and
+    /// never compiled into Release. Numbers here are illustrative only.
+    private var demoModuleContent: DashboardModuleContent? {
+        switch activeMethod {
+        case .future:
+            return DashboardModuleContent(
+                milestone: "Ten hours back. $225 moved toward you.",
+                shieldTitle: "Shield holding — 14 apps locked",
+                shieldSubtitle: "Deep Work Mornings · until 11:00 · $25.00/session",
+                shieldCaption: "Five of seven windows held this week. One redirect on Thursday.",
+                contextValue: "$225 redirected",
+                contextChip: "to savings",
+                contextBody: "Every redirect this month landed in your own account. October closed at $180, so you are $45 ahead of where you were.",
+                contextAction: "See the ledger"
+            )
+        case .wellbeing:
+            return DashboardModuleContent(
+                milestone: "Ten hours back. Twelve days of movement.",
+                shieldTitle: "Shield holding — 14 apps locked",
+                shieldSubtitle: "Deep Work Mornings · until 11:00 · 2,000 steps/session",
+                shieldCaption: "Five of seven windows held this week. One redirect on Thursday.",
+                contextValue: "600 steps",
+                contextChip: "carried forward",
+                contextBody: "Yesterday's goal carried over. You didn't hit 2,000 before your shield broke, so today's goal is 2,600.",
+                contextAction: "Lock in"
+            )
+        case .cause:
+            return DashboardModuleContent(
+                milestone: "Ten hours back. Nine gifts given.",
+                shieldTitle: "Shield holding — 14 apps locked",
+                shieldSubtitle: "Deep Work Mornings · until 11:00 · $25.00/session",
+                shieldCaption: "Five of seven windows held this week. One redirect on Thursday.",
+                contextValue: "$225 given",
+                contextChip: "via Every.org",
+                contextBody: "Nine redirects became nine donations this month. Every.org confirmed the last one Thursday.",
+                contextAction: "See the ledger"
+            )
+        }
+    }
+    #endif
+
+    /// Pluralise a count. The demo seed always said "Ten hours" / "Nine gifts", so
+    /// the singular case never rendered and "1 sessions held" shipped unnoticed.
+    private func pluralised(_ n: Int, _ singular: String, _ plural: String? = nil) -> String {
+        "\(n) " + (n == 1 ? singular : (plural ?? singular + "s"))
+    }
+
+    /// The real module. Only speaks when there is something true to say.
+    private var liveModuleContent: DashboardModuleContent? {
+        guard sessionStore.totalSessions > 0 else { return nil }
+        let hours = sessionStore.totalFocusMinutes / 60
+        let sessions = sessionStore.totalSessions
+        let amount = formattedUnsettledAmount
+        switch activeMethod {
+        case .future:
+            return DashboardModuleContent(
+                milestone: "\(pluralised(hours, "hour")) back. \(pluralised(sessions, "session")) held.",
+                shieldTitle: "Shield ready — apps locked during sessions",
+                shieldSubtitle: "Your chosen apps go quiet while a session runs",
+                shieldCaption: "\(pluralised(sessions, "session")) logged so far.",
+                contextValue: "\(amount) redirected",
+                contextChip: "to savings",
+                contextBody: "Every redirect lands in your own account.",
+                contextAction: "See the ledger"
+            )
+        case .wellbeing:
+            return DashboardModuleContent(
+                milestone: "\(pluralised(hours, "hour")) back. \(pluralised(sessions, "session")) held.",
+                shieldTitle: "Shield ready — apps locked during sessions",
+                shieldSubtitle: "Your chosen apps go quiet while a session runs",
+                shieldCaption: "\(pluralised(sessions, "session")) logged so far.",
+                contextValue: "\(Int(healthKit.stepsToday)) steps",
+                contextChip: "today",
+                contextBody: "Movement unlocks your apps when a session breaks early.",
+                contextAction: "Lock in"
+            )
+        case .cause:
+            return DashboardModuleContent(
+                milestone: "\(pluralised(hours, "hour")) back. \(pluralised(sessions, "session")) held.",
+                shieldTitle: "Shield ready — apps locked during sessions",
+                shieldSubtitle: "Your chosen apps go quiet while a session runs",
+                shieldCaption: "\(pluralised(sessions, "session")) logged so far.",
+                contextValue: "\(amount) given",
+                contextChip: "via Every.org",
+                contextBody: "Every redirect becomes a donation to the cause you chose.",
+                contextAction: "See the ledger"
+            )
+        }
+    }
+
+    /// Editorial statement with the red left rule. v4A: display 18pt, -.015em,
+    /// 14pt left inset, 2pt `tithe-red` border.
+    @ViewBuilder
+    private func milestoneRule(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            Rectangle()
+                .fill(AppColor.vibrantRed)
+                .frame(width: 2)
+            Text(text)
+                .font(FocusHomeType.display(18))
+                .tracking(FocusHomeMetrics.milestoneTracking)
+                .lineSpacing(3)
+                .foregroundColor(FocusHomePalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 14)
+            Spacer(minLength: 0)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Glass card shared by the shield + context modules. The design references
+    /// `--card-bg / --card-border / --card-blur / --card-shadow` but never
+    /// defines them (flagged for the designer); this is the derivation.
+    private var moduleCardBackground: some View {
+        RoundedRectangle(cornerRadius: FocusHomeMetrics.cardRadius, style: .continuous)
+            .fill(Color.white.opacity(0.55))
+            .overlay(
+                RoundedRectangle(cornerRadius: FocusHomeMetrics.cardRadius, style: .continuous)
+                    .strokeBorder(FocusHomePalette.borderSubtle, lineWidth: 1)
+            )
+    }
+
+    /// v4A shield card. Per founder direction the seven-window bar row is
+    /// omitted — it needs real per-window outcome data we do not carry yet.
+    @ViewBuilder
+    private func shieldCard(_ content: DashboardModuleContent) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "shield")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundColor(FocusHomePalette.blue600)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(FocusHomePalette.blue100))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(content.shieldTitle)
+                        .font(FocusHomeType.medium(16))
+                        .foregroundColor(FocusHomePalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(content.shieldSubtitle)
+                        .font(FocusHomeType.body(13))
+                        .foregroundColor(FocusHomePalette.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+
+            Text(content.shieldCaption)
+                .font(FocusHomeType.body(13))
+                .foregroundColor(FocusHomePalette.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 12)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(moduleCardBackground)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(content.shieldTitle). \(content.shieldSubtitle). \(content.shieldCaption)")
+    }
+
+    /// v4A context card — the destination-specific number. Uppercase display
+    /// numeral + bone pill on the same baseline, body copy, then the action.
+    @ViewBuilder
+    private func contextCard(_ content: DashboardModuleContent) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(content.contextValue.uppercased())
+                    .font(FocusHomeType.display(20))
+                    .tracking(FocusHomeMetrics.carriedTracking)
+                    .foregroundColor(FocusHomePalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text(content.contextChip)
+                    .font(FocusHomeType.body(12.5))
+                    .foregroundColor(FocusHomePalette.espresso600)
+                    .lineLimit(1)
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, 10)
+                    .background(Capsule().fill(FocusHomePalette.bone100))
+            }
+
+            Text(content.contextBody)
+                .font(FocusHomeType.body(14))
+                .lineSpacing(4)
+                .foregroundColor(FocusHomePalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 9)
+
+            Button {
+                showLedgerFromLine = true
+            } label: {
+                HStack(spacing: 7) {
+                    Text(content.contextAction)
+                        .font(FocusHomeType.medium(15))
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 14, weight: .medium))
+                }
+                .foregroundColor(AppColor.vibrantRed)
+                .frame(minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens Tithe History")
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(moduleCardBackground)
     }
 
     // MARK: - Data Loading
@@ -523,10 +915,17 @@ struct DashboardView: View {
 
     private var greetingSection: some View {
         VStack(alignment: .leading, spacing: TitheSpacing.sm) {
+            // Founder-set treatment (2026-07-27): greeting drops from the 48pt
+            // displaySmall two-line "Good\nafternoon." to a single-line 30pt
+            // "Good afternoon, Ireland," so the whole line clears at ~370pt of
+            // usable width on the 402pt device. Weight held at Bold to keep
+            // the display voice; sized as a custom relative-to-title font so
+            // it still scales with Dynamic Type.
             Text(greetingLine)
-                .font(TitheTypography.displaySmall)
+                .font(Font.custom(AppFont.blackFace, size: 30, relativeTo: .title))
                 .foregroundColor(TitheColors.primaryText)
-                .lineSpacing(-2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(subtitleLine)
@@ -567,9 +966,15 @@ struct DashboardView: View {
 
     private var greetingLine: String {
         let hour = Calendar.current.component(.hour, from: Date())
-        if hour < 12 { return "Good\nmorning." }
-        if hour < 17 { return "Good\nafternoon." }
-        return "Good\nevening."
+        // Founder-set copy (2026-07-27): single-line "Good X, Ireland," with a
+        // trailing comma so the greeting reads into the subtitle rather than
+        // full-stopping the display beat. Name-token is currently hardcoded to
+        // the founder's name for the demo build; wire to a profile store
+        // (OnboardingStore.loadName() or similar) before shipping to a real
+        // multi-user cohort.
+        if hour < 12 { return "Good morning, Ireland," }
+        if hour < 17 { return "Good afternoon, Ireland," }
+        return "Good evening, Ireland,"
     }
 
     private var subtitleLine: String {
@@ -579,7 +984,11 @@ struct DashboardView: View {
         // and surfacing it back to the user is the engagement mechanic
         // the Algorithm Audit critiques on competing platforms. The
         // steady-state greeting is the brand position.
-        return "Your attention is yours to direct."
+        //
+        // "redirect" replaces "direct" (2026-07-27, founder) — matches the
+        // pivot language ("attention redirects into something worthy") that
+        // runs through the YC written application and video script.
+        return "Your attention is yours to redirect."
     }
 
     // MARK: - Begin Focus Card

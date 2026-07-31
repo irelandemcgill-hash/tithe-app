@@ -39,7 +39,23 @@ struct OnboardingContainerView: View {
                 case .amount:
                     Screen9_Amount()
                 case .kycCollection:
-                    Screen9A_KYCCollection()
+                    // Screen 9A (legal address / DOB / SSN last-4) was DELETED
+                    // post-pivot. The self-transfer architecture never needs KYC —
+                    // the member moves their own money and Tithe is not a money
+                    // transmitter — and shipping an unused identity-collection
+                    // surface undercuts the data-minimisation posture recorded in
+                    // DECISIONS-2026-07-07.
+                    //
+                    // The ENUM CASE is deliberately retained: OnboardingScreen
+                    // rawValues are frozen because forward/back navigation uses
+                    // `rawValue ± 1` (OnboardingState:483, :526). The cut `.intent`
+                    // case is kept for the same reason.
+                    //
+                    // Defensive only — nothing routes here anymore. If something
+                    // ever does, move on rather than strand the member on a blank
+                    // screen. `nextScreen(after: .kycCollection)` already returns
+                    // `.linkAccounts`.
+                    Color.clear.onAppear { state.advance() }
                 case .linkAccounts:
                     Screen9B_LinkAccounts()
                 case .healthKitPriming:

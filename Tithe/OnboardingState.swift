@@ -460,9 +460,13 @@ class OnboardingState: ObservableObject {
                 return .amount
             }
         case .amount:
-            // After amount: savings (.future) → KYC, charity (.cause) → notifications
+            // After amount: savings (.future) → linkAccounts (KYC deleted post-pivot;
+            // member moves own money via banking-app deep link, Tithe never touches
+            // funds, no money-transmitter relationship required); charity (.cause) →
+            // notifications. Screen 9A remains in the file as dead code pending
+            // deletion in the Aug 1 App Review cleanup.
             if selectedMethod == .future {
-                return .kycCollection
+                return .linkAccounts
             }
             return .notifications
         case .kycCollection:
@@ -490,10 +494,12 @@ class OnboardingState: ObservableObject {
             // Skip the cut "Reclaiming" (intent) screen on the way back.
             return .tagline
         case .linkAccounts:
-            // Going back from account linking → KYC
-            return .kycCollection
+            // Going back from account linking → amount (KYC deleted post-pivot;
+            // Screen 9A is no longer in the forward flow, so back-nav skips it too).
+            return .amount
         case .kycCollection:
-            // Going back from KYC → amount
+            // Dead branch — no longer reachable in forward flow. Kept so a stray
+            // reference doesn't crash; still routes to amount if ever entered.
             return .amount
         case .familyControls:
             // Skip back over the algorithm audit (it manages its own internal
