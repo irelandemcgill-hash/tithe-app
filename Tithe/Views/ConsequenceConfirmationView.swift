@@ -145,8 +145,15 @@ struct ConsequenceConfirmationView: View {
         // "your ledger" places ownership on the user and points toward the
         // fulfill action without a CTA. Deliberately NOT "you can settle this"
         // — that would be pedagogical and badly-timed right after a failure.
+        // Method-aware for the same reason `.completed` is: only .future and
+        // .cause reach this view (.wellbeing sets .executing → .pending and never
+        // .confirmed, so it never presents here). Saying "transfer" on the charity
+        // path named a bank mechanic that was never involved — the member sent a
+        // donation through Every.org, not a transfer.
         case .owed:
-            return "the transfer did not execute. it's in your ledger."
+            return isCharityMethod
+                ? "the donation did not complete. it's in your ledger."
+                : "the transfer did not execute. it's in your ledger."
         default:
             return ""
         }
