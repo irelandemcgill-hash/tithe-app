@@ -112,6 +112,18 @@ Eleven bands, in order. Background alternates cream → warm → cream to give r
   signature move and the single most important detail on the page.
 - Nav over the image: wordmark left, three links centre, "Request first access" pill right.
   Pill is espresso fill, cream text.
+
+  The three links are section anchors, not pages:
+
+  | Label | Anchors to |
+  |---|---|
+  | How it works | Band 5 |
+  | Where it goes | Bands 6–8 (the three destinations) |
+  | Questions | Band 9 (FAQ) |
+
+  Duna runs four links (Product, Customers, Company, Resources) because they have customers and
+  a resources library. Tithe has neither yet. Three anchors to real sections beats four links
+  where one leads nowhere. Add a fourth only when there is a page behind it.
 - Chip above the headline: `All are invited. Not all will stay.` — espresso at 72% opacity,
   cream text, fully rounded.
 - Headline, 120px, centred: **Your attention has a price. For once, you get to set it.**
