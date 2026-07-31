@@ -237,7 +237,7 @@ final class FitnessConsequenceService: ObservableObject {
         // double-clear (if the extension also fired) is harmless.
         ManagedSettingsStore(named: .titheSession).clearAllSettings()
 
-        // The window closed unmet → the deficit carries forward as a 3-day
+        // The window closed unmet → the deficit carries forward as a two-day
         // elevated debt ("Carried." in SessionCompleteView). Each configured
         // metric carries its own deficit.
         persistCarryForwardDebt(goal: goal)
@@ -266,7 +266,7 @@ final class FitnessConsequenceService: ObservableObject {
         )
     }
 
-    /// Writes a compound 3-day carry-forward debt to the App Group when the
+    /// Writes a compound two-day carry-forward debt to the App Group when the
     /// earn-back window expires unmet. Uses the injected `defaults` (the real App
     /// Group in production, an isolated suite under test) so the debt is read back
     /// by `FitnessDebtManager.loadActiveDebt()` without polluting global state in

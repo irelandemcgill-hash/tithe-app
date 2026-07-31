@@ -2,20 +2,35 @@ import Foundation
 
 // MARK: - FitnessDebt
 
-/// Tracks a 3-day elevated fitness goal after a user breaks a wellbeing session early.
+/// Tracks an elevated fitness goal after a user breaks a wellbeing session early.
 ///
 /// When a user exits a fitness session via "Take My Tithe" and chooses to carry the deficit forward,
-/// their remaining goal is spread equally over the next 3 days. Each day, their blocked apps remain
-/// locked until they hit the elevated daily target.
+/// their remaining goal is spread equally over the next `carryForwardDays`. Each day, their blocked
+/// apps remain locked until they hit the elevated daily target.
 ///
-/// Example: 10K step goal, user exits at 4K done → 6K remaining → 12K/day for 3 days
-/// (original 10K + 2K debt per day).
+/// Example at the current two-day setting: 10K step goal, user exits at 4K done → 6K remaining →
+/// 13K/day for 2 days (original 10K + 3K debt per day).
 ///
 /// Compound goals carry each metric independently: a steps debt AND an
 /// active-minutes debt, each with its own deficit and elevated daily goal. The
 /// secondary fields are optional and decode to nil for single-metric (pre-compound)
 /// debts, so persisted debts from before this change keep working.
 struct FitnessDebt: Codable, Equatable {
+
+    /// Number of days a broken wellbeing session's deficit is carried over.
+    ///
+    /// **Founder ruling 2026-07-31: two days** (was three).
+    ///
+    /// This value sets BOTH the length of the debt window and the height of the daily
+    /// bar — the elevated goal is `originalGoal + deficit / carryForwardDays`. Fewer
+    /// days means a *harder day*, not merely a shorter run: at a 6K deficit on a 10K
+    /// goal, three days asked 12K/day (36K total) and two days asks 13K/day (26K total).
+    ///
+    /// Single source of truth. `FitnessExitDecisionView` used to duplicate both the
+    /// `/ 3.0` divisor and the literal "next 3 days" in its copy, so the figure a member
+    /// was shown and the debt actually persisted could drift apart with no test failing.
+    /// Every day-count and every divisor now derives from here.
+    static let carryForwardDays = 2
 
     /// The fitness metric being tracked (steps, activeCalories, exerciseMinutes).
     let goalType: FitnessGoalType
@@ -42,9 +57,9 @@ struct FitnessDebt: Codable, Equatable {
         max(0, originalGoal - completedProgress)
     }
 
-    /// The elevated daily goal: original goal + (deficit / 3).
+    /// The elevated daily goal: original goal + (deficit / `carryForwardDays`).
     var elevatedDailyGoal: Double {
-        originalGoal + (remainingDeficit / 3.0)
+        originalGoal + (remainingDeficit / Double(Self.carryForwardDays))
     }
 
     /// Whether this debt carries a second metric.
@@ -61,15 +76,15 @@ struct FitnessDebt: Codable, Equatable {
     /// The elevated secondary daily goal, or nil for a single-metric debt.
     var secondaryElevatedDailyGoal: Double? {
         guard let original = secondaryOriginalGoal, let deficit = secondaryRemainingDeficit else { return nil }
-        return original + (deficit / 3.0)
+        return original + (deficit / Double(Self.carryForwardDays))
     }
 
     /// When the debt period starts (the day after the break).
     let startDate: Date
 
-    /// When the debt period ends (3 days after start).
+    /// When the debt period ends (`carryForwardDays` after start).
     var endDate: Date {
-        Calendar.current.date(byAdding: .day, value: 3, to: startDate) ?? startDate
+        Calendar.current.date(byAdding: .day, value: Self.carryForwardDays, to: startDate) ?? startDate
     }
 
     /// Number of times the user has broken a fitness session this week.

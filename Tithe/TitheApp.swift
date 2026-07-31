@@ -504,7 +504,7 @@ struct TitheApp: App {
                             .environmentObject(onboardingState)
                             .interactiveDismissDisabled()
                     }
-                    // Fitness exit decision screen (charity or 3-day carry-forward)
+                    // Fitness exit decision screen (charity or two-day carry-forward)
                     .fullScreenCover(isPresented: Binding(
                         get: { sessionService.phase == .fitnessExitDecision },
                         set: { _ in }

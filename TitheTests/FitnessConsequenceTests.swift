@@ -354,4 +354,94 @@ final class FitnessConsequenceTests: XCTestCase {
         XCTAssertEqual(record?.secondaryGoalType, .exerciseMinutes)
         XCTAssertEqual(record?.secondaryAmountOrGoal ?? 0, 30, accuracy: 0.001)
     }
+
+    // MARK: - Carry-Forward Debt Math
+    //
+    // This math was entirely uncovered until 2026-07-31 — no test constructed a
+    // FitnessDebt or asserted on its computed goals, which is how the divisor came
+    // to be duplicated in FitnessExitDecisionView without anything failing.
+
+    /// The day count is a founder ruling, not an implementation detail. If someone
+    /// changes it, this test fails and forces the decision back to the founder
+    /// instead of silently altering what a broken wellbeing session costs.
+    func testCarryForwardDaysIsTwo_founderRuling() {
+        XCTAssertEqual(
+            FitnessDebt.carryForwardDays, 2,
+            "Founder ruling 2026-07-31: two days. Changing this changes the consequence — get a ruling, don't edit the test."
+        )
+    }
+
+    /// The documented example, in code: 10K goal, 4K done → 6K deficit → the member
+    /// owes their original goal plus half the deficit, each day, for two days.
+    func testElevatedDailyGoal_addsDeficitSharePerDay() {
+        let debt = FitnessDebt(
+            goalType: .steps,
+            originalGoal: 10_000,
+            completedProgress: 4_000,
+            startDate: Date(),
+            weeklyBreakCount: 0
+        )
+
+        XCTAssertEqual(debt.remainingDeficit, 6_000, accuracy: 0.001)
+        // Written in terms of the constant so the formula stays asserted even if the
+        // ruling changes; the literal-2 check lives in the test above.
+        let expected = 10_000 + 6_000 / Double(FitnessDebt.carryForwardDays)
+        XCTAssertEqual(debt.elevatedDailyGoal, expected, accuracy: 0.001)
+        XCTAssertEqual(debt.elevatedDailyGoal, 13_000, accuracy: 0.001)
+    }
+
+    /// A member who completed more than the goal owes nothing extra — the deficit
+    /// floors at zero rather than going negative and *lowering* the daily bar.
+    func testElevatedDailyGoal_noDeficitLeavesGoalUnchanged() {
+        let debt = FitnessDebt(
+            goalType: .steps,
+            originalGoal: 10_000,
+            completedProgress: 12_000,
+            startDate: Date(),
+            weeklyBreakCount: 0
+        )
+
+        XCTAssertEqual(debt.remainingDeficit, 0, accuracy: 0.001)
+        XCTAssertEqual(debt.elevatedDailyGoal, 10_000, accuracy: 0.001)
+    }
+
+    /// Compound sessions carry each metric on the same schedule — a secondary
+    /// metric on a different divisor would let one goal outlive the other.
+    func testSecondaryElevatedDailyGoal_usesSameDayCount() {
+        let debt = FitnessDebt(
+            goalType: .steps,
+            originalGoal: 10_000,
+            completedProgress: 4_000,
+            secondaryGoalType: .exerciseMinutes,
+            secondaryOriginalGoal: 30,
+            secondaryCompletedProgress: 10,
+            startDate: Date(),
+            weeklyBreakCount: 0
+        )
+
+        XCTAssertEqual(debt.secondaryRemainingDeficit ?? -1, 20, accuracy: 0.001)
+        let expected = 30 + 20 / Double(FitnessDebt.carryForwardDays)
+        XCTAssertEqual(debt.secondaryElevatedDailyGoal ?? -1, expected, accuracy: 0.001)
+        XCTAssertEqual(debt.secondaryElevatedDailyGoal ?? -1, 40, accuracy: 0.001)
+    }
+
+    /// The debt window closes `carryForwardDays` after it opens.
+    func testEndDate_isCarryForwardDaysAfterStart() {
+        let start = Date()
+        let debt = FitnessDebt(
+            goalType: .steps,
+            originalGoal: 10_000,
+            completedProgress: 4_000,
+            startDate: start,
+            weeklyBreakCount: 0
+        )
+
+        let expected = Calendar.current.date(
+            byAdding: .day, value: FitnessDebt.carryForwardDays, to: start
+        )
+        XCTAssertEqual(debt.endDate, expected)
+
+        let days = Calendar.current.dateComponents([.day], from: start, to: debt.endDate).day
+        XCTAssertEqual(days, 2, "Two days from the ruling — not three")
+    }
 }

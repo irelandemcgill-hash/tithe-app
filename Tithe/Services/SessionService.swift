@@ -97,7 +97,7 @@ final class SessionService: ObservableObject {
     /// Wired in TitheApp.init() in Plan 03. Guards at call sites prevent crashes when nil.
     var communityService: CommunityService?
 
-    /// Active fitness debt from a previous broken wellbeing session (3-day carry-forward).
+    /// Active fitness debt from a previous broken wellbeing session (two-day carry-forward).
     /// Loaded from App Group on access; nil if no debt or debt period expired.
     var activeFitnessDebt: FitnessDebt? {
         FitnessDebtManager.loadActiveDebt()
@@ -371,7 +371,7 @@ final class SessionService: ObservableObject {
                 }
             }
 
-            // Route to decision screen — user chooses charity or 3-day carry-forward
+            // Route to decision screen — user chooses charity or two-day carry-forward
             phase = .fitnessExitDecision
 
         } else {
@@ -586,7 +586,7 @@ final class SessionService: ObservableObject {
         phase = .earlyExit
     }
 
-    /// User chose to carry the fitness deficit forward over 3 days.
+    /// User chose to carry the fitness deficit forward over FitnessDebt.carryForwardDays.
     /// Creates a FitnessDebt record and persists it to App Group.
     func chooseFitnessDebt() {
         guard phase == .fitnessExitDecision else { return }

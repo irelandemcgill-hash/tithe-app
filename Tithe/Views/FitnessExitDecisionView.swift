@@ -5,7 +5,7 @@ import SwiftUI
 /// Presented when a fitness (wellbeing) user confirms early exit via Gate 2.
 /// Two paths forward:
 ///   A. Donate to charity — redirects the break into a charitable contribution.
-///   B. Carry forward 3 days — spreads remaining fitness deficit over the next 3 days
+///   B. Carry forward — spreads the remaining fitness deficit over FitnessDebt.carryForwardDays
 ///      as an elevated daily goal.
 ///
 /// If the user has broken a fitness session before this week, shows repeat-break messaging.
@@ -50,9 +50,13 @@ struct FitnessExitDecisionView: View {
         unitLabel(for: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType))
     }
 
+    /// Preview of the daily bar the member is agreeing to. Must stay identical to
+    /// `FitnessDebt.elevatedDailyGoal`, which is what actually gets persisted — the
+    /// divisor is taken from `FitnessDebt.carryForwardDays` rather than restated here
+    /// so the number shown and the number enforced cannot drift.
     private var elevatedDailyGoal: Double {
         let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
-        return target + (remainingDeficit / 3.0)
+        return target + (remainingDeficit / Double(FitnessDebt.carryForwardDays))
     }
 
     // MARK: - Optional Secondary Metric
@@ -71,7 +75,7 @@ struct FitnessExitDecisionView: View {
 
     private var secondaryElevatedDailyGoal: Double {
         let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
-        return target + (secondaryRemainingDeficit / 3.0)
+        return target + (secondaryRemainingDeficit / Double(FitnessDebt.carryForwardDays))
     }
 
     // MARK: - Body
@@ -182,9 +186,9 @@ struct FitnessExitDecisionView: View {
         // Name both metrics when the session carries a secondary goal.
         if let secondaryLabel = secondaryGoalTypeLabel {
             let secondary = "\(Int(secondaryElevatedDailyGoal)) \(secondaryLabel)"
-            return "\(primary) + \(secondary) per day for the next 3 days."
+            return "\(primary) + \(secondary) per day for the next \(FitnessDebt.carryForwardDays) days."
         }
-        return "\(primary) per day for the next 3 days."
+        return "\(primary) per day for the next \(FitnessDebt.carryForwardDays) days."
     }
 
     private func optionCard(option: FitnessExitOption, title: String, subtitle: String, icon: String) -> some View {

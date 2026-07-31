@@ -48,13 +48,20 @@ five minutes (`donationTimeoutInterval = 300`,
 [ConsequenceService.swift:71](Tithe/Services/ConsequenceService.swift#L71)).
 
 **Wellbeing never reaches the money exit screen.** It routes through
-`FitnessExitDecisionView`, where the remaining goal is spread over following days and the
-member's apps stay shielded until they meet it
-([FitnessDebt.swift](Tithe/Models/FitnessDebt.swift)). No dollars are involved on this path.
+`FitnessExitDecisionView`, where the remaining goal is spread over the next
+**two days** and the member's apps stay shielded each day until they meet the elevated
+target. No dollars are involved on this path.
 
-> ⚠️ **Open question:** the code says **3 days** in the model, the view, and the shipped
-> member-facing copy ([FitnessExitDecisionView.swift:185](Tithe/Views/FitnessExitDecisionView.swift#L185)).
-> The founder said 2 on 2026-07-31. Unresolved — do not "fix" either number without a ruling.
+The day count is `FitnessDebt.carryForwardDays = 2`
+([FitnessDebt.swift](Tithe/Models/FitnessDebt.swift)) — **founder ruling 2026-07-31**,
+changed from three. It sets both the length of the window and the height of the daily bar,
+since the elevated goal is `originalGoal + deficit / carryForwardDays`. At a 6,000-step
+deficit on a 10,000-step goal that is 13,000/day for two days, where three days had been
+12,000/day. Fewer days is a harder day but less total work.
+
+Every day-count and divisor in the app derives from that one constant, and
+`testCarryForwardDaysIsTwo_founderRuling` fails if it is edited — the number is a founder
+decision, not an implementation detail.
 
 ---
 

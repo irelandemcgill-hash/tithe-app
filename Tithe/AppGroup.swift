@@ -247,7 +247,7 @@ enum AppGroup {
         /// backgrounding and may even survive a process kill.
         static let settlingRecordId = "tithe.settlement.settlingRecordId"
 
-        // MARK: Fitness Debt (3-day carry-forward after fitness early exit)
+        // MARK: Fitness Debt (two-day carry-forward after fitness early exit — FitnessDebt.carryForwardDays)
 
         /// Data (JSON-encoded FitnessDebt) — active fitness debt from a broken wellbeing session.
         /// Written by SessionService when user chooses "Carry Forward"; read by extensions and session start.
