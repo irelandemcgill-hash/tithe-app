@@ -110,3 +110,45 @@ Canonical location: `.planning/intelligence/` with dated filenames (`YYYY-MM-DD-
 - Subagents run in the background by default — dispatch verification (`tithe-qa`, reviewers) early and keep working; collect reports before commit.
 - Worktrees branch from the current `HEAD` (`worktree.baseRef: "head"` in settings), so isolated subagents see in-progress branch work, consistent with the one-writer-per-branch governance rule.
 - Batch edits across many files (e.g. token migrations) go to a worktree-isolated subagent, not inline edits racing the main session.
+
+## Publishing to takeyourtithe.com — STAGE ONLY (founder rule, 2026-07-30)
+
+**Never publish the Webflow site without explicit founder consent for that specific publish.**
+Stage every change (page copy, elements, assets, custom code) and hand the founder the
+publish step. Blanket approval to "fix the site" is NOT approval to publish.
+
+Why this rule exists — two publishes, two unforeseen side effects:
+1. A publish took a staged **site-wide password-protection** setting live. Every page on
+   takeyourtithe.com returned **HTTP 401** — while that domain was linked from the
+   already-submitted YC application. The setting was not created by the publish, but the
+   publish is what made it public. **Check Site settings → password protection before any
+   publish**, since the Data API does not expose that flag.
+2. Disabling that protection had no effect until a **further publish** — Webflow applies
+   the setting at publish time, not at save time. Expect the same lag on any settings change.
+
+Also learned the same night:
+- Webflow **strips CSS comments** during minification. Verifying injected CSS by grepping
+  for your own comment gives a false negative. Verify by **computed style on the rendered
+  page**, never by searching the served HTML for a comment.
+- The site is a **Webflow template** with pinned scroll-scrub sections driven by embedded
+  `<script>` blocks and absolutely-positioned children. CSS overrides cannot safely un-jack
+  it; treat motion changes as surgery, not a toggle.
+- The Browser preview pane has returned **flat-blue screenshots that did not match the DOM**.
+  Confirm layout claims by probing the live DOM (`elementFromPoint`, geometry, computed
+  styles) before concluding a page is broken.
+
+## Website work routes to the `tithe-website` agent (2026-07-30)
+
+The website moved OFF Webflow to **Canva Sites** (founder decision, 2026-07-30). All website
+work — Canva build, domain/DNS, site copy, imagery, `/join` waitlist, Webflow wind-down —
+goes to the **`tithe-website`** agent so this main session stays on iOS app engineering and
+UI/UX. Context: `.planning/WEBSITE-HANDOFF.md`.
+
+**Do not do website work inline here.** If app work implies a site change (a legal URL moving,
+say), surface it to the founder and route it.
+
+⚠️ **Apex-only constraint:** `takeyourtithe.com/privacy` and `/terms` are linked from the app
+(`LegalConsentView`, `PrivacyPolicyView`, `TermsOfServiceView`) and followed by App Review — the
+new site must serve those exact slugs. Everything else (`/oauth` Plaid redirect, `/invite/{token}`,
+apple-app-site-association) lives on **`app.takeyourtithe.com`**, a separate host, and is NOT
+affected by a marketing-site migration.
