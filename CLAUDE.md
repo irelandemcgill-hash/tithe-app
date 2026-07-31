@@ -1,5 +1,21 @@
 # Tithe iOS — Claude Code Instructions
 
+> ## 🔴 READ `/TITHE.md` BEFORE ANSWERING ANY QUESTION ABOUT WHAT THE APP DOES
+>
+> `/TITHE.md` is the **canonical definition of the product**, derived from the shipping code
+> with file:line citations. It outranks every planning doc, task title, agent charter, and
+> prior session summary in this repo. Where it disagrees with the code, the code wins and
+> `/TITHE.md` is the bug — fix it, visibly and dated.
+>
+> **Sourcing rule (non-negotiable):** any claim about what the app does cites a `file:line`
+> under `Tithe/` or `backend/`. **Never a task title, a planning doc, or a session summary.**
+> This rule exists because those exact sources produced shipped-copy claims that were only
+> code comments, and a "3-strike subscription termination" that was asserted from a task
+> title and forwarded to counsel as fact (see tasks #54, #110).
+>
+> `.planning/` is working material and history. `.planning/archive/` is superseded — never
+> cite it at all.
+
 > **Read `.planning/FOUNDER-FEEDBACK.md` first** — founder working preferences, corrections, and
 > cadence learnings from prior sessions. Honor it alongside the rules below.
 >

@@ -79,4 +79,4 @@ Tithe lets a user redirect funds, on early focus-exit, from their own checking a
 
 ---
 
-*Internal references (not for external counsel): `.planning/LEGAL-READINESS.md` (full readiness tracker), `.planning/PRIVACY-POLICY-DRAFT-CLAUSES.md` (draft privacy clauses).*
+*Internal references (not for external counsel): `.planning/archive/2026-07-31-consolidation/LEGAL-READINESS.md` (full readiness tracker), `.planning/PRIVACY-POLICY-DRAFT-CLAUSES.md` (draft privacy clauses).*

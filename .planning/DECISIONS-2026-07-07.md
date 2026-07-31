@@ -85,7 +85,7 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     shown. "Get 4 months free" and the chip math are out (brand law). CMO ratifies wording.
 13. **Profile method "Change" — ruled a gated wizard** (settle outstanding -> KYC -> link ->
     confirm), designed next phase; money parts founder-gated. Not a settings row.
-14. **Designer memo issued:** .planning/DESIGNER-FEEDBACK-UX-PASS-1.md (all 10 boards —
+14. **Designer memo issued:** .planning/archive/2026-07-31-consolidation/DESIGNER-FEEDBACK-UX-PASS-1.md (all 10 boards —
     ShieldConfiguration anatomy, brand-law collisions, money-surface constraints, free-wins
     map, a11y baseline, launch-adoption candidates).
 15. **Destination positioning — savings OR brokerage, never savings-only (founder,
@@ -151,7 +151,7 @@ evidence-checked before being applied; evidence is cited so any item can be re-o
     pattern) so legacy stored goals ride into range; defaults move to the floors.
     Calories benchmark untouched.
 23. **Money-path silent-failure fixes approved (founder, 2026-07-20):** all six items in
-    `.planning/PROPOSALS-MONEY-PATH-2026-07-20.md` ("approve all" against the enumerated
+    `.planning/archive/2026-07-31-consolidation/PROPOSALS-MONEY-PATH-2026-07-20.md` ("approve all" against the enumerated
     list) — ConsequenceStore decode/write protection, KeychainService save status surfaced,
     LinkedAccountStore migration read-back before legacy delete, BankConnectionService
     failed-exchange relink state, SubscriptionService restore error surfaced, DonationService

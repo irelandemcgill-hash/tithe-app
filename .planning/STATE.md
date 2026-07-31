@@ -24,7 +24,7 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-04-01)
+See: .planning/archive/2026-07-31-consolidation/PROJECT.md (updated 2026-04-01)
 
 **Core value:** Users can start a focus session that blocks selected apps, with real financial or physical consequences for breaking focus early.
 **Current focus:** LAUNCH HARDENING toward ~July 1 soft arrival. All feature work shipped; remaining is hardening + one new launch feature (Google Calendar) + external gates.
