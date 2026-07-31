@@ -510,11 +510,39 @@ final class SessionService: ObservableObject {
         deferredFitnessSession = nil
         deferredEarlyExitSession = nil
 
-        if !shieldService.reapplyShields() {
-            TitheLog.session.error("SessionService.reapplyShields: shield restore failed — session resuming WITHOUT app blocking")
+        // Shields MUST come back before the session does. This previously logged
+        // the failure and resumed anyway, which left the member in the worst
+        // possible state: the timer still running and the stake still owed, but
+        // no apps actually blocked. They were exposed to the consequence with
+        // none of the protection they are paying for.
+        //
+        // One retry first — `reapplyShields` fails on a missing or undecodable
+        // `blockedAppsData` read, and a transient App Group read is worth a
+        // second attempt before tearing a session down.
+        var restored = shieldService.reapplyShields()
+        if !restored {
+            TitheLog.session.error("SessionService.reapplyShields: shield restore failed — retrying once")
+            restored = shieldService.reapplyShields()
         }
 
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+
+        guard restored else {
+            // Cannot protect the session, so do not run it. End cleanly and
+            // charge NOTHING — no `consequenceService.trigger(...)` call here, so
+            // no consequence is dispatched. Tithe does not hold a member to a
+            // stake for a session it failed to protect.
+            //
+            // Mirrors the established precedent in `chooseFitnessEarnBack()`,
+            // which clears out as a plain early exit when no usable goal exists
+            // rather than locking the member into an unmeetable target.
+            TitheLog.session.error("SessionService.reapplyShields: restore failed twice — ending session with NO consequence")
+            AppGroup.defaults.set(true, forKey: AppGroup.Keys.shieldRestoreFailed)
+            shieldService.clearShields()
+            clearActiveSession()
+            phase = .earlyExit
+            return
+        }
 
         // Resume active phase — re-read scheduledEnd from App Group
         if let scheduledEnd = loadScheduledEnd(), scheduledEnd > Date() {

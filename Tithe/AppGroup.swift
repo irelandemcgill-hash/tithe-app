@@ -161,6 +161,11 @@ enum AppGroup {
         /// Bool — whether the user has requested early exit from the active session.
         static let earlyExitRequested = "tithe.session.earlyExitRequested"
 
+        /// Set when a "Stay focused" resume could not restore app blocking, so the
+        /// session was ended WITHOUT a consequence rather than run unprotected.
+        /// Read once by TitheApp to explain what happened, then cleared.
+        static let shieldRestoreFailed = "tithe.session.shieldRestoreFailed"
+
         /// Bool — whether app blocking has been confirmed/applied by the extension.
         static let blockingConfirmed = "tithe.session.blockingConfirmed"
 

@@ -1004,6 +1004,17 @@ enum CopyBank {
     //     owe. Settlement state is not something this code can verify at launch.
     // pending review
 
+    /// Shown when a session could not be resumed with app blocking intact. The
+    /// session is ended and NO consequence is charged — Tithe does not hold a
+    /// member to a stake for a session it failed to protect. Copy names what
+    /// happened and what it cost them (nothing), without blaming the member or
+    /// performing alarm.
+    enum ShieldRestore {
+        static let failedTitle = "The shield didn't come back."
+        static let failedBody = "Your session ended because the apps could not be locked again. Nothing was charged, and nothing is owed. You can start a new session whenever you're ready."
+        static let failedDismiss = "Continue"
+    }
+
     enum StoreRecovery {
 
         /// One-time notice after a quarantine-and-recover launch. Presented as

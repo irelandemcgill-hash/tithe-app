@@ -1,5 +1,6 @@
 import XCTest
 import Combine
+import FamilyControls
 @testable import Tithe
 
 // MARK: - Mock SessionStore
@@ -19,6 +20,29 @@ final class MockNotificationService: NotificationServiceProtocol {
 
     func fireSessionComplete() {
         fireSessionCompleteCallCount += 1
+    }
+}
+
+// MARK: - Mock ShieldEnforcement
+//
+// `reapplyShields()` returns whatever `restoreSucceeds` says, so both sides of
+// the shield-restore branch are exercisable. The counters prove the service did
+// not quietly resume behind a failed restore.
+final class MockShieldEnforcement: ShieldEnforcementProtocol {
+    var restoreSucceeds = true
+    var reapplyCallCount = 0
+    var clearCallCount = 0
+    var applyCallCount = 0
+
+    func applyShields(selection: FamilyActivitySelection) { applyCallCount += 1 }
+    func clearShields() { clearCallCount += 1 }
+    func startMonitoring(durationMinutes: Int) {}
+    func stopMonitoring() {}
+
+    @discardableResult
+    func reapplyShields() -> Bool {
+        reapplyCallCount += 1
+        return restoreSucceeds
     }
 }
 
@@ -108,14 +132,29 @@ final class SessionServiceTests: XCTestCase {
     // record and resumes the session (no consequence).
 
     func testConfirmEarlyExit_goBack_discardsAndResumes() {
-        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
-        service.confirmEarlyExit()
-        XCTAssertEqual(service.phase, .earlyExitConfirm)
+        // Uses an injected shield mock that RESTORES successfully. The shared
+        // `service` from setUp() holds the real ShieldEnforcementService, which
+        // cannot restore in a test environment (no blockedAppsData in the App
+        // Group) — so this test used to assert "resumes" while the restore was
+        // actually failing underneath it. It only passed because the old code
+        // ignored that failure and resumed anyway. Now that a failed restore
+        // ends the session, the mock is what makes this test exercise the
+        // go-back path it was written for.
+        let shield = MockShieldEnforcement()
+        shield.restoreSucceeds = true
+        let store = MockSessionStore()
+        let svc = SessionService(store: store,
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
 
-        service.reapplyShields()
-        XCTAssertEqual(mockStore.recordedSessions.count, 0,
+        svc.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.confirmEarlyExit()
+        XCTAssertEqual(svc.phase, .earlyExitConfirm)
+
+        svc.reapplyShields()
+        XCTAssertEqual(store.recordedSessions.count, 0,
             "Go back must not record an early-exit consequence")
-        XCTAssertNotEqual(service.phase, .earlyExit)
+        XCTAssertNotEqual(svc.phase, .earlyExit)
     }
 
     // MARK: - Test 4: reconcile() with scheduledEnd in future -> phase resumes as .active, remainingSeconds is correct
@@ -405,5 +444,50 @@ final class SessionServiceTests: XCTestCase {
         service.reconcile()
         XCTAssertEqual(service.phase, .idle, "Should remain idle when no session keys exist")
         XCTAssertEqual(mockStore.recordedSessions.count, 0, "Should not record any sessions")
+    }
+
+    // MARK: - Shield restore failure (launch-readiness audit P1)
+
+    /// A session must never resume without app blocking. It previously logged the
+    /// failure and continued, leaving the member liable for the stake with no
+    /// protection — exposed to the consequence, none of the benefit.
+    func testResumeWithFailedShieldRestoreEndsSessionInsteadOfRunningUnprotected() {
+        let shield = MockShieldEnforcement()
+        shield.restoreSucceeds = false
+        let svc = SessionService(store: MockSessionStore(),
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
+
+        svc.reapplyShields()
+
+        XCTAssertEqual(svc.phase, .earlyExit,
+                       "a session that cannot be protected must end, not resume")
+        XCTAssertEqual(shield.reapplyCallCount, 2,
+                       "restore should be retried once before tearing the session down")
+        XCTAssertGreaterThan(shield.clearCallCount, 0,
+                             "shields must be cleared on the way out")
+        XCTAssertTrue(AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
+                      "the member must be told why their session ended")
+    }
+
+    /// The other half of the branch: a successful restore still resumes normally.
+    /// Gating without testing both sides is how the fabricated-dashboard bug
+    /// survived — the failing path was the only one anyone ever saw.
+    func testResumeWithSuccessfulShieldRestoreDoesNotEndTheSession() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
+        let shield = MockShieldEnforcement()
+        shield.restoreSucceeds = true
+        let svc = SessionService(store: MockSessionStore(),
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
+
+        svc.reapplyShields()
+
+        XCTAssertNotEqual(svc.phase, .earlyExit,
+                          "a successful restore must not end the session")
+        XCTAssertEqual(shield.reapplyCallCount, 1,
+                       "no retry should happen when the first restore succeeds")
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
+                       "no failure notice should be armed on the success path")
     }
 }

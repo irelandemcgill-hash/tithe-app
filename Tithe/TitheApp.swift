@@ -54,6 +54,11 @@ struct TitheApp: App {
     /// still be told.
     @State private var showStoreRecoveredNotice = false
 
+    /// Armed when `SessionService.reapplyShields()` could not restore app blocking
+    /// and ended the session rather than running it unprotected. Read from the
+    /// App Group flag on the resulting phase change.
+    @State private var showShieldRestoreFailedNotice = false
+
     init() {
         // Firebase must be configured before any Firebase usage.
         // Called here — before ModelContainer, before any service init.
@@ -594,6 +599,25 @@ struct TitheApp: App {
                 }
             } message: {
                 Text(CopyBank.StoreRecovery.recoveredBody)
+            }
+            // Same alert rationale as above. Armed when a "Stay focused" resume
+            // could not restore app blocking: SessionService ends the session and
+            // charges nothing, and this is what tells the member so — otherwise
+            // the session just disappears with no explanation.
+            .alert(
+                CopyBank.ShieldRestore.failedTitle,
+                isPresented: $showShieldRestoreFailedNotice
+            ) {
+                Button(CopyBank.ShieldRestore.failedDismiss) {
+                    AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldRestoreFailed)
+                }
+            } message: {
+                Text(CopyBank.ShieldRestore.failedBody)
+            }
+            .onChange(of: sessionService.phase) { _, _ in
+                if AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed) {
+                    showShieldRestoreFailedNotice = true
+                }
             }
             .onOpenURL { url in
                 handleDeepLink(url)
