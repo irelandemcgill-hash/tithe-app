@@ -16,6 +16,10 @@ enum TitheLog {
     static let schedule  = Logger(subsystem: subsystem, category: "schedule")
     static let calendar  = Logger(subsystem: subsystem, category: "calendar")
     static let migration = Logger(subsystem: subsystem, category: "migration")
+    /// SwiftData store lifecycle: load failures, quarantine, recovery
+    /// (`ModelContainerLoader`). Separate from `migration`, which covers the
+    /// UserDefaults/App-Group key migrations.
+    static let storage   = Logger(subsystem: subsystem, category: "storage")
     static let plaid     = Logger(subsystem: subsystem, category: "plaid")
     static let audit     = Logger(subsystem: subsystem, category: "audit")
     static let general   = Logger(subsystem: subsystem, category: "general")

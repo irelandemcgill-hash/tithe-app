@@ -974,6 +974,53 @@ enum CopyBank {
     }
 
     // ============================================================
+    // MARK: 11. Store Recovery
+    // ============================================================
+    // Surfaced only when the local SwiftData store fails to open at launch
+    // (`ModelContainerLoader`). Two states, two different weights:
+    //
+    //   - recovered: the old store was quarantined and a fresh one created.
+    //     The app works. A one-time notice, shown once and never again.
+    //   - ephemeral: no store could be opened or created. Nothing persists,
+    //     so the member is blocked out of the app entirely.
+    //
+    // Register: CLEAR, not warm. This is adjacent to the money rail (the
+    // reason for blocking is that a consequence could fire against a record
+    // Tithe cannot keep), so it states the condition and the path back with
+    // no apology-spiral, no blame, and no alarm.
+    //
+    // Honesty constraints checked against the code, not assumed:
+    //   - "Your account is safe" is TRUE. The account, subscription and
+    //     money-rail records are Firebase/Firestore-side and untouched by a
+    //     local store failure.
+    //   - The recovered notice names the four things SwiftData actually
+    //     holds and a fresh store therefore loses: session history detail,
+    //     schedules, habits, and the audit. It does NOT claim the reclaimed-
+    //     hours total or consequence records are gone (those are App Group
+    //     UserDefaults and usually survive), and it does NOT claim they are
+    //     safe either, because a container-level failure could plausibly
+    //     have taken those too.
+    //   - Nothing here asserts anything about what a member does or does not
+    //     owe. Settlement state is not something this code can verify at launch.
+    // pending review
+
+    enum StoreRecovery {
+
+        /// One-time notice after a quarantine-and-recover launch. Presented as
+        /// a system alert, so title and body are read together.
+        static let recoveredTitle = "Some history didn't open."
+        static let recoveredBody = "Your account is safe. Sessions, schedules, habits, and your audit saved on this phone may be missing."
+        static let recoveredDismiss = "Continue"
+
+        /// The blocking screen shown when no store could be opened or created.
+        static let ephemeralEyebrow = "Local storage"
+        static let ephemeralTitle = "Tithe can't store anything on this phone."
+        static let ephemeralBody = "Local storage would not open, so a session and its outcome could not be recorded. Tithe will not start one until that is fixed."
+        static let ephemeralAction = "Close Tithe completely, then open it again."
+        static let ephemeralFallback = "If it keeps happening, reinstalling will clear what is saved on this phone. Your account and subscription are not affected."
+    }
+
+    // ============================================================
     // MARK: Helpers — random selection
     // ============================================================
     // Preserved accessor APIs for rotating pools that are still in use.

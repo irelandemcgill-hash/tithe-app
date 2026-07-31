@@ -44,6 +44,16 @@ struct TitheApp: App {
 
     let container: ModelContainer
 
+    /// How the store above was opened. Read by `body`: `.ephemeral` blocks the
+    /// member out of every surface, because nothing written would survive.
+    let storeOutcome: StoreLoadOutcome
+
+    /// One-time "some history didn't open" notice. Seeded on appear from the
+    /// persisted flag rather than from `storeOutcome`, because the launch AFTER
+    /// a recovery reports `.normal` — a member who quit before dismissing must
+    /// still be told.
+    @State private var showStoreRecoveredNotice = false
+
     init() {
         // Firebase must be configured before any Firebase usage.
         // Called here — before ModelContainer, before any service init.
@@ -62,15 +72,14 @@ struct TitheApp: App {
             HapticPreferenceKeys.enabled: true
         ])
 
-        do {
-            let schema = Schema(versionedSchema: SchemaV4.self)
-            container = try ModelContainer(
-                for: schema,
-                migrationPlan: TitheMigrationPlan.self
-            )
-        } catch {
-            fatalError("SwiftData: Failed to initialize ModelContainer — \(error)")
-        }
+        // SwiftData. `ModelContainerLoader` makes the exact same first attempt
+        // this used to make inline, and only engages a recovery ladder when it
+        // throws. A store that fails to open (TestFlight downgrade, disk
+        // corruption, interrupted migration) used to be an instant launch crash
+        // whose only remedy was delete-and-reinstall.
+        let (loadedContainer, loadOutcome) = ModelContainerLoader.load()
+        container = loadedContainer
+        storeOutcome = loadOutcome
 
         let bankSvc = BankConnectionService()
         _bankService = StateObject(wrappedValue: bankSvc)
@@ -156,6 +165,12 @@ struct TitheApp: App {
         WatchSessionBridge.shared.activate()
         WatchSessionBridge.shared.onStartRequest = { [weak sessionSvc] minutes in
             guard let sessionSvc else { return }
+            // The watch bypasses the UI, so it also bypasses the `.ephemeral`
+            // gate in `body`. Refuse remote starts in that state: the phone is
+            // showing StoreUnavailableView, and a session begun from the wrist
+            // would carry a real consequence against a store that cannot
+            // reliably record it. Inert in every other outcome.
+            guard loadOutcome != .ephemeral else { return }
             if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
                let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
                 sessionSvc.startSession(durationMinutes: minutes, activitySelection: selection)
@@ -303,7 +318,15 @@ struct TitheApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if !onboardingState.isOnboardingComplete {
+                if storeOutcome == .ephemeral {
+                    // Gate 0: no local store could be opened OR created, so the
+                    // container is in-memory and nothing persists. This sits
+                    // ahead of onboarding, auth and the paywall deliberately:
+                    // Tithe is a money app, and a session run against a store
+                    // that cannot record it can still fire a real consequence.
+                    // Blocking is the only honest state.
+                    StoreUnavailableView()
+                } else if !onboardingState.isOnboardingComplete {
                     // Gate 1: Onboarding (sign-in deferred to after app selection; trial paywall after notifications)
                     OnboardingContainerView()
                         .environmentObject(onboardingState)
@@ -539,12 +562,38 @@ struct TitheApp: App {
                 // Keep the Ledger widget honest even if the last snapshot
                 // write was missed (crash, force-quit between record + write).
                 SessionLiveActivityController.refreshLedgerSnapshot()
-                SwiftDataMigrationService.migrateIfNeeded(
-                    context: container.mainContext
-                )
-                SwiftDataMigrationService.migrateFocusSessionsIfNeeded(
-                    context: container.mainContext
-                )
+                // Both migrations set a durable sentinel in UserDefaults.standard
+                // on completion. Running them against an in-memory context would
+                // persist "already migrated" while the migrated rows evaporate,
+                // permanently blocking the real migration from ever running on a
+                // healthy store. Skip them entirely while ephemeral.
+                if storeOutcome != .ephemeral {
+                    SwiftDataMigrationService.migrateIfNeeded(
+                        context: container.mainContext
+                    )
+                    SwiftDataMigrationService.migrateFocusSessionsIfNeeded(
+                        context: container.mainContext
+                    )
+                    // Arm the one-time recovery notice if a previous launch (or
+                    // this one) quarantined an unreadable store.
+                    if ModelContainerLoader.hasPendingRecoveredNotice() {
+                        showStoreRecoveredNotice = true
+                    }
+                }
+            }
+            // A system alert, not another .fullScreenCover: this file already
+            // carries six covers on the TabView and a seventh silently fails to
+            // present (documented above). An alert has its own presentation
+            // host, is guaranteed to appear, and is accessible for free.
+            .alert(
+                CopyBank.StoreRecovery.recoveredTitle,
+                isPresented: $showStoreRecoveredNotice
+            ) {
+                Button(CopyBank.StoreRecovery.recoveredDismiss) {
+                    ModelContainerLoader.clearRecoveredNotice()
+                }
+            } message: {
+                Text(CopyBank.StoreRecovery.recoveredBody)
             }
             .onOpenURL { url in
                 handleDeepLink(url)
