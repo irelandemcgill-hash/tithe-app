@@ -54,7 +54,13 @@ struct Screen9_Amount: View {
                 AppText.displayTitle("What's it worth?")
                     .padding(.top, Space.lg)
 
-                Text("Your attention has always had a price. This is the first time you're setting the value.")
+                // Opened "Your attention has always had a price." — verbatim the first
+                // sentence of Screen5B_HowItWorks' headline, eight screens earlier.
+                // Cut 2026-07-31 (founder). Once the headline above became a question,
+                // the sentence was doing no work: it re-taught a premise the member had
+                // already been given, and restating it at the money moment makes the
+                // moment smaller. The setup lives on 05B; this screen collects.
+                Text("This is the first time you're setting the value.")
                     .font(AppFont.body)
                     .foregroundColor(AppColor.ink62)
                     .lineSpacing(6)
