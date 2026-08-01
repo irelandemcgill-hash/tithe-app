@@ -75,12 +75,11 @@ decision, not an implementation detail.
 | Fitness goals | steps 8,000–30,000 · active minutes 30–180 | [OnboardingStore.swift:16](Tithe/Services/OnboardingStore.swift#L16) |
 | Navigation | 5 tabs: Dashboard · Schedule · Clarity · Community · Profile | [TitheApp.swift:374](Tithe/TitheApp.swift#L374) |
 
-> **Do not cite `RedesignRootTabView.swift` for navigation.** It contains a second, complete
-> 5-tab `TabView` and reads like the source of truth, but it has **zero instantiations
-> repo-wide** — it is never constructed at runtime. Its own header comment is also stale: it
-> claims the live root "still shows the current 2-tab bar," which stopped being true when the
-> 5-tab structure landed inline in `TitheApp.swift`. The live root is Gate 4 of the boot chain
-> at [TitheApp.swift:374-433](Tithe/TitheApp.swift#L374).
+> The live root is Gate 4 of the boot chain at
+> [TitheApp.swift:374-433](Tithe/TitheApp.swift#L374). A second, complete 5-tab `TabView`
+> used to sit in `Tithe/RedesignRootTabView.swift` and read like the source of truth despite
+> never being constructed — **deleted 2026-07-31** (commit `0b07311` holds the last version).
+> There is now exactly one tab bar in the codebase.
 
 ---
 

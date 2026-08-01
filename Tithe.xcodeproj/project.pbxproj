@@ -33,7 +33,6 @@
 		36F61395D863BD420D7D4466 /* CommunityFeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5224C40A3C5F237AEF3DDA2 /* CommunityFeedTests.swift */; };
 		3E1091E23CB92F6F4D3F02D8 /* SessionIntentInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB0E007B3C474220DB019293 /* SessionIntentInput.swift */; };
 		401B97FADBA7EE53C268F186 /* Inter_18pt-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1A7E50000000000000000001 /* Inter_18pt-Regular.ttf */; };
-		41699E21E1CB7CBBCA4D1A3F /* RedesignRootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0297B346A4A6D8C1E3193978 /* RedesignRootTabView.swift */; };
 		42F1D952759881B788FABFCA /* FitnessRingProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 509143D640FCDE3C9C966A25 /* FitnessRingProgress.swift */; };
 		440D8BEEE2F795B1660CB140 /* CommunityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 132AA72E5AEC335DBFD95266 /* CommunityService.swift */; };
 		46EB1A0FBCB33BC71EAA40CD /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
@@ -363,7 +362,6 @@
 
 /* Begin PBXFileReference section */
 		01A62F558E917A5A38D1557B /* SessionLiveActivityController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionLiveActivityController.swift; path = Tithe/Services/SessionLiveActivityController.swift; sourceTree = SOURCE_ROOT; };
-		0297B346A4A6D8C1E3193978 /* RedesignRootTabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RedesignRootTabView.swift; sourceTree = "<group>"; };
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
 		074231F80F634C271D66B0A7 /* CommunityPieceReaderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommunityPieceReaderView.swift; sourceTree = "<group>"; };
 		0AD0870C8757CEA982C338DC /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -824,7 +822,6 @@
 				EEE00003 /* Screens */,
 				8D558966B4100AF62A10EA26 /* Fonts */,
 				79BD556DB2CED25D385D1B7E /* Components */,
-				0297B346A4A6D8C1E3193978 /* RedesignRootTabView.swift */,
 				4AF2185FA947099F1C0F482B /* Resources */,
 			);
 			path = Tithe;
@@ -1632,7 +1629,6 @@
 				49EDFE74E0274E08276F5FF7 /* PatternsEngine.swift in Sources */,
 				42F1D952759881B788FABFCA /* FitnessRingProgress.swift in Sources */,
 				CC1A6D25F5DF12C3E2C079B3 /* FitnessRingPrototypeView.swift in Sources */,
-				41699E21E1CB7CBBCA4D1A3F /* RedesignRootTabView.swift in Sources */,
 				0C831A716C807DACEB34293E /* TitheSessionAttributes.swift in Sources */,
 				2E392A1415B154C8BE3F4009 /* SessionLiveActivityController.swift in Sources */,
 				F7564E327190AE7F1701E32F /* AnnualAccountEngine.swift in Sources */,

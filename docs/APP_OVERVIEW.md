@@ -8,11 +8,12 @@ codebase in minutes. Every claim below was verified against source on **2026-07-
 document is the engineering companion — it explains structure, sequencing, and rationale.
 Where either disagrees with the code, **the code is the fact and the document is the bug.**
 
-> ⚠️ **Navigation trap:** `Tithe/RedesignRootTabView.swift` contains a second, complete
-> 5-tab `TabView` and reads like the source of truth. It has **zero instantiations
-> repo-wide** and is never constructed at runtime; its own header comment is stale too.
-> The live root is Gate 4 of the boot chain at `Tithe/TitheApp.swift:374-433`. `/TITHE.md`
-> cited the dead file until 2026-07-31 and now points at the live one.
+> **Navigation:** there is exactly one tab bar, at `Tithe/TitheApp.swift:374-433` (Gate 4 of
+> the boot chain). A second, never-constructed 5-tab `TabView` lived in
+> `Tithe/RedesignRootTabView.swift` and misled two documents into citing it; it was **deleted
+> 2026-07-31**. Its design decision records — Profile's 9-section consolidation mapping,
+> Habits→Clarity, Community coming-soon→feed — survive in
+> `git show 0b07311:Tithe/RedesignRootTabView.swift`.
 
 ---
 
@@ -145,7 +146,6 @@ stale backup, **zero references in `project.pbxproj`**), `build/` (2.8 GB artifa
 | `OnboardingState.swift` | `ObservableObject` for the whole onboarding flow. **Also defines `TitheMethod` (:38) and `DestinationType`** — not in `Models/` |
 | `OnboardingContainerView.swift` | Maps `OnboardingScreen` → screen view |
 | `AppGroup.swift` | Every cross-process key, as typed constants. The shared-state contract |
-| `RedesignRootTabView.swift` | **DEAD** — zero instantiations repo-wide. Its own header is also factually stale about the live app |
 | `Theme.swift` | `Color(hex:)` + one legacy button. Not the real token source |
 
 ### Session lifecycle and enforcement
@@ -539,7 +539,7 @@ thesis(0) → problem(1) → tagline(2) → [.intent SKIPPED] → howItWorks(4) 
 
 Consolidated. Each is verified, and none has been fixed.
 
-**Dead code (zero call sites, verified by grep):** `RedesignRootTabView.swift` ·
+**Dead code (zero call sites, verified by grep):**
 `AuditOnboardingView.swift` · `Screen5_Intent.swift` (`.intent` unreachable) ·
 `Views/FitnessRingPrototypeView.swift` · `Views/PresetPillsRow.swift` ·
 `Screens/Habits/WorthyHabitPrompt.swift` · `Services/GoalStore.swift` +
@@ -571,7 +571,7 @@ no UI consumer, self-flagged at `:134-138` · Starting Schedule intake copy is p
 pending counsel) · `AppGroup.Keys.blockingConfirmed` is write-only, nothing branches on it.
 
 **Documentation that contradicts the code:** `ShieldActionExtension.swift:6-11` ·
-`TitheTypography`'s font comment · `RedesignRootTabView.swift:5-12` ·
+`TitheTypography`'s font comment ·
 `firestore.rules:51-53` ("ConsequenceService writes these" — it does not) ·
 `AuthService.swift:183-186` (points at a deleted screen) ·
 `SessionService.swift:571-572` (`"$5"` vs. a `$10` floor).

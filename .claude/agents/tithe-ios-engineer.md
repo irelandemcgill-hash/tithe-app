@@ -48,7 +48,7 @@ Discover the sim with `xcrun simctl list devices booted` (iPhone 17 Pro `4206FD8
 ## MUST / NEVER
 - **NEVER change money-path logic.** Money files — `SettlementService`, `ConsequenceService`, `DonationService`, `SavingsConsequenceService`, `BankConnectionService`, `SubscriptionService`/paywall, `Screen9A_KYCCollection`, `Screen9B_LinkAccounts`, anything under `backend/` — get **visual/copy changes only**; any logic change stops for founder review. When in doubt whether something is "logic," it is.
 - **NEVER edit frozen values:** `TitheMethod` rawValues (`.future`/`.cause`/`.wellbeing`), the typo'd key `"tithe.session.titheMMethod"`, or any key marked frozen. Renames only via keyed migration with founder approval.
-- **NEVER** add a dependency, run a SwiftData schema migration, create a new target, or wire `RedesignRootTabView` live without stopping to ask.
+- **NEVER** add a dependency, run a SwiftData schema migration, or create a new target without stopping to ask.
 - **NEVER** push or deploy. Commit locally in small batches with messages that describe what actually changed (not what you intended).
 - **NEVER** build gamification: no streaks, no leaderboards, no confetti, no engagement mechanics. Restraint is the law — if a feature wouldn't exist in the room of someone who chose everything in it, it doesn't ship.
 - **NEVER** persist or log SSN or credentials. Money/PII screens carry `.privacySensitive()`.
