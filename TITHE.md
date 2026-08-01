@@ -73,7 +73,14 @@ decision, not an implementation detail.
 | Free trial | **14 days** | [SubscriptionService.swift:65](Tithe/Services/SubscriptionService.swift#L65) |
 | Products | monthly + annual | [SubscriptionService.swift:60](Tithe/Services/SubscriptionService.swift#L60) |
 | Fitness goals | steps 8,000–30,000 · active minutes 30–180 | [OnboardingStore.swift:16](Tithe/Services/OnboardingStore.swift#L16) |
-| Navigation | 5 tabs: Dashboard · Schedule · Clarity · Community · Profile | [RedesignRootTabView.swift:41](Tithe/RedesignRootTabView.swift#L41) |
+| Navigation | 5 tabs: Dashboard · Schedule · Clarity · Community · Profile | [TitheApp.swift:374](Tithe/TitheApp.swift#L374) |
+
+> **Do not cite `RedesignRootTabView.swift` for navigation.** It contains a second, complete
+> 5-tab `TabView` and reads like the source of truth, but it has **zero instantiations
+> repo-wide** — it is never constructed at runtime. Its own header comment is also stale: it
+> claims the live root "still shows the current 2-tab bar," which stopped being true when the
+> 5-tab structure landed inline in `TitheApp.swift`. The live root is Gate 4 of the boot chain
+> at [TitheApp.swift:374-433](Tithe/TitheApp.swift#L374).
 
 ---
 
