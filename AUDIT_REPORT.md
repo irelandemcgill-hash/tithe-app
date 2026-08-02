@@ -10,7 +10,7 @@
 | 2 — Redirect path cross-contamination | ✅ Complete — below |
 | 3 — UI/UX vs. brand standard | ✅ Complete — below |
 | 4 — Dead code / crash-risk / Firebase rules | ✅ Complete — below |
-| 5 — Release readiness | ⏸ Awaiting go-ahead |
+| 5 — Release readiness | ✅ Complete — below |
 
 ---
 
@@ -474,4 +474,87 @@ cleaned up, or reactivated**. Nothing dormant was found actually broken. Staged 
 
 ---
 
-*Area 5 pending checkpoint go-ahead.*
+## Area 5 — Release readiness
+
+### 5.1 Verified clean
+
+- **Info.plist permission strings: present and accurate.**
+  `NSHealthShareUsageDescription` describes read-only fitness verification;
+  `NSHealthUpdateUsageDescription` states "Tithe never adds or changes your health data" —
+  and the code proves it (`HealthKitService.swift:61` requests `toShare: []`, read-only).
+  `NSCalendarsFullAccessUsageDescription` matches the calendar-triggered session feature
+  (EventKit, iOS 17 full-access key — the correct one). No camera/mic/location APIs are used
+  anywhere and no such strings exist — nothing over-declared, nothing missing.
+- **Zero raw `print(`/`NSLog`/`debugPrint` statements** in the app and all five companion
+  targets. All logging routes through `TitheLog` (os.Logger).
+- **Zero hardcoded credentials, API keys, or test accounts** in Swift sources. Plaid link
+  tokens are minted server-side; the client holds no Plaid/Dwolla secrets.
+  (`GoogleService-Info.plist` is standard Firebase client config, not a secret.)
+- **Debug affordances are all `#if DEBUG` + env-var opt-in** — `TITHE_DEMO_DATA`,
+  `TITHE_SESSION_PHASE`, `TITHE_START_SCREEN`, the simulator Screen-Time grant, the
+  onboarding-paywall auto-advance. None compiles into Release. The one non-DEBUG gate is
+  `BuildChannel.isTestFlight` (session-display toggle) — deliberate TestFlight-only UI,
+  not a leftover. Crashlytics is deliberately disabled in DEBUG only.
+
+### 5.2 Fixed
+
+1. ✅ **The hardcoded founder-name greeting — the one genuine piece of test data in a
+   production path.** `DashboardView.greetingLine` rendered "Good morning, **Ireland**," for
+   every member — the founder's name, self-flagged in code as demo-build hardcoding to be
+   wired "before shipping to a real multi-user cohort." Now reads the member's own first
+   name from the auth profile (`authService.currentUser?.displayName`, captured at Apple
+   sign-in), with a graceful nameless fallback — "Good afternoon," — that preserves the
+   founder-set copy shape (single line, trailing comma reading into the subtitle). Long
+   names are absorbed by the existing `lineLimit(1)` + `minimumScaleFactor(0.7)`.
+   🚩 One CMO glance requested: confirm the nameless fallback form "Good afternoon," reads
+   as intended (Apple shares the name only at first sign-in and members can withhold it, so
+   the fallback WILL be seen by some members).
+   *Fix: `DashboardView.swift` — `memberFirstName` + rewritten `greetingLine`.*
+
+### 5.3 Notes (no action)
+
+- Dead Figtree/Inter font files in `UIAppFonts` were flagged in Area 3 (housekeeping pass,
+  not pre-RC churn) — the only Info.plist cleanup deferred rather than done.
+- The demo-data architecture (opt-in via `SIMCTL_CHILD_TITHE_DEMO_DATA`, `#if DEBUG` only)
+  is itself a 2026-07 fix for a prior class of this problem and is correct as designed.
+
+---
+
+# Close-out — all five areas complete
+
+**Branch:** `audit-2026-07-31` · 5 commits (`fd7bf9c` → this one) · **nothing merged to
+main** — merge is the founder's call after review.
+**Verification:** build + full suite green after every fixing commit — **554 passed /
+0 failed / 4 skipped**, five consecutive runs.
+
+## Acceptance criteria
+
+- [x] Fund-transfer verification: written design proposal delivered, not implemented,
+      explicitly flagged for fintech-attorney review (Area 1)
+- [x] All three redirect paths checked for cross-contamination; 2 clear leaks fixed,
+      5 ambiguous cases flagged with file/line references (Area 2)
+- [x] UI/UX audited against the brand system; 1 implementation bug fixed (doc), 6
+      redesign-level items flagged separately; no locked token altered (Area 3)
+- [x] Dead code/crash-risk/Firebase rules audited; 4 orphan files deleted + 3 fixes
+      applied; business-logic and security-model items flagged, incl. the one rules
+      soft spot (Area 4)
+- [x] Release readiness cleaned up: Info.plist verified accurate, zero prints, zero test
+      credentials, the hardcoded founder-name greeting wired to the real profile (Area 5)
+- [x] Dormant features (aggregate-presence, friends/invites) left untouched; nothing
+      dormant found broken
+- [x] AUDIT_REPORT.md delivered at repo root with every fix and flag logged
+- [x] Nothing merged to main
+
+## The five decisions this audit leaves with the founder
+
+1. **Q26 + the Plaid written use-case permission** (Area 1) — both ride the overdue counsel
+   channel; nothing in the self-transfer build should start before them.
+2. **The nil-method → savings default family** (Area 2) — three sites, one of which makes a
+   method-less record settleable through the real money rail.
+3. **The Gate-2/Gate-3 token-system seam** (Area 3) — redesign call at the two most
+   trust-sensitive screens.
+4. **`consequences/{id}` owner-write + `onConsequenceRecord`** (Area 4) — tighten and
+   retire together at the next founder-run rules/functions deploy, after the #113 console
+   verification.
+5. **The chargeless-exit receipt** (Area 2/4) — whether `.earlyExit` should carry a
+   charged/uncharged signal so no member ever sees "What moved." over nothing.

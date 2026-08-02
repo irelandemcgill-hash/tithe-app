@@ -974,17 +974,40 @@ struct DashboardView: View {
         "\(presenceHours) \(presenceHours == 1 ? "hour" : "hours") present."
     }
 
+    /// The member's first name, from the Firebase profile (captured from Apple
+    /// sign-in at first auth). Nil when no name exists — Apple only shares the
+    /// name once, and members can withhold it — so the greeting must degrade
+    /// gracefully rather than show someone else's name or a placeholder.
+    private var memberFirstName: String? {
+        guard let name = authService.currentUser?.displayName?
+            .split(separator: " ").first.map(String.init),
+            !name.trimmingCharacters(in: .whitespaces).isEmpty
+        else { return nil }
+        return name
+    }
+
     private var greetingLine: String {
         let hour = Calendar.current.component(.hour, from: Date())
-        // Founder-set copy (2026-07-27): single-line "Good X, Ireland," with a
+        // Founder-set copy (2026-07-27): single-line "Good X, <Name>," with a
         // trailing comma so the greeting reads into the subtitle rather than
-        // full-stopping the display beat. Name-token is currently hardcoded to
-        // the founder's name for the demo build; wire to a profile store
-        // (OnboardingStore.loadName() or similar) before shipping to a real
-        // multi-user cohort.
-        if hour < 12 { return "Good morning, Ireland," }
-        if hour < 17 { return "Good afternoon, Ireland," }
-        return "Good evening, Ireland,"
+        // full-stopping the display beat.
+        //
+        // Wired 2026-08-02 (audit, Area 5): the name token was hardcoded to
+        // "Ireland" for the demo build — the founder's name shipping to every
+        // member. Now the member's own first name from the auth profile, per
+        // the original comment's instruction. Nameless fallback drops the name
+        // but keeps the comma, preserving the read-into-subtitle beat
+        // ("Good afternoon,"). Long names are handled by the existing
+        // lineLimit(1) + minimumScaleFactor(0.7) on the Text. Fallback form
+        // flagged for a CMO glance in AUDIT_REPORT.md Area 5.
+        let timeOfDay: String
+        if hour < 12 { timeOfDay = "morning" }
+        else if hour < 17 { timeOfDay = "afternoon" }
+        else { timeOfDay = "evening" }
+        if let name = memberFirstName {
+            return "Good \(timeOfDay), \(name),"
+        }
+        return "Good \(timeOfDay),"
     }
 
     private var subtitleLine: String {
