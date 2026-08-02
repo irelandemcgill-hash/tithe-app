@@ -249,3 +249,33 @@ a growing account asking timing grace, not a discount. Treat a start-date "yes" 
 fallback is Plaid billing running a few weeks ahead of savings activation (annoyance, not
 a launch threat — app ships regardless). Ties to Decision #24 (self-transfer build) and
 FUTURE-PATH-SELF-TRANSFER.md.
+
+## Plaid Transactions product application SUBMITTED (2026-08-02)
+
+Filed via the Plaid dashboard's "Add products" flow (Transactions, $0.30/connected
+account/month). Use case category: **Other** — none of the eight "Financial Management"
+options (budgeting, tax prep, rewards, investment advice, SMB bookkeeping/invoicing/expense)
+describe a verify-then-unlock consequence mechanism, and "Rewards" was the nearest-sounding
+false match (built for partner loyalty/cashback programs, not app-blocking).
+
+Description submitted, verbatim:
+
+> Tithe is a focus app: members shield a set of apps for a chosen block of time and commit a
+> dollar amount that redirects if they break the block early. One redirect destination is
+> the member's own savings account, funded by a transfer the member initiates themselves in
+> their own banking app — Tithe never originates, holds, or instructs any transfer at any
+> institution. We request Transactions to verify, read-only and after the fact, that a
+> self-initiated transfer of the expected amount occurred between the member's own linked
+> checking and savings accounts within a short window. We do not provide budgeting advice,
+> categorize or aggregate spending, or use transaction data for anything beyond this
+> single-event match.
+
+Deliberately the same framing already sent to the Plaid AM (2026-07-21 email) and queued for
+counsel's Q26 — one description across all three audiences, so nothing to reconcile later.
+Per the MSA §1.7 (Compliance Reviews), this description is now the contractually permitted
+use case; drift from it is groundable for suspension without notice.
+
+**Status: awaiting Plaid's review decision.** Not yet reflected in pricing/billing — the
+$0.30/account/month line item starts once approved and Transactions is actually requested on
+new Link sessions, which per Decision #24 rides the self-transfer build, not this submission
+by itself.
