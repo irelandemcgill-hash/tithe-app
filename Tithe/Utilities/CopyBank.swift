@@ -81,12 +81,16 @@ enum CopyBank {
     // ============================================================
     // MARK: 3. Active Session (block screen)
     // ============================================================
-    // Inventory: section 3.2 — rotating block-screen greetings.
-    // Rotates every 45s via Combine timer in ActiveSessionView; index
-    // randomized on appear; also consumed by DashboardView quote card.
-
-    /// Rotating block-screen greetings selected via `randomGreeting()`
-    /// or iterated by index in `ActiveSessionView.rotatingQuote`.
+    // CORRECTED 2026-08-02 (audit, Area 4): the previous comment claimed a
+    // 45s Combine rotation in ActiveSessionView and consumption by the
+    // DashboardView quote card. NEITHER is true in current code —
+    // ActiveSessionView has no timer/rotation, and the Dashboard quote card
+    // reads `dashboardGreetings` (DashboardView.swift:1466-1468), not this
+    // pool. The shield reads the separate Redesign.Shield.quotePool
+    // (SessionService.swift:233). `blockScreenGreetings` currently has ZERO
+    // live consumers — retained per the bank's do-not-delete convention.
+    // (.planning/copy/inventory.md §3.2/§298 repeats the stale claims; the
+    // code, and this note, are the record.)
     // approved
     static let blockScreenGreetings = [
         "Your attention is the most valuable thing you own.",

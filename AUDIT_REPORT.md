@@ -9,7 +9,7 @@
 | 1 — Fund-transfer verification (proposal only) | ✅ Complete — below |
 | 2 — Redirect path cross-contamination | ✅ Complete — below |
 | 3 — UI/UX vs. brand standard | ✅ Complete — below |
-| 4 — Dead code / crash-risk / Firebase rules | ⏸ Awaiting go-ahead |
+| 4 — Dead code / crash-risk / Firebase rules | ✅ Complete — below |
 | 5 — Release readiness | ⏸ Awaiting go-ahead |
 
 ---
@@ -352,4 +352,126 @@ component consistency. Build + full suite green after the one fix (554 pass / 0 
 
 ---
 
-*Areas 4–5 pending checkpoint go-ahead.*
+## Area 4 — Dead code, crash-risk, and Firebase security
+
+**Protected features honored:** the aggregate-presence module and the friends/invites layer
+(`CommunityView`, `AggregateStatsView`, `FriendsListView`, `InviteLinkView`, the
+`CommunityService` listener half, `Pact`/`CommunityAggregate` models) were **not deleted,
+cleaned up, or reactivated**. Nothing dormant was found actually broken. Staged engines
+(`GoalStore`, `GoalAttributionEngine`, `PatternsEngine` narratives,
+`DashboardAccumulationEngine`, `AnnualAccountEngine`, `TimeRestitutionEngine`,
+`FitnessRingProgress`) are likewise untouched — staged is not dead.
+
+### 4.1 Fixed
+
+1. ✅ **Four orphaned view files deleted** (zero call sites, each verified twice — once by an
+   independent research pass, once fresh this area; deletion cannot change runtime behavior):
+   - `Screens/Habits/WorthyHabitPrompt.swift` — implemented a completion-moment habit prompt
+     the founder reversed 2026-07-24 (`SessionCompleteView.swift:74-79` documents the ruling);
+     the file outlived its feature.
+   - `Screens/AuditOnboardingView.swift` — a complete second implementation of the onboarding
+     audit, superseded in routing by `AuditFlowView`. Its child views
+     (`AuditPlatformSelectionView`/`AuditQuestionView`/`AuditCommitmentView`) live in
+     **separate files** and remain — they serve the live `AuditRetakeView`.
+   - `Views/FitnessRingPrototypeView.swift` — self-declared "PROTOTYPE ONLY … placeholders";
+     its `FitnessRingView` was also orphaned. The **engine** (`Services/FitnessRingProgress`)
+     and its tests stay.
+   - `Views/PresetPillsRow.swift` — pure orphan, no references anywhere.
+   All four remain retrievable: `git show 87bd118:<path>`. pbxproj entries removed; build +
+   full suite green after deletion (554 pass / 0 fail).
+2. ✅ **`ReceiptView.toDateText` now obeys the documented counting rule.** It summed *every*
+   record of the member's method — `.owed`, `.pending`, `.expired` included — so "Given to
+   date" counted donations that never completed. The house rule is written twice
+   (`LedgerNarrative.swift:16-23`; `DashboardAccumulationEngine` precedent): completed-only.
+   One-line filter, precedent-cited in the comment. *(Deferred here from Area 2.)*
+3. ✅ **Two lying comments corrected, visibly and dated:** `AuthService` deferred Dwolla
+   customer creation to "Screen9A KYC submit" — a screen that was deleted; the correction
+   records that `createDwollaCustomer` now has zero call sites and why that is intended.
+   `CopyBank.blockScreenGreetings` claimed a 45s rotation in `ActiveSessionView` and
+   consumption by the Dashboard quote card — neither exists; the pool has zero live
+   consumers (retained per the bank's do-not-delete convention).
+
+### 4.2 Crash-risk (severity-tagged)
+
+- **Zero `try!` and zero `as!` in the entire app and all five extension targets.** Genuinely
+  exceptional for a codebase this size.
+- **Three `fatalError` sites, all deliberate infrastructure guards, none reachable by member
+  action:** `AppGroup.swift:20,30` (App Group entitlement misconfiguration — a build-config
+  error that *should* die loudly at launch) and `ModelContainerLoader.swift:163` (below even
+  the in-memory fallback — documented as "the one legitimate crash left").
+- **Six force-unwrapped `URL(string:)!`** — all compile-time string literals
+  (`LegalConsentView.swift:8-11`, `TermsOfServiceView.swift:10`, `PrivacyPolicyView.swift:10`).
+  Cannot fail at runtime with these inputs; accepted pattern, no change.
+- 🚩 **Silent failures that mask real problems** (flagged, severity-tagged, not fixed —
+  each needs product/founder input):
+  - **HIGH:** `BankConnectionService.needsRelink` — a Plaid-webhook-set flag with **no UI
+    consumer** (self-flagged at `:134-138`). A member's broken bank connection is invisible
+    until a settle attempt independently fails. Promotion to a visible surface is already a
+    P2 requirement of the self-transfer plan.
+  - **HIGH:** `AuditFlowView` (the live onboarding Algorithm Audit) collects into local
+    `@State` and **persists nothing** — the answers to a flagship onboarding moment are
+    silently discarded on dismiss. The persistence path exists (`AuditService.completeAudit`,
+    used by the retake flow); wiring it is feature work, not an audit fix.
+  - **MEDIUM:** `AuditService.hasRedirectRateIncreased` (`:529-538`) reads two App Group
+    counters nothing writes — always `false`, silently. `hasNewBlockedPlatformSinceLastAudit`
+    (`:543-557`) compares encoded byte size, so same-count/different-apps swaps are missed.
+  - **MEDIUM:** `SessionService.reapplyShields()` success-but-stale-deadline: restore
+    succeeds past `scheduledEnd` → no phase change; the member is left on an exit screen
+    with shields re-applied and no timer (`SessionService.swift:548-551`).
+  - **MEDIUM:** six chained `fullScreenCover`s on the root TabView; the codebase itself
+    documents that a seventh silently never presents (`TitheApp.swift:526-530`). Whether
+    `ReAuthorizationModalView` reliably wins over a later-chained exit cover when both
+    bindings are true is **not determinable from source** — needs one runtime check.
+  - **LOW (documented-deliberate):** SwiftData session mirror is best-effort ("may lag,"
+    `TitheApp.swift:721-724`); community writes and telemetry are fire-and-forget by design.
+
+### 4.3 Dead code flagged, NOT fixed (founder-gated or deliberately retained)
+
+- 🚩 `SessionService.checkEarlyExitFlag()` (`:497-501`) — its guard key
+  (`earlyExitRequested`) is **never set `true` anywhere**; the only `= true` in the repo is
+  inside `ShieldActionExtension.swift:9`'s stale doc comment describing a shield button that
+  is never rendered (`secondaryButtonLabel: nil` in both variants). The function's
+  "retained as a fallback" rationale is therefore void — but it lives in the money-adjacent
+  session service, so removal is founder-gated. The stale extension doc comment should be
+  corrected in the same pass.
+- 🚩 `blockingConfirmed` App Group key — written by the DeviceActivity extension, read by
+  nothing. Cross-process; removal touches two targets.
+- 🚩 `AppGroup.Keys.shieldOwnerActivity` / `.scheduleDeferredID` typed constants — used by
+  no code; the extensions hardcode raw strings (extensions cannot import `AppGroup`). The
+  broader hazard is documented in-repo: **no compiler check exists on any cross-process key
+  name**, including the load-bearing `titheMMethod` typo.
+- 🚩 `Screen5_Intent.swift` + the `.intent` enum case — orphaned by routing; in-code note
+  defers removal to the designated "ios-clean" pass (frozen rawValues). Honored.
+- 🚩 `NotificationService.scheduleCalendarAlert` / `scheduleAuditCheckIn` — fully built,
+  zero call sites. Whether to wire or delete is a product decision.
+- 🚩 `onConsequenceRecord` (`backend/functions/index.js:1473`) — Firestore trigger on a path
+  (`users/{uid}/consequences`) **no client code writes** (`ConsequenceStore` is App-Group
+  UserDefaults only; repo-wide grep confirms). Community aggregate totals it feeds can never
+  increment. Removal or activation both have deploy implications → founder.
+
+### 4.4 Firebase security
+
+- **No `allow read, write: if true` anywhere.** Posture is default-deny with an explicit
+  server-managed-key blocklist on `users/{uid}` writes (`dwollaCustomerUrl`,
+  `identityVerified`, `plaid*` flags…), owner-read-only on `users`, and **deny-all client
+  access** on `plaidItems`, `counters` (velocity slots), `consents`, `integrations`,
+  `transfers` (read-only), `transferLookup`, `aggregateProcessed`. Both webhooks verify
+  signatures and fail closed (Plaid ES256 JWS `index.js:2235-2281`; Dwolla HMAC
+  `timingSafeEqual` `:2469-2488`). This is a strong rules file.
+- 🚩 **The one soft spot:** `consequences/{consequenceId}` allows **owner write**
+  (`firestore.rules:51-53`) on a path nothing client-side writes, under a stale comment
+  ("ConsequenceService writes these" — it does not). More permissive than needed by the
+  brief's own standard. Not fixed here: a repo-only rules edit would create repo-vs-
+  production rules drift, and rules deploys are founder-run. **Recommendation: tighten to
+  write-deny at the next rules deploy**, alongside resolving the `onConsequenceRecord`
+  trigger above (they are two halves of the same abandoned pipeline).
+- **No Cloud Storage config exists** (`firebase.json` has no storage block, no
+  `storage.rules`) — Storage is unused; nothing to audit.
+- 🚩 **Cross-reference, already filed as task #113:** whether the fail-closed savings
+  kill-switch (`8a43120`) is actually *deployed* is unverified — `DEPLOYED.md` has no stamp
+  after 2026-07-09 for functions. Founder console check required; prerequisite hygiene for
+  everything in this section.
+
+---
+
+*Area 5 pending checkpoint go-ahead.*

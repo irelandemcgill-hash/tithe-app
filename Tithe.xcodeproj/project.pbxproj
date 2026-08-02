@@ -84,7 +84,6 @@
 		AAA00026 /* DonationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00026 /* DonationService.swift */; };
 		AAA00027 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00027 /* SafariView.swift */; };
 		AAA00028 /* PlaidLinkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00028 /* PlaidLinkView.swift */; };
-		AAA00029 /* PresetPillsRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00029 /* PresetPillsRow.swift */; };
 		AAA00030 /* EarlyExitDecisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00030 /* EarlyExitDecisionView.swift */; };
 		AAA00031 /* ReAuthorizationModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00031 /* ReAuthorizationModalView.swift */; };
 		AAA00050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
@@ -223,7 +222,6 @@
 		C20EE64393A0E480D7B03801 /* TitheWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB645BB6198AC15B5E0ADBFE /* TitheWatchApp.swift */; };
 		C3AD454E92878C864C5113FF /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
 		C62DA2762E50170BD12890AE /* ScheduleOverviewRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF5FC69FF42C572B6D02BCBB /* ScheduleOverviewRow.swift */; };
-		CC1A6D25F5DF12C3E2C079B3 /* FitnessRingPrototypeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 556881300B13F95A719D1CCE /* FitnessRingPrototypeView.swift */; };
 		CCCC00000000000000000001 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000001 /* Figtree-SemiBold.ttf */; };
 		CCCC00000000000000000002 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
 		CCCC0000000000000000000B /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD0000000000000000000B /* Figtree-Bold.ttf */; };
@@ -238,7 +236,6 @@
 		D7A1F30E4B9C82A1F6E50004 /* AuditQuestionBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50001 /* AuditQuestionBank.swift */; };
 		D7A1F30E4B9C82A1F6E50005 /* AuditService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50002 /* AuditService.swift */; };
 		D7A1F30E4B9C82A1F6E50006 /* CommitmentGeneratorService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50003 /* CommitmentGeneratorService.swift */; };
-		D7A1F30E4B9C82A1F6E50010 /* AuditOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50007 /* AuditOnboardingView.swift */; };
 		D7A1F30E4B9C82A1F6E50011 /* AuditPlatformSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */; };
 		D7A1F30E4B9C82A1F6E50012 /* AuditQuestionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */; };
 		D7A1F30E4B9C82A1F6E50013 /* AuditCommitmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000A /* AuditCommitmentView.swift */; };
@@ -272,7 +269,6 @@
 		HB100001 /* HabitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000001 /* HabitsView.swift */; };
 		HB100002 /* AddHabitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000002 /* AddHabitSheet.swift */; };
 		HB100003 /* DashboardHabitCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000003 /* DashboardHabitCard.swift */; };
-		HB100004 /* WorthyHabitPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000004 /* WorthyHabitPrompt.swift */; };
 		PLAID0003 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = PLAID0002 /* LinkKit */; };
 		PRIV0003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIV0001 /* PrivacyInfo.xcprivacy */; };
 		PRIV0004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIV0002 /* PrivacyInfo.xcprivacy */; };
@@ -388,7 +384,6 @@
 		514E33B2BA3E1BB641671F83 /* ShieldActionExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShieldActionExtension.swift; sourceTree = "<group>"; };
 		536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		53B558A1AC86988EE91BB160 /* ConsequenceTelemetryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConsequenceTelemetryTests.swift; sourceTree = "<group>"; };
-		556881300B13F95A719D1CCE /* FitnessRingPrototypeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FitnessRingPrototypeView.swift; sourceTree = "<group>"; };
 		5D7B4289C2A40EB74E2A722E /* ReviewPromptGate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReviewPromptGate.swift; path = Tithe/Services/ReviewPromptGate.swift; sourceTree = SOURCE_ROOT; };
 		5EF6C15C5EB949367A51B914 /* ModelContainerLoader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ModelContainerLoader.swift; sourceTree = "<group>"; };
 		68DA6580D743F1339B1239D4 /* TitheWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheWidgetsBundle.swift; sourceTree = "<group>"; };
@@ -442,7 +437,6 @@
 		BBB00026 /* DonationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationService.swift; sourceTree = "<group>"; };
 		BBB00027 /* SafariView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariView.swift; sourceTree = "<group>"; };
 		BBB00028 /* PlaidLinkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaidLinkView.swift; sourceTree = "<group>"; };
-		BBB00029 /* PresetPillsRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetPillsRow.swift; sourceTree = "<group>"; };
 		BBB00030 /* EarlyExitDecisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarlyExitDecisionView.swift; sourceTree = "<group>"; };
 		BBB00031 /* ReAuthorizationModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReAuthorizationModalView.swift; sourceTree = "<group>"; };
 		BBB00050 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
@@ -579,7 +573,6 @@
 		D7A1F30E4B9C82A1F6E50001 /* AuditQuestionBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditQuestionBank.swift; path = Tithe/Services/AuditQuestionBank.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50002 /* AuditService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditService.swift; path = Tithe/Services/AuditService.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50003 /* CommitmentGeneratorService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommitmentGeneratorService.swift; path = Tithe/Services/CommitmentGeneratorService.swift; sourceTree = SOURCE_ROOT; };
-		D7A1F30E4B9C82A1F6E50007 /* AuditOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditOnboardingView.swift; path = Tithe/Screens/AuditOnboardingView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditPlatformSelectionView.swift; path = Tithe/Screens/AuditPlatformSelectionView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditQuestionView.swift; path = Tithe/Screens/AuditQuestionView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E5000A /* AuditCommitmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditCommitmentView.swift; path = Tithe/Screens/AuditCommitmentView.swift; sourceTree = SOURCE_ROOT; };
@@ -616,7 +609,6 @@
 		HB000001 /* HabitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitsView.swift; path = Tithe/Screens/Habits/HabitsView.swift; sourceTree = SOURCE_ROOT; };
 		HB000002 /* AddHabitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddHabitSheet.swift; path = Tithe/Screens/Habits/AddHabitSheet.swift; sourceTree = SOURCE_ROOT; };
 		HB000003 /* DashboardHabitCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DashboardHabitCard.swift; path = Tithe/Screens/Habits/DashboardHabitCard.swift; sourceTree = SOURCE_ROOT; };
-		HB000004 /* WorthyHabitPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WorthyHabitPrompt.swift; path = Tithe/Screens/Habits/WorthyHabitPrompt.swift; sourceTree = SOURCE_ROOT; };
 		PRIV0001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		PRIV0002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		QZ000001 /* HabitRecommendationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitRecommendationEngine.swift; path = Tithe/Services/HabitRecommendationEngine.swift; sourceTree = SOURCE_ROOT; };
@@ -848,7 +840,6 @@
 				BBB00212 /* Screen12_NotificationsPriming.swift */,
 				BBB00213 /* Screen13_Paywall.swift */,
 				BBB00214 /* Screen14_Celebration.swift */,
-				D7A1F30E4B9C82A1F6E50007 /* AuditOnboardingView.swift */,
 				D7A1F30E4B9C82A1F6E500C2 /* AuditFlowView.swift */,
 				D7A1F30E4B9C82A1F6E50008 /* AuditPlatformSelectionView.swift */,
 				D7A1F30E4B9C82A1F6E50009 /* AuditQuestionView.swift */,
@@ -1033,7 +1024,6 @@
 				A1B2C3D400000001 /* LegalWebView.swift */,
 				BBB00262 /* LegalConsentView.swift */,
 				BBB00028 /* PlaidLinkView.swift */,
-				BBB00029 /* PresetPillsRow.swift */,
 				BBB00030 /* EarlyExitDecisionView.swift */,
 				BBB00910 /* ExitConfirmView.swift */,
 				BBB00920 /* ReceiptView.swift */,
@@ -1044,7 +1034,6 @@
 				BBB00097 /* ConsequenceConfirmationView.swift */,
 				BBB00133 /* TrialBannerCardView.swift */,
 				BBB00152 /* CalendarChooserView.swift */,
-				556881300B13F95A719D1CCE /* FitnessRingPrototypeView.swift */,
 				BE71B91B75912B154860A7AB /* StoreUnavailableView.swift */,
 			);
 			path = Views;
@@ -1143,7 +1132,6 @@
 				HB000001 /* HabitsView.swift */,
 				HB000002 /* AddHabitSheet.swift */,
 				HB000003 /* DashboardHabitCard.swift */,
-				HB000004 /* WorthyHabitPrompt.swift */,
 			);
 			path = Habits;
 			sourceTree = "<group>";
@@ -1522,7 +1510,6 @@
 				AAA00027 /* SafariView.swift in Sources */,
 				A1B2C3D400000002 /* LegalWebView.swift in Sources */,
 				AAA00028 /* PlaidLinkView.swift in Sources */,
-				AAA00029 /* PresetPillsRow.swift in Sources */,
 				AAA00030 /* EarlyExitDecisionView.swift in Sources */,
 				AAA00910 /* ExitConfirmView.swift in Sources */,
 				AAA00920 /* ReceiptView.swift in Sources */,
@@ -1586,7 +1573,6 @@
 				D7A1F30E4B9C82A1F6E50004 /* AuditQuestionBank.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50005 /* AuditService.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50006 /* CommitmentGeneratorService.swift in Sources */,
-				D7A1F30E4B9C82A1F6E50010 /* AuditOnboardingView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E500C1 /* AuditFlowView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50011 /* AuditPlatformSelectionView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50012 /* AuditQuestionView.swift in Sources */,
@@ -1614,7 +1600,6 @@
 				HB100001 /* HabitsView.swift in Sources */,
 				HB100002 /* AddHabitSheet.swift in Sources */,
 				HB100003 /* DashboardHabitCard.swift in Sources */,
-				HB100004 /* WorthyHabitPrompt.swift in Sources */,
 				F62CB49E0DF032E7F5BB43F3 /* TitheSelectionPill.swift in Sources */,
 				787E4D3CC4D99273E86C15D3 /* TitheScreenWrapper.swift in Sources */,
 				AAA000SU01 /* TitheSuedeBackground.swift in Sources */,
@@ -1628,7 +1613,6 @@
 				BB88905B1D7F9E03DA7A1632 /* GoalAttributionEngine.swift in Sources */,
 				49EDFE74E0274E08276F5FF7 /* PatternsEngine.swift in Sources */,
 				42F1D952759881B788FABFCA /* FitnessRingProgress.swift in Sources */,
-				CC1A6D25F5DF12C3E2C079B3 /* FitnessRingPrototypeView.swift in Sources */,
 				0C831A716C807DACEB34293E /* TitheSessionAttributes.swift in Sources */,
 				2E392A1415B154C8BE3F4009 /* SessionLiveActivityController.swift in Sources */,
 				F7564E327190AE7F1701E32F /* AnnualAccountEngine.swift in Sources */,

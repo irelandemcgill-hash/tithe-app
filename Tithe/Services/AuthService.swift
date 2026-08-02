@@ -180,10 +180,19 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
 
                 await createUserProfile(uid: result.user.uid, displayName: displayName, email: email)
 
-                // Dwolla customer creation is deliberately deferred to the savings
-                // path (Screen9A KYC submit, which creates-or-upgrades) — members on
+                // Dwolla customer creation is deliberately NOT done here — members on
                 // the charity or wellbeing paths share NO data with Dwolla. Do not
-                // reintroduce eager creation here (founder decision, 2026-07-06).
+                // reintroduce eager creation (founder decision, 2026-07-06).
+                //
+                // CORRECTED 2026-08-02 (audit, Area 4): this comment used to defer
+                // creation to "Screen9A KYC submit" — that screen was DELETED in the
+                // self-transfer pivot, and createDwollaCustomer now has zero call
+                // sites anywhere (BankConnectionService.swift:393; verified). There
+                // is currently NO path that creates a Dwolla customer; the savings
+                // rail is dark and its activation plan is verified self-transfer
+                // (FUTURE-PATH-SELF-TRANSFER.md), which needs no Dwolla customer.
+                // The dormant server-side Dwolla machinery stays for a someday
+                // auto-ACH upgrade (decision packet #8).
             }
         } catch {
             // Firebase-side failure (network, token exchange). Member-facing

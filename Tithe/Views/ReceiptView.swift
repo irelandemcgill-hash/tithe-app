@@ -56,9 +56,19 @@ struct ReceiptView: View {
     /// Cumulative money moved for this method (persisted ledger). The just-fired
     /// consequence is created async on the rail, so it may land a beat after this
     /// view appears — the total corrects on next view.
+    ///
+    /// Outcome filter added 2026-08-02 (audit, Area 4): this summed EVERY record
+    /// of the method — `.owed`, `.pending`, and `.expired` included — so "Given
+    /// to date" counted donations that never completed and "Future to date"
+    /// counted transfers that never executed. The house counting rule is
+    /// documented twice: "the witness register reports money that actually
+    /// moved, never money that might" (LedgerNarrative.swift:16-23, matching
+    /// DashboardAccumulationEngine's precedent) — `.completed` only, which also
+    /// covers `.owed` records later settled (settling flips the outcome). This
+    /// row now obeys the same rule as every other money total in the app.
     private var toDateText: String {
         let total = ConsequenceStore().loadAll()
-            .filter { $0.method == onboardingState.selectedMethod }
+            .filter { $0.method == onboardingState.selectedMethod && $0.outcome == .completed }
             .reduce(0) { $0 + $1.amountOrGoal }
         return String(format: "$%.2f", total)
     }
