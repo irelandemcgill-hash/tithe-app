@@ -8,7 +8,7 @@
 |---|---|
 | 1 — Fund-transfer verification (proposal only) | ✅ Complete — below |
 | 2 — Redirect path cross-contamination | ✅ Complete — below |
-| 3 — UI/UX vs. brand standard | ⏸ Awaiting go-ahead |
+| 3 — UI/UX vs. brand standard | ✅ Complete — below |
 | 4 — Dead code / crash-risk / Firebase rules | ⏸ Awaiting go-ahead |
 | 5 — Release readiness | ⏸ Awaiting go-ahead |
 
@@ -274,4 +274,82 @@ closing tagline (wellbeing arm counts workouts, not dollars).
 
 ---
 
-*Areas 3–5 pending checkpoint go-ahead.*
+## Area 3 — UI/UX quality against the brand standard
+
+**Method:** locked tokens audited *against*, never altered. Swept raw color/font values that
+bypass tokens, brand-law mechanics in member-facing strings, palette conformance, and
+component consistency. Build + full suite green after the one fix (554 pass / 0 fail).
+
+### 3.1 Verified clean
+
+- **Palette conforms to the locked brand set** (`AppDesignSystem.swift:39-51`): powder blue
+  = `babyBlue #A8C8E6` (dominant ground) · espresso = `deepEspresso` · cream = `butterCream`
+  · cherry accent = `vibrantRed #D32929`, with `oxblood` aliased to it as "THE single accent
+  — money moment + key CTAs." No token altered; audit-only.
+- **Raw-value discipline held.** Zero `Color(hex:)`/`Color(red:)` outside the token files
+  (the build-17 "131 value-identical swaps" sweep has not regressed). One raw font size in
+  the whole app — `DashboardView.swift:935`, a **dated founder ruling** (2026-07-27, greeting
+  at 30pt to clear one line) with Dynamic Type preserved via `relativeTo:` — decision-
+  recorded, not a bug. The `Color.white/.black.opacity(…)` literals in Dashboard/Ledger are
+  scrim-over-dark-ground patterns, most already drawing their *alpha* from `TitheOpacity`
+  tokens; not wrong-value bugs.
+- **Brand law sweep — no violations on any live surface.** No likes, comments, leaderboards,
+  or follower counts anywhere. Community is a **finite 8-piece editorial feed** — no infinite
+  scroll. No discounts, no countdown mechanics. `TrialBannerCardView` is factual state
+  ("Your trial ends in N days"), dismissible, links to plans — information, not manufactured
+  urgency. The shield quote pool is brand-neutral. The tab bar carries icon + label
+  (discoverability/a11y).
+- **One exemplary case worth naming:** `SettingsView.swift:961` — the notification toggle
+  backed by the legacy `tithe.notif.streaksEnabled` key renders as **"Absence
+  Notifications"**, with a CMO decision-record explaining the key survives only to preserve
+  members' existing opt-out state, and that it gates a multi-day-gap re-engagement prompt,
+  not a streak. The member never sees the word. This is how a brand-law retirement should be
+  executed.
+
+### 3.2 Fixed (1 — documentation-only, zero runtime impact)
+
+1. ✅ **`TitheTypography`'s header described a type system that no longer exists.**
+   The block claimed a Figtree (display) + Inter (text/data) two-tier pairing and listed
+   those files as the bundled faces — but **every token in the struct resolves to Neue Haas
+   Display (Bold ×21 / Mediu ×10 / Roman ×18) or FuturaCyrillicBook (×3)**, and there are
+   zero `Font.custom("Figtree…")`/`("Inter…")` references in the app (verified by grep;
+   consistent with task #51 "Adopt Inter — SUPERSEDED by Neue Haas Display"). Corrected with
+   a **dated, visible correction** that states current truth, points at
+   `AppFont` as the face constants of record, and preserves the superseded text verbatim as
+   the decision record it contains (Ireland's direction, 2026-06-02) — per the house rule:
+   code is truth, documents are corrected visibly, never silently.
+   *Fix: `Tithe/Design/TitheDesignSystem.swift` header block.*
+
+### 3.3 Flagged (design/redesign calls or scheduled work — NOT fixed)
+
+- 🚩 **Three coexisting token systems** — `TitheDesignSystem` (legacy, dark/light-adaptive),
+  `AppDesignSystem` (current, light-only by founder decision), `FocusHome` (Dashboard hero
+  layer). `DashboardView` — the most-viewed screen — mixes all three in one file. The
+  migration is tracked work with its own sequencing; unifying it is not an audit fix.
+- 🚩 **The Gate-2/Gate-3 visual seam.** `Screens/Auth/SignInView.swift` (12 legacy-token
+  refs, **0** AppColor/AppFont) and `Screens/Paywall/PaywallView.swift` (33 legacy refs,
+  **0** AppColor/AppFont) are entirely on the retiring token system — while the onboarding
+  screens they shadow (`Screen3_SignIn`, `Screen13_Paywall`) are fully on the current one. A
+  returning signed-out member or a hard-paywalled member crosses into a visibly different
+  design language at exactly the two most trust-sensitive gates. Redesign call, not a bug —
+  both screens are internally consistent.
+- 🚩 **Dead font files bundled.** Figtree + Inter files remain in `Tithe/Fonts/` and
+  `Info.plist` → `UIAppFonts` with zero code references — dead bundle weight. Not removed:
+  unbundling touches `Info.plist`/`pbxproj` days before the RC for zero functional gain.
+  Housekeeping pass, alongside the correction note now in `TitheTypography`.
+- 🚩 **Schedules boards' self-flagged token candidates.** `DayBoardMetrics`/
+  `MonthBoardMetrics` (`ScheduleDayView.swift:339`, `ScheduleMonthView.swift:329`) carry
+  their own "migrate into TitheDesignSystem at the next token pass — design-system files
+  are frozen for this task" notes. Honored as written.
+- 🚩 **Dormant V2 carries a brand-law conflict** — noted per the do-not-touch rule, not
+  because it's unused: `AggregateStatsView.swift:43` renders `stats.activeStreaksCount`
+  ("streaks" stat) in the dormant friends/invites surface. Task #95 ruled "no streak
+  counter, in any form." Not broken, fully unreachable today, **left untouched** — but it
+  must be resolved before V2 ever activates.
+- 🚩 **Duplicate-surface debt** (consistency, not correctness): two sign-in implementations
+  and two paywall implementations exist by design (onboarding vs. gate fallback). Each pair
+  drifts independently — the token-system split above is the visible symptom.
+
+---
+
+*Areas 4–5 pending checkpoint go-ahead.*

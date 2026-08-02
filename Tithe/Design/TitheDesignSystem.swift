@@ -271,7 +271,26 @@ enum TitheColors {
 
 // MARK: - Typography Tokens
 //
-// TWO-TIER TYPE SYSTEM (Ireland's direction, 2026-06-02):
+// ── CORRECTED 2026-07-31 (audit, Area 3): the block below described a
+// Figtree + Inter two-tier system that NO LONGER EXISTS in code. Every token
+// in this struct resolves to Neue Haas Display (Bold ×21 / Mediu ×10 /
+// Roman ×18) or FuturaCyrillicBook (×3) — verified by grep; there are ZERO
+// Font.custom("Figtree…")/("Inter…") references anywhere in the app. The
+// brand adopted Neue Haas + Futura (task #51: "Adopt Inter — SUPERSEDED by
+// Neue Haas Display") and the tokens were migrated without this prose being
+// updated. The current face constants of record live in
+// Design/AppDesignSystem.swift (AppFont.blackFace/mediumFace/bodyFace/
+// accentFace) — this struct now mirrors those faces on the legacy roles.
+//
+// ⚠️ CONSEQUENCE, still open (flagged, not fixed — pbxproj/Info.plist churn
+// pre-launch): the Figtree + Inter files remain BUNDLED (Tithe/Fonts/ +
+// Info.plist UIAppFonts) as dead weight. Unbundle at the next housekeeping
+// pass, the way RomeluVomelu/RoyaleCouture were.
+//
+// The superseded description is kept below verbatim as the decision record
+// it contains (Ireland's direction, 2026-06-02) — history, not current truth:
+//
+// TWO-TIER TYPE SYSTEM (Ireland's direction, 2026-06-02): [SUPERSEDED]
 //   - DISPLAY TIER = Figtree — display / headline / title / CTA. Carries warmth
 //     and brand character where type is seen big.
 //   - TEXT + DATA TIER = Inter (Inter_18pt) — body / label / caption / subtitle
@@ -283,14 +302,7 @@ enum TitheColors {
 // RomeluVomelu, RoyaleCouture-Serif/Sans, and LuxuriousScript were removed
 // (token refs migrated + font files unbundled from Info.plist/pbxproj).
 //
-// Weights: Display → Figtree SemiBold; Headline / Title / CTA → Figtree Medium;
-//   Body / Label / Caption / Subtitle / serif-accent → Inter Regular;
-//   Script → Inter Italic. Former italic display/subtitle tokens render UPRIGHT.
-//
-// Bundled faces (Tithe/Fonts/, registered in Info.plist → UIAppFonts):
-//   Inter18pt-Regular, -Medium, -SemiBold, -Light, -Italic; Figtree-SemiBold, -Medium.
-// `relativeTo:` on every token preserves Dynamic Type. Inter's tnum applies to
-// .monospacedDigit() money/ledger displays.
+// `relativeTo:` on every token preserves Dynamic Type (still true).
 
 struct TitheTypography {
 
