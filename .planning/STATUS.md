@@ -6,7 +6,7 @@
 > tracker. If another doc disagrees with this one about *current state*, this one wins — and
 > fix the other doc.
 
-**Last updated:** 2026-08-02 · **Launch target:** Aug 10, 2026 (**8 days**) · **Branch:** `ui-ux-audit-polish` (**pushed — synced with origin @ `62a91b2`**)
+**Last updated:** 2026-08-02 · **Launch target:** Aug 10, 2026 (**8 days**) · **Branch:** `ui-ux-audit-polish` (**pushed — synced with origin @ `dd7ac10`**; the five-area audit branch `audit-2026-07-31` merged in, fast-forward — deliverable: [`AUDIT_REPORT.md`](../AUDIT_REPORT.md) at repo root: 9 fixes incl. the fitness money-receipt leak and the hardcoded "Ireland" greeting, 22 flags, 5 founder decisions enumerated in its close-out)
 
 ---
 
