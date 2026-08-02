@@ -37,6 +37,22 @@ struct ReceiptView: View {
         onboardingState.selectedMethod == .cause ? "Given to date" : "Future to date"
     }
 
+    /// Status row, method-aware (audit 2026-07-31, Area 2). The old single
+    /// string — "Pending · settles in 1–3 days" — was savings settlement
+    /// language shown on BOTH money paths. On the live charity path nothing
+    /// settles over days: Every.org resolves through the deep link during the
+    /// session (owed after five minutes, ConsequenceService.swift:71), and the
+    /// very next screen says "the donation is complete." Same defect class the
+    /// founder ruled out of ExitConfirmView.settleCopy the same day; this line
+    /// hews to that ruled language. Flagged for a CMO pass (inline, per the
+    /// dual-track copy policy). `.future` keeps the settles line deliberately —
+    /// the founder deferred savings copy until the self-transfer UI exists.
+    private var statusText: String {
+        onboardingState.selectedMethod == .cause
+            ? "Completing with Every.org"
+            : "Pending · settles in 1–3 days"
+    }
+
     /// Cumulative money moved for this method (persisted ledger). The just-fired
     /// consequence is created async on the rail, so it may land a beat after this
     /// view appears — the total corrects on next view.
@@ -67,7 +83,7 @@ struct ReceiptView: View {
                         receiptRow("Account", accountName)
                             .appReveal(rowsShown > 2)
                     }
-                    receiptRow("Status", "Pending · settles in 1–3 days")
+                    receiptRow("Status", statusText)
                         .appReveal(rowsShown > (accountName != nil ? 3 : 2))
                 }
                 .padding(.top, Space.lg)

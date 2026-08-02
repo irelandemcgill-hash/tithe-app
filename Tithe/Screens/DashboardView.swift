@@ -335,7 +335,17 @@ struct DashboardView: View {
             // The early-exit terminal is the money receipt (16); all other
             // terminals (natural completion, fitness cleared/carried) keep the
             // acknowledgment screen.
-            if sessionService.phase == .earlyExit {
+            //
+            // The method guard is load-bearing (audit 2026-07-31, Area 2): three
+            // FITNESS paths also land phase == .earlyExit — chooseFitnessDebt
+            // (carry-forward), chooseFitnessCharity, and the earn-back guard-fail
+            // (SessionService.swift:586/:641/:672). Without the guard, a fitness
+            // member got the MONEY receipt: "$X Amount", "Pending · settles in
+            // 1–3 days", a "Future to date" label, and a to-date total that sums
+            // .wellbeing records' amountOrGoal — which stores STEP GOALS — as
+            // dollars ("$13,000.00"). The comment above always described the
+            // intended routing; the condition below now enforces it.
+            if sessionService.phase == .earlyExit && onboardingState.selectedMethod != .wellbeing {
                 ReceiptView()
                     .environmentObject(sessionService)
                     .environmentObject(onboardingState)

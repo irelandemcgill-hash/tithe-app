@@ -7,7 +7,7 @@
 | Area | Status |
 |---|---|
 | 1 — Fund-transfer verification (proposal only) | ✅ Complete — below |
-| 2 — Redirect path cross-contamination | ⏸ Awaiting go-ahead |
+| 2 — Redirect path cross-contamination | ✅ Complete — below |
 | 3 — UI/UX vs. brand standard | ⏸ Awaiting go-ahead |
 | 4 — Dead code / crash-risk / Firebase rules | ⏸ Awaiting go-ahead |
 | 5 — Release readiness | ⏸ Awaiting go-ahead |
@@ -196,4 +196,82 @@ architecture *if* counsel confirms the read below.
 
 ---
 
-*Areas 2–5 pending checkpoint go-ahead.*
+## Area 2 — Redirect path cross-contamination (Savings / Philanthropy / Fitness)
+
+**Method:** inventoried every surface that branches on `TitheMethod` (34 files), then swept
+all member-facing surfaces for path-specific language (`$`, charity, savings, steps) rendered
+*without* a method branch. Leaks are the difference. Build + full suite green after fixes
+(554 pass / 0 fail).
+
+### 2.1 Verified clean (method-aware and exhaustive, checked this pass)
+
+`EarlyExitDecisionView.warningBody` (all four cases incl. `.wellbeing` "you owe the work") ·
+`ActiveSessionView.consequenceLine` · `SessionCompleteView.earlyExitMessage` ·
+`Screen14_Celebration` stake lines · `SessionSetupView` consequence line ·
+`ConsequenceConfirmationView` (charity/savings split; fitness never reaches it) ·
+`ExitConfirmView` (exhaustive since `78916a8`) · `LedgerView` row copy (record-method-keyed,
+fitness rows format steps not dollars, `LedgerView.swift:409`) · `LedgerNarrative` money math
+(`.filter { $0.method != .wellbeing }`, `LedgerNarrative.swift:172` — step goals are never
+summed as dollars) · `ConsequenceStore.outstandingTotal()` (`.owed`-only via `isOutstanding`,
+`ConsequenceRecord.swift:231-233` — fitness `.pending` debts excluded) · Dashboard live
+`moduleContent` (per-method variants, `DashboardView.swift:598-622`) · Live Activity
+`currentConsequenceLine` · `ShieldConfigurationProvider` (fitness vs standard variant; quote
+pool is brand-neutral) · `ScheduleRedirectSummary.methodRateLine` (**fitness carries no
+dollar rate** — explicit guard, `ScheduleOverviewRow.swift:159`) · `SettingsView.titheSection`
+main gating (fitness rows vs amount row vs `.future`-only bank rows) · `UpsellModalView`
+closing tagline (wellbeing arm counts workouts, not dollars).
+
+### 2.2 Fixed (2 clear leaks, both in the receipt surface)
+
+1. ✅ **Fitness members received the money receipt.** `DashboardView.swift:338` routed *every*
+   `.earlyExit` terminal to `ReceiptView` — but three fitness paths land that phase
+   (`chooseFitnessDebt` :641, `chooseFitnessCharity` :586, earn-back guard-fail :672,
+   all in `SessionService.swift`). A fitness carry-forward member saw: **"Amount $10.00"**
+   (a tithe amount they may never have set), **"Pending · settles in 1–3 days"**,
+   a **"Future to date"** label (savings language), and a to-date total summing `.wellbeing`
+   records' `amountOrGoal` — which stores **step goals** — as dollars (**"$13,000.00"**).
+   The cover's own comment always said fitness carried/cleared keep the acknowledgment
+   screen; the condition now enforces it: `.earlyExit && selectedMethod != .wellbeing` →
+   receipt, else `SessionCompleteView` (which handles `.wellbeing` correctly).
+   *Fix: `DashboardView.swift` presentation guard + decision-record comment.*
+2. ✅ **Charity receipt carried savings settlement copy.** `ReceiptView.swift:70` showed
+   "Pending · settles in 1–3 days" on both money paths. On the **live** charity path nothing
+   settles over days — Every.org resolves in-session (owed at 5 minutes,
+   `ConsequenceService.swift:71`) and the next screen says "the donation is complete."
+   Identical defect class the founder ruled out of `ExitConfirmView.settleCopy` on
+   2026-07-31. Now method-aware: `.cause` → "Completing with Every.org" (hews to the ruled
+   language; **flagged for CMO pass**); `.future` deliberately keeps the settles line (founder
+   deferred savings copy until the self-transfer UI exists).
+   *Fix: `ReceiptView.swift` — `statusText` computed property.*
+
+### 2.3 Flagged (ambiguous or founder-gated — NOT fixed)
+
+- 🚩 **The `nil`-method family defaults to savings, cross-path.** Three independent sites:
+  `ConsequenceService.swift:135-148` records a nil-method consequence as `method: .future`
+  — making it **settleable through the real Dwolla rail** via `SettlementService` routing;
+  `SessionLiveActivityController.swift:96` renders nil as "savings";
+  `ReceiptView.totalLabel` gives nil "Future to date". Fixing means choosing what a
+  no-method member *should* see and how the record routes — money-path logic, founder-gated.
+- 🚩 **False receipt on no-consequence exits.** `reapplyShields()` double-failure
+  (`SessionService.swift:543`) ends any-method sessions at `.earlyExit` with **zero charge**
+  — a savings/charity member then sees "What moved. Amount $X" when nothing moved.
+  Distinguishing charged vs chargeless at `.earlyExit` needs a signal the phase doesn't
+  carry (the `shieldRestoreFailed` App Group flag covers only one of the paths). Business
+  logic → founder.
+- 🚩 **Fitness→charity acknowledgment copy.** After the fix, a fitness member who donates at
+  exit gets `SessionCompleteView`'s "Your fitness goal is logged." — technically wrong for
+  the donation they just made. Mitigated: `ConsequenceConfirmationView` ("given.") presents
+  over it when the donation confirms. A proper line is a CMO call.
+- 🚩 **Method-switch residue in Settings.** `SettingsView.swift` (titheSection) renders the
+  checking-account row whenever `linkedAccount` exists — including for a member who switched
+  `.future` → `.wellbeing` and still has the Keychain record. What method-switching should
+  do with linked accounts is a product decision (the method-change flow routes through the
+  values quiz; account cleanup semantics are undefined).
+- 🚩 **`ReceiptView.toDateText` sums all outcomes** (owed + pending + completed), overstating
+  "money moved" vs the documented completed-only house rule (`LedgerNarrative.swift:16-23`).
+  Not cross-path contamination — an accuracy defect; deferred to Area 4 (logic errors)
+  rather than fixed out-of-scope here.
+
+---
+
+*Areas 3–5 pending checkpoint go-ahead.*
