@@ -271,14 +271,26 @@ defensible under Guideline 4.10?
 
 ---
 
-### Q15. 3-strike subscription-termination legality *(COUNSEL-HANDOFF #8)*
+### Q15. 3-strike access revocation — billing consequence and disclosure *(COUNSEL-HANDOFF #8)*
 
-**Question:** Is conditioning a paid subscription on maintaining an OS-level permission (Family
-Controls / Screen Time) — and terminating membership after three revocations during active
-sessions — permissible under California's auto-renewal law, New York consumer-protection statutes,
-and general consumer-protection principles? What does "membership is revoked" mean for billing:
-does app access end immediately, is the auto-renewing subscription cancelled, and does any refund
-apply?
+> **CORRECTION (2026-08-02, sent to counsel with the escalation note):** as transmitted
+> Jul 14, this question was titled "3-strike subscription-termination legality" and described
+> Tithe as "terminating membership." **That description was wrong — verified against the
+> shipped code.** Three mid-session permission revocations **revoke app access until the
+> member re-grants the Screen Time permission** (`FocusAuthorizationService`): fully
+> recoverable, strikes reset every session start, **no StoreKit call is made, nothing is
+> cancelled, nothing is refunded, billing is untouched.** The in-app disclosure matches the
+> code ("your Tithe membership is revoked" — suspension language, not termination). Please
+> analyze the corrected description below, not the original framing — in particular, the
+> California auto-renewal-law angle may fall away entirely, since no auto-renewing
+> subscription is ever cancelled by the mechanic.
+
+**Question (corrected):** Is conditioning **app access** on maintaining an OS-level permission
+(Family Controls / Screen Time) — access suspended after three mid-session revocations, restored
+immediately when the member re-grants the permission — permissible under consumer-protection
+principles, given the member's paid subscription continues unaffected throughout? What, if
+anything, must the disclosure say about billing: app access is blocked while the subscription
+keeps billing — is any disclosure of that gap required beyond the current in-app sheet?
 
 **Context:** In-app disclosure already shipped: `Screen7_FamilyControlsPriming` "Why this matters"
 sheet (per `LEGAL-READINESS.md` line 24). A parallel ToS clause is drafted but **not published**:

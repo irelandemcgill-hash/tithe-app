@@ -208,8 +208,10 @@ submission, highest first. (Full detail in `02-COMPLIANCE-MATRIX.md` and `04-COU
    Developer Relations inquiry) is still open.
 8. **Reg E / GLBA Safeguards Rule applicability** — unresolved; affects the ToS liability-waiver
    language and whether a written information-security program is separately required.
-9. **3-strike subscription-termination disclosure legality** — disclosed in-app and drafted for
-   the ToS; the billing-consequence definition and auto-renewal-law compliance are unconfirmed.
+9. **3-strike access-revocation disclosure** *(CORRECTED 2026-08-02 — formerly
+   "subscription-termination"; the code terminates nothing: access suspends until the member
+   re-grants the permission, billing untouched, see Q15's correction note)* — disclosed
+   in-app and drafted for the ToS; the billing-gap disclosure question is unconfirmed.
 10. **Google Calendar Limited Use compliance** — needed before Google OAuth verification for
     sensitive Calendar scopes; the `deleteAccount` gap (finding above) must be fixed by engineering
     regardless of counsel's answer, since it is a factual code gap, not a legal judgment call.
