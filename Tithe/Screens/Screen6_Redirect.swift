@@ -256,8 +256,17 @@ struct MethodSwitcherSheet: View {
         AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive)
     }
 
-    private var availableMethods: [TitheMethod] {
-        TitheMethod.allCases.filter { $0 != .future || LaunchConfigService.shared.savingsEnabled }
+    /// All three methods, always VISIBLE (founder ruling, build-23 walk,
+    /// 2026-08-03: "all three redirect methods should be available") — in the
+    /// onboarding card order. Future stays SELECTABLE only when the savings
+    /// rail is live: it reads the same remote kill-switch as everything else,
+    /// so activation day flips it selectable everywhere with no new build.
+    /// While dark it renders dimmed with an honest sublabel instead of
+    /// vanishing — the member sees the full product, not a two-path app.
+    private let methods: [TitheMethod] = [.wellbeing, .future, .cause]
+
+    private func isSelectable(_ m: TitheMethod) -> Bool {
+        m != .future || LaunchConfigService.shared.savingsEnabled
     }
 
     private var needsCharity: Bool { method == .cause && charity == nil }
@@ -291,16 +300,27 @@ struct MethodSwitcherSheet: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: Space.lg) {
-                        ForEach(availableMethods) { m in
+                        // Display names come from the banked redesign labels
+                        // (Future / Philanthropy / Fitness), NEVER rawValue —
+                        // rawValues ("A Worthy Cause", "Your Wellbeing") are
+                        // frozen persistence keys that leaked into the UI on
+                        // the first cut of this sheet (founder finding,
+                        // build-23 walk). Same for the sublabels.
+                        ForEach(methods) { m in
                             SilverCard(
-                                name: m.rawValue,
-                                subtitle: m.subtitle,
+                                name: CopyBank.Redesign.Onboarding.redirectLabel(for: m),
+                                subtitle: isSelectable(m)
+                                    ? CopyBank.Redesign.Onboarding.redirectSublabel(for: m)
+                                    // CMO-flagged inline copy (dual-track policy).
+                                    : "Opens when savings activates.",
                                 isSelected: method == m
                             ) {
-                                guard !sessionActive else { return }
+                                guard !sessionActive, isSelectable(m) else { return }
                                 TitheHaptics.selection()
                                 method = m
                             }
+                            .opacity(isSelectable(m) ? 1 : 0.45)
+                            .accessibilityHint(isSelectable(m) ? "" : "Not yet available")
                         }
 
                         if method == .cause {

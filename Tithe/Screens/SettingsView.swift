@@ -506,7 +506,12 @@ struct SettingsView: View {
                     HStack(spacing: TitheSpacing.xs) {
                         settingsRow(
                             label: "Method",
-                            value: onboardingState.selectedMethod?.rawValue ?? "Not set"
+                            // Display label (Future/Philanthropy/Fitness), never
+                            // rawValue — rawValues are frozen persistence keys
+                            // (founder finding, build-23 walk).
+                            value: onboardingState.selectedMethod.map {
+                                CopyBank.Redesign.Onboarding.redirectLabel(for: $0)
+                            } ?? "Not set"
                         )
                         Image(systemName: "chevron.right")
                             .font(TitheTypography.iconChevron)
