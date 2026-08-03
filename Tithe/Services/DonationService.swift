@@ -96,6 +96,16 @@ class DonationService: ObservableObject {
         return url
     }
 
+    /// Member-directed charity selection (build 23 — the charity picker and the
+    /// Settings method switcher both call this). Persists immediately AND updates
+    /// the published property, because `ConsequenceService.triggerCharity` reads
+    /// THIS instance's `selectedCharity` at dispatch — before this method existed,
+    /// nothing in Release ever set it, which is the nil-charity P0.
+    func selectCharity(_ charity: Charity) {
+        selectedCharity = charity
+        store.saveSelectedCharity(charity)
+    }
+
     /// Start a donation flow. In mock mode, simulates success. In live mode, sets state to .donating.
     func startDonation(charity: Charity, amount: Double) async {
         selectedCharity = charity

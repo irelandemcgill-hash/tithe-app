@@ -70,6 +70,11 @@ struct OnboardingContainerView: View {
                     StartingScheduleFlowView(onSuede: true, onFinish: { state.advance() })
                 case .celebration:
                     Screen14_Celebration()
+                case .charityPicker:
+                    // .cause flow: amount → charityPicker → notifications
+                    // (build 23 — closes the nil-charity P0; see the screen's
+                    // header comment in Screen6_Redirect.swift).
+                    Screen9C_CharityPicker()
                 }
             }
             .transition(.opacity)

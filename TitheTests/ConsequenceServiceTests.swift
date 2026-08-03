@@ -366,4 +366,75 @@ final class ConsequenceServiceTests: XCTestCase {
         XCTAssertEqual(consequenceStore.loadAll().count, countBefore,
                        "Idle phase + no settlement = no record written")
     }
+
+    // MARK: - Nil-Charity Guard (build 23 — the charity P0)
+
+    /// A .cause member with NO charity selected must be recorded VISIBLY as
+    /// `.owed` — never the pre-23 behavior: falling through to the legacy
+    /// closure path as a silent, invisible `.pending` (not outstanding, not
+    /// settleable, no UI). The closure must NOT fire: that is the exact silent
+    /// fall-through this guard exists to close.
+    func testTriggerCharity_nilCharity_recordsOwedNotSilentPending() async {
+        let donationSvc = await MainActor.run { DonationService(mode: .mock) }
+        await MainActor.run { donationSvc.selectedCharity = nil }
+        let store = consequenceStore!
+        let d = dispatcher!
+        let svc = await MainActor.run {
+            ConsequenceService(
+                consequenceStore: store,
+                donationService: donationSvc,
+                onTriggerCharity: { amount in
+                    d.charityCallCount += 1
+                    d.lastCharityAmount = amount
+                }
+            )
+        }
+
+        await svc.trigger(
+            method: .cause,
+            titheAmount: 25.0,
+            fitnessGoal: nil,
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
+        )
+
+        let records = store.loadAll()
+        XCTAssertEqual(records.count, 1, "The obligation must be recorded")
+        XCTAssertEqual(records.first?.method, .cause)
+        XCTAssertEqual(records.first?.outcome, .owed,
+                       "Visible .owed — settleable from the ledger — never silent .pending")
+        XCTAssertEqual(records.first?.amountOrGoal ?? 0, 25.0, accuracy: 0.001)
+        XCTAssertTrue(records.first?.isOutstanding ?? false,
+                      "Must surface in the unsettled ledger + standing line")
+        XCTAssertEqual(d.charityCallCount, 0,
+                       "The legacy closure path must NOT fire when a DonationService exists")
+        let phase = await MainActor.run { svc.consequencePhase }
+        XCTAssertEqual(phase, .confirmed(.owed),
+                       "Confirmation cover presents the owed state to the member")
+    }
+
+    /// Regression pair: WITH a charity selected, the mock-mode service path
+    /// completes immediately and records `.completed` — proving the guard only
+    /// intercepts the nil case.
+    func testTriggerCharity_withCharity_serviceMockPathCompletes() async {
+        let donationSvc = await MainActor.run { DonationService(mode: .mock) }
+        await MainActor.run { donationSvc.selectedCharity = Charity.curated[0] }
+        let store = consequenceStore!
+        let svc = await MainActor.run {
+            ConsequenceService(consequenceStore: store, donationService: donationSvc)
+        }
+
+        await svc.trigger(
+            method: .cause,
+            titheAmount: 10.0,
+            fitnessGoal: nil,
+            sessionScheduledEnd: Date(),
+            userId: "test-user"
+        )
+
+        let records = store.loadAll()
+        XCTAssertEqual(records.count, 1)
+        XCTAssertEqual(records.first?.outcome, .completed,
+                       "Mock donation completes immediately when a charity exists")
+    }
 }

@@ -121,3 +121,244 @@ struct Screen6_Redirect: View {
     Screen6_Redirect()
         .environmentObject(OnboardingState())
 }
+
+// MARK: - Screen 9C — Charity Picker (build 23, 2026-08-03)
+//
+// Temporary file home (ClarityHomeView precedent): rides in Screen6_Redirect.swift
+// pending the next file-organization pass so a build-night change adds no new
+// project-file entries. Thematically adjacent — this is the method picker's
+// charity sibling.
+//
+// THE CHARITY P0 THIS CLOSES: no charity-selection UI existed anywhere in the
+// app. In Release, nothing ever set `selectedCharity`, so every .cause member
+// reached the consequence moment with nil — and ConsequenceService fell through
+// to the legacy closure path, recording a silent, invisible `.pending`. The
+// DEBUG-only `Charity.curated.first` default masked this on every simulator
+// walk. Two callers:
+//   - Onboarding: .cause flow, between amount and notifications
+//     (OnboardingState.nextScreen). Continue → state.advance().
+//   - Settings ("Cause" row): presented as a sheet with `settingsMode: true`;
+//     Continue → dismiss.
+// Writes BOTH stores on continue: OnboardingState.selectedCharity (App Group
+// persist via didSet; drives ExitConfirmView/ActiveSessionView trailers) AND
+// DonationService.selectCharity (the instance ConsequenceService.triggerCharity
+// actually reads at dispatch — writing only the state object would leave the
+// money path staring at a stale nil).
+struct Screen9C_CharityPicker: View {
+    @EnvironmentObject var state: OnboardingState
+    @EnvironmentObject var donationService: DonationService
+    @Environment(\.dismiss) private var dismiss
+
+    /// Settings presentation: back/continue dismiss the sheet instead of
+    /// driving onboarding navigation.
+    var settingsMode: Bool = false
+
+    @State private var selection: Charity?
+    @State private var pillClearance: CGFloat = 116
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            AppColor.mist.ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 0) {
+                PageHeader(surface: .light, onBack: {
+                    if settingsMode { dismiss() } else { state.goBack() }
+                })
+                .padding(.top, Space.top)
+
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    // Copy flagged for CMO pass (inline per dual-track policy).
+                    AppText.displayTitle("Choose your cause.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("When focus breaks, this is who your tithe goes to. You can change it anytime in Profile.")
+                        .font(AppFont.body)
+                        .foregroundColor(AppColor.ink62)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, Space.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: Space.lg) {
+                        ForEach(Charity.curated) { charity in
+                            SilverCard(
+                                name: charity.name,
+                                subtitle: charity.category,
+                                isSelected: selection?.id == charity.id
+                            ) {
+                                TitheHaptics.selection()
+                                selection = charity
+                            }
+                        }
+                    }
+                    .padding(.top, Space.md)
+                    .padding(.bottom, pillClearance)
+                    .animation(AppMotion.dropdown, value: selection?.id)
+                }
+            }
+            .padding(.horizontal, Space.xl)
+
+            SolidPill(
+                title: "Continue",
+                isEnabled: selection != nil
+            ) {
+                guard let charity = selection else { return }
+                state.selectedCharity = charity
+                donationService.selectCharity(charity)
+                if settingsMode { dismiss() } else { state.advance() }
+            }
+            .padding(.horizontal, Space.xl)
+            .padding(.bottom, Space.xxl)
+            .padding(.top, Space.lg)
+            .background(
+                LinearGradient(colors: [AppColor.mist.opacity(0), AppColor.mist],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            )
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { newHeight in
+                pillClearance = newHeight
+            }
+        }
+        .onAppear { selection = state.selectedCharity }
+    }
+}
+
+// MARK: - Method Switcher (Settings, build 23, 2026-08-03)
+//
+// Same temporary file home. Replaces the Settings method row's previous dead
+// end: the row warned "may involve identity verification", then opened the
+// WORTHY HABITS quiz (ValuesQuizContainerView), which recommends habits and
+// never touches TitheMethod — the member's method was unchangeable by any
+// member-directed path (founder finding, build-21 walk, 2026-08-03).
+//
+// Rules encoded here:
+//   - Future is hidden while the savings rail is dark — the same
+//     LaunchConfigService filter the onboarding picker uses.
+//   - Switching to .cause requires a charity; the picker section appears
+//     inline so the sheet can't save a cause member into the nil-charity P0.
+//   - Disabled entirely while a session is active (App Group sessionIsActive)
+//     — the consequence may not change mid-commitment.
+//   - Switching to .wellbeing needs no gate: fitness benchmarks are
+//     policy-clamped with floors, so a valid goal always exists.
+struct MethodSwitcherSheet: View {
+    @EnvironmentObject var state: OnboardingState
+    @EnvironmentObject var donationService: DonationService
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var method: TitheMethod?
+    @State private var charity: Charity?
+    @State private var pillClearance: CGFloat = 116
+
+    private var sessionActive: Bool {
+        AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive)
+    }
+
+    private var availableMethods: [TitheMethod] {
+        TitheMethod.allCases.filter { $0 != .future || LaunchConfigService.shared.savingsEnabled }
+    }
+
+    private var needsCharity: Bool { method == .cause && charity == nil }
+
+    private var canSave: Bool {
+        guard !sessionActive, let method else { return false }
+        return method != .cause || charity != nil
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            AppColor.mist.ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 0) {
+                PageHeader(surface: .light, onBack: { dismiss() })
+                    .padding(.top, Space.top)
+
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    // Copy flagged for CMO pass (inline per dual-track policy).
+                    AppText.displayTitle("Your method.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(sessionActive
+                         ? "Finish your session first. Your method can't change mid-commitment."
+                         : "Where your tithe goes when focus breaks.")
+                        .font(AppFont.body)
+                        .foregroundColor(AppColor.ink62)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, Space.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: Space.lg) {
+                        ForEach(availableMethods) { m in
+                            SilverCard(
+                                name: m.rawValue,
+                                subtitle: m.subtitle,
+                                isSelected: method == m
+                            ) {
+                                guard !sessionActive else { return }
+                                TitheHaptics.selection()
+                                method = m
+                            }
+                        }
+
+                        if method == .cause {
+                            Text("Choose your cause.")
+                                .font(AppFont.labelStrong)
+                                .foregroundColor(AppColor.ink)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, Space.md)
+
+                            ForEach(Charity.curated) { c in
+                                SilverCard(
+                                    name: c.name,
+                                    subtitle: c.category,
+                                    isSelected: charity?.id == c.id
+                                ) {
+                                    guard !sessionActive else { return }
+                                    TitheHaptics.selection()
+                                    charity = c
+                                }
+                            }
+                        }
+                    }
+                    .padding(.top, Space.md)
+                    .padding(.bottom, pillClearance)
+                    .animation(AppMotion.dropdown, value: method)
+                    .animation(AppMotion.dropdown, value: charity?.id)
+                }
+            }
+            .padding(.horizontal, Space.xl)
+            .opacity(sessionActive ? 0.5 : 1)
+
+            SolidPill(title: "Save", isEnabled: canSave) {
+                guard let method else { return }
+                state.selectedMethod = method
+                if method == .cause, let charity {
+                    state.selectedCharity = charity
+                    donationService.selectCharity(charity)
+                }
+                dismiss()
+            }
+            .padding(.horizontal, Space.xl)
+            .padding(.bottom, Space.xxl)
+            .padding(.top, Space.lg)
+            .background(
+                LinearGradient(colors: [AppColor.mist.opacity(0), AppColor.mist],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            )
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { newHeight in
+                pillClearance = newHeight
+            }
+        }
+        .onAppear {
+            method = state.selectedMethod
+            charity = state.selectedCharity
+        }
+    }
+}

@@ -17,7 +17,11 @@ struct SettingsView: View {
     @State private var showCalendarDeniedSheet = false
     @State private var showDeleteConfirmation = false
     @State private var showSignOutConfirmation = false
-    @State private var showMethodChangeConfirm = false
+    // Method switcher + charity picker (build 23) — see the structs' header
+    // comments in Screen6_Redirect.swift. Both need DonationService, which is
+    // in the environment (TitheApp injects it at the Gate-4 Group level).
+    @State private var showMethodSwitcher = false
+    @State private var showCharityPicker = false
     @State private var isDeletingAccount = false
     /// TestFlight-only session display preference (founder ruling 2026-07-19:
     /// both treatments behind a toggle for comparison; App Store always elapsed).
@@ -491,7 +495,14 @@ struct SettingsView: View {
                 // Method row — tappable (boards: Profile "Change ›"). The
                 // confirmation sets expectations before the existing values
                 // quiz reroutes the method; no new logic.
-                Button(action: { showMethodChangeConfirm = true }) {
+                // Method row → MethodSwitcherSheet (build 23, founder finding on the
+                // build-21 walk). The previous flow was a dead end: a confirmation
+                // dialog warning about "identity verification", then the WORTHY
+                // HABITS quiz — which recommends habits and never touches
+                // TitheMethod. No member-directed path could change the method.
+                // The quiz remains reachable via "Retake values quiz" below, doing
+                // the job it actually does.
+                Button(action: { showMethodSwitcher = true }) {
                     HStack(spacing: TitheSpacing.xs) {
                         settingsRow(
                             label: "Method",
@@ -505,15 +516,25 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .confirmationDialog(
-                    "Are you sure you want to continue?",
-                    isPresented: $showMethodChangeConfirm,
-                    titleVisibility: .visible
-                ) {
-                    Button("Continue") { showValuesQuiz = true }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("Changing your method may involve identity verification and linking accounts. A few guided minutes.")
+
+                // Cause row (charity members only): change the chosen charity
+                // without changing the method.
+                if onboardingState.selectedMethod == .cause {
+                    sectionDivider
+                    Button(action: { showCharityPicker = true }) {
+                        HStack(spacing: TitheSpacing.xs) {
+                            settingsRow(
+                                label: "Cause",
+                                value: onboardingState.selectedCharity?.name ?? "Not chosen"
+                            )
+                            Image(systemName: "chevron.right")
+                                .font(TitheTypography.iconChevron)
+                                .foregroundColor(TitheColors.secondaryText)
+                                .padding(.trailing, TitheSpacing.lg)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 sectionDivider
@@ -865,6 +886,12 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showValuesQuiz) {
             ValuesQuizContainerView()
+        }
+        .sheet(isPresented: $showMethodSwitcher) {
+            MethodSwitcherSheet()
+        }
+        .sheet(isPresented: $showCharityPicker) {
+            Screen9C_CharityPicker(settingsMode: true)
         }
     }
 

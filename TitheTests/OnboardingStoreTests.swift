@@ -185,3 +185,51 @@ final class OnboardingStoreTests: XCTestCase {
         )
     }
 }
+
+// MARK: - Charity-Picker Routing (build 23 — appended here, no new test file,
+// matching the no-new-project-entries build-night rule)
+
+@MainActor
+final class CharityPickerRoutingTests: XCTestCase {
+
+    /// The .cause flow inserts charityPicker between amount and notifications.
+    /// Frozen-rawValue rule: the case is tail-appended, so FLOW position comes
+    /// from nextScreen/previousScreen — which is exactly what these lock down.
+    func testCauseFlow_amountToCharityPickerToNotifications_andBack() {
+        let state = OnboardingState()
+        state.selectedMethod = .cause
+        state.currentScreen = .amount
+
+        state.advance()
+        XCTAssertEqual(state.currentScreen, .charityPicker,
+                       ".cause: amount must route to the charity picker")
+        state.advance()
+        XCTAssertEqual(state.currentScreen, .notifications)
+
+        state.goBack()
+        XCTAssertEqual(state.currentScreen, .charityPicker,
+                       "Back from notifications on .cause returns to the picker")
+        state.goBack()
+        XCTAssertEqual(state.currentScreen, .amount)
+    }
+
+    /// Savings regression: .future still routes amount → linkAccounts,
+    /// untouched by the picker insertion.
+    func testFutureFlow_amountStillRoutesToLinkAccounts() {
+        let state = OnboardingState()
+        state.selectedMethod = .future
+        state.currentScreen = .amount
+
+        state.advance()
+        XCTAssertEqual(state.currentScreen, .linkAccounts)
+    }
+
+    /// The tail-appended case must still get mid-flow chrome: progress bar
+    /// (its rawValue falls outside the howItWorks…notifications range, so it is
+    /// included explicitly), back button, and self-chromed app styling.
+    func testCharityPickerChromeMembership() {
+        XCTAssertTrue(OnboardingScreen.charityPicker.showsProgressBar)
+        XCTAssertTrue(OnboardingScreen.charityPicker.showsBackButton)
+        XCTAssertTrue(OnboardingScreen.charityPicker.usesAppChrome)
+    }
+}

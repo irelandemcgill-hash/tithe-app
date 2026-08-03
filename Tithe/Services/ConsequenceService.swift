@@ -336,6 +336,32 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     func triggerCharity(amount: Double) async {
         consequencePhase = .awaitingDonation
 
+        // Nil-charity guard (build 23, founder-approved 2026-08-03 — the charity
+        // P0). Before this, a .cause member with no charity selected fell through
+        // to the legacy closure path below and was recorded as a silent `.pending`
+        // — not `.owed`, so invisible to every settle surface: no Safari, no
+        // confirmation, no ledger debt. The member slid through the money gate and
+        // nothing happened, invisibly, forever. Now the obligation is recorded
+        // VISIBLY as `.owed` — it appears in the ledger and the unsettled standing
+        // line, and settles through the normal Settlement flow once a cause is
+        // chosen (Settings → Your Tithe → Cause). The picker (Screen9C) makes this
+        // guard unreachable for members who onboard on build 23+; it protects
+        // members who onboarded on earlier builds with no way to pick.
+        if let donationService = donationService, donationService.selectedCharity == nil {
+            let record = ConsequenceRecord(
+                id: UUID(),
+                triggeredAt: Date(),
+                method: .cause,
+                amountOrGoal: amount,
+                goalType: nil,
+                outcome: .owed
+            )
+            consequenceStore.append(record)
+            lastOutcome = .owed
+            consequencePhase = .confirmed(.owed)
+            return
+        }
+
         if let donationService = donationService,
            let charity = donationService.selectedCharity {
             // Delegate to DonationService for live/mock flow

@@ -83,15 +83,25 @@ enum OnboardingScreen: Int, CaseIterable {
     case paywall
     case startingSchedule  // end-of-onboarding: hand the user a draft starting schedule
     case celebration
+    case charityPicker     // conditional: charity (.cause) only — APPENDED 2026-08-03
+                           // (build 23, charity P0). rawValues are FROZEN: new cases
+                           // append at the tail only, never insert. Its FLOW position
+                           // (between amount and notifications) is defined by
+                           // nextScreen(after:)/previousScreen(before:), which is why
+                           // rawValue order and flow order intentionally disagree here.
 
     /// Screens that show the progress bar (howItWorks through notifications),
     /// minus two exceptions: sign-in is a photo brand moment (the design gives
     /// photo screens no progress chrome), and the audit draws its own internal
     /// progress — two stacked bars read as a defect.
     var showsProgressBar: Bool {
-        rawValue >= OnboardingScreen.howItWorks.rawValue &&
+        // .charityPicker sits mid-flow (amount → charityPicker → notifications)
+        // but its rawValue (tail-appended, frozen-rawValue rule) falls outside
+        // the howItWorks…notifications range — include it explicitly.
+        self == .charityPicker ||
+        (rawValue >= OnboardingScreen.howItWorks.rawValue &&
         rawValue <= OnboardingScreen.notifications.rawValue &&
-        self != .signIn && self != .algorithmAudit
+        self != .signIn && self != .algorithmAudit)
     }
 
     /// Screens that allow back navigation.
@@ -125,7 +135,7 @@ enum OnboardingScreen: Int, CaseIterable {
         case .thesis, .problem, .tagline, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal,
              .algorithmAudit, .familyControls, .appSelection, .signIn, .amount, .notifications,
              .healthKitPriming, .fitnessConfig, .kycCollection, .linkAccounts, .paywall,
-             .startingSchedule, .celebration:
+             .startingSchedule, .celebration, .charityPicker:
             return true
         default:
             return false
@@ -463,11 +473,14 @@ class OnboardingState: ObservableObject {
             // After amount: savings (.future) → linkAccounts (KYC deleted post-pivot;
             // member moves own money via banking-app deep link, Tithe never touches
             // funds, no money-transmitter relationship required); charity (.cause) →
-            // notifications. Screen 9A remains in the file as dead code pending
-            // deletion in the Aug 1 App Review cleanup.
+            // charityPicker (added 2026-08-03, build 23 — the charity P0: no picker
+            // existed anywhere, so every Release .cause member reached the consequence
+            // with selectedCharity == nil and the donation silently dead-ended).
             if selectedMethod == .future {
                 return .linkAccounts
             }
+            return .charityPicker
+        case .charityPicker:
             return .notifications
         case .kycCollection:
             // After KYC (savings only): link the bank accounts
@@ -506,14 +519,17 @@ class OnboardingState: ObservableObject {
             // navigation and ends/skips forward) — mirroring skipAlgorithmAudit().
             // Without this, a user who skipped the audit gets dropped back into it.
             return .theDeal
+        case .charityPicker:
+            return .amount
         case .notifications:
-            // Going back from notifications: future → linkAccounts, fitness → fitnessConfig, cause → amount
+            // Going back from notifications: future → linkAccounts, fitness →
+            // fitnessConfig, cause → charityPicker (2026-08-03, matches forward flow)
             if selectedMethod == .future {
                 return .linkAccounts
             } else if selectedMethod == .wellbeing {
                 return .fitnessConfig
             } else {
-                return .amount
+                return .charityPicker
             }
         case .healthKitPriming:
             // Fitness path is appSelection → signIn → healthKitPriming; back goes to signIn.
