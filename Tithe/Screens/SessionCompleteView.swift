@@ -115,6 +115,11 @@ struct SessionCompleteView: View {
         // The debt carries. One word. No scolding, no narration of
         // failure. Reveal lands in silence (no audio, no haptic).
         case .fitnessConsequenceExpired: return "Carried."
+        // .earlyExit on the WELLBEING path is the carry-forward acceptance —
+        // the debt just started. "Your tithe is due." is money language and was
+        // shown to fitness members here (build-23 walk, Leg 1.3). Method-aware:
+        case .earlyExit where onboardingState.selectedMethod == .wellbeing:
+            return "Carried."
         default: return "Your tithe\nis due."
         }
     }

@@ -41,6 +41,9 @@ struct DashboardView: View {
     @State private var greetingVisible = false
     @State private var cardVisible = false
     @State private var statsVisible = false
+    /// Session cover suppressed by the member (cover dismiss). Reset when the
+    /// phase leaves .active so the next session presents normally.
+    @State private var sessionCoverHidden = false
     @State private var quoteVisible = false
 
     // Algorithm Audit card state (Phase D2). History is cached on appear to
@@ -100,9 +103,40 @@ struct DashboardView: View {
 
                     // Greeting — large serif, staggered entry
                     greetingSection
-                        .padding(.horizontal, 28)
-                        .opacity(greetingVisible ? 1 : 0)
-                        .offset(y: greetingVisible ? 0 : 12)
+                            .padding(.horizontal, 28)
+                            .opacity(greetingVisible ? 1 : 0)
+                            .offset(y: greetingVisible ? 0 : 12)
+
+                        if sessionService.phase.isActive && sessionCoverHidden {
+                            Button { sessionCoverHidden = false } label: {
+                                HStack(spacing: 8) {
+                                    Circle().fill(TitheColors.accent).frame(width: 8, height: 8)
+                                    Text("In session · return")
+                                        .font(TitheTypography.bodyMedium)
+                                        .foregroundColor(TitheColors.primaryText)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(
+                                    RoundedRectangle(cornerRadius: TitheRadius.card)
+                                        .fill(TitheColors.surface)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.horizontal, TitheSpacing.xl)
+                            .padding(.top, TitheSpacing.sm)
+                            .accessibilityLabel("Session in progress. Return to session.")
+                        }
+
+                        if let debt = sessionService.activeFitnessDebt, Date() < debt.endDate {
+                            // Carried-forward standing line (build 24, walk Leg 1.4:
+                            // "nothing shows on the home screen"). Factual, no dollars.
+                            Text(carriedDebtLine(debt))
+                                .font(TitheTypography.captionLarge)
+                                .foregroundColor(TitheColors.secondaryText)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, TitheSpacing.xl)
+                                .padding(.top, TitheSpacing.xs)
+                        }
 
                     Spacer().frame(height: 32)
 
@@ -317,8 +351,14 @@ struct DashboardView: View {
         }
         .fullScreenCover(
             isPresented: Binding(
-                get: { sessionService.phase.isActive },
-                set: { _ in }
+                // Build 24 (founder ruling, build-23 walk Leg 2.4): the session
+                // cover is DISMISSIBLE — a running session no longer locks the
+                // member out of the app. Dismissing hides the cover only; the
+                // session, shields, and timer continue. The "In session" pill
+                // (greeting area) returns the member to the cover, and any
+                // phase change out of .active resets the suppression.
+                get: { sessionService.phase.isActive && !sessionCoverHidden },
+                set: { shown in if !shown && sessionService.phase.isActive { sessionCoverHidden = true } }
             )
         ) {
             ActiveSessionView()
@@ -354,6 +394,9 @@ struct DashboardView: View {
                     .environmentObject(sessionService)
                     .environmentObject(onboardingState)
             }
+        }
+        .onChange(of: sessionService.phase) { _, newPhase in
+            if !newPhase.isActive { sessionCoverHidden = false }
         }
         .onChange(of: dashboardScenePhase) { _, newPhase in
             // Returning from Safari (charity settle deep-link) or any other
@@ -984,6 +1027,19 @@ struct DashboardView: View {
             !name.trimmingCharacters(in: .whitespaces).isEmpty
         else { return nil }
         return name
+    }
+
+    /// "8,000 steps per day · 2 days left." — the carried-debt standing line.
+    private func carriedDebtLine(_ debt: FitnessDebt) -> String {
+        let unit: String
+        switch debt.goalType {
+        case .steps: unit = "steps"
+        case .activeCalories: unit = "calories"
+        case .exerciseMinutes: unit = "minutes"
+        case .specificWorkout: unit = "workouts"
+        }
+        let daysLeft = max(1, Int(ceil(debt.endDate.timeIntervalSince(Date()) / 86_400)))
+        return "Carried forward: \(Int(debt.elevatedDailyGoal).formatted()) \(unit) per day · \(daysLeft) day\(daysLeft == 1 ? "" : "s") left."
     }
 
     private var greetingLine: String {

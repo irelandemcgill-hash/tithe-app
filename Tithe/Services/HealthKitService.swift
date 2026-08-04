@@ -207,8 +207,15 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
 
     /// Returns true if the user has completed at least one workout today.
     func hasCompletedWorkoutToday() -> Bool {
+        workoutsCompletedToday() >= 1
+    }
+
+    /// Count of workouts logged today (any HealthKit workout ≥10 min — the
+    /// duration floor keeps 30-second "workouts" from gaming the unlock).
+    /// Build 24: .specificWorkout goals are target-aware counts, not binary.
+    func workoutsCompletedToday() -> Int {
         let startOfDay = Calendar.current.startOfDay(for: Date())
-        return workoutsThisWeek.contains { $0.date >= startOfDay }
+        return workoutsThisWeek.filter { $0.date >= startOfDay && $0.duration >= 600 }.count
     }
 
     /// Evaluates whether the user has fulfilled a FitnessGoal based on current HealthKit data.
@@ -222,7 +229,7 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
         case .exerciseMinutes:
             return exerciseMinutesToday >= goal.target
         case .specificWorkout:
-            return hasCompletedWorkoutToday()
+            return workoutsCompletedToday() >= Int(max(1, goal.target))
         }
     }
 

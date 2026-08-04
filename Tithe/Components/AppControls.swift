@@ -650,12 +650,13 @@ struct SegmentedRating: View {
 
 // MARK: - Slide to act (UI 2.0 — the money-moment safety control, §Exit warning 13)
 
-/// A frosted pill with a draggable white knob: tap "Keep going" to stay, or slide
-/// the knob to "Step away" to confirm the consequence. The deliberate friction of
-/// the slide (vs a tap) is the safety design — you have to *mean* it. The white
-/// knob carries the app's single sanctioned shadow (`Elevation.floatingControl`).
-/// Both actions are preserved for VoiceOver: a "Keep going" button + a "Step away"
-/// custom action.
+/// REBUILT 2026-08-03 (build-24 walk cascade): the first design put the
+/// "Keep going" label INSIDE the slide track, so sliding read as confirming
+/// "Keep going" — but any completed slide fired step-away. Members swiped to
+/// stay and exited. Now the track carries a persistent "Slide to step away"
+/// label and "Keep going" is a separate, unmistakable button below it. The
+/// slide friction stays on the destructive action — you have to *mean* it.
+/// VoiceOver: keep-going button + a "Step away" custom action, as before.
 struct SlideToAct: View {
     var keepGoingLabel: String = "Keep going"
     var stepAwayLabel: String = "Step away"
@@ -684,38 +685,17 @@ struct SlideToAct: View {
                     .fill(Color.white.opacity(0.55))
                     .overlay(Capsule().strokeBorder(AppColor.ink.opacity(0.10), lineWidth: 1))
 
-                // "Step away" destination label (right) — fades in as the knob nears.
-                // Decorative: hidden from VoiceOver (it sits at opacity 0 at rest);
-                // the action is exposed on the "Keep going" button below.
-                Text(stepAwayLabel)
+                // Persistent track label: names what the SLIDE does. Fades as
+                // the knob crosses it. Decorative for VoiceOver — the action is
+                // exposed as a custom action on the keep-going button below.
+                Text("Slide to \(stepAwayLabel.lowercased())")
                     .font(AppFont.bodyMedium)
                     .foregroundColor(AppColor.ink40)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, 22)
-                    .opacity(progress)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.leading, knob)
+                    .opacity(max(0, 1 - progress * 1.8))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
-
-                // "Keep going" — the safe default, tappable. Sits clear of the knob
-                // and fades out as the knob slides over it.
-                Button {
-                    guard !completed else { return }
-                    onKeepGoing()
-                } label: {
-                    Text(keepGoingLabel)
-                        .font(AppFont.labelStrong)
-                        .foregroundColor(AppColor.ink)
-                        .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.leading, knob)
-                        .frame(height: trackHeight)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.55))
-                .opacity(max(0, 1 - progress * 1.8))
-                // The custom action lives on the focusable button (not the
-                // `.contain` container, where VoiceOver would never reach it) —
-                // the non-drag path to the consequence confirm.
-                .accessibilityAction(named: Text(stepAwayLabel)) { performStepAway() }
 
                 // Draggable white knob — the lone sanctioned shadow.
                 Elevation.floatingControl(
@@ -761,6 +741,23 @@ struct SlideToAct: View {
         }
         .frame(height: trackHeight)
         .accessibilityElement(children: .contain)
+
+        // "Keep going" — the safe default, now unmistakably its own control,
+        // clear of the slide track (see the rebuild note above).
+        Button {
+            guard !completed else { return }
+            onKeepGoing()
+        } label: {
+            Text(keepGoingLabel)
+                .font(AppFont.labelStrong)
+                .foregroundColor(AppColor.ink)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.55))
+        .overlay(Capsule().strokeBorder(AppColor.ink.opacity(0.22), lineWidth: 1))
+        .padding(.top, Space.sm)
+        .accessibilityAction(named: Text(stepAwayLabel)) { performStepAway() }
     }
 
     /// Non-drag "Step away" path, exposed as a VoiceOver custom action on the

@@ -8,8 +8,10 @@ import Foundation
 /// their remaining goal is spread equally over the next `carryForwardDays`. Each day, their blocked
 /// apps remain locked until they hit the elevated daily target.
 ///
-/// Example at the current two-day setting: 10K step goal, user exits at 4K done → 6K remaining →
-/// 13K/day for 2 days (original 10K + 3K debt per day).
+/// Example at the current rules: 10K step goal, user exits at 4K done → the goal simply
+/// carries: 10K/day for 2 days. (The deficit surcharge — goal + deficit/days — was
+/// REMOVED by founder ruling 2026-08-03, build 24: breaking a session does not raise
+/// the bar, it extends it.)
 ///
 /// Compound goals carry each metric independently: a steps debt AND an
 /// active-minutes debt, each with its own deficit and elevated daily goal. The
@@ -21,15 +23,11 @@ struct FitnessDebt: Codable, Equatable {
     ///
     /// **Founder ruling 2026-07-31: two days** (was three).
     ///
-    /// This value sets BOTH the length of the debt window and the height of the daily
-    /// bar — the elevated goal is `originalGoal + deficit / carryForwardDays`. Fewer
-    /// days means a *harder day*, not merely a shorter run: at a 6K deficit on a 10K
-    /// goal, three days asked 12K/day (36K total) and two days asks 13K/day (26K total).
+    /// Sets the length of the debt window. (It no longer affects the daily bar:
+    /// the deficit surcharge was removed by founder ruling 2026-08-03 — the carried
+    /// daily goal is simply the original goal.)
     ///
-    /// Single source of truth. `FitnessExitDecisionView` used to duplicate both the
-    /// `/ 3.0` divisor and the literal "next 3 days" in its copy, so the figure a member
-    /// was shown and the debt actually persisted could drift apart with no test failing.
-    /// Every day-count and every divisor now derives from here.
+    /// Single source of truth for the day count; every mention derives from here.
     static let carryForwardDays = 2
 
     /// The fitness metric being tracked (steps, activeCalories, exerciseMinutes).
@@ -57,9 +55,13 @@ struct FitnessDebt: Codable, Equatable {
         max(0, originalGoal - completedProgress)
     }
 
-    /// The elevated daily goal: original goal + (deficit / `carryForwardDays`).
+    /// The carried daily goal — simply the ORIGINAL goal, repeated for each day
+    /// of the window. Founder ruling 2026-08-03 (build 24) removed the deficit
+    /// surcharge (`originalGoal + deficit/days`): breaking a session extends the
+    /// commitment, it does not raise the bar. Name kept for call-site stability;
+    /// `remainingDeficit` is retained on the record for history/analytics only.
     var elevatedDailyGoal: Double {
-        originalGoal + (remainingDeficit / Double(Self.carryForwardDays))
+        originalGoal
     }
 
     /// Whether this debt carries a second metric.
@@ -76,7 +78,9 @@ struct FitnessDebt: Codable, Equatable {
     /// The elevated secondary daily goal, or nil for a single-metric debt.
     var secondaryElevatedDailyGoal: Double? {
         guard let original = secondaryOriginalGoal, let deficit = secondaryRemainingDeficit else { return nil }
-        return original + (deficit / Double(Self.carryForwardDays))
+        // Same ruling as the primary: the secondary goal carries unmodified.
+        _ = deficit
+        return original
     }
 
     /// When the debt period starts (the day after the break).

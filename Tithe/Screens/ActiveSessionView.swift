@@ -11,6 +11,8 @@ import SwiftUI
 // warning) via requestEarlyExit. Presented via fullScreenCover from DashboardView.
 
 struct ActiveSessionView: View {
+    /// Build 24: the cover is dismissible (session continues underneath).
+    @Environment(\.dismiss) private var dismiss
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
@@ -62,6 +64,19 @@ struct ActiveSessionView: View {
             AppGradient.slate.ignoresSafeArea()
 
             VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(AppColor.cream40)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                    .accessibilityLabel("Hide session. The session keeps running.")
+                }
+                .padding(.top, Space.sm)
                 // Session label. Ad-hoc sessions carry no name yet (schedule-named
                 // sessions will); a neutral eyebrow stands in for the mock's title.
                 AppText.eyebrow("In session", color: AppColor.cream72)

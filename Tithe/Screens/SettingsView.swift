@@ -21,6 +21,7 @@ struct SettingsView: View {
     // comments in Screen6_Redirect.swift. Both need DonationService, which is
     // in the environment (TitheApp injects it at the Gate-4 Group level).
     @State private var showMethodSwitcher = false
+    @State private var showFitnessEditor = false
     @State private var showCharityPicker = false
     @State private var isDeletingAccount = false
     /// TestFlight-only session display preference (founder ruling 2026-07-19:
@@ -487,6 +488,25 @@ struct SettingsView: View {
         }
     }
 
+    private var fitnessGoalRowLabel: String {
+        switch OnboardingStore().loadPrimaryGoalType() {
+        case .steps: return "Daily steps"
+        case .activeCalories: return "Daily calories"
+        case .exerciseMinutes: return "Active minutes"
+        case .specificWorkout: return "Daily workouts"
+        }
+    }
+
+    private var fitnessGoalRowValue: String {
+        let store = OnboardingStore()
+        switch store.loadPrimaryGoalType() {
+        case .steps: return onboardingState.stepsBenchmark.formatted()
+        case .activeCalories: return "\(onboardingState.caloriesBenchmark) cal"
+        case .exerciseMinutes: return "\(onboardingState.activeMinutesBenchmark) min"
+        case .specificWorkout: return "\(store.loadWorkoutsBenchmark() ?? FitnessGoalPolicy.workoutsFloor)"
+        }
+    }
+
     // MARK: - Your Tithe
 
     private var titheSection: some View {
@@ -545,10 +565,22 @@ struct SettingsView: View {
                 sectionDivider
 
                 if onboardingState.selectedMethod == .wellbeing {
-                    settingsRow(
-                        label: "Daily steps",
-                        value: "\(onboardingState.stepsBenchmark.formatted())"
-                    )
+                    // Build 24: tappable → FitnessGoalEditorSheet (was read-only,
+                    // "locked at 8,000" — the build-23 walk's core fitness finding).
+                    Button(action: { showFitnessEditor = true }) {
+                        HStack(spacing: TitheSpacing.xs) {
+                            settingsRow(
+                                label: fitnessGoalRowLabel,
+                                value: fitnessGoalRowValue
+                            )
+                            Image(systemName: "chevron.right")
+                                .font(TitheTypography.iconChevron)
+                                .foregroundColor(TitheColors.secondaryText)
+                                .padding(.trailing, TitheSpacing.lg)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     if onboardingState.activeMinutesEnabled {
                         sectionDivider
                         settingsRow(
@@ -897,6 +929,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showCharityPicker) {
             Screen9C_CharityPicker(settingsMode: true)
+        }
+        .sheet(isPresented: $showFitnessEditor) {
+            FitnessGoalEditorSheet()
         }
     }
 

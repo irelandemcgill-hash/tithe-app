@@ -22,6 +22,11 @@ enum FitnessGoalPolicy {
     static let stepsCap = 30_000
     static let minutesFloor = 30
     static let minutesCap = 180
+    // Build 24 (fitness editor) — recommended defaults, founder may veto:
+    static let caloriesFloor = 100
+    static let caloriesCap = 1_500
+    static let workoutsFloor = 1
+    static let workoutsCap = 5
 }
 
 // MARK: - OnboardingStore
@@ -119,6 +124,26 @@ struct OnboardingStore {
         guard AppGroup.defaults.object(forKey: AppGroup.Keys.activeMinutesBenchmark) != nil else { return nil }
         let stored = AppGroup.defaults.integer(forKey: AppGroup.Keys.activeMinutesBenchmark)
         return min(FitnessGoalPolicy.minutesCap, max(FitnessGoalPolicy.minutesFloor, stored))
+    }
+
+    /// Build 24 — member-selectable primary metric. Unknown/absent → .steps.
+    func savePrimaryGoalType(_ type: FitnessGoalType) {
+        AppGroup.defaults.set(type.rawValue, forKey: AppGroup.Keys.fitnessPrimaryType)
+    }
+
+    func loadPrimaryGoalType() -> FitnessGoalType {
+        FitnessGoalType(rawValue: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessPrimaryType) ?? "") ?? .steps
+    }
+
+    func saveWorkoutsBenchmark(_ workouts: Int) {
+        AppGroup.defaults.set(min(max(workouts, FitnessGoalPolicy.workoutsFloor), FitnessGoalPolicy.workoutsCap),
+                              forKey: AppGroup.Keys.workoutsBenchmark)
+    }
+
+    func loadWorkoutsBenchmark() -> Int? {
+        guard AppGroup.defaults.object(forKey: AppGroup.Keys.workoutsBenchmark) != nil else { return nil }
+        return min(max(AppGroup.defaults.integer(forKey: AppGroup.Keys.workoutsBenchmark),
+                       FitnessGoalPolicy.workoutsFloor), FitnessGoalPolicy.workoutsCap)
     }
 
     func saveActiveMinutesEnabled(_ enabled: Bool) {

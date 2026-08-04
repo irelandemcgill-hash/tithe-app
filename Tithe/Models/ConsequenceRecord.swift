@@ -61,25 +61,40 @@ struct CompoundFitnessGoal: Codable, Equatable {
 
     // MARK: - Onboarding Factory
 
-    /// Builds the per-session compound goal from the user's onboarding config in
-    /// the App Group. Steps is always the primary metric; active minutes
-    /// (exercise minutes) is added as the secondary only when the user enabled it.
-    /// Returns nil only if the steps benchmark is non-positive (no real goal).
+    /// Builds the per-session compound goal from the member's config in the App
+    /// Group. Build 24 (founder ruling, build-23 walk): the primary metric is
+    /// MEMBER-CHOSEN — steps, calories, workouts, or minutes — no longer
+    /// hardcoded to steps. Targets clamp to FitnessGoalPolicy bands. Active
+    /// minutes stays available as the optional secondary (skipped when it IS
+    /// the primary). Absent keys fall back to each band's floor.
     static func fromOnboarding(_ defaults: UserDefaults = AppGroup.defaults) -> CompoundFitnessGoal? {
-        let steps = defaults.object(forKey: AppGroup.Keys.stepsBenchmark) != nil
-            ? defaults.integer(forKey: AppGroup.Keys.stepsBenchmark)
-            : 5000
-        guard steps > 0 else { return nil }
-        let primary = FitnessGoal(type: .steps, target: Double(steps))
+        func clamped(_ key: String, _ floor: Int, _ cap: Int) -> Int {
+            let v = defaults.object(forKey: key) != nil ? defaults.integer(forKey: key) : floor
+            return min(max(v, floor), cap)
+        }
+        let primaryType = FitnessGoalType(
+            rawValue: defaults.string(forKey: AppGroup.Keys.fitnessPrimaryType) ?? ""
+        ) ?? .steps
+        let target: Int
+        switch primaryType {
+        case .steps:
+            target = clamped(AppGroup.Keys.stepsBenchmark, FitnessGoalPolicy.stepsFloor, FitnessGoalPolicy.stepsCap)
+        case .activeCalories:
+            target = clamped(AppGroup.Keys.caloriesBenchmark, FitnessGoalPolicy.caloriesFloor, FitnessGoalPolicy.caloriesCap)
+        case .exerciseMinutes:
+            target = clamped(AppGroup.Keys.activeMinutesBenchmark, FitnessGoalPolicy.minutesFloor, FitnessGoalPolicy.minutesCap)
+        case .specificWorkout:
+            target = clamped(AppGroup.Keys.workoutsBenchmark, FitnessGoalPolicy.workoutsFloor, FitnessGoalPolicy.workoutsCap)
+        }
+        guard target > 0 else { return nil }
+        let primary = FitnessGoal(type: primaryType, target: Double(target))
 
-        guard defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled) else {
+        guard primaryType != .exerciseMinutes,
+              defaults.bool(forKey: AppGroup.Keys.activeMinutesEnabled) else {
             return CompoundFitnessGoal(primary: primary, secondary: nil)
         }
-        let minutes = defaults.object(forKey: AppGroup.Keys.activeMinutesBenchmark) != nil
-            ? defaults.integer(forKey: AppGroup.Keys.activeMinutesBenchmark)
-            : 30
-        let secondary = minutes > 0 ? FitnessGoal(type: .exerciseMinutes, target: Double(minutes)) : nil
-        return CompoundFitnessGoal(primary: primary, secondary: secondary)
+        let minutes = clamped(AppGroup.Keys.activeMinutesBenchmark, FitnessGoalPolicy.minutesFloor, FitnessGoalPolicy.minutesCap)
+        return CompoundFitnessGoal(primary: primary, secondary: FitnessGoal(type: .exerciseMinutes, target: Double(minutes)))
     }
 
     // MARK: - App Group Persistence

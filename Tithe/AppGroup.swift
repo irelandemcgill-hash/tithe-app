@@ -54,6 +54,10 @@ enum AppGroup {
 
         /// Int — the user's calories-per-session benchmark.
         static let caloriesBenchmark = "tithe.onboarding.caloriesBenchmark"
+        /// Primary fitness metric (FitnessGoalType rawValue) — build 24, member-editable.
+        static let fitnessPrimaryType = "tithe.onboarding.fitnessPrimaryType"
+        /// Daily logged-workouts target — build 24.
+        static let workoutsBenchmark = "tithe.onboarding.workoutsBenchmark"
 
         /// Int — the user's active-minutes goal (optional secondary fitness goal).
         static let activeMinutesBenchmark = "tithe.onboarding.activeMinutesBenchmark"

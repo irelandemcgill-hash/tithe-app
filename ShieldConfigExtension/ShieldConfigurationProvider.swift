@@ -38,6 +38,7 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         switch goalType {
         case "activeCalories": return "calories"
         case "exerciseMinutes": return "minutes"
+        case "specificWorkout": return "workouts"
         default: return "steps"
         }
     }

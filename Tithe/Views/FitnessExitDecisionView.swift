@@ -3,12 +3,12 @@ import SwiftUI
 // MARK: - FitnessExitDecisionView
 
 /// Presented when a fitness (wellbeing) user confirms early exit via Gate 2.
-/// Two paths forward:
-///   A. Donate to charity — redirects the break into a charitable contribution.
-///   B. Carry forward — spreads the remaining fitness deficit over FitnessDebt.carryForwardDays
-///      as an elevated daily goal.
-///
-/// If the user has broken a fitness session before this week, shows repeat-break messaging.
+/// TWO paths forward (charity removed by founder ruling, build-23 walk,
+/// 2026-08-03 — fitness exits stay fitness):
+///   A. Move to unlock now — apps stay locked until the goal is met.
+///   B. Carry forward — the ORIGINAL goal repeats for FitnessDebt.carryForwardDays
+///      (deficit surcharge removed, same ruling).
+/// Repeat breaks this week get the pattern line.
 
 struct FitnessExitDecisionView: View {
 
@@ -42,6 +42,7 @@ struct FitnessExitDecisionView: View {
         switch goalType {
         case "activeCalories": return "calories"
         case "exerciseMinutes": return "minutes"
+        case "specificWorkout": return "workouts"
         default: return "steps"
         }
     }
@@ -50,13 +51,10 @@ struct FitnessExitDecisionView: View {
         unitLabel(for: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType))
     }
 
-    /// Preview of the daily bar the member is agreeing to. Must stay identical to
-    /// `FitnessDebt.elevatedDailyGoal`, which is what actually gets persisted — the
-    /// divisor is taken from `FitnessDebt.carryForwardDays` rather than restated here
-    /// so the number shown and the number enforced cannot drift.
+    /// Preview of the carried daily bar — the ORIGINAL goal, unmodified (founder
+    /// ruling 2026-08-03: deficit surcharge removed). Mirrors FitnessDebt.elevatedDailyGoal.
     private var elevatedDailyGoal: Double {
-        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
-        return target + (remainingDeficit / Double(FitnessDebt.carryForwardDays))
+        AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
     }
 
     // MARK: - Optional Secondary Metric
@@ -74,8 +72,7 @@ struct FitnessExitDecisionView: View {
     }
 
     private var secondaryElevatedDailyGoal: Double {
-        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
-        return target + (secondaryRemainingDeficit / Double(FitnessDebt.carryForwardDays))
+        AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
     }
 
     // MARK: - Body
@@ -125,7 +122,7 @@ struct FitnessExitDecisionView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 300)
             } else {
-                Text("Three ways forward.")
+                Text("Two ways forward.")
                     .font(TitheTypography.bodyMedium)
                     .foregroundColor(TitheColors.immersiveSubtle)
                     .multilineTextAlignment(.center)
@@ -140,19 +137,13 @@ struct FitnessExitDecisionView: View {
         VStack(spacing: 16) {
             optionCard(
                 option: .earnBack,
-                // "Return to yourself" — 2026-07-06 founder ruling retired the
-                // "earn it back" frame app-wide (see CopyBank.Redesign.UnlockFlow).
-                // Internal identifiers (.earnBack etc.) deliberately unchanged.
-                title: "Return to yourself now",
+                // Retitled 2026-08-03 (build-24 walk cascade): "Return to yourself
+                // now" read as RESUME — members tapped it expecting their session
+                // back and got the earn-back lock instead. The title now names the
+                // mechanic. CMO pass flagged (inline, dual-track policy).
+                title: "Move to unlock now",
                 subtitle: earnBackSubtitle,
                 icon: "figure.walk"
-            )
-
-            optionCard(
-                option: .charity,
-                title: "Redirect to a worthy cause",
-                subtitle: charitySubtitle,
-                icon: "heart"
             )
 
             optionCard(
@@ -174,11 +165,6 @@ struct FitnessExitDecisionView: View {
         }
         let target = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget))
         return "Apps stay blocked until you hit \(target.formatted()) \(goalTypeLabel)."
-    }
-
-    private var charitySubtitle: String {
-        let amount = String(format: "$%.0f", onboardingState.titheAmount)
-        return "\(amount) goes to charity."
     }
 
     private var carryForwardSubtitle: String {

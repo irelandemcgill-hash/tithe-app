@@ -409,6 +409,8 @@ private struct LedgerRowView: View {
             return "\(Int(amount).formatted()) steps"
         case .activeCalories:
             return "\(Int(amount).formatted()) cal"
+        case .specificWorkout:
+            return "\(Int(amount).formatted()) workouts"
         case .exerciseMinutes:
             return "\(Int(amount)) min"
         case .specificWorkout:

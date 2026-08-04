@@ -384,3 +384,167 @@ struct MethodSwitcherSheet: View {
         }
     }
 }
+
+// MARK: - Fitness Goal Editor (build 24, 2026-08-03 — same temporary file home)
+//
+// Closes the build-23 walk's core fitness finding: "Daily steps is currently
+// the only option, and it's locked at 8,000." The primary metric is now
+// member-chosen (steps / calories / workouts / minutes) and every target is
+// adjustable within FitnessGoalPolicy bands. Presented from Profile → YOUR
+// TITHE. Writes through OnboardingState's published benchmarks (which persist
+// via didSet) and OnboardingStore for the two new keys (primary type,
+// workouts target). CompoundFitnessGoal.fromOnboarding consumes the choice at
+// every session start.
+struct FitnessGoalEditorSheet: View {
+    @EnvironmentObject var state: OnboardingState
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var primary: FitnessGoalType = .steps
+    @State private var steps: Int = FitnessGoalPolicy.stepsFloor
+    @State private var calories: Int = FitnessGoalPolicy.caloriesFloor
+    @State private var minutes: Int = FitnessGoalPolicy.minutesFloor
+    @State private var workouts: Int = FitnessGoalPolicy.workoutsFloor
+    @State private var minutesSecondary = false
+
+    private let store = OnboardingStore()
+
+    private var sessionActive: Bool {
+        AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive)
+    }
+
+    // Copy flagged for CMO pass (inline, dual-track policy).
+    private func label(_ t: FitnessGoalType) -> String {
+        switch t {
+        case .steps: return "Steps"
+        case .activeCalories: return "Calories"
+        case .exerciseMinutes: return "Active minutes"
+        case .specificWorkout: return "Logged workouts"
+        }
+    }
+
+    private var band: (floor: Int, cap: Int, step: Int) {
+        switch primary {
+        case .steps: return (FitnessGoalPolicy.stepsFloor, FitnessGoalPolicy.stepsCap, 500)
+        case .activeCalories: return (FitnessGoalPolicy.caloriesFloor, FitnessGoalPolicy.caloriesCap, 50)
+        case .exerciseMinutes: return (FitnessGoalPolicy.minutesFloor, FitnessGoalPolicy.minutesCap, 5)
+        case .specificWorkout: return (FitnessGoalPolicy.workoutsFloor, FitnessGoalPolicy.workoutsCap, 1)
+        }
+    }
+
+    private var target: Binding<Int> {
+        switch primary {
+        case .steps: return $steps
+        case .activeCalories: return $calories
+        case .exerciseMinutes: return $minutes
+        case .specificWorkout: return $workouts
+        }
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            AppColor.mist.ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 0) {
+                PageHeader(surface: .light, onBack: { dismiss() })
+                    .padding(.top, Space.top)
+
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    AppText.displayTitle("Your fitness goal.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(sessionActive
+                         ? "Finish your session first. Goals can't change mid-commitment."
+                         : "What unlocks your apps when a session breaks. Yours to set.")
+                        .font(AppFont.body)
+                        .foregroundColor(AppColor.ink62)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, Space.lg)
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: Space.md) {
+                        ForEach([FitnessGoalType.steps, .activeCalories, .specificWorkout, .exerciseMinutes], id: \.rawValue) { t in
+                            SilverCard(
+                                name: label(t),
+                                subtitle: t == primary ? "\(target.wrappedValue.formatted()) per day" : " ",
+                                isSelected: primary == t
+                            ) {
+                                guard !sessionActive else { return }
+                                TitheHaptics.selection()
+                                primary = t
+                            }
+                        }
+
+                        // Target adjuster for the chosen metric.
+                        HStack(spacing: Space.lg) {
+                            adjustButton("minus") {
+                                target.wrappedValue = max(band.floor, target.wrappedValue - band.step)
+                            }
+                            VStack(spacing: 2) {
+                                Text("\(target.wrappedValue.formatted())")
+                                    .font(AppFont.numeralLedger)
+                                    .foregroundColor(AppColor.ink)
+                                    .monospacedDigit()
+                                Text("\(label(primary).lowercased()) per day · \(band.floor.formatted())–\(band.cap.formatted())")
+                                    .font(AppFont.bodySmall)
+                                    .foregroundColor(AppColor.ink40)
+                            }
+                            .frame(maxWidth: .infinity)
+                            adjustButton("plus") {
+                                target.wrappedValue = min(band.cap, target.wrappedValue + band.step)
+                            }
+                        }
+                        .padding(.vertical, Space.md)
+
+                        if primary != .exerciseMinutes {
+                            SilverCard(
+                                name: "Add active minutes",
+                                subtitle: minutesSecondary ? "\(minutes) minutes per day, alongside \(label(primary).lowercased())" : "Optional second goal",
+                                isSelected: minutesSecondary
+                            ) {
+                                guard !sessionActive else { return }
+                                TitheHaptics.selection()
+                                minutesSecondary.toggle()
+                            }
+                        }
+                    }
+                    .padding(.top, Space.md)
+                    .padding(.bottom, 132)
+                }
+            }
+            .padding(.horizontal, Space.xl)
+            .opacity(sessionActive ? 0.5 : 1)
+
+            SolidPill(title: "Save", isEnabled: !sessionActive) {
+                store.savePrimaryGoalType(primary)
+                state.stepsBenchmark = steps
+                state.caloriesBenchmark = calories
+                state.activeMinutesBenchmark = minutes
+                store.saveWorkoutsBenchmark(workouts)
+                state.activeMinutesEnabled = primary != .exerciseMinutes && minutesSecondary
+                dismiss()
+            }
+            .padding(.horizontal, Space.xl)
+            .padding(.bottom, Space.xxl)
+        }
+        .onAppear {
+            primary = store.loadPrimaryGoalType()
+            steps = state.stepsBenchmark
+            calories = max(FitnessGoalPolicy.caloriesFloor, min(state.caloriesBenchmark, FitnessGoalPolicy.caloriesCap))
+            minutes = state.activeMinutesBenchmark
+            workouts = store.loadWorkoutsBenchmark() ?? FitnessGoalPolicy.workoutsFloor
+            minutesSecondary = state.activeMinutesEnabled
+        }
+    }
+
+    private func adjustButton(_ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: { guard !sessionActive else { return }; TitheHaptics.selection(); action() }) {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(AppColor.ink)
+                .frame(width: 52, height: 52)
+                .background(Circle().strokeBorder(AppColor.ink.opacity(0.22), lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.55))
+    }
+}

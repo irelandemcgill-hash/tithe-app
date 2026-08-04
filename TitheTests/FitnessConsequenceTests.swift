@@ -371,9 +371,9 @@ final class FitnessConsequenceTests: XCTestCase {
         )
     }
 
-    /// The documented example, in code: 10K goal, 4K done → 6K deficit → the member
-    /// owes their original goal plus half the deficit, each day, for two days.
-    func testElevatedDailyGoal_addsDeficitSharePerDay() {
+    /// Founder ruling 2026-08-03: NO deficit surcharge — the carried daily goal is
+    /// simply the original goal, for each day of the window.
+    func testCarriedDailyGoal_isOriginalGoalUnmodified() {
         let debt = FitnessDebt(
             goalType: .steps,
             originalGoal: 10_000,
@@ -382,12 +382,10 @@ final class FitnessConsequenceTests: XCTestCase {
             weeklyBreakCount: 0
         )
 
-        XCTAssertEqual(debt.remainingDeficit, 6_000, accuracy: 0.001)
-        // Written in terms of the constant so the formula stays asserted even if the
-        // ruling changes; the literal-2 check lives in the test above.
-        let expected = 10_000 + 6_000 / Double(FitnessDebt.carryForwardDays)
-        XCTAssertEqual(debt.elevatedDailyGoal, expected, accuracy: 0.001)
-        XCTAssertEqual(debt.elevatedDailyGoal, 13_000, accuracy: 0.001)
+        XCTAssertEqual(debt.remainingDeficit, 6_000, accuracy: 0.001,
+                       "Deficit is still recorded for history/analytics")
+        XCTAssertEqual(debt.elevatedDailyGoal, 10_000, accuracy: 0.001,
+                       "No surcharge: the goal carries unmodified (ruling 2026-08-03)")
     }
 
     /// A member who completed more than the goal owes nothing extra — the deficit
@@ -405,9 +403,8 @@ final class FitnessConsequenceTests: XCTestCase {
         XCTAssertEqual(debt.elevatedDailyGoal, 10_000, accuracy: 0.001)
     }
 
-    /// Compound sessions carry each metric on the same schedule — a secondary
-    /// metric on a different divisor would let one goal outlive the other.
-    func testSecondaryElevatedDailyGoal_usesSameDayCount() {
+    /// Compound sessions: the secondary metric carries unmodified as well.
+    func testSecondaryCarriedDailyGoal_isOriginalGoal() {
         let debt = FitnessDebt(
             goalType: .steps,
             originalGoal: 10_000,
@@ -420,9 +417,8 @@ final class FitnessConsequenceTests: XCTestCase {
         )
 
         XCTAssertEqual(debt.secondaryRemainingDeficit ?? -1, 20, accuracy: 0.001)
-        let expected = 30 + 20 / Double(FitnessDebt.carryForwardDays)
-        XCTAssertEqual(debt.secondaryElevatedDailyGoal ?? -1, expected, accuracy: 0.001)
-        XCTAssertEqual(debt.secondaryElevatedDailyGoal ?? -1, 40, accuracy: 0.001)
+        XCTAssertEqual(debt.secondaryElevatedDailyGoal ?? -1, 30, accuracy: 0.001,
+                       "Secondary carries unmodified too (ruling 2026-08-03)")
     }
 
     /// The debt window closes `carryForwardDays` after it opens.

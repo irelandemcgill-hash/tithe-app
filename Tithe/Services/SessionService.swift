@@ -452,6 +452,7 @@ final class SessionService: ObservableObject {
     /// Any other phase means the state machine is already handling exit/consequence/completion —
     /// reconciliation would disrupt those flows (e.g., overriding earlyExitPending with .completed).
     func reconcile() {
+        expireStaleFitnessDebtIfNeeded()
         guard phase == .idle || phase.isActive else { return }
 
         guard let scheduledEnd = loadScheduledEnd() else {
@@ -897,6 +898,14 @@ final class SessionService: ObservableObject {
     /// read a real target instead of zeros. No-op unless the user's method is
     /// `.wellbeing`. Current progress starts at 0 — the earn-back polling loop
     /// updates it once the user chooses to earn their way back in.
+    /// Clears a carried fitness debt whose window has closed (build 24 —
+    /// nothing consumed or expired the debt before; it lingered forever).
+    /// Called from reconcile() so every foreground sweeps it.
+    func expireStaleFitnessDebtIfNeeded() {
+        guard let debt = activeFitnessDebt, Date() >= debt.endDate else { return }
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+    }
+
     private func persistFitnessGoalForSessionStart() {
         let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
             .flatMap { TitheMethod(rawValue: $0) }
