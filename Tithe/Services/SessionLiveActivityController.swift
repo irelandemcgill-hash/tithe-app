@@ -88,6 +88,18 @@ enum SessionLiveActivityController {
         // rawValue ("A Worthy Cause"), so short-string cases never match
         // (2026-07 fix, same defect as DashboardView's original mapping).
         let method = store.loadSelectedMethod()
+        // Build 25 (walk Fail #1): "$10 to fitness if you break early" framed the
+        // fitness path in dollars. Wellbeing gets its goal, no money language.
+        if method == .wellbeing, let goal = CompoundFitnessGoal.fromOnboarding() {
+            let unit: String
+            switch goal.primary.type {
+            case .steps: unit = "steps"
+            case .activeCalories: unit = "calories"
+            case .exerciseMinutes: unit = "active minutes"
+            case .specificWorkout: unit = "workouts"
+            }
+            return "\(Int(goal.primary.target).formatted()) \(unit) if you break early"
+        }
         let methodLabel: String
         switch method {
         case .future:    methodLabel = store.loadDestinationType()?.label ?? "savings"

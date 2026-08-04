@@ -420,11 +420,21 @@ struct SessionSetupView: View {
         case .future: return "$\(amount) to your Future"
         case .cause:  return "$\(amount) to \(onboardingState.selectedCharity?.name ?? "your cause")"
         case .wellbeing:
-            let steps = Int(onboardingState.stepsBenchmark)
-            if onboardingState.activeMinutesEnabled {
-                return "\(steps.formatted()) steps + \(onboardingState.activeMinutesBenchmark) active minutes"
+            // Build 25: reflect the member-chosen PRIMARY metric (was hardcoded
+            // steps — a workouts member read "8,000 steps", build-24 walk Fail #2).
+            guard let goal = CompoundFitnessGoal.fromOnboarding() else { return "Your fitness goal stands" }
+            let unit: String
+            switch goal.primary.type {
+            case .steps: unit = "steps"
+            case .activeCalories: unit = "calories"
+            case .exerciseMinutes: unit = "active minutes"
+            case .specificWorkout: unit = "workouts"
             }
-            return "\(steps.formatted()) steps"
+            let base = "\(Int(goal.primary.target).formatted()) \(unit)"
+            if let secondary = goal.secondary {
+                return "\(base) + \(Int(secondary.target)) active minutes"
+            }
+            return base
         }
     }
 }

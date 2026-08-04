@@ -666,12 +666,11 @@ struct SettingsView: View {
                     }
                 }
 
-                if let charity = onboardingState.selectedCharity {
-                    sectionDivider
-                    settingsRow(
-                        label: "Charity",
-                        value: charity.name
-                    )
+                if false { // Removed 2026-08-03 (build 25, walk Leg A): this pre-picker
+                    // "Charity" row rendered whenever a charity was persisted —
+                    // including for FITNESS members. Superseded by the method-gated
+                    // "Cause" row above.
+                    EmptyView()
                 }
 
                 sectionDivider

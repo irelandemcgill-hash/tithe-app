@@ -32,12 +32,12 @@ final class SessionLiveActivityControllerTests: XCTestCase {
         )
     }
 
-    func test_wellbeingMethod_speaksFitness() {
+    func test_wellbeingMethod_speaksGoalNotDollars() {
         store.saveSelectedMethod(.wellbeing)
         store.saveTitheAmount(15)
         XCTAssertEqual(
             SessionLiveActivityController.currentConsequenceLine(),
-            "$15 to fitness if you break early"
+            "8,000 steps if you break early"
         )
     }
 

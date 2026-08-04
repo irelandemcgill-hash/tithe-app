@@ -127,7 +127,7 @@ struct DashboardView: View {
                             .accessibilityLabel("Session in progress. Return to session.")
                         }
 
-                        if let debt = sessionService.activeFitnessDebt, Date() < debt.endDate {
+                        if let debt = pendingOrActiveDebt, Date() < debt.endDate {
                             // Carried-forward standing line (build 24, walk Leg 1.4:
                             // "nothing shows on the home screen"). Factual, no dollars.
                             Text(carriedDebtLine(debt))
@@ -1027,6 +1027,15 @@ struct DashboardView: View {
             !name.trimmingCharacters(in: .whitespaces).isEmpty
         else { return nil }
         return name
+    }
+
+    /// The persisted carry-forward debt, whether its window has STARTED or not.
+    /// sessionService.activeFitnessDebt uses loadActiveDebt(), which is nil until
+    /// the start date (tomorrow) — so the line never showed on the day the member
+    /// carried (build-24 walk, Fail #4). Decode the key directly instead.
+    private var pendingOrActiveDebt: FitnessDebt? {
+        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.activeFitnessDebt) else { return nil }
+        return try? JSONDecoder().decode(FitnessDebt.self, from: data)
     }
 
     /// "8,000 steps per day · 2 days left." — the carried-debt standing line.
