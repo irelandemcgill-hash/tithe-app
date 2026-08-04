@@ -263,7 +263,9 @@ struct MethodSwitcherSheet: View {
     /// so activation day flips it selectable everywhere with no new build.
     /// While dark it renders dimmed with an honest sublabel instead of
     /// vanishing — the member sees the full product, not a two-path app.
-    private let methods: [TitheMethod] = [.wellbeing, .future, .cause]
+    /// Order is a founder ruling (build-23 walk, 2026-08-03): Future first,
+    /// then Fitness, then Philanthropy — always.
+    private let methods: [TitheMethod] = [.future, .wellbeing, .cause]
 
     private func isSelectable(_ m: TitheMethod) -> Bool {
         m != .future || LaunchConfigService.shared.savingsEnabled
