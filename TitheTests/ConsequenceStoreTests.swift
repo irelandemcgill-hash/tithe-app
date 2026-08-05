@@ -226,4 +226,30 @@ final class ConsequenceStoreTests: XCTestCase {
         XCTAssertNil(decoded?.settledAt)
         XCTAssertTrue(decoded?.isOutstanding ?? false, "Legacy owed record is outstanding")
     }
+
+    // MARK: - Settled Total (build 26 — build-25 walk, finding 4)
+
+    /// The dashboard's "given"/"redirected" context values read this. They
+    /// previously read outstandingTotal(), which INVERTS on settlement — a real
+    /// $10 donation settled, outstanding dropped to zero, and the card said
+    /// "$0 given".
+    func testSettledTotalSumsOnlyCompletedRecordsOfTheMethod() {
+        store.append(makeRecord(method: .cause, amountOrGoal: 10, outcome: .completed))
+        store.append(makeRecord(method: .cause, amountOrGoal: 15, outcome: .completed))
+        store.append(makeRecord(method: .cause, amountOrGoal: 20, outcome: .owed))       // still outstanding
+        store.append(makeRecord(method: .future, amountOrGoal: 25, outcome: .completed)) // other method
+        store.append(makeRecord(method: .wellbeing, amountOrGoal: 8000, outcome: .completed)) // step goal, not dollars
+
+        XCTAssertEqual(store.settledTotal(for: .cause), 25,
+                       "given total = fulfilled cause records only — not owed, not other methods")
+        XCTAssertEqual(store.settledTotal(for: .future), 25,
+                       "redirected total = fulfilled future records only")
+        XCTAssertEqual(store.settledTotal(for: .cause) + store.settledTotal(for: .future), 50,
+                       "wellbeing step goals must never be summed as dollars")
+    }
+
+    func testSettledTotalIsZeroWhenNothingHasSettled() {
+        store.append(makeRecord(method: .cause, amountOrGoal: 10, outcome: .owed))
+        XCTAssertEqual(store.settledTotal(for: .cause), 0)
+    }
 }

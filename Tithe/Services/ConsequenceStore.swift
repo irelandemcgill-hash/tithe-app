@@ -120,6 +120,19 @@ struct ConsequenceStore {
         outstandingOwed().reduce(0) { $0 + $1.amountOrGoal }
     }
 
+    /// Sum of FULFILLED money obligations for one method. `.completed` covers
+    /// both fresh consequences that resolved in-flow and `.owed` records later
+    /// flipped by `markingSettled`. Drives the dashboard "given"/"redirected"
+    /// context values — those previously read `outstandingTotal()`, so a
+    /// settled $10 donation rendered "$0 given" (build-25 walk, finding 4).
+    /// Method-scoped on purpose: `.wellbeing` records store step goals in
+    /// `amountOrGoal`, which must never be summed as dollars (audit 2026-07-31).
+    func settledTotal(for method: TitheMethod) -> Double {
+        loadAll()
+            .filter { $0.method == method && $0.outcome == .completed }
+            .reduce(0) { $0 + $1.amountOrGoal }
+    }
+
     // MARK: - Clear
 
     /// Removes all consequence records from the store.

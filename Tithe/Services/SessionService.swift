@@ -469,6 +469,13 @@ final class SessionService: ObservableObject {
             let startedAtInterval = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionStartedAt)
             activeStartedAt = startedAtInterval > 0 ? Date(timeIntervalSince1970: startedAtInterval) : now
             activeTargetSeconds = AppGroup.defaults.integer(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+            // Restore the display target too — durationMinutes otherwise keeps
+            // its default after a relaunch, and ActiveSessionView's elapsed mark
+            // (durationMinutes*60 − remaining, clamped at 0) reads "0 MINUTES
+            // IN" for the whole front of any session longer than that default.
+            if let target = activeTargetSeconds, target > 0 {
+                durationMinutes = target / 60
+            }
             activeSource = AppGroup.defaults.string(forKey: AppGroup.Keys.sessionActiveSource)
                 .flatMap { SessionSource(rawValue: $0) } ?? .adHoc
 
@@ -545,10 +552,36 @@ final class SessionService: ObservableObject {
             return
         }
 
-        // Resume active phase — re-read scheduledEnd from App Group
-        if let scheduledEnd = loadScheduledEnd(), scheduledEnd > Date() {
+        // Resume active phase — re-read scheduledEnd from App Group.
+        // A nil scheduledEnd means no session was ever persisted (unreachable
+        // from the real decision screens) — leave the phase alone rather than
+        // fabricate a completion for a session that doesn't exist.
+        guard let scheduledEnd = loadScheduledEnd() else { return }
+
+        if scheduledEnd > Date() {
+            // The fitness path's confirmEarlyExit flipped sessionIsActive off and
+            // stopped DeviceActivity monitoring when it lifted the shields.
+            // Continuing the session must restore BOTH: the shield extension's
+            // strike logic keys off sessionIsActive, and without a monitoring
+            // schedule intervalDidEnd never fires — so if the process dies before
+            // the clock runs out, the reapplied shields outlive the session.
+            // Ceil the window so monitoring can never end BEFORE scheduledEnd.
+            AppGroup.defaults.set(true, forKey: AppGroup.Keys.sessionIsActive)
+            let remainingMinutes = max(1, Int(ceil(scheduledEnd.timeIntervalSinceNow / 60)))
+            shieldService.startMonitoring(durationMinutes: remainingMinutes)
+
+            remainingSeconds = max(0, Int(scheduledEnd.timeIntervalSinceNow))
             phase = .active(scheduledEnd: scheduledEnd)
             startTimer(scheduledEnd: scheduledEnd)
+        } else {
+            // The clock ran out while the member sat on the decision screen.
+            // There is no session left to continue — and the previous silent
+            // no-op stranded them on the decision cover with shields reapplied
+            // and (on the fitness path, where confirmEarlyExit stopped the
+            // timer) nothing that would ever complete the session. A session
+            // that reached its scheduled end without a confirmed exit is a
+            // natural completion.
+            completeNaturally()
         }
     }
 
@@ -828,6 +861,10 @@ final class SessionService: ObservableObject {
         let startedAtInterval = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionStartedAt)
         let startedAt = startedAtInterval > 0 ? Date(timeIntervalSince1970: startedAtInterval) : scheduledEnd.addingTimeInterval(-Double(activeTargetSeconds ?? 0))
         let targetSecs = AppGroup.defaults.integer(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        // Keep the display target honest for the terminal screen —
+        // SessionCompleteView's "X of Y minutes" reads durationMinutes, which
+        // still holds its default after a relaunch.
+        if targetSecs > 0 { durationMinutes = targetSecs / 60 }
         // Restore the source from the App Group — autoComplete runs after a
         // relaunch, where the in-memory activeSource was lost with the process.
         activeSource = AppGroup.defaults.string(forKey: AppGroup.Keys.sessionActiveSource)

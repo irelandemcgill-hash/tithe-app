@@ -66,6 +66,9 @@ struct DashboardView: View {
     // IS the accountability.
     @State private var unsettledTotal: Double = 0
     @State private var unsettledCount: Int = 0
+    /// Fulfilled money total for the active method — the "given"/"redirected"
+    /// context value. Loaded alongside the unsettled state (same store read).
+    @State private var settledMethodTotal: Double = 0
 
     // Attention Ledger narrative (Task 05, V1.1). Computed fresh on every
     // appear from SwiftData session history + ConsequenceStore — never
@@ -640,7 +643,12 @@ struct DashboardView: View {
         guard sessionStore.totalSessions > 0 else { return nil }
         let hours = sessionStore.totalFocusMinutes / 60
         let sessions = sessionStore.totalSessions
-        let amount = formattedUnsettledAmount
+        // "given"/"redirected" are claims about money that MOVED — they must
+        // read the fulfilled total, not the outstanding one. The old binding
+        // to the unsettled amount inverted on settlement: the founder's real
+        // $10 donation settled, outstanding dropped to zero, and the card
+        // read "$0 given" (build-25 walk, finding 4).
+        let amount = formattedDollars(settledMethodTotal)
         switch activeMethod {
         case .future:
             return DashboardModuleContent(
@@ -818,6 +826,11 @@ struct DashboardView: View {
         let store = ConsequenceStore()
         unsettledTotal = store.outstandingTotal()
         unsettledCount = store.outstandingOwed().count
+        // Method-scoped fulfilled total for the module's "given"/"redirected"
+        // line. Wellbeing never shows a money context value; skip the read.
+        if activeMethod != .wellbeing {
+            settledMethodTotal = store.settledTotal(for: activeMethod)
+        }
     }
 
     /// Re-reads audit history and elapsed-days from AuditService into the local
@@ -932,11 +945,13 @@ struct DashboardView: View {
         return "\(formattedUnsettledAmount) unsettled"
     }
 
-    private var formattedUnsettledAmount: String {
-        let isWhole = unsettledTotal.truncatingRemainder(dividingBy: 1) == 0
+    private var formattedUnsettledAmount: String { formattedDollars(unsettledTotal) }
+
+    private func formattedDollars(_ value: Double) -> String {
+        let isWhole = value.truncatingRemainder(dividingBy: 1) == 0
         return isWhole
-            ? String(format: "$%.0f", unsettledTotal)
-            : String(format: "$%.2f", unsettledTotal)
+            ? String(format: "$%.0f", value)
+            : String(format: "$%.2f", value)
     }
 
     // MARK: - Top Bar
@@ -1047,7 +1062,15 @@ struct DashboardView: View {
         case .exerciseMinutes: unit = "minutes"
         case .specificWorkout: unit = "workouts"
         }
-        let daysLeft = max(1, Int(ceil(debt.endDate.timeIntervalSince(Date()) / 86_400)))
+        // ceil() rounds a window that started mid-day UP across tonight — a
+        // debt accepted this afternoon read "3 days left" when the carry
+        // window is 2 (build-25 walk, finding 3). The policy constant is the
+        // honest ceiling; the ceil stays for the closing day ("1 day left"
+        // until the window actually ends).
+        let daysLeft = min(
+            FitnessDebt.carryForwardDays,
+            max(1, Int(ceil(debt.endDate.timeIntervalSince(Date()) / 86_400)))
+        )
         return "Carried forward: \(Int(debt.elevatedDailyGoal).formatted()) \(unit) per day · \(daysLeft) day\(daysLeft == 1 ? "" : "s") left."
     }
 
@@ -1221,52 +1244,21 @@ struct DashboardView: View {
     }
 
     private func focusCardConsequence(bottomPadding: CGFloat) -> some View {
-        let methodLabel = consequenceMethodLabel
-        // Same missing-key guard as SessionService's consequence triggers: a raw
-        // double(forKey:) returns 0.0 for fitness-path users (who never visit
-        // Screen9_Amount), rendering "$0 … if you break early" on the card that
-        // frames the entire commitment. TitheAmountPolicy.floor default matches every other surface.
-        let amount = Int(OnboardingStore().loadTitheAmount() ?? TitheAmountPolicy.floor)
-        // Member-named destination (founder-approved display wiring): her own
-        // words replace the generic label on the future path only; the exact
-        // shipped wording otherwise (DestinationNaming falls back verbatim).
-        let customName = OnboardingStore().loadSelectedMethod() == .future
-            ? OnboardingStore().loadDestinationName()
-            : nil
+        // The card previously built its OWN line and still framed the fitness
+        // path in dollars ("$10 to fitness if you break early") after the
+        // Live Activity's line went goal-aware (build-25 walk Fail #1).
+        // currentConsequenceLine() is the one source for this meaning — it
+        // carries the amount floor, the frozen-rawValue method parse, the
+        // member-named destination, and the wellbeing goal wording.
+        //
         // Consequence preview is decision-critical: the user is about to start
         // a session that will cost them money or fitness effort. Below-AA
         // contrast on this line is the wrong tradeoff. Base secondaryText on
         // surface is 5.4:1 dark / 4.9:1 light; both pass 4.5:1.
-        return Text(DestinationNaming.consequenceLine(
-            amount: amount,
-            fallbackLabel: methodLabel,
-            customName: customName
-        ))
+        Text(SessionLiveActivityController.currentConsequenceLine())
             .font(TitheTypography.bodySmall)
             .foregroundColor(TitheColors.secondaryText)
             .padding(.bottom, bottomPadding)
-    }
-
-    private var consequenceMethodLabel: String {
-        // Parse through TitheMethod's frozen rawValues ("Your Future" /
-        // "A Worthy Cause" / "Your Wellbeing") — OnboardingStore writes
-        // rawValue, so the previous short-string cases ("future"/"cause")
-        // never matched and EVERY method fell through to "savings",
-        // mispromising the destination on the commitment card (2026-07 fix;
-        // ConsequenceConfirmationView always parsed correctly).
-        let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
-            .flatMap(TitheMethod.init(rawValue:))
-        switch method {
-        case .future:
-            if let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.destinationType),
-               let dest = DestinationType(rawValue: raw) {
-                return dest.label
-            }
-            return "savings"
-        case .cause:     return "charity"
-        case .wellbeing: return "fitness"
-        case nil:        return "savings"
-        }
     }
 
     private var focusCardBeginButton: some View {

@@ -33,10 +33,15 @@ final class MockShieldEnforcement: ShieldEnforcementProtocol {
     var reapplyCallCount = 0
     var clearCallCount = 0
     var applyCallCount = 0
+    var startMonitoringCallCount = 0
+    var lastMonitoringMinutes: Int?
 
     func applyShields(selection: FamilyActivitySelection) { applyCallCount += 1 }
     func clearShields() { clearCallCount += 1 }
-    func startMonitoring(durationMinutes: Int) {}
+    func startMonitoring(durationMinutes: Int) {
+        startMonitoringCallCount += 1
+        lastMonitoringMinutes = durationMinutes
+    }
     func stopMonitoring() {}
 
     @discardableResult
@@ -489,5 +494,90 @@ final class SessionServiceTests: XCTestCase {
                        "no retry should happen when the first restore succeeds")
         XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.shieldRestoreFailed),
                        "no failure notice should be armed on the success path")
+    }
+
+    // MARK: - Build 26: "Keep going" resume fixes (build-25 walk, finding 1)
+
+    /// reconcile() restored every anchor EXCEPT durationMinutes, so after a
+    /// relaunch ActiveSessionView's elapsed mark (durationMinutes*60 − remaining,
+    /// clamped at 0) read "0 MINUTES IN" for the whole front of any session
+    /// longer than the 25-minute default.
+    func testReconcile_restoresDurationMinutes() {
+        let futureEnd = Date().addingTimeInterval(40 * 60)
+        AppGroup.defaults.set(futureEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.set(Date().addingTimeInterval(-5 * 60).timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
+        AppGroup.defaults.set(45 * 60, forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+
+        service.reconcile()
+
+        XCTAssertEqual(service.durationMinutes, 45,
+                       "the display target must survive a relaunch — the elapsed mark derives from it")
+    }
+
+    /// "Keep going" / "Continue session" after the clock already ran out used to
+    /// be a silent no-op: shields reapplied, phase left on the decision screen,
+    /// and (on the fitness path, where confirmEarlyExit stopped the timer)
+    /// nothing that would ever complete the session. A session that reached its
+    /// scheduled end without a confirmed exit is a natural completion.
+    func testReapplyShields_expiredScheduledEnd_completesNaturally() {
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let svc = SessionService(store: store,
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
+
+        svc.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.confirmEarlyExit()
+        XCTAssertEqual(svc.phase, .earlyExitConfirm)
+
+        // The member sat on the decision screen past the session's end.
+        let pastEnd = Date().addingTimeInterval(-30)
+        AppGroup.defaults.set(pastEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+
+        svc.reapplyShields()
+
+        XCTAssertEqual(svc.phase, .completed,
+                       "an expired window on 'keep going' must complete, not strand the member")
+        XCTAssertEqual(store.recordedSessions.count, 1)
+        XCTAssertEqual(store.recordedSessions[0].outcome, .completed,
+                       "the discarded early-exit record must not survive; the completion is the only record")
+    }
+
+    /// The fitness path's confirmEarlyExit flips sessionIsActive off and stops
+    /// DeviceActivity monitoring. "Continue session" must restore both — the
+    /// shield extension's strike logic keys off sessionIsActive, and without a
+    /// monitoring schedule intervalDidEnd never fires, so a process death after
+    /// the resume left the reapplied shields up past the session's end.
+    func testReapplyShields_fitnessContinue_restoresSessionIsActiveAndMonitoring() {
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedMethod)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionIsActive)
+        }
+
+        let shield = MockShieldEnforcement()
+        let svc = SessionService(store: MockSessionStore(),
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
+
+        svc.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.confirmEarlyExit()
+        XCTAssertEqual(svc.phase, .fitnessExitDecision)
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
+                       "precondition: the fitness exit turned the active flag off")
+        let monitoringCallsBeforeResume = shield.startMonitoringCallCount
+
+        svc.reapplyShields()
+
+        guard case .active = svc.phase else {
+            XCTFail("Expected .active after Continue session, got \(svc.phase)")
+            return
+        }
+        XCTAssertTrue(AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
+                      "the resumed session must be active to the shield extension again")
+        XCTAssertGreaterThan(shield.startMonitoringCallCount, monitoringCallsBeforeResume,
+                             "monitoring must restart so intervalDidEnd can clear shields if the process dies")
+        XCTAssertGreaterThanOrEqual(shield.lastMonitoringMinutes ?? 0, 25,
+                                    "the restarted window must cover the remaining session, never end early")
     }
 }

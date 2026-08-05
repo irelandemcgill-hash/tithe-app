@@ -75,12 +75,11 @@ enum SessionLiveActivityController {
 
     // MARK: - Consequence line
 
-    /// Mirrors DashboardView's consequence-preview wording exactly — the one
-    /// line already shipped for this meaning ("$5 to savings if you break
-    /// early"). Clear register. The method-label mapping is intentionally
-    /// duplicated from DashboardView (both are 10 lines against the same
-    /// App Group keys); consolidate when the Dashboard's label logic
-    /// centralizes during the redesign wiring.
+    /// The one line shipped for this meaning ("$5 to savings if you break
+    /// early"). Clear register. Since build 26 this is the SINGLE source —
+    /// DashboardView's Begin Focus card reads it too (its own copy of the
+    /// mapping drifted: still dollars-framed for the fitness path after this
+    /// one went goal-aware, build-25 walk finding 2).
     static func currentConsequenceLine() -> String {
         let store = OnboardingStore()
         let amount = Int(store.loadTitheAmount() ?? TitheAmountPolicy.floor)
