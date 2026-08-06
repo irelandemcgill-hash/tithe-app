@@ -35,7 +35,6 @@ struct DashboardView: View {
     @AppStorage("tithe.upsell.dismissed") private var hasSeenUpsell = false
 
     // Preset chip options
-    private let presetDurations = [15, 25, 45, 60, 90]
 
     // Animation states
     @State private var greetingVisible = false
@@ -141,6 +140,18 @@ struct DashboardView: View {
                                 .padding(.top, TitheSpacing.xs)
                         }
 
+                    // Primary CTA — one door into a session (founder ruling,
+                    // build 26): the quick-start card's duration chips
+                    // promised a session the setup screen didn't honor
+                    // (45 selected on the card, 25 pre-selected on setup).
+                    // Configuration now lives in ONE place — this button
+                    // routes to setup, where duration + apps are chosen.
+                    beginSessionButton
+                        .padding(.horizontal, TitheSpacing.xl)
+                        .padding(.top, TitheSpacing.xl)
+                        .opacity(cardVisible ? 1 : 0)
+                        .offset(y: cardVisible ? 0 : 16)
+
                     Spacer().frame(height: 32)
 
                     // Reclaimed-hours hero — the accumulation metric as the
@@ -185,14 +196,6 @@ struct DashboardView: View {
                             .transition(.opacity.combined(with: .move(edge: .top)))
                         Spacer().frame(height: 16)
                     }
-
-                    // Primary CTA — Focus card with duration anchor + Begin
-                    beginFocusCard
-                        .padding(.horizontal, TitheSpacing.xl)
-                        .opacity(cardVisible ? 1 : 0)
-                        .offset(y: cardVisible ? 0 : 16)
-
-                    Spacer().frame(height: 24)
 
                     // Settlement standing indicator — quiet ledger-tone line.
                     // Locked CMO copy: `$30 unsettled` / `$30 unsettled across
@@ -1112,171 +1115,21 @@ struct DashboardView: View {
         return "Your attention is yours to redirect."
     }
 
-    // MARK: - Begin Focus Card
-    // One Emotional Anchor (Oura): the duration number IS the hero.
-    // Intentional Friction (Hinge): "Begin" is one word, deliberate, not eager.
-    // Restraint (Equinox): no decorative dots, no frosted glass layers.
+    // MARK: - Begin Session
+    // Founder ruling (build 26): the quick-start card is gone. Its duration
+    // chips promised a session the setup screen didn't honor — 45 selected on
+    // the card, 25 pre-selected on setup — one configuration, two owners.
+    // ONE door now: this button leads to setup, where duration + apps are
+    // chosen and honored. Intentional Friction (Hinge): configuring the
+    // session IS the commitment moment; a one-tap start undercut it.
 
-    private var beginFocusCard: some View {
-        // Computed once per render: the engine filter is O(sessions) and the
-        // line drives both its own row and the consequence line's spacing.
-        let riskLine = PatternsEngine.preSessionLine(
-            for: PatternsEngine(sessions: sessionStore.sessions).breakRisk(for: Date())
-        )
-        return VStack(alignment: .leading, spacing: 0) {
-            focusCardHeader
-            focusCardDuration
-            focusCardChips
-            focusCardConsequence(bottomPadding: riskLine == nil ? 22 : 8)
-            if let riskLine {
-                // Quieter than the consequence line by size, not by contrast
-                // (captionLarge vs bodySmall; secondaryText stays AA). It
-                // describes; it never advises, blocks, or touches the stake.
-                Text(riskLine)
-                    .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.secondaryText)
-                    .padding(.bottom, 22)
-            }
-            focusCardBeginButton
-        }
-        .padding(TitheSpacing.xxl)
-        .background(focusCardBackground)
-        // Without an explicit element the label/hint below sat on a plain
-        // VStack and never reached VoiceOver (a11y batch item 5). .contain
-        // keeps the chips/Begin individually focusable inside the group.
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Focus session, \(focusDurationMinutes) minutes")
-        .accessibilityHint("Select a duration chip, then tap Begin")
-    }
-
-    /// The "Quick Focus" caption was removed: the modifier "Quick" contradicted
-    /// friction-as-product, and the label served only as orientation on a card
-    /// whose purpose is obvious from its contents. The card now opens directly
-    /// with the duration row. "Change apps" persists as a trailing-aligned
-    /// utility action — no leading anchor needed.
-    private var focusCardHeader: some View {
-        // Label-closure form so the HIG tap minimum lives INSIDE the button's
-        // hit region — the bare text was only ~20pt tall (a11y batch item 7).
-        // Same visual text, same trailing anchor.
-        Button { showingSetup = true } label: {
-            Text("Change apps")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(
-                    colorScheme == .dark
-                        ? TitheColors.secondaryText
-                        : TitheColors.rouge.opacity(TitheOpacity.strong)
-                )
-                .frame(minHeight: TitheLayout.minTapTarget)
-                .contentShape(Rectangle())
-        }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.bottom, TitheSpacing.xl)
-    }
-
-    private var focusCardDuration: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text("\(focusDurationMinutes)")
-                .font(TitheTypography.displayMedium)
-                .foregroundColor(TitheColors.primaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .contentTransition(.numericText())
-
-            Text("min")
-                .font(TitheTypography.bodyMedium)
-                .foregroundColor(TitheColors.secondaryText)
-        }
-        .padding(.bottom, 6)
-        // One utterance — "25" and "min" were two disconnected VoiceOver
-        // stops on the card's central number (a11y batch item 5).
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(focusDurationMinutes) minutes")
-    }
-
-    private var focusCardChips: some View {
-        HStack(spacing: TitheSpacing.sm) {
-            ForEach(presetDurations, id: \.self) { mins in
-                durationChip(mins)
-            }
-        }
-        .padding(.bottom, TitheSpacing.xl)
-    }
-
-    private func durationChip(_ mins: Int) -> some View {
-        let isActive = focusDurationMinutes == mins
-        let activeColor = colorScheme == .dark ? TitheColors.skye : TitheColors.rouge
-
-        return Button {
-            withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
-                focusDurationMinutes = mins
-            }
-            TitheHaptics.selection()
-        } label: {
-            Text("\(mins)")
-                .font(TitheTypography.bodySmall)
-                // One line always — at AX5 the unclamped digits wrapped
-                // vertically ("15" rendered 1-over-5, 2026-07-08 sweep F6).
-                // Scale floor matches the sibling duration display (0.7).
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundColor(isActive ? activeColor : TitheColors.secondaryText)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-                .background(
-                    Capsule().fill(isActive ? activeColor.opacity(TitheOpacity.light) : activeColor.opacity(TitheOpacity.subtle))
-                )
-                .overlay(
-                    Capsule().strokeBorder(
-                        isActive ? activeColor.opacity(TitheOpacity.faint) : activeColor.opacity(0.08),
-                        lineWidth: 1
-                    )
-                )
-                // Visual capsule stays compact (15pt text + 12pt vertical
-                // padding ≈ 27pt). Tappable region extended to HIG 44pt
-                // minimum via .contentShape so the chip is reliably
-                // hittable without redesigning the visual rhythm.
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(mins) minutes")
-        .accessibilityAddTraits(isActive ? .isSelected : [])
-    }
-
-    private func focusCardConsequence(bottomPadding: CGFloat) -> some View {
-        // The card previously built its OWN line and still framed the fitness
-        // path in dollars ("$10 to fitness if you break early") after the
-        // Live Activity's line went goal-aware (build-25 walk Fail #1).
-        // currentConsequenceLine() is the one source for this meaning — it
-        // carries the amount floor, the frozen-rawValue method parse, the
-        // member-named destination, and the wellbeing goal wording.
-        //
-        // Consequence preview is decision-critical: the user is about to start
-        // a session that will cost them money or fitness effort. Below-AA
-        // contrast on this line is the wrong tradeoff. Base secondaryText on
-        // surface is 5.4:1 dark / 4.9:1 light; both pass 4.5:1.
-        Text(SessionLiveActivityController.currentConsequenceLine())
-            .font(TitheTypography.bodySmall)
-            .foregroundColor(TitheColors.secondaryText)
-            .padding(.bottom, bottomPadding)
-    }
-
-    private var focusCardBeginButton: some View {
-        let loadedAppNames = SessionPreferencesStore().loadSelectedApps() ?? []
-        return Button {
+    private var beginSessionButton: some View {
+        Button {
             TitheHaptics.action()
-            AudioService.shared.playSessionStart()
-            if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
-               let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
-                sessionService.startSession(durationMinutes: focusDurationMinutes, activitySelection: selection)
-            } else if !loadedAppNames.isEmpty {
-                sessionService.startSession(durationMinutes: focusDurationMinutes, selectedAppNames: loadedAppNames)
-            } else {
-                sessionService.beginSetup()
-                showingSetup = true
-            }
+            sessionService.beginSetup()
+            showingSetup = true
         } label: {
-            Text("Begin")
+            Text("Begin a session")
                 .font(TitheTypography.ctaMedium)
                 .foregroundColor(TitheColors.accentForeground)
                 .frame(maxWidth: .infinity)
@@ -1285,24 +1138,7 @@ struct DashboardView: View {
                 .cornerRadius(TitheRadius.card)
         }
         .buttonStyle(TithePrimaryButtonStyle())
-    }
-
-    private var focusCardBackground: some View {
-        RoundedRectangle(cornerRadius: TitheRadius.lg)
-            .fill(
-                colorScheme == .dark
-                    ? TitheColors.espressoMid
-                    : Color.white.opacity(TitheOpacity.heavy)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: TitheRadius.lg)
-                    .strokeBorder(
-                        colorScheme == .dark
-                            ? TitheColors.skye.opacity(TitheOpacity.subtle)
-                            : Color.black.opacity(TitheOpacity.subtle),
-                        lineWidth: 1
-                    )
-            )
+        .accessibilityHint("Opens session setup. Choose duration and apps there.")
     }
 
     // MARK: - Stats Section (hidden until earned)

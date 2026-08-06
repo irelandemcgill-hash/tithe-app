@@ -98,7 +98,14 @@ struct SessionSetupView: View {
             }
         }
         .onAppear {
-            durationMinutes = sessionService.durationMinutes
+            // The member's saved preference, not the service's last-known
+            // value — sessionService.durationMinutes still holds its default
+            // (25) until a session actually starts, which is how the home
+            // card's "45" opened setup reading "25" (founder, build-26 walk).
+            // Setup is now the ONLY door into a session, so it owns both
+            // reading and (on Begin) saving the preference.
+            durationMinutes = SessionPreferencesStore().loadDuration()
+                ?? sessionService.durationMinutes
             if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
                let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
                 activitySelection = saved
@@ -175,6 +182,9 @@ struct SessionSetupView: View {
                     guard focusAuthService.isAuthorized else { showAuthAlert = true; return }
                     TitheHaptics.commit()
                     focusAuthService.resetStrikes()
+                    // The chosen duration becomes the saved preference — the
+                    // dashboard card's chips used to own this write.
+                    SessionPreferencesStore().saveDuration(durationMinutes)
                     sessionService.startSession(durationMinutes: durationMinutes, activitySelection: activitySelection)
                     dismiss()
                 }
