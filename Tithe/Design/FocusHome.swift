@@ -48,9 +48,44 @@ enum FocusHomePalette {
     static let hairline     = espresso800.opacity(0.14)
 
     // Text tiers, named by role so callers don't reach for ramp rungs directly.
-    static let textPrimary   = espresso800
-    static let textSecondary = espresso600
-    static let textMuted     = espresso500
+    //
+    // ADAPTIVE since build 27 (audit P0-7). These are painted onto the dashboard,
+    // whose ground is the adaptive `TitheColors.background` — espressoDeep
+    // (#1E1515) in Dark Mode. `textPrimary` was the FIXED `espresso800`, the SAME
+    // #1E1515: the milestone rule ("Ten hours back. Nine sessions held.") rendered
+    // at 1.0:1 and disappeared outright, and appearance follows the system by
+    // default, so any member on a dark phone lost the dashboard's anchor line.
+    //
+    // Inverting the ramp in dark keeps every call site unchanged and preserves the
+    // three-tier hierarchy on both grounds.
+    static let textPrimary   = adaptive(light: espresso800, dark: Color(hex: "#F5EDE4"))
+    static let textSecondary = adaptive(light: espresso600, dark: Color(hex: "#C2B6B2"))
+    static let textMuted     = adaptive(light: espresso500, dark: Color(hex: "#9C8A8A"))
+
+    /// Resolves per color scheme at render time. Kept private to the palette so
+    /// every adaptive decision on this surface lives in one place.
+    private static func adaptive(light: Color, dark: Color) -> Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+        })
+    }
+
+    /// Card fill for the module layer. Was a hardcoded `Color.white.opacity(0.55)`
+    /// at the call site, which inverted to light-on-dark glass in Dark Mode.
+    static let cardFill = adaptive(
+        light: Color.white.opacity(0.55),
+        dark: Color(hex: "#2A2025").opacity(0.55)
+    )
+
+    /// Hero card ground. The espresso card sits on the adaptive dashboard ground,
+    /// which is this exact espresso in Dark Mode — the card lost its edges entirely
+    /// (1.0:1 against the ground it sat on).
+    ///
+    /// espresso600 in dark: 1.84:1 against the ground, so the card reads as a
+    /// distinct surface, while cream body copy on it still measures 8.97:1 — well
+    /// clear of AA. espresso700 was tried first and gave only 1.22:1, a card edge
+    /// you had to hunt for.
+    static let heroFill = adaptive(light: espresso800, dark: espresso600)
 
     // On-espresso tiers (the hero card, unlock, settled ground).
     static let creamMuted = butter200.opacity(0.55)

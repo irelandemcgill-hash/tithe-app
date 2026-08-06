@@ -548,6 +548,39 @@ final class SessionServiceTests: XCTestCase {
                        "the discarded early-exit record must not survive; the completion is the only record")
     }
 
+    // MARK: - Build 27 / audit P0-4: never lock behind a goal we cannot measure
+
+    /// `HKHealthStore.requestAuthorization` does not throw when the member denies
+    /// READ access, so the app used to treat "Don't Allow" as a grant. Every fetch
+    /// then resolved `?? 0`, the goal could never be met, and the member sat locked
+    /// for the whole window before being handed a carry-forward debt.
+    ///
+    /// The rule: an unmeasurable goal clears out as a plain early exit — the same
+    /// precedent already set for "no goal configured".
+    func testEarnBack_refusesToLock_whenHealthReadsAreUnverified() {
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.healthReadsVerified)
+        defer { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.healthReadsVerified) }
+
+        let shield = MockShieldEnforcement()
+        let svc = SessionService(store: MockSessionStore(),
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+        defer { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.selectedMethod) }
+
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        XCTAssertEqual(svc.phase, .fitnessExitDecision, "precondition: on the fitness decision screen")
+
+        svc.chooseFitnessEarnBack()
+
+        XCTAssertEqual(svc.phase, .earlyExit,
+                       "an unmeasurable goal must clear out, never lock the member in")
+        XCTAssertGreaterThan(shield.clearCallCount, 0,
+                             "shields must come down when we cannot observe the goal")
+    }
+
     // MARK: - Build 27 / audit P0-3: the earn-back must survive a foreground
 
     /// `reconcile()` used `phase.isActive`, which is true for

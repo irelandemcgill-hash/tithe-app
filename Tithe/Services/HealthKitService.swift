@@ -59,14 +59,71 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
 
         do {
             try await healthStore.requestAuthorization(toShare: [], read: readTypes)
+            // requestAuthorization does NOT throw when the member denies READ
+            // access — Apple hides read status deliberately, so a denial is
+            // indistinguishable from a grant at this call site. Setting
+            // isAuthorized here was therefore a guess, and when it guessed wrong
+            // the member was locked behind a goal we could never observe: every
+            // fetch resolved `?? 0`, the goal could never be met, and the window
+            // closed into an undeserved carry-forward debt (audit P0-4).
+            //
+            // Probe with a real query instead and read the error HealthKit
+            // actually reports.
+            let verified = await probeReadAccess()
             await MainActor.run {
-                self.isAuthorized = true
+                self.isAuthorized = verified
+                // SessionService reads this before arming an earn-back lock; it
+                // has no reference to this service.
+                AppGroup.defaults.set(verified, forKey: AppGroup.Keys.healthReadsVerified)
+                if !verified {
+                    self.errorMessage = "Tithe can't read your health data, so it can't hold you to a movement goal. You can grant access in Settings › Health › Data Access."
+                }
             }
-            await refreshAll()
+            if verified { await refreshAll() }
         } catch {
             await MainActor.run {
+                self.isAuthorized = false
                 self.errorMessage = "Unable to access health data. You can update this in Settings."
             }
+        }
+        #endif
+    }
+
+    /// Runs one real query and reports whether HealthKit will actually serve reads.
+    ///
+    /// A denial surfaces as `HKError.errorAuthorizationDenied` /
+    /// `errorAuthorizationNotDetermined` on the query callback — the one channel
+    /// Apple leaves open. A successful query means reads work even when it returns
+    /// no samples (a member who simply hasn't walked yet). Any other error is
+    /// treated as unverified: this gates a lockout, so ambiguity must fail safe.
+    private func probeReadAccess() async -> Bool {
+        #if DEBUG
+        return true
+        #else
+        let stepType = HKQuantityType.quantityType(forIdentifier: .stepCount)!
+        let now = Date()
+        let startOfDay = Calendar.current.startOfDay(for: now)
+        let predicate = HKQuery.predicateForSamples(withStart: startOfDay, end: now, options: .strictStartDate)
+
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(
+                quantityType: stepType,
+                quantitySamplePredicate: predicate,
+                options: .cumulativeSum
+            ) { _, _, error in
+                guard let error else {
+                    continuation.resume(returning: true)
+                    return
+                }
+                let code = (error as? HKError)?.code
+                if code == .errorAuthorizationDenied || code == .errorAuthorizationNotDetermined {
+                    TitheLog.session.error("HealthKit read access denied — fitness consequences must not be armed")
+                } else {
+                    TitheLog.session.error("HealthKit probe failed (\(error.localizedDescription)) — treating as unverified")
+                }
+                continuation.resume(returning: false)
+            }
+            healthStore.execute(query)
         }
         #endif
     }

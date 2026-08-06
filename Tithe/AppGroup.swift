@@ -205,6 +205,17 @@ enum AppGroup {
         /// Written by FitnessConsequenceService on polling start; read by ShieldConfigExtension.
         static let fitnessGoalType = "tithe.fitness.goalType"
 
+        /// Bool — whether HealthKit has been PROVEN to serve reads (a real probe
+        /// query returned without an authorization error). Written by
+        /// HealthKitService.requestAuthorization; read by SessionService before it
+        /// arms an earn-back lock.
+        ///
+        /// Absent/false means unverified, and unverified must never lock a member
+        /// out: `requestAuthorization` does not throw on READ denial, so the app
+        /// previously treated "Don't Allow" as a grant and held members behind a
+        /// goal it could not observe (audit P0-4).
+        static let healthReadsVerified = "tithe.fitness.healthReadsVerified"
+
         // MARK: Compound Fitness Goal (optional secondary metric — steps AND active minutes)
 
         /// Double — current progress toward the OPTIONAL secondary fitness metric.

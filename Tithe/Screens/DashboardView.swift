@@ -529,7 +529,9 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: FocusHomeMetrics.heroRadius, style: .continuous)
-                .fill(FocusHomePalette.espresso800)
+                // Adaptive: in Dark Mode the dashboard ground IS espresso800, so a
+                // fixed espresso800 card had no edges at all (audit P0-7).
+                .fill(FocusHomePalette.heroFill)
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Hours reclaimed \(value) \(unit). \(chip). \(foot). \(target).")
@@ -714,7 +716,9 @@ struct DashboardView: View {
     /// defines them (flagged for the designer); this is the derivation.
     private var moduleCardBackground: some View {
         RoundedRectangle(cornerRadius: FocusHomeMetrics.cardRadius, style: .continuous)
-            .fill(Color.white.opacity(0.55))
+            // Was a hardcoded white glass, which inverted to light-on-dark in Dark
+            // Mode against the adaptive dashboard ground (audit P0-7).
+            .fill(FocusHomePalette.cardFill)
             .overlay(
                 RoundedRectangle(cornerRadius: FocusHomeMetrics.cardRadius, style: .continuous)
                     .strokeBorder(FocusHomePalette.borderSubtle, lineWidth: 1)

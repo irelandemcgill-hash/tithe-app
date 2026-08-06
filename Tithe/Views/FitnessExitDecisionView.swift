@@ -118,7 +118,7 @@ struct FitnessExitDecisionView: View {
             if isRepeatBreak {
                 Text("This is the second break this week. The pattern is on the record.")
                     .font(TitheTypography.bodyMedium)
-                    .foregroundColor(TitheColors.destructive)
+                    .foregroundColor(TitheColors.immersiveDestructive)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 300)
             } else {
@@ -186,7 +186,7 @@ struct FitnessExitDecisionView: View {
             HStack(alignment: .top, spacing: 16) {
                 Image(systemName: icon)
                     .font(.system(size: 22))
-                    .foregroundColor(selectedOption == option ? TitheColors.interactive : TitheColors.immersiveSubtle)
+                    .foregroundColor(selectedOption == option ? TitheColors.immersiveInteractive : TitheColors.immersiveSubtle)
                     .frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -209,7 +209,7 @@ struct FitnessExitDecisionView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
                             .stroke(
-                                selectedOption == option ? TitheColors.interactive : Color.clear,
+                                selectedOption == option ? TitheColors.immersiveInteractive : Color.clear,
                                 lineWidth: 1.5
                             )
                     )

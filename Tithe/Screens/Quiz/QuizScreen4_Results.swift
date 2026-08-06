@@ -108,11 +108,11 @@ struct QuizScreen4_Results: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .background(isIncluded ? TitheColors.interactive : .clear)
+            .background(isIncluded ? TitheColors.immersiveInteractive : .clear)
             .overlay(
                 RoundedRectangle(cornerRadius: TitheRadius.none)
                     .strokeBorder(
-                        isIncluded ? TitheColors.interactive : TitheColors.cream.opacity(0.25),
+                        isIncluded ? TitheColors.immersiveInteractive : TitheColors.cream.opacity(0.25),
                         lineWidth: 1
                     )
             )

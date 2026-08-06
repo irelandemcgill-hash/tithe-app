@@ -267,6 +267,25 @@ enum TitheColors {
     // the quiet visual restraint that distinguishes these screens.
     static let immersiveSubtle = Color(hex: "8E8B87").opacity(0.75) // stone 75%
     static let holdProgress = Color(hex: "A8C8E6")         // skye
+
+    // MARK: Immersive state colors (fixed — the counterpart the family was missing)
+    //
+    // The immersive screens force a dark ground, but their SELECTION, ACCENT, and
+    // WARNING colors were reaching for the adaptive semantic tokens above. Those
+    // resolve against the SYSTEM color scheme, not the screen's — so in Light Mode
+    // `interactive` became rougeDark (#69161D) on espressoDeepest (#151210) at
+    // ~1.4:1, and the member could not see which exit option they had selected on
+    // a consequence screen. `destructive` did the same to the repeat-break line,
+    // and `accent` to the "Return" button on the completion screen (audit P0-7).
+    //
+    // Rule for any always-dark surface: pair `immersive*` grounds with `immersive*`
+    // state colors. Never mix an adaptive token onto a fixed ground.
+    static let immersiveInteractive = Color(hex: "A8C8E6")  // skye — the dark-ground selection color
+    static let immersiveAccent = Color(hex: "F5EDE4")       // cream — CTA fill that reads on espresso
+    static let immersiveAccentForeground = Color(hex: "1E1515") // espressoDeep — label on that fill
+    /// Warning/consequence text on a dark ground. Oxblood at full strength is
+    /// unreadable there; this is the brand rouge lifted to carry AA on espresso.
+    static let immersiveDestructive = Color(hex: "E8908F")
 }
 
 // MARK: - Typography Tokens

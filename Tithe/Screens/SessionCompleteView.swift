@@ -226,10 +226,15 @@ struct SessionCompleteView: View {
         }) {
             Text("Return")
                 .font(TitheTypography.ctaMedium)
-                .foregroundColor(TitheColors.accentForeground)
+                // Immersive pair, not the adaptive one: this screen forces a dark
+                // ground, so `TitheColors.accent` resolved to espresso (#2A2025) on
+                // espressoDeepest (#151210) in Light Mode — ~1.3:1, leaving the label
+                // floating with no button under it on the terminal screen of every
+                // session (audit P0-7).
+                .foregroundColor(TitheColors.immersiveAccentForeground)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 54)  // min, not fixed: AX text sizes wrap, never clip
-                .background(TitheColors.accent)
+                .background(TitheColors.immersiveAccent)
                 .cornerRadius(TitheRadius.card)
         }
         .buttonStyle(TithePrimaryButtonStyle())

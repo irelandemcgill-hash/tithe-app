@@ -738,9 +738,19 @@ final class SessionService: ObservableObject {
         // so both reapplyShields and loadScheduledEnd can read them here.
         let scheduledEnd = loadScheduledEnd() ?? Date()
 
-        guard let goal = CompoundFitnessGoal.fromOnboarding() else {
-            // No real goal configured — never lock the user out with an unmeetable
-            // target. Clear out as a plain early exit instead.
+        // Two ways a target can be unmeetable, and both must clear out rather than
+        // lock: no goal configured, or no proven HealthKit read access. The second
+        // is the one that shipped broken — `requestAuthorization` does not throw on
+        // READ denial, so a member who tapped "Don't Allow" was held behind a goal
+        // whose progress always read 0, for the entire window, and then handed a
+        // carry-forward debt they had no way to avoid (audit P0-4).
+        let healthReadable = AppGroup.defaults.bool(forKey: AppGroup.Keys.healthReadsVerified)
+        guard let goal = CompoundFitnessGoal.fromOnboarding(), healthReadable else {
+            if !healthReadable {
+                TitheLog.session.error("chooseFitnessEarnBack: health reads unverified — refusing to lock; clearing out as a plain early exit")
+            }
+            // Never lock the user out with an unmeetable target. Clear out as a
+            // plain early exit instead.
             shieldService.clearShields()
             clearActiveSession()
             phase = .earlyExit

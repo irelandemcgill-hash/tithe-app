@@ -455,12 +455,29 @@ exports.createDwollaCustomer = onCall(
 
     const uid = request.auth.uid;
     const {
-      firstName, lastName, email,
+      firstName, lastName,
       address1, city, state, postalCode, dateOfBirth, ssn,
     } = request.data;
 
-    if (!firstName || !lastName || !email) {
-      throw new Error("firstName, lastName, and email are required");
+    // Email comes from the VERIFIED auth token, never from the payload.
+    //
+    // It used to be destructured from request.data and passed straight into the
+    // Dwolla customer lookup below. On a "Duplicate" error that lookup finds the
+    // customer owning THAT email — so submitting a victim's address made the
+    // function POST the caller's KYC body (name, address, DOB, SSN) onto the
+    // victim's Dwolla Customer, then persist the victim's customer URL onto the
+    // caller's own user doc. An authenticated identity-overwrite of a stranger's
+    // verified banking identity (audit 2026-08-06, P0-6).
+    const email = request.auth.token?.email;
+
+    if (!firstName || !lastName) {
+      throw new Error("firstName and lastName are required");
+    }
+    if (!email) {
+      throw new HttpsError(
+        "failed-precondition",
+        "A verified email address is required. Sign in with an email-backed account.",
+      );
     }
 
     const hasKyc = !!(address1 && city && state && postalCode && dateOfBirth && ssn);
