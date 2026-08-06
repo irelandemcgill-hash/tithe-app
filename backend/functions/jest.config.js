@@ -21,6 +21,5 @@ module.exports = {
     "^firebase-functions/v2/firestore$": "<rootDir>/__tests__/mocks/firebase-functions-v2-firestore.js",
     "^firebase-functions/v2/scheduler$": "<rootDir>/__tests__/mocks/firebase-functions-v2-scheduler.js",
     "^plaid$": "<rootDir>/__tests__/mocks/plaid.js",
-    "^dwolla-v2$": "<rootDir>/__tests__/mocks/dwolla-v2.js",
   },
 };

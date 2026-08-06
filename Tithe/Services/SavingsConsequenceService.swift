@@ -93,47 +93,21 @@ class SavingsConsequenceService: ObservableObject {
     // MARK: - Live Implementation
 
     private func liveTransfer(userId: String, amount: Double, sessionId: String, authorizationText: String) async -> TransferResult {
-        do {
-            // Use Dwolla me-to-me transfer (checking → savings)
-            let callable = Functions.functions().httpsCallable("initiateDwollaTransfer")
-            let result = try await callable.call([
-                "amount": amount,
-                "sessionId": sessionId,
-                "authorizationText": authorizationText
-            ])
-
-            guard let data = result.data as? [String: Any] else {
-                transferState = .failed(error: "Invalid response")
-                return TransferResult(success: false, transferId: nil)
-            }
-
-            let success = data["success"] as? Bool ?? false
-            let transferId = data["transferId"] as? String
-
-            if success {
-                transferState = .completed(amount: amount)
-                TitheLog.savings.info("Dwolla transfer initiated: \(transferId ?? "unknown")")
-            } else {
-                let errorMessage = data["error"] as? String ?? "Transfer failed"
-                // Detect missing funding sources — user needs to link accounts
-                if errorMessage == "fundingSourcesNotLinked" || errorMessage == "userNotFound" {
-                    transferState = .needsRelink
-                } else if errorMessage.contains("ITEM_LOGIN_REQUIRED") || errorMessage == "accessTokenNotFound" {
-                    transferState = .needsRelink
-                } else if errorMessage == "insufficientFunds" {
-                    let available = data["available"] as? Double ?? 0
-                    transferState = .insufficientFunds(available: available)
-                } else {
-                    transferState = .failed(error: errorMessage)
-                }
-            }
-
-            return TransferResult(success: success, transferId: transferId)
-
-        } catch {
-            transferState = .failed(error: error.localizedDescription)
-            return TransferResult(success: false, transferId: nil)
-        }
+        // NO TRANSFER RAIL EXISTS. Dwolla was retired 2026-08-06 (priced out at a
+        // ~$5k/mo enterprise floor on Jul 21; direction ratified as verified
+        // self-transfer, Decisions #23-#27) and `initiateDwollaTransfer` is deleted.
+        //
+        // This must fail rather than call a callable that no longer exists: the
+        // consequence pipeline reads a failed transfer as `.owed`, which is the
+        // honest outcome — the obligation stands and stays visible in the ledger
+        // until a rail can settle it. Silently succeeding, or erroring as
+        // "unknown", would both be worse.
+        //
+        // Unreachable today: savings is gated dark by config/launch.savingsEnabled
+        // and Screen6_Redirect hides the Future method while that flag is false.
+        TitheLog.savings.error("liveTransfer called with no rail configured — Dwolla retired 2026-08-06, self-transfer not yet built. Recording as owed.")
+        transferState = .failed(error: "No transfer rail is configured.")
+        return TransferResult(success: false, transferId: nil)
     }
 
     // MARK: - Transfer Status
@@ -141,20 +115,12 @@ class SavingsConsequenceService: ObservableObject {
     /// Checks the status of a Dwolla transfer.
     /// Returns the current status string: "pending", "processed", "failed", "cancelled"
     func checkTransferStatus(transferId: String) async -> String? {
-        do {
-            let callable = Functions.functions().httpsCallable("getDwollaTransferStatus")
-            let result = try await callable.call(["transferId": transferId])
-
-            guard let data = result.data as? [String: Any],
-                  let success = data["success"] as? Bool, success,
-                  let status = data["status"] as? String else {
-                return nil
-            }
-
-            return status
-        } catch {
-            TitheLog.savings.error("getDwollaTransferStatus error: \(error.localizedDescription)")
-            return nil
-        }
+        // `getDwollaTransferStatus` is deleted with the rest of the Dwolla
+        // integration (2026-08-06). Returning nil means "no new information",
+        // which ConsequenceService.checkPendingTransfers already treats as
+        // leave-as-is and retry later — the correct behaviour when there is no
+        // rail to reconcile against.
+        TitheLog.savings.error("checkTransferStatus called with no rail configured — Dwolla retired 2026-08-06")
+        return nil
     }
 }

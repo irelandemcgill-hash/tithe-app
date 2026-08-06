@@ -25,63 +25,6 @@ final class BankConnectionServiceTests: XCTestCase {
         KeychainService.clear(key: .destination)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.linkedAccount)
     }
-
-    // MARK: - KYC adjudication branch table (pure)
-
-    func test_kycMapping_verified() {
-        XCTAssertEqual(
-            BankConnectionService.dwollaCustomerResult(from: ["success": true, "status": "verified"]),
-            .verified
-        )
-    }
-
-    func test_kycMapping_retry() {
-        XCTAssertEqual(
-            BankConnectionService.dwollaCustomerResult(from: ["success": true, "status": "retry"]),
-            .retry
-        )
-    }
-
-    func test_kycMapping_document() {
-        XCTAssertEqual(
-            BankConnectionService.dwollaCustomerResult(from: ["success": true, "status": "document"]),
-            .needsDocument
-        )
-    }
-
-    func test_kycMapping_suspendedAndDeactivated() {
-        XCTAssertEqual(
-            BankConnectionService.dwollaCustomerResult(from: ["success": true, "status": "suspended"]),
-            .suspended
-        )
-        XCTAssertEqual(
-            BankConnectionService.dwollaCustomerResult(from: ["success": true, "status": "deactivated"]),
-            .suspended
-        )
-    }
-
-    func test_kycMapping_legacyVerifiedBoolAndUnverifiedDefault() {
-        XCTAssertEqual(
-            BankConnectionService.dwollaCustomerResult(from: ["success": true, "verified": true]),
-            .verified
-        )
-        XCTAssertEqual(
-            BankConnectionService.dwollaCustomerResult(from: ["success": true]),
-            .unverified
-        )
-    }
-
-    func test_kycMapping_failureAndMissingSuccess() {
-        XCTAssertEqual(
-            BankConnectionService.dwollaCustomerResult(from: ["success": false, "status": "verified"]),
-            .failed
-        )
-        XCTAssertEqual(
-            BankConnectionService.dwollaCustomerResult(from: [:]),
-            .failed
-        )
-    }
-
     // MARK: - Link state machine (mock mode — no Plaid, no Firebase)
 
     func test_mockFetchLinkToken_reachesReady() async {

@@ -204,27 +204,6 @@ class BankConnectionService: ObservableObject {
         }
     }
 
-    // MARK: - KYC Adjudication Mapping
-
-    /// Maps the createDwollaCustomer callable's payload to the KYC
-    /// adjudication result — the branch table Dwolla's production onboarding
-    /// rides on. Pure and static so it is unit-testable without a network
-    /// (2026-07, founder-approved test seams); behavior is identical to the
-    /// previous inline mapping.
-    static func dwollaCustomerResult(from data: [String: Any]) -> DwollaCustomerResult {
-        guard let success = data["success"] as? Bool, success else { return .failed }
-        // Sandbox auto-verifies; production may return retry / document /
-        // suspended on a created-but-unverified customer.
-        let status = (data["status"] as? String)?.lowercased() ?? ""
-        switch status {
-        case "verified": return .verified
-        case "retry": return .retry
-        case "document": return .needsDocument
-        case "suspended", "deactivated": return .suspended
-        default: return (data["verified"] as? Bool) == true ? .verified : .unverified
-        }
-    }
-
     // MARK: - Live Implementation
 
     private func liveFetchLinkToken() async {
@@ -376,101 +355,27 @@ class BankConnectionService: ObservableObject {
         }
     }
 
-    /// Outcome of a Dwolla customer create/upgrade. `.verified` is required for the
-    /// savings me-to-me ACH path; the other states surface Dwolla's KYC adjudication
-    /// (production does not auto-verify like sandbox).
-    enum DwollaCustomerResult: Equatable {
-        case verified
-        case unverified     // created, but not verified (e.g. charity-only, or KYC not conclusive)
-        case retry          // KYC data mismatch — the user can correct and resubmit
-        case needsDocument  // Dwolla requires a document to verify (handled out of app)
-        case suspended      // account restricted/suspended
-        case failed         // the call itself failed
-    }
-
-    /// Creates a Dwolla customer for the authenticated user.
-    /// Called once during onboarding after account creation.
-    func createDwollaCustomer(
-        firstName: String,
-        lastName: String,
-        email: String,
-        address1: String? = nil,
-        city: String? = nil,
-        state: String? = nil,
-        postalCode: String? = nil,
-        dateOfBirth: String? = nil,
-        ssn: String? = nil
-    ) async -> DwollaCustomerResult {
-        do {
-            var payload: [String: Any] = [
-                "firstName": firstName,
-                "lastName": lastName,
-                "email": email
-            ]
-            // KYC fields are sent only when ALL are present. The backend then creates
-            // (or upgrades an existing unverified customer) to a VERIFIED Dwolla customer,
-            // which is required for the savings me-to-me ACH consequence. Absent → unverified
-            // (sufficient for charity). SSN is passed through to Dwolla, never persisted by us.
-            if let address1, let city, let state, let postalCode, let dateOfBirth, let ssn,
-               !address1.isEmpty, !city.isEmpty, !state.isEmpty,
-               !postalCode.isEmpty, !dateOfBirth.isEmpty, !ssn.isEmpty {
-                payload["address1"] = address1
-                payload["city"] = city
-                payload["state"] = state
-                payload["postalCode"] = postalCode
-                payload["dateOfBirth"] = dateOfBirth
-                payload["ssn"] = ssn
-            }
-
-            let callable = Functions.functions().httpsCallable("createDwollaCustomer")
-            let result = try await callable.call(payload)
-
-            guard let data = result.data as? [String: Any] else {
-                TitheLog.bank.error("createDwollaCustomer returned malformed payload")
-                return .failed
-            }
-
-            let outcome = Self.dwollaCustomerResult(from: data)
-            if outcome == .failed {
-                TitheLog.bank.error("createDwollaCustomer returned failure")
-            } else {
-                TitheLog.bank.info("Dwolla customer created (\(String(describing: outcome)))")
-            }
-            return outcome
-        } catch {
-            TitheLog.bank.error("createDwollaCustomer error: \(error.localizedDescription)")
-            return .failed
-        }
-    }
 
     /// Creates a Dwolla funding source from the linked Plaid account for the given purpose.
     /// Called after each successful Plaid Link + token exchange.
+    /// NO TRANSFER RAIL EXISTS. Always returns false.
+    ///
+    /// Dwolla was retired on 2026-08-06 (priced out Jul 21 at a ~$5k/mo enterprise
+    /// floor; direction ratified as verified self-transfer, Decisions #23-#27) and
+    /// its backend callables are deleted. The savings path is gated dark by
+    /// `config/launch.savingsEnabled`, and `Screen6_Redirect` filters the Future
+    /// method out of onboarding while that flag is false, so no member can reach
+    /// this today.
+    ///
+    /// Kept as an explicit, honest failure rather than deleted outright because two
+    /// UI surfaces still call it (SettingsView, Screen9B_LinkAccounts); removing
+    /// their bank-linking sections is a product decision, not a cleanup, and is
+    /// tracked as follow-up. Returning false makes those surfaces fail visibly if
+    /// the flag is ever flipped before a rail exists — which is the correct
+    /// behaviour, and strictly better than calling a callable that no longer
+    /// exists and reading the resulting network error as "unknown".
     func createDwollaFundingSource(purpose: LinkingPurpose, accountName: String? = nil) async -> Bool {
-        let purposeString: String
-        switch purpose {
-        case .source: purposeString = "source"
-        case .destination: purposeString = "destination"
-        }
-
-        var params: [String: Any] = ["purpose": purposeString]
-        if let name = accountName { params["accountName"] = name }
-
-        do {
-            let callable = Functions.functions().httpsCallable("createDwollaFundingSource")
-            let result = try await callable.call(params)
-
-            guard let data = result.data as? [String: Any],
-                  let success = data["success"] as? Bool, success else {
-                let errorMsg = (result.data as? [String: Any])?["error"] as? String ?? "unknown"
-                TitheLog.bank.error("createDwollaFundingSource failed: \(errorMsg)")
-                return false
-            }
-
-            TitheLog.bank.info("Dwolla \(purposeString) funding source created")
-            return true
-        } catch {
-            TitheLog.bank.error("createDwollaFundingSource error: \(error.localizedDescription)")
-            return false
-        }
+        TitheLog.bank.error("createDwollaFundingSource called with no transfer rail configured — Dwolla retired 2026-08-06, self-transfer not yet built. Refusing.")
+        return false
     }
 }
