@@ -1,115 +1,166 @@
-<!-- /autoplan restore point: n/a — plan authored fresh 2026-08-06 -->
 # Verified Self-Transfer — engineering plan
 
-**Status:** REVIEWED and REVISED (`/autoplan`, 2026-08-06). Four premises ruled by the
-founder at the premise gate; three independent review voices (CEO / eng / design) ran
-against the first draft. Codex unavailable on this machine, so review was single-model —
-noted, not hidden.
+**Status:** REVIEWED, REVISED, DEFECTS CLOSED (`/autoplan` 2026-08-06, corrections same day).
+Three independent review voices ran against the first draft (Codex unavailable on this
+machine, so single-model — noted, not hidden). 18 defects were found, including three of
+the author's own. **All 18 are resolved in the text below**; the register at §10 records
+each one and how, so nothing is silently absorbed.
 
 > ## ⚠️ SEQUENCING RULING — do not start Phase A
 >
 > **P4: telemetry now, build after the data.** `ConsequenceTelemetry` shipped
-> outcome-by-method recording today (`settled` / `owed`). The charity path already runs
-> the same experiment this feature depends on — member leaves the app, moves real money,
-> comes back — under *easier* conditions (card checkout, no bank auth). Watch that
-> settled/owed ratio for 30 days after launch. **Build the version that data justifies,
-> not this one.** Everything below is the design of record for when that gate opens.
+> outcome-by-method recording (`settled` / `owed`) on 2026-08-06. The charity path already
+> runs the experiment this whole feature depends on — member leaves the app, moves real
+> money, comes back — under *easier* conditions (card checkout, no bank auth, no account
+> navigation). Watch that settled/owed ratio for 30 days after launch. **Build the version
+> that data justifies.** Everything below is the design of record for when that gate opens.
 
 ## Founder rulings at the premise gate (2026-08-06)
 
 | Premise | Ruling |
 |---|---|
-| **P1** — is self-transfer better product, or rationalization? | **Reframed honestly.** Not "the silent debit was weaker product." The true statement: *we chose the option enforceable at our stage; it carries a real salience benefit and a real deterrence cost, and we buy the deterrence back with a tooth.* The "better product" framing is retired — it arrived the same day as the vendor's price quote and was then declared out of scope for review, which is the signature of a rationalization. |
-| **P2** — does V1 have teeth? | **Yes, one.** An unsettled obligation blocks starting a NEW session. Zero new infrastructure; uses existing settlement machinery. **This supersedes designer-brief §101's "display plus presence, no gate"** — Daniel must be told, it changes the standing surfaces' job. |
-| **P3** — the recall mechanic | **Keep the act, drop the secrecy.** Screen ③ shows the amount as a quiet reference line and still requires the member to type it. No autofill, no prefill, terminal slide unchanged. The secret was never secret: 19 possible values ($10–$100 in $5 steps), revealed on the second attempt, and "Copy transfer details" puts it on the clipboard. **Supersedes designer-brief §5③ and §7.** |
-| **P4** — build now or after data? | **After.** See the ruling box above. |
+| **P1** — better product, or rationalization? | **Reframed honestly.** The true statement: *we chose the option enforceable at our stage; it carries a real salience benefit and a real deterrence cost, and we buy the deterrence back with a tooth.* The "silent auto-debit was the weaker product" framing is retired — it arrived the same day as the vendor's price quote and was then declared out of scope for review. |
+| **P2** — does V1 have teeth? | **Yes, one.** An unsettled obligation blocks starting a NEW session. Uses existing settlement machinery. **Supersedes designer-brief §101** ("display plus presence, no gate"). |
+| **P3** — the recall mechanic | **Keep the act, drop the secrecy.** Screen ③ shows the amount as a quiet reference line and still requires typing it. **Supersedes designer-brief §5③ and §7.** |
+| **P4** — build now or after data? | **After.** See the ruling box. |
 
 ---
 
 ## 1. What we are building, in one paragraph
 
-The member breaks a Future-path session. Tithe shows the amount and their own two
-linked accounts, and unlocks nothing. The member leaves, moves their own money at
-their own bank, comes back, states the amount from memory, and slides. Apps unlock on
-that attestation. Tithe then verifies the real movement against read-only Plaid
-transaction data inside a bounded window, and resolves the obligation to one of four
-states. Tithe never initiates, holds, routes, or instructs. It witnesses.
+The member breaks a Future-path session. Tithe shows the amount and their own two linked
+accounts, and unlocks nothing. The member leaves, moves their own money at their own bank,
+comes back, types the amount, and slides. Apps unlock on that attestation. Tithe then
+verifies the real movement against read-only Plaid transaction data inside a bounded
+window and resolves the obligation. An unsettled obligation blocks the next session.
+Tithe never initiates, holds, routes, or instructs. It witnesses.
 
-**The engineering problem is not the rail. There is no rail.** It is (a) matching a
-real bank transfer to an expected one with high enough confidence to be fair in both
-directions, and (b) never punishing a member for our own uncertainty.
+**The engineering problem is not the rail. There is no rail.** It is (a) matching a real
+bank transfer to an expected one with enough confidence to be fair *in both directions*,
+and (b) never punishing a member for our own uncertainty.
+
+**P2 raises the stakes on both.** Once unsettled blocks a session, a false-settle lets
+someone off and a false-unsettle locks a paying member out of the product. Under
+display-only standing these were bookkeeping errors; now they are the feature.
 
 ---
 
 ## 2. What Transactions approval changes
 
-The brief assumed balance-delta verification with Transactions as a maybe. Both are
-now available, and they are not equivalent:
-
 | | Balance-delta | Transactions (approved) |
 |---|---|---|
-| Signal | destination balance rose by ~$X in the window | an actual debit line and credit line with descriptions, dates, amounts |
-| Confuses with | any deposit — paycheck, refund, another transfer | very little; we match the pair |
-| Latency | next balance refresh | webhook-driven, and forceable via Refresh |
-| Same-institution internal transfers | often invisible (net zero if both accounts are in one balance view) | visible as two posted lines |
+| Signal | destination balance rose ~$X in window | actual debit and credit lines with dates and amounts |
+| Confuses with | any deposit — paycheck, refund, transfer | little, when we match the pair *and* exclude recurrence |
+| Latency | next balance refresh | webhook-driven, forceable via Refresh |
+| Same-institution internals | often nets to zero in one balance view | visible as two posted lines |
 
-**Refresh Transactions is the seamlessness unlock.** Without it, verification waits
-for Plaid's scheduled pull (typically a few times daily). With it, `attestTransfer`
-fires `/transactions/refresh` on both Items and the webhook usually arrives in
-seconds-to-minutes. The member can plausibly see "confirmed" before they put the phone
-down. **Design consequence:** the "Unlocked" screen should be built to accommodate a
-resolution arriving while the member is still looking at it, without turning it into a
-celebration (brand law: the app notices, it never congratulates).
+**Refresh Transactions collapses latency.** `attestTransfer` fires `/transactions/refresh`
+on both Items and the webhook typically lands in seconds-to-minutes, so a resolution can
+arrive while the member is still on the unlock screen. See §6 for how that lands without
+becoming a celebration, and §5 for the rate-limit ceiling.
 
-**Recommendation: use both, ranked.** Transactions is the primary evidence. Balance-delta
-becomes a corroborating signal and the fallback when an Item's Transactions consent is
-missing or a refresh fails. Building only Transactions leaves us blind whenever Plaid
-degrades; building only balance-delta throws away the approval we just got.
+**Both, ranked.** Transactions is primary evidence; balance-delta is the fallback when an
+Item lacks Transactions consent or a refresh fails. Transactions alone leaves us blind
+whenever Plaid degrades; balance-delta alone throws away the approval.
 
 ---
 
 ## 3. Data model
 
-### `expectedTransfers/{transferId}` — server-owned, client-write denied
+### The normalized candidate — one type, one place *(closes D8)*
+
+Every Plaid transaction is normalized **once**, on read, before any comparison:
+
+```
+Candidate {
+  txnId              string     the POSTED id (never a pending id — see §4)
+  pendingTxnId       string?    Plaid's pending_transaction_id, when supplied
+  accountId          string
+  signedCents        int        NORMALIZED: inflow POSITIVE, outflow NEGATIVE.
+                                Plaid reports depository outflow as positive, so this
+                                inverts its sign. Every comparison uses this field.
+  effectiveDate      LocalDate  account-local calendar date (Plaid `date`)
+  effectiveInstant   Instant?   only when the institution supplies `datetime`
+  isPending          bool
+  recurrenceKey      string     hash(accountId, absCents, cadenceBucket) — no description
+}
+```
+
+Rules that follow from the type:
+- **Integer cents everywhere.** No floats touch money.
+- **`TOLERANCE_CENTS = 0` with expected-as-floor.** A candidate qualifies when
+  `signedCents >= amountExpectedCents`. Under-transferring never settles; over-transferring
+  is handled by allocation (§4). A symmetric band would let a $10-floor member settle with
+  $9 and would scale the gaming surface with the amount.
+- **Account-local dates.** Timezone comes from the institution, stored on the obligation at
+  registration, defaulting to `America/New_York`. All date math happens in that zone.
+- **`authorized_date` preferred when present**, else `date`, recorded per candidate so the
+  choice is auditable.
+- **Never persisted:** `name`, `merchant_name`, `category`, `personal_finance_category`,
+  `counterparties`, or any transaction we did not claim. `recurrenceKey` is a hash, not a
+  description. Asserted by test, not by memory (§8).
+
+### `expectedTransfers/{uid}_{consequenceRecordId}` — server-owned
+
+Deterministic doc id, created with `create()`, so a double-register is a no-op rather than
+two obligations against one transfer *(closes D12)*.
 
 ```
 userId                  string     auth uid
-sessionId               string     the session whose break created this
-status                  enum       registered | attested | settled | unsettled
-                                   | unverifiable | mismatch
-amountExpected          number     dollars, from the member's configured tithe
-amountAttested          number?    what the member typed from memory
-sourceItemId            string     Plaid item (checking)
-sourceAccountId         string     Plaid account
-destItemId              string     Plaid item (savings/brokerage)
-destAccountId           string
-baselineSourceBalance   number     snapshot at registration
-baselineDestBalance     number     snapshot at registration
+consequenceRecordId     string     THE bridge to the member's local ledger (D11)
+status                  enum       registered | attested | settled | mismatch
+                                   | unverifiable | unsettled | unsettled_final
+                                   | abandoned
+amountExpectedCents     int        server-written only; never from the client (D1)
+amountAttestedCents     int?       what the member actually typed — may exceed expected (D16)
+sourceItemId/AccountId  string
+destItemId/AccountId    string
+itemIds                 [string]   [source, dest] — array-contains index (D12)
+accountTimezone         string
+baselineDestCents       int        balance snapshot at registration
+recurrenceFingerprints  [string]   recurring-credit keys on dest, captured BEFORE the
+                                   obligation existed (D3) — hashes only
+breakAt                 timestamp  the ordering floor: no candidate may predate it (D2)
 registeredAt            timestamp
 attestedAt              timestamp?
-windowEndsAt            timestamp  registeredAt + verification window
-matchedDebitTxnId       string?    the claimed source-side transaction
-matchedCreditTxnId      string?    the claimed destination-side transaction
+windowEndsAt            timestamp
+graceEndsAt             timestamp  windowEndsAt + 14d; unsettled stays reworkable (D6)
+matchedDebitTxnId       string?
+matchedCreditTxnId      string?
 evidenceGrade           enum?      pair | credit_only | balance_delta
-reversalTxnIds          [string]   log-only; never member-facing
+itemHealthUnhealthy     bool       set if EITHER item was unhealthy anytime in window (D10)
 lastCheckedAt           timestamp?
-checkAttempts           number
+checkAttempts           int
 resolvedAt              timestamp?
 ```
 
+`reversalTxnIds` is **deleted** from the model. Collecting reversal evidence and
+deliberately ignoring it was the worst of both worlds under our own minimization rule; see
+§5 for the posture chosen instead.
+
 ### `transactionClaims/{plaidTransactionId}` — the double-claim guard
 
-One document per claimed Plaid transaction, holding `{ transferId, userId, claimedAt }`.
-Written in the **same transaction** as the settle. This is what stops two obligations
-from both claiming a single $40 credit — the second write fails on `create()` and that
-obligation stays open. Without this, a member with two outstanding obligations who
-makes one transfer settles both.
+`{ transferIds: [...], userId, allocatedCents, claimedAt }`. A list, not a single id, so one
+$80 credit can legitimately settle two $40 obligations *(D7)*. Created **inside** the settle
+transaction. `allow read, write: if false` — the client has no reason to read it, and
+readable claims would leak obligation existence across tenants *(D12)*.
 
-### Rules posture
+### `processedWebhooks/{itemId}_{webhookCode}_{iat}` — delivery dedupe
 
-`expectedTransfers` and `transactionClaims` follow the `transfers` collection pattern
-already in `firestore.rules`: **client read of own docs, client write denied entirely.**
-Every mutation is server-side.
+Follows the existing `applyCommunityAggregateOnce` pattern. Plaid delivery is at-least-once
+and `plaidWebhook` has no dedupe today *(D9)*.
+
+### Rules posture *(corrects D12)*
+
+The draft claimed these follow the `transfers` pattern. They don't: `transfers` is a
+**subcollection**, enforced by path. Top-level collections need
+`resource.data.userId == request.auth.uid`, which behaves differently for `list` — the
+client query must itself be constrained or every list fails. Concretely: `expectedTransfers`
+is owner-read / write-denied; `transactionClaims` and `processedWebhooks` are fully denied.
+
+Also required: `titheAmount` and `titheMethod` join the server-managed blocklist at
+`firestore.rules:26-36`. Without that, the owner-write rule lets a member set
+`titheAmount: 0.01` *(D1)*.
 
 ---
 
@@ -119,121 +170,277 @@ Every mutation is server-side.
   BREAK (Future path)
         │
         ▼
-  registerExpectedTransfer  ── snapshot balances, set window, status=registered
-        │                      (server-side amount; client never supplies it)
-        ▼
-  member does the errand ── backgrounding clock governs the UI, not this pipeline
+  registerExpectedTransfer
+    ├─ read amount from the SERVER field only; refuse if absent        (D1)
+    ├─ snapshot dest balance
+    ├─ pull 90d dest history → store recurrence FINGERPRINTS           (D3)
+    ├─ record breakAt as the ordering floor                            (D2)
+    ├─ refuse if either Item lacks Transactions consent → unverifiable (D5)
+    └─ create() on a deterministic id                                  (D12)
         │
         ▼
-  attestTransfer ── record amountAttested, status=attested, APPS UNLOCK
-        │           └─► POST /transactions/refresh on BOTH items (best-effort)
+  member does the errand ── the backgrounding clock governs UI only, never evidence
+        │
+        ├── never returns → session resumes/expires → status = abandoned
+        │                   (invisible to the member, never standing)  (D14)
         ▼
-  ┌─────────────── evidence arrives ───────────────┐
-  │                                                 │
-  Plaid TRANSACTIONS webhook            scheduled sweep (backstop)
-  (SYNC_UPDATES_AVAILABLE)              every 30 min over open windows
-  │                                                 │
-  └────────────────► runMatcher(transferId) ◄───────┘
-                            │
-        ┌───────────────────┼───────────────────┬──────────────────┐
-        ▼                   ▼                   ▼                  ▼
-     SETTLED            MISMATCH           UNSETTLED         UNVERIFIABLE
-  pair or credit     amount landed      window lapsed,    item login_required
-  matched, claim     but wrong          no candidate      or refresh failing
-  written                                                  → prompt re-link
+  attestTransfer ── record amountAttestedCents, status=attested, APPS UNLOCK
+        │           └─► /transactions/refresh on both items (best-effort, rate-limited)
+        ▼
+  ┌──────────── evidence arrives ────────────┐
+  │                                           │
+  TRANSACTIONS webhook              scheduled sweep (30 min)
+  (TRIGGER ONLY — never the source)  over open windows + grace
+  │                                           │
+  └──────────► runMatcher(uid) ◄──────────────┘
+               reads via /transactions/get over an EXPLICIT window     (D4)
+               matches across ALL open obligations at once             (D7)
 ```
 
-### Matcher algorithm (deterministic, no ML, auditable)
+### The matcher, as an algorithm *(closes D2, D3, D4, D7, D8)*
 
-For an open `expectedTransfer`, over transactions in `[registeredAt − 1d, windowEndsAt]`:
+```
+runMatcher(uid):
+  open ← expectedTransfers where userId=uid
+                            and status in [attested, mismatch, unsettled]
+                            and now <= graceEndsAt
+  if open is empty: return
 
-1. **Candidate credits** on `destAccountId`: amount within tolerance of `amountExpected`,
-   not present in `transactionClaims`.
-2. **Candidate debits** on `sourceAccountId`: same amount test, same claim test.
-3. **Pair** a debit and credit within 3 calendar days of each other → `evidenceGrade: pair`.
-   Highest confidence. Settle.
-4. **Credit only** (no matching debit — common for same-institution internals that post
-   as one line, or when the source Item lacks Transactions) → `evidenceGrade: credit_only`.
-   Settle. *This honors packet decision #2: the money reached their savings, and that IS
-   the consequence.*
-5. **Balance-delta fallback** when neither side yields transactions but destination
-   balance rose by ≥ `amountExpected − tolerance` since baseline → `evidenceGrade:
-   balance_delta`. Settle, and record the weaker grade for later analysis.
-6. **Amount landed but outside tolerance** → `mismatch`, surfaced for reconciliation,
-   never auto-punished.
-7. **Window lapsed with no candidate** → `unsettled`.
-8. **Item unhealthy at any point in the window** (`ITEM_LOGIN_REQUIRED`, `PENDING_EXPIRATION`,
-   repeated refresh failure) → `unverifiable`, never `unsettled`. Different word, different
-   treatment, no standing impact.
+  # STATELESS read. /transactions/get with an explicit window, NOT /transactions/sync:
+  # sync's cursor is one-shot, and the webhook and the sweep share it, so whichever ran
+  # first would consume the batch and the other would see an empty page and conclude
+  # "no candidate". get() is re-readable, which is what a re-runnable matcher needs. (D4)
+  window ← [min(open.breakAt) - 2h , max(open.windowEndsAt) + 1d]
+  raw    ← plaid.transactionsGet(items(open), window)
+  cands  ← raw.map(normalize)          # §3 Candidate — cents, local dates, signed
 
-**Pending → posted.** Plaid reissues a `transaction_id` when a pending transaction posts,
-supplying `pending_transaction_id`. The matcher claims on the **posted** id, and when it
-matches a pending one it holds the settle until it posts (or the window lapses). Claiming a
-pending id would strand the claim when the id changes.
+  for each obligation o in open:
+    credits ← cands.filter(c →
+        c.accountId == o.destAccountId
+    and c.signedCents > 0                          # inflow, post-normalization
+    and after(c, o.breakAt)                        # ORDERING: never pre-break     (D2)
+    and c.recurrenceKey ∉ o.recurrenceFingerprints # NOT their standing auto-save  (D3)
+    and not claimed(c.txnId)
+    and not c.isPending )                          # claim posted ids only
 
-**Idempotency.** `runMatcher` is safe to call any number of times: terminal statuses are
-never re-opened by it, and every settle goes through the `transactionClaims` create.
+  # ALLOCATION over the whole open set, not one obligation at a time.        (D7)
+  # A member who owes 40+40 and sensibly sends ONE 80 must settle both; the draft
+  # looked for 40, found 80, matched neither, and failed them for behaving better
+  # than the model.
+  for each credit c in credits (desc by cents):
+    subset ← smallest set of open obligations whose summed amountExpectedCents
+             equals c.signedCents exactly           # open set capped at 4; brute force
+    if subset exists:
+        settle(subset, c, grade = pairedDebitExists(c) ? pair : credit_only)
+        continue
+
+  # Fallbacks, per obligation, in confidence order:
+  #  balance_delta — dest balance rose >= expected since baseline, and no transaction
+  #                  evidence is available (missing consent or refresh failure)
+  #  mismatch      — a post-break, non-recurring credit landed BELOW expected, or a
+  #                  recurrence-keyed credit coincides with the break window. Never
+  #                  auto-settled, never auto-punished: the member reconciles.       (D6)
+  #  pending held  — an identified pending candidate matches: EXTEND the window rather
+  #                  than lapsing. The evidence exists; only the posting is late.     (D6)
+  #  unverifiable  — itemHealthUnhealthy at any point in window, or consent missing.
+  #                  Never unsettled.                                                (D10)
+  #  unsettled     — window lapsed, nothing found. NON-terminal until graceEndsAt;
+  #                  a day-4 transfer still settles. Then unsettled_final.           (D6)
+```
+
+**Pending → posted.** Plaid reissues the id when a pending transaction posts and supplies
+`pending_transaction_id`. We claim the **posted** id only; claiming a pending id strands the
+claim when the id changes. Institutions supplying no `pending_transaction_id` are matched on
+`(accountId, cents, date)` and covered by test.
+
+**Recurrence fingerprints are the load-bearing fix.** They are captured at registration —
+*before* the obligation exists — so they cannot be gamed after the fact. Without this, a
+member with a standing $40/week checking→savings transfer and a $40 tithe settles every
+obligation at `pair`, the highest confidence grade, while doing nothing. That is the modal
+behavior of a savings-motivated member, which is exactly the Future-path cohort.
+
+### The settle transaction, written out *(closes D9)*
+
+```
+# OUTSIDE the transaction: all Plaid HTTP. Firestore transactions retry and re-run
+# their callback; an HTTP call inside would re-fire.
+candidate ← (already fetched above)
+
+runTransaction:
+    for each o in subset:
+        fresh ← get(o.ref)
+        if fresh.status is terminal: ABORT      # never regress a resolved obligation
+    create(transactionClaims/{candidate.txnId}, {transferIds: subset.ids, ...})
+                                                # create(), not set() — the loser fails
+    for each o in subset: update(o, status=settled, evidenceGrade, resolvedAt)
+commit
+
+on claim-create failure (another run won the race):
+    re-run candidate search EXCLUDING the now-claimed id
+    if nothing else matches: leave the obligation OPEN — never fall through to unsettled
+```
+
+**Kill-switch nuance.** `isSavingsEnabled` gates `registerExpectedTransfer` and
+`attestTransfer`. It must **not** gate `runMatcher`: it fails closed on read error, and a
+Firestore blip during a sweep must never convert open obligations into `unverifiable`.
+
+### Item health, with history *(closes D10)*
+
+`unverifiable` asks "was *this Item* unhealthy at any point in the window," which today's
+data cannot answer: health is a single per-user `plaidNeedsRelink` plus a *singular*
+`plaidRelinkItemId`, and `LOGIN_REPAIRED` on any item clears it globally — so with two
+Items, a recovering item B silently clears the flag for a still-broken item A. There is also
+no history, so an Item that broke and recovered mid-window looks healthy and the member gets
+`unsettled` instead of `unverifiable`.
+
+Required: `users/{uid}/plaidItems/{itemId}.health = { state, since, lastErrorCode }` plus
+`lastUnhealthyAt`. The matcher stamps `itemHealthUnhealthy` on the obligation as soon as
+either Item reports unhealthy, so the verdict survives a later recovery. `plaidNeedsRelink`
+stays on the user doc as a derived OR for the iOS banner.
+
+### Transactions consent migration — a real phase *(closes D5)*
+
+`createLinkToken` requests `products: ["auth"]`, so **no currently-linked Item is entitled to
+Transactions.** New links get it; existing members need update-mode Link. And
+`createRelinkToken` passes no `products` and picks `newestPlaidItem` across all items with no
+purpose filter, so it re-links an arbitrary one of the member's two Items.
+
+Required: `products: ["auth","transactions"]` on new link tokens; a per-item
+`hasTransactionsConsent` flag; `createRelinkToken` taking a `purpose` and requesting
+transactions; and a matcher precondition that an Item without the flag yields `unverifiable`,
+never `unsettled`. Confirm with Plaid whether our Data Transparency posture requires a fresh
+consent screen rather than a silent product add — that answer changes UX, not just code.
 
 ---
 
-## 5. Compliance — the part the founder called critical
+## 5. Compliance
 
-### The legal posture we are preserving
-Tithe never initiates, transmits, custodies, or instructs. The member moves their own
-money between their own accounts using their own banking credentials. Tithe reads
-consented data afterward. **Counsel Q26 is in flight and this ships behind a kill switch
-until it returns.** Nothing here is legal clearance.
+### The posture
+Tithe never initiates, transmits, custodies, or instructs. The member moves their own money
+with their own credentials; Tithe reads consented data afterward. **Counsel Q26 is in flight;
+this ships behind the kill switch until it returns.** Nothing here is legal clearance.
 
-### What that requires the code to actually do
-1. **No origination surface may exist.** With Dwolla deleted the codebase now has no
-   transfer-initiating call at all, and this plan adds none. That property should be
-   asserted by a test, not just remembered.
-2. **Amounts are server-authoritative.** `registerExpectedTransfer` reads the member's
-   configured tithe from their user document. The client never supplies the amount — a
-   client-supplied figure is how you get a $0 obligation or a $10,000 one.
-3. **Attestation is a consent record.** A new `recordConsent` type (`self_transfer_attestation`)
-   captures the exact text shown, the amount attested, and the timestamp — the same
-   auditable pattern already used for ACH authorization, minus the debit.
+### What that requires the code to do
+1. **No origination surface may exist.** With Dwolla deleted there is no transfer-initiating
+   call in the codebase, and this plan adds none. Asserted by a source-scan test (§8).
+2. **Amounts are server-authoritative — and this now requires work.** The draft asserted this
+   and was wrong: `titheAmount` is never written to Firestore; it lives only in the App Group,
+   clamped client-side. Required: `titheAmount`/`titheMethod` on the rules blocklist, a
+   `setTitheAmount` callable that clamps server-side against the same floor/cap policy, and
+   `registerExpectedTransfer` reading only that server field and refusing to register if it is
+   absent *(D1)*.
+3. **Attestation is a consent record** — `self_transfer_attestation` on `recordConsent`. The
+   attestation copy lives **server-side** with a version id; `recordConsent` currently takes
+   `text` from the client, which would make "the exact text shown" member-controlled *(D12)*.
 
-### Data minimization, which is now a live obligation
-Transactions approval widens what we can see, and the privacy posture must narrow what we
-keep. **We store transaction IDs and matched amounts. We do not store transaction
-descriptions, merchant names, categories, counterparties, or any transaction unrelated to
-an open obligation.** The matcher reads the feed and discards everything it did not claim.
+### Data minimization — a hard requirement
+Transactions approval widens what we *can* see, so the posture must narrow what we keep.
+**We store claimed transaction IDs, matched amounts, and recurrence hashes. We never persist
+descriptions, merchant names, categories, counterparties, or any transaction we did not
+claim.** The matcher reads the feed and discards the rest.
 
-**This is a hard requirement, not a preference:** the whole reason self-transfer beat
-auto-ACH on privacy is that it eliminated SSN and KYC collection. Replacing that with a
-warehouse of the member's spending history would trade one exposure for a worse one.
+This is the whole reason self-transfer beat auto-ACH on privacy — it eliminated SSN and KYC
+collection. Replacing that with a warehouse of the member's spending history would trade one
+exposure for a worse one. Enforced by test (§8), not by intent.
 
-Gated on this shipping:
-- Privacy policy updated for window-bounded transaction access (**counsel-routed**)
-- App Store data-collection declarations updated (Transactions changes the answer)
-- Retention rule: claimed transaction IDs live as long as the ledger entry; unclaimed
-  transaction data is never persisted
+Gated on activation: privacy policy updated for window-bounded transaction access
+(counsel-routed); App Store data declarations updated; retention rule — claimed IDs live as
+long as the ledger entry.
 
-### Failure-mode fairness
-Every ambiguous outcome resolves in the member's favor: `unverifiable` never touches
-standing, `mismatch` is never auto-punished, and V1 standing is display-only with no
-session gate. The system's uncertainty is Tithe's problem, never the member's.
+**Deletion.** `deleteAccount` purges only its listed subcollections, so top-level
+`expectedTransfers`/`transactionClaims` would survive account deletion holding `userId` and
+Plaid transaction IDs forever — the same orphan bug already fixed once for `transferLookup`.
+Both must be added to the purge *(D12)*.
+
+### Reversals — posture chosen, not deferred
+A member could move the money and move it back the same evening. **A settle is provisional
+until `graceEndsAt`; a detected reversal of the claimed amount flips it to `mismatch`.** This
+matches the existing rail's un-settlement semantics, which already go to real trouble to
+un-settle when money didn't stay moved. The alternative — collect `reversalTxnIds` and ignore
+them — was worse than either enforcing or not looking.
+
+### Fairness invariants
+Every ambiguous outcome resolves in the member's favor: `unverifiable` never touches standing;
+`mismatch` is never auto-punished; `unsettled` stays reworkable through grace; `abandoned` is
+invisible. **Under P2 these are load-bearing** — they are what stops the session gate from
+locking out a member whose bank was merely slow.
+
+### Rate limits
+`/transactions/refresh` is rate-limited per Item. Required: exponential backoff, a documented
+per-Item daily ceiling, and a hard rule that copy never promises speed — the slow path must be
+indistinguishable from the fast one. Plus a per-user daily ceiling on
+`registerExpectedTransfer` via the existing `users/{uid}/counters` collection, which was built
+for exactly this *(D12)*.
 
 ---
 
 ## 6. iOS work
 
-- **Consequence flow (new):** instruction screen, backgrounding clock, attestation with
-  recall entry and reveal-on-miss, unlocked screen. Per designer brief v2 §5.
-- **Backgrounding clock:** scene-phase driven, 20s server-configurable threshold. Must
-  survive the app being killed during the errand — the clock state belongs in the App
-  Group, not in a view.
-- **`ConsequenceService.future` rewire:** currently fails honestly with no rail (today's
-  interim fix). Becomes `registerExpectedTransfer` → instruction flow → `attestTransfer`.
-- **Four states in the ledger** including the `unverifiable` ≠ `unsettled` distinction.
-- **`needsRelink` surface**, promoted from dormant flag to a verification-integrity
-  requirement: a broken Item silently makes every obligation unverifiable.
-- **Shield-during-errand** (Decision #26): setup-time bank-app picker mints a token we
-  subtract from the shield set while an errand is open; web fallback for skippers.
-- **Screen9B rework:** the ACH debit authorization is wrong copy for a debit Tithe never
-  makes. Screen9A KYC stays deleted.
+### The four screens *(design defects closed inline)*
+- **① Pause** — now names the amount in body copy, at body weight. The member must not commit
+  before knowing the price *(D13)*.
+- **② Instruction** — amount leads, route beneath, Open Bank and Copy details as equal
+  courtesies. **Adds a "Stay in the session" control** in the same position and weight as ①'s
+  "Stay Focused," so the honest exit is continuous across both screens. Backing out registers
+  no obligation *(D13)*. The return line states the contract: *"Return here and tell us the
+  amount"* — a memory test you aren't told about is a gotcha. Route stacks vertically into
+  From/To above a Dynamic Type threshold rather than wrapping an arrow-joined line into
+  nonsense; the button label truncates the institution, never the verb.
+- **③ Attestation** — per **P3**, the amount is shown as a quiet reference line and the member
+  still types it. No autofill, no prefill, no remembered value; terminal slide unchanged. The
+  teeth line moves **above** the slider — the clause defining what the member agrees to must
+  precede the control they agree with, and it is the `recordConsent` payload. Accepts any entry
+  **≥ expected** and records it truthfully; only a short entry blocks *(D16)*.
+- **④ Unlocked** — carries one flat factual line about accumulation: *"That's $340 you've moved
+  to [account] this year."* Stated, never celebrated: no progress bar, no color, no icon, no
+  haptic. This is the one fact that reframes the flow from fine to deposit, and no screen
+  currently says it *(D18)*.
+
+### Fast resolution, handled deliberately
+④ is a screen that **dismisses**, never one that **resolves**. If settlement lands while the
+member is looking, the status line changes once, in place, to past tense — "Confirmed." No
+icon, no green, no haptic, no motion beyond a reduce-motion-honoring cross-fade. Layout must
+not shift; the dismiss control must not move; the screen never auto-dismisses. No spinner, no
+progress, no copy promising speed — otherwise the *slow* path starts reading as suspicion by
+contrast.
+
+### Mechanics
+- **Backgrounding clock:** scene-phase driven, 20s server-configurable, state in the App Group
+  so it survives app kill. **Cumulative** across the errand, so a member who bounces to Messages
+  for a 2FA code isn't penalized. On a **second** return under threshold, ② gains one low-key
+  line — *"I already moved it"* — advancing to ③. Silence about a state we have wrong reads as
+  broken, and the alternative teaches the member to stare at a home screen for 20 seconds, which
+  is the spoof we already concede we cannot prevent *(D17)*.
+- **Re-entry:** an open errand renders as ② on any launch, with the return line as the only
+  status. Never drop a cold-launching member onto ③ *(D14)*.
+- **Shield-during-errand** (Decision #26): setup-time bank-app picker mints the token we subtract
+  while an errand is open, web fallback for skippers. **Hard 30-minute ceiling that re-shields
+  regardless** — a permanently unshielded app is the one thing a screen-time product cannot get
+  wrong *(D14)*.
+- **Accessibility, restored from `FUTURE-PATH-SELF-TRANSFER.md` §P2 and dropped by brief v2**
+  *(D15)*: the ③ slide track is a real accessibility element with `.isButton` and a named custom
+  action ("I moved it") — the existing `SlideToAct` hangs its VoiceOver action on an *adjacent*
+  button, a pattern that does not transfer to a screen with no adjacent control. Plus a non-drag
+  commit (press-and-hold ~1s) for Switch Control, Voice Control, and tremor, carrying over the
+  existing velocity-flick forgiveness. Reduce-motion throughout.
+- **Ledger bridge** *(D11)*: `consequenceRecordId` on the obligation is the join key — today the
+  two ledgers share no identifier, and the `sessionId` you'd bridge on is a fresh random UUID
+  (`hasTriggeredForSession = UUID()`), not a session id. `ConsequenceOutcome` gains the new
+  states with **tolerant decoding** (unrecognized rawValues map to `.owed`), because it is
+  `Codable` off a persisted blob and a decode failure trips the write-refusal guard and freezes
+  the member's ledger.
+- **`mismatch` reconciliation surface** *(D6)*: shows both figures, one action to accept the real
+  amount, one to dispute. A state with no exit is a support-ticket generator.
+- **`unverifiable` surface**: reads as Tithe's problem in Tithe's voice, offers relink as the only
+  action. If an Item is already unhealthy at registration, ④ says "we'll add it to your ledger,"
+  not "we'll confirm it landed" — do not promise what we know we cannot do.
+- **P2 session gate:** an `unsettled_final` obligation blocks starting a new session, with a clear
+  path to settle. Uses existing settlement machinery.
+- **Multiple obligations** *(D8-design)*: obligations **add rather than stack** — breaking with one
+  open increases the existing obligation. Keeps ③ unambiguous and makes "$240" a single legible
+  number instead of six rows.
+- **Screen9B rework:** the ACH debit authorization is wrong copy for a debit Tithe never makes.
+  Screen9A KYC stays deleted.
 
 ---
 
@@ -241,87 +448,99 @@ session gate. The system's uncertainty is Tithe's problem, never the member's.
 
 | Phase | Contents | Gate |
 |---|---|---|
-| **A** | `expectedTransfers` + `transactionClaims` + rules; `registerExpectedTransfer`; `attestTransfer`; matcher; TRANSACTIONS webhook branch; scheduled sweep; `getVerificationStatus`. Deployed dark. | Backend tests incl. matcher edge cases |
-| **B** | Refresh Transactions wiring + latency measurement in sandbox | A green |
-| **C** | iOS consequence flow, four states, needsRelink, shield-during-errand | A+B green, designer feedback in |
-| **D** | Privacy policy + App Store declarations; counsel Q26 answered | **Blocks activation, not build** |
-| **E** | Sandbox e2e → production Plaid cutover → kill-switch flip | All above |
+| **0** | ✅ **DONE** — outcome telemetry shipped | — |
+| **0.5** | **30 days of charity settled/owed data after launch** | **P4 — blocks everything below** |
+| **A** | `setTitheAmount` + rules blocklist; Transactions consent migration (link products, per-item flag, purposeful relink); per-item health with history | D1/D5/D10 are prerequisites, not features |
+| **B** | Collections + rules + indexes; `registerExpectedTransfer`; `attestTransfer`; the matcher per §4; `/transactions/get` reads; webhook trigger + dedupe marker; sweep; `getVerificationStatus`; deleteAccount purge | The §8 test suite |
+| **C** | Refresh wiring + backoff + latency measurement | B green |
+| **D** | iOS: four screens, four states, reconciliation, relink, accessibility, session gate, ledger bridge | B+C green, designer feedback on the superseded sections |
+| **E** | Privacy policy + App Store declarations; counsel Q26 | **Blocks activation, not build** |
+| **F** | Sandbox e2e → Plaid production cutover → kill-switch flip | All above |
 
-Launch posture unchanged: **savings stays dark at launch.** Phase A can proceed in
-parallel with the P0 fix work because it ships behind the flag and touches no live path.
-
----
-
-## 8. Risks I want the review to attack
-
-1. **Matcher false-settle.** A member who did not transfer gets credited by a coincidental
-   deposit. Mitigated by pair-matching, but `credit_only` is deliberately permissive.
-   Is packet decision #2 still right now that Transactions gives us the pair?
-2. **Matcher false-unsettle.** A compliant member is marked unsettled because their bank
-   posts slowly or oddly. This is the one that damages trust. Window length is the lever.
-3. **Same-institution internals.** The case most likely to produce no usable transaction
-   pair. Balance-delta may also net to zero within one institution's view. Needs explicit
-   handling, not a footnote.
-4. **Double-claim across concurrent obligations.** Guarded by `transactionClaims`, but
-   the guard must be inside the settle transaction or it is theatre.
-5. **The clock is spoofable** by leaving the app for 20 seconds without doing anything.
-   Known and accepted: the design prices the errand, it does not prove it, and Plaid is
-   the real check. Worth confirming nobody expects otherwise.
-6. **Refresh rate limits.** `/transactions/refresh` is rate-limited per Item. A member
-   breaking sessions repeatedly could exhaust it. Need a backoff and a documented ceiling.
-7. **Transaction data retention** could quietly widen as the matcher evolves.
-8. **Standing with no gate may be too soft** to produce follow-through, which is the whole
-   product risk of self-transfer versus auto-ACH. V1.1 decision, but worth naming now.
+**The member-facing state model must be closed with design in the room before B merges.** D14,
+D16, and D7 all change `expectedTransfers`, and iOS is sequenced after the backend — so each
+would otherwise land as rework on shipped code.
 
 ---
 
-# REVIEW FINDINGS — must be fixed before any of this is built
+## 8. Tests — the deliverable of Phase B, not a gate on it
 
-Three independent voices reviewed the draft above. Every claim below was verified
-against the code by hand before it entered this list. **Sections 3–7 above are the
-pre-review draft and still contain the defects named here** — they are kept as written
-so the corrections are legible, not silently absorbed.
+The backend has 18 tests across 2 suites. This becomes the largest suite in the repo; budget
+60–80 tests, table-driven over synthetic Plaid fixtures.
 
-## Defects in my own draft (author's errors, verified)
+**Matcher correctness.** Exact match settles · under-expected rejects · over-expected allocates ·
+**a recurring $40 weekly credit does NOT settle — write this test first** · pre-break credit does
+not settle · pending-only at window end does not lapse · pending→posted claims the posted id ·
+pending→posted with no `pending_transaction_id` · same-institution single-line internal ·
+balance-delta where both accounts are at one institution and the delta nets to zero · inbound
+third-party deposit matching the amount (decide, then test the decision).
 
-| # | Defect | Evidence |
+**Allocation.** One $80 credit settles two $40 obligations · one $40 credit against two $40
+obligations settles exactly one and leaves the other OPEN (not unsettled) · $20+$20 against one
+$40 obligation.
+
+**Boundaries.** Transaction dated exactly `windowEndsAt` · member in HST/AKST transferring after
+6pm local · `date` vs `authorized_date` divergence · DST transition inside the window · sign
+convention on depository and brokerage destinations.
+
+**Concurrency.** Webhook and sweep simultaneously → one settle, one no-op · duplicate webhook
+delivery → no double claim · matcher against a settled doc is a no-op · matcher against
+`unsettled` inside grace CAN settle · against `unsettled_final` cannot.
+
+**Fairness.** Unhealthy item anytime in window → `unverifiable`, and assert it never returns
+`unsettled` for that input · unhealthy then repaired mid-window → still `unverifiable` · Item
+without Transactions consent → `unverifiable` · day-4 transfer inside grace settles.
+
+**Compliance invariants — assert, don't remember.** A source scan asserting no
+`transferCreate`/`transfers/create`/origination call exists anywhere in `functions/` · a test that
+persisted matcher output contains no `name`, `merchant_name`, `category`,
+`personal_finance_category`, or `counterparties` key, run against a fixture where those fields ARE
+populated so it fails if someone widens the write.
+
+**Security.** Client-supplied amount is ignored · double register yields one doc · user A
+referencing user B's item fails · `attestTransfer` on another user's obligation fails · emulator
+rules tests proving client writes to all three new collections are denied.
+
+---
+
+## 9. Risks that survive the fixes
+
+1. **Follow-through is the product risk, not a bug.** Auto-ACH enforced 100%; this enforces when
+   someone chooses to. P2's tooth is the mitigation and P4's telemetry is the measurement.
+   **Commit the kill criterion in writing before building:** if verified completion is under 60%
+   at 30 days, Future is retired or converted to a charged backstop.
+2. **The clock is spoofable** — leave for 20s, do nothing. Known and accepted: the design *prices*
+   the errand, it does not prove it; Plaid is the real check. Nobody should expect otherwise.
+3. **Recurrence fingerprints could over-exclude.** A member whose auto-save happens to match their
+   tithe amount may see their genuine errand excluded and land in `mismatch`. Fair direction (never
+   auto-punished), but it will generate reconciliation traffic. Measure it.
+4. **Same-institution internals** remain the weakest evidence case even with Transactions.
+5. **A card-to-cause backstop** would restore near-100% compliance and was raised as the
+   highest-leverage alternative to P2's session gate. Not chosen; revisit if completion comes in
+   low. Needs a card on file, setup consent, counsel, and an Apple review read.
+6. **Retention could quietly widen** as the matcher evolves. The §8 minimization test is the guard.
+
+---
+
+## 10. Defect register — all 18 closed
+
+| # | Defect | Resolution |
 |---|---|---|
-| **D1** | **§5.2's "amounts are server-authoritative" is false.** `titheAmount` is never written to Firestore — it lives only in the App Group, clamped client-side. Grep for `titheAmount` + `setData`/`collection(` returns nothing. And the obvious fix doesn't restore authority: `firestore.rules:24-36` lets the owner write any non-blocklisted field, and `titheAmount` isn't on the blocklist, so a member could set it to `0.01`. | `OnboardingStore.swift:71-72`, `firestore.rules:24-36` |
-| **D2** | **The matcher window admits pre-break credits.** §4 scans `[registeredAt − 1d, windowEndsAt]` and settles on `credit_only`, so yesterday's paycheck or refund settles today's obligation. | `PLAN…md:131` (this file, §4) |
-| **D3** | **Recurring transfers false-settle at the HIGHEST confidence grade.** A member with a standing $40/week checking→savings auto-save and a $40 tithe gets a matched debit *and* credit → `evidenceGrade: pair` → settle, having done nothing. `transactionClaims` does not help: it stops one credit settling two obligations, not a *new* recurring credit settling a new obligation every week. This is not an edge case — it is the modal behavior of a savings-motivated member, i.e. exactly who picks the Future path. | §4 steps 1–3 |
-| **D4** | **`/transactions/sync` destroys the evidence it delivers.** The cursor is stateful and one-shot; advancing it consumes updates permanently. The webhook path and the 30-min sweep share a per-item cursor, so whichever runs first consumes the batch and the other sees an empty page. §4's "safe to call any number of times" is false under a shared cursor. | Plaid sync semantics |
-| **D5** | **No existing Plaid Item has Transactions consent.** Link requests `products: ["auth"]` only, so Transactions applies to NEW links; every already-onboarded member needs update-mode Link. `createRelinkToken` passes no `products` and picks `newestPlaidItem` over all items with no purpose filter, so it re-links an arbitrary one of the member's two Items. The plan has no migration phase. | `backend/functions/index.js:131-132`, `:363-408` |
-| **D6** | **`unsettled` and `mismatch` are terminal with no exit.** A member whose bank posts on day 4 is permanently unsettled; a `mismatch` is "surfaced for reconciliation" with no reconciliation function, surface, or member action anywhere in the plan. §5's "every ambiguous outcome resolves in the member's favor" is violated by the mechanism most likely to fire. | §4.7, §4.6 |
-| **D7** | **No partial or aggregate allocation.** Member owes $40 + $40 and sensibly sends one $80 transfer: the matcher looks for $40, finds $80, matches neither, and both lapse to `unsettled` — punishing a member for behaving *better* than the model. | §4.1–4.3 |
-| **D8** | **Units, dates, signs, and tolerance are all unspecified.** Plaid `date` is a bank-local `YYYY-MM-DD` string with no time; `datetime` is institution-optional. Depository accounts report outflow **positive** and inflow **negative**, so §4's "amount within tolerance" never matches a credit as written. Tolerance is leaned on twice and never given a value. Amounts are modelled as `number` (dollars), inviting float comparison on money. | §3, §4 |
-| **D9** | **Idempotency is asserted, not designed.** `plaidWebhook` has no dedupe today and returns 200 on error specifically to stop retries. Plaid HTTP calls cannot live inside a Firestore transaction (transactions retry and re-run the callback). The claim-create loser's behavior is undefined — it must not fall through to `unsettled`. | `index.js:1488-1633`, `:1600`; compare `applyCommunityAggregateOnce` `:483-504` |
-| **D10** | **`unverifiable` cannot be computed from the flags that exist.** Item health is a single per-user `plaidNeedsRelink` + singular `plaidRelinkItemId`; `LOGIN_REPAIRED` on *any* item clears it globally, so with two Items a recovering item B silently clears the flag for still-broken item A. There is no history, so an Item that broke and recovered mid-window looks healthy and the member gets `unsettled` instead of `unverifiable` — the exact inversion §5 forbids. | `index.js:1543-1548`, `:1586-1591` |
-| **D11** | **The member's ledger and the server doc share no identifier.** The ledger is a UserDefaults JSON blob keyed by a client-minted UUID; `expectedTransfers` has `userId` and `sessionId` and no link to it. Worse, that `sessionId` is not a session id — `hasTriggeredForSession = UUID()` mints a fresh random UUID. Sessions aren't in Firestore at all. Also `ConsequenceOutcome` has four cases and none express `unverifiable`/`mismatch`; it's `Codable` off a persisted blob, so adding cases is a migration that can trip the write-refusal guard and freeze the ledger. | `ConsequenceService.swift:128`, `ConsequenceStore.swift:14,24,40-53`, `ConsequenceRecord.swift:6-15` |
-| **D12** | **Deletion, rules, indexes, abuse.** Top-level `expectedTransfers`/`transactionClaims` survive `deleteAccount` (which purges only the listed subcollections), holding `userId` and Plaid transaction ids forever — contradicting §5's retention rule and repeating the orphan bug already fixed once for `transferLookup`. The §3 rules claim is wrong: `transfers` is a *subcollection* enforced by path; a top-level collection needs `resource.data.userId == request.auth.uid`, which behaves differently for `list`. `registerExpectedTransfer` is client-callable with no ceiling and each call costs Plaid fetches. `recordConsent` takes `text` from the client, so §5.3's "captures the exact text shown" is member-controlled. | `index.js:1096-1099`, `firestore.rules:61-64`, `index.js:988,1000` |
-
-## Design-side gaps (all member-facing, all currently undefined)
-
-**D13 — Screen ② has no exit.** The brief says the honest exit "is always present" and that the two paths are "do the transfer or stay in the session," but screen ②'s composition lists only Open Bank, Copy details, and a static line. The price also appears one screen *after* the commit, so the real decision point is the screen with no way back. Reads as a trap, in a paid app that disables the member's phone.
-
-**D14 — The never-returns member is punished for staying honest.** Nothing defines what happens when a member taps Open Bank and never comes back. Today they'd lapse to `unsettled` — standing on the ledger, dashboard, and shield — for choosing to stay in the session. And the errand-window shield exemption has nothing that closes it: a permanently unshielded bank app, which is the one thing a screen-time product cannot get wrong. Needs an `abandoned` status and a hard exemption ceiling (~30 min).
-
-**D15 — No non-gesture commit path, and this is a regression.** `FUTURE-PATH-SELF-TRANSFER.md` §P2 already required an "attestation control (non-gesture a11y path)"; v2 dropped it. The existing `SlideToAct` hangs its VoiceOver action on an *adjacent* button (`AppControls.swift:660,760`) — a pattern that does not transfer to screen ③, which has no adjacent control. Ship it as-is and the only commit action is invisible to VoiceOver, with an 85%-of-track drag required from anyone with a tremor, Switch Control, or Voice Control — while their apps are locked.
-
-**D16 — `amountAttested` can never differ from `amountExpected`.** The brief requires exact match to unlock, so the field is a passphrase, not an attestation, and the `mismatch` state it feeds is unreachable from the member's side. A member whose bank enforced a $25 minimum, or who rounded up, must type a figure they know is false to get their apps back — in a flow whose §5 calls attestation a consent record.
-
-**D17 — The compliant fast-returner is told they did nothing.** Twenty seconds is achievable with a warm bank app and Face ID. That member returns having genuinely done the errand and sees the instruction screen again, unchanged. Silence about a state the app has *right* reads as restraint; silence about a state the app has *wrong* reads as broken — and their only recourse is to leave and stare at a home screen for 20 seconds, which teaches the exact spoof the plan already concedes it cannot prevent.
-
-**D18 — The flow never states the fact that redeems it.** The brief's own §1 says "the consequence makes the member richer," then no screen says so. Every string is compliance framing while the member's savings just went up. One flat line on ④ — the accumulated total, stated not celebrated — reframes the whole arc from fine to deposit, without a word of encouragement.
-
-## What the rulings change
-
-- **P2's tooth** (unsettled blocks a new session) means the matcher's output now *matters*, which raises the bar on D3 and D6: a false-settle now lets someone off, and a false-unsettle now locks someone out of their own product. Both must be fixed before the gate ships, not after.
-- **P3's ruling** deletes the recall-secrecy mechanic and with it D16's contradiction — showing the amount makes a truthful attestation possible.
-- **P4's ruling** means none of this is built yet, so every defect above is free to fix. That is the point of the sequencing.
-
-## Prerequisites before Phase A can begin
-
-1. Rewrite §4 as pseudocode over a normalized candidate type: integer cents, account-local `LocalDate` + optional `Instant`, a named tolerance constant, an ordering constraint against the break, and recurrence-fingerprint exclusion. Half a day, and it will surface more defects before any code.
-2. Resolve D1, D4, D5 in the same pass — each changes what Phase A can even be tested against.
-3. Close the member-facing state machine (D13–D18) *with design in the room*. D14, D16, and D7 all change `expectedTransfers`, and §7 sequences iOS after the backend — so each would otherwise land as rework on shipped code.
-4. Tell Daniel that P2 supersedes brief §101 and P3 supersedes §5③/§7.
+| D1 | "Server-authoritative amounts" false — `titheAmount` never in Firestore, and rules would let a member write `0.01` | §5.2 + §3 rules: blocklist, `setTitheAmount` callable, register refuses without the server field. **Phase A prerequisite** |
+| D2 | Window admitted pre-break credits (`registeredAt − 1d`) | `breakAt` ordering floor; `after(c, o.breakAt)` in the matcher |
+| D3 | **Recurring auto-save false-settled at the HIGHEST grade** | `recurrenceFingerprints` captured at registration, before the obligation exists; excluded in the credit filter |
+| D4 | `/transactions/sync` cursor is one-shot and shared by webhook + sweep | `/transactions/get` over an explicit window; webhook demoted to trigger only |
+| D5 | No existing Item has Transactions consent; relink picks an arbitrary item | Migration promoted to Phase A: link products, per-item flag, purposeful relink, `unverifiable` precondition |
+| D6 | `unsettled`/`mismatch` terminal with no exit | `graceEndsAt` (+14d) keeps unsettled reworkable → `unsettled_final`; identified-pending extends the window; reconciliation surface in §6 |
+| D7 | No aggregate allocation — one $80 for two $40s failed both | Subset-sum allocation across the whole open set; `transactionClaims.transferIds` is a list |
+| D8 | Units, dates, signs, tolerance unspecified | §3 `Candidate` type: integer cents, normalized sign, account-local dates, `TOLERANCE_CENTS = 0` expected-as-floor |
+| D9 | Idempotency asserted, not designed | Settle transaction written out; `processedWebhooks` marker; claim-loser leaves the obligation open |
+| D10 | `unverifiable` uncomputable — per-user flag, global clear, no history | Per-item health with `lastUnhealthyAt`; `itemHealthUnhealthy` stamped on the obligation |
+| D11 | Ledger and server share no id; `sessionId` is a random UUID; outcome enum can't express new states | `consequenceRecordId` as the join key; tolerant `Codable` decoding |
+| D12 | Deletion orphans, wrong rules pattern, missing indexes, register abuse, client-supplied consent text | Purge added; owner-read rules for top-level; `itemIds` array-contains; deterministic id + counters ceiling; server-side attestation copy |
+| D13 | Screen ② had no exit; price appeared after the commit | Amount on ①; "Stay in the session" on ② |
+| D14 | Never-returns member accrued a debt and kept an unshielded bank app | `abandoned` status (invisible, no standing); hard 30-min shield-exemption ceiling; ② as the re-entry state |
+| D15 | No non-gesture commit path — a regression from §P2 | Real accessibility element + named custom action + press-and-hold alternative |
+| D16 | `amountAttested` could never differ from expected — a passphrase, not an attestation | Accept ≥ expected, record truthfully; only short entries block (with P3 showing the amount) |
+| D17 | Compliant fast-returner told they did nothing | Cumulative clock; second sub-threshold return offers "I already moved it" |
+| D18 | The flow never stated that the consequence makes the member richer | One flat accumulation line on ④, stated not celebrated |

@@ -1,4 +1,26 @@
 # Tithe — Self-Transfer Consequence Flow
+
+> ## ⚠️ PARTIALLY SUPERSEDED — 2026-08-06
+>
+> This brief remains the flow of record for everything not listed here. Three review
+> voices ran against the engineering plan built from it and the founder ruled four
+> premises. **Daniel: read this box before the sections it names.**
+>
+> | This brief says | Now |
+> |---|---|
+> | **§101** — V1 standing is "display plus presence, **no gate**" | **Superseded.** An unsettled obligation **blocks starting a new session** (ruling P2). Standing surfaces now gate, so their job changed: they must make the path to settling obvious, not merely present. |
+> | **§5③ / §7** — the amount is hidden; member states it from memory; reveal after one miss | **Superseded** (ruling P3). Screen ③ **shows the amount** as a quiet reference line and still requires the member to type it. Rationale: the answer space is 19 values ($10–$100 in $5 steps, `OnboardingStore.swift:9` + `Screen9_Amount.swift:107`), the brief already revealed it on the second attempt, and "Copy transfer details" puts it on the clipboard — so the test handed over its own answer key twice while landing hardest on honest members who blanked, in a product whose members self-select for attention difficulty. The deliberate written act survives; only the secrecy is gone. |
+> | **§1** — "we realized the silent auto-debit was the weaker product" | **Reframed** (ruling P1). The honest statement: we chose the option enforceable at our stage; it carries a real salience benefit and a real deterrence cost, and we buy the deterrence back with the P2 tooth. |
+> | **§6 / §8.3** — four states, "surfaced for the member to reconcile" | **Still true, but reconcile now names a real surface.** `mismatch` gets both figures and two actions (accept the real amount / dispute); `unverifiable` reads as Tithe's problem and offers relink. A fifth, member-invisible status `abandoned` covers the member who leaves and never returns — previously they would have accrued standing for choosing to stay in the session. |
+> | **§7** — "the honest exit is always present" | **Was not true in the composition.** Screen ② listed only Open Bank, Copy details, and a static line. It now carries a "Stay in the session" control, and screen ① names the amount so the member is not committing before they know the price. |
+> | **§5②** — the return line | Now states the contract: *"Return here and tell us the amount."* A memory test you are not told about is a gotcha. |
+> | **§P2 (prior doc)** — "attestation control (non-gesture a11y path)" | **Restored.** v2 dropped it. The existing `SlideToAct` hangs its VoiceOver action on an *adjacent* button, which screen ③ does not have — shipped as-is, the only commit action would be invisible to VoiceOver and require an 85%-of-track drag from anyone with a tremor or Switch Control, while their apps are locked. |
+>
+> **Timing also changed:** the build is deferred until 30 days of real completion data
+> after launch (ruling P4). There is more room to get this right, not less.
+>
+> Full detail, including 12 engineering defects: [`PLAN-SELF-TRANSFER-ENGINE.md`](PLAN-SELF-TRANSFER-ENGINE.md) §10.
+
 ### Design brief v2 — supersedes v1 in full
 
 **Prepared for:** Lead app designer
