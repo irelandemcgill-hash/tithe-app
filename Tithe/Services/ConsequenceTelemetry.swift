@@ -26,6 +26,10 @@ enum ConsequenceTelemetry {
         case armed
         case fired
         case rearmed
+        /// The member completed the errand — the obligation actually resolved.
+        case settled
+        /// The obligation was recorded but never fulfilled.
+        case owed
     }
 
     /// Marker set on fire and consumed by the next session start (which then
@@ -52,6 +56,27 @@ enum ConsequenceTelemetry {
     static func recordFired(method: TitheMethod?, defaults: UserDefaults = AppGroup.defaults) {
         defaults.set(Date(), forKey: lastFiredKey)
         record(.fired, method: method, defaults: defaults)
+    }
+
+    /// Terminal-outcome call site. `fired` counts obligations CREATED; this counts
+    /// obligations RESOLVED, and the ratio between them is the only empirical read
+    /// on the question the whole Future-path decision rests on: will a member leave
+    /// the app, move real money, and come back?
+    ///
+    /// The charity path already runs that experiment under easier conditions than
+    /// self-transfer will (card checkout in a browser, no bank auth, no account
+    /// navigation), so its settled/owed ratio is a live upper bound on self-transfer
+    /// completion — available at launch, for free, months before any verification
+    /// engine exists. Added 2026-08-06 on that reasoning; before this, telemetry
+    /// recorded only that consequences fired, never whether any were fulfilled.
+    ///
+    /// Observational only: no UI, no behavior, no money path reads this.
+    static func recordOutcome(
+        settled: Bool,
+        method: TitheMethod?,
+        defaults: UserDefaults = AppGroup.defaults
+    ) {
+        record(settled ? .settled : .owed, method: method, defaults: defaults)
     }
 
     // MARK: - Pure seams (table-tested)

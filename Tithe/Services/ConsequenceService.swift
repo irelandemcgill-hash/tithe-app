@@ -465,6 +465,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         lastOutcome = .owed
         consequencePhase = .confirmed(.owed)
         clearAwaitingDonationPersistence()
+        ConsequenceTelemetry.recordOutcome(settled: false, method: .cause)
         donationService?.reset()
     }
 
@@ -559,6 +560,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             }
             clearSettlingPersistence()
             clearAwaitingDonationPersistence()
+            ConsequenceTelemetry.recordOutcome(settled: true, method: .cause)
             donationService?.handleDonationComplete()
             return
         }
@@ -586,6 +588,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         lastOutcome = .completed
         consequencePhase = .confirmed(.completed)
         clearAwaitingDonationPersistence()
+        ConsequenceTelemetry.recordOutcome(settled: true, method: .cause)
         donationService?.handleDonationComplete()
     }
 
@@ -624,6 +627,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         lastOutcome = .owed
         consequencePhase = .confirmed(.owed)
         clearAwaitingDonationPersistence()
+        ConsequenceTelemetry.recordOutcome(settled: false, method: .cause)
         donationService?.handleDonationExit()
     }
 
