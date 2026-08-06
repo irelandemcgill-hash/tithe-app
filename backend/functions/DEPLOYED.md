@@ -38,3 +38,42 @@ per `PRODUCTION-CUTOVER.md`, then verify both kill-switch states and stamp a lin
   the first scheduled run (in-app presence line renders only once the field exists —
   hide-when-absent is the designed behavior, so a quiet tab before first tick is correct,
   not broken).
+
+---
+
+## 2026-08-06 — functions + rules, current HEAD (`5f9210e` + site fix)
+
+**Run by:** Claude Code, founder-authorized ("proceed with all action items in priority order").
+**Command:** `firebase deploy --only functions,firestore:rules` from `backend/`.
+
+### What shipped
+- **`isSavingsEnabled` fail-closed is now LIVE.** This closes audit P0-5. The inversion
+  (`8a43120`, 2026-07-24) had never been deployed — the last functions stamp before this
+  was **2026-07-07**, so production had been running the fail-OPEN version for six weeks.
+  An absent/unreadable `config/launch` doc now means DISABLED, so no console write is
+  needed and no config doc can be deleted to silently re-open the rail.
+- **`createDwollaCustomer`'s client-email trust is moot** — the function is deleted (below).
+- **Firestore rules released** from current HEAD.
+- 18 functions deployed/updated.
+
+### Deleted from production (audit P0-6 / Dwolla removal, founder ruling 2026-08-06)
+`createDwollaCustomer` · `createDwollaFundingSource` · `initiateDwollaTransfer` ·
+`getDwollaTransferStatus` · `dwollaWebhook`
+
+The first deploy attempt **aborted**: these five existed in production but not in local
+source, and Firebase refuses that deletion non-interactively. Deleted explicitly with
+`functions:delete --force`, then redeployed. **Recovery path if ever needed:** the code is
+in git history before commit `7c93a00`; `git revert` + redeploy restores them.
+
+Blast radius at deletion time: nil. Savings was dark, `.env` was sandbox, no production
+Plaid Items existed, and the iOS call sites had already been removed.
+
+### Verified after deploy
+- `firebase functions:list` → 18 functions, **zero** matching `dwolla`.
+
+### Still NOT deployed
+- **Hosting.** `backend/public/index.html` was corrected in this session (it still said
+  "Dwolla handles transfers" and is served live at `tithe-app-192e5.web.app`), but hosting
+  was deliberately excluded from this deploy — see the note in the session summary. The
+  repo's `privacy/index.html` contains SSN/Dwolla references that the LIVE page does not,
+  so a hosting deploy would regress a counsel-reviewed legal page. Founder decision needed.
