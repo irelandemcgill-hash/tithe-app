@@ -90,7 +90,7 @@ final class SessionServiceTests: XCTestCase {
 
     func testStartSession_transitionsToActive() {
         XCTAssertEqual(service.phase, .idle)
-        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
         if case .active(let scheduledEnd) = service.phase {
             XCTAssertGreaterThan(scheduledEnd.timeIntervalSinceNow, 0)
         } else {
@@ -102,7 +102,7 @@ final class SessionServiceTests: XCTestCase {
 
     func testTickPastScheduledEnd_transitionsToCompleted() {
         // Start a session with 1 second duration
-        service.startSession(durationMinutes: 1, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 1, selectedAppNames: ["Instagram"])
 
         // Manually set scheduledEnd to 1 second in the past to simulate expiry
         let pastEnd = Date().addingTimeInterval(-1)
@@ -119,7 +119,8 @@ final class SessionServiceTests: XCTestCase {
     // the session with .earlyExit outcome and transitions to .earlyExit.
 
     func testConfirmEarlyExit_twoGate_recordsOnlyOnConfirm() {
-        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
         service.confirmEarlyExit()
 
         // Gate 1: the slide warned — money is NOT recorded yet.
@@ -152,7 +153,8 @@ final class SessionServiceTests: XCTestCase {
                                  notificationService: MockNotificationService(),
                                  shieldService: shield)
 
-        svc.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
         svc.confirmEarlyExit()
         XCTAssertEqual(svc.phase, .earlyExitConfirm)
 
@@ -214,7 +216,7 @@ final class SessionServiceTests: XCTestCase {
     // MARK: - Test 7: startSession() persists scheduledEnd, startedAt, targetSeconds, activeAppNames to AppGroup.defaults
 
     func testStartSession_persistsAllFourKeys() {
-        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram", "TikTok"])
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram", "TikTok"])
 
         let scheduledEnd = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionScheduledEnd)
         let startedAt = AppGroup.defaults.double(forKey: AppGroup.Keys.sessionStartedAt)
@@ -237,7 +239,7 @@ final class SessionServiceTests: XCTestCase {
     // MARK: - Test 8: completeNaturally() clears all 4 active session keys from AppGroup.defaults
 
     func testCompleteNaturally_clearsAllFourKeys() {
-        service.startSession(durationMinutes: 1, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 1, selectedAppNames: ["Instagram"])
 
         // Simulate natural completion
         let pastEnd = Date().addingTimeInterval(-1)
@@ -253,7 +255,7 @@ final class SessionServiceTests: XCTestCase {
     // MARK: - Test 9: natural completion calls NotificationService.fireSessionComplete()
 
     func testCompleteNaturally_firesNotification() {
-        service.startSession(durationMinutes: 1, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 1, selectedAppNames: ["Instagram"])
 
         let pastEnd = Date().addingTimeInterval(-1)
         service.simulateTick(scheduledEnd: pastEnd)
@@ -264,7 +266,7 @@ final class SessionServiceTests: XCTestCase {
     // MARK: - Test 10: remainingSeconds is clamped to >= 0 (never negative)
 
     func testRemainingSeconds_clampedToZero() {
-        service.startSession(durationMinutes: 1, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 1, selectedAppNames: ["Instagram"])
 
         // Tick with a very past scheduledEnd
         let veryPastEnd = Date().addingTimeInterval(-100)
@@ -277,7 +279,7 @@ final class SessionServiceTests: XCTestCase {
     // MARK: - Test 11: completeNaturally() sets lastSessionDurationSeconds to activeTargetSeconds (full duration)
 
     func testCompleteNaturally_setsLastSessionDurationSeconds_toTarget() {
-        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
         let expectedTarget = 25 * 60
 
         let pastEnd = Date().addingTimeInterval(-1)
@@ -289,10 +291,11 @@ final class SessionServiceTests: XCTestCase {
     // MARK: - Test 12: confirmEarlyExit() sets lastSessionDurationSeconds to elapsed seconds since session start
 
     func testConfirmEarlyExit_setsLastSessionDurationSeconds_toElapsed() {
-        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
 
         // Small pause to ensure elapsed > 0
         let before = Date()
+        service.requestEarlyExit()
         service.confirmEarlyExit()
         let elapsed = Int(Date().timeIntervalSince(before))
 
@@ -352,7 +355,7 @@ final class SessionServiceTests: XCTestCase {
     /// exit confirmation screen and the session timer expired in the background.
     func testReconcile_duringEarlyExitPending_doesNotOverridePhase() {
         // Start a session then request early exit
-        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
         service.requestEarlyExit()
         XCTAssertEqual(service.phase, .earlyExitPending)
 
@@ -372,7 +375,8 @@ final class SessionServiceTests: XCTestCase {
     // MARK: - Test 16: reconcile() does NOT run when phase is .earlyExit
 
     func testReconcile_duringEarlyExit_doesNotAutoComplete() {
-        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.requestEarlyExit()
         service.confirmEarlyExit()
         service.confirmTitheAndExit()  // two-gate: the money confirm reaches .earlyExit
         XCTAssertEqual(service.phase, .earlyExit)
@@ -422,7 +426,7 @@ final class SessionServiceTests: XCTestCase {
 
     func testReconcile_duringActive_withExpiredEnd_autoCompletes() {
         // Start a session
-        service.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
         guard case .active = service.phase else {
             XCTFail("Expected .active phase after startSession")
             return
@@ -526,7 +530,8 @@ final class SessionServiceTests: XCTestCase {
                                  notificationService: MockNotificationService(),
                                  shieldService: shield)
 
-        svc.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
         svc.confirmEarlyExit()
         XCTAssertEqual(svc.phase, .earlyExitConfirm)
 
@@ -541,6 +546,82 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(store.recordedSessions.count, 1)
         XCTAssertEqual(store.recordedSessions[0].outcome, .completed,
                        "the discarded early-exit record must not survive; the completion is the only record")
+    }
+
+    // MARK: - Build 27 / audit P0-3: the earn-back must survive a foreground
+
+    /// `reconcile()` used `phase.isActive`, which is true for
+    /// `.fitnessConsequenceActive` too — and `chooseFitnessEarnBack` deliberately
+    /// leaves the active-session keys in the App Group. So the first foreground
+    /// after the member left to go walk (which is the whole point of earn-back)
+    /// collapsed the consequence back into `.active`: goal-met could no longer
+    /// resolve, and the revived timer recorded a SECOND `.completed` session for a
+    /// window the member had broken.
+    func testReconcile_duringFitnessEarnBack_leavesTheConsequencePhaseAlone() {
+        let shield = MockShieldEnforcement()
+        let store = MockSessionStore()
+        let svc = SessionService(store: store,
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
+
+        // A live earn-back: consequence phase set, session keys still present
+        // (exactly what chooseFitnessEarnBack leaves behind).
+        let scheduledEnd = Date().addingTimeInterval(20 * 60)
+        AppGroup.defaults.set(scheduledEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        AppGroup.defaults.set(Date().addingTimeInterval(-5 * 60).timeIntervalSince1970, forKey: AppGroup.Keys.sessionStartedAt)
+        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: scheduledEnd)
+
+        // The member backgrounded the app to go move, then came back.
+        svc.reconcile()
+
+        guard case .fitnessConsequenceActive = svc.phase else {
+            XCTFail("Earn-back must survive a foreground; got \(svc.phase)")
+            return
+        }
+        XCTAssertEqual(store.recordedSessions.count, 0,
+                       "no session may be recorded by a foreground during earn-back")
+    }
+
+    /// With the phase intact, the goal-met handoff still resolves — the property
+    /// the clobber silently destroyed.
+    func testEarnBackGoalMet_resolves_afterAForeground() {
+        let svc = SessionService(store: MockSessionStore(),
+                                 notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+
+        let scheduledEnd = Date().addingTimeInterval(20 * 60)
+        AppGroup.defaults.set(scheduledEnd.timeIntervalSince1970, forKey: AppGroup.Keys.sessionScheduledEnd)
+        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: scheduledEnd)
+
+        svc.reconcile()
+        svc.enterFitnessConsequenceCompleted()
+
+        XCTAssertEqual(svc.phase, .fitnessConsequenceCompleted,
+                       "goal-met must still resolve after the member returns to the app")
+    }
+
+    /// "Take My Tithe" must not be live during the earn-back lock — it routed
+    /// straight to confirmEarlyExit, whose wellbeing branch clears shields, so two
+    /// taps unlocked every blocked app with no goal met.
+    func testEarlyExitIsRefused_duringFitnessEarnBack() {
+        let shield = MockShieldEnforcement()
+        let svc = SessionService(store: MockSessionStore(),
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
+
+        let scheduledEnd = Date().addingTimeInterval(20 * 60)
+        svc.enterFitnessConsequenceActiveForTesting(scheduledEnd: scheduledEnd)
+        let clearsBefore = shield.clearCallCount
+
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+
+        guard case .fitnessConsequenceActive = svc.phase else {
+            XCTFail("the earn-back lock must hold; got \(svc.phase)")
+            return
+        }
+        XCTAssertEqual(shield.clearCallCount, clearsBefore,
+                       "shields must not be cleared without the goal being met")
     }
 
     /// The fitness path's confirmEarlyExit flips sessionIsActive off and stops
@@ -560,7 +641,8 @@ final class SessionServiceTests: XCTestCase {
                                  notificationService: MockNotificationService(),
                                  shieldService: shield)
 
-        svc.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
         svc.confirmEarlyExit()
         XCTAssertEqual(svc.phase, .fitnessExitDecision)
         XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive),

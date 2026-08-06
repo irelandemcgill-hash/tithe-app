@@ -266,10 +266,21 @@ final class SessionService: ObservableObject {
         return true
     }
 
-    /// Backward-compatible overload that accepts app names instead of FamilyActivitySelection.
-    /// Used by existing tests and legacy code paths.
+    /// TEST SEAM ONLY — starts a session that is NOT shielded. Never call from production.
+    ///
+    /// App *names* are display strings; shields need `FamilyActivitySelection` tokens, so this
+    /// path cannot block anything. It applies no shields, starts no DeviceActivity monitoring,
+    /// writes neither `blockedAppsData` nor `sessionIsActive` — but it does arm the full
+    /// consequence and start the clock.
+    ///
+    /// It was named `startSession` until build 27 and carried a production caller: the watch
+    /// bridge fell through to it whenever `blockedAppsData` was absent, which is the state after
+    /// EVERY session (`clearActiveSession` deletes that key). Members starting from the wrist got
+    /// a real countdown, a real "$10 if you break early", and zero apps blocked — charged without
+    /// protection, the worst state this product can enter (audit 2026-08-06, P0-1). The name now
+    /// says what it does so the next production call site is obviously wrong in review.
     @discardableResult
-    func startSession(
+    func startSessionWithoutShields(
         durationMinutes: Int,
         selectedAppNames: [String],
         source: SessionSource = .adHoc
@@ -323,6 +334,14 @@ final class SessionService: ObservableObject {
     ///   FitnessConsequenceService (started by ConsequenceService dispatch) owns shield clearing.
     /// - For all other methods: shields cleared immediately, transitions to .earlyExit.
     func confirmEarlyExit() {
+        // The only legal entry is Gate 2 (`requestEarlyExit` → `.earlyExitPending`),
+        // which is how the one production caller — EarlyExitDecisionView — presents.
+        // This method shipped with NO guard while its four siblings all had one, so
+        // any phase could run the exit: most damagingly `.fitnessConsequenceActive`,
+        // where it cleared the earn-back shields and double-incremented the weekly
+        // break count (audit P0-3).
+        guard phase == .earlyExitPending else { return }
+
         let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
             .flatMap { TitheMethod(rawValue: $0) }
 
@@ -448,12 +467,23 @@ final class SessionService: ObservableObject {
     /// Examines AppGroup.defaults and resumes or auto-completes a session if one was in progress.
     /// Call this from the app's scene phase handler (.active) and on cold launch.
     ///
-    /// Only runs from `.idle` (cold launch) or `.active` (app resumed mid-session).
+    /// Only runs from `.idle` (cold launch) or a genuinely running focus session.
     /// Any other phase means the state machine is already handling exit/consequence/completion —
     /// reconciliation would disrupt those flows (e.g., overriding earlyExitPending with .completed).
+    ///
+    /// The predicate is deliberately NOT `phase.isActive`. That property is true for
+    /// `.fitnessConsequenceActive` too (shields are up, so "active" is the right answer
+    /// for shield-facing callers), and `chooseFitnessEarnBack` intentionally leaves the
+    /// active-session keys in the App Group for the earn-back window. Together those
+    /// made `reconcile()` collapse a live earn-back back into `.active` on the FIRST
+    /// foreground — which is guaranteed, because earning back means backgrounding the
+    /// app to go move. The member returned to a resurrected timer; goal-met could no
+    /// longer resolve (`enterFitnessConsequenceCompleted` guards on the phase it had
+    /// just destroyed); and the revived clock ran into `completeNaturally()`, recording
+    /// a SECOND, `.completed` session for a window they had broken (audit P0-3).
     func reconcile() {
         expireStaleFitnessDebtIfNeeded()
-        guard phase == .idle || phase.isActive else { return }
+        guard phase == .idle || phase.isRunningFocusSession else { return }
 
         guard let scheduledEnd = loadScheduledEnd() else {
             // No active session was persisted — stay idle
@@ -496,14 +526,24 @@ final class SessionService: ObservableObject {
     /// In-app early exit request — called directly from ActiveSessionView's "Take My Tithe" button.
     /// No extension communication needed. Transitions to .earlyExitPending for Gate 2 UI.
     func requestEarlyExit() {
-        guard phase.isActive else { return }
+        // `isRunningFocusSession`, not `isActive`: the latter is also true during
+        // `.fitnessConsequenceActive`, which made "Take My Tithe" live DURING the
+        // earn-back lock. Two taps then reached `confirmEarlyExit`, whose wellbeing
+        // branch clears shields — unlocking every blocked app without meeting a
+        // single goal, while the polling loop kept running against shields that no
+        // longer existed (audit P0-3 companion).
+        guard phase.isRunningFocusSession else { return }
         phase = .earlyExitPending
     }
 
     /// Legacy: checks if ShieldActionExtension wrote an earlyExitRequested flag via UserDefaults.
     /// Retained as a fallback — primary exit flow is now in-app via requestEarlyExit().
     func checkEarlyExitFlag() {
-        guard phase.isActive else { return }
+        // Same predicate as requestEarlyExit — this legacy path must not be able to
+        // do what the primary one is forbidden from doing (open an exit during the
+        // earn-back lock). No target writes `earlyExitRequested` today, so this is
+        // currently inert; the guard keeps it correct if it is ever revived.
+        guard phase.isRunningFocusSession else { return }
         guard AppGroup.defaults.bool(forKey: AppGroup.Keys.earlyExitRequested) else { return }
         phase = .earlyExitPending
     }
@@ -797,6 +837,13 @@ final class SessionService: ObservableObject {
         if remaining <= 0 {
             completeNaturally()
         }
+    }
+
+    /// Test seam: places the service in the earn-back lock without running the
+    /// HealthKit-backed dispatch that `chooseFitnessEarnBack` performs. Same
+    /// contract as `simulateTick` — internal visibility for testing only.
+    func enterFitnessConsequenceActiveForTesting(scheduledEnd: Date) {
+        phase = .fitnessConsequenceActive(scheduledEnd: scheduledEnd)
     }
 
     /// Used in tests to directly trigger a tick for a given scheduledEnd.

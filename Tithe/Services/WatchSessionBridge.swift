@@ -51,11 +51,15 @@ final class WatchSessionBridge: NSObject {
         try? WCSession.default.updateApplicationContext(context)
     }
 
-    /// True when the watch's Begin can actually do something — mirrors the
-    /// Dashboard Begin button's own data sources.
-    private static var canStartRemotely: Bool {
-        if AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData) != nil { return true }
-        return !(SessionPreferencesStore().loadSelectedApps() ?? []).isEmpty
+    /// True when the watch's Begin can actually raise shields.
+    ///
+    /// A persisted `FamilyActivitySelection` is the ONLY qualifying state. Saved app
+    /// *names* used to count here, which made Begin look available while the start
+    /// handler had no tokens to shield with — the wrist path then ran a consequenced
+    /// session with nothing blocked (audit 2026-08-06, P0-1). This predicate and
+    /// `onStartRequest` must agree; if Begin is enabled, the start must succeed.
+    static var canStartRemotely: Bool {
+        AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData) != nil
     }
 }
 

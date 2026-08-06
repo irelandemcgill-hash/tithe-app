@@ -164,9 +164,16 @@ struct TitheApp: App {
 
         // Watch bridge (TitheWatch target): the phone stays the sole session
         // authority — the watch mirrors state and may REQUEST a start, which
-        // lands here and follows the Dashboard Begin path exactly (saved
-        // selection, else saved app names, else no-op; the watch's Begin is
-        // disabled in that last state via canStartRemotely).
+        // lands here. A remote start requires a persisted FamilyActivitySelection
+        // and nothing else will do: only real tokens can raise shields.
+        //
+        // Build 27 (audit P0-1) removed a saved-app-NAMES fallback here. Names are
+        // display strings, so that branch started a fully-consequenced session with
+        // no shields, no monitoring, and no `sessionIsActive` — and it was the
+        // branch taken after every completed session, because `clearActiveSession`
+        // deletes `blockedAppsData`. Wrist starts ran a real clock against a real
+        // stake with zero apps blocked. Refusing is the only safe answer: the watch's
+        // Begin is disabled in this state via `canStartRemotely`, which now agrees.
         WatchSessionBridge.shared.activate()
         WatchSessionBridge.shared.onStartRequest = { [weak sessionSvc] minutes in
             guard let sessionSvc else { return }
@@ -176,12 +183,13 @@ struct TitheApp: App {
             // would carry a real consequence against a store that cannot
             // reliably record it. Inert in every other outcome.
             guard loadOutcome != .ephemeral else { return }
-            if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
-               let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
-                sessionSvc.startSession(durationMinutes: minutes, activitySelection: selection)
-            } else if let names = SessionPreferencesStore().loadSelectedApps(), !names.isEmpty {
-                sessionSvc.startSession(durationMinutes: minutes, selectedAppNames: names)
+            guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+                  let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)
+            else {
+                TitheLog.session.error("Watch start refused — no persisted app selection; a session without shields must never carry a consequence")
+                return
             }
+            sessionSvc.startSession(durationMinutes: minutes, activitySelection: selection)
         }
 
         // Wire CommunityService into SessionService so session events
@@ -284,19 +292,23 @@ struct TitheApp: App {
         guard url.scheme == "tithe" else { return }
 
         switch url.host {
+        // Unconditional (build 27, audit P0-2). These used to be gated on
+        // `consequencePhase == .awaitingDonation`, which ONLY `triggerCharity`
+        // ever sets. Settlements are driven by SettlementService, which cannot
+        // set that phase — it is `private(set)` on ConsequenceService — so every
+        // ledger fulfilment took the else branch, ConsequenceService's settlement
+        // handler never ran, `markingSettled` was never called, and the member
+        // paid Every.org while the record stayed `.owed` and the ledger invited
+        // them to pay again.
+        //
+        // ConsequenceService already routes correctly on its own: settlement
+        // branch first (keyed on `settlingRecordId`), fresh-consequence branch
+        // second, and it forwards to DonationService in every case. The phase
+        // enum has no business gating the money-critical path.
         case "donation-complete":
-            // Route to ConsequenceService if awaiting donation, otherwise fall through to DonationService
-            if case .awaitingDonation = consequenceService.consequencePhase {
-                consequenceService.handleDonationComplete()
-            } else {
-                donationService.handleDonationComplete()
-            }
+            consequenceService.handleDonationComplete()
         case "donation-exit":
-            if case .awaitingDonation = consequenceService.consequencePhase {
-                consequenceService.handleDonationExit()
-            } else {
-                donationService.handleDonationExit()
-            }
+            consequenceService.handleDonationExit()
         case "plaid-oauth":
             bankService.continueFromOAuth(url: url)
         default:

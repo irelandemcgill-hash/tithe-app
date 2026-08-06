@@ -181,7 +181,7 @@ final class CalendarServiceTests: XCTestCase {
         // priority lock in startSession must refuse the calendar trigger.
         let sessionStore = MockSessionStore()
         let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
-        sessionService.startSession(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        sessionService.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
         XCTAssertTrue(sessionService.phase.isActive)
         let phaseBefore = sessionService.phase
 

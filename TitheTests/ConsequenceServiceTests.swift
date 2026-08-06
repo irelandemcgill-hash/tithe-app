@@ -437,4 +437,70 @@ final class ConsequenceServiceTests: XCTestCase {
         XCTAssertEqual(records.first?.outcome, .completed,
                        "Mock donation completes immediately when a charity exists")
     }
+
+    // MARK: - P0-2: settlement completes with no consequence phase (audit 2026-08-06)
+
+    /// THE regression this suite previously could not catch. A ledger fulfilment
+    /// is driven by SettlementService, which cannot set `consequencePhase` — it is
+    /// `private(set)` here. The deep-link router used to require
+    /// `.awaitingDonation` before calling this method, so on the settle path it
+    /// called DonationService instead, `markingSettled` never ran, and the member
+    /// paid Every.org while the record stayed `.owed`.
+    ///
+    /// The old suite passed because it invoked this method directly, bypassing the
+    /// router. This test pins the property that made the bug possible: settlement
+    /// must resolve with the phase at `.idle`.
+    @MainActor
+    func testSettlementCompletes_whenNoConsequencePhaseIsActive() {
+        let owed = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: Date(),
+            method: .cause,
+            amountOrGoal: 10,
+            goalType: nil,
+            outcome: .owed
+        )
+        consequenceStore.append(owed)
+        AppGroup.defaults.set(owed.id.uuidString, forKey: AppGroup.Keys.settlingRecordId)
+
+        // Exactly the state a ledger fulfilment leaves behind: settling key set,
+        // no consequence phase whatsoever.
+        XCTAssertEqual(service.consequencePhase, .idle, "precondition: no fresh consequence in flight")
+
+        service.handleDonationComplete()
+
+        let settled = consequenceStore.loadAll().first { $0.id == owed.id }
+        XCTAssertEqual(settled?.outcome, .completed,
+                       "a paid settlement must close the obligation, not leave it owed")
+        XCTAssertNotNil(settled?.settledAt, "settledAt is the sole closure for a charity settlement")
+        XCTAssertEqual(consequenceStore.outstandingOwed().count, 0,
+                       "the ledger must stop inviting a second donation for money already given")
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId),
+                     "settling state must not outlive the settlement")
+    }
+
+    /// A fresh consequence is never a settlement. An abandoned fulfil attempt used
+    /// to leave `settlingRecordId` set with nothing clearing it, so the NEXT
+    /// donation's callback closed that old record and never wrote the new one.
+    @MainActor
+    func testTriggerCharity_clearsStaleSettlingKey() async {
+        let stale = UUID()
+        AppGroup.defaults.set(stale.uuidString, forKey: AppGroup.Keys.settlingRecordId)
+
+        await service.triggerCharity(amount: 10)
+
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId),
+                     "a fresh charity consequence must not inherit an abandoned settle attempt")
+    }
+
+    /// Ending a session closes the settle window too.
+    @MainActor
+    func testResetForNewSession_clearsStaleSettlingKey() {
+        AppGroup.defaults.set(UUID().uuidString, forKey: AppGroup.Keys.settlingRecordId)
+
+        service.resetForNewSession()
+
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId),
+                     "a settle attempt must not outlive the session that followed it")
+    }
 }

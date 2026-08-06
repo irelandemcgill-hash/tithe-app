@@ -334,6 +334,11 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     /// Sets phase to .awaitingDonation. Outcome is recorded when handleDonationCallback is called,
     /// or auto-recorded as .owed if the 5-minute timeout expires (e.g. Safari force-quit).
     func triggerCharity(amount: Double) async {
+        // A fresh consequence is never a settlement. Any `settlingRecordId` still
+        // present belongs to an abandoned fulfil attempt, and leaving it set would
+        // route THIS donation's callback into the settlement branch — closing an
+        // old record and never writing the new one (audit P0-2 companion).
+        clearSettlingPersistence()
         consequencePhase = .awaitingDonation
 
         // Nil-charity guard (build 23, founder-approved 2026-08-03 — the charity
@@ -558,7 +563,15 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             return
         }
 
-        guard case .awaitingDonation = consequencePhase else { return }
+        // Neither a settlement nor a live fresh consequence: a late or duplicate
+        // callback. Nothing to record, but DonationService still owns its own
+        // state machine and must be allowed to resolve — this is the behaviour
+        // the deep-link router used to provide by calling it directly, and it
+        // moved here when the router became unconditional (audit P0-2).
+        guard case .awaitingDonation = consequencePhase else {
+            donationService?.handleDonationComplete()
+            return
+        }
         donationTimeoutTask?.cancel()
         let amount = donationService?.pendingAmount ?? 0
         let record = ConsequenceRecord(
@@ -592,7 +605,11 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             return
         }
 
-        guard case .awaitingDonation = consequencePhase else { return }
+        // Same rationale as handleDonationComplete's guard — see there.
+        guard case .awaitingDonation = consequencePhase else {
+            donationService?.handleDonationExit()
+            return
+        }
         donationTimeoutTask?.cancel()
         let amount = donationService?.pendingAmount ?? 0
         let record = ConsequenceRecord(
@@ -620,5 +637,12 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         consequencePhase = .idle
         hasTriggeredForSession = nil
         clearAwaitingDonationPersistence()
+        // A settle attempt the member walked away from must not outlive the
+        // session that follows it. `settlingRecordId` routes every donation
+        // callback to a SPECIFIC old record, so a stale one silently closes the
+        // wrong obligation and drops the new one (audit P0-2 companion). The key
+        // is only meaningful while a settle is in flight; ending a session ends
+        // that window.
+        clearSettlingPersistence()
     }
 }

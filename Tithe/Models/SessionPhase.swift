@@ -48,13 +48,34 @@ enum SessionPhase: Equatable {
 
     // MARK: - Computed Properties
 
-    /// Returns true only when the session is actively running OR fitness consequence is active (shields still up).
+    /// True whenever shields are up: a running focus session OR an active fitness
+    /// consequence. This is the right question for shield-facing and presentation
+    /// callers ("are the member's apps blocked right now?").
+    ///
+    /// It is the WRONG question for anything that reasons about the session clock —
+    /// use `isRunningFocusSession` there. See that property for what conflating the
+    /// two cost.
     var isActive: Bool {
         switch self {
         case .active: return true
         case .fitnessConsequenceActive: return true
         default: return false
         }
+    }
+
+    /// True only for a focus session that is genuinely still running against its
+    /// own clock — deliberately excluding `.fitnessConsequenceActive`, whose
+    /// scheduled end is in the past and whose lifecycle belongs to
+    /// FitnessConsequenceService, not to the session timer.
+    ///
+    /// Added build 27 (audit P0-3). `reconcile()` used `isActive`, so every app
+    /// foreground during an earn-back window overwrote the consequence phase with
+    /// `.active`, orphaned the goal-met handoff, and recorded a broken session as
+    /// completed. Any new caller that asks "should I resume/complete the timer?"
+    /// wants this property, not `isActive`.
+    var isRunningFocusSession: Bool {
+        if case .active = self { return true }
+        return false
     }
 
     /// Returns true for terminal states where the session has definitively ended.

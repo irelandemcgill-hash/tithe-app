@@ -32,7 +32,7 @@ final class ShieldBrandingTests: XCTestCase {
 
     /// Verifies that startSession writes a non-nil shield quote to App Group.
     func testQuoteWrittenOnSessionStart() {
-        service.startSession(durationMinutes: 1, selectedAppNames: ["Instagram"])
+        service.startSessionWithoutShields(durationMinutes: 1, selectedAppNames: ["Instagram"])
 
         let written = AppGroup.defaults.string(forKey: AppGroup.Keys.shieldQuote)
         XCTAssertNotNil(written, "startSession should write a shield quote to App Group")
@@ -44,7 +44,7 @@ final class ShieldBrandingTests: XCTestCase {
     /// quotes (task #87) — not `CopyBank.blockScreenGreetings`, which is a
     /// different feature (ActiveSessionView's own in-app rotation).
     func testQuoteIsFromShieldPool() {
-        service.startSession(durationMinutes: 1, selectedAppNames: ["TikTok"])
+        service.startSessionWithoutShields(durationMinutes: 1, selectedAppNames: ["TikTok"])
 
         let written = AppGroup.defaults.string(forKey: AppGroup.Keys.shieldQuote)
         XCTAssertNotNil(written, "Shield quote should be written")
