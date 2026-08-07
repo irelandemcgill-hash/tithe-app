@@ -1,4 +1,14 @@
-# Build-27 hardware QA runsheet (2026-08-07 · 2.0 (27) · `Tithe-2.0-build27-b0631de`)
+# Build-27 hardware QA runsheet (2026-08-07 · 2.0 (27) · `Tithe-2.0-build27-93fee1e`)
+
+> **RE-CUT 2026-08-07** after the first simulator pass found three defects, now fixed.
+> Use the `93fee1e` archive; `b0631de` is superseded — delete it in Organizer so the
+> two cannot be confused (same build number, different code).
+>
+> | Found on the first pass | Now |
+> |---|---|
+> | "Move to unlock now" fell straight to **"Carried."** | Fixed. This was a REGRESSION from the P0-4 HealthKit guard: it read a missing App Group key as "denied", and DEBUG builds never wrote that key. Would also have hit anyone who authorized HealthKit in a previous version. |
+> | **"Complete."** + sound right after onboarding, no session started | Fixed. Stale session keys from an earlier run were read as a completed session. Onboarding now clears them; autoComplete refuses a session with no recorded target. |
+> | **Monthly plan "not clickable"** | It always was — selected and unselected rendered the same border colour, and the background ignored selection, so only 0.75pt of border width changed. Selection now carries in colour and surface. Clipped "Recommended" badge also fixed. |
 
 **This is the audit build.** 26 was the last walk; since then a whole-product audit found
 7 P0s and ~20 P1s, all fixed, plus the Dwolla integration removed and the backend deployed.
