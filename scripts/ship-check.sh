@@ -16,6 +16,26 @@ rm -f /tmp/tithe-ios-tests.log /tmp/tithe-backend-tests.log /tmp/tithe-release-b
 SIMULATOR="${TITHE_SIM:-iPhone 17}"
 DEST="platform=iOS Simulator,name=$SIMULATOR"
 
+# Test-count floors.
+#
+# A suite that runs nothing reports "Executed 0 tests, with 0 failures" — a line
+# that looks clean and proves nothing. That state is reachable by accident: a
+# scheme's TestAction entry flipped to skipped="YES", a stray -only-testing left
+# in a command, a future .xctestplan that omits a target, a jest config whose
+# testMatch stops matching. This lane exists *because* a green suite once proved
+# nothing, so the gate refuses a suite that quietly shrank.
+#
+# These are FLOORS, not exact counts. Adding tests never requires editing this
+# script; removing them fails loudly and forces a deliberate decision. Lower a
+# floor only in the same commit that deletes the tests, and say why.
+#
+# Known limit: xctest's "Executed N tests" counts XCTSkip-ped tests in N, so the
+# iOS floor catches tests that were never *scheduled* — not a test that skips
+# itself at runtime. That case shows up in the "with K tests skipped" clause the
+# summary line prints alongside the count.
+MIN_IOS_TESTS=595
+MIN_BACKEND_TESTS=18
+
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
 fail() { printf '  FAIL: %s\n' "$1"; FAILED=1; }
@@ -23,15 +43,51 @@ fail() { printf '  FAIL: %s\n' "$1"; FAILED=1; }
 note "iOS tests ($SIMULATOR)"
 xcodebuild test -scheme Tithe -destination "$DEST" 2>&1 | tee /tmp/tithe-ios-tests.log | grep -E "Executed [0-9]+ tests, with" | tail -2
 ios_status="${PIPESTATUS[0]}"
-if [ "$ios_status" -ne 0 ] || ! grep -qE "Executed [0-9]+ tests, with .*and 0 failures" /tmp/tithe-ios-tests.log; then
-  fail "iOS tests did not report a clean run"
+
+# Anchor to the ONE summary that describes the whole run.
+#
+# The log carries ~55 "Executed N tests, with ..." lines — one per test class plus
+# two run-level summaries. A bare `grep -q "...0 failures"` therefore matches as
+# long as *any single class* passed, which is true in almost every failing run.
+# xctest emits the run-level summary on the line immediately after the
+# "Test Suite 'All tests' passed|failed at ..." result line; that is the only one
+# worth reading.
+ios_summary="$(grep -A1 -E "^Test Suite 'All tests' (passed|failed) at " /tmp/tithe-ios-tests.log \
+  | grep -oE "Executed [0-9]+ tests, with .*" | tail -1)"
+ios_count="$(printf '%s\n' "$ios_summary" | sed -nE 's/^Executed ([0-9]+) tests.*/\1/p')"
+
+if [ "$ios_status" -ne 0 ]; then
+  fail "iOS test run exited $ios_status"
+fi
+if [ -z "$ios_summary" ]; then
+  fail "iOS tests produced no 'All tests' summary — the run did not finish"
+else
+  printf '%s\n' "$ios_summary" | grep -qE "and 0 failures" \
+    || fail "iOS tests reported failures — $ios_summary"
+  [ "${ios_count:-0}" -ge "$MIN_IOS_TESTS" ] \
+    || fail "iOS suite executed ${ios_count:-0} tests, below the floor of $MIN_IOS_TESTS — tests were skipped or removed"
 fi
 grep -E "error: " /tmp/tithe-ios-tests.log | head -5  # informational only — does not affect the verdict
 
 note "Backend tests"
 (cd backend/functions && npm test --silent) 2>&1 | tee /tmp/tithe-backend-tests.log | tail -5
-if ! grep -qE "Tests:.*[0-9]+ passed" /tmp/tithe-backend-tests.log || grep -qE "[0-9]+ failed" /tmp/tithe-backend-tests.log; then
-  fail "backend tests did not report a clean run"
+# Same idiom as stages 1 and 3. Without this, a non-zero exit from anything jest
+# does not own — a failing `posttest` hook, a crash after the summary is printed —
+# leaves "Tests: 18 passed" on disk and the gate calls it clean.
+backend_status="${PIPESTATUS[0]}"
+backend_summary="$(grep -E "^Tests: " /tmp/tithe-backend-tests.log | tail -1)"
+backend_count="$(printf '%s\n' "$backend_summary" | sed -nE 's/.*[^0-9]([0-9]+) total.*/\1/p')"
+
+if [ "$backend_status" -ne 0 ]; then
+  fail "backend test run exited $backend_status"
+fi
+if [ -z "$backend_summary" ]; then
+  fail "backend tests produced no summary line — jest did not finish"
+else
+  printf '%s\n' "$backend_summary" | grep -qE "[0-9]+ failed" \
+    && fail "backend tests reported failures — $backend_summary"
+  [ "${backend_count:-0}" -ge "$MIN_BACKEND_TESTS" ] \
+    || fail "backend suite ran ${backend_count:-0} tests, below the floor of $MIN_BACKEND_TESTS — tests were skipped or removed"
 fi
 
 note "Release build"
