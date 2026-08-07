@@ -6,14 +6,26 @@ machine, so single-model — noted, not hidden). 18 defects were found, includin
 the author's own. **All 18 are resolved in the text below**; the register at §10 records
 each one and how, so nothing is silently absorbed.
 
-> ## ⚠️ SEQUENCING RULING — do not start Phase A
+> ## ✅ CLEARED TO BUILD — 2026-08-07
 >
-> **P4: telemetry now, build after the data.** `ConsequenceTelemetry` shipped
-> outcome-by-method recording (`settled` / `owed`) on 2026-08-06. The charity path already
-> runs the experiment this whole feature depends on — member leaves the app, moves real
-> money, comes back — under *easier* conditions (card checkout, no bank auth, no account
-> navigation). Watch that settled/owed ratio for 30 days after launch. **Build the version
-> that data justifies.** Everything below is the design of record for when that gate opens.
+> **Counsel gave full clearance** to build this flow (no immediate concerns on money
+> transmission, consumer protection incl. the session gate, or the verification asymmetry).
+> Standing instruction: *personal information protection at the forefront* — which §5's
+> minimisation rules implement and §8's compliance test proves.
+>
+> **This supersedes the P4 "build after 30 days of data" ruling below**, for one reason:
+> the critical path flipped. Legal was the blocker and is now ~a few weeks out; this engine
+> is a larger body of work than that. Savings is therefore **in launch scope**, and
+> engineering — not counsel — now sets the date.
+>
+> **Still submission-gating, not build-gating:** Q26(c) disclosure language arrives with the
+> privacy policy + ToS. Counsel will also review nuances in depth, so **reversibility is a
+> design requirement**: anything they might revise stays server-supplied and versioned (the
+> attestation copy already is, §5.3). Detail:
+> [`DECISION-2026-08-07-counsel-clearance.md`](DECISION-2026-08-07-counsel-clearance.md).
+>
+> The telemetry shipped for P4 (`settled`/`owed` by method) still runs and still informs the
+> kill criterion in §9.1 — measurement was always worth having; it is no longer a gate.
 
 ## Founder rulings at the premise gate (2026-08-06)
 
@@ -22,7 +34,7 @@ each one and how, so nothing is silently absorbed.
 | **P1** — better product, or rationalization? | **Reframed honestly.** The true statement: *we chose the option enforceable at our stage; it carries a real salience benefit and a real deterrence cost, and we buy the deterrence back with a tooth.* The "silent auto-debit was the weaker product" framing is retired — it arrived the same day as the vendor's price quote and was then declared out of scope for review. |
 | **P2** — does V1 have teeth? | **Yes, one.** An unsettled obligation blocks starting a NEW session. Uses existing settlement machinery. **Supersedes designer-brief §101** ("display plus presence, no gate"). |
 | **P3** — the recall mechanic | **Keep the act, drop the secrecy.** Screen ③ shows the amount as a quiet reference line and still requires typing it. **Supersedes designer-brief §5③ and §7.** |
-| **P4** — build now or after data? | **After.** See the ruling box. |
+| **P4** — build now or after data? | ~~After.~~ **SUPERSEDED 2026-08-07** by counsel clearance — see the box above. Telemetry still runs and still feeds §9.1's kill criterion. |
 
 ---
 
@@ -317,8 +329,14 @@ consent screen rather than a silent product add — that answer changes UX, not 
 
 ### The posture
 Tithe never initiates, transmits, custodies, or instructs. The member moves their own money
-with their own credentials; Tithe reads consented data afterward. **Counsel Q26 is in flight;
-this ships behind the kill switch until it returns.** Nothing here is legal clearance.
+with their own credentials; Tithe reads consented data afterward. **Counsel CLEARED this to build (2026-08-07)** — full clearance, no immediate concerns on
+(a) money transmission, (b) consumer protection incl. the session gate, or (d) the
+verification asymmetry. Standing instruction: personal information protection at the
+forefront, which §5's minimisation rules implement and §8's compliance test proves.
+**Still open:** Q26(c) disclosure language arrives with the privacy policy + ToS in ~a few
+weeks, and those remain SUBMISSION gates. Counsel will also review nuances in depth, so
+anything they might revise must stay cheap to change — see
+[`DECISION-2026-08-07-counsel-clearance.md`](DECISION-2026-08-07-counsel-clearance.md).
 
 ### What that requires the code to do
 1. **No origination surface may exist.** With Dwolla deleted there is no transfer-initiating
