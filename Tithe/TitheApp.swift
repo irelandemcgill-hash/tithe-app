@@ -299,32 +299,35 @@ struct TitheApp: App {
         UserDefaults.standard.set(token, forKey: "tithe.pendingInviteToken")
     }
 
+    /// Wiring only. Both halves of the deep-link seam live in testable types:
+    /// `DeepLinkRoute` decides WHICH handler, `DeepLinkDispatcher` performs the
+    /// forwarding — and the dispatcher holds closures, not services, so the
+    /// audit P0-2 gate (`where consequenceService.consequencePhase ==
+    /// .awaitingDonation`) has no state to read and does not compile there.
+    /// Both are pinned by DeepLinkRouterSeamTests.
+    ///
+    /// P0-2, for context: the donation route used to be gated on
+    /// `consequencePhase == .awaitingDonation`, which ONLY `triggerCharity`
+    /// ever sets. Settlements are driven by SettlementService, which cannot set
+    /// that phase — it is `private(set)` on ConsequenceService — so every ledger
+    /// fulfilment took the else branch, ConsequenceService's settlement handler
+    /// never ran, `markingSettled` was never called, and the member paid
+    /// Every.org while the record stayed `.owed` and the ledger invited them to
+    /// pay again. ConsequenceService already routes correctly on its own:
+    /// settlement branch first (keyed on `settlingRecordId`), fresh-consequence
+    /// branch second, forwarding to DonationService in every case. The phase
+    /// enum has no business gating the money-critical path.
+    ///
+    /// Constructed per call rather than stored: the closures capture
+    /// `@StateObject`-owned services, which are not safe to touch from the
+    /// `App`'s initializer. The type is a struct of three closures, so this is
+    /// not a meaningful allocation, and nothing outlives the call.
     private func handleDeepLink(_ url: URL) {
-        guard url.scheme == "tithe" else { return }
-
-        switch url.host {
-        // Unconditional (build 27, audit P0-2). These used to be gated on
-        // `consequencePhase == .awaitingDonation`, which ONLY `triggerCharity`
-        // ever sets. Settlements are driven by SettlementService, which cannot
-        // set that phase — it is `private(set)` on ConsequenceService — so every
-        // ledger fulfilment took the else branch, ConsequenceService's settlement
-        // handler never ran, `markingSettled` was never called, and the member
-        // paid Every.org while the record stayed `.owed` and the ledger invited
-        // them to pay again.
-        //
-        // ConsequenceService already routes correctly on its own: settlement
-        // branch first (keyed on `settlingRecordId`), fresh-consequence branch
-        // second, and it forwards to DonationService in every case. The phase
-        // enum has no business gating the money-critical path.
-        case "donation-complete":
-            consequenceService.handleDonationComplete()
-        case "donation-exit":
-            consequenceService.handleDonationExit()
-        case "plaid-oauth":
-            bankService.continueFromOAuth(url: url)
-        default:
-            break
-        }
+        DeepLinkDispatcher(
+            onDonationComplete: consequenceService.handleDonationComplete,
+            onDonationExit: consequenceService.handleDonationExit,
+            onPlaidOAuth: bankService.continueFromOAuth(url:)
+        ).dispatch(url)
     }
 
     private var isConsequenceConfirmed: Bool {

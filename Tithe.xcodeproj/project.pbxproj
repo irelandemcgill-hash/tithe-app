@@ -95,6 +95,8 @@
 		AAA00064 /* SessionPreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00064 /* SessionPreferencesStore.swift */; };
 		AAA00065 /* PresetsManagementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00065 /* PresetsManagementView.swift */; };
 		AAA00070 /* SessionPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00070 /* SessionPhase.swift */; };
+		AAA50112 /* DeepLinkRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50112 /* DeepLinkRoute.swift */; };
+		AAA50113 /* DeepLinkDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50113 /* DeepLinkDispatcher.swift */; };
 		AAA00071 /* SessionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00071 /* SessionService.swift */; };
 		AAA00072 /* SessionSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00072 /* SessionSetupView.swift */; };
 		AAA00073 /* ActiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00073 /* ActiveSessionView.swift */; };
@@ -203,6 +205,7 @@
 		AAA50100 /* SettlementServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50100 /* SettlementServiceTests.swift */; };
 		AAA50101 /* StartingScheduleBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50101 /* StartingScheduleBuilderTests.swift */; };
 		AAA50110 /* WatchStartSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50110 /* WatchStartSeamTests.swift */; };
+		AAA50111 /* DeepLinkRouterSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50111 /* DeepLinkRouterSeamTests.swift */; };
 		AB865A6ACF7F95C18DE76BFB /* CommunityPieceReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 074231F80F634C271D66B0A7 /* CommunityPieceReaderView.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B005CFF9833ECFCD14B32E34 /* WatchSessionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68E2AAEFBD67E4B06D5DABC8 /* WatchSessionBridge.swift */; };
@@ -451,6 +454,8 @@
 		BBB00064 /* SessionPreferencesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionPreferencesStore.swift; path = Tithe/Services/SessionPreferencesStore.swift; sourceTree = SOURCE_ROOT; };
 		BBB00065 /* PresetsManagementView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetsManagementView.swift; sourceTree = "<group>"; };
 		BBB00070 /* SessionPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionPhase.swift; path = Tithe/Models/SessionPhase.swift; sourceTree = SOURCE_ROOT; };
+		BBB50112 /* DeepLinkRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeepLinkRoute.swift; path = Tithe/Models/DeepLinkRoute.swift; sourceTree = SOURCE_ROOT; };
+		BBB50113 /* DeepLinkDispatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeepLinkDispatcher.swift; path = Tithe/Models/DeepLinkDispatcher.swift; sourceTree = SOURCE_ROOT; };
 		BBB00071 /* SessionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionService.swift; path = Tithe/Services/SessionService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00072 /* SessionSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSetupView.swift; path = Tithe/Screens/SessionSetupView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00073 /* ActiveSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ActiveSessionView.swift; path = Tithe/Screens/ActiveSessionView.swift; sourceTree = SOURCE_ROOT; };
@@ -557,6 +562,7 @@
 		BBB50100 /* SettlementServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettlementServiceTests.swift; sourceTree = "<group>"; };
 		BBB50101 /* StartingScheduleBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartingScheduleBuilderTests.swift; sourceTree = "<group>"; };
 		BBB50110 /* WatchStartSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/WatchStartSeamTests.swift; sourceTree = "<group>"; };
+		BBB50111 /* DeepLinkRouterSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/DeepLinkRouterSeamTests.swift; sourceTree = "<group>"; };
 		BE71B91B75912B154860A7AB /* StoreUnavailableView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoreUnavailableView.swift; sourceTree = "<group>"; };
 		C2CA21D41C61DCCCAF6B15D7 /* NeueHaasDisplayRoman.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = NeueHaasDisplayRoman.ttf; sourceTree = "<group>"; };
 		C2D240F390B1B97B19277AF3 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -936,6 +942,8 @@
 				BBB00060 /* FocusSession.swift */,
 				BBB00061 /* SessionPreset.swift */,
 				BBB00070 /* SessionPhase.swift */,
+				BBB50112 /* DeepLinkRoute.swift */,
+				BBB50113 /* DeepLinkDispatcher.swift */,
 				BBB00090 /* ManagedSettingsStore+Tithe.swift */,
 				BBB00092 /* ConsequenceRecord.swift */,
 				BBB00201 /* FitnessDebt.swift */,
@@ -1085,6 +1093,7 @@
 				BBB50100 /* SettlementServiceTests.swift */,
 				BBB50101 /* StartingScheduleBuilderTests.swift */,
 				BBB50110 /* WatchStartSeamTests.swift */,
+				BBB50111 /* DeepLinkRouterSeamTests.swift */,
 				BBB50012 /* ConsequenceServiceTests.swift */,
 				BBB50013 /* HealthKitServiceTests.swift */,
 				BBB50014 /* FitnessConsequenceTests.swift */,
@@ -1535,6 +1544,8 @@
 				AAA00063 /* PresetStore.swift in Sources */,
 				AAA00064 /* SessionPreferencesStore.swift in Sources */,
 				AAA00070 /* SessionPhase.swift in Sources */,
+				AAA50112 /* DeepLinkRoute.swift in Sources */,
+				AAA50113 /* DeepLinkDispatcher.swift in Sources */,
 				AAA00071 /* SessionService.swift in Sources */,
 				AAA00500 /* ShieldEnforcementService.swift in Sources */,
 				AAA00072 /* SessionSetupView.swift in Sources */,
@@ -1680,6 +1691,7 @@
 				AAA50100 /* SettlementServiceTests.swift in Sources */,
 				AAA50101 /* StartingScheduleBuilderTests.swift in Sources */,
 				AAA50110 /* WatchStartSeamTests.swift in Sources */,
+				AAA50111 /* DeepLinkRouterSeamTests.swift in Sources */,
 				AAA50012 /* ConsequenceServiceTests.swift in Sources */,
 				AAA50013 /* HealthKitServiceTests.swift in Sources */,
 				AAA50014 /* FitnessConsequenceTests.swift in Sources */,
