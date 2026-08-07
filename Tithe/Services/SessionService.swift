@@ -792,7 +792,18 @@ final class SessionService: ObservableObject {
         // READ denial, so a member who tapped "Don't Allow" was held behind a goal
         // whose progress always read 0, for the entire window, and then handed a
         // carry-forward debt they had no way to avoid (audit P0-4).
-        let healthReadable = AppGroup.defaults.bool(forKey: AppGroup.Keys.healthReadsVerified)
+        // Refuse ONLY on positive evidence that we cannot read — never on an absent
+        // flag. `bool(forKey:)` returns false for a missing key, so the first version
+        // of this guard treated "never probed" as "denied" and refused every
+        // earn-back on DEBUG builds (which skip the probe entirely) and for any
+        // member who had authorized HealthKit in a PREVIOUS version, since nothing
+        // back-filled the flag for them. That turned "Move to unlock now" into an
+        // instant "Carried." — the failure terminal — on the primary wellbeing path.
+        //
+        // Three-state read: explicitly false → refuse; explicitly true → allow;
+        // absent → ask the live service, and allow if it has no objection.
+        let probed = AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
+        let healthReadable = probed ?? (healthKitService?.hasVerifiedReadAccess ?? true)
         guard let goal = CompoundFitnessGoal.fromOnboarding(), healthReadable else {
             if !healthReadable {
                 TitheLog.session.error("chooseFitnessEarnBack: health reads unverified — refusing to lock; clearing out as a plain early exit")
@@ -959,7 +970,38 @@ final class SessionService: ObservableObject {
     }
 
     /// Auto-complete for reconcile() when scheduledEnd is in the past.
+    /// Removes active-session keys that no longer describe a real session.
+    ///
+    /// Static so onboarding can call it without holding the service. See
+    /// `OnboardingState.completeOnboarding` for why it is needed there.
+    nonisolated static func clearStaleSessionStateAfterOnboarding() {
+        let defaults = AppGroup.defaults
+        guard defaults.double(forKey: AppGroup.Keys.sessionScheduledEnd) > 0 else { return }
+        TitheLog.session.info("clearing stale active-session state left over from a previous run")
+        for key in [
+            AppGroup.Keys.sessionScheduledEnd,
+            AppGroup.Keys.sessionStartedAt,
+            AppGroup.Keys.sessionActiveTargetSeconds,
+            AppGroup.Keys.sessionActiveAppNames,
+            AppGroup.Keys.sessionActiveSource,
+            AppGroup.Keys.sessionIsActive,
+            AppGroup.Keys.earlyExitRequested,
+        ] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     private func autoComplete(scheduledEnd: Date) {
+        // A session with no recorded target never actually ran — the key set is
+        // partial or stale. Completing it would mint a zero-duration record and
+        // play the completion sound for a session that never existed.
+        let persistedTarget = AppGroup.defaults.integer(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
+        guard persistedTarget > 0 || (activeTargetSeconds ?? 0) > 0 else {
+            TitheLog.session.error("autoComplete refused — no session target on record; clearing stale keys instead")
+            Self.clearStaleSessionStateAfterOnboarding()
+            return
+        }
+
         // Clear shields in case they're still applied (e.g., extension didn't fire intervalDidEnd)
         shieldService.clearShields()
         AppGroup.defaults.set(false, forKey: AppGroup.Keys.sessionIsActive)

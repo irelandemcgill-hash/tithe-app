@@ -421,6 +421,16 @@ class OnboardingState: ObservableObject {
 
     func completeOnboarding() {
         ActivationMilestones.record(.onboardingCompleted)
+        // Clear any stale active-session state before the Dashboard appears.
+        //
+        // App Group data survives across launches and re-onboarding, so a
+        // `sessionScheduledEnd` left behind by an earlier run sits in the past by
+        // the time onboarding finishes. The Dashboard's first `reconcile()` then
+        // treats it as a session that ran to completion: it records a FocusSession,
+        // fires the completion notification (sound and all), and presents
+        // "Complete." to a member who has never started a session. Nobody finishing
+        // onboarding has a session in flight, so clearing here is unambiguously safe.
+        SessionService.clearStaleSessionStateAfterOnboarding()
         withAnimation(TitheAnimation.motion(.easeInOut(duration: 0.5), reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             isOnboardingComplete = true
         }

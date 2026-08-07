@@ -14,6 +14,10 @@ protocol HealthKitServiceProtocol: AnyObject {
 
 extension HealthKitServiceProtocol {
 
+    /// Whether this service can currently serve reads. Defaults to the optimistic
+    /// answer for mocks; `HealthKitService` overrides it with its real state.
+    var hasVerifiedReadAccess: Bool { true }
+
     /// Today's observed value for one goal's metric. Single source for the
     /// metric→published-value mapping, which previously existed twice.
     func progress(for goal: FitnessGoal) -> Double {
@@ -40,6 +44,9 @@ extension HealthKitServiceProtocol {
 // In DEBUG builds, returns mock data so the app works in Simulator.
 
 final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
+
+    /// The concrete service's real answer, overriding the protocol default.
+    var hasVerifiedReadAccess: Bool { isAuthorized }
 
     // MARK: - Published State
 
@@ -68,6 +75,11 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
         #if DEBUG
         await MainActor.run {
             self.isAuthorized = true
+            // Mirror the verified flag here too. Omitting it made the simulator
+            // behave like a DENIED device: SessionService refuses to arm an
+            // earn-back without it, so "Move to unlock now" fell straight through
+            // to "Carried." — the failure terminal — on every DEBUG build.
+            AppGroup.defaults.set(true, forKey: AppGroup.Keys.healthReadsVerified)
             self.loadMockData()
         }
         return

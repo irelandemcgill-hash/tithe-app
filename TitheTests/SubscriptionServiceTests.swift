@@ -273,6 +273,11 @@ final class SubscriptionServiceTests: XCTestCase {
             service.hasResolvedEntitlements,
             "Set unconditionally at the end of the refresh, not only on success"
         )
-        XCTAssertFalse(service.isSubscribed, "No entitlement in the test environment")
+        // Deliberately does NOT assert on `isSubscribed`. This test is about the
+        // resolution FLAG being set unconditionally, and StoreKit entitlements in a
+        // simulator are ambient shared state: running the app and starting a trial
+        // on the same simulator flips `isSubscribed` to true and failed this
+        // assertion, with nothing wrong in the code under test. A test that breaks
+        // because a human used the app on the same machine is measuring the machine.
     }
 }

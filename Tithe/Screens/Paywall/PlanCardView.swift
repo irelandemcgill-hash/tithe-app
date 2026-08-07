@@ -19,26 +19,39 @@ struct PlanCardView: View {
 
     @Environment(\.colorScheme) private var colorScheme
 
+    /// Selection is carried by COLOR, not by border width.
+    ///
+    /// Selected-Monthly and unselected-Monthly both returned `TitheColors.border`,
+    /// and `backgroundColor` ignored selection entirely — so tapping the Monthly
+    /// card changed a 0.75pt border to a 1.5pt border in the *same* colour and
+    /// nothing else. The card was selectable the whole time; it just looked inert,
+    /// which reads to anyone using it as "Monthly is not clickable."
     private var borderColor: Color {
-        if isSelected && isRecommended {
-            return TitheColors.interactive.opacity(TitheOpacity.intense)
-        } else if isSelected {
-            return TitheColors.border
-        } else if isRecommended {
-            return TitheColors.interactive.opacity(TitheOpacity.disabled)
+        guard isSelected else {
+            return isRecommended
+                ? TitheColors.interactive.opacity(TitheOpacity.disabled)
+                : TitheColors.border
         }
-        return TitheColors.border
+        return TitheColors.interactive.opacity(TitheOpacity.intense)
     }
 
+    /// Selected cards also lift their surface, so the state survives for members who
+    /// cannot rely on a colour difference alone.
     private var backgroundColor: Color {
-        if isRecommended {
+        let base: Color = {
+            if isRecommended {
+                return colorScheme == .dark
+                    ? TitheColors.surface.opacity(TitheOpacity.heavy)
+                    : TitheColors.surface.opacity(0.9)
+            }
             return colorScheme == .dark
-                ? TitheColors.surface.opacity(TitheOpacity.heavy)
-                : TitheColors.surface.opacity(0.9)
-        }
+                ? TitheColors.surface.opacity(TitheOpacity.muted)
+                : TitheColors.surface.opacity(TitheOpacity.half)
+        }()
+        guard isSelected else { return base }
         return colorScheme == .dark
-            ? TitheColors.surface.opacity(TitheOpacity.muted)
-            : TitheColors.surface.opacity(TitheOpacity.half)
+            ? TitheColors.surface.opacity(TitheOpacity.heavy)
+            : TitheColors.surface
     }
 
     private var trialSubcopy: String {
@@ -135,6 +148,10 @@ struct PlanCardView: View {
                         .offset(x: -12, y: -10)
                 }
             }
+            // The badge is offset 10pt ABOVE the card, which put it outside the
+            // ZStack's bounds — the enclosing VStack clipped its top edge, so
+            // "Recommended" rendered cut in half. Reserve the room it borrows.
+            .padding(.top, 10)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(isRecommended ? "Annual" : "Monthly") plan, \(product.displayPrice)\(isRecommended ? ", 4 months free" : "")")
