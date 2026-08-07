@@ -182,10 +182,17 @@ struct TitheApp: App {
             // showing StoreUnavailableView, and a session begun from the wrist
             // would carry a real consequence against a store that cannot
             // reliably record it. Inert in every other outcome.
-            guard loadOutcome != .ephemeral else { return }
-            guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
-                  let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)
-            else {
+            //
+            // `WatchSessionBridge.canStartRemotely` has no visibility into this —
+            // `loadOutcome` is a launch-scoped local, not App Group state — so
+            // Begin can be lit on the watch face while this refuses. That gap is
+            // intentional (see canStartRemotely's doc comment); this guard is the
+            // sole backstop for it, which is why it logs rather than failing silently.
+            guard loadOutcome != .ephemeral else {
+                TitheLog.session.error("Watch start refused — store unavailable (.ephemeral); a session begun here could not reliably record its consequence")
+                return
+            }
+            guard let selection = BlockedApps.persistedSelection else {
                 TitheLog.session.error("Watch start refused — no persisted app selection; a session without shields must never carry a consequence")
                 return
             }

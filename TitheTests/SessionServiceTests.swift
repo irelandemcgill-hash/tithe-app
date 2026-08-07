@@ -76,6 +76,10 @@ final class SessionServiceTests: XCTestCase {
         mockStore = nil
         mockNotification = nil
         cancellables = nil
+        // XCTest guarantees tearDown runs after every test regardless of pass or
+        // fail, so this restore fires even if an assertion above threw — the
+        // mutable static can't leak into the next test in this file either way.
+        BlockedApps.requiresSomethingToShield = BlockedApps.defaultRequiresSomethingToShield
         super.tearDown()
     }
 
@@ -764,5 +768,83 @@ final class SessionServiceTests: XCTestCase {
                              "monitoring must restart so intervalDidEnd can clear shields if the process dies")
         XCTAssertGreaterThanOrEqual(shield.lastMonitoringMinutes ?? 0, 25,
                                     "the restarted window must cover the remaining session, never end early")
+    }
+
+    // MARK: - startSession's empty-selection guard (audit P0-1, third occurrence)
+    //
+    // `SessionService.startSession` refuses an empty `FamilyActivitySelection`
+    // (it decodes fine and shields nothing) UNLESS `BlockedApps.requiresSomethingToShield`
+    // is false. That flag is a runtime value, not `#if !targetEnvironment(simulator)`,
+    // specifically so both sides of this policy are exercisable here: every test in
+    // this suite runs on iPhone 17 Simulator, and a compile-time branch would have
+    // stripped the refusal out of the binary entirely, leaving it unverified by any
+    // test this suite could ever run. These two tests are that exercise.
+
+    /// The carve-out half: with the policy explicitly relaxed (not inherited from
+    /// the ambient simulator default — the subject under test is the policy, not
+    /// the platform), an empty selection must not make sessions unstartable.
+    /// Mirrors why `SessionSetupView.canStart` needs the same relaxation:
+    /// `FamilyActivityPicker` never returns tokens on a simulator.
+    func testStartSession_startsWithEmptySelection_whenPolicyDoesNotRequireShielding() {
+        BlockedApps.requiresSomethingToShield = false
+        defer {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockedAppsData)
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionIsActive)
+        }
+
+        let shield = MockShieldEnforcement()
+        let svc = SessionService(store: MockSessionStore(),
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
+
+        let started = svc.startSession(durationMinutes: 25, activitySelection: FamilyActivitySelection())
+
+        XCTAssertTrue(started,
+                      "an empty selection must not make sessions unstartable when the policy doesn't require shielding")
+        guard case .active = svc.phase else {
+            XCTFail("Expected .active with the shielding requirement relaxed, got \(svc.phase)")
+            return
+        }
+    }
+
+    /// The refusal half, and the one that matters: with the policy requiring
+    /// something to shield, an empty selection must be refused, and refused with
+    /// NO mutation — same contract as every other early guard in this function.
+    /// `activeStartedAt` is `private`, so `sessionStartedAt` in the App Group
+    /// (written by `persistActiveSession`, only after this guard) stands in for it:
+    /// if the guard ran before any mutation, that key is never written either.
+    func testStartSession_refusesEmptySelection_whenPolicyRequiresShielding_andMutatesNothing() {
+        BlockedApps.requiresSomethingToShield = true
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockedAppsData)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionIsActive)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionStartedAt)
+
+        let shield = MockShieldEnforcement()
+        let svc = SessionService(store: MockSessionStore(),
+                                 notificationService: MockNotificationService(),
+                                 shieldService: shield)
+        XCTAssertEqual(svc.phase, .idle, "precondition")
+
+        let started = svc.startSession(durationMinutes: 25, activitySelection: FamilyActivitySelection())
+
+        XCTAssertFalse(started,
+                       "an empty selection must be refused when the policy requires something to shield")
+        XCTAssertEqual(svc.phase, .idle, "a refused start must leave the state machine untouched")
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.sessionIsActive),
+                       "sessionIsActive must not be set by a refused start")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionStartedAt),
+                     "no session should be recorded as having started")
+        XCTAssertEqual(shield.applyCallCount, 0, "shields must never be 'applied' to nothing")
+        // These two catch a guard that refuses correctly but too LATE — e.g.
+        // moved down to just above shieldService.applyShields, after
+        // durationMinutes/activitySelection/activeStartedAt/remainingSeconds
+        // are already assigned and blockedAppsData is already overwritten. The
+        // five assertions above would still all pass in that broken placement
+        // (phase, sessionIsActive, and sessionStartedAt are only touched even
+        // later); these two are what actually distinguishes "mutated nothing"
+        // from "didn't reach applyShields yet."
+        XCTAssertEqual(svc.remainingSeconds, 0, "a refused start must not arm the clock")
+        XCTAssertNil(AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+                     "a refused start must not overwrite the persisted selection — precondition removed it above, so nil (not merely 'unchanged') proves nothing was written")
     }
 }

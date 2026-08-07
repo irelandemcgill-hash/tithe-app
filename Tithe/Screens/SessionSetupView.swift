@@ -37,7 +37,7 @@ struct SessionSetupView: View {
     private let presetDurations = [15, 25, 45, 60]
 
     private var hasApps: Bool {
-        !activitySelection.applicationTokens.isEmpty || !activitySelection.categoryTokens.isEmpty
+        BlockedApps.hasSomethingToShield(activitySelection)
     }
 
     /// Begin is enabled once there is a duration AND something to shield.

@@ -196,6 +196,28 @@ final class SessionService: ObservableObject {
         source: SessionSource = .adHoc
     ) -> Bool {
         guard canStartSession(source: source) else { return false }
+
+        // Nothing to shield means nothing gets blocked — but the clock, the
+        // consequence, and the money are all real. That combination is the worst
+        // state this product can enter (audit P0-1); an empty selection decodes
+        // cleanly, so "it decoded" was never sufficient. Refused at the chokepoint
+        // rather than at each entry point, so a future caller inherits the guard.
+        // No mutation has happened yet, so returning false here leaves the state
+        // machine untouched (same contract as the canStartSession refusal above).
+        //
+        // Gated on a runtime policy (BlockedApps.requiresSomethingToShield), not a
+        // #if: the carve-out mirrors SessionSetupView.canStart — FamilyActivityPicker
+        // yields no tokens on simulator, so requiring them would make the app
+        // untestable — but a compile-time branch would strip this refusal from
+        // every test binary this suite can build (all Simulator SDK), shipping the
+        // guard unexercised. See BlockedApps.requiresSomethingToShield's doc comment.
+        if BlockedApps.requiresSomethingToShield {
+            guard BlockedApps.hasSomethingToShield(activitySelection) else {
+                TitheLog.session.error("startSession refused — selection is empty; a session without shields must never carry a consequence")
+                return false
+            }
+        }
+
         activeSource = source
         ConsequenceTelemetry.recordSessionStart()
         let targetSeconds = durationMinutes * 60
@@ -292,6 +314,16 @@ final class SessionService: ObservableObject {
     /// a real countdown, a real "$10 if you break early", and zero apps blocked — charged without
     /// protection, the worst state this product can enter (audit 2026-08-06, P0-1). The name now
     /// says what it does so the next production call site is obviously wrong in review.
+    ///
+    /// Wrapped in `#if DEBUG`: a name is the only thing that ever stopped a second
+    /// production call site from reaching this function, and this function is
+    /// literally what P0-1 fell through to. Compiled out of Release entirely so
+    /// that class of mistake can't ship, however it's introduced. The Tithe scheme's
+    /// TestAction builds Debug (`Tithe.xcodeproj/xcshareddata/xcschemes/Tithe.xcscheme`),
+    /// and no target in this project overrides `SWIFT_ACTIVE_COMPILATION_CONDITIONS`
+    /// away from the project-level `DEBUG $(inherited)`, so every test call site
+    /// (SessionServiceTests, CalendarServiceTests, ShieldBrandingTests) still compiles.
+    #if DEBUG
     @discardableResult
     func startSessionWithoutShields(
         durationMinutes: Int,
@@ -345,6 +377,7 @@ final class SessionService: ObservableObject {
         }
         return true
     }
+    #endif
 
     /// Records an early exit and transitions to appropriate phase based on TitheMethod.
     ///

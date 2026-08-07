@@ -4,21 +4,32 @@ import XCTest
 
 /// SEAM: WatchSessionBridge.canStartRemotely → TitheApp.onStartRequest.
 ///
-/// This boundary shipped audit P0-1: `canStartRemotely` accepted saved app NAMES,
-/// so Begin lit up in a state where the start handler had no FamilyActivitySelection
-/// tokens to shield with. It fell through to an overload that applied no shields,
-/// started no monitoring, and wrote no `sessionIsActive` — while starting the clock
-/// and arming the full consequence. Because `clearActiveSession()` deletes
-/// `blockedAppsData` at the end of every session, that was the state EVERY wrist
-/// start after the first landed in.
+/// Three consecutive audit findings lived at this exact boundary. Each time, the
+/// predicate and the handler asked a SHORTER question than "can this selection
+/// actually raise a shield?":
 ///
-/// The fix for that bug then reintroduced the same shape in miniature: the predicate
-/// checked that `blockedAppsData` was merely PRESENT, while the handler requires it to
-/// DECODE. Corrupt or stale bytes satisfied "present" but not "decodes" — Begin lit up,
-/// the handler refused. `testBeginIsNotOfferedForUndecodableSelectionData` pins that.
+///   1. NAMES vs TOKENS (P0-1): saved app *names* lit up Begin; the handler needs
+///      FamilyActivitySelection tokens and had none. Fully-consequenced session,
+///      zero apps blocked.
+///   2. PRESENT vs DECODES: the P0-1 fix checked only that `blockedAppsData` had
+///      bytes. Corrupt or stale bytes are "present" but don't decode — same shape,
+///      narrower window.
+///   3. DECODES vs HAS-SOMETHING-TO-SHIELD: an empty `FamilyActivitySelection`
+///      decodes cleanly and shields nothing. Deselecting every app in Setup
+///      (SessionSetupView's `.onChange`) persists exactly that, unguarded.
 ///
-/// Unit tests passed throughout both incidents. The bug was in the agreement between
-/// two components.
+/// `BlockedApps.persistedSelection` is now the one place that answers "is there
+/// something to shield?" — `canStartRemotely` and `onStartRequest` both read it,
+/// so a fourth disagreement at this seam is no longer possible by construction.
+/// This file exercises that shared answer through the predicate.
+///
+/// LIMITATION: `FamilyActivitySelection`'s tokens are opaque handles issued by the
+/// Screen Time daemon — they cannot be synthesized in a unit test process, only
+/// chosen by a real `FamilyActivityPicker` on a real device. This file can
+/// therefore only assert the NEGATIVE space (every way Begin must stay off); it
+/// cannot construct the positive case (a real, non-empty selection that makes
+/// Begin come on). That path is covered manually: `.planning/QA-RUNSHEET-BUILD27.md`,
+/// Leg E ("The watch"), steps 16–17.
 @MainActor
 final class WatchStartSeamTests: XCTestCase {
 
@@ -34,49 +45,35 @@ final class WatchStartSeamTests: XCTestCase {
         super.tearDown()
     }
 
-    /// What the start handler actually requires: a selection that DECODES.
-    /// Deliberately mirrors TitheApp.onStartRequest rather than the predicate,
-    /// so this test compares two independent answers instead of one answer twice.
-    private var handlerCanHonourAStart: Bool {
-        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData) else {
-            return false
-        }
-        return (try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)) != nil
-    }
-
-    /// The invariant: Begin is offered only when the start handler can honour it.
-    func testBeginAvailabilityNeverExceedsWhatTheStartHandlerCanHonour() {
+    /// No bytes persisted in `blockedAppsData` at all — the state after every
+    /// completed session (`clearActiveSession` deletes that key), and the exact
+    /// case P0-1 shipped in because saved app NAMES alone used to satisfy the
+    /// old predicate even though they were never written here.
+    func testBeginIsNotOfferedWhenOnlyAppNamesAreSaved() {
         SessionPreferencesStore().saveSelectedApps(["Instagram", "TikTok"])
 
-        let beginIsOffered = WatchSessionBridge.canStartRemotely
-
-        XCTAssertFalse(beginIsOffered,
-                       "saved app names cannot raise shields — Begin must stay disabled")
-        XCTAssertEqual(beginIsOffered, handlerCanHonourAStart,
-                       "the two sides of this seam must agree in every state")
-    }
-
-    /// The same invariant in the qualifying state.
-    func testBeginAndHandlerAgreeWhenASelectionIsPersisted() {
         XCTAssertFalse(WatchSessionBridge.canStartRemotely,
-                       "precondition: nothing persisted yet — Begin must not be offered")
-
-        let encoded = try! JSONEncoder().encode(FamilyActivitySelection())
-        AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
-
-        let beginIsOffered = WatchSessionBridge.canStartRemotely
-
-        XCTAssertTrue(beginIsOffered)
-        XCTAssertEqual(beginIsOffered, handlerCanHonourAStart)
+                       "saved app names cannot raise shields — Begin must stay disabled")
     }
 
-    /// Corrupt bytes are present but undecodable. The predicate must not offer
-    /// Begin for a start the handler will refuse.
+    /// Bytes are present but do not decode — the gap the P0-1 fix reopened in
+    /// miniature by checking presence instead of decodability.
     func testBeginIsNotOfferedForUndecodableSelectionData() {
         AppGroup.defaults.set(Data([0x00]), forKey: AppGroup.Keys.blockedAppsData)
 
-        XCTAssertFalse(handlerCanHonourAStart, "precondition: these bytes do not decode")
         XCTAssertFalse(WatchSessionBridge.canStartRemotely,
                        "Begin must not be offered for a selection the handler cannot decode")
+    }
+
+    /// A valid, decodable selection with nothing chosen — the gap this fix closes.
+    /// Reachable in production: SessionSetupView persists whatever the picker
+    /// returns, unguarded, so deselecting every app overwrites a good selection
+    /// with exactly this.
+    func testBeginIsNotOfferedForASelectionWithNothingToShield() {
+        let encoded = try! JSONEncoder().encode(FamilyActivitySelection())
+        AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
+
+        XCTAssertFalse(WatchSessionBridge.canStartRemotely,
+                       "an empty selection decodes cleanly but shields nothing — Begin must stay disabled")
     }
 }

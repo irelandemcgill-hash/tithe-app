@@ -1,4 +1,3 @@
-import FamilyControls
 import Foundation
 import WatchConnectivity
 
@@ -19,8 +18,10 @@ final class WatchSessionBridge: NSObject {
 
     static let shared = WatchSessionBridge()
 
-    /// Wired by TitheApp at init — mirrors the Dashboard Begin path
-    /// (saved FamilyActivitySelection, else saved app names, else no-op).
+    /// Wired by TitheApp at init. Requires a persisted `FamilyActivitySelection`
+    /// with something to shield; refuses (no-op) otherwise. The saved-app-NAMES
+    /// fallback this comment used to describe was cut in build 27 (audit P0-1) —
+    /// names cannot raise shields, so that path is gone, not merely deprioritized.
     var onStartRequest: ((Int) -> Void)?
 
     private override init() {
@@ -54,17 +55,20 @@ final class WatchSessionBridge: NSObject {
 
     /// True when the watch's Begin can actually raise shields.
     ///
-    /// Asks exactly what the start handler asks — that the persisted selection
-    /// DECODES, not merely that bytes are present. Checking presence alone
-    /// reproduced audit P0-1 in miniature: corrupt or stale `blockedAppsData` lit
-    /// up Begin while `onStartRequest` refused, so the member tapped a live
-    /// control and nothing happened. This predicate and that handler must ask one
-    /// question, or the seam reopens.
+    /// Reads `BlockedApps.persistedSelection` — the same accessor `onStartRequest`
+    /// reads — so this predicate and the handler can no longer derive independent
+    /// answers to "is there something to shield?" Checking presence alone (or,
+    /// later, decodability alone) reproduced audit P0-1 in miniature each time:
+    /// something short of "can actually shield an app" lit up Begin while the
+    /// handler refused, so the member tapped a live control and nothing happened.
+    ///
+    /// This models only the persisted-selection half of what the handler checks.
+    /// `onStartRequest` also refuses when `loadOutcome == .ephemeral` (the store
+    /// is unavailable) — a launch-scoped local, not App Group state, so this
+    /// predicate has no way to see it and deliberately does not try to. Begin can
+    /// still light up in that state; the handler alone is the backstop.
     static var canStartRemotely: Bool {
-        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData) else {
-            return false
-        }
-        return (try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)) != nil
+        BlockedApps.persistedSelection != nil
     }
 }
 
