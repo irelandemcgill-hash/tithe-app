@@ -672,14 +672,64 @@ Expected: `PASS`, with the iOS count now **587** (577 baseline + 10 seam tests).
 
 ---
 
+## P0 coverage after this lane
+
+This plan opens by saying the gate covers the boundaries where the seven P0s lived. Three
+of them it genuinely pins. Read this before treating a PASS as "the audit is closed."
+
+| P0 | What it was | What catches a regression |
+|---|---|---|
+| P0-1 | watch-started sessions charge with no shields applied | **Gate** — `WatchStartSeamTests` |
+| P0-2 | charity settlement unreachable through the deep-link router | **Gate** — `DeepLinkRouterSeamTests` |
+| P0-3 | scene-phase reconcile destroys the fitness earn-back | **Gate** — `ScenePhaseReconcileSeamTests` |
+| P0-4 | HealthKit denial read as a grant | **Nothing.** See below. |
+| P0-5 | backend deploy drift — **still open** | **Checklist only**, and only since 2026-08-07 |
+| P0-6 | `createDwollaCustomer` trusted a client-supplied email | **Nothing — and nothing left to cover.** See below. |
+| P0-7 | key surfaces rendered at 1.0:1 contrast | **Checklist only** |
+
+**P0-4 is unreachable from any test process, by construction.**
+`Tithe/Services/HealthKitService.swift:74` opens `requestAuthorization()` with
+`#if DEBUG → isAuthorized = true; healthReadsVerified = true; loadMockData(); return`.
+Tests build Debug, so the denial branch the fix added — the probe query that reads
+`errorAuthorizationDenied` / `NotDetermined` — is compiled out of every test binary. No test
+can be written against it without first restructuring the service so the authorization
+probe is injectable rather than `#if DEBUG`-shortcut. That is the fitness lane's work, and
+it should be stated as a requirement there, not discovered.
+
+**P0-5 is the only P0 still open** (`.planning/AUDIT-2026-08-06.md:18`). `ship-check.sh` runs
+`npm test` against the working tree and never compares it to what is deployed;
+`backend/functions/DEPLOYED.md` is a stamp ledger that nothing reads. As of 2026-08-07
+`.planning/PRE-SHIP-CHECKLIST.md` carries a human item for it (read the newest stamp, diff
+its commit against HEAD over `backend/functions` and `backend/firestore.rules`, verify the
+deploy scope included rules, compare `firebase functions:list` to index.js's exports). A
+real close is an automated deployed-vs-committed check; that belongs to the savings lane,
+which is the next thing to touch this backend.
+
+**P0-6's code no longer exists in either place.** `createDwollaCustomer` was deleted from
+source in `7c93a00` (the whole Dwolla integration, 855 lines) and deleted from production
+on 2026-08-06 (`functions:delete --force`, verified `firebase functions:list` → 18
+functions, zero matching `dwolla`). The three tests `b1bb389` added for it went with it —
+backend today is 18 tests across `disconnectGoogleCalendar` and `rollupStats`. So there is
+nothing to regress *and* nothing asserting the invariant. What survives is the class:
+nothing in the gate says a callable must derive identity from `request.auth.token` rather
+than `request.data`. The savings self-transfer engine reintroduces exactly this shape of
+callable, and it should carry that test.
+
+**P0-7 has no automated coverage at all** — no contrast, snapshot, or color-scheme
+assertion exists anywhere in `TitheTests/` (verified by grep). A test process cannot see
+the screen. It is a checklist item naming the specific surfaces `b1bb389` touched.
+
 ## Not in this plan (deliberate)
 
 - **XCUITest path-walking.** Spec §8 calls for it; it needs a new UI test target and is
   its own lane. The seam tests cover the boundaries that actually shipped defects.
 - **Persona review.** A process, not code — belongs with the design-coherence lane.
-- **The remaining invariant families as executable checks.** Families 1 and 4 are
-  largely covered by the existing 577 tests plus these seams; the rest become tests as
+- **The remaining invariant families as executable checks.** Family 1 is largely covered by
+  the existing suite plus these seams. **Family 4 is not** — see the matrix above: the
+  deploy-drift half of it is human-only, and P0-5 remains open. The rest become tests as
   the other three lanes implement their subjects.
+- **A deployed-vs-committed backend check.** The gate needs one; writing it means deciding
+  how CI authenticates to Firebase, which is a lane of its own. Human item until then.
 
 ## Follow-on plans (write after this lane is green)
 
