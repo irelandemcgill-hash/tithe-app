@@ -5,8 +5,72 @@ invariants a machine cannot judge. Every line is a yes/no fact — not a bug hun
 
 Spec: `SPEC-2026-08-07-launch-readiness.md` §3.
 
-Families 1 (money correctness) and 4 (platform integrity) are absent on purpose — they are
-the automated half, and `ship-check.sh` owns them. What follows is what no test can answer.
+**What `ship-check.sh` does and does not cover.** It runs the iOS suite, the backend
+suite, and a Release build. Family 1 (money correctness) is largely its territory: the
+seam tests pin the specific invariants audit P0-1, P0-2 and P0-3 violated, and the unit
+suite carries the rest. Family 4 (platform integrity) it covers only in part — the session
+and shield invariants, yes; two things it cannot reach at all:
+
+- **Deploy drift.** The script runs `npm test` against the *working tree*. It never asks
+  what production is actually running. That is audit **P0-5, the one P0 still open**
+  (`.planning/AUDIT-2026-08-06.md:18`), and it has an item below.
+- **Rendering.** A test process cannot see the screen. Audit P0-7 shipped key surfaces at
+  1.0:1 contrast with a green suite. Also below.
+
+Everything in this file is the half a machine cannot judge.
+
+## Family 4 — Platform integrity (the part no test reaches)
+
+### Deployed backend matches the committed backend
+
+`backend/functions/DEPLOYED.md` is the only record of what production runs. The rule is one
+appended stamp per `firebase deploy`, committed in the same sitting; the stamp carries the
+UTC time, the commit, the `--only` scope, who ran it, and what changed. Nothing reads it
+automatically — reading it is this item.
+
+- [ ] Open `DEPLOYED.md` and find the newest stamp. Identify the **commit it deployed**.
+      The 2026-08-06 entries are prose sections rather than table rows and the second one
+      names no SHA — if the newest stamp has no commit, find the commit that added the
+      stamp (`git log -1 -- backend/functions/DEPLOYED.md`) and use that. **A stamp without
+      a commit is the drift.** Fix it by naming one.
+- [ ] Confirm nothing has changed since:
+      `git diff <stamped-commit>..HEAD -- backend/functions backend/firestore.rules`
+      must be empty. Any output means production is behind the build you are shipping —
+      deploy and stamp before continuing.
+- [ ] Confirm the stamp's scope included **rules**, not just functions
+      (`--only functions,firestore:rules`). A functions-only deploy leaves
+      `backend/firestore.rules` un-released, and the rules are what keep member docs
+      private.
+- [ ] Confirm the live function set matches source: `firebase functions:list` count equals
+      the export count in `backend/functions/index.js` (**18** at the last stamp). Extra
+      functions live in production are deleted code still reachable — that is exactly how
+      the five Dwolla callables survived their removal from source.
+- [ ] **Hosting is deliberately un-deployed** as of the 2026-08-06 stamp: the repo's
+      `backend/public/privacy/index.html` carries SSN/Dwolla language the live page does
+      not, so deploying hosting would *regress* a counsel-reviewed page. Confirm that is
+      still the intent, and that `backend/public/index.html`'s corrections not being live
+      is acceptable for this ship.
+
+### Both color schemes render (audit P0-7)
+
+Not taste. P0-7 was key surfaces at 1.0:1 — invisible, not ugly — and appearance follows
+the system by default (`TitheApp.swift:43`), so roughly half of members land on the branch
+you did not look at. The fix (`b1bb389`) was token-level; walk the surfaces it touched.
+
+- [ ] **Dark Mode — Dashboard** (`Tithe/Screens/DashboardView.swift`, tokens in
+      `Tithe/Design/FocusHome.swift`): the milestone / editorial line is readable (it was
+      `#1E1515` on `#1E1515`), the hero card has a visible edge against the ground, and the
+      module cards have not inverted to light-on-dark.
+- [ ] **Light Mode — `Tithe/Views/FitnessExitDecisionView.swift`**: which exit option is
+      selected is visibly obvious, and the repeat-break accountability line is readable.
+      Both were near-black oxblood on a forced-dark ground (~1.5:1).
+- [ ] **Light Mode — `Tithe/Screens/SessionCompleteView.swift`**: the Return button is
+      readable (it measured 1.18:1).
+- [ ] **Both — `Tithe/Screens/Quiz/QuizScreen4_Results.swift`**, corrected in the same pass.
+- [ ] Any screen added since `b1bb389` states its ground explicitly and does not mix
+      adaptive semantic tokens onto a fixed-dark or fixed-light ground. That mixture is the
+      whole defect class; adaptive tokens resolve against the *system* scheme, not the
+      screen's.
 
 ## Family 2 — App Review gates
 - [ ] Every data type collected is declared in the App Store privacy nutrition label,
@@ -51,5 +115,7 @@ the automated half, and `ship-check.sh` owns them. What follows is what no test 
 - [ ] All three have a delivered-value surface.
 
 ## Taste (not correctness — no test can do this)
-- [ ] Walk the app in **both** light and dark mode.
+
+Skippable under time pressure. Nothing above this line is.
+
 - [ ] The exit-decision moment feels deliberate, not punitive.
