@@ -48,10 +48,22 @@ jobs:
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
 
-      - name: Show available simulators
-        # Cheap, and the difference between a diagnosable destination failure and a
-        # mystery one.
-        run: xcrun simctl list devices available
+      - name: Verify the simulator exists (pinned, not assumed)
+        # Same treatment as the Xcode pin above, and for the same reason: GitHub
+        # rotates device sets out of runner images. Without this, an absent
+        # "iPhone 17" surfaces as an xcodebuild destination error buried in a
+        # multi-megabyte log, ~40 minutes into the job. Fail here instead, in two
+        # seconds, naming the device.
+        run: |
+          xcrun simctl list devices available
+          if ! xcrun simctl list devices available | grep -qF "$TITHE_SIM ("; then
+            echo "::error::Simulator '$TITHE_SIM' is not available on this runner image."
+            echo "GitHub rotates device sets out of runner images. Either bump TITHE_SIM"
+            echo "in this workflow's env to a device the image carries, or pin an older image."
+            echo "Devices available are listed above."
+            exit 1
+          fi
+          echo "Simulator '$TITHE_SIM' is available."
 
       - uses: actions/setup-node@v4
         with:
