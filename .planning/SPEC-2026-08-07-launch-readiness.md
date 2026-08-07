@@ -97,8 +97,12 @@ representative, not exhaustive.
 - **No method's copy frames the consequence as punishment.** *(False today: "Movement
   unlocks your apps.")*
 - The three are reachable and coherent in onboarding without one privileged by structure.
+- **Method order is fixed wherever all three appear: Future → Fitness → Philanthropy.**
+  *(False today: `Screen6_Redirect` presents Wellbeing → Future → Cause, while Settings was
+  corrected to the ruling in `de83869`. Two surfaces, two orders.)*
 - Goal floors are enforced at the setup UI, not merely defined as constants:
-  **steps ≥ 8,000 · active minutes ≥ 30 · logged workouts ≥ 1** · calories: *confirm or set*.
+  **steps ≥ 8,000 · active minutes ≥ 30 · logged workouts ≥ 1 · active calories ≥ 350**
+  (calories set by founder 2026-08-07; code currently has 100).
 - No live metric-noun defect. *(False today: `LedgerNarrative:416` shows "steps" to a
   workouts member.)*
 
@@ -130,26 +134,28 @@ A money member who owes $10 sends $10 somewhere they committed. A fitness member
 carry-forward window.** Not punishment for failing: the same redirection mechanic in a
 different currency.
 
-**⚠️ CONFLICT WITH A PRIOR RULING — founder decision required (task #20).**
+**The carried obligation is the GAP, spread over the window** (founder, 2026-08-07 —
+clarifying, not reversing, the 2026-08-03 surcharge removal).
 
-The founder's 2026-08-07 framing (above) says the *remaining gap* is what carries forward,
-split across the window. But `FitnessDebt.elevatedDailyGoal` returns `originalGoal`, and its
-comment records the opposite ruling:
+Goal 10,000, broke at 7,000 → gap 3,000 → **1,500/day for two days.** No surcharge. Nothing
+is added on top of the member's normal goal; the gap *is* the entire consequence, exactly as
+$10 owed is the entire consequence on a money path.
 
-> *"surcharge (`originalGoal + deficit/days`) ... breaking a session extends the commitment,
-> it does not raise the bar."* — founder ruling, 2026-08-03
+**The shipped code matches neither this nor the Aug 3 ruling.**
+`FitnessDebt.elevatedDailyGoal` returns `originalGoal` — it carries the **whole 10,000**
+forward each day — while `remainingDeficit` computes the gap correctly and is demoted to
+"history/analytics only." The Aug 3 change removed the `+ deficit/days` surcharge term and
+left `originalGoal` where the deficit should have been.
 
-Both cannot hold. For a 10,000 goal with 7,000 hit:
-
-| Rule | Daily target for the carry window |
+| | Daily carry target (goal 10,000, hit 7,000) |
 |---|---|
-| **Aug 3 (shipped)** | 10,000 — the original goal, repeated |
-| **Aug 7 (this spec's framing)** | 11,500 — original goal **plus** the 3,000 gap split over 2 days |
+| Shipped today | **10,000** — the whole goal repeated (harsher than intended) |
+| **Correct** | **1,500** — the 3,000 gap split over `carryForwardDays` |
 
-The Aug 3 version is close to no consequence for a member whose goal was already daily. The
-Aug 7 version has real teeth and matches the money parity ("the gap has to go somewhere").
-**Reversing a prior ruling should be deliberate, so this is carried as open, not decided
-here.** Implementation blocks on it: the two rules differ in what a member owes.
+**Fix:** `elevatedDailyGoal` becomes `remainingDeficit / carryForwardDays`, and
+`remainingDeficit` stops being analytics-only. Naming is misleading and should follow —
+nothing is "elevated"; it is a carried gap. Every surface reading this value inherits the
+correction (the dashboard line, the exit-decision preview, the shield subtitle).
 
 ### 4.2 Delivered value is measured against the full day, not the session
 The delivered-value surface reads the member's **24-hour HealthKit total against their daily
@@ -347,10 +353,6 @@ verified by it rather than retrofitted into it.
 
 ## 11. Open items carried, not resolved here
 
-- **Carry-forward arithmetic (task #20)** — §4.1's conflict between the 2026-08-03
-  "no surcharge" ruling and the 2026-08-07 "gap carries" framing. Blocks the fitness lane.
-- **Calories floor** — three metrics were specified (steps 8,000 / minutes 30 / workouts 1);
-  `caloriesFloor = 100` exists in code and was not confirmed. Confirm or set.
 - **Hosting deploy** (task #19) — the repo's privacy page contains SSN/Dwolla text the live
   page does not; deploying hosting would regress a counsel-reviewed document. Reconcile first.
 - **`tithe-site` line 298** — *"KYC data goes to Dwolla on the savings path"* is now doubly
