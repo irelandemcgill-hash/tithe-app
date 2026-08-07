@@ -1,3 +1,4 @@
+import FamilyControls
 import Foundation
 import WatchConnectivity
 
@@ -53,13 +54,17 @@ final class WatchSessionBridge: NSObject {
 
     /// True when the watch's Begin can actually raise shields.
     ///
-    /// A persisted `FamilyActivitySelection` is the ONLY qualifying state. Saved app
-    /// *names* used to count here, which made Begin look available while the start
-    /// handler had no tokens to shield with — the wrist path then ran a consequenced
-    /// session with nothing blocked (audit 2026-08-06, P0-1). This predicate and
-    /// `onStartRequest` must agree; if Begin is enabled, the start must succeed.
+    /// Asks exactly what the start handler asks — that the persisted selection
+    /// DECODES, not merely that bytes are present. Checking presence alone
+    /// reproduced audit P0-1 in miniature: corrupt or stale `blockedAppsData` lit
+    /// up Begin while `onStartRequest` refused, so the member tapped a live
+    /// control and nothing happened. This predicate and that handler must ask one
+    /// question, or the seam reopens.
     static var canStartRemotely: Bool {
-        AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData) != nil
+        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData) else {
+            return false
+        }
+        return (try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)) != nil
     }
 }
 
