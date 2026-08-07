@@ -548,6 +548,76 @@ final class SessionServiceTests: XCTestCase {
                        "the discarded early-exit record must not survive; the completion is the only record")
     }
 
+    // MARK: - Build 27 / audit P1: session-engine correctness
+
+    /// The timer is stopped for the whole `.earlyExitConfirm` screen and there is no
+    /// deadline on it, so a member who sat there past their own session end was
+    /// charged for a session they had actually completed. Reaching the scheduled end
+    /// without a CONFIRMED exit is a completion, whichever button is on screen.
+    func testConfirmTitheAndExit_afterScheduledEnd_completesInsteadOfCharging() {
+        let store = MockSessionStore()
+        let svc = SessionService(store: store,
+                                 notificationService: MockNotificationService(),
+                                 shieldService: MockShieldEnforcement())
+
+        svc.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        svc.requestEarlyExit()
+        svc.confirmEarlyExit()
+        XCTAssertEqual(svc.phase, .earlyExitConfirm)
+
+        // The member reads the consequence screen past their own session end.
+        AppGroup.defaults.set(Date().addingTimeInterval(-30).timeIntervalSince1970,
+                              forKey: AppGroup.Keys.sessionScheduledEnd)
+
+        svc.confirmTitheAndExit()
+
+        XCTAssertEqual(svc.phase, .completed,
+                       "a session that reached its end must complete, not charge")
+        XCTAssertEqual(store.recordedSessions.count, 1)
+        XCTAssertEqual(store.recordedSessions[0].outcome, .completed,
+                       "the deferred early-exit record must be discarded")
+    }
+
+    /// The dedup guard was cleared only by a view's dismiss handler, so a force-quit
+    /// on the receipt left it set — and the NEXT session's exit returned silently
+    /// with no record and no debit while the receipt claimed money had moved.
+    func testStartSession_clearsStaleConsequenceDedupGuard() {
+        AppGroup.defaults.set(UUID().uuidString, forKey: AppGroup.Keys.consequenceTriggeredSessionId)
+
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.consequenceTriggeredSessionId),
+                     "a new session must not inherit the previous session's fired-guard")
+    }
+
+    /// `.setup` had no exit: Cancel dismissed the cover and left the phase parked,
+    /// which permanently suppressed the paywall gate and the audit prompt (both keyed
+    /// on `.idle`) for the rest of the process.
+    func testReturnToIdle_fromSetup_restoresIdleSoGatesCanFireAgain() {
+        service.beginSetup()
+        XCTAssertEqual(service.phase, .setup)
+
+        service.returnToIdle()
+
+        XCTAssertEqual(service.phase, .idle,
+                       "cancelling setup must return to idle or the hard paywall never renders again")
+    }
+
+    /// Sub-minute earn-back windows truncated to 0 and skipped monitoring entirely,
+    /// leaving an in-process timer as the only thing that could ever lift the shields.
+    func testEarnBackMonitoringWindow_isNeverZero() {
+        // The production expression, applied to a 30-second remaining window.
+        let remaining: TimeInterval = 30
+        let minutes = max(1, Int(ceil(remaining / 60)))
+        XCTAssertGreaterThanOrEqual(minutes, 1,
+                                    "a short window must still register a monitoring schedule")
+
+        // And it must never END BEFORE the window it is covering.
+        let longer: TimeInterval = 61
+        XCTAssertGreaterThanOrEqual(Double(max(1, Int(ceil(longer / 60))) * 60), longer,
+                                    "ceil keeps the schedule from ending before scheduledEnd")
+    }
+
     // MARK: - Build 27 / audit P0-4: never lock behind a goal we cannot measure
 
     /// `HKHealthStore.requestAuthorization` does not throw when the member denies

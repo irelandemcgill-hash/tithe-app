@@ -190,7 +190,16 @@ struct SessionSetupView: View {
                 }
                 .padding(.top, Space.lg)
 
-                QuietAction(title: "Cancel", surface: .light) { dismiss() }
+                QuietAction(title: "Cancel", surface: .light) {
+                    // `.setup` had no exit path: dismissing left the phase parked
+                    // there forever. Both the hard paywall (TitheApp) and the
+                    // behaviour-audit prompt are keyed on `phase == .idle`, so an
+                    // unentitled member could tap Begin → Cancel and never see the
+                    // paywall again until a cold launch. reconcile() also no-ops in
+                    // `.setup`, so nothing else recovered it. (audit P1)
+                    sessionService.returnToIdle()
+                    dismiss()
+                }
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, Space.xxl)
             }

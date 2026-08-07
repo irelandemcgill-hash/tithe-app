@@ -97,6 +97,12 @@ final class SessionService: ObservableObject {
     /// Wired in TitheApp.init() in Plan 03. Guards at call sites prevent crashes when nil.
     var communityService: CommunityService?
 
+    /// Optional reference to HealthKitService, used ONLY to seed a wellbeing session's
+    /// starting progress so the shield and the carry-forward math reflect what the
+    /// member has already done today. Same wiring pattern as `communityService`;
+    /// nil-safe everywhere (tests and non-wellbeing paths leave it unset).
+    var healthKitService: HealthKitServiceProtocol?
+
     /// Active fitness debt from a previous broken wellbeing session (two-day carry-forward).
     /// Loaded from App Group on access; nil if no debt or debt period expired.
     var activeFitnessDebt: FitnessDebt? {
@@ -224,6 +230,13 @@ final class SessionService: ObservableObject {
         // 3. Write session state flags
         AppGroup.defaults.set(true, forKey: AppGroup.Keys.sessionIsActive)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.earlyExitRequested)
+        // The consequence dedup guard belongs to the session that fired it. It was
+        // cleared only by returnToIdle() — i.e. by a VIEW's dismiss handler — so a
+        // force-quit on the receipt screen left it set, and the NEXT session's early
+        // exit hit `guard hasTriggeredForSession == nil` and returned silently: no
+        // record, no debit, while the receipt still said money moved. A new session
+        // is the honest place to clear it. (audit P1)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
 
         // 3b. Write rotating shield quote for ShieldConfigExtension. One quote
@@ -297,6 +310,11 @@ final class SessionService: ObservableObject {
         self.activeStartedAt = now
         self.activeTargetSeconds = targetSeconds
         self.remainingSeconds = targetSeconds
+
+        // Starting a session clears the previous session's consequence dedup guard,
+        // on BOTH start paths — see the shielded overload for why. Kept in sync here
+        // so the guard's lifecycle never depends on which entry point ran.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
 
         // See the other startSession(durationMinutes:activitySelection:) overload
         // above for the full rationale — same fix, same brief-locked pool (task #87).
@@ -409,6 +427,22 @@ final class SessionService: ObservableObject {
     /// fitness path's deferred-commit pattern (chooseFitnessCharity / chooseFitnessDebt).
     func confirmTitheAndExit() {
         guard phase == .earlyExitConfirm else { return }
+
+        // The clock kept running while the member read this screen — but the TIMER
+        // did not: confirmEarlyExit calls stopTimer() before handing off, and there
+        // is no deadline on .earlyExitConfirm. A member who sat here past their own
+        // session end was charged for a session they actually completed.
+        //
+        // reapplyShields already handles exactly this case for "Go back"; this is the
+        // same rule on the other branch. Reaching your scheduled end without a
+        // CONFIRMED exit is a completion, whichever button you were looking at.
+        // (audit P1)
+        if let scheduledEnd = loadScheduledEnd(), scheduledEnd <= Date() {
+            TitheLog.session.info("confirmTitheAndExit: session had already reached its scheduled end — completing, not charging")
+            deferredEarlyExitSession = nil
+            completeNaturally()
+            return
+        }
 
         let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
             .flatMap { TitheMethod(rawValue: $0) }
@@ -770,10 +804,14 @@ final class SessionService: ObservableObject {
         if !shieldService.reapplyShields() {
             TitheLog.session.error("chooseFitnessEarnBack: shield restore failed — earn-back window running WITHOUT app blocking")
         }
-        let remainingMinutes = max(0, Int(scheduledEnd.timeIntervalSinceNow / 60))
-        if remainingMinutes > 0 {
-            shieldService.startMonitoring(durationMinutes: remainingMinutes)
-        }
+        // Ceil, and never below 1 — matching the resume path. Integer truncation
+        // meant any window under 60s yielded 0 and monitoring was SKIPPED entirely,
+        // leaving an in-process Combine timer as the only thing that could ever lift
+        // these shields. That timer dies with the process, so a member who killed the
+        // app during a short earn-back window stayed blocked until they happened to
+        // relaunch Tithe. (audit P1)
+        let remainingMinutes = max(1, Int(ceil(scheduledEnd.timeIntervalSinceNow / 60)))
+        shieldService.startMonitoring(durationMinutes: remainingMinutes)
 
         let capturedConsequenceService = consequenceService
         let capturedUserId = Auth.auth().currentUser?.uid ?? "unknown"
@@ -1004,7 +1042,20 @@ final class SessionService: ObservableObject {
         let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod)
             .flatMap { TitheMethod(rawValue: $0) }
         guard method == .wellbeing, let goal = CompoundFitnessGoal.fromOnboarding() else { return }
-        goal.persist(primaryCurrent: 0, secondaryCurrent: 0)
+        // Seed progress from what the member has ALREADY done today, not from zero.
+        //
+        // The only other writer of `fitnessGoalCurrent` is the earn-back polling
+        // loop, which runs solely after "Return to yourself now". So on the charity
+        // and carry-forward branches this value stayed 0 for the whole session: the
+        // shield read "0 / 8,000 steps" no matter how far the member had walked, and
+        // chooseFitnessDebt computed its deficit against a 100% shortfall — carrying
+        // forward the entire goal and punishing the member for steps they had
+        // actually taken. (audit P1)
+        let progress = healthKitService?.currentProgress(for: goal)
+        goal.persist(
+            primaryCurrent: progress?.primary ?? 0,
+            secondaryCurrent: progress?.secondary ?? 0
+        )
     }
 
     private func clearActiveSession() {

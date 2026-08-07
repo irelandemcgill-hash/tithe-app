@@ -381,17 +381,9 @@ final class FitnessConsequenceService: ObservableObject {
     // MARK: - Helpers
 
     /// Returns the current HealthKit progress value for the given goal type.
+    /// Delegates to the shared mapping on `HealthKitServiceProtocol` — the same
+    /// metric→value switch used when seeding progress at session start.
     private func progressValue(for goal: FitnessGoal) -> Double {
-        switch goal.type {
-        case .steps:
-            return healthKitService.stepsToday
-        case .activeCalories:
-            return healthKitService.activeCaloriesToday
-        case .exerciseMinutes:
-            return healthKitService.exerciseMinutesToday
-        case .specificWorkout:
-            // Not numeric — return 0 (goal met check uses hasCompletedWorkoutToday)
-            return 0
-        }
+        healthKitService.progress(for: goal)
     }
 }

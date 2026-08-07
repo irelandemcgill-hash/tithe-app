@@ -54,6 +54,15 @@ final class ShieldEnforcementService: ShieldEnforcementProtocol {
     func clearShields() {
         ManagedSettingsStore(named: .titheSession).clearAllSettings()
         stopMonitoring()
+        // Release shield ownership. The extension writes this key on
+        // intervalDidStart and clears it on intervalDidEnd — but stopMonitoring()
+        // does NOT deliver intervalDidEnd, so every app-driven session end used to
+        // leave a stale owner behind. If the next session's intervalDidStart then
+        // never fired (short sessions register no schedule at all), the key still
+        // named the OLD activity, and that activity's window ending would clear the
+        // shields of a live, paid session while the app believed the member was
+        // protected. (audit P1)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldOwnerActivity)
     }
 
     // MARK: - DeviceActivity Monitoring

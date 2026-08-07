@@ -12,6 +12,28 @@ protocol HealthKitServiceProtocol: AnyObject {
     func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool
 }
 
+extension HealthKitServiceProtocol {
+
+    /// Today's observed value for one goal's metric. Single source for the
+    /// metric→published-value mapping, which previously existed twice.
+    func progress(for goal: FitnessGoal) -> Double {
+        switch goal.type {
+        case .steps:           return stepsToday
+        case .activeCalories:  return activeCaloriesToday
+        case .exerciseMinutes: return exerciseMinutesToday
+        // Not a numeric metric — completion is a yes/no answered by
+        // hasFulfilledFitnessGoal, so there is no partial progress to report.
+        case .specificWorkout: return 0
+        }
+    }
+
+    /// Progress against a compound goal, as the pair `CompoundFitnessGoal.persist`
+    /// expects.
+    func currentProgress(for goal: CompoundFitnessGoal) -> (primary: Double, secondary: Double) {
+        (progress(for: goal.primary), goal.secondary.map { progress(for: $0) } ?? 0)
+    }
+}
+
 // MARK: - HealthKit Service
 // Manages authorization, queries for active energy burned, and workout sessions.
 // Supports the "Wellbeing" tithe method.

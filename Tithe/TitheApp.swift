@@ -199,6 +199,10 @@ struct TitheApp: App {
         // communityOptIn gate — presence writes are refused without opt-in.
         communitySvc.configure(modelContext: container.mainContext)
         sessionSvc.communityService = communitySvc
+        // Lets a wellbeing session start from the member's ACTUAL progress today
+        // rather than from zero — the shield and the carry-forward deficit both read
+        // that value (audit P1).
+        sessionSvc.healthKitService = healthKitSvc
         _communityService = StateObject(wrappedValue: communitySvc)
 
         let auditSvc = AuditService()
@@ -722,17 +726,36 @@ struct TitheApp: App {
                 if newPhase.isActive && !oldPhase.isActive {
                     focusAuthService.resetStrikes()
                 }
-                if newPhase == .completed || newPhase == .earlyExit {
+                // Every terminal phase that RECORDS a session must mirror it. The
+                // fitness terminals were missing, so earn-back sessions — which are
+                // recorded to the App Group in chooseFitnessEarnBack — never reached
+                // SwiftData at all, and the member's history silently lost them.
+                // (audit P1)
+                if newPhase.isTerminal {
                     let store = SessionStore()
                     if let latestSession = store.sessions.last {
-                        let model = SchemaV4.FocusSession(from: latestSession)
-                        container.mainContext.insert(model)
-                        do {
-                            try container.mainContext.save()
-                        } catch {
-                            // Dual-write miss: App Group (canonical) still has the
-                            // session; SwiftData-backed history will undercount.
-                            TitheLog.session.error("SwiftData dual-write save failed — session history may lag App Group: \(error)")
+                        // Identity check. This inserted `store.sessions.last`
+                        // unconditionally — whatever was recorded LAST, possibly days
+                        // old — so any terminal transition that recorded nothing (the
+                        // shield-restore-failure path clears out with no session)
+                        // re-inserted a previous session as a duplicate row.
+                        let sessionId = latestSession.id
+                        let alreadyMirrored = (try? container.mainContext.fetch(
+                            FetchDescriptor<SchemaV4.FocusSession>(
+                                predicate: #Predicate { $0.id == sessionId }
+                            )
+                        ))?.isEmpty == false
+
+                        if !alreadyMirrored {
+                            let model = SchemaV4.FocusSession(from: latestSession)
+                            container.mainContext.insert(model)
+                            do {
+                                try container.mainContext.save()
+                            } catch {
+                                // Dual-write miss: App Group (canonical) still has the
+                                // session; SwiftData-backed history will undercount.
+                                TitheLog.session.error("SwiftData dual-write save failed — session history may lag App Group: \(error)")
+                            }
                         }
                     }
                 }
