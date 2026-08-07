@@ -32,6 +32,21 @@ struct FitnessExitDecisionView: View {
         FitnessDebtManager.currentWeeklyBreakCount()
     }
 
+    /// Ordinal word for the break count. Pure and static so the copy is testable
+    /// without a view. Falls back to a numeric ordinal past "fifth" — a member with
+    /// nine breaks in a week should read "9th", not a word that sounds like a
+    /// milestone.
+    static func breakOrdinal(_ n: Int) -> String {
+        switch n {
+        case ..<2: return "first"
+        case 2:    return "second"
+        case 3:    return "third"
+        case 4:    return "fourth"
+        case 5:    return "fifth"
+        default:   return "\(n)th"
+        }
+    }
+
     private var remainingDeficit: Double {
         let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
         let current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
@@ -116,7 +131,11 @@ struct FitnessExitDecisionView: View {
                 .multilineTextAlignment(.center)
 
             if isRepeatBreak {
-                Text("This is the second break this week. The pattern is on the record.")
+                // Ordinal derived from the real count. This hardcoded "second" for
+                // every repeat break, so a fifth break in a week still read "This is
+                // the second break this week" — on the one screen whose entire job is
+                // being factual about the member's pattern. (audit P1)
+                Text("This is the \(FitnessExitDecisionView.breakOrdinal(weeklyBreakCount + 1)) break this week. The pattern is on the record.")
                     .font(TitheTypography.bodyMedium)
                     .foregroundColor(TitheColors.immersiveDestructive)
                     .multilineTextAlignment(.center)
@@ -327,17 +346,70 @@ enum FitnessDebtManager {
 
     /// Loads the active FitnessDebt from App Group, if one exists and is still active.
     static func loadActiveDebt() -> FitnessDebt? {
-        guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.activeFitnessDebt),
-              let debt = try? JSONDecoder().decode(FitnessDebt.self, from: data) else {
-            return nil
-        }
+        guard let debt = loadStoredDebt() else { return nil }
         return debt.isActive ? debt : nil
     }
 
-    /// Saves a FitnessDebt to App Group.
-    static func saveDebt(_ debt: FitnessDebt) {
+    /// The persisted debt WITHOUT the `isActive` filter.
+    ///
+    /// Expiry needs this: `loadActiveDebt` returns nil once a debt's window closes,
+    /// so any caller trying to detect an expired debt through it sees nothing to
+    /// expire. That made `expireStaleFitnessDebtIfNeeded` unsatisfiable — a non-nil
+    /// debt always had `now < endDate` — and stale debts were never removed. They
+    /// then survived method switches, sitting in the App Group indefinitely. (audit P1)
+    static func loadStoredDebt(defaults: UserDefaults = AppGroup.defaults) -> FitnessDebt? {
+        guard let data = defaults.data(forKey: AppGroup.Keys.activeFitnessDebt),
+              let debt = try? JSONDecoder().decode(FitnessDebt.self, from: data) else {
+            return nil
+        }
+        return debt
+    }
+
+    /// Saves a FitnessDebt to App Group, never silently destroying an open one.
+    ///
+    /// There is one storage slot and neither writer read it first, so a second break
+    /// while a debt was still open ERASED the first — its window reset to two fresh
+    /// days and its outstanding deficit vanished — while `SessionCompleteView` told
+    /// the member "the window closed. the debt extends." The app was forgiving debts
+    /// it had promised to carry.
+    ///
+    /// This keeps whichever obligation is larger and whichever window ends later. It
+    /// deliberately does NOT sum the two deficits: what "extends" should mean
+    /// arithmetically is a founder ruling on consequence severity, not an
+    /// engineering default, and summing would silently make the product harsher.
+    /// Non-destructive now; the real rule is flagged for a ruling. (audit P1)
+    static func saveDebt(_ debt: FitnessDebt, defaults: UserDefaults = AppGroup.defaults) {
+        if let existing = loadStoredDebt(defaults: defaults), Date() < existing.endDate {
+            let keepsLargerGoal = existing.elevatedDailyGoal > debt.elevatedDailyGoal
+            let merged = keepsLargerGoal ? existing : debt
+            TitheLog.session.info("carry-forward debt already open — keeping the larger obligation rather than overwriting")
+            // Preserve the later end date regardless of which shape won.
+            if existing.endDate > debt.endDate, !keepsLargerGoal {
+                // The new debt is larger but the old window runs longer: store the
+                // new debt, then let the old window stand by keeping the earlier
+                // startDate, which is what produces the longer window.
+                let extended = FitnessDebt(
+                    goalType: debt.goalType,
+                    originalGoal: debt.originalGoal,
+                    completedProgress: debt.completedProgress,
+                    secondaryGoalType: debt.secondaryGoalType,
+                    secondaryOriginalGoal: debt.secondaryOriginalGoal,
+                    secondaryCompletedProgress: debt.secondaryCompletedProgress,
+                    startDate: existing.startDate,
+                    weeklyBreakCount: debt.weeklyBreakCount
+                )
+                persist(extended, defaults: defaults)
+                return
+            }
+            persist(merged, defaults: defaults)
+            return
+        }
+        persist(debt, defaults: defaults)
+    }
+
+    private static func persist(_ debt: FitnessDebt, defaults: UserDefaults) {
         if let data = try? JSONEncoder().encode(debt) {
-            AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+            defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
         }
     }
 

@@ -77,3 +77,30 @@ Plaid Items existed, and the iOS call sites had already been removed.
   was deliberately excluded from this deploy — see the note in the session summary. The
   repo's `privacy/index.html` contains SSN/Dwolla references that the LIVE page does not,
   so a hosting deploy would regress a counsel-reviewed legal page. Founder decision needed.
+
+## 2026-08-06 (second deploy) — P1 backend hardening + Apple deletion compliance
+
+**Run by:** Claude Code, founder-authorized. `firebase deploy --only functions,firestore:rules`.
+
+- **`users/{uid}` blocklist was over-blocking every client write.** The rule tested
+  `request.resource.data.keys()` — the POST-MERGE document — so once `isInSession`
+  existed on a doc (i.e. after a member's first session), *every* client write to
+  users/{uid} was denied: displayName, communityOptIn, profileVisibility, onboarding
+  mirrors. Visible live as "Missing or insufficient permissions" in the iOS test logs.
+  Now uses `diff(resource.data).affectedKeys()`, which asks what the write CHANGES.
+  Added `titheAmount`/`titheMethod` to the list (server-authoritative per plan D1).
+- **`inviteTokens` was readable — and therefore LISTABLE — by any authenticated user.**
+  A client could enumerate every pending token plus its issuer's uid and displayName,
+  then redeem a stranger's invite. Now `allow read, write: if false`; redemption runs
+  through the callable with Admin privileges.
+- **Invite tokens were minted with `Math.random()`**, a non-cryptographic PRNG whose
+  state is recoverable from observed outputs. Now `crypto.randomInt`.
+- **`deleteAccount` left data behind** (App Store 5.1.1(v)): the `presence`
+  subcollection was never purged (deleting a parent doc does not delete
+  subcollections), reciprocal `connections` docs held by other members kept the
+  departed member's uid and displayName, and `inviteTokens` they issued survived.
+  All three now cleaned up.
+- Removed the orphaned `verifyDwollaWebhook` / `dwollaStatusForTopic` helpers left
+  behind when the Dwolla callables were deleted.
+
+Verified: backend jest 18/18, iOS 577/577.

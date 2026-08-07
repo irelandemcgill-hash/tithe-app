@@ -842,11 +842,15 @@ exports.generateInviteToken = onCall(
       throw new HttpsError("resource-exhausted", "invite-limit-reached");
     }
 
-    // Generate 12-char alphanumeric token
+    // Generate 12-char alphanumeric token.
+    // crypto.randomInt, not Math.random: Math.random is a non-cryptographic PRNG
+    // whose internal state is recoverable from observed outputs, so tokens minted
+    // in sequence were predictable from one another. `crypto` is already imported
+    // above. (audit P1)
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     let token = "";
     for (let i = 0; i < 12; i++) {
-      token += chars.charAt(Math.floor(Math.random() * chars.length));
+      token += chars.charAt(crypto.randomInt(chars.length));
     }
 
     const now = Date.now();
@@ -1094,9 +1098,14 @@ exports.deleteAccount = onCall(
     // "integrations" included (counsel Q2, fixed 2026-07-06): it holds the Google
     // Calendar OAuth refresh token, which the drafted privacy policy promises is
     // deleted on account deletion — previously it survived the purge.
+    // App Store Guideline 5.1.1(v) requires account deletion to remove the
+    // member's data, not most of it. `presence` was defined in firestore.rules
+    // under users/{uid} but never listed here, and deleting a parent document does
+    // NOT delete its subcollections — so presence data outlived the account. (audit P1)
     const subcollections = [
       "plaidItems", "transfers", "sessionEvents", "connections",
       "consequences", "consents", "integrations", "counters",
+      "presence",
     ];
 
     // ── ACH records retention hold (counsel Q2, Nacha half — eng-ready seam) ──
@@ -1142,6 +1151,16 @@ exports.deleteAccount = onCall(
       }
     }
 
+    // Capture the connection list BEFORE the loop deletes it — the reciprocal
+    // cleanup below needs to know who this member was connected to.
+    let connectedUids = [];
+    try {
+      const connSnap = await userRef.collection("connections").get();
+      connectedUids = connSnap.docs.map((d) => d.id);
+    } catch (err) {
+      console.warn("[deleteAccount] could not read connections for reciprocal cleanup:", err.message);
+    }
+
     for (const sub of subcollections) {
       try {
         const snap = await userRef.collection(sub).get();
@@ -1151,6 +1170,36 @@ exports.deleteAccount = onCall(
       } catch (err) {
         console.warn(`[deleteAccount] Error deleting ${sub}:`, err.message);
       }
+    }
+
+    // 3b-i. Reciprocal connections. resolveInviteToken writes a MUTUAL pair
+    // (users/A/connections/B and users/B/connections/A), but deletion only ever
+    // cleared this member's own side — so the departed member's uid and
+    // displayName lived on in every friend's connection list indefinitely. (audit P1)
+    if (connectedUids.length > 0) {
+      try {
+        const batch = db.batch();
+        connectedUids.forEach((otherUid) => {
+          batch.delete(db.collection("users").doc(otherUid).collection("connections").doc(uid));
+        });
+        await batch.commit();
+      } catch (err) {
+        console.warn("[deleteAccount] reciprocal connection cleanup failed:", err.message);
+      }
+    }
+
+    // 3b-ii. Invite tokens this member issued. They carry fromUid and
+    // fromDisplayName and would otherwise persist after the account is gone.
+    try {
+      const tokenSnap = await db
+        .collection("inviteTokens")
+        .where("fromUid", "==", uid)
+        .get();
+      const batch = db.batch();
+      tokenSnap.docs.forEach((doc) => batch.delete(doc.ref));
+      if (!tokenSnap.empty) await batch.commit();
+    } catch (err) {
+      console.warn("[deleteAccount] inviteTokens cleanup failed:", err.message);
     }
 
     // 3c. Remove transferLookup orphans — top-level webhook-routing docs
@@ -1635,60 +1684,4 @@ exports.plaidWebhook = onRequest(
 // seedReviewerData — REMOVED after one-time use (2026-04-13)
 // Reviewer data seeded: reviewerAppStore001 + 3 friends + stats/global + 10 shards
 
-/**
- * dwollaWebhook — ACH transfer status push (2026-07 audit, Decision #1).
- *
- * Without this, transfer failures/returns/cancellations surface only when a
- * user foregrounds the app and the client polls getDwollaTransferStatus — a
- * failed ACH could sit "pending" in Firestore indefinitely. This makes the
- * server-side audit trail authoritative the moment Dwolla knows the outcome.
- *
- * Authenticity: Dwolla signs every webhook with HMAC-SHA256 over the raw
- * request body using the subscription's secret, sent hex-encoded in the
- * X-Request-Signature-SHA-256 header. Verification fails closed (401), and
- * an unset DWOLLA_WEBHOOK_SECRET rejects everything rather than accepting
- * anything.
- *
- * ONE-TIME SETUP (founder):
- *   1. Generate a secret:            openssl rand -hex 32
- *   2. Add to functions/.env:        DWOLLA_WEBHOOK_SECRET=<value>
- *   3. Deploy:                       cd backend && firebase deploy --only functions,firestore:rules
- *   4. Create the Dwolla webhook subscription pointing at the deployed URL
- *      (https://us-central1-{PROJECT}.cloudfunctions.net/dwollaWebhook) with
- *      the SAME secret — Dwolla dashboard → Webhooks, or:
- *        POST /webhook-subscriptions { "url": "<fn url>", "secret": "<value>" }
- *   Sandbox and production need separate subscriptions (separate dashboards).
- */
-const DWOLLA_STATUS_BY_TOPIC_SUFFIX = [
-  ["_completed", "processed"],   // matches the Dwolla API status vocabulary
-  ["_failed", "failed"],         // the iOS reconciliation already handles
-  ["_cancelled", "cancelled"],   // ("processed" / "failed" / "cancelled")
-];
-
-function dwollaStatusForTopic(topic) {
-  if (typeof topic !== "string" || !topic.includes("transfer")) return null;
-  const match = DWOLLA_STATUS_BY_TOPIC_SUFFIX.find(([suffix]) => topic.endsWith(suffix));
-  return match ? match[1] : null;
-}
-
-function verifyDwollaWebhook(req) {
-  const secret = process.env.DWOLLA_WEBHOOK_SECRET;
-  if (!secret) {
-    console.error("[dwollaWebhook] DWOLLA_WEBHOOK_SECRET not configured — rejecting all requests");
-    return false;
-  }
-  const signature = req.headers["x-request-signature-sha-256"];
-  if (!signature || !req.rawBody) return false;
-  try {
-    const computed = crypto
-      .createHmac("sha256", secret)
-      .update(req.rawBody)
-      .digest("hex");
-    return crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(computed));
-  } catch (e) {
-    // Length mismatch in timingSafeEqual, malformed header, etc. — fail closed.
-    console.error("[dwollaWebhook] verification error:", e.message);
-    return false;
-  }
-}
 

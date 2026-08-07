@@ -441,3 +441,80 @@ final class FitnessConsequenceTests: XCTestCase {
         XCTAssertEqual(days, 2, "Two days from the ruling — not three")
     }
 }
+
+// MARK: - P1 batch (audit 2026-08-06): debt lifecycle + repeat-break copy
+
+@MainActor
+final class FitnessDebtLifecycleTests: XCTestCase {
+
+    override func setUp() {
+        super.setUp()
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+    }
+
+    override func tearDown() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+        super.tearDown()
+    }
+
+    private func makeDebt(goal: Double, startingDaysFromNow: Int = 1) -> FitnessDebt {
+        FitnessDebt(
+            goalType: .steps,
+            originalGoal: goal,
+            completedProgress: 0,
+            secondaryGoalType: nil,
+            secondaryOriginalGoal: nil,
+            secondaryCompletedProgress: nil,
+            startDate: Calendar.current.startOfDay(
+                for: Date().addingTimeInterval(Double(startingDaysFromNow) * 86_400)
+            ),
+            weeklyBreakCount: 1
+        )
+    }
+
+    /// A second break used to ERASE the first debt — one storage slot, no writer
+    /// read it first — while SessionCompleteView promised "the debt extends".
+    func testSaveDebt_doesNotDestroyAnOpenDebt() {
+        FitnessDebtManager.saveDebt(makeDebt(goal: 10_000))
+        FitnessDebtManager.saveDebt(makeDebt(goal: 4_000))
+
+        let stored = FitnessDebtManager.loadStoredDebt()
+        XCTAssertEqual(stored?.elevatedDailyGoal, 10_000,
+                       "the larger open obligation must survive a second break")
+    }
+
+    /// `expireStaleFitnessDebtIfNeeded` read through `loadActiveDebt`, which filters
+    /// on isActive — so an expired debt came back nil and the guard could never fire.
+    /// Debts were never removed and survived method switches.
+    func testLoadStoredDebt_seesExpiredDebtsThatLoadActiveDebtHides() {
+        // A debt whose window has already closed.
+        let expired = FitnessDebt(
+            goalType: .steps,
+            originalGoal: 8_000,
+            completedProgress: 0,
+            secondaryGoalType: nil,
+            secondaryOriginalGoal: nil,
+            secondaryCompletedProgress: nil,
+            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(-10 * 86_400)),
+            weeklyBreakCount: 1
+        )
+        if let data = try? JSONEncoder().encode(expired) {
+            AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+        }
+
+        XCTAssertNil(FitnessDebtManager.loadActiveDebt(),
+                     "precondition: the active accessor hides it")
+        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
+                        "expiry needs to SEE the stale debt in order to remove it")
+    }
+
+    /// The repeat-break line hardcoded "second" for every break past the first, on
+    /// the one screen whose job is being factual about the pattern.
+    func testBreakOrdinal_reflectsTheRealCount() {
+        XCTAssertEqual(FitnessExitDecisionView.breakOrdinal(2), "second")
+        XCTAssertEqual(FitnessExitDecisionView.breakOrdinal(3), "third")
+        XCTAssertEqual(FitnessExitDecisionView.breakOrdinal(5), "fifth")
+        XCTAssertEqual(FitnessExitDecisionView.breakOrdinal(9), "9th",
+                       "past fifth, a numeric ordinal beats a word that sounds like a milestone")
+    }
+}

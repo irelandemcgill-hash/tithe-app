@@ -1074,13 +1074,15 @@ struct DashboardView: View {
 
     /// "8,000 steps per day · 2 days left." — the carried-debt standing line.
     private func carriedDebtLine(_ debt: FitnessDebt) -> String {
-        let unit: String
-        switch debt.goalType {
-        case .steps: unit = "steps"
-        case .activeCalories: unit = "calories"
-        case .exerciseMinutes: unit = "minutes"
-        case .specificWorkout: unit = "workouts"
+        func unitLabel(_ type: FitnessGoalType) -> String {
+            switch type {
+            case .steps: return "steps"
+            case .activeCalories: return "calories"
+            case .exerciseMinutes: return "minutes"
+            case .specificWorkout: return "workouts"
+            }
         }
+        let unit = unitLabel(debt.goalType)
         // ceil() rounds a window that started mid-day UP across tonight — a
         // debt accepted this afternoon read "3 days left" when the carry
         // window is 2 (build-25 walk, finding 3). The policy constant is the
@@ -1090,7 +1092,16 @@ struct DashboardView: View {
             FitnessDebt.carryForwardDays,
             max(1, Int(ceil(debt.endDate.timeIntervalSince(Date()) / 86_400)))
         )
-        return "Carried forward: \(Int(debt.elevatedDailyGoal).formatted()) \(unit) per day · \(daysLeft) day\(daysLeft == 1 ? "" : "s") left."
+        // Compound debts carry BOTH metrics forward, and the decision screen names
+        // both — but this line, the one the member actually lives with on the
+        // dashboard, showed only the primary and understated what they owe by half.
+        // (audit P1)
+        var goalText = "\(Int(debt.elevatedDailyGoal).formatted()) \(unit)"
+        if let secondaryType = debt.secondaryGoalType,
+           let secondaryGoal = debt.secondaryElevatedDailyGoal, secondaryGoal > 0 {
+            goalText += " + \(Int(secondaryGoal).formatted()) \(unitLabel(secondaryType))"
+        }
+        return "Carried forward: \(goalText) per day · \(daysLeft) day\(daysLeft == 1 ? "" : "s") left."
     }
 
     private var greetingLine: String {

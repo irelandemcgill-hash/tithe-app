@@ -21,18 +21,34 @@ service cloud.firestore {
       // Firestore when communityOptIn is true. Server-managed fields remain
       // client-unwritable via the keys() guard below.
       allow read: if request.auth != null && request.auth.uid == uid;
+      // Blocklist is evaluated against the fields this write CHANGES, not against
+      // the merged document.
+      //
+      // `request.resource.data` is the post-merge state, so `keys().hasAny([...])`
+      // matched any server-managed field that merely EXISTED on the doc — not one
+      // the client was actually writing. The practical effect: once `isInSession`
+      // appeared (i.e. after a member's first session), EVERY client write to
+      // users/{uid} was denied, so displayName, communityOptIn, profileVisibility,
+      // and the onboarding mirrors all silently stopped persisting. The backend
+      // already knew — index.js carries a comment describing this exact over-block —
+      // and it shows up live as "Missing or insufficient permissions" in the test
+      // logs. diff().affectedKeys() asks the right question. (audit P1)
       allow write: if request.auth.uid == uid
-        && !request.resource.data.keys().hasAny([
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'isInSession',
           'plaidNeedsRelink', 'plaidRelinkItemId', 'plaidRelinkReason', 'plaidRelinkAt',
           'plaidPendingDisconnect', 'plaidDisconnectReason', 'plaidDisconnectTime', 'plaidDisconnectItemId',
-          // Server-managed payment + KYC fields — written ONLY by Cloud Functions
-          // (Admin SDK). Blocking client writes prevents a client from pointing
-          // a transfer at a funding source they do not own: initiateDwollaTransfer
-          // reads dwollaSourceFundingUrl / dwollaDestFundingUrl from this doc.
+          // Server-managed fields — written ONLY by Cloud Functions (Admin SDK).
+          // The Dwolla entries are retained deliberately after the integration was
+          // removed: legacy documents may still carry them, and a client must not
+          // be able to write them back.
           'dwollaCustomerUrl', 'dwollaCustomerStatus', 'dwollaCustomerType',
           'dwollaSourceFundingUrl', 'dwollaDestFundingUrl',
-          'identityVerified', 'identityMatchScores'
+          'identityVerified', 'identityMatchScores',
+          // Amount and method become server-authoritative for verified
+          // self-transfer (plan D1) — a client-writable titheAmount would let a
+          // member set their own consequence to a penny.
+          'titheAmount', 'titheMethod'
         ]);
 
       // Session events — owner can create (Cloud Function triggers on write)
@@ -119,10 +135,17 @@ service cloud.firestore {
       }
     }
 
-    // Invite tokens — authenticated users can read (to verify); writes by Cloud Functions only
+    // Invite tokens — Cloud Functions only, in BOTH directions.
+    //
+    // `allow read` covers `list`, so any authenticated client could enumerate the
+    // whole collection and read every pending token along with its issuer's uid and
+    // display name — then redeem a stranger's invite via resolveInviteToken,
+    // consuming it and forcing a mutual connection. That is both an invite-theft
+    // vector and the cross-user identity leak the users/{uid} owner-only rule exists
+    // to prevent. Redemption goes through the callable, which reads with Admin
+    // privileges, so the client never needed read access. (audit P1)
     match /inviteTokens/{token} {
-      allow read: if request.auth != null;
-      allow write: if false;
+      allow read, write: if false;
     }
 
     // Transfer lookup — maps a Dwolla transfer id to its owning user so the

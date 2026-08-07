@@ -286,12 +286,11 @@ final class FitnessConsequenceService: ObservableObject {
             weeklyBreakCount: weeklyBreakCount
         )
 
-        do {
-            let data = try JSONEncoder().encode(debt)
-            defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
-        } catch {
-            TitheLog.session.error("FitnessConsequenceService: carry-forward debt encode failed — owed fitness debt NOT persisted: \(error)")
-        }
+        // Route through FitnessDebtManager rather than writing the key directly:
+        // this path bypassed the single storage slot's only guard, so an expiring
+        // earn-back erased a still-open carry-forward debt — the exact case the
+        // "the debt extends" copy promises it will not. (audit P1)
+        FitnessDebtManager.saveDebt(debt, defaults: defaults)
     }
 
     // MARK: - Attention Ledger Delta Stamps

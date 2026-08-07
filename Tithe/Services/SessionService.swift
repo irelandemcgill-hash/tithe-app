@@ -712,6 +712,20 @@ final class SessionService: ObservableObject {
         let goalTypeRaw = defaults.string(forKey: AppGroup.Keys.fitnessGoalType) ?? "steps"
         let goalType = FitnessGoalType(rawValue: goalTypeRaw) ?? .steps
 
+        // A zero target means the goal keys are absent — `double(forKey:)` returns 0
+        // for a missing key, and `CompoundFitnessGoal.clearKeys` wipes them at every
+        // earn-back terminal. Minting a debt from that produced "Carried forward:
+        // 0 steps per day", which is not a consequence, just a confusing line. The
+        // sibling path (chooseFitnessEarnBack) already refuses to lock behind an
+        // unmeetable target; this refuses to carry a meaningless one. (audit P1)
+        guard target > 0 else {
+            TitheLog.session.error("chooseFitnessDebt: no fitness goal on record — clearing out as a plain early exit rather than minting a zero-target debt")
+            shieldService.clearShields()
+            clearActiveSession()
+            phase = .earlyExit
+            return
+        }
+
         // Optional secondary metric — each metric carries its own deficit forward.
         let secondaryType = defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType)
             .flatMap { FitnessGoalType(rawValue: $0) }
@@ -1034,7 +1048,13 @@ final class SessionService: ObservableObject {
     /// nothing consumed or expired the debt before; it lingered forever).
     /// Called from reconcile() so every foreground sweeps it.
     func expireStaleFitnessDebtIfNeeded() {
-        guard let debt = activeFitnessDebt, Date() >= debt.endDate else { return }
+        // Reads the STORED debt, not the active one. `activeFitnessDebt` filters on
+        // `isActive` (now < endDate), so a debt past its window came back nil and
+        // this guard could never be satisfied — the record was never removed and
+        // survived method switches forever, contradicting this method's own doc
+        // comment. (audit P1)
+        guard let debt = FitnessDebtManager.loadStoredDebt(), Date() >= debt.endDate else { return }
+        TitheLog.session.info("expiring fitness debt whose carry-forward window closed")
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
     }
 
