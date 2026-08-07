@@ -1,0 +1,78 @@
+name: ship-check
+
+on:
+  push:
+    branches: [main, ui-ux-audit-polish]
+  pull_request:
+  workflow_dispatch:
+
+# macOS runners bill at 10x. Never let two runs of the same ref stack up.
+concurrency:
+  group: ship-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ship-check:
+    # macos-26 is the arm64 image. It is the ONLY current image carrying Xcode 26.x —
+    # the runner-image policy is one major Xcode per macOS version, so macos-15 would
+    # give us Xcode 16 and build a different product than the developer does.
+    runs-on: macos-26
+    # Two full xcodebuild passes (test + Release build) with no warm DerivedData.
+    timeout-minutes: 60
+    env:
+      # ship-check.sh reads TITHE_SIM (scripts/ship-check.sh:16) and defaults to
+      # "iPhone 17". Pinned here so changing CI's device never means editing the script.
+      # iPhone 17 is present in the iOS 26.2 runtime on this image.
+      TITHE_SIM: iPhone 17
+      # Must match the developer toolchain. Local dev is Xcode 26.2 (build 17C52);
+      # the image carries that exact build at this path.
+      XCODE_APP: /Applications/Xcode_26.2.app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode (pinned, not defaulted)
+        run: |
+          # /Applications/Xcode.app on this image symlinks to the image DEFAULT
+          # (26.6 at time of writing), not to what the developer builds with.
+          # Selecting it would silently reintroduce the toolchain drift this gate exists
+          # to eliminate — so pin the exact app and fail loudly if it is gone.
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::$XCODE_APP is not on this runner image."
+            echo "GitHub rotates Xcode versions out of runner images. Either bump XCODE_APP"
+            echo "in this workflow to a version the team has moved to, or pin an older image."
+            echo "Xcode versions present:"
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Show available simulators
+        # Cheap, and the difference between a diagnosable destination failure and a
+        # mystery one.
+        run: xcrun simctl list devices available
+
+      - uses: actions/setup-node@v4
+        with:
+          # backend/functions/package.json pins engines.node to 22; the image default
+          # is newer.
+          node-version: '22'
+
+      - name: Install backend dependencies
+        # ship-check.sh runs `npm test` in this directory and does not install for you.
+        working-directory: backend/functions
+        run: npm ci
+
+      - name: Run ship-check
+        run: ./scripts/ship-check.sh
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ship-check-logs
+          # ship-check.sh writes exactly three files, all matching this glob:
+          # tithe-ios-tests.log, tithe-backend-tests.log, tithe-release-build.log.
+          path: /tmp/tithe-*.log
+          if-no-files-found: warn
