@@ -37,6 +37,9 @@ import XCTest
 ///     is the common case for a long earn-back — and therefore covers the other,
 ///     worse branch: the one that reaches `autoComplete` and mints a false
 ///     `.completed` record. Different branch, different harm, previously unpinned.
+///     The `sessionActiveTargetSeconds` write is equally load-bearing, not
+///     scenery: without it `autoComplete`'s target guard refuses regardless of
+///     the clock, and this test would pass against the broken predicate.
 ///   • Test 2 EXTENDS `testEarnBackGoalMet_resolves_afterAForeground` by adding
 ///     the key-clearing assertion. The phase assertion alone is killed by the
 ///     same mutant as test 1 and adds nothing; the key assertion is killed by a
@@ -162,7 +165,9 @@ final class ScenePhaseReconcileSeamTests: XCTestCase {
     /// not remove them, the very next foreground finds an expired `scheduledEnd`
     /// with a valid target and auto-completes — a phantom `.completed` record
     /// minted moments after the member legitimately earned their way back in.
-    /// Nothing else in the suite exercises `enterFitnessConsequenceCompleted()`.
+    /// Nothing else in the suite asserts what `enterFitnessConsequenceCompleted()`
+    /// CLEARS — `SessionServiceTests.testEarnBackGoalMet_resolves_afterAForeground`
+    /// calls it, but checks only the phase.
     func testGoalMetResolvesAndClearsTheSessionKeysAfterAForeground() {
         let scheduledEnd = Date().addingTimeInterval(20 * 60)
         persistSessionKeys(scheduledEnd: scheduledEnd, targetSeconds: 25 * 60)
