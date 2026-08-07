@@ -214,6 +214,17 @@ final class SettlementService: ObservableObject {
         }
 
         switch outcome {
+        case .success(let transferId) where transferId == nil:
+            // Success with no transferId would settle the obligation into a state
+            // nothing can ever reconcile: checkPendingTransfers polls only records
+            // with a non-nil transferId, so this would be permanently "settled ·
+            // pending" with no way to revert if the transfer later failed on the
+            // rail. Settling an obligation we cannot verify is strictly worse than
+            // leaving it outstanding — the member can retry a settle; they cannot
+            // undo a false one. (audit P1)
+            TitheLog.session.error("settleSavings: transfer reported success with no transferId — refusing to settle an unverifiable obligation")
+            return .failed("We couldn't confirm that transfer. Your tithe is still outstanding.")
+
         case .success(let transferId):
             // ACH starts in "pending" at Dwolla — mirrors the fresh-tithe
             // pattern in ConsequenceService.triggerSavings. The record is

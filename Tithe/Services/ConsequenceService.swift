@@ -262,7 +262,17 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         // `checkPendingTransfers()` reconciles the terminal state on a future
         // app foreground. A `false` success means the request itself failed; that
         // is recorded as `.owed` with no transferId to poll.
-        let outcome: ConsequenceOutcome = transferResult.success ? .pending : .owed
+        // A "pending" record with no transferId is UNRECONCILABLE: checkPendingTransfers
+        // filters on `transferId != nil`, so nothing ever polls it — it is not
+        // outstanding, not settleable, never surfaced as an error, and sits pending
+        // forever. Only claim pending when there is something to poll; otherwise the
+        // honest state is `.owed`, which stays visible in the ledger and can be
+        // settled. (audit P1)
+        let hasPollableTransfer = transferResult.success && transferResult.transferId != nil
+        let outcome: ConsequenceOutcome = hasPollableTransfer ? .pending : .owed
+        if transferResult.success && transferResult.transferId == nil {
+            TitheLog.savings.error("transfer reported success with no transferId — recording .owed rather than an unpollable pending")
+        }
         let record = ConsequenceRecord(
             id: UUID(),
             triggeredAt: Date(),
@@ -271,7 +281,7 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             goalType: nil,
             outcome: outcome,
             transferId: transferResult.transferId,
-            transferStatus: transferResult.success ? "pending" : "failed",
+            transferStatus: hasPollableTransfer ? "pending" : "failed",
             // task #1: persist the attempted sessionId so a later settle of a
             // response-loss `.owed` record (success at Dwolla, reply lost →
             // transferId nil here) replays the SAME idempotency key instead of
@@ -575,7 +585,18 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
             return
         }
         donationTimeoutTask?.cancel()
-        let amount = donationService?.pendingAmount ?? 0
+        // The amount is what Tithe ASKED for, not necessarily what the member gave:
+        // Every.org's amount field is a user-editable prefill and the success
+        // redirect carries no verified figure. This is a known limitation of the
+        // hosted-donation model, recorded here so "Given to date" is read as
+        // "obligations we asked for and the member completed" — not as a verified
+        // total. Falling back to the persisted awaiting-donation amount rather than
+        // 0 keeps a nil donationService from writing a $0.00 completed record. (audit P1)
+        let persistedAmount = AppGroup.defaults.double(forKey: AppGroup.Keys.awaitingDonationAmount)
+        let amount = donationService?.pendingAmount ?? (persistedAmount > 0 ? persistedAmount : 0)
+        if amount <= 0 {
+            TitheLog.general.error("handleDonationComplete: no amount available — recording a $0 completed record would overstate nothing but understate the obligation")
+        }
         let record = ConsequenceRecord(
             id: UUID(),
             triggeredAt: Date(),

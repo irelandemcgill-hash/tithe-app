@@ -18,7 +18,29 @@ struct ReceiptView: View {
     /// Rows cascade in line by line — "what moved", revealed as a ledger.
     @State private var rowsShown = 0
 
-    private var amountText: String { String(format: "$%.2f", onboardingState.titheAmount) }
+    /// The record this receipt is actually reporting on — the most recent money
+    /// consequence in the ledger.
+    ///
+    /// The receipt used to render entirely from onboarding CONFIG, so it asserted
+    /// "What moved · $10.00 · Pending · settles in 1–3 days" on every path that
+    /// reaches `.earlyExit` — including the ones where nothing moved: no linked
+    /// account, missing authorization text, a failed transfer, or a suppressed
+    /// trigger. The "I'll do this later" skip in Screen9B makes the no-account path
+    /// mainline, so this was not an edge case. (audit P1)
+    private var latestRecord: ConsequenceRecord? {
+        ConsequenceStore().loadAll()
+            .filter { $0.method != .wellbeing }
+            .max { $0.triggeredAt < $1.triggeredAt }
+    }
+
+    /// True when the ledger says this obligation is still outstanding.
+    private var isOwed: Bool { latestRecord?.outcome == .owed }
+
+    /// Prefer the recorded amount over the configured one — they diverge whenever
+    /// the member changed their tithe after the consequence fired.
+    private var amountText: String {
+        String(format: "$%.2f", latestRecord?.amountOrGoal ?? onboardingState.titheAmount)
+    }
 
     private var destinationName: String {
         switch onboardingState.selectedMethod {
@@ -47,8 +69,12 @@ struct ReceiptView: View {
     /// hews to that ruled language. Flagged for a CMO pass (inline, per the
     /// dual-track copy policy). `.future` keeps the settles line deliberately —
     /// the founder deferred savings copy until the self-transfer UI exists.
+    /// An `.owed` record means the obligation was recorded but nothing moved —
+    /// promising a settlement there is the receipt lying about money. Say what is
+    /// true and point at the place it can be resolved.
     private var statusText: String {
-        onboardingState.selectedMethod == .cause
+        if isOwed { return "Recorded · not yet settled" }
+        return onboardingState.selectedMethod == .cause
             ? "Completing with Every.org"
             : "Pending · settles in 1–3 days"
     }
@@ -78,7 +104,9 @@ struct ReceiptView: View {
             AuditMistGround()
 
             VStack(alignment: .leading, spacing: 0) {
-                AppText.displayTitle("What moved.")
+                // "What moved." is a claim. On an `.owed` record nothing did, and
+                // the member is owed the truth on the screen that reports it.
+                AppText.displayTitle(isOwed ? "What you owe." : "What moved.")
                     .padding(.top, Space.top)
 
                 AppText.eyebrow("Recorded · just now", color: AppColor.ink40)

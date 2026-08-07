@@ -660,9 +660,14 @@ private extension String {
     /// Returns the appropriate color for an ACH transfer status string.
     var achStatusColor: Color {
         switch self.lowercased() {
-        case "completed": return TitheColors.success
-        case "failed":    return TitheColors.destructive
-        default:          return TitheColors.secondaryText  // "pending" and unknown values
+        // "processed" is what reconciliation actually writes (see
+        // ConsequenceService.checkPendingTransfers); "completed" was the only value
+        // mapped here, so a fully-settled transfer rendered in the same neutral grey
+        // as "pending" — the one place a member can verify money landed read as
+        // still-in-flight. Both spellings map to success. (audit P1)
+        case "completed", "processed": return TitheColors.success
+        case "failed", "cancelled":    return TitheColors.destructive
+        default:                       return TitheColors.secondaryText  // "pending" and unknown
         }
     }
 }

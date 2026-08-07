@@ -252,4 +252,31 @@ final class ConsequenceStoreTests: XCTestCase {
         store.append(makeRecord(method: .cause, amountOrGoal: 10, outcome: .owed))
         XCTAssertEqual(store.settledTotal(for: .cause), 0)
     }
+
+    // MARK: - P1: the ledger must not lie by omission (audit 2026-08-06)
+
+    /// `loadAll()` returns [] on a decode failure, so every money surface rendered an
+    /// empty ledger and "$0 unsettled" while real obligations sat on disk — a member
+    /// shown a clean slate they do not have. `isUnreadable` lets callers tell
+    /// "you owe nothing" apart from "we can't read it".
+    func testIsUnreadable_distinguishesCorruptLedgerFromEmptyOne() {
+        XCTAssertFalse(store.isUnreadable, "a fresh store is empty, not corrupt")
+
+        testDefaults.set(Data("not json".utf8), forKey: "tithe.consequence.records")
+
+        XCTAssertTrue(store.isUnreadable, "an undecodable blob must be reported, not silently read as empty")
+        XCTAssertEqual(store.loadAll().count, 0, "precondition: it still reads as empty")
+        XCTAssertEqual(store.outstandingTotal(), 0, "which is exactly why the flag is needed")
+    }
+
+    /// `.wellbeing` records store STEP GOALS in `amountOrGoal`. Summing them into the
+    /// unsettled dollar line would render "8,000" as money — the guard `settledTotal`
+    /// already had, now on its sibling.
+    func testOutstandingTotal_excludesWellbeingStepGoals() {
+        store.append(makeRecord(method: .cause, amountOrGoal: 10, outcome: .owed))
+        store.append(makeRecord(method: .wellbeing, amountOrGoal: 8000, outcome: .owed))
+
+        XCTAssertEqual(store.outstandingTotal(), 10,
+                       "step goals must never be summed as dollars")
+    }
 }

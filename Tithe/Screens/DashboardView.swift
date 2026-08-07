@@ -69,6 +69,10 @@ struct DashboardView: View {
     /// context value. Loaded alongside the unsettled state (same store read).
     @State private var settledMethodTotal: Double = 0
 
+    /// True when the persisted ledger exists but failed to decode. Distinct from
+    /// "nothing outstanding" — the difference between owing nothing and not knowing.
+    @State private var ledgerUnreadable = false
+
     // Attention Ledger narrative (Task 05, V1.1). Computed fresh on every
     // appear from SwiftData session history + ConsequenceStore — never
     // cached beyond the view's lifetime, mirroring the auditHistory pattern.
@@ -204,7 +208,10 @@ struct DashboardView: View {
                     // Tap routes to the ledger (the place a user goes to look),
                     // matching the locked stance: "It does not come looking for
                     // you" — the indicator is informational, not action-pushing.
-                    if unsettledTotal > 0 {
+                    // Also shown when the ledger is unreadable: "$0 unsettled" and
+                    // "we can't read it" are different facts, and hiding the second
+                    // one behind a zero is how a member concludes they owe nothing.
+                    if unsettledTotal > 0 || ledgerUnreadable {
                         unsettledStandingLine
                             .padding(.horizontal, 28)
                             .padding(.bottom, TitheSpacing.xxl)
@@ -831,6 +838,10 @@ struct DashboardView: View {
     /// covers returns from Safari after a charity settle deep-link round trip).
     private func loadUnsettledState() {
         let store = ConsequenceStore()
+        // A ledger that exists but cannot be decoded reads as "$0 unsettled" —
+        // showing the member a clean slate they do not have, while real obligations
+        // sit on disk. Say so instead of lying by omission. (audit P1)
+        ledgerUnreadable = store.isUnreadable
         unsettledTotal = store.outstandingTotal()
         unsettledCount = store.outstandingOwed().count
         // Method-scoped fulfilled total for the module's "given"/"redirected"
@@ -938,6 +949,7 @@ struct DashboardView: View {
     /// appears for 2+ outstanding sessions (the single-session case reads
     /// as a flat amount fact, not a count).
     private var unsettledLineCopy: String {
+        if ledgerUnreadable { return "We can't read your tithe history right now." }
         let amount = formattedUnsettledAmount
         if unsettledCount > 1 {
             return "\(amount) unsettled across \(unsettledCount) sessions"

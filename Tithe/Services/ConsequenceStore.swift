@@ -116,9 +116,26 @@ struct ConsequenceStore {
     /// Sum of `amountOrGoal` across all outstanding owed records. Drives the
     /// dashboard "unsettled" indicator and the ledger aggregate. Returns 0 when
     /// nothing is outstanding (the indicator hides on zero).
+    ///
+    /// Method-filtered like `settledTotal`: `.wellbeing` records store STEP GOALS in
+    /// `amountOrGoal`, so summing them here would render "8,000" as dollars on the
+    /// unsettled line. No current writer produces an `.owed` wellbeing record, which
+    /// makes this latent rather than live — but the guard costs nothing and the
+    /// sibling already has it (audit P1).
     func outstandingTotal() -> Double {
-        outstandingOwed().reduce(0) { $0 + $1.amountOrGoal }
+        outstandingOwed()
+            .filter { $0.method != .wellbeing }
+            .reduce(0) { $0 + $1.amountOrGoal }
     }
+
+    /// True when a persisted ledger exists but cannot be decoded.
+    ///
+    /// `loadAll()` returns `[]` in that case, so every money surface renders an empty
+    /// ledger and "$0 unsettled" while real obligations sit on disk — the member is
+    /// shown a clean slate they do not have. Callers that display totals should use
+    /// this to say "we can't read your ledger right now" instead of "you owe
+    /// nothing". Writes are already refused while this is true. (audit P1)
+    var isUnreadable: Bool { loadFailed }
 
     /// Sum of FULFILLED money obligations for one method. `.completed` covers
     /// both fresh consequences that resolved in-flow and `.owed` records later
