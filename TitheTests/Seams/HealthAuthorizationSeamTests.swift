@@ -47,6 +47,16 @@ import HealthKit
 /// test for the code it exempts while leaving the others green. Three inputs, one
 /// line, three distinct mutants.
 ///
+/// THE SECOND DOOR (tests 9-10). The guard has two branches and the fix above only
+/// feeds one of them. When the App Group key is ABSENT, `chooseFitnessEarnBack` asks
+/// the live service instead — and that ask was broken. `hasVerifiedReadAccess` was
+/// declared only in a protocol extension, which Swift dispatches statically, so a read
+/// through `SessionService`'s `HealthKitServiceProtocol?` reference always got the
+/// extension's optimistic `true`. A member reaches that branch when Health is
+/// restricted by Screen Time or MDM: `requestAuthorization()` THROWS, and its catch
+/// branch leaves the key absent. Tests 9 and 10 pin the requirement that makes the ask
+/// real.
+///
 /// LIMITATIONS, so no one reads more into this file than it holds:
 ///   • It does not prove HealthKit reports `errorAuthorizationDenied` on a real
 ///     denial. That is Apple's behaviour on a physical device and no simulator
@@ -267,5 +277,79 @@ final class HealthAuthorizationSeamTests: XCTestCase {
                        "a member whose Health reads were DENIED must clear out as a plain early exit — this is the whole of P0-4: locking here holds them behind a goal that reads 0 forever, then bills them for failing it")
         XCTAssertGreaterThan(shield.clearCallCount, 0,
                              "the shields must come down when the goal cannot be observed — leaving them up is the lockout itself, regardless of which phase the state machine reports")
+    }
+
+    // MARK: - 9-10. The second door: the guard must actually reach the live service
+
+    /// A service that knows perfectly well it cannot read.
+    ///
+    /// Declared with an explicit `hasVerifiedReadAccess` so the protocol's default
+    /// cannot answer for it. If dispatch is working, `SessionService` sees `false`.
+    private final class UnverifiedHealthService: HealthKitServiceProtocol {
+        var stepsToday: Double = 0
+        var exerciseMinutesToday: Double = 0
+        var activeCaloriesToday: Double = 0
+        var hasVerifiedReadAccess: Bool { false }
+        func refreshAll() async {}
+        func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool { false }
+    }
+
+    /// `hasVerifiedReadAccess` must be a PROTOCOL REQUIREMENT, not an extension-only
+    /// member, or a conformer's own answer is unreachable through the protocol.
+    ///
+    /// Swift dispatches extension-only members statically, on the STATIC type of the
+    /// reference. `SessionService.healthKitService` is typed
+    /// `HealthKitServiceProtocol?`, so while `hasVerifiedReadAccess` lived only in the
+    /// extension, every read through that reference resolved to the extension's
+    /// optimistic `true` — the concrete override was never reached, no matter what the
+    /// real service knew.
+    ///
+    /// This test must go through the existential to mean anything. Called on the
+    /// concrete type it passes either way, which is exactly why the divergence went
+    /// unnoticed.
+    func testTheReadAccessAnswerSurvivesBeingAskedThroughTheProtocol() {
+        let service: HealthKitServiceProtocol = UnverifiedHealthService()
+
+        XCTAssertFalse(service.hasVerifiedReadAccess,
+                       "asked through HealthKitServiceProtocol, a service that cannot read must still say so — if this returns true the member's real state is being overwritten by the protocol's optimistic default, and every lockout guard downstream is reading a constant")
+    }
+
+    /// The harm the static dispatch caused, at the seam where it lands.
+    ///
+    /// This is the shape a member hits when Health is restricted by Screen Time or an
+    /// MDM profile: `requestAuthorization()` THROWS, so its catch branch runs — which
+    /// sets `isAuthorized = false` but leaves the App Group key ABSENT. The guard's
+    /// absent branch is then the only thing standing between that member and a lockout
+    /// behind a goal that reads 0 forever.
+    ///
+    /// So: key absent, service wired, service says it cannot read. Before
+    /// `hasVerifiedReadAccess` became a protocol requirement this armed the lock.
+    ///
+    /// NOTE this deliberately does NOT write `healthReadsVerified` — the absence is
+    /// the whole scenario. Test 8 covers the explicit-false path.
+    func testAWiredServiceThatCannotReadBlocksTheLockEvenWithNoAppGroupKey() {
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified),
+                     "precondition: the key must be absent — this test is about the fallback branch, not the explicit-false one")
+
+        let shield = MockShieldEnforcement()
+        let session = SessionService(store: MockSessionStore(),
+                                     notificationService: MockNotificationService(),
+                                     shieldService: shield)
+        // Exactly how TitheApp wires it: assigned into a HealthKitServiceProtocol?.
+        session.healthKitService = UnverifiedHealthService()
+        AppGroup.defaults.set(TitheMethod.wellbeing.rawValue, forKey: AppGroup.Keys.selectedMethod)
+
+        session.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        session.requestEarlyExit()
+        session.confirmEarlyExit()
+        XCTAssertEqual(session.phase, .fitnessExitDecision,
+                       "precondition: the member broke the session and is on the fitness exit-decision screen")
+
+        session.chooseFitnessEarnBack()
+
+        XCTAssertEqual(session.phase, .earlyExit,
+                       "a wired service reporting it cannot read must block the lock even with no App Group key — this is P0-4 through its second door: the throw path leaves the key absent, and a member with Health restricted by Screen Time or MDM gets locked behind a goal that reads 0 forever")
+        XCTAssertGreaterThan(shield.clearCallCount, 0,
+                             "the shields must come down here too — the member never denied anything explicitly, which is precisely why this path was easy to miss")
     }
 }

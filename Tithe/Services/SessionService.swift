@@ -835,6 +835,19 @@ final class SessionService: ObservableObject {
         //
         // Three-state read: explicitly false → refuse; explicitly true → allow;
         // absent → ask the live service, and allow if it has no objection.
+        //
+        // That third branch was dead until `hasVerifiedReadAccess` became a protocol
+        // REQUIREMENT rather than an extension-only member. Extension-only members
+        // dispatch statically, and this reference is a `HealthKitServiceProtocol?`,
+        // so the ask always resolved to the protocol's optimistic `true` default and
+        // this line was effectively `probed ?? true`. It never reached the live
+        // service at all. See HealthKitService.swift.
+        //
+        // Still true, and deliberately left alone: the catch branch of
+        // `requestAuthorization()` sets `isAuthorized = false` but does NOT write the
+        // App Group key, so a member whose Health access is restricted by Screen Time
+        // or MDM lands here with the key absent. The fallback is now the only thing
+        // refusing that lock — it is load-bearing, not a courtesy.
         let probed = AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
         let healthReadable = probed ?? (healthKitService?.hasVerifiedReadAccess ?? true)
         guard let goal = CompoundFitnessGoal.fromOnboarding(), healthReadable else {

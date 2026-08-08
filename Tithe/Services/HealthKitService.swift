@@ -8,14 +8,27 @@ protocol HealthKitServiceProtocol: AnyObject {
     var stepsToday: Double { get }
     var exerciseMinutesToday: Double { get }
     var activeCaloriesToday: Double { get }
+    /// MUST be declared here, not only in the extension below.
+    ///
+    /// Swift dispatches extension-only members statically, on the STATIC type of the
+    /// reference. `SessionService.healthKitService` is a `HealthKitServiceProtocol?`,
+    /// so while this lived only in the extension, every read through that reference
+    /// resolved to the extension's optimistic `true` and `HealthKitService`'s real
+    /// answer was unreachable. That silently disarmed the lockout guard for the
+    /// throw path of `requestAuthorization()`, which leaves the App Group key absent
+    /// — audit P0-4 through a second door. Declaring it as a requirement restores
+    /// dynamic dispatch.
+    var hasVerifiedReadAccess: Bool { get }
     func refreshAll() async
     func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool
 }
 
 extension HealthKitServiceProtocol {
 
-    /// Whether this service can currently serve reads. Defaults to the optimistic
-    /// answer for mocks; `HealthKitService` overrides it with its real state.
+    /// Whether this service can currently serve reads. This default exists so mocks
+    /// that do not care about authorization get the optimistic answer for free; it is
+    /// a DEFAULT IMPLEMENTATION of the requirement above, not a substitute for it, and
+    /// a conformer's own declaration now genuinely wins through the protocol.
     var hasVerifiedReadAccess: Bool { true }
 
     /// Today's observed value for one goal's metric. Single source for the
