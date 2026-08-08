@@ -187,19 +187,19 @@ final class HealthAuthorizationSeamTests: XCTestCase {
     /// reads that key directly before it will arm an earn-back lock.
     ///
     /// The key must be an explicit `false`, not merely absent. `chooseFitnessEarnBack`
-    /// reads three states — explicitly false refuses, explicitly true allows, ABSENT
-    /// falls back to the live service and allows if it has no objection. So a version
-    /// of this that removed the key instead of writing `false` would sail past the
-    /// guard on any build where the service is not wired.
+    /// treats an ABSENT key as permission to proceed, so a version of this that
+    /// removed the key instead of writing `false` would ARM the lock rather than block
+    /// it. Mutation M4 showed exactly that: clearing the key flipped this file's join
+    /// test from `.earlyExit` to `.fitnessConsequenceActive`.
     func testApplyingADenialWritesTheStateThatBlocksTheLock() {
         service.applyReadVerification(false)
 
         XCTAssertEqual(AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool, false,
                        "the denial must be written to the App Group as an explicit false — SessionService treats an ABSENT key as permission to proceed, so clearing it instead of writing false re-opens P0-4")
         XCTAssertFalse(service.isAuthorized,
-                       "a service that reports itself authorized after a denial hands the same wrong answer to every caller that asks it directly, including SessionService's fallback path")
+                       "a service that reports itself authorized after a denial hands the same wrong answer to every caller holding a CONCRETE HealthKitService reference")
         XCTAssertFalse(service.errorMessage?.isEmpty ?? true,
-                       "a denial must leave a non-empty explanation — without one the member has nothing telling them why the fitness path went away or where to turn it back on")
+                       "a denial must leave a non-empty explanation on the service — though nothing renders errorMessage today, so this pins the state, not anything the member currently sees")
     }
 
     /// The other side, and the reason the DEBUG branch routes through this same
