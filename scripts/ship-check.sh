@@ -33,7 +33,7 @@ DEST="platform=iOS Simulator,name=$SIMULATOR"
 # iOS floor catches tests that were never *scheduled* — not a test that skips
 # itself at runtime. That case shows up in the "with K tests skipped" clause the
 # summary line prints alongside the count.
-MIN_IOS_TESTS=595
+MIN_IOS_TESTS=603
 MIN_BACKEND_TESTS=18
 
 FAILED=0

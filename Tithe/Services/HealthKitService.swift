@@ -71,15 +71,61 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
 
     // MARK: - Authorization
 
+    /// Reads the verdict HealthKit actually reports out of one probe query's error.
+    ///
+    /// `HKHealthStore.requestAuthorization` does not throw when a member denies READ
+    /// access — Apple hides read status deliberately — so the error handed to a real
+    /// query's callback is the only channel that tells a denial apart from a grant.
+    /// Treating the silent `requestAuthorization` as a grant is audit P0-4.
+    ///
+    /// Deliberately NOT a classification: a recognized denial
+    /// (`HKError.errorAuthorizationDenied` / `.errorAuthorizationNotDetermined`) and
+    /// an error this code has never seen reach the same verdict, so the body is one
+    /// nil-check rather than a switch that pretends to distinguish them. Spelling
+    /// that out is the point. This verdict gates a lockout, and the edit it is most
+    /// likely to attract is "an unrecognized error probably isn't a denial, so let it
+    /// through" — which is exactly the guess P0-4 was. Ambiguity fails safe.
+    ///
+    /// Lives outside `#if DEBUG` on purpose. The device half of `probeReadAccess()`
+    /// exists in no binary the test target can execute, so the decision it used to
+    /// contain is hoisted here where a Debug test can reach it.
+    static func healthReadsAreVerified(probeError error: Error?) -> Bool {
+        error == nil
+    }
+
+    /// Applies a read-access verdict everywhere it has to land.
+    ///
+    /// Three writes, one definition: `isAuthorized`, which is the answer
+    /// `hasVerifiedReadAccess` hands to anyone who asks this service directly; the App
+    /// Group key `SessionService.chooseFitnessEarnBack` consults before it will arm an
+    /// earn-back lock (it holds no reference to this service); and `errorMessage`.
+    ///
+    /// Both the DEBUG and the device path route through here so that "what a verified
+    /// state looks like" has exactly one definition and cannot drift between
+    /// simulator and device — the shape of audit P0-1 through P0-3.
+    ///
+    /// Known limit, stated rather than implied: a `true` verdict does not CLEAR a
+    /// message left by an earlier `false` one. That matches the behaviour before this
+    /// refactor and is left alone here.
+    @MainActor
+    func applyReadVerification(_ verified: Bool) {
+        isAuthorized = verified
+        AppGroup.defaults.set(verified, forKey: AppGroup.Keys.healthReadsVerified)
+        if !verified {
+            errorMessage = "Tithe can't read your health data, so it can't hold you to a movement goal. You can grant access in Settings › Health › Data Access."
+        }
+    }
+
     func requestAuthorization() async {
         #if DEBUG
         await MainActor.run {
-            self.isAuthorized = true
-            // Mirror the verified flag here too. Omitting it made the simulator
-            // behave like a DENIED device: SessionService refuses to arm an
-            // earn-back without it, so "Move to unlock now" fell straight through
-            // to "Carried." — the failure terminal — on every DEBUG build.
-            AppGroup.defaults.set(true, forKey: AppGroup.Keys.healthReadsVerified)
+            // Simulator returns nothing usable from HealthKit, so the device I/O is
+            // skipped — but the STATE it produces is written by the same function the
+            // device path uses. Setting these inline is what let DEBUG diverge before:
+            // the App Group key was missed here, so the simulator behaved like a
+            // DENIED device and "Move to unlock now" fell straight through to
+            // "Carried." — the failure terminal — on every DEBUG build.
+            self.applyReadVerification(true)
             self.loadMockData()
         }
         return
@@ -104,15 +150,7 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
             // Probe with a real query instead and read the error HealthKit
             // actually reports.
             let verified = await probeReadAccess()
-            await MainActor.run {
-                self.isAuthorized = verified
-                // SessionService reads this before arming an earn-back lock; it
-                // has no reference to this service.
-                AppGroup.defaults.set(verified, forKey: AppGroup.Keys.healthReadsVerified)
-                if !verified {
-                    self.errorMessage = "Tithe can't read your health data, so it can't hold you to a movement goal. You can grant access in Settings › Health › Data Access."
-                }
-            }
+            await MainActor.run { self.applyReadVerification(verified) }
             if verified { await refreshAll() }
         } catch {
             await MainActor.run {
@@ -123,13 +161,13 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
         #endif
     }
 
-    /// Runs one real query and reports whether HealthKit will actually serve reads.
+    /// Runs one real query so `healthReadsAreVerified(probeError:)` has an error to
+    /// read. A successful query means reads work even when it returns no samples (a
+    /// member who simply hasn't walked yet).
     ///
-    /// A denial surfaces as `HKError.errorAuthorizationDenied` /
-    /// `errorAuthorizationNotDetermined` on the query callback — the one channel
-    /// Apple leaves open. A successful query means reads work even when it returns
-    /// no samples (a member who simply hasn't walked yet). Any other error is
-    /// treated as unverified: this gates a lockout, so ambiguity must fail safe.
+    /// Only the device I/O lives behind `#if DEBUG`; the verdict does not. What the
+    /// DEBUG stub returns is therefore the simulator's *query result*, not a second
+    /// opinion about what an error means.
     private func probeReadAccess() async -> Bool {
         #if DEBUG
         return true
@@ -145,17 +183,18 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
                 quantitySamplePredicate: predicate,
                 options: .cumulativeSum
             ) { _, _, error in
-                guard let error else {
-                    continuation.resume(returning: true)
-                    return
+                let verified = Self.healthReadsAreVerified(probeError: error)
+                if let error, !verified {
+                    // Message selection ONLY — the verdict above is already decided
+                    // and does not depend on this code. Both branches are unverified.
+                    let code = (error as? HKError)?.code
+                    if code == .errorAuthorizationDenied || code == .errorAuthorizationNotDetermined {
+                        TitheLog.session.error("HealthKit read access denied — fitness consequences must not be armed")
+                    } else {
+                        TitheLog.session.error("HealthKit probe failed (\(error.localizedDescription)) — treating as unverified")
+                    }
                 }
-                let code = (error as? HKError)?.code
-                if code == .errorAuthorizationDenied || code == .errorAuthorizationNotDetermined {
-                    TitheLog.session.error("HealthKit read access denied — fitness consequences must not be armed")
-                } else {
-                    TitheLog.session.error("HealthKit probe failed (\(error.localizedDescription)) — treating as unverified")
-                }
-                continuation.resume(returning: false)
+                continuation.resume(returning: verified)
             }
             healthStore.execute(query)
         }
