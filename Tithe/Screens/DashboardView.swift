@@ -681,7 +681,13 @@ struct DashboardView: View {
                 shieldCaption: "\(pluralised(sessions, "session")) logged so far.",
                 contextValue: "\(Int(healthKit.stepsToday)) steps",
                 contextChip: "today",
-                contextBody: "Movement unlocks your apps when a session breaks early.",
+                // Was "Movement unlocks your apps when a session breaks early." —
+                // unlock framing on a REFLECTIVE surface, which §4.4 reserves for the
+                // decision screen ("unlocking is the choice being made" there; here
+                // there is no choice being made). The line now matches its two
+                // siblings above and below — "Every redirect …" — and ports the
+                // onboarding sublabel's ending (CopyBank…redirectSublabel(.wellbeing)).
+                contextBody: "Every redirect goes into the body you're building.",
                 contextAction: "Lock in"
             )
         case .cause:

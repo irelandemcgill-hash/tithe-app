@@ -398,6 +398,25 @@ struct FitnessExitDecisionView: View {
         secondaryUnit: String?,
         days: Int
     ) -> String {
+        guard let phrase = carriedGapPhrase(
+            primaryGap: primaryGap, primaryUnit: primaryUnit,
+            secondaryGap: secondaryGap, secondaryUnit: secondaryUnit
+        ) else { return "Nothing carries forward." }
+        return "\(phrase) per day for the next \(days) days."
+    }
+
+    /// Just the metrics that carry, named — "1,500 steps", "1,500 steps and 10
+    /// minutes" — or nil when none of them do.
+    ///
+    /// Split out from the subtitle because `SessionCompleteView` states the same
+    /// figures in a different sentence at the expiry terminal, and the zero-skipping
+    /// rule must not exist twice. One rule, two sentences.
+    static func carriedGapPhrase(
+        primaryGap: Double,
+        primaryUnit: String,
+        secondaryGap: Double?,
+        secondaryUnit: String?
+    ) -> String? {
         var parts: [String] = []
         if primaryGap > 0 {
             parts.append("\(Int(primaryGap).formatted()) \(primaryUnit)")
@@ -405,8 +424,7 @@ struct FitnessExitDecisionView: View {
         if let secondaryGap, let secondaryUnit, secondaryGap > 0 {
             parts.append("\(Int(secondaryGap).formatted()) \(secondaryUnit)")
         }
-        guard !parts.isEmpty else { return "Nothing carries forward." }
-        return "\(parts.joined(separator: " and ")) per day for the next \(days) days."
+        return parts.isEmpty ? nil : parts.joined(separator: " and ")
     }
 
     private func optionCard(option: FitnessExitOption, title: String, subtitle: String, icon: String) -> some View {

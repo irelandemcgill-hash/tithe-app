@@ -108,12 +108,14 @@ struct SessionCompleteView: View {
     private var heroWordText: String {
         switch sessionService.phase {
         case .completed: return "Complete."
-        // "Goal" was fitness-app vocabulary. Tithe doesn't have goals;
-        // it has debts and their resolution. "Cleared." names what
-        // happened to the debt — final, factual, no competing category.
+        // "Goal" was fitness-app vocabulary and stays out. The reason recorded here
+        // used to be "Tithe doesn't have goals; it has debts and their resolution" —
+        // SUPERSEDED by spec §4.1/§4.6 (2026-08-07/09). Tithe has redirections and
+        // the gap that carries when one is not met; "debt" is the money framing the
+        // fitness path was borrowing. "Cleared." survives the correction unchanged —
+        // it names what happened to the obligation, final and factual.
         case .fitnessConsequenceCompleted: return "Cleared."
-        // The debt carries. One word. No scolding, no narration of
-        // failure. Reveal lands in silence (no audio, no haptic).
+        // The gap carries. One word. No scolding, no narration of failure.
         case .fitnessConsequenceExpired: return "Carried."
         // .earlyExit on the WELLBEING path is the carry-forward acceptance —
         // the debt just started. "Your tithe is due." is money language and was
@@ -130,18 +132,68 @@ struct SessionCompleteView: View {
         switch sessionService.phase {
         case .completed:
             return "\(sessionService.lastSessionDurationSeconds / 60) minutes of focus earned back."
-        // "Earned back through effort" coached the action. The detail
-        // line should describe the mechanical reality, not editorialize.
+        // Was "the deficit is closed." — accounting-of-shortfall vocabulary for a
+        // redirection that completed. A member who met their goal inside the
+        // earn-back window did not close a shortfall; movement went where they
+        // committed it. §4.6: acknowledge the act, no ledger language for it.
         case .fitnessConsequenceCompleted:
-            return "the deficit is closed."
-        // Two short declarative sentences. States what happened to time,
-        // then what happened to the debt. Zero editorializing, mechanically
-        // accurate to FitnessDebtManager extension behavior.
+            return "The movement landed. Nothing carries forward."
+        // Was "the window closed. the debt extends." — partial progress stated as
+        // failure, which §4.6 forbids outright. What the member DID deliver is
+        // stated first, then what carries. Figures come from the debt that
+        // `handleExpired` has already persisted.
         case .fitnessConsequenceExpired:
-            return "the window closed. the debt extends."
+            return Self.expiredDetail(debt: FitnessDebtManager.loadStoredDebt())
         default:
             return "\(sessionService.lastSessionDurationSeconds / 60) of \(sessionService.durationMinutes) minutes"
         }
+    }
+
+    // MARK: - Expired Detail (static for testability)
+
+    /// The `.fitnessConsequenceExpired` detail line — spec §4.6's *"partial progress
+    /// is stated as delivered value, not as failure."*
+    ///
+    /// This screen has no App Group figures to read: `handleExpired` calls
+    /// `CompoundFitnessGoal.clearKeys` on its way out. What it does leave is the
+    /// `FitnessDebt` it just minted, which carries the target and the progress at the
+    /// break — so the delivered figure and the carried figure come from the same
+    /// record, and cannot disagree with the dashboard line reading the same debt.
+    ///
+    /// The carried clause reuses `FitnessExitDecisionView.carriedGapPhrase`, the same
+    /// zero-skipping rule the decision screen uses. A member who met one metric of a
+    /// compound goal is not asked to carry "0 steps" here either.
+    ///
+    /// A nil debt should not happen on this path — `handleExpired` persists before the
+    /// phase changes — but a decode failure or a cleared App Group would produce one,
+    /// and inventing figures for that case is worse than stating the mechanic.
+    static func expiredDetail(debt: FitnessDebt?) -> String {
+        guard let debt else { return "The window closed. The gap carries forward." }
+
+        let unit = FitnessExitDecisionView.unitLabel(for: debt.goalType.rawValue)
+        let secondaryUnit = debt.secondaryGoalType.map {
+            FitnessExitDecisionView.unitLabel(for: $0.rawValue)
+        }
+
+        let delivered = FitnessExitDecisionView.progressPhrase(
+            current: debt.completedProgress,
+            target: debt.originalGoal,
+            unit: unit,
+            secondaryCurrent: debt.secondaryCompletedProgress,
+            secondaryTarget: debt.secondaryOriginalGoal,
+            secondaryUnit: secondaryUnit
+        )
+
+        guard let carried = FitnessExitDecisionView.carriedGapPhrase(
+            primaryGap: debt.carriedDailyGap,
+            primaryUnit: unit,
+            secondaryGap: debt.secondaryCarriedDailyGap,
+            secondaryUnit: secondaryUnit
+        ) else {
+            return "\(delivered) delivered. Nothing carries forward."
+        }
+
+        return "\(delivered) delivered. \(carried) a day carries for the next \(FitnessDebt.carryForwardDays) days."
     }
 
     // MARK: - Script Line (third line; only on completed / early-exit)
@@ -167,10 +219,14 @@ struct SessionCompleteView: View {
         switch method {
         case .future:
             return "Your \(amount) goes to \(onboardingState.destinationType.label)."
+        case .wellbeing:
+            // Was "Your fitness goal is logged." — the two money paths named a
+            // DESTINATION and the fitness path named a filing cabinet. §4.4's
+            // reflective register and the onboarding sublabel it ports
+            // (CopyBank…redirectSublabel(.wellbeing)) both say where it goes.
+            return "Your movement goes into the body you're building."
         case .cause:
             return "Your \(amount) goes to charity."
-        case .wellbeing:
-            return "Your fitness goal is logged."
         }
     }
 
