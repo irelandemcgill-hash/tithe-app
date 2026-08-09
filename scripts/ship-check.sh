@@ -46,7 +46,12 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 # itself at runtime. That case shows up in the "with K tests skipped" clause the
 # summary line prints alongside the count.
 # 2026-08-09 merge: 666 (surface-lane T1) + 5 (HealthReadVerificationFreshnessSeamTests) = 671
-MIN_IOS_TESTS=671
+# 2026-08-09 surface-lane T2 (reclaimed hero, R4): +30 = 701
+#   17 LedgerNarrativeTests   — the reclaimed figure, the movement units, the delta rule
+#    3 DashboardLedgerOrderTests — #36b, the R3 three-peer order
+#    5 LedgerDisplayStateTests   — #36d, unreadable outranks empty
+#    5 ConsequenceStoreTests     — #36a, the shared predicate + the single-decode read
+MIN_IOS_TESTS=701
 MIN_BACKEND_TESTS=18
 
 FAILED=0
