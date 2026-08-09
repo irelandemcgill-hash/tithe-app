@@ -51,7 +51,9 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #    3 DashboardLedgerOrderTests — #36b, the R3 three-peer order
 #    5 LedgerDisplayStateTests   — #36d, unreadable outranks empty
 #    5 ConsequenceStoreTests     — #36a, the shared predicate + the single-decode read
-MIN_IOS_TESTS=701
+# 2026-08-09 review follow-up: +1 = 702 (whole-minute focus totals reach the hero
+#   intact — the focusHours round trip rendered exactly 65 minutes as "1h 4m")
+MIN_IOS_TESTS=702
 MIN_BACKEND_TESTS=18
 
 FAILED=0

@@ -472,7 +472,7 @@ struct DashboardView: View {
                     .foregroundColor(FocusHomePalette.heroTextSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(heroAnchorText(narrative))
+                Text(Self.heroAnchorText(narrative))
                     .font(FocusHomeType.display(64))
                     .tracking(FocusHomeMetrics.heroTracking)
                     .monospacedDigit()
@@ -541,8 +541,20 @@ struct DashboardView: View {
     /// "0m") rather than a rounded-down integer. A member who focused for 54
     /// minutes this month has not focused zero hours, and the hero is the last
     /// place in the app that should round a real figure down to nothing.
-    private func heroAnchorText(_ narrative: LedgerNarrative) -> String {
-        LedgerNarrative.formatDuration(seconds: Int(narrative.focusHours * 3600))
+    ///
+    /// Reads `focusSeconds`, NOT `Int(focusHours * 3600)`. The round trip
+    /// through `Double` loses a second on most whole-minute totals — 3,900 came
+    /// back 3,899 — so exactly 65 minutes rendered "1h 4m". A hero that
+    /// undercounts by a minute is the same class of defect as one that
+    /// overcounts by a lifetime, just quieter.
+    ///
+    /// Static so WHICH FIELD the hero reads is assertable (precedent:
+    /// `ledgerImpactLines`, `LedgerView.goalDescription`). A test that only
+    /// pinned `formatDuration(seconds:)` on the model would still pass with the
+    /// lossy expression restored here — the choice of field is the defect, so
+    /// the choice of field is what a test has to hold.
+    static func heroAnchorText(_ narrative: LedgerNarrative) -> String {
+        LedgerNarrative.formatDuration(seconds: narrative.focusSeconds)
     }
 
     /// One utterance for the whole card, in reading order. Speaks exactly the
@@ -553,7 +565,7 @@ struct DashboardView: View {
         }
         var parts = [
             String(format: CopyBank.Reclaimed.anchorLabel, narrative.periodLabel.lowercased())
-                + ", " + heroAnchorText(narrative) + ".",
+                + ", " + Self.heroAnchorText(narrative) + ".",
         ]
         if let delta = narrative.focusDeltaLine { parts.append(delta + ".") }
         parts.append(CopyBank.Reclaimed.allTimeKicker + ".")
@@ -626,7 +638,7 @@ struct DashboardView: View {
         switch activeMethod {
         case .future:
             return DashboardModuleContent(
-                milestone: "Ten hours back. $225 moved toward you.",
+                milestone: "\(pluralised(demoLifetimeHours, "hour")) back. $225 moved toward you.",
                 shieldTitle: "Shield holding — 14 apps locked",
                 shieldSubtitle: "Deep Work Mornings · until 11:00 · $25.00/session",
                 shieldCaption: "Five of seven windows held this week. One redirect on Thursday.",
@@ -637,7 +649,7 @@ struct DashboardView: View {
             )
         case .wellbeing:
             return DashboardModuleContent(
-                milestone: "Ten hours back. Twelve days of movement.",
+                milestone: "\(pluralised(demoLifetimeHours, "hour")) back. Twelve days of movement.",
                 shieldTitle: "Shield holding — 14 apps locked",
                 shieldSubtitle: "Deep Work Mornings · until 11:00 · 2,000 steps/session",
                 shieldCaption: "Five of seven windows held this week. One redirect on Thursday.",
@@ -648,7 +660,7 @@ struct DashboardView: View {
             )
         case .cause:
             return DashboardModuleContent(
-                milestone: "Ten hours back. Nine gifts given.",
+                milestone: "\(pluralised(demoLifetimeHours, "hour")) back. Nine gifts given.",
                 shieldTitle: "Shield holding — 14 apps locked",
                 shieldSubtitle: "Deep Work Mornings · until 11:00 · $25.00/session",
                 shieldCaption: "Five of seven windows held this week. One redirect on Thursday.",
@@ -667,11 +679,25 @@ struct DashboardView: View {
     /// `LedgerNarrative.compute` the live path uses, so every figure the card
     /// shows is derived, and a mistake in the computation would show up in the
     /// demo exactly as it would for a member. Never compiled into Release.
+    /// Anchored INSIDE the calendar month containing `now`, not at `now - 3
+    /// days`: run the demo on the 1st of a month and a relative anchor puts
+    /// every "this month" session in the previous window, so the demo hero
+    /// reads "0m" for three days out of every thirty. Clamped to `now` so a
+    /// demo opened at 00:30 on the 1st never seeds a session that has not
+    /// happened yet.
+    private static func demoAnchor(_ hoursIntoMonth: Int, now: Date) -> Date {
+        let calendar = Calendar.current
+        let monthStart = calendar.dateInterval(of: .month, for: now)?.start ?? now
+        let anchor = calendar.date(byAdding: .hour, value: hoursIntoMonth, to: monthStart) ?? now
+        return min(anchor, now)
+    }
+
     private static func demoSessions(now: Date) -> [FocusSession] {
         let calendar = Calendar.current
-        let thisMonth = calendar.date(byAdding: .day, value: -3, to: now) ?? now
-        let lastMonth = calendar.date(byAdding: .month, value: -1, to: thisMonth) ?? now
-        let earlier = calendar.date(byAdding: .month, value: -4, to: thisMonth) ?? now
+        let recent = demoAnchor(33, now: now)      // day 2 of this month
+        let earlierThisMonth = demoAnchor(9, now: now)
+        let lastMonth = calendar.date(byAdding: .month, value: -1, to: recent) ?? now
+        let older = calendar.date(byAdding: .month, value: -4, to: recent) ?? now
 
         func session(_ endedAt: Date, _ seconds: Int) -> FocusSession {
             FocusSession(
@@ -685,18 +711,23 @@ struct DashboardView: View {
             )
         }
 
+        // 10h lifetime, of which 2h 30m this month and 1h 30m last — so the
+        // delta chip has two real windows to compare and reads "1h more".
         return [
-            session(thisMonth, 5_400),
-            session(calendar.date(byAdding: .day, value: -1, to: thisMonth) ?? thisMonth, 3_600),
+            session(recent, 5_400),
+            session(earlierThisMonth, 3_600),
             session(lastMonth, 5_400),
-            session(earlier, 27_000),
+            session(older, 21_600),
         ]
     }
 
+    /// Seeded to AGREE with `demoModuleContent`'s figures — $225 on each money
+    /// path, twelve movement obligations — so no two demo surfaces state
+    /// different numbers about the same seeded history.
     private static func demoRecords(now: Date) -> [ConsequenceRecord] {
         let calendar = Calendar.current
-        let thisMonth = calendar.date(byAdding: .day, value: -4, to: now) ?? now
-        let earlier = calendar.date(byAdding: .month, value: -2, to: thisMonth) ?? now
+        let recent = demoAnchor(30, now: now)
+        let older = calendar.date(byAdding: .month, value: -2, to: recent) ?? now
 
         func record(
             _ triggeredAt: Date,
@@ -714,13 +745,25 @@ struct DashboardView: View {
             )
         }
 
-        return [
-            record(thisMonth, .future, 25),
-            record(earlier, .future, 200),
-            record(earlier, .cause, 90),
-            record(earlier, .wellbeing, 8_000, .steps),
-            record(thisMonth, .wellbeing, 8_000, .steps),
-        ]
+        // Nine redirects per money path at $25 = $225 each; twelve movement
+        // obligations at 2,000 steps = 24,000 steps.
+        let money = (0..<9).flatMap { index -> [ConsequenceRecord] in
+            let when = index < 2 ? recent : older
+            return [record(when, .future, 25), record(when, .cause, 25)]
+        }
+        let movement = (0..<12).map { index in
+            record(index < 3 ? recent : older, .wellbeing, 2_000, .steps)
+        }
+        return money + movement
+    }
+
+    /// Lifetime demo hours, derived from the seed above rather than written out
+    /// again. `demoModuleContent` used to hardcode "Ten hours back." beside a
+    /// hero that computed its own figure from a different source — a demo
+    /// surface contradicting the surface directly above it is the exact defect
+    /// this range was opened to remove.
+    private var demoLifetimeHours: Int {
+        Self.demoSessions(now: Date()).reduce(0) { $0 + $1.durationSeconds } / 3600
     }
     #endif
 

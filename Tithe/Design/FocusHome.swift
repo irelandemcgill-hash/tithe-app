@@ -114,9 +114,13 @@ enum FocusHomePalette {
 
     /// Delta-chip ground. A cream wash at the same 14% as `creamRule`, so the
     /// chip and the hairline sit on one overlay tier. Composited it reads
-    /// #3D3636 on espresso800 and #695B5B on espresso600 — 1.52:1 / 1.50:1
+    /// #3E342F on espresso800 and #695954 on espresso600 — 1.48:1 / 1.46:1
     /// against their own card (a legible surface edge, matched across modes),
-    /// with `heroTextPrimary` on top at 11.10:1 / 6.08:1 ✓ AAA / AA.
+    /// with `heroTextPrimary` on top at 11.37:1 / 6.25:1 ✓ AAA / AA.
+    ///
+    /// (Corrected 2026-08-09: the first pass blended this as a neutral gray and
+    /// dropped butter200's #D0 blue channel, which understated all three
+    /// figures. The wash is warm, not gray.)
     static let heroChipFill = butter200.opacity(0.14)
 }
 

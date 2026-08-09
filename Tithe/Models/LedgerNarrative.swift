@@ -141,6 +141,17 @@ struct LedgerNarrative: Equatable {
     /// way; `.interrupted` is a system artifact, not attention directed).
     /// Sessions are windowed by `endedAt`.
     let focusHours: Double
+    /// The SAME figure as `focusHours`, before the division — the exact integer
+    /// `compute` summed.
+    ///
+    /// `focusHours` is lossy in both directions: `Double(seconds) / 3600` cannot
+    /// represent most minute totals exactly, and any caller multiplying back
+    /// then truncating to `Int` lands a second short. 3,900 seconds round-trips
+    /// to 3,899, so a member who held exactly 65 minutes read "1h 4m" on the
+    /// hero. Whole-minute totals are the common case, so this is not an edge.
+    /// Callers that format a duration must use this; `focusHours` is for
+    /// arithmetic and comparison where a fraction of a second cannot be seen.
+    let focusSeconds: Int
     /// Count of consequence records in the period whose redirect actually
     /// executed (`outcome == .completed`), across all three methods.
     let redirectCount: Int
@@ -309,6 +320,7 @@ struct LedgerNarrative: Equatable {
         return LedgerNarrative(
             periodLabel: period.label,
             focusHours: focusHours,
+            focusSeconds: focusSeconds,
             redirectCount: redirectCount,
             totalAmountRedirected: totalAmountRedirected,
             charityImpactLine: charityLine(
@@ -385,9 +397,15 @@ struct LedgerNarrative: Equatable {
     /// Focused-seconds difference between two equal-length windows, or nil when
     /// either window holds no session that contributed focus time.
     ///
-    /// The emptiness test is on SESSIONS, not on the summed seconds: a window
-    /// whose only sessions were `.interrupted` contributes zero focus, and
-    /// comparing against that zero would present the current figure as growth.
+    /// The load-bearing line is `counted`: it drops `.interrupted` sessions
+    /// BEFORE the windows are cut, so a previous month holding nothing but
+    /// interrupted sessions reads as empty and returns nil. Without that filter
+    /// the guard would see a non-empty window summing to zero focus, and the
+    /// current figure would be published as growth over a baseline of nothing —
+    /// the shape of the retired "+N vs last month" chip. Testing emptiness on
+    /// the summed seconds instead of on the session lists would give the same
+    /// answer here; `counted` is what makes it right either way, so it is the
+    /// line to keep.
     private static func focusSecondsDelta(
         window: DateInterval,
         previousWindow: DateInterval,

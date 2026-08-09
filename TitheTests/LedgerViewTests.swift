@@ -763,8 +763,40 @@ final class LedgerNarrativeTests: XCTestCase {
         )
 
         XCTAssertEqual(narrative.focusHours, 1.0, accuracy: 0.001, "monthly anchor")
+        // Asserted against the exact integer, NOT `Int(focusHours * 3600)` —
+        // that expression is the lossy round trip the hero used to render, so
+        // reproducing it here would let the test pass against both the bug and
+        // the fix.
+        XCTAssertEqual(narrative.focusSeconds, 3_600, "monthly anchor, exact")
         XCTAssertEqual(narrative.reclaimed.focusSeconds, 30_600, "lifetime, both sessions")
-        XCTAssertNotEqual(Int(narrative.focusHours * 3600), narrative.reclaimed.focusSeconds)
+        XCTAssertNotEqual(narrative.focusSeconds, narrative.reclaimed.focusSeconds)
+    }
+
+    /// The hero renders `focusSeconds` through `formatDuration`. Routing that
+    /// through `focusHours` costs a second on most whole-minute totals —
+    /// `Double(3900)/3600 * 3600` truncates to 3,899 — so a member who held
+    /// exactly 65 minutes read "1h 4m". 3,900 / 7,380 / 15,600 all round-trip
+    /// short; roughly one whole-minute total in twenty does.
+    func testWholeMinuteFocusTotalsSurviveTheModelWithoutLosingASecond() {
+        for (seconds, expected) in [(3_900, "1h 5m"), (7_380, "2h 3m"), (15_600, "4h 20m")] {
+            let narrative = LedgerNarrative.compute(
+                period: .month,
+                sessions: [makeSession(endedAt: date(2026, 6, 10), durationSeconds: seconds)],
+                records: [], selectedCharity: nil, now: now
+            )
+
+            XCTAssertEqual(narrative.focusSeconds, seconds,
+                           "the exact figure compute summed must survive to the view")
+            XCTAssertEqual(
+                Int(narrative.focusHours * 3600), seconds - 1,
+                "precondition: the hours round trip really does land a second short here"
+            )
+            // Asserted through the VIEW's accessor, not the formatter. The
+            // defect is which field the hero reads, so routing it back through
+            // `focusHours` has to fail right here.
+            XCTAssertEqual(DashboardView.heroAnchorText(narrative), expected,
+                           "the hero rendered a minute short of the figure it was given")
+        }
     }
 
     /// MANDATORY mutant: a `.wellbeing` record stores a fitness GOAL in
@@ -1053,6 +1085,7 @@ final class DashboardLedgerOrderTests: XCTestCase {
         LedgerNarrative(
             periodLabel: "This month",
             focusHours: 1,
+            focusSeconds: 3_600,
             redirectCount: 3,
             totalAmountRedirected: 30,
             charityImpactLine: charity,
