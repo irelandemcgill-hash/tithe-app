@@ -894,11 +894,21 @@ final class SessionService: ObservableObject {
     /// from `workoutsCompletedToday()`. See `HealthKitService.dayValue(for:)` for how
     /// far that routing does and does not propagate.
     ///
+    /// IT ALSO REFRESHES THE VERDICT, NOT ONLY THE FIGURES (2026-08-09). "Can we read
+    /// HealthKit at all?" was a fact recorded once during onboarding and never
+    /// revisited, so a deny-once-grant-later member was refused here forever on a
+    /// verdict that had stopped being true. Freshness is now applied to both: when the
+    /// stored verdict is not `true`, this re-probes through the health service before
+    /// the guard below decides anything. Same law, same fail-safe direction, and still
+    /// one write point for each — the service owns the verdict, this method owns the
+    /// pair.
+    ///
     /// THE FAILURE DIRECTION IS SAFE, WITH ONE STATED EXCEPTION. Every way this can
-    /// fail — no service wired, reads unverified, the member deciding before the read
-    /// returns, or this refresh having been superseded by a later one — leaves the
-    /// previous values in place rather than writing a guess. Cancellation is honoured
-    /// at the write point below and nowhere else: a cancelled refresh still completes
+    /// fail — no service wired, reads still unverified after a re-probe, the member
+    /// deciding before the read returns, or this refresh having been superseded by a
+    /// later one — leaves the previous values in place rather than writing a guess.
+    /// Cancellation is honoured at the write point below and nowhere else: a cancelled
+    /// refresh still completes
     /// its `refreshAll()` (that call neither throws nor observes cancellation), it
     /// simply may not write what it read. Within one day the retained values are
     /// lower-or-equal (the day totals only climb), so the member is held to at least
@@ -932,9 +942,43 @@ final class SessionService: ObservableObject {
         // we cannot read. An unverified service's totals are zeros, and writing those
         // over a good seed would inflate the carried gap rather than deflate it —
         // harm in the other direction, so it is refused too.
-        let probed = defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
+        //
+        // VERIFICATION FRESHNESS FOLLOWS THE SAME LAW AS PROGRESS FRESHNESS (2026-08-09).
+        // Everything below this line used to read a verdict that could never change
+        // after onboarding. `healthReadsVerified` was written only by
+        // `HealthKitService.applyReadVerification(_:)`, called only from
+        // `requestAuthorization()`, called only from the priming screen — so a member
+        // who denied Health once and granted it later in iOS Settings kept a stale
+        // `false` for the life of the install. This guard then declined to write,
+        // `chooseFitnessEarnBack` declined to lock, and the whole fitness path was
+        // dead for them with nothing said. Every guard was behaving correctly; the
+        // FACT was old. Found on a device walk, Leg 2, 2026-08-09.
+        //
+        // So when the stored verdict is anything other than `true` — explicitly false
+        // OR absent, because absence is not trust either — re-probe first. The order
+        // is the fix: this has to complete BEFORE the guard below, which is the line
+        // that used to end the story.
+        var probed = defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
+        if probed != true {
+            let reprobed = await health.reverifyReadAccess()
+
+            // The RE-READ, not `reprobed`, is what the guard consults, and that is
+            // load-bearing rather than stylistic. `reverifyReadAccess()` is defined to
+            // write its verdict through the service's single write point;
+            // `chooseFitnessEarnBack` reads that same App Group key and holds no
+            // reference to any service. Acting on a return value the App Group never
+            // received would let this refresh proceed on a verdict the branch that
+            // acts on it will never see — the two halves disagreeing about one member
+            // in one tap, which is the shape every §4.2 note in this file exists to
+            // prevent. There is exactly one verdict write point and it is not here.
+            probed = defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
+            if probed != reprobed {
+                TitheLog.session.error("fitness exit decision: re-probe returned \(reprobed) but the stored verdict is \(String(describing: probed)) — deciding on the stored verdict, which is what the earn-back branch reads")
+            }
+        }
+
         guard probed ?? health.hasVerifiedReadAccess else {
-            TitheLog.session.error("fitness exit decision: health reads unverified — keeping the session-start snapshot rather than overwriting it with zeros")
+            TitheLog.session.error("fitness exit decision: health reads unverified after a re-probe — keeping the session-start snapshot rather than overwriting it with zeros")
             return
         }
 
@@ -1118,6 +1162,34 @@ final class SessionService: ObservableObject {
         // App Group key, so a member whose Health access is restricted by Screen Time
         // or MDM lands here with the key absent. The fallback is now the only thing
         // refusing that lock — it is load-bearing, not a courtesy.
+        //
+        // THE VERDICT CAN NOW CHANGE UNDER THIS READ (2026-08-09). It used to be
+        // written once at onboarding and never again, which is what made a member who
+        // denied Health and later granted it in iOS Settings permanently unable to
+        // reach this lock. `refreshFitnessProgressForDecision` now re-probes on entry
+        // to `.fitnessExitDecision` whenever the stored verdict is not `true`, and
+        // writes the result through the health service's single write point — the same
+        // key this line reads. So by the time a member has read the screen and tapped,
+        // this read is normally the FRESH verdict, and the deny-once-grant-later member
+        // gets the lock they asked for.
+        //
+        // FRESH IN ONE DIRECTION ONLY. A verdict already on record as `true` is never
+        // re-probed (deliberate — no HealthKit round trip on the healthy path; the
+        // anti-probe-every-break control test pins that trade). So a member who GRANTS
+        // and later REVOKES in iOS Settings is read stale here: the lock arms, the
+        // polling loop reads 0 forever, and the window expires into a carry-forward
+        // debt they could not avoid — P0-4's harm shape, inverted, deliberately
+        // untreated in this change and tracked as its own backlog item.
+        //
+        // THE RACE IS REAL AND RESOLVES SAFELY. That refresh is a fire-and-forget
+        // `Task`; nothing here awaits it, and nothing can — this method is synchronous
+        // and the member may tap the instant the screen appears. A tap that beats the
+        // probe reads the OLD verdict and clears out as a plain early exit. That is the
+        // correct loser: clearing out costs the member one unlocked window, while the
+        // alternative — assuming a grant we have not yet confirmed — is a lockout
+        // behind a goal that may read 0 forever, which is P0-4 itself. It is also
+        // self-correcting, because the next break re-probes again. Do not "fix" this by
+        // awaiting or by defaulting the absent case to `true`.
         let probed = AppGroup.defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
         let healthReadable = probed ?? (healthKitService?.hasVerifiedReadAccess ?? true)
         guard let goal = CompoundFitnessGoal.fromOnboarding(), healthReadable else {

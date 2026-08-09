@@ -21,6 +21,46 @@ final class MockHealthKitService: HealthKitServiceProtocol {
     var workoutsToday: Int = 0
     func workoutsCompletedToday() -> Int { workoutsToday }
 
+    // MARK: Re-verification (2026-08-09)
+
+    /// The service's standing answer to "can I read?". Declared EXPLICITLY rather than
+    /// inherited from the protocol's optimistic `true` default, for the reason given at
+    /// `workoutsCompletedToday()`: a test reading it through a
+    /// `HealthKitServiceProtocol` reference is also testing that the requirement is
+    /// dispatched dynamically. Defaults to `true`, which is what the extension used to
+    /// supply, so every test written before this existed is unaffected.
+    var verifiedReadAccess = true
+    var hasVerifiedReadAccess: Bool { verifiedReadAccess }
+
+    /// What a re-probe of HealthKit read access would find.
+    ///
+    /// `nil` — the default — models a probe that could not run at all: an unavailable
+    /// health store. It writes NOTHING, exactly as `HealthKitService` does in that
+    /// case, so every test written before re-verification existed keeps the behaviour
+    /// it was written against.
+    var probeVerdict: Bool?
+
+    /// Counts `reverifyReadAccess()` calls, so a test can assert that the healthy path
+    /// does NOT pay for a probe round trip it does not need.
+    private(set) var reverifyCallCount = 0
+
+    /// Declared EXPLICITLY, like `workoutsCompletedToday()` above and for the same
+    /// reason: a test reading it through a `HealthKitServiceProtocol` reference is
+    /// also testing that the requirement dispatches dynamically. Demote it to an
+    /// extension-only member and this body becomes unreachable — the trap this
+    /// codebase has now fallen into twice.
+    ///
+    /// The App Group write mirrors `HealthKitService.applyReadVerification(_:)`: the
+    /// verdict has to land where `SessionService.chooseFitnessEarnBack` reads it,
+    /// because that branch holds no reference to any service. A mock that only
+    /// returned the verdict would let the tests pass while the real seam stayed broken.
+    func reverifyReadAccess() async -> Bool {
+        reverifyCallCount += 1
+        guard let probeVerdict else { return hasVerifiedReadAccess }
+        AppGroup.defaults.set(probeVerdict, forKey: AppGroup.Keys.healthReadsVerified)
+        return probeVerdict
+    }
+
     // MARK: Control properties
 
     /// Number of refreshAll() calls remaining before fulfilling the goal.

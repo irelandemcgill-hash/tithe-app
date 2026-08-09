@@ -31,6 +31,22 @@ protocol HealthKitServiceProtocol: AnyObject {
     /// is precisely the shape of the bug this member exists to fix.
     func workoutsCompletedToday() -> Int
 
+    /// Re-runs the read-access probe NOW and applies whatever it finds through this
+    /// service's single verdict write point. Returns the verdict it settled on.
+    ///
+    /// Exists because the verdict used to be written in exactly one situation — the
+    /// member answering the Health prompt during onboarding — and nothing ever
+    /// re-probed it. See the concrete implementation for the walk that found it.
+    ///
+    /// DECLARED HERE FOR THE SAME REASON AS THE TWO MEMBERS ABOVE, and this project
+    /// has now shipped that bug twice. An extension-only version of this would
+    /// dispatch statically on the STATIC type of the reference, so every call through
+    /// `SessionService.healthKitService` (a `HealthKitServiceProtocol?`) would resolve
+    /// to the default below, the real probe would never run, and the stale verdict
+    /// this member exists to refresh would survive untouched — the original defect,
+    /// wearing the fix's name and passing for a fix.
+    func reverifyReadAccess() async -> Bool
+
     func refreshAll() async
     func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool
 }
@@ -47,6 +63,16 @@ extension HealthKitServiceProtocol {
     /// merely a convenient one: under-reporting progress can only under-discharge an
     /// obligation (the member stays held to their goal), never falsely discharge one.
     func workoutsCompletedToday() -> Int { 0 }
+
+    /// Default for conformers that have nothing to probe: report the standing verdict
+    /// and WRITE NOTHING.
+    ///
+    /// The silence is the point. A verdict is only ever written on the strength of a
+    /// real probe, and the App Group key a write would land in is the one gating a
+    /// lockout — so a default that helpfully wrote `true` here would hand every mock,
+    /// and anything that ever conforms without implementing this, the power to arm a
+    /// lock against no evidence at all. That is audit P0-4's exact shape.
+    func reverifyReadAccess() async -> Bool { hasVerifiedReadAccess }
 
     /// Today's value for one metric, for every metric — including `.specificWorkout`,
     /// whose current value is its completed count.
@@ -216,6 +242,65 @@ final class HealthKitService: ObservableObject, HealthKitServiceProtocol {
                 self.errorMessage = "Unable to access health data. You can update this in Settings."
             }
         }
+        #endif
+    }
+
+    /// Re-probes read access at a moment that is NOT onboarding, and applies whatever
+    /// it finds through `applyReadVerification(_:)` — the same single write point
+    /// `requestAuthorization()` uses. No second definition of "verified" is created
+    /// here; only a second occasion to reach the existing one.
+    ///
+    /// WHY THIS EXISTS. `AppGroup.Keys.healthReadsVerified` was written by
+    /// `applyReadVerification(_:)`, which was called only by `requestAuthorization()`,
+    /// which was called only by `Screen10_HealthKitPriming` during onboarding. Nothing
+    /// re-probed, ever. So a member who denied Health once and granted it later in iOS
+    /// Settings carried a stale `false` for the life of the install, and every guard
+    /// downstream then behaved CORRECTLY against a fact that had stopped being true:
+    /// `SessionService.chooseFitnessEarnBack` refused to arm the lock, the §4.2
+    /// decision-entry refresh declined to write, the session-start seed read 0 from a
+    /// service that looked unauthorized — and the member was silently locked out of the
+    /// entire fitness path with no explanation offered anywhere. Found on a device
+    /// walk, Leg 2, 2026-08-09: "Move to unlock now" just ended the session.
+    ///
+    /// THE FAILURE DIRECTION, STATED HONESTLY. `true` is written only on the strength
+    /// of a clean probe — there is no path through this function that promotes an
+    /// unverified member without HealthKit's own say-so. An unavailable health store
+    /// teaches us nothing, so it leaves the stored verdict exactly as it was and
+    /// reports the standing answer. A probe that errors is a `false` by
+    /// `healthReadsAreVerified(probeError:)`, which is the fail-safe verdict this
+    /// codebase already commits to for every unrecognized error. And a recognized
+    /// denial is that same `false`, by the same function. In all three cases — store
+    /// unavailable, probe errored, access denied — the member clears out rather than
+    /// being held behind a goal we cannot read.
+    ///
+    /// WHAT IT DELIBERATELY DOES NOT DO. It does not call `refreshAll()` on success,
+    /// unlike `requestAuthorization()`. Its only caller is the §4.2 decision refresh,
+    /// which calls `refreshAll()` on the very next line; doing it here would buy a
+    /// second HealthKit round trip and nothing else.
+    func reverifyReadAccess() async -> Bool {
+        #if DEBUG
+        // Mirrors `requestAuthorization()`'s DEBUG branch, and for its reason rather
+        // than for symmetry: the Simulator returns nothing usable from HealthKit, so
+        // the device I/O is skipped while the STATE still goes through the one
+        // function the device path uses. Setting it inline is what let DEBUG diverge
+        // before (audit P0-1..P0-3) — a simulator behaving like a DENIED device, where
+        // "Move to unlock now" fell through to "Carried." on every DEBUG build.
+        await MainActor.run {
+            self.applyReadVerification(true)
+            self.loadMockData()
+        }
+        return true
+        #else
+        guard HKHealthStore.isHealthDataAvailable() else {
+            // Nothing was probed, so nothing was learned. A verdict written without
+            // evidence is precisely the guess P0-4 was; leave the record alone.
+            TitheLog.session.error("health re-verification: health data unavailable on this device — leaving the stored verdict untouched")
+            return isAuthorized
+        }
+
+        let verified = await probeReadAccess()
+        await MainActor.run { self.applyReadVerification(verified) }
+        return verified
         #endif
     }
 
