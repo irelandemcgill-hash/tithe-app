@@ -419,118 +419,111 @@ struct DashboardView: View {
         }
     }
 
-    // MARK: - Reclaimed Hero (designer boards: Dashboard/Empty + Idle)
+    // MARK: - Reclaimed Hero (spec §4.5, founder ruling R4)
+    //
+    // REBUILT 2026-08-09. What this card rendered before, and why none of it
+    // survived:
+    //
+    //   • `sessionStore.totalFocusMinutes / 60` — a LIFETIME total — set at
+    //     72pt under the label "this month".
+    //   • that same lifetime total repeated as the delta chip, "+N vs last
+    //     month", so a member's entire history was claimed as one month's
+    //     improvement over a month that was never measured.
+    //   • a progress bar filling toward a "60-hour standard" that exists in no
+    //     setting, no onboarding step, and no other surface. Nobody chose it.
+    //   • before that, a hardcoded "42" that shipped in every DEBUG build.
+    //
+    // Every figure below now comes from `LedgerNarrative` — a pure function over
+    // injected sessions and records, windowed explicitly, unit-tested, and
+    // already disciplined about refusing to claim more than it can prove. The
+    // anchor is the MONTHLY figure the narrative already computed and this card
+    // never read. The lifetime accounting moved to where it is true: a labelled
+    // all-time line beneath. R4 deletes the standard and its bar outright —
+    // there is no member-set standard to progress toward, so there is no bar.
+    //
+    // Structure:
+    //   row 1  label — "Focused this month", tied to the narrative's own period
+    //   row 2  anchor figure (display, the app's "2h 30m" duration idiom)
+    //   row 3  delta chip — ONLY when two real windows exist
+    //   row 4  hairline
+    //   row 5  kicker — "RECLAIMED, ALL TIME"
+    //   row 6  the unified line, one segment per currency actually used
+    //
+    // One token system: `FocusHomePalette` roles + `FocusHomeType` faces +
+    // `FocusHomeMetrics` spacing, matching the shield and context cards beneath
+    // it. No `AppColor`, no freehand `Color.white.opacity(…)`.
 
-    private var reclaimedHours: Int { sessionStore.totalFocusMinutes / 60 }
+    /// The narrative the hero renders. In demo builds this is computed from
+    /// synthetic RECORDS through the very same pure function — never from
+    /// hardcoded display strings, which is how "42 hours reclaimed" once sat
+    /// above a real "0 hours back" milestone and contradicted it on screen.
+    private var heroNarrative: LedgerNarrative? { ledgerNarrative }
 
-    /// v4A espresso hero card — matches `tithe-dashboard-interactive.html`'s
-    /// `hero` module structure exactly:
-    ///   row 1  label (left)              +  delta chip (right)
-    ///   row 2  numeral (72pt display)    +  unit "this month" (small, suffix)
-    ///   row 3  progress bar (blue fill on white/16% track)
-    ///   row 4  foot (left, direction)    +  target (right, countdown)
-    ///   row 5  3-dot page indicator (hours → dollars → steps in the full spec)
-    ///
-    /// The v4A demo seed (42 hours, +4 vs October, 18 to go) is now OPT-IN behind
-    /// `TITHE_DEMO_DATA`, matching `moduleContent`. It previously ran on every DEBUG
-    /// build, which put a fabricated "42 hours reclaimed" directly above the real
-    /// "0 hours back" milestone — the two contradicted each other on screen, and any
-    /// demo build overstated the member's history.
-    ///
-    /// Release behaviour is unchanged. The pageable behavior (swipe through hours /
-    /// dollars / steps) is deferred pending ledger / step data wiring; page 1 is
-    /// shown with all three dot positions rendered.
     private var reclaimedHeroSection: some View {
-        #if DEBUG
-        let useDemo = ProcessInfo.processInfo.environment["TITHE_DEMO_DATA"] != nil
-        #else
-        let useDemo = false
-        #endif
-        let hours = reclaimedHours
-        let value = useDemo ? "42" : (hours == 0 ? "00" : "\(hours)")
-        let unit = "this month"
-        let chip = useDemo ? "+4 vs October"
-                           : (hours == 0 ? "Just started" : "+\(hours) vs last month")
-        let foot = "Toward your 60-hour standard"
-        let target = useDemo ? "18 to go"
-                             : (hours >= 60 ? "Standard held" : "\(60 - hours) to go")
-        let progress: Double = useDemo ? 0.70 : min(Double(hours) / 60.0, 1.0)
+        let narrative = heroNarrative
+        let reclaimed = narrative?.reclaimed
+        let hasHistory = reclaimed?.isEmpty == false
 
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center) {
-                Text("Hours reclaimed")
+            if hasHistory, let narrative, let reclaimed {
+                Text(String(format: CopyBank.Reclaimed.anchorLabel,
+                            narrative.periodLabel.lowercased()))
                     .font(FocusHomeType.body(14))
-                    .foregroundColor(FocusHomePalette.espresso300)
+                    .foregroundColor(FocusHomePalette.heroTextSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Text(chip)
-                    .font(FocusHomeType.body(12.5))
-                    .foregroundColor(FocusHomePalette.paper)
-                    .lineLimit(1)
-                    .padding(.vertical, 5)
-                    .padding(.horizontal, 11)
-                    .background(Capsule().fill(Color.white.opacity(0.14)))
-            }
 
-            HStack(alignment: .lastTextBaseline, spacing: 7) {
-                Text(value)
-                    .font(FocusHomeType.display(72))
+                Text(heroAnchorText(narrative))
+                    .font(FocusHomeType.display(64))
                     .tracking(FocusHomeMetrics.heroTracking)
                     .monospacedDigit()
-                    .foregroundColor(FocusHomePalette.paper)
+                    .foregroundColor(FocusHomePalette.heroTextPrimary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.5)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(unit)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .padding(.top, 10)
+
+                // The chip renders only when the narrative produced a delta,
+                // which it does only when BOTH windows hold real sessions.
+                if let delta = narrative.focusDeltaLine {
+                    Text(delta)
+                        .font(FocusHomeType.body(12.5))
+                        .foregroundColor(FocusHomePalette.heroTextPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 5)
+                        .padding(.horizontal, 11)
+                        .background(Capsule().fill(FocusHomePalette.heroChipFill))
+                        .padding(.top, 14)
+                }
+
+                Rectangle()
+                    .fill(FocusHomePalette.creamRule)
+                    .frame(height: 1)
+                    .padding(.top, 20)
+                    .accessibilityHidden(true)
+
+                Text(CopyBank.Reclaimed.allTimeKicker)
+                    .font(FocusHomeType.body(11.5))
+                    .textCase(.uppercase)
+                    .tracking(1.2)
+                    .foregroundColor(FocusHomePalette.heroTextSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 18)
+
+                Text(reclaimed.segments.joined(separator: LedgerNarrative.Copy.reclaimedSeparator))
                     .font(FocusHomeType.body(15))
-                    .foregroundColor(FocusHomePalette.espresso300)
-                    .lineLimit(1)
+                    .lineSpacing(4)
+                    .foregroundColor(FocusHomePalette.heroTextPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 7)
+            } else {
+                Text(CopyBank.Reclaimed.emptyLine)
+                    .font(FocusHomeType.display(20))
+                    .tracking(FocusHomeMetrics.carriedTracking)
+                    .lineSpacing(3)
+                    .foregroundColor(FocusHomePalette.heroTextPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .padding(.top, 14)
-            .padding(.bottom, -6)
-
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.16))
-                    Capsule()
-                        .fill(AppColor.babyBlue)
-                        .frame(width: geo.size.width * progress)
-                }
-            }
-            .frame(height: 6)
-            .padding(.top, 18)
-            .accessibilityHidden(true)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    Text(foot)
-                    Spacer(minLength: 0)
-                    Text(target)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(foot)
-                    Text(target)
-                }
-            }
-            .font(FocusHomeType.body(13))
-            .foregroundColor(FocusHomePalette.espresso300)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 12)
-
-            // 3-dot page indicator (7pt). Page 1 filled (hours), 2 & 3 muted;
-            // pageable swipe behavior deferred to the ledger / step wiring pass.
-            HStack(spacing: 6) {
-                ForEach(0..<3, id: \.self) { i in
-                    Circle()
-                        .fill(i == 0 ? FocusHomePalette.paper : Color.white.opacity(0.28))
-                        .frame(width: 7, height: 7)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .padding(.top, 18)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Page 1 of 3")
         }
         .padding(FocusHomeMetrics.heroPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -541,7 +534,31 @@ struct DashboardView: View {
                 .fill(FocusHomePalette.heroFill)
         )
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Hours reclaimed \(value) \(unit). \(chip). \(foot). \(target).")
+        .accessibilityLabel(heroAccessibilityLabel)
+    }
+
+    /// The anchor figure in the app's shipped duration idiom ("2h 30m" / "45m" /
+    /// "0m") rather than a rounded-down integer. A member who focused for 54
+    /// minutes this month has not focused zero hours, and the hero is the last
+    /// place in the app that should round a real figure down to nothing.
+    private func heroAnchorText(_ narrative: LedgerNarrative) -> String {
+        LedgerNarrative.formatDuration(seconds: Int(narrative.focusHours * 3600))
+    }
+
+    /// One utterance for the whole card, in reading order. Speaks exactly the
+    /// figures on screen — no chip is announced when no chip is drawn.
+    private var heroAccessibilityLabel: String {
+        guard let narrative = heroNarrative, narrative.reclaimed.isEmpty == false else {
+            return CopyBank.Reclaimed.emptyLine
+        }
+        var parts = [
+            String(format: CopyBank.Reclaimed.anchorLabel, narrative.periodLabel.lowercased())
+                + ", " + heroAnchorText(narrative) + ".",
+        ]
+        if let delta = narrative.focusDeltaLine { parts.append(delta + ".") }
+        parts.append(CopyBank.Reclaimed.allTimeKicker + ".")
+        parts.append(narrative.reclaimed.segments.joined(separator: ". ") + ".")
+        return parts.joined(separator: " ")
     }
 
     // MARK: - v4A Dashboard Modules (milestone · shield · context)
@@ -641,6 +658,69 @@ struct DashboardView: View {
                 contextAction: "See the ledger"
             )
         }
+    }
+    #endif
+
+    #if DEBUG
+    /// Synthetic history for the reclaimed hero in demo builds. These are
+    /// RECORDS, not display strings: they are fed through the same
+    /// `LedgerNarrative.compute` the live path uses, so every figure the card
+    /// shows is derived, and a mistake in the computation would show up in the
+    /// demo exactly as it would for a member. Never compiled into Release.
+    private static func demoSessions(now: Date) -> [FocusSession] {
+        let calendar = Calendar.current
+        let thisMonth = calendar.date(byAdding: .day, value: -3, to: now) ?? now
+        let lastMonth = calendar.date(byAdding: .month, value: -1, to: thisMonth) ?? now
+        let earlier = calendar.date(byAdding: .month, value: -4, to: thisMonth) ?? now
+
+        func session(_ endedAt: Date, _ seconds: Int) -> FocusSession {
+            FocusSession(
+                id: UUID(),
+                startedAt: endedAt.addingTimeInterval(-Double(seconds)),
+                endedAt: endedAt,
+                durationSeconds: seconds,
+                targetDurationSeconds: seconds,
+                selectedAppNames: ["Instagram"],
+                outcome: .completed
+            )
+        }
+
+        return [
+            session(thisMonth, 5_400),
+            session(calendar.date(byAdding: .day, value: -1, to: thisMonth) ?? thisMonth, 3_600),
+            session(lastMonth, 5_400),
+            session(earlier, 27_000),
+        ]
+    }
+
+    private static func demoRecords(now: Date) -> [ConsequenceRecord] {
+        let calendar = Calendar.current
+        let thisMonth = calendar.date(byAdding: .day, value: -4, to: now) ?? now
+        let earlier = calendar.date(byAdding: .month, value: -2, to: thisMonth) ?? now
+
+        func record(
+            _ triggeredAt: Date,
+            _ method: TitheMethod,
+            _ amount: Double,
+            _ goalType: FitnessGoalType? = nil
+        ) -> ConsequenceRecord {
+            ConsequenceRecord(
+                id: UUID(),
+                triggeredAt: triggeredAt,
+                method: method,
+                amountOrGoal: amount,
+                goalType: goalType,
+                outcome: .completed
+            )
+        }
+
+        return [
+            record(thisMonth, .future, 25),
+            record(earlier, .future, 200),
+            record(earlier, .cause, 90),
+            record(earlier, .wellbeing, 8_000, .steps),
+            record(thisMonth, .wellbeing, 8_000, .steps),
+        ]
     }
     #endif
 
@@ -880,6 +960,25 @@ struct DashboardView: View {
     /// (user's calendar) and only when not dismissed this week; nil hides
     /// the card entirely.
     private func refreshLedgerState() {
+        #if DEBUG
+        // Demo mode seeds RECORDS, not display strings. The narrative is built
+        // by the same pure `compute` the live path calls, so a demo build shows
+        // what a member with that history would actually see — including the
+        // delta chip appearing only because two real windows are present in the
+        // synthetic data. Nothing here can put a number on screen that the
+        // computation did not produce.
+        if ProcessInfo.processInfo.environment["TITHE_DEMO_DATA"] != nil {
+            ledgerNarrative = LedgerNarrative.compute(
+                period: .month,
+                sessions: Self.demoSessions(now: Date()),
+                records: Self.demoRecords(now: Date()),
+                selectedCharity: DonationStore().loadSelectedCharity(),
+                now: Date()
+            )
+            weeklyRecapText = nil
+            return
+        }
+        #endif
         ledgerNarrative = LedgerNarrative.fetch(period: .month, from: modelContext)
 
         let now = Date()
@@ -962,7 +1061,8 @@ struct DashboardView: View {
     /// appears for 2+ outstanding sessions (the single-session case reads
     /// as a flat amount fact, not a count).
     private var unsettledLineCopy: String {
-        if ledgerUnreadable { return "We can't read your tithe history right now." }
+        // Same constant Tithe History renders for the same condition (spec §7).
+        if ledgerUnreadable { return CopyBank.Ledger.unreadable }
         let amount = formattedUnsettledAmount
         if unsettledCount > 1 {
             return "\(amount) unsettled across \(unsettledCount) sessions"
@@ -1307,12 +1407,21 @@ struct DashboardView: View {
         LedgerNarrative.formatDollars(ledgerNarrative?.totalAmountRedirected ?? 0)
     }
 
-    /// The non-nil impact lines in the founder-fixed three-peer order — Future,
-    /// then Fitness, then Philanthropy (build-23 walk, 2026-08-03; the ruling is
-    /// documented at `Screen6_Redirect.methods`). The paths are peers, so the one
-    /// order is the same everywhere a member meets all three.
     private var ledgerImpactLines: [String] {
-        guard let narrative = ledgerNarrative else { return [] }
+        Self.ledgerImpactLines(from: ledgerNarrative)
+    }
+
+    /// The non-nil impact lines in the founder-fixed three-peer order — Future,
+    /// then Fitness, then Philanthropy (build-23 walk, 2026-08-03; ruling R3,
+    /// 2026-08-09; documented at `Screen6_Redirect.methods`). The paths are
+    /// peers, so the one order is the same everywhere a member meets all three.
+    ///
+    /// Static so the ORDER is assertable without a view host (task #36b) — the
+    /// precedent is `LedgerView.goalDescription` and `groupByDate`. Reordering
+    /// these three lines is a one-line edit that no rendering test would catch,
+    /// and R3 makes the order a ruling rather than a preference.
+    static func ledgerImpactLines(from narrative: LedgerNarrative?) -> [String] {
+        guard let narrative else { return [] }
         return [
             narrative.savingsProjectionLine,
             narrative.fitnessImpactLine,
