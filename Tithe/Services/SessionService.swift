@@ -809,7 +809,15 @@ final class SessionService: ObservableObject {
     /// doc for the failure direction. When it lands, "already met" means "met today,
     /// as of the decision"; when it does not, it falls back to the session-start
     /// snapshot, which within one day is the conservative reading.
-    private static func fitnessObligationIsDischarged(
+    ///
+    /// NOT `private` as of the R1 pass (founder ruling 2026-08-09). A THIRD reader
+    /// joined the two branches: `FitnessExitDecisionView` now decides whether to
+    /// render a decision AT ALL, so it has to answer "is anything owed?" exactly the
+    /// way the branches behind its buttons will. Widening the access is the entire
+    /// change — the body, the inputs, and every caller inside this file are untouched.
+    /// A second `isFullyMet` written at the view would be free to disagree with the
+    /// branch it leads to, which is the shape the carried-gap duplicate took.
+    static func fitnessObligationIsDischarged(
         target: Double,
         current: Double,
         secondaryTarget: Double?,
@@ -828,7 +836,13 @@ final class SessionService: ObservableObject {
     /// `fitnessObligationIsDischarged` wants. Secondary values stay nil unless a
     /// secondary metric type is actually on record, so a stale target left by an
     /// earlier compound session cannot invent an obligation for a single-goal one.
-    private static func fitnessProgressSnapshot(
+    ///
+    /// Widened alongside the predicate (R1, 2026-08-09) and for the same reason: the
+    /// decision screen must read the four figures in the SAME shape the branches do,
+    /// including the `hasSecondary` rule below. Reading the keys itself would let a
+    /// stale secondary target invent an obligation on the screen that the branch then
+    /// declines to mint.
+    static func fitnessProgressSnapshot(
         _ defaults: UserDefaults
     ) -> (target: Double, current: Double, secondaryTarget: Double?, secondaryCurrent: Double?) {
         let hasSecondary = defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType)

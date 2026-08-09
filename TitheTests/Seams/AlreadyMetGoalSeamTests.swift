@@ -42,16 +42,21 @@ import XCTest
 ///     `fitnessGoalCurrent` routing through `progress(for:)`, which reports
 ///     `.specificWorkout` as 0 by design — was closed by §4.2's refresh, and the
 ///     proof lives in `FitnessProgressFreshnessSeamTests`, not here.
-///   • It does not touch `FitnessExitDecisionView`. That screen still OFFERS "Carry
-///     the weight forward" to an already-met member, subtitled "0 steps per day for
-///     the next 2 days" — a choice that now resolves to nothing happening. No test
-///     here constructs that view or asserts anything about what it presents.
+///   • What `FitnessExitDecisionView` PRESENTS is covered only as far as a unit test
+///     can reach. Founder ruling R1 (2026-08-09) stopped that screen offering "Carry
+///     the gap forward" to an already-met member — a choice that resolved to nothing
+///     happening — and gave them an acknowledgment and one action instead. Tests 7
+///     and 8 pin the predicate → state mapping (`FitnessExitDecisionView.exitState`),
+///     which is the seam the screen switches on. They do NOT construct the view or
+///     assert that it renders one branch rather than the other: that needs a
+///     view-hosting harness this suite does not have, so the render itself is
+///     verified by review.
 ///   • It does not prove the member's apps are physically unblocked, only that
 ///     `clearShields()` was called and that the earn-back branch did not reapply.
 ///     Whether ManagedSettings honours that is out of reach of a unit test.
-///   • Test 3 asserts a compound debt is CARRIED when the secondary is unmet. It
-///     does not assert anything about the copy that renders it, which in that state
-///     reads "0 steps + 10 minutes per day" — a §4.4 concern, untouched here.
+///   • Test 3 asserts a compound debt is CARRIED when the secondary is unmet. The
+///     copy that renders it — which read "0 steps + 10 minutes per day" and now skips
+///     the zero component — is pinned in `FitnessExitDecisionCopyTests`, not here.
 @MainActor
 final class AlreadyMetGoalSeamTests: XCTestCase {
 
@@ -307,5 +312,80 @@ final class AlreadyMetGoalSeamTests: XCTestCase {
         }
         XCTAssertGreaterThan(shields.reapplyCallCount, 0,
                              "an absent target must still produce a real lock; treating 'nothing recorded' as 'nothing owed' unlocks every blocked app for free")
+    }
+
+    // MARK: - 7. The screen switches on the same predicate the buttons do
+
+    /// Founder ruling R1 (2026-08-09). The harm this closes is not a crash: it is a
+    /// member being offered "Move to unlock now" and "Carry the gap forward" when both
+    /// resolve to the identical clear-out, with the second card subtitled with a
+    /// figure they do not owe.
+    ///
+    /// The assertion that matters is the LAST one. A screen that computed its own
+    /// "is anything met?" could drift from the branches behind its buttons in either
+    /// direction — offering a dead choice, or hiding a live one — so the test pins
+    /// that the state and the branch agree about one member, rather than pinning the
+    /// state alone.
+    func testTheExitScreenShowsTheDischargedStateWhenNothingIsOwed() {
+        reachExitDecision(target: 10_000, current: 12_000)
+        let p = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
+
+        let state = FitnessExitDecisionView.exitState(
+            target: p.target, current: p.current,
+            secondaryTarget: p.secondaryTarget, secondaryCurrent: p.secondaryCurrent
+        )
+
+        XCTAssertEqual(state, .discharged,
+                       "a member past their goal has nothing to decide between — R1 replaces the two cards with one acknowledgment")
+
+        service.chooseFitnessDebt()
+        XCTAssertNil(FitnessDebtManager.loadStoredDebt(),
+                     "the state and the branch must agree about the same member: the screen says nothing is owed, so the branch behind its button must mint nothing")
+    }
+
+    // MARK: - 8. Control: an outstanding gap still gets the decision
+
+    /// Test 7's control. Without it, `exitState` returning `.discharged`
+    /// unconditionally passes test 7 and deletes the decision screen for everyone —
+    /// every fitness early exit would become a free unlock with no card to tap.
+    ///
+    /// The compound case is included because it is the one that separates a real
+    /// predicate from a primary-only comparison: steps met, minutes short, something
+    /// still outstanding.
+    ///
+    /// Both halves read the App Group through `SessionService.fitnessProgressSnapshot`
+    /// rather than passing figures straight in — the snapshot's own `hasSecondary`
+    /// rule (a secondary target counts only when a secondary metric TYPE is on
+    /// record) is part of what the screen has to inherit, and a test that bypassed it
+    /// would pass while the screen invented an obligation from a stale target.
+    func testAnOutstandingGapStillGetsTheDecisionScreen() {
+        reachExitDecision(target: 10_000, current: 7_000)
+        let single = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
+        XCTAssertEqual(
+            FitnessExitDecisionView.exitState(
+                target: single.target, current: single.current,
+                secondaryTarget: single.secondaryTarget, secondaryCurrent: single.secondaryCurrent
+            ),
+            .decision,
+            "a 3,000-step gap is a real obligation; the member must still be given the choice about how to discharge it"
+        )
+
+        // Same member, primary now met, a compound secondary still short. Written
+        // directly: `exitState` is pure over the snapshot, and re-driving the state
+        // machine would be testing `startSessionWithoutShields`, not this.
+        AppGroup.defaults.set(12_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(30.0, forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+        AppGroup.defaults.set(10.0, forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+        AppGroup.defaults.set(FitnessGoalType.exerciseMinutes.rawValue,
+                              forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+        let compound = SessionService.fitnessProgressSnapshot(AppGroup.defaults)
+        XCTAssertEqual(
+            FitnessExitDecisionView.exitState(
+                target: compound.target, current: compound.current,
+                secondaryTarget: compound.secondaryTarget, secondaryCurrent: compound.secondaryCurrent
+            ),
+            .decision,
+            "the primary was met and the secondary is 20 minutes short — a screen that asked only about the primary would tell this member nothing is owed while the branch behind it mints a real debt"
+        )
     }
 }

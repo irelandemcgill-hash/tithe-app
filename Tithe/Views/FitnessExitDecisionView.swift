@@ -3,13 +3,27 @@ import SwiftUI
 // MARK: - FitnessExitDecisionView
 
 /// Presented when a fitness (wellbeing) user confirms early exit via Gate 2.
-/// TWO paths forward (charity removed by founder ruling, build-23 walk,
-/// 2026-08-03 — fitness exits stay fitness):
-///   A. Move to unlock now — apps stay locked until the goal is met.
-///   B. Carry forward — the GAP between goal and progress, split evenly across
-///      FitnessDebt.carryForwardDays (spec §4.1, 2026-08-07). No surcharge, and
-///      not the whole original goal repeated either.
-/// Repeat breaks this week get the pattern line.
+///
+/// TWO STATES, chosen by whether anything is actually owed (founder ruling R1,
+/// 2026-08-09):
+///
+///   • DISCHARGED — every configured goal is already met. One acknowledgment and
+///     one continue action. No option cards: both of them resolve to the same
+///     clear-out for this member, so offering a choice between them is theatre.
+///   • DECISION — something is outstanding. The two paths forward (charity removed
+///     by founder ruling, build-23 walk, 2026-08-03 — fitness exits stay fitness):
+///       A. Move to unlock now — apps stay locked until the goal is met.
+///       B. Carry the gap forward — the GAP between goal and progress, split evenly
+///          across FitnessDebt.carryForwardDays (spec §4.1, 2026-08-07). No
+///          surcharge, and not the whole original goal repeated either.
+///
+/// Both states lead with the member's real progress against their target (spec
+/// §4.4's own worked example: *"You've hit 6,400 of 10,000 steps."*). This screen is
+/// a DECISION surface, so §4.4 permits its unlock framing; the reflective surfaces
+/// do not get it.
+///
+/// A repeat break this week is stated as a fact below the fold, not narrated above
+/// the decision — see `breakLine`.
 
 struct FitnessExitDecisionView: View {
 
@@ -48,7 +62,29 @@ struct FitnessExitDecisionView: View {
         }
     }
 
-    private func unitLabel(for goalType: String?) -> String {
+    /// The repeat-break sentence. Spec §4.6 — *"let an accumulating record carry the
+    /// weight instead of words."*
+    ///
+    /// This used to read "This is the third break this week. The pattern is on the
+    /// record.", set in `immersiveDestructive` (the only saturated color on the
+    /// screen) and placed ABOVE the options. Three things were wrong with that and
+    /// only one of them was the wording: the color made a fact look like an alarm,
+    /// the position framed the decision underneath it as a reprimand, and the second
+    /// sentence narrated the surveillance rather than stating the fact.
+    ///
+    /// The COUNT stays. It is the same category of statement as "You've hit 6,400 of
+    /// 10,000 steps" — the record, said plainly — and §4.6's other half is that the
+    /// app notices. What went is the verdict attached to it.
+    ///
+    /// `.capitalized` is deliberately not used: it would render the numeric fallback
+    /// "9th" as "9Th".
+    static func breakLine(count: Int) -> String {
+        let ordinal = breakOrdinal(count)
+        return "\(ordinal.prefix(1).uppercased())\(ordinal.dropFirst()) break this week."
+    }
+
+    /// Static so the copy builders below stay pure. Same mapping as before.
+    static func unitLabel(for goalType: String?) -> String {
         switch goalType {
         case "activeCalories": return "calories"
         case "exerciseMinutes": return "minutes"
@@ -58,7 +94,7 @@ struct FitnessExitDecisionView: View {
     }
 
     private var goalTypeLabel: String {
-        unitLabel(for: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType))
+        Self.unitLabel(for: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType))
     }
 
     /// Preview of what accepting the carry costs per day.
@@ -85,7 +121,7 @@ struct FitnessExitDecisionView: View {
     /// The secondary goal's unit label, or nil when the session is single-goal.
     private var secondaryGoalTypeLabel: String? {
         guard let raw = AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType) else { return nil }
-        return unitLabel(for: raw)
+        return Self.unitLabel(for: raw)
     }
 
     /// Same rule, applied to the second metric. Also via `FitnessDebt`.
@@ -95,6 +131,109 @@ struct FitnessExitDecisionView: View {
             target: AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget),
             current: AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
         )
+    }
+
+    // MARK: - R1 — which screen the member gets
+
+    /// The two shapes this screen takes. Founder ruling R1 (2026-08-09).
+    enum ExitState: Equatable {
+        /// Something is outstanding — two option cards and a confirm.
+        case decision
+        /// Every configured goal is already met — acknowledgment and one action.
+        case discharged
+    }
+
+    /// The state, decided by the SAME predicate the two branches behind the buttons
+    /// use. Pure and static so the mapping is testable without hosting a view.
+    ///
+    /// It deliberately does not own a rule of its own. If `SessionService` decides a
+    /// member has nothing to discharge, both `chooseFitnessDebt` and
+    /// `chooseFitnessEarnBack` clear them out — so a screen that used its own
+    /// arithmetic to decide what to render could offer two cards leading to one
+    /// outcome, or hide a decision that was still real. That divergence is the exact
+    /// shape the carried-gap duplicate took, one file over.
+    static func exitState(
+        target: Double,
+        current: Double,
+        secondaryTarget: Double?,
+        secondaryCurrent: Double?
+    ) -> ExitState {
+        SessionService.fitnessObligationIsDischarged(
+            target: target,
+            current: current,
+            secondaryTarget: secondaryTarget,
+            secondaryCurrent: secondaryCurrent
+        ) ? .discharged : .decision
+    }
+
+    /// The four App Group figures, read in the shape `SessionService` reads them.
+    ///
+    /// Re-read on every body evaluation on purpose. `refreshFitnessProgressForDecision`
+    /// (spec §4.2) writes this pair while the screen is already up and bumps
+    /// `fitnessProgressRevision`, which republishes `sessionService` and re-runs this.
+    private var progress: (target: Double, current: Double, secondaryTarget: Double?, secondaryCurrent: Double?) {
+        SessionService.fitnessProgressSnapshot(AppGroup.defaults)
+    }
+
+    /// Which screen to draw.
+    ///
+    /// THIS CAN FLIP WHILE THE MEMBER IS LOOKING AT IT, and that is correct rather
+    /// than a defect: the §4.2 refresh is in flight when the screen appears, so a
+    /// member who had already met their goal by the time they broke the session may
+    /// be shown the decision for a beat before the true state lands. Two things
+    /// follow, both deliberate:
+    ///
+    ///   • It is NOT suppressed or delayed. Holding the stale screen so the flip
+    ///     cannot be seen would mean showing a member a carry figure they do not owe.
+    ///   • It is NOT animated. The transition carries no `withAnimation`, so the swap
+    ///     is instantaneous — a correction arriving, not a reward being revealed. A
+    ///     spring or a fade here would read as the app congratulating them for having
+    ///     already walked, which §4.6 forbids in the same breath as shaming.
+    ///
+    /// It cannot flip the other way inside one decision: day totals only climb, and
+    /// the refresh writes only the two `current` keys.
+    private var exitState: ExitState {
+        let p = progress
+        return Self.exitState(
+            target: p.target,
+            current: p.current,
+            secondaryTarget: p.secondaryTarget,
+            secondaryCurrent: p.secondaryCurrent
+        )
+    }
+
+    // MARK: - Progress copy (pure)
+
+    /// "6,400 of 10,000 steps", or "6,400 of 10,000 steps and 12 of 30 minutes" when
+    /// the session is compound. Spec §4.4's worked example uses exactly this shape,
+    /// and both states of this screen lead with it.
+    ///
+    /// The member's REAL current value is shown, including when it exceeds the
+    /// target. "12,000 of 10,000" is odd-looking and true; clamping it to the target
+    /// would be tidy-looking and invented, and this screen's whole job is being
+    /// factual about the member's own figures.
+    static func progressPhrase(
+        current: Double,
+        target: Double,
+        unit: String,
+        secondaryCurrent: Double?,
+        secondaryTarget: Double?,
+        secondaryUnit: String?
+    ) -> String {
+        let primary = "\(Int(current).formatted()) of \(Int(target).formatted()) \(unit)"
+        guard let secondaryCurrent, let secondaryTarget, let secondaryUnit else { return primary }
+        return "\(primary) and \(Int(secondaryCurrent).formatted()) of \(Int(secondaryTarget).formatted()) \(secondaryUnit)"
+    }
+
+    /// The discharged acknowledgment. Founder ruling R1's register, verbatim shape:
+    /// *"You've already hit 10,000 of 10,000 today — nothing owed."*
+    static func dischargedAcknowledgment(progressPhrase: String) -> String {
+        "You've already hit \(progressPhrase) today. Nothing owed."
+    }
+
+    /// The decision screen's progress line.
+    static func decisionProgressLine(progressPhrase: String) -> String {
+        "You've hit \(progressPhrase)."
     }
 
     // MARK: - Body
@@ -111,15 +250,31 @@ struct FitnessExitDecisionView: View {
 
                     Spacer().frame(height: 40)
 
-                    optionCards
+                    switch exitState {
+                    case .discharged:
+                        // R1: no option cards. Both of them discharge for this
+                        // member, so a choice between them decides nothing.
+                        continueButton
+                    case .decision:
+                        optionCards
 
-                    Spacer().frame(height: 40)
+                        Spacer().frame(height: 40)
 
-                    confirmButton
+                        confirmButton
+                    }
 
                     Spacer().frame(height: 24)
 
                     goBackButton
+
+                    // §4.6 — the count sits BELOW the way forward, in the same
+                    // subdued color as everything else on the screen. Above the
+                    // options and in the one saturated color, it framed the decision
+                    // as a reprimand.
+                    if isRepeatBreak {
+                        Spacer().frame(height: 32)
+                        breakRecordLine
+                    }
 
                     Spacer().frame(height: 60)
                 }
@@ -137,24 +292,42 @@ struct FitnessExitDecisionView: View {
                 .foregroundColor(TitheColors.immersiveText)
                 .multilineTextAlignment(.center)
 
-            if isRepeatBreak {
-                // Ordinal derived from the real count. This hardcoded "second" for
-                // every repeat break, so a fifth break in a week still read "This is
-                // the second break this week" — on the one screen whose entire job is
-                // being factual about the member's pattern. (audit P1)
-                Text("This is the \(FitnessExitDecisionView.breakOrdinal(weeklyBreakCount + 1)) break this week. The pattern is on the record.")
-                    .font(TitheTypography.bodyMedium)
-                    .foregroundColor(TitheColors.immersiveDestructive)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 300)
-            } else {
-                Text("Two ways forward.")
-                    .font(TitheTypography.bodyMedium)
-                    .foregroundColor(TitheColors.immersiveSubtle)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 300)
-            }
+            Text(subheadText)
+                .font(TitheTypography.bodyMedium)
+                .foregroundColor(TitheColors.immersiveSubtle)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 300)
         }
+    }
+
+    /// Both states lead with the member's real figures (spec §4.4). The decision
+    /// state's old subhead was "Two ways forward." — true, and it spent the one line
+    /// above the fold on the screen's own structure instead of on the member's
+    /// progress, which is what §4.4's worked example puts there.
+    private var subheadText: String {
+        let p = progress
+        let phrase = Self.progressPhrase(
+            current: p.current,
+            target: p.target,
+            unit: goalTypeLabel,
+            secondaryCurrent: p.secondaryCurrent,
+            secondaryTarget: p.secondaryTarget,
+            secondaryUnit: secondaryGoalTypeLabel
+        )
+        switch exitState {
+        case .discharged: return Self.dischargedAcknowledgment(progressPhrase: phrase)
+        case .decision:   return Self.decisionProgressLine(progressPhrase: phrase)
+        }
+    }
+
+    // MARK: - Repeat-Break Record Line
+
+    private var breakRecordLine: some View {
+        Text(Self.breakLine(count: weeklyBreakCount + 1))
+            .font(TitheTypography.bodySmall)
+            .foregroundColor(TitheColors.immersiveSubtle)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 300)
     }
 
     // MARK: - Option Cards
@@ -174,7 +347,11 @@ struct FitnessExitDecisionView: View {
 
             optionCard(
                 option: .carryForward,
-                title: "Carry the weight forward",
+                // Was "Carry the weight forward". "Weight" is punishment vocabulary —
+                // it names a burden rather than the thing that actually moves, and
+                // the arithmetic under the title has been the GAP since §4.1. The
+                // title now names what the number below it is.
+                title: "Carry the gap forward",
                 subtitle: carryForwardSubtitle,
                 icon: "arrow.forward.circle"
             )
@@ -194,13 +371,42 @@ struct FitnessExitDecisionView: View {
     }
 
     private var carryForwardSubtitle: String {
-        let primary = "\(Int(carriedDailyGap).formatted()) \(goalTypeLabel)"
-        // Name both metrics when the session carries a secondary goal.
-        if let secondaryLabel = secondaryGoalTypeLabel {
-            let secondary = "\(Int(secondaryCarriedDailyGap)) \(secondaryLabel)"
-            return "\(primary) + \(secondary) per day for the next \(FitnessDebt.carryForwardDays) days."
+        Self.carriedGapSubtitle(
+            primaryGap: carriedDailyGap,
+            primaryUnit: goalTypeLabel,
+            secondaryGap: secondaryGoalTypeLabel == nil ? nil : secondaryCarriedDailyGap,
+            secondaryUnit: secondaryGoalTypeLabel,
+            days: FitnessDebt.carryForwardDays
+        )
+    }
+
+    /// What the carry costs per day, naming only the metrics that actually carry.
+    ///
+    /// A compound member who met their steps but not their minutes has a zero primary
+    /// gap and a real secondary one, and this read "0 steps + 10 minutes per day" —
+    /// a component that is not an obligation, stated as one, next to the one that is.
+    /// Zero components are skipped.
+    ///
+    /// Both components zero is not the discharged case (that has its own screen and
+    /// never reaches here): it is a member whose target key is absent, whom
+    /// `chooseFitnessDebt` clears out through its own `target > 0` guard. The string
+    /// below is what they see for the beat before they tap, and it is true.
+    static func carriedGapSubtitle(
+        primaryGap: Double,
+        primaryUnit: String,
+        secondaryGap: Double?,
+        secondaryUnit: String?,
+        days: Int
+    ) -> String {
+        var parts: [String] = []
+        if primaryGap > 0 {
+            parts.append("\(Int(primaryGap).formatted()) \(primaryUnit)")
         }
-        return "\(primary) per day for the next \(FitnessDebt.carryForwardDays) days."
+        if let secondaryGap, let secondaryUnit, secondaryGap > 0 {
+            parts.append("\(Int(secondaryGap).formatted()) \(secondaryUnit)")
+        }
+        guard !parts.isEmpty else { return "Nothing carries forward." }
+        return "\(parts.joined(separator: " and ")) per day for the next \(days) days."
     }
 
     private func optionCard(option: FitnessExitOption, title: String, subtitle: String, icon: String) -> some View {
@@ -245,6 +451,45 @@ struct FitnessExitDecisionView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selectedOption == option ? .isSelected : [])
         .accessibilityHint("Double tap to select this option")
+    }
+
+    // MARK: - Discharged Continue Button (R1)
+
+    /// The single action on the discharged screen.
+    ///
+    /// WHY `chooseFitnessDebt` AND NOT `chooseFitnessEarnBack`. Both discharge — they
+    /// share one predicate and one clear-out (`clearShields` → `clearActiveSession` →
+    /// `.earlyExit`), so either would leave the member in the right state. They differ
+    /// in what they check FIRST. `chooseFitnessEarnBack` runs
+    /// `CompoundFitnessGoal.fromOnboarding()` and the HealthKit read-verification
+    /// guard ahead of the discharge check, and either of those can produce the same
+    /// clear-out for a completely different reason — so a discharged member with an
+    /// unverified Health permission would exit correctly while the log recorded
+    /// "health reads unverified". `chooseFitnessDebt`'s only gate ahead of the
+    /// discharge check is `target > 0`, which a discharged member necessarily passes
+    /// (the predicate returns false for a zero target). It is the branch whose reason
+    /// for clearing out is the reason the member is seeing this screen.
+    ///
+    /// The label uses unlock framing, which §4.4 permits here: this is a decision
+    /// surface, and unlocking is what the tap does. (Alternative considered and not
+    /// shipped: "Return to yourself", the existing earn-back CTA — rejected because
+    /// it is bound to the other branch's label and reads as "resume the session".)
+    private var continueButton: some View {
+        Button {
+            TitheHaptics.action()
+            sessionService.chooseFitnessDebt()
+        } label: {
+            Text("Unlock my apps")
+                .font(TitheTypography.ctaMedium)
+                .foregroundColor(TitheColors.espressoDeep)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+                .background(
+                    RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
+                        .fill(TitheColors.cream)
+                )
+        }
+        .accessibilityHint("Ends the session. Nothing is owed — your apps unlock now.")
     }
 
     // MARK: - Confirm Button
