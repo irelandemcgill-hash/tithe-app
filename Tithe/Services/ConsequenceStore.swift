@@ -37,10 +37,7 @@ struct ConsequenceStore {
     /// call site, so a stored flag would not survive between operations.
     /// Cleared only by clear() removing the blob (the user intentionally
     /// discarding it) — writing is safe again once the blob is gone.
-    private var loadFailed: Bool {
-        guard let data = defaults.data(forKey: Self.key) else { return false }
-        return (try? JSONDecoder().decode([ConsequenceRecord].self, from: data)) == nil
-    }
+    private var loadFailed: Bool { decoded().isUnreadable }
 
     // MARK: - Write
 
@@ -67,14 +64,29 @@ struct ConsequenceStore {
 
     /// Returns all persisted consequence records, or an empty array if none exist.
     func loadAll() -> [ConsequenceRecord] {
-        // No data at all is the normal first-launch case — distinct from a
-        // blob that exists but cannot be decoded.
-        guard let data = defaults.data(forKey: Self.key) else { return [] }
+        decoded().records
+    }
+
+    /// The records AND whether the blob was unreadable, from ONE decode.
+    ///
+    /// `loadAll()` and `isUnreadable` ask the same blob the same question, so a
+    /// caller that needs both (LedgerView, which must tell "you owe nothing"
+    /// apart from "we cannot read it") used to pay two decodes for one answer.
+    /// This restores the single-decode reload documented in the 2026-07
+    /// hardening pass.
+    func loadAllWithStatus() -> (records: [ConsequenceRecord], isUnreadable: Bool) {
+        decoded()
+    }
+
+    /// The one decode. No data at all is the normal first-launch case, and is
+    /// deliberately distinct from a blob that exists but cannot be decoded.
+    private func decoded() -> (records: [ConsequenceRecord], isUnreadable: Bool) {
+        guard let data = defaults.data(forKey: Self.key) else { return ([], false) }
         do {
-            return try JSONDecoder().decode([ConsequenceRecord].self, from: data)
+            return (try JSONDecoder().decode([ConsequenceRecord].self, from: data), false)
         } catch {
             TitheLog.general.error("ConsequenceStore.loadAll: decode failed (\(data.count) bytes) — returning empty in-memory only; persisted ledger blob preserved: \(error)")
-            return []
+            return ([], true)
         }
     }
 
@@ -123,8 +135,7 @@ struct ConsequenceStore {
     /// makes this latent rather than live — but the guard costs nothing and the
     /// sibling already has it (audit P1).
     func outstandingTotal() -> Double {
-        outstandingDollarOwed()
-            .reduce(0) { $0 + $1.amountOrGoal }
+        Self.outstandingTotal(in: loadAll())
     }
 
     /// Count of the records `outstandingTotal()` sums — NOT of every outstanding
@@ -134,14 +145,40 @@ struct ConsequenceStore {
     /// owed dollars. Owed `.wellbeing` obligations are real obligations; they are
     /// surfaced on their own ledger rows, not on the money line.
     func outstandingDollarCount() -> Int {
-        outstandingDollarOwed().count
+        Self.outstandingDollarCount(in: loadAll())
     }
 
-    /// The outstanding records that carry a DOLLAR obligation. Single source for
-    /// the unsettled total and its count so the two can never disagree about the
-    /// population they describe.
-    private func outstandingDollarOwed() -> [ConsequenceRecord] {
-        outstandingOwed().filter { $0.method != .wellbeing }
+    // MARK: - Shared Predicate (pure, static)
+    //
+    // The wellbeing exclusion is the guard that keeps a STEP GOAL from being
+    // rendered as dollars — the "$10,000 unsettled" defect. It has to be
+    // available to callers that already hold the decoded records, or those
+    // callers reimplement it (drift) or re-decode to reach it (waste). These
+    // statics are the single implementation; the instance methods above are thin
+    // wrappers that supply `loadAll()`.
+
+    /// The outstanding records that carry a DOLLAR obligation, oldest first.
+    /// Single source for the unsettled total and its count so the two can never
+    /// disagree about the population they describe.
+    ///
+    /// `.wellbeing` records store a fitness GOAL in `amountOrGoal`, so summing
+    /// them as money is not a rounding error — it is a different unit printed
+    /// with a dollar sign. Removing this filter must fail a test.
+    static func outstandingDollarOwed(in records: [ConsequenceRecord]) -> [ConsequenceRecord] {
+        records
+            .filter(\.isOutstanding)
+            .filter { $0.method != .wellbeing }
+            .sorted { $0.triggeredAt < $1.triggeredAt }
+    }
+
+    /// Sum of `amountOrGoal` across the dollar-bearing outstanding records.
+    static func outstandingTotal(in records: [ConsequenceRecord]) -> Double {
+        outstandingDollarOwed(in: records).reduce(0) { $0 + $1.amountOrGoal }
+    }
+
+    /// Count of exactly the records `outstandingTotal(in:)` sums.
+    static func outstandingDollarCount(in records: [ConsequenceRecord]) -> Int {
+        outstandingDollarOwed(in: records).count
     }
 
     /// True when a persisted ledger exists but cannot be decoded.

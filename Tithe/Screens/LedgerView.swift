@@ -29,6 +29,10 @@ struct LedgerView: View {
     @State private var fulfillTarget: ConsequenceRecord?
     @State private var fulfilledToast: FulfilledToastModel?
 
+    /// True when the persisted ledger exists but failed to decode. Distinct from
+    /// "no tithes yet" — the difference between having none and not knowing.
+    @State private var ledgerUnreadable = false
+
     // MARK: - Body
 
     var body: some View {
@@ -36,10 +40,10 @@ struct LedgerView: View {
             TitheColors.background
                 .ignoresSafeArea()
 
-            if records.isEmpty {
-                emptyState
-            } else {
-                recordsList
+            switch LedgerView.displayState(isUnreadable: ledgerUnreadable, recordCount: records.count) {
+            case .unreadable: unreadableState
+            case .empty:      emptyState
+            case .records:    recordsList
             }
 
             // Settle success confirmation — sits over the list as a quiet
@@ -93,12 +97,46 @@ struct LedgerView: View {
         }
     }
 
+    // MARK: - Display State (static for testability)
+
+    /// Which of the three honest states this screen is in.
+    ///
+    /// A corrupt store makes `loadAll()` return `[]`, so a two-state screen
+    /// renders "Your tithes will appear here." over a ledger full of real
+    /// obligations — the member is told they have no history when the truth is
+    /// that we could not read it. The dashboard's unsettled line already draws
+    /// this distinction (`DashboardView.unsettledLineCopy`); the ledger, which is
+    /// where a member goes to LOOK, must not disagree with it (spec §7).
+    ///
+    /// Static because "unreadable outranks empty" is a rule, not a rendering
+    /// detail, and dropping the branch would otherwise fail nothing.
+    enum DisplayState: Equatable {
+        case unreadable
+        case empty
+        case records
+    }
+
+    static func displayState(isUnreadable: Bool, recordCount: Int) -> DisplayState {
+        if isUnreadable { return .unreadable }
+        return recordCount == 0 ? .empty : .records
+    }
+
     // MARK: - Empty State
 
     private var emptyState: some View {
+        centeredNotice(CopyBank.Ledger.empty)
+    }
+
+    /// Verbatim the sentence the dashboard's standing line uses for the same
+    /// condition, from the same constant. Two surfaces, one answer.
+    private var unreadableState: some View {
+        centeredNotice(CopyBank.Ledger.unreadable)
+    }
+
+    private func centeredNotice(_ text: String) -> some View {
         VStack {
             Spacer()
-            Text("Your tithes will appear here.")
+            Text(text)
                 .font(TitheTypography.headlineSmall)
                 .foregroundColor(TitheColors.secondaryText)
                 .multilineTextAlignment(.center)
@@ -190,19 +228,22 @@ struct LedgerView: View {
     // MARK: - Reload
 
     private func reload() {
-        // The money aggregates go through ConsequenceStore's guarded accessors,
-        // NOT a local reduce. `.wellbeing` records store a STEP/MINUTE GOAL in
-        // `amountOrGoal`, so an unguarded sum renders one owed fitness record as
-        // "$10,000 unsettled" here while the dashboard — which already reads the
-        // accessors — says $0. Same question, two answers (spec §7).
+        // ONE decode, ONE guard (task #36a). The money aggregates go through
+        // ConsequenceStore's shared static predicate, NOT a local reduce:
+        // `.wellbeing` records store a STEP/MINUTE GOAL in `amountOrGoal`, so an
+        // unguarded sum renders one owed fitness record as "$10,000 unsettled"
+        // here while the dashboard says $0. Same question, two answers (spec §7).
         //
-        // This costs extra decodes per reload versus the previous single
-        // loadAll() (2026-07 hardening), which is the price of one shared
-        // implementation; the dashboard already pays it on the same data.
-        let store = ConsequenceStore()
-        records = LedgerView.groupByDate(store.loadAll())
-        outstandingTotal = store.outstandingTotal()
-        outstandingCount = store.outstandingDollarCount()
+        // Sharing the predicate used to cost two extra decodes per reload,
+        // because reaching it meant asking the store to load again. Exposing it
+        // as a pure static over records the caller already holds restores the
+        // single-decode reload from the 2026-07 hardening pass AND keeps the one
+        // implementation.
+        let (all, isUnreadable) = ConsequenceStore().loadAllWithStatus()
+        ledgerUnreadable = isUnreadable
+        records = LedgerView.groupByDate(all)
+        outstandingTotal = ConsequenceStore.outstandingTotal(in: all)
+        outstandingCount = ConsequenceStore.outstandingDollarCount(in: all)
     }
 
     // MARK: - Fulfill Confirmation
@@ -282,15 +323,13 @@ struct LedgerView: View {
     ///
     /// `nil` goal type means the record was written before a goal was configured;
     /// "goal" is the only noun that stays true when the unit is unknown.
+    ///
+    /// Delegates to `LedgerNarrative.movementPhrase` (2026-08-09): the dashboard's
+    /// unified reclaimed line names the same units off the same goal types, and
+    /// the unit switch has already shipped the same user-visible bug three times
+    /// across its copies. One implementation, two call sites, no drift.
     static func goalDescription(for goalType: FitnessGoalType?, amount: Double) -> String {
-        let value = Int(amount).formatted()
-        switch goalType {
-        case .steps:           return "\(value) steps"
-        case .activeCalories:  return "\(value) cal"
-        case .exerciseMinutes: return "\(value) min"
-        case .specificWorkout: return "\(value) workouts"
-        case nil:              return "\(value) goal"
-        }
+        LedgerNarrative.movementPhrase(goalType: goalType, amount: amount)
     }
 
     // MARK: - Outcome Vocabulary (static for testability)
