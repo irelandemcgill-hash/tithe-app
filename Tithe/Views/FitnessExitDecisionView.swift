@@ -364,7 +364,12 @@ struct FitnessExitDecisionView: View {
         if let secondaryLabel = secondaryGoalTypeLabel {
             let steps = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget))
             let secondary = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget))
-            return "Apps stay blocked until you hit \(steps.formatted()) \(goalTypeLabel) and \(secondary) \(secondaryLabel)."
+            // `.formatted()` on the secondary too: it was the one figure on this
+            // screen printing ungrouped, so a 1,200-calorie compound target rendered
+            // "1200 calories" beside "10,000 steps" in the same sentence. Same defect
+            // `LedgerView.goalDescription` was hoisted static to prevent. (task #36
+            // minor, free in a file already open)
+            return "Apps stay blocked until you hit \(steps.formatted()) \(goalTypeLabel) and \(secondary.formatted()) \(secondaryLabel)."
         }
         let target = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget))
         return "Apps stay blocked until you hit \(target.formatted()) \(goalTypeLabel)."

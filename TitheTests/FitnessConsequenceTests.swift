@@ -526,7 +526,10 @@ final class FitnessDebtLifecycleTests: XCTestCase {
     }
 
     /// A second break used to ERASE the first debt — one storage slot, no writer
-    /// read it first — while SessionCompleteView promised "the debt extends".
+    /// read it first — while SessionCompleteView promised "the debt extends". (That
+    /// line is gone as of the §4.6 voice pass, 2026-08-09; the screen now states what
+    /// was delivered and what carries. The storage defect this test pins is unrelated
+    /// to the wording and unchanged.)
     ///
     /// Both debts here have zero progress, so the larger goal is also the larger
     /// gap and the merge picks the same winner under either arithmetic. That is
