@@ -61,6 +61,78 @@ struct LedgerNarrative: Equatable {
         }
     }
 
+    // MARK: - Reclaimed (lifetime, unified — spec §4.5)
+
+    /// One accounting of reclaimed attention across every currency the member
+    /// could have chosen, over their WHOLE history — not the displayed window.
+    ///
+    /// The three money/movement figures are kept apart on purpose. `.wellbeing`
+    /// records store a fitness GOAL in `amountOrGoal` (8,000 steps, 30 minutes),
+    /// so a single combined "total" would render step goals as dollars — the
+    /// "$10,000 unsettled" defect, one layer up. Dollars stay dollars; movement
+    /// stays in the goal's own units.
+    struct Reclaimed: Equatable {
+
+        /// One fitness metric's lifetime total, in that metric's own unit.
+        ///
+        /// Movement is a LIST rather than a single figure because steps,
+        /// calories, minutes, and workouts have no common unit — 8,000 steps
+        /// plus 30 minutes is 8,030 of nothing. A member who has only ever run
+        /// one goal type (the common case) sees exactly one entry; a member who
+        /// switched from steps to minutes sees both, each true.
+        struct Movement: Equatable {
+            let goalType: FitnessGoalType?
+            let amount: Double
+        }
+
+        /// Lifetime dollars redirected to the member's own future — `.completed`
+        /// `.future` records only. Money that moved, never money that might.
+        let dollarsToFuture: Double
+        /// Lifetime dollars redirected to causes — `.completed` `.cause` records.
+        let dollarsToCauses: Double
+        /// Lifetime movement delivered, one entry per fitness metric that has a
+        /// nonzero total. Ordered by `movementOrder`, never by magnitude, so the
+        /// line is stable between renders.
+        let movement: [Movement]
+        /// Lifetime seconds of focus held — every recorded session whose time was
+        /// actually spent (`.completed` / `.earlyExit`), matching `focusHours`'
+        /// rule so the monthly anchor and the lifetime line count the same way.
+        let focusSeconds: Int
+
+        /// Deterministic metric order: the declared `FitnessGoalType` case order,
+        /// with unstamped records last.
+        static let movementOrder: [FitnessGoalType?] =
+            FitnessGoalType.allCases.map { Optional($0) } + [nil]
+
+        /// The unified line's segments, in the founder-fixed three-peer order —
+        /// Future, then Fitness, then Philanthropy (R3, 2026-08-09) — with the
+        /// focus hours last, per §4.5's own enumeration.
+        ///
+        /// A zero segment is omitted rather than rendered as "$0". A member on
+        /// the savings path has not given $0 to causes; they have not chosen
+        /// causes, and stating a zero there invents a currency they never used.
+        var segments: [String] {
+            var out: [String] = []
+            if dollarsToFuture > 0 {
+                out.append(String(format: Copy.reclaimedFuture, formatDollars(dollarsToFuture)))
+            }
+            for entry in movement where entry.amount > 0 {
+                out.append(movementPhrase(goalType: entry.goalType, amount: entry.amount))
+            }
+            if dollarsToCauses > 0 {
+                out.append(String(format: Copy.reclaimedCause, formatDollars(dollarsToCauses)))
+            }
+            if focusSeconds > 0 {
+                out.append(String(format: Copy.reclaimedFocus, formatDuration(seconds: focusSeconds)))
+            }
+            return out
+        }
+
+        /// True when there is nothing true to say yet. The view renders no line
+        /// at all rather than a row of zeros.
+        var isEmpty: Bool { segments.isEmpty }
+    }
+
     // MARK: - Fields
 
     let periodLabel: String
@@ -79,6 +151,26 @@ struct LedgerNarrative: Equatable {
     let charityImpactLine: String?
     let fitnessImpactLine: String?
     let savingsProjectionLine: String?
+
+    /// The lifetime unified reclaimed figure (spec §4.5). Computed over ALL
+    /// injected sessions and records — deliberately unwindowed, unlike every
+    /// other field on this type.
+    let reclaimed: Reclaimed
+
+    /// Signed change in focused seconds between the displayed window and the
+    /// equal-length window before it.
+    ///
+    /// `nil` unless BOTH windows contain at least one session that contributed
+    /// focus time. A member's first month has no previous month to compare
+    /// against, and a comparison against a window that holds nothing is not a
+    /// delta — it is the current figure wearing a comparison's clothes, which
+    /// is exactly the claim the old hero made ("+42 vs last month" off a
+    /// lifetime total). No second window, no chip.
+    let focusSecondsDelta: Int?
+
+    /// The rendered delta sentence, or nil whenever `focusSecondsDelta` is nil.
+    /// Sub-minute differences read as "Same as last month" rather than "0m more".
+    let focusDeltaLine: String?
 
     // MARK: - Copy Templates
     //
@@ -141,6 +233,42 @@ struct LedgerNarrative: Equatable {
 
         /// Weekly recap sentence 4 — the forward-facing close.
         static let recapForward = "Next week is unwritten."
+
+        // MARK: Unified reclaimed line (spec §4.5)
+        //
+        // Segments of one line, joined by `reclaimedSeparator`. Each names the
+        // destination in the member's own terms; none of them is a total of the
+        // others. Movement segments carry their unit from `movementPhrase` and
+        // appear verbatim, so the fitness unit is never guessed.
+
+        /// Lifetime dollars to the member's own future. Placeholder: dollars.
+        static let reclaimedFuture = "%@ to your future"
+
+        /// Lifetime dollars to causes. Placeholder: dollars.
+        static let reclaimedCause = "%@ to causes"
+
+        /// Lifetime focus held. Placeholder: duration ("118h 20m").
+        static let reclaimedFocus = "%@ held"
+
+        /// Segment join. The dashboard's established inline separator.
+        static let reclaimedSeparator = " · "
+
+        // MARK: Focus delta (the chip)
+        //
+        // Declarative, both directions, never congratulatory and never a
+        // reprimand (§4.6). A month with less focus in it is stated, not
+        // softened and not scored — and it is only ever stated when there is a
+        // real previous window to state it against.
+
+        /// Placeholders: duration magnitude ("2h 30m"), previous-period word.
+        static let focusDeltaMore = "%@ more than %@"
+
+        /// Placeholders: duration magnitude, previous-period word.
+        static let focusDeltaLess = "%@ less than %@"
+
+        /// Both windows within a minute of each other. Placeholder: previous
+        /// period word.
+        static let focusDeltaEven = "Same as %@"
     }
 
     // MARK: - Compute (pure)
@@ -173,6 +301,11 @@ struct LedgerNarrative: Equatable {
             .filter { $0.method != .wellbeing }
             .reduce(0) { $0 + $1.amountOrGoal }
 
+        let previousWindow = Self.previousWindow(before: window, period: period, calendar: calendar)
+        let secondsDelta = focusSecondsDelta(
+            window: window, previousWindow: previousWindow, sessions: sessions
+        )
+
         return LedgerNarrative(
             periodLabel: period.label,
             focusHours: focusHours,
@@ -195,8 +328,94 @@ struct LedgerNarrative: Equatable {
                 allRecords: records,
                 now: now,
                 calendar: calendar
-            )
+            ),
+            // Lifetime, deliberately unwindowed: `sessions` / `records` whole,
+            // not `sessionsInPeriod` / `recordsInPeriod`. A window swap here is
+            // the exact defect this surface shipped — a lifetime total printed
+            // under a monthly label.
+            reclaimed: reclaimedTotals(sessions: sessions, records: records),
+            focusSecondsDelta: secondsDelta,
+            focusDeltaLine: deltaLine(secondsDelta: secondsDelta, period: period)
         )
+    }
+
+    // MARK: - Reclaimed (pure)
+
+    /// Lifetime totals per currency. Same executed-only rule as the windowed
+    /// money figure above: `.completed` covers both fresh consequences and
+    /// `.owed` records later fulfilled through Settlement.
+    private static func reclaimedTotals(
+        sessions: [FocusSession],
+        records: [ConsequenceRecord]
+    ) -> Reclaimed {
+        let executed = records.filter { $0.outcome == .completed }
+
+        let dollarsToFuture = executed
+            .filter { $0.method == .future }
+            .reduce(0) { $0 + $1.amountOrGoal }
+        let dollarsToCauses = executed
+            .filter { $0.method == .cause }
+            .reduce(0) { $0 + $1.amountOrGoal }
+
+        // Grouped by goal type, summed only WITHIN a type. Steps sum with steps.
+        let byMetric = Dictionary(
+            grouping: executed.filter { $0.method == .wellbeing },
+            by: \.goalType
+        )
+        let movement = Reclaimed.movementOrder.compactMap { goalType -> Reclaimed.Movement? in
+            guard let group = byMetric[goalType], !group.isEmpty else { return nil }
+            return Reclaimed.Movement(
+                goalType: goalType,
+                amount: group.reduce(0) { $0 + $1.amountOrGoal }
+            )
+        }
+
+        let focusSeconds = sessions
+            .filter { $0.outcome == .completed || $0.outcome == .earlyExit }
+            .reduce(0) { $0 + $1.durationSeconds }
+
+        return Reclaimed(
+            dollarsToFuture: dollarsToFuture,
+            dollarsToCauses: dollarsToCauses,
+            movement: movement,
+            focusSeconds: focusSeconds
+        )
+    }
+
+    /// Focused-seconds difference between two equal-length windows, or nil when
+    /// either window holds no session that contributed focus time.
+    ///
+    /// The emptiness test is on SESSIONS, not on the summed seconds: a window
+    /// whose only sessions were `.interrupted` contributes zero focus, and
+    /// comparing against that zero would present the current figure as growth.
+    private static func focusSecondsDelta(
+        window: DateInterval,
+        previousWindow: DateInterval,
+        sessions: [FocusSession]
+    ) -> Int? {
+        let counted = sessions.filter { $0.outcome == .completed || $0.outcome == .earlyExit }
+        let current = counted.filter { window.contains($0.endedAt) }
+        let previous = counted.filter { previousWindow.contains($0.endedAt) }
+        guard !current.isEmpty, !previous.isEmpty else { return nil }
+
+        let currentSeconds = current.reduce(0) { $0 + $1.durationSeconds }
+        let previousSeconds = previous.reduce(0) { $0 + $1.durationSeconds }
+        return currentSeconds - previousSeconds
+    }
+
+    /// Renders the delta. Nil in, nil out — the chip and the figure are the
+    /// same decision, so they can never disagree about whether a comparison
+    /// exists. Differences under a minute read as "Same as", because "0m more
+    /// than last month" is a comparison that says nothing.
+    private static func deltaLine(secondsDelta: Int?, period: Period) -> String? {
+        guard let secondsDelta else { return nil }
+        let previousWord = period.previousSentenceWord
+        guard abs(secondsDelta) >= 60 else {
+            return String(format: Copy.focusDeltaEven, previousWord)
+        }
+        let magnitude = formatDuration(seconds: abs(secondsDelta))
+        let template = secondsDelta > 0 ? Copy.focusDeltaMore : Copy.focusDeltaLess
+        return String(format: template, magnitude, previousWord)
     }
 
     // MARK: - Fetch (convenience)
@@ -376,10 +595,10 @@ struct LedgerNarrative: Equatable {
         let currentDelta = fitnessDelta(in: window, sessions: sessions)
         guard currentDelta > 0 else { return nil }
 
-        let noun = metricNoun(for: recordsInPeriod)
+        let phrase = metricPhrase(for: recordsInPeriod)
         var line = String(
             format: Copy.fitnessImpact,
-            Int(currentDelta).formatted(), noun, period.sentenceWord
+            Int(currentDelta).formatted(), phrase, period.sentenceWord
         )
 
         let previousWindow = Self.previousWindow(before: window, period: period, calendar: calendar)
@@ -404,11 +623,16 @@ struct LedgerNarrative: Equatable {
             .reduce(0, +)
     }
 
-    /// Noun for the fitness delta, taken from the primary goal type stamped on
-    /// the period's most recent wellbeing record. The nouns match every other
-    /// surface that names a fitness metric (`SessionSetupView`,
+    /// The unit phrase for the fitness delta, taken from the primary goal type
+    /// stamped on the period's most recent wellbeing record. The nouns match
+    /// every other surface that names a fitness metric (`SessionSetupView`,
     /// `SessionLiveActivityController`, `FitnessExitDecisionView`, the dashboard
     /// fitness module).
+    ///
+    /// Named `metricPhrase`, not `metricNoun` (task #36c): the `nil` branch
+    /// returns "toward your fitness goal", which is a prepositional phrase, not
+    /// a noun. The old name told a maintainer they could safely pluralise or
+    /// prefix it.
     ///
     /// `nil` means the goal type is genuinely unknown — no wellbeing record in
     /// the period carried one — and the delta's unit is whatever goal was
@@ -416,7 +640,7 @@ struct LedgerNarrative: Equatable {
     /// ("added 750 steps" when the member was counting calories). The neutral
     /// phrase keeps the sentence true for every unit: "Your redirects added 750
     /// toward your fitness goal this month."
-    private static func metricNoun(for records: [ConsequenceRecord]) -> String {
+    private static func metricPhrase(for records: [ConsequenceRecord]) -> String {
         let goalType = records
             .filter { $0.method == .wellbeing }
             .sorted { $0.triggeredAt > $1.triggeredAt }
@@ -498,6 +722,24 @@ struct LedgerNarrative: Equatable {
         amount.truncatingRemainder(dividingBy: 1) == 0
             ? String(format: "$%.0f", amount)
             : String(format: "$%.2f", amount)
+    }
+
+    /// A fitness figure rendered with the unit its goal type names, digits
+    /// grouped in every branch so a four-figure total never reads "24000 steps".
+    ///
+    /// `nil` goal type means the record was written before a goal was
+    /// configured; "goal" is the only noun that stays true when the unit is
+    /// unknown. `LedgerView.goalDescription` delegates here so a ledger row and
+    /// the reclaimed line can never name the same record's unit differently.
+    static func movementPhrase(goalType: FitnessGoalType?, amount: Double) -> String {
+        let value = Int(amount).formatted()
+        switch goalType {
+        case .steps:           return "\(value) steps"
+        case .activeCalories:  return "\(value) cal"
+        case .exerciseMinutes: return "\(value) min"
+        case .specificWorkout: return "\(value) workouts"
+        case nil:              return "\(value) goal"
+        }
     }
 
     /// "3h 20m" / "45m" / "0m" — SessionStore.focusHoursFormatted's idiom.

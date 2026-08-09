@@ -61,11 +61,52 @@ enum CopyBank {
     // ============================================================
     // Inventory: section 2 (DashboardView.swift)
 
-    /// Dashboard reclaimed-hours hero (designer boards: Dashboard/Empty + Idle).
+    /// Dashboard reclaimed hero — the §4.5 unified reclaimed surface.
+    ///
+    /// Rebuilt 2026-08-09 (founder ruling R4). The card's own figures now come
+    /// from `LedgerNarrative`, and its produced sentences live in
+    /// `LedgerNarrative.Copy` beside the rest of the narrative layer; what lives
+    /// here is the card's CHROME — the labels that frame those figures.
+    ///
+    /// What this card used to say, and no longer does: a LIFETIME focus total
+    /// printed under the label "this month"; that same lifetime total claimed a
+    /// second time as "+N vs last month"; and a progress bar toward a "60-hour
+    /// standard" that no setting, no onboarding step, and no member ever chose.
+    // pending review
     enum Reclaimed {
-        static let caption = "hours reclaimed"
-        /// Empty state — shown before the first completed session.
+        /// Frames the anchor figure. Placeholder: the narrative's own period
+        /// word, lowercased ("this month"), so the label cannot drift from the
+        /// window the figure was actually computed over.
+        static let anchorLabel = "Focused %@"
+
+        /// Kicker over the lifetime line. Rendered uppercase via `textCase`, not
+        /// `.uppercased()`, so VoiceOver reads the words rather than the letters.
+        static let allTimeKicker = "Reclaimed, all time"
+
+        /// Shown before there is any history at all — no sessions, no redirects.
+        /// The card states the condition and stops; it does not render a row of
+        /// zeros dressed as an accounting.
         static let emptyLine = "Your first session starts the count."
+
+        /// Legacy caption from the original designer board. No consumer since
+        /// the R4 rebuild; retained per the bank's do-not-delete convention.
+        static let caption = "hours reclaimed"
+    }
+
+    /// Tithe History (LedgerView) and the dashboard's unsettled standing line.
+    ///
+    /// `empty` and `unreadable` are two DIFFERENT facts and must never be
+    /// collapsed: a corrupt store decodes to zero records, so a screen that only
+    /// knows "empty" tells a member they have no obligations while real ones sit
+    /// on disk. Both surfaces read these constants so they cannot drift apart.
+    // approved
+    enum Ledger {
+        /// No tithes yet — the true first-run state.
+        static let empty = "Your tithes will appear here."
+
+        /// The persisted ledger exists but will not decode. States the condition
+        /// and stops; no apology, no alarm, no invented balance.
+        static let unreadable = "We can't read your tithe history right now."
     }
 
     /// Rotating dashboard greetings selected via `randomDashboard()`.

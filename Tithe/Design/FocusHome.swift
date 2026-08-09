@@ -91,6 +91,33 @@ enum FocusHomePalette {
     static let creamMuted = butter200.opacity(0.55)
     static let creamBody  = butter200.opacity(0.72)
     static let creamRule  = butter200.opacity(0.14)
+
+    // MARK: On-hero text roles (reclaimed surface, 2026-08-09)
+    //
+    // Named by ROLE for the same reason the textPrimary/Secondary/Muted tier
+    // above is: the hero card was reaching into the ramp for `paper` and
+    // `espresso300` directly and mixing in freehand `Color.white.opacity(…)`,
+    // which is how one card ended up carrying three token systems.
+    //
+    // These are deliberately NOT adaptive. `heroFill` already adapts underneath
+    // them (espresso800 light / espresso600 dark), and a cream-on-espresso pair
+    // that clears AA on BOTH of those grounds needs no second variant — adding
+    // one would be theater. Measured against `heroFill` in each mode:
+
+    /// The hero numeral and any figure the member is meant to read first.
+    /// paper on espresso800 → 16.83:1 ✓ AAA; on espresso600 → 9.15:1 ✓ AAA.
+    static let heroTextPrimary = paper
+
+    /// Hero labels, kickers, and the reclaimed line beneath the numeral.
+    /// espresso300 on espresso800 → 9.06:1 ✓ AAA; on espresso600 → 4.92:1 ✓ AA.
+    static let heroTextSecondary = espresso300
+
+    /// Delta-chip ground. A cream wash at the same 14% as `creamRule`, so the
+    /// chip and the hairline sit on one overlay tier. Composited it reads
+    /// #3D3636 on espresso800 and #695B5B on espresso600 — 1.52:1 / 1.50:1
+    /// against their own card (a legible surface edge, matched across modes),
+    /// with `heroTextPrimary` on top at 11.10:1 / 6.08:1 ✓ AAA / AA.
+    static let heroChipFill = butter200.opacity(0.14)
 }
 
 // MARK: - Metrics
