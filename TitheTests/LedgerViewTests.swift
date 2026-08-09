@@ -113,12 +113,93 @@ final class LedgerViewTests: XCTestCase {
     }
 
     // MARK: - ConsequenceOutcome.ledgerLabel
+    //
+    // The MONEY half of the vocabulary. Since R2 a `.wellbeing` row does not route
+    // through this extension — `LedgerView.outcomeLabel` is the entry point, and the
+    // tests below cover it.
 
     func testConsequenceOutcomeLedgerLabels() {
         XCTAssertEqual(ConsequenceOutcome.completed.ledgerLabel, "Completed")
         XCTAssertEqual(ConsequenceOutcome.owed.ledgerLabel, "Owed")
         XCTAssertEqual(ConsequenceOutcome.pending.ledgerLabel, "In progress")
         XCTAssertEqual(ConsequenceOutcome.expired.ledgerLabel, "Expired")
+    }
+
+    // MARK: - R2 — Fitness rows are Carried, never Owed-in-red
+
+    /// Founder ruling R2 (2026-08-09). A movement obligation inside its earn-back
+    /// window is not an overdue bill, and the ledger was rendering it with the money
+    /// vocabulary and the destructive red together.
+    ///
+    /// All three outstanding-ish outcomes collapse to one word because on a fitness
+    /// row they mean one thing — a gap is carrying. `.pending` comes from
+    /// `chooseFitnessDebt`, which mints a `FitnessDebt`; `.expired` comes from
+    /// `handleExpired`, which ALSO mints one, so "Expired" named the window's end
+    /// while the obligation it created was still live.
+    func testFitnessRowsUseTheCarriedVocabularyForEveryOutstandingOutcome() {
+        for outcome in [ConsequenceOutcome.owed, .pending, .expired] {
+            XCTAssertEqual(
+                LedgerView.outcomeLabel(method: .wellbeing, outcome: outcome, isSettled: false),
+                "Carried",
+                "\(outcome) on a fitness row is a gap inside its window — it is not owed, not in progress, and not expired"
+            )
+        }
+    }
+
+    /// The ruling's hard edge, stated as an invariant over the whole input space
+    /// rather than as three examples: **nothing a fitness row can be resolves to the
+    /// destructive tone.** This is the assertion that fails if a future outcome case
+    /// is added and falls through to the money branch.
+    func testNoFitnessRowEverResolvesToTheDestructiveTone() {
+        for outcome in ConsequenceOutcome.allCases {
+            for isSettled in [true, false] {
+                XCTAssertNotEqual(
+                    LedgerView.outcomeTone(method: .wellbeing, outcome: outcome, isSettled: isSettled),
+                    .owed,
+                    "destructive red on a fitness row says 'overdue bill' about a commitment the earn-back window resolves (\(outcome), settled: \(isSettled))"
+                )
+            }
+        }
+    }
+
+    /// The tone the outstanding states DO get. Without this, mapping every fitness
+    /// row to `.neutral` would satisfy the invariant above and quietly delete the
+    /// distinction the ruling asked for.
+    func testFitnessOutstandingOutcomesResolveToTheCarriedTone() {
+        for outcome in [ConsequenceOutcome.owed, .pending, .expired] {
+            XCTAssertEqual(
+                LedgerView.outcomeTone(method: .wellbeing, outcome: outcome, isSettled: false),
+                .carried,
+                "\(outcome) is a live commitment — present, in its own token, neither receded nor alarming"
+            )
+        }
+        XCTAssertEqual(
+            LedgerView.outcomeTone(method: .wellbeing, outcome: .completed, isSettled: false),
+            .completed,
+            "R2 is about the outstanding case; a met fitness goal keeps the completed reading"
+        )
+    }
+
+    /// Control. R2 changed the FITNESS vocabulary and nothing else — a money row that
+    /// owes dollars still says so, in the destructive color, because that one really
+    /// is an unpaid obligation with no window resolving it.
+    func testMoneyRowsKeepTheOwedVocabularyAndTone() {
+        for method in [TitheMethod.future, .cause] {
+            XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .owed, isSettled: false), "Owed")
+            XCTAssertEqual(LedgerView.outcomeTone(method: method, outcome: .owed, isSettled: false), .owed)
+            XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .pending, isSettled: false), "In progress")
+            XCTAssertEqual(LedgerView.outcomeTone(method: method, outcome: .pending, isSettled: false), .neutral)
+            XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .expired, isSettled: false), "Expired")
+        }
+    }
+
+    /// Settlement still wins over everything, for every method — the locked lowercase
+    /// `settled` copy and the receding token are untouched by R2.
+    func testSettlementStillWinsOverTheMethodVocabulary() {
+        for method in TitheMethod.allCases {
+            XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .completed, isSettled: true), "settled")
+            XCTAssertEqual(LedgerView.outcomeTone(method: method, outcome: .completed, isSettled: true), .settled)
+        }
     }
 
     // MARK: - Fitness Goal Row Text

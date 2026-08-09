@@ -180,6 +180,34 @@ enum TitheColors {
         })
     }
 
+    /// Warm-neutral token for a fitness obligation that is CARRYING — a gap inside
+    /// its earn-back window (founder ruling R2, 2026-08-09).
+    ///
+    /// It argues from `settled`'s thesis and lands on the opposite side of it. Settled
+    /// recedes because a fulfilled obligation is a closed chapter; carried stays
+    /// PRESENT because the chapter is open. So: the same warm-neutral family, at full
+    /// presence instead of muted — a live commitment reads as current, not as an
+    /// alarm and not as history.
+    ///
+    /// What it is deliberately NOT is `destructive`. Fitness rows used the money
+    /// vocabulary and the destructive red together, which made a commitment inside
+    /// its own window look like an overdue bill. The earn-back window resolves a
+    /// carried gap; the ledger does not, and the color should not imply the member
+    /// is late for something.
+    ///
+    /// Contrast, measured against `surface` (the ledger card the chip sits on):
+    /// light #786A54 on creamDark → 4.64:1 ✓ AA; dark parchment @75% composited on
+    /// espressoMid → 6.05:1 ✓ AA (and 7.04:1 on the espressoDeep page ground). For
+    /// comparison `settled` sits at 3.50:1 / 3.95:1, which is the receded reading it
+    /// is supposed to have.
+    static var carried: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "D8D0C4").opacity(0.75))  // parchment, present
+                : UIColor(Color(hex: "786A54"))                // warm earth taupe, deepened
+        })
+    }
+
     static var border: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark

@@ -292,6 +292,92 @@ struct LedgerView: View {
         case nil:              return "\(value) goal"
         }
     }
+
+    // MARK: - Outcome Vocabulary (static for testability)
+
+    /// The color ROLE an outcome chip resolves to, named rather than returned as a
+    /// `Color`.
+    ///
+    /// `TitheColors.*` are computed vars that build a fresh `Color(UIColor{…})` on
+    /// every access, so two reads of the same token are not `==`. A mapping that
+    /// returned `Color` directly could therefore not be asserted — and R2's actual
+    /// ruling is an identity claim ("a fitness row is never destructive"), which is
+    /// exactly what a named role can carry into a test and a raw color cannot.
+    enum OutcomeTone: Equatable {
+        /// Fulfilled through Settlement — receded.
+        case settled
+        /// A fitness gap inside its earn-back window — present, not alarming.
+        case carried
+        /// A consequence that resolved.
+        case completed
+        /// In flight or closed without money moving.
+        case neutral
+        /// Money owed and unsettled. Destructive, and money-only.
+        case owed
+
+        var color: Color {
+            switch self {
+            case .settled:   return TitheColors.settled
+            case .carried:   return TitheColors.carried
+            case .completed: return TitheColors.success
+            case .neutral:   return TitheColors.secondaryText
+            case .owed:      return TitheColors.destructive
+            }
+        }
+    }
+
+    /// Founder ruling R2 (2026-08-09): **fitness rows are never "Owed" and never
+    /// red.**
+    ///
+    /// A dollar obligation and a movement obligation are not the same kind of thing,
+    /// and the ledger was rendering them with one vocabulary. "Owed" in destructive
+    /// red says *overdue bill*; a carried gap is a live commitment inside a window
+    /// that resolves it, and nothing about it is late. Every fitness state that has
+    /// something outstanding collapses to one word — **Carried** — which is also the
+    /// word the member already read as the hero of `SessionCompleteView` at the
+    /// terminal that produced the row.
+    ///
+    /// The collapse is not a loss of information. All three of `.owed`, `.pending`
+    /// and `.expired` mean the identical thing on a fitness row: a gap is carrying.
+    /// `chooseFitnessDebt` writes `.pending` and mints a `FitnessDebt`;
+    /// `FitnessConsequenceService.handleExpired` writes `.expired` and ALSO mints one
+    /// (`persistCarryForwardDebt`) — so "Expired" named the window's end while the
+    /// obligation it created was still live. `.owed` has no wellbeing writer today
+    /// (see `ConsequenceStore.outstandingTotal`), so that arm is latent; it is mapped
+    /// anyway, because the one thing this ruling forbids is a fitness row reaching
+    /// the destructive branch, and leaving a hole for the only outcome that WOULD is
+    /// how it comes back.
+    ///
+    /// `.completed` keeps "Completed" and the success tone. R2 is about the
+    /// outstanding case, and it deliberately adds **no discharge affordance** — the
+    /// `fulfill` button stays money-only, as it already was.
+    ///
+    /// Settlement wins over everything, for both methods, unchanged.
+    static func outcomeLabel(method: TitheMethod, outcome: ConsequenceOutcome, isSettled: Bool) -> String {
+        if isSettled { return "settled" }
+        guard method == .wellbeing else { return outcome.ledgerLabel }
+        switch outcome {
+        case .completed:              return "Completed"
+        case .owed, .pending, .expired: return "Carried"
+        }
+    }
+
+    /// The tone half of the same mapping. See `outcomeLabel`.
+    static func outcomeTone(method: TitheMethod, outcome: ConsequenceOutcome, isSettled: Bool) -> OutcomeTone {
+        if isSettled { return .settled }
+        guard method == .wellbeing else {
+            switch outcome {
+            case .completed: return .completed
+            case .owed:      return .owed
+            case .pending:   return .neutral
+            case .expired:   return .neutral
+            }
+        }
+        switch outcome {
+        case .completed:                return .completed
+        case .owed, .pending, .expired: return .carried
+        }
+    }
 }
 
 // MARK: - LedgerRowView
@@ -406,15 +492,15 @@ private struct LedgerRowView: View {
         record.isSettled ? TitheColors.settled : TitheColors.primaryText
     }
 
-    /// Label shown in the outcome chip slot. Settled wins over completed.
+    /// Label shown in the outcome chip slot. Settled wins over completed, and a
+    /// fitness row gets the fitness vocabulary (R2) — both decided in one place so
+    /// the chip's word and its color can never disagree.
     private var outcomeLabel: String {
-        if record.isSettled { return "settled" }
-        return record.outcome.ledgerLabel
+        LedgerView.outcomeLabel(method: record.method, outcome: record.outcome, isSettled: record.isSettled)
     }
 
     private var outcomeColor: Color {
-        if record.isSettled { return TitheColors.settled }
-        return record.outcome.ledgerColor
+        LedgerView.outcomeTone(method: record.method, outcome: record.outcome, isSettled: record.isSettled).color
     }
 
     private var amountText: String {
@@ -700,7 +786,13 @@ extension TitheMethod {
 // MARK: - ConsequenceOutcome Extensions
 
 extension ConsequenceOutcome {
-    /// Human-readable label for display in the consequence ledger.
+    /// Human-readable label for a MONEY row in the consequence ledger.
+    ///
+    /// Not the whole vocabulary any more. Since founder ruling R2 (2026-08-09) a
+    /// `.wellbeing` row never reaches here — a movement obligation is not a dollar
+    /// obligation and does not get "Owed" or "Expired". `LedgerView.outcomeLabel` is
+    /// the method-aware entry point every row goes through; this stays as the money
+    /// half it always was.
     var ledgerLabel: String {
         switch self {
         case .completed: return "Completed"
@@ -710,7 +802,9 @@ extension ConsequenceOutcome {
         }
     }
 
-    /// Color for the outcome badge in the consequence ledger.
+    /// Color for a MONEY row's outcome badge. Same note as `ledgerLabel`: the
+    /// destructive branch below is money-only by ruling, and `LedgerView.outcomeTone`
+    /// is what enforces that.
     var ledgerColor: Color {
         switch self {
         case .completed: return TitheColors.success
