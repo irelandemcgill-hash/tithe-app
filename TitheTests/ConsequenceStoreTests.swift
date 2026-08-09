@@ -296,4 +296,81 @@ final class ConsequenceStoreTests: XCTestCase {
         XCTAssertEqual(store.outstandingTotal(), 10, accuracy: 0.001,
                        "and it is the one the total sums")
     }
+
+    // MARK: - Shared Predicate (task #36a)
+    //
+    // The wellbeing exclusion is now a pure static over records the caller
+    // already holds, so LedgerView can apply the SAME guard without re-decoding
+    // the blob to reach it. One decode AND one guard: the alternative is either
+    // a reimplemented filter that drifts, or three decodes per reload.
+
+    /// The M1-class mutant: delete the `.method != .wellbeing` filter from
+    /// `outstandingDollarOwed(in:)`. It must fail here AND on the instance
+    /// tests above, because both now run through this one implementation.
+    func testStaticPredicateExcludesWellbeingGoalsFromTheDollarPopulation() {
+        let records = [
+            makeRecord(method: .cause, amountOrGoal: 10, outcome: .owed),
+            makeRecord(method: .wellbeing, amountOrGoal: 8000, outcome: .owed),
+            makeRecord(method: .future, amountOrGoal: 20, outcome: .pending),
+        ]
+
+        XCTAssertEqual(ConsequenceStore.outstandingDollarOwed(in: records).count, 1)
+        XCTAssertEqual(ConsequenceStore.outstandingDollarCount(in: records), 1)
+        XCTAssertEqual(ConsequenceStore.outstandingTotal(in: records), 10, accuracy: 0.001,
+                       "a step goal is not a dollar obligation, whichever caller asks")
+    }
+
+    /// The statics and the instance accessors are the same answer by
+    /// construction; this pins that so a future edit to one cannot silently
+    /// diverge the ledger from the dashboard (spec §7).
+    func testStaticAndInstanceAccessorsAgree() {
+        store.append(makeRecord(method: .cause, amountOrGoal: 10, outcome: .owed))
+        store.append(makeRecord(method: .wellbeing, amountOrGoal: 8000, outcome: .owed))
+        store.append(makeRecord(method: .future, amountOrGoal: 30, outcome: .owed))
+
+        let records = store.loadAll()
+
+        XCTAssertEqual(ConsequenceStore.outstandingTotal(in: records), store.outstandingTotal())
+        XCTAssertEqual(ConsequenceStore.outstandingDollarCount(in: records), store.outstandingDollarCount())
+    }
+
+    /// Oldest-first ordering is part of the predicate's contract — the ledger
+    /// and settle flow surface the longest-standing obligation first.
+    func testStaticPredicateSortsOldestFirst() {
+        let older = ConsequenceRecord(
+            id: UUID(), triggeredAt: Date(timeIntervalSince1970: 1_000),
+            method: .future, amountOrGoal: 10, goalType: nil, outcome: .owed
+        )
+        let newer = ConsequenceRecord(
+            id: UUID(), triggeredAt: Date(timeIntervalSince1970: 2_000),
+            method: .future, amountOrGoal: 20, goalType: nil, outcome: .owed
+        )
+
+        let sorted = ConsequenceStore.outstandingDollarOwed(in: [newer, older])
+
+        XCTAssertEqual(sorted.map(\.id), [older.id, newer.id])
+    }
+
+    // MARK: - Single-Decode Read (task #36a)
+
+    func testLoadAllWithStatusReportsRecordsAndReadabilityFromOneRead() {
+        store.append(makeRecord(method: .future, amountOrGoal: 12, outcome: .owed))
+
+        let result = store.loadAllWithStatus()
+
+        XCTAssertEqual(result.records.count, 1)
+        XCTAssertFalse(result.isUnreadable)
+    }
+
+    /// The pair a corrupt store produces: zero records AND the unreadable flag.
+    /// A caller that only read the records would render an empty ledger.
+    func testLoadAllWithStatusFlagsACorruptBlobWhileStillReadingEmpty() {
+        testDefaults.set(Data("not json".utf8), forKey: "tithe.consequence.records")
+
+        let result = store.loadAllWithStatus()
+
+        XCTAssertTrue(result.records.isEmpty, "precondition: it still decodes to nothing")
+        XCTAssertTrue(result.isUnreadable, "and the caller is told why")
+        XCTAssertEqual(result.isUnreadable, store.isUnreadable, "same answer as the standalone flag")
+    }
 }

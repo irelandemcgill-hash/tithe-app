@@ -720,4 +720,407 @@ final class LedgerNarrativeTests: XCTestCase {
         XCTAssertTrue(recap?.contains("They went to savings and fitness.") ?? false,
                       "expected savings before fitness, got: \(recap ?? "nil")")
     }
+
+    // MARK: - Unified Reclaimed Line (spec §4.5, founder ruling R4)
+    //
+    // The hero card this feeds has shipped a fabricated number twice: a
+    // hardcoded "42", then a LIFETIME focus total printed under the label "this
+    // month" and claimed a second time as "+N vs last month". These tests exist
+    // to make each of those specific lies fail, not to cover the type.
+
+    /// The lifetime figures include records the DISPLAYED WINDOW excludes.
+    /// Swapping `reclaimedTotals`' inputs to the windowed collections — the
+    /// mutation that produced the shipped defect — must fail here.
+    func testReclaimedIsLifetimeWhileTheMoneyFigureStaysWindowed() {
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 5), method: .future, amount: 25),
+            makeRecord(triggeredAt: date(2026, 1, 5), method: .future, amount: 200),  // far outside
+            makeRecord(triggeredAt: date(2026, 3, 5), method: .cause, amount: 90),    // far outside
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: [], records: records,
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertEqual(narrative.totalAmountRedirected, 25, "the windowed figure is June only")
+        XCTAssertEqual(narrative.reclaimed.dollarsToFuture, 225, "lifetime future = 25 + 200")
+        XCTAssertEqual(narrative.reclaimed.dollarsToCauses, 90, "lifetime causes ignores the window")
+    }
+
+    /// The lifetime focus figure and the monthly anchor are DIFFERENT numbers
+    /// computed over different windows. The shipped card read one and labelled
+    /// it the other.
+    func testReclaimedFocusSecondsAreLifetimeAndFocusHoursAreMonthly() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 3_600),
+            makeSession(endedAt: date(2026, 2, 10), durationSeconds: 27_000),  // far outside
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertEqual(narrative.focusHours, 1.0, accuracy: 0.001, "monthly anchor")
+        XCTAssertEqual(narrative.reclaimed.focusSeconds, 30_600, "lifetime, both sessions")
+        XCTAssertNotEqual(Int(narrative.focusHours * 3600), narrative.reclaimed.focusSeconds)
+    }
+
+    /// MANDATORY mutant: a `.wellbeing` record stores a fitness GOAL in
+    /// `amountOrGoal`. If the method filter on either dollar figure is dropped,
+    /// an 8,000-step goal is rendered as $8,000. This is the "$10,000 unsettled"
+    /// defect one layer up, and it must never pass.
+    func testAWellbeingRecordNeverMovesADollarFigure() {
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 5), method: .wellbeing, amount: 8_000, goalType: .steps),
+            makeRecord(triggeredAt: date(2026, 4, 5), method: .wellbeing, amount: 10_000, goalType: .steps),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: [], records: records,
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertEqual(narrative.reclaimed.dollarsToFuture, 0,
+                       "a step goal is not money to the member's future")
+        XCTAssertEqual(narrative.reclaimed.dollarsToCauses, 0,
+                       "a step goal is not money to a cause")
+        XCTAssertEqual(narrative.reclaimed.movement,
+                       [LedgerNarrative.Reclaimed.Movement(goalType: .steps, amount: 18_000)])
+
+        for segment in narrative.reclaimed.segments {
+            XCTAssertFalse(segment.contains("$"),
+                           "a fitness-only history rendered a dollar sign: \(segment)")
+        }
+    }
+
+    /// Movement is never combined into one figure. 8,000 steps plus 30 minutes
+    /// is 8,030 of nothing, so each metric keeps its own line and its own unit.
+    func testMovementKeepsEachMetricInItsOwnUnitAndNeverSumsAcrossThem() {
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 5), method: .wellbeing, amount: 8_000, goalType: .steps),
+            makeRecord(triggeredAt: date(2026, 6, 6), method: .wellbeing, amount: 30, goalType: .exerciseMinutes),
+            makeRecord(triggeredAt: date(2026, 5, 6), method: .wellbeing, amount: 30, goalType: .exerciseMinutes),
+        ]
+
+        let reclaimed = LedgerNarrative.compute(
+            period: .month, sessions: [], records: records,
+            selectedCharity: nil, now: now
+        ).reclaimed
+
+        XCTAssertEqual(reclaimed.movement, [
+            .init(goalType: .steps, amount: 8_000),
+            .init(goalType: .exerciseMinutes, amount: 60),
+        ])
+        XCTAssertEqual(reclaimed.segments, ["8,000 steps", "60 min"])
+        XCTAssertFalse(reclaimed.segments.contains("8,060"),
+                       "steps and minutes were summed into a unit that does not exist")
+    }
+
+    /// Only money that MOVED counts, matching the windowed rule above.
+    func testReclaimedCountsOnlyExecutedRecords() {
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 1), method: .future, amount: 25, outcome: .completed),
+            makeRecord(triggeredAt: date(2026, 6, 2), method: .future, amount: 999, outcome: .owed),
+            makeRecord(triggeredAt: date(2026, 6, 3), method: .cause, amount: 999, outcome: .pending),
+            makeRecord(triggeredAt: date(2026, 6, 4), method: .cause, amount: 999, outcome: .expired),
+            makeRecord(triggeredAt: date(2026, 6, 5), method: .wellbeing, amount: 999,
+                       outcome: .owed, goalType: .steps),
+        ]
+
+        let reclaimed = LedgerNarrative.compute(
+            period: .month, sessions: [], records: records,
+            selectedCharity: nil, now: now
+        ).reclaimed
+
+        XCTAssertEqual(reclaimed.dollarsToFuture, 25)
+        XCTAssertEqual(reclaimed.dollarsToCauses, 0)
+        XCTAssertTrue(reclaimed.movement.isEmpty)
+    }
+
+    /// Founder-fixed three-peer order (R3), with the focus figure last per
+    /// §4.5's own enumeration. Inputs are supplied in the WRONG order so a pass
+    /// cannot come from input order leaking through.
+    func testReclaimedSegmentsHoldTheFutureFitnessPhilanthropyOrder() {
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 3), method: .cause, amount: 90),
+            makeRecord(triggeredAt: date(2026, 6, 4), method: .wellbeing, amount: 8_000, goalType: .steps),
+            makeRecord(triggeredAt: date(2026, 6, 5), method: .future, amount: 225),
+        ]
+        let sessions = [makeSession(endedAt: date(2026, 6, 10), durationSeconds: 5_400)]
+
+        let reclaimed = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: records,
+            selectedCharity: nil, now: now
+        ).reclaimed
+
+        XCTAssertEqual(reclaimed.segments,
+                       ["$225 to your future", "8,000 steps", "$90 to causes", "1h 30m held"])
+    }
+
+    /// A member on the savings path has not given $0 to causes; they have not
+    /// chosen causes. Zero segments are omitted rather than invented.
+    func testReclaimedOmitsCurrenciesTheMemberNeverUsed() {
+        let records = [makeRecord(triggeredAt: date(2026, 6, 5), method: .future, amount: 25)]
+
+        let reclaimed = LedgerNarrative.compute(
+            period: .month, sessions: [], records: records,
+            selectedCharity: nil, now: now
+        ).reclaimed
+
+        XCTAssertEqual(reclaimed.segments, ["$25 to your future"])
+        XCTAssertFalse(reclaimed.isEmpty)
+    }
+
+    func testReclaimedIsEmptyWithNoHistoryAtAll() {
+        let reclaimed = LedgerNarrative.compute(
+            period: .month, sessions: [], records: [],
+            selectedCharity: nil, now: now
+        ).reclaimed
+
+        XCTAssertTrue(reclaimed.isEmpty)
+        XCTAssertTrue(reclaimed.segments.isEmpty)
+    }
+
+    // MARK: - Focus Delta (the chip)
+    //
+    // R4: a delta chip ONLY when two real windows both exist. The retired chip
+    // showed a lifetime total as a month-over-month gain against a month that
+    // was never measured.
+
+    func testDeltaIsNilWhenThePreviousWindowHasNoSessions() {
+        let sessions = [makeSession(endedAt: date(2026, 6, 10), durationSeconds: 3_600)]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertNil(narrative.focusSecondsDelta, "a first month has nothing to compare against")
+        XCTAssertNil(narrative.focusDeltaLine, "no comparison, no chip")
+    }
+
+    func testDeltaIsNilWhenTheCurrentWindowHasNoSessions() {
+        let sessions = [makeSession(endedAt: date(2026, 5, 10), durationSeconds: 3_600)]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertNil(narrative.focusSecondsDelta)
+        XCTAssertNil(narrative.focusDeltaLine)
+    }
+
+    /// A window whose only sessions were `.interrupted` contributes no focus
+    /// time. Comparing against that zero would present the current figure as
+    /// growth — the exact shape of the retired chip.
+    func testDeltaIsNilWhenThePreviousWindowHoldsOnlyInterruptedSessions() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 3_600, outcome: .completed),
+            makeSession(endedAt: date(2026, 5, 10), durationSeconds: 3_600, outcome: .interrupted),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertNil(narrative.focusSecondsDelta)
+        XCTAssertNil(narrative.focusDeltaLine)
+    }
+
+    func testDeltaStatesTheDifferenceWhenBothWindowsAreReal() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 9_000),  // 2h 30m
+            makeSession(endedAt: date(2026, 5, 10), durationSeconds: 3_600),  // 1h
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertEqual(narrative.focusSecondsDelta, 5_400)
+        XCTAssertEqual(narrative.focusDeltaLine, "1h 30m more than last month")
+    }
+
+    /// A quieter month is stated, not softened and not hidden. §4.6 forbids
+    /// judging the member; it does not license only reporting good news.
+    func testDeltaStatesALossPlainly() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 3_600),
+            makeSession(endedAt: date(2026, 5, 10), durationSeconds: 9_000),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertEqual(narrative.focusSecondsDelta, -5_400)
+        XCTAssertEqual(narrative.focusDeltaLine, "1h 30m less than last month")
+    }
+
+    /// "0m more than last month" is a comparison that says nothing.
+    func testDeltaUnderAMinuteReadsAsSame() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 3_630),
+            makeSession(endedAt: date(2026, 5, 10), durationSeconds: 3_600),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertEqual(narrative.focusDeltaLine, "Same as last month")
+    }
+
+    /// The delta follows the displayed period, never a hardcoded "month".
+    func testDeltaNamesThePreviousWindowOfTheDisplayedPeriod() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 9_000),
+            makeSession(endedAt: date(2026, 3, 10), durationSeconds: 3_600),  // Q1
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .quarter, sessions: sessions, records: [],
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertEqual(narrative.focusDeltaLine, "1h 30m more than last quarter")
+    }
+
+    // MARK: - Movement Phrase (task #36c — one unit switch, two call sites)
+
+    func testMovementPhraseAndLedgerRowsNameTheSameUnitsIdentically() {
+        for goalType in FitnessGoalType.allCases.map({ Optional($0) }) + [nil] {
+            XCTAssertEqual(
+                LedgerNarrative.movementPhrase(goalType: goalType, amount: 1_200),
+                LedgerView.goalDescription(for: goalType, amount: 1_200),
+                "the ledger row and the reclaimed line disagree about \(String(describing: goalType))"
+            )
+        }
+    }
+
+    // MARK: - Brand Rules (reclaimed surface)
+
+    func testReclaimedAndDeltaCopyCarryNoCelebrationOrPunctuationViolations() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 9_000),
+            makeSession(endedAt: date(2026, 5, 10), durationSeconds: 3_600),
+        ]
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 3), method: .future, amount: 225),
+            makeRecord(triggeredAt: date(2026, 6, 4), method: .cause, amount: 90),
+            makeRecord(triggeredAt: date(2026, 6, 5), method: .wellbeing, amount: 8_000, goalType: .steps),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: records,
+            selectedCharity: nil, now: now
+        )
+        let lines = narrative.reclaimed.segments + [narrative.focusDeltaLine].compactMap { $0 }
+            + [CopyBank.Reclaimed.allTimeKicker, CopyBank.Reclaimed.emptyLine]
+
+        XCTAssertFalse(lines.isEmpty)
+        for line in lines {
+            XCTAssertFalse(line.contains("\u{2014}"), "Em dash found in: \(line)")
+            XCTAssertFalse(line.contains("!"), "Exclamation found in: \(line)")
+            for banned in ["Great", "Nice", "Amazing", "Congrat", "Keep it up", "streak"] {
+                XCTAssertFalse(line.localizedCaseInsensitiveContains(banned),
+                               "celebration vocabulary '\(banned)' found in: \(line)")
+            }
+        }
+    }
+}
+
+// MARK: - DashboardLedgerOrderTests (task #36b)
+//
+// `ledgerImpactLines` was hoisted static for exactly this: the order is founder
+// ruling R3, reordering it is a one-line edit, and no rendering test in the
+// suite would notice. Precedent: `LedgerView.goalDescription`, `groupByDate`.
+
+final class DashboardLedgerOrderTests: XCTestCase {
+
+    /// Built directly rather than through `compute`, so the assertion is about
+    /// the ORDER the view assembles and nothing else.
+    private func narrative(
+        savings: String?, fitness: String?, charity: String?
+    ) -> LedgerNarrative {
+        LedgerNarrative(
+            periodLabel: "This month",
+            focusHours: 1,
+            redirectCount: 3,
+            totalAmountRedirected: 30,
+            charityImpactLine: charity,
+            fitnessImpactLine: fitness,
+            savingsProjectionLine: savings,
+            reclaimed: LedgerNarrative.Reclaimed(
+                dollarsToFuture: 0, dollarsToCauses: 0, movement: [], focusSeconds: 0
+            ),
+            focusSecondsDelta: nil,
+            focusDeltaLine: nil
+        )
+    }
+
+    func testImpactLinesHoldTheFutureFitnessPhilanthropyOrder() {
+        let lines = DashboardView.ledgerImpactLines(
+            from: narrative(savings: "SAVINGS", fitness: "FITNESS", charity: "CHARITY")
+        )
+
+        XCTAssertEqual(lines, ["SAVINGS", "FITNESS", "CHARITY"],
+                       "founder ruling R3: Future, then Fitness, then Philanthropy, on every surface")
+    }
+
+    /// Order survives a missing middle — Fitness dropping out must not promote
+    /// Philanthropy above Future.
+    func testImpactLinesKeepTheOrderWhenOneLineIsAbsent() {
+        let lines = DashboardView.ledgerImpactLines(
+            from: narrative(savings: "SAVINGS", fitness: nil, charity: "CHARITY")
+        )
+
+        XCTAssertEqual(lines, ["SAVINGS", "CHARITY"])
+    }
+
+    func testImpactLinesAreEmptyWithoutANarrative() {
+        XCTAssertEqual(DashboardView.ledgerImpactLines(from: nil), [])
+    }
+}
+
+// MARK: - LedgerDisplayStateTests (task #36d)
+//
+// A corrupt store decodes to zero records. A two-state screen therefore tells a
+// member "your tithes will appear here" while real obligations sit on disk.
+// "Can't read" and "empty" are different facts.
+
+final class LedgerDisplayStateTests: XCTestCase {
+
+    func testUnreadableOutranksEmpty() {
+        XCTAssertEqual(
+            LedgerView.displayState(isUnreadable: true, recordCount: 0),
+            .unreadable,
+            "a corrupt ledger decodes to zero records; rendering the empty state tells the member they owe nothing"
+        )
+    }
+
+    func testUnreadableOutranksRecordsToo() {
+        XCTAssertEqual(LedgerView.displayState(isUnreadable: true, recordCount: 4), .unreadable)
+    }
+
+    func testEmptyOnlyWhenTheStoreIsReadableAndActuallyEmpty() {
+        XCTAssertEqual(LedgerView.displayState(isUnreadable: false, recordCount: 0), .empty)
+    }
+
+    func testRecordsWhenReadableAndPopulated() {
+        XCTAssertEqual(LedgerView.displayState(isUnreadable: false, recordCount: 1), .records)
+    }
+
+    /// Both surfaces read one constant, so they cannot drift into saying
+    /// different things about the same condition (spec §7).
+    func testTheTwoStatesAreDistinctSentences() {
+        XCTAssertNotEqual(CopyBank.Ledger.empty, CopyBank.Ledger.unreadable)
+    }
 }
