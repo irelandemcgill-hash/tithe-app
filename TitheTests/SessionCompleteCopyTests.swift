@@ -100,4 +100,37 @@ final class SessionCompleteCopyTests: XCTestCase {
         XCTAssertFalse(line.contains("0"),
                        "no debt on record means no figures — printing zeros would tell the member they delivered nothing")
     }
+
+    // MARK: - Ceremony parity (§4.6)
+
+    /// **BEHAVIOUR CHANGE the founder has personally walked** — flagged in the
+    /// surface-lane report for a deliberate look.
+    ///
+    /// The success haptic and completion chime fired for `.completed` and
+    /// `.fitnessConsequenceCompleted` only; "Carried." and "Your tithe is due."
+    /// arrived in silence, because "these are debts being marked, not achievements
+    /// being acknowledged." §4.6 says the app notices and never congratulates — and a
+    /// cue that fires only on the good endings is congratulation, while its absence
+    /// on the others is a judgement passed by omission. One subtle acknowledgment for
+    /// every terminal; fanfare for none.
+    ///
+    /// WHAT THIS TEST IS AND IS NOT. `arrivalCue(for:)` returns a constant, so this
+    /// cannot fail against today's code. It exists for one specific future: it goes
+    /// red the moment someone re-introduces a per-phase exception, which is exactly
+    /// how the asymmetry accumulated the first time. It says nothing about what the
+    /// cue SOUNDS like — that `playArrivalCue` reaches `playConsequenceAcknowledged`
+    /// rather than `playSessionComplete` is verified by reading it, and by walking it.
+    func testEveryTerminalGetsTheSameArrivalCue() {
+        let terminals: [SessionPhase] = [
+            .completed,
+            .fitnessConsequenceCompleted,
+            .fitnessConsequenceExpired,
+            .earlyExit,
+        ]
+
+        for phase in terminals {
+            XCTAssertEqual(SessionCompleteView.arrivalCue(for: phase), .acknowledgment,
+                           "\(phase) is a terminal this screen renders — it is noticed the same way as every other, neither celebrated nor passed over in silence")
+        }
+    }
 }

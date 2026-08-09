@@ -233,24 +233,22 @@ struct SessionCompleteView: View {
     // MARK: - Reveal Sequence
 
     /// Stages the two-phase reveal: hero word at 0.8s, then content at 2.2s.
-    /// Fires audio + haptic on the wordRevealed transition for celebratory
-    /// variants only (.completed and .fitnessConsequenceCompleted). Tithe-due
-    /// and fitness-expired arrive in silence — these are debts being marked,
-    /// not achievements being acknowledged.
+    /// Fires one arrival cue on the `wordRevealed` transition — the same cue for
+    /// every terminal. See `arrivalCue(for:)`.
     private func runRevealSequence() {
         // Reduce Motion: collapse to instant show. Fire the haptic + audio
         // immediately since the moment of arrival IS this render.
         if reduceMotion {
             wordRevealed = true
             contentRevealed = true
-            playArrivalCueIfNeeded()
+            playArrivalCue()
             return
         }
 
         withAnimation(.easeOut(duration: 0.8)) {
             wordRevealed = true
         }
-        playArrivalCueIfNeeded()
+        playArrivalCue()
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
             guard isVisible else { return }
@@ -260,16 +258,63 @@ struct SessionCompleteView: View {
         }
     }
 
-    /// Light haptic + brief audio fire at the moment the hero word arrives,
-    /// but only for variants that are completions in any sense. Tithe-due
-    /// and fitness-expired terminal states stay silent.
-    private func playArrivalCueIfNeeded() {
-        switch sessionService.phase {
-        case .completed, .fitnessConsequenceCompleted:
+    // MARK: - Ceremony Parity (spec §4.6)
+
+    /// What the moment of arrival sounds and feels like.
+    ///
+    /// Named as a value rather than played inline so the POLICY — which terminals get
+    /// a cue, and which cue — can be asserted without a device.
+    enum ArrivalCue: Equatable {
+        /// The app noticed. Soft haptic, quiet definitive tone. Every terminal.
+        case acknowledgment
+        /// Fanfare — the success haptic and the completion chime, which is what the
+        /// two "good" terminals fired before this change.
+        ///
+        /// Nothing returns it today. It is kept because the change below is flagged
+        /// for a founder veto: restoring the old behaviour is `return .celebration`
+        /// for those two phases, and the test that pins the ruling only means
+        /// something if there is another answer it could have given.
+        case celebration
+    }
+
+    /// **BEHAVIOUR CHANGE — flagged for a deliberate look (surface-lane, 2026-08-09).**
+    ///
+    /// This screen used to fire a success haptic + the completion chime for
+    /// `.completed` and `.fitnessConsequenceCompleted` only. "Carried." and "Your
+    /// tithe is due." arrived in total silence, on the stated reasoning that "these
+    /// are debts being marked, not achievements being acknowledged."
+    ///
+    /// Spec §4.6 is that the app notices the act and never congratulates. A cue that
+    /// fires only on the two good endings is congratulation — and its ABSENCE on the
+    /// other two is a judgement passed by omission, which is the same law read from
+    /// the other side. So the cue is now uniform, and uniform in the quiet direction:
+    /// every terminal gets one subtle acknowledgment, and no terminal gets fanfare.
+    ///
+    /// The tone changes for the two terminals that already had one. `playSessionComplete`
+    /// (system 1025, the "New Mail"-style chime) is gone from this screen;
+    /// `playConsequenceAcknowledged` (system 1033, "Tock" — documented in `AudioService`
+    /// as "acknowledges that a real transfer or donation just landed; does not
+    /// celebrate it") is what plays instead. Levelling UP — giving a carried gap the
+    /// completion chime — would have congratulated a member for a gap, which is worse
+    /// than the asymmetry it replaced.
+    ///
+    /// Kept in its own commit so it can be reverted alone if the walk disagrees.
+    static func arrivalCue(for phase: SessionPhase) -> ArrivalCue {
+        // Deliberately not a switch. Every terminal this screen renders is treated
+        // identically, and a switch would be an invitation to add the exception back
+        // one case at a time — which is how the previous asymmetry accumulated.
+        _ = phase
+        return .acknowledgment
+    }
+
+    private func playArrivalCue() {
+        switch Self.arrivalCue(for: sessionService.phase) {
+        case .acknowledgment:
             TitheHaptics.tap()
+            AudioService.shared.playConsequenceAcknowledged()
+        case .celebration:
+            TitheHaptics.success()
             AudioService.shared.playSessionComplete()
-        default:
-            break
         }
     }
 
