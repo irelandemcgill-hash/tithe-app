@@ -21,6 +21,34 @@ struct ScheduleEditorView: View {
     private var isEditing: Bool { schedule != nil }
     private static let weekdaySymbols = Calendar.current.weekdaySymbols
 
+    // MARK: - Redirect Picker Options
+
+    /// The redirect segmented control, derived rather than hand-written.
+    ///
+    /// It carried a THIRD label vocabulary — "Savings / Charity / Fitness" — while
+    /// onboarding said "Future / Fitness / Philanthropy" and the ledger said
+    /// "Savings / Charity / Fitness" for its own (destination-aware) reason. A member
+    /// who chose "Future" in onboarding came here and looked for it. The labels now
+    /// come from `CopyBank.Redesign.Onboarding.redirectLabel(for:)`, the founder label
+    /// bank, and the order from `TitheMethod.allCases`, whose declaration order is
+    /// founder ruling R3 (2026-08-09).
+    ///
+    /// The `tag` is the persisted `TitheMethod` rawValue's LOWERCASE CASE NAME, not
+    /// the rawValue — `SchemaV4.FocusSchedule.redirectMethod` stores "future" /
+    /// "wellbeing" / "cause", which is what this picker has always written and what
+    /// `redirectMethod != "wellbeing"` below still reads. Deriving the tag from the
+    /// enum would silently rewrite every stored schedule's method, so it stays an
+    /// explicit mapping.
+    static let redirectOptions: [(label: String, tag: String)] = TitheMethod.allCases.map { method in
+        let tag: String
+        switch method {
+        case .future:    tag = "future"
+        case .wellbeing: tag = "wellbeing"
+        case .cause:     tag = "cause"
+        }
+        return (label: CopyBank.Redesign.Onboarding.redirectLabel(for: method), tag: tag)
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: TitheSpacing.xxl) {
@@ -129,9 +157,9 @@ struct ScheduleEditorView: View {
         sectionGroup(title: "REDIRECT") {
             VStack(spacing: 0) {
                 Picker("Method", selection: $redirectMethod) {
-                    Text("Savings").tag("future")
-                    Text("Charity").tag("cause")
-                    Text("Fitness").tag("wellbeing")
+                    ForEach(Self.redirectOptions, id: \.tag) { option in
+                        Text(option.label).tag(option.tag)
+                    }
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, TitheSpacing.lg)

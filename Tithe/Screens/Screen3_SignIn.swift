@@ -104,7 +104,9 @@ struct Screen3_SignIn: View {
 
                 NoteBlock(items: [
                     .init(key: "Your audit", value: "The feeds you named and the changes you chose."),
-                    .init(key: "Your path", value: "Future, Philanthropy, or Fitness, and your stake."),
+                    // Founder ruling R3 (2026-08-09) governs prose too: Future →
+                    // Fitness → Philanthropy, on every surface.
+                    .init(key: "Your path", value: "Future, Fitness, or Philanthropy, and your stake."),
                     .init(key: "Your schedule", value: "Sessions, on every device you sign in to."),
                 ])
                 .padding(.top, Space.lg)

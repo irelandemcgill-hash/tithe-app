@@ -35,26 +35,40 @@ enum DestinationType: String, CaseIterable, Codable {
 
 // MARK: - Tithe Method
 
+/// The three redirect paths.
+///
+/// CASE ORDER IS A FOUNDER RULING (R3, 2026-08-09): **Future → Fitness →
+/// Philanthropy, on every surface.** The order is declared here so that `allCases`
+/// inherits it and a future surface that iterates the enum gets the ruling for free
+/// rather than re-deciding it. Every list of methods in the app is expected to agree
+/// with `allCases`; `LedgerViewTests` asserts the order and the surfaces that carry
+/// their own arrays assert they match it.
+///
+/// SAFE TO REORDER, checked rather than assumed: the raw values are explicit strings,
+/// so `Codable` and every persisted `selectedMethod` / `redirectMethod` value are
+/// unaffected by the declaration order. Nothing in the app or the tests read
+/// `allCases` by index, and at the time of the reorder nothing read
+/// `TitheMethod.allCases` at all.
 enum TitheMethod: String, CaseIterable, Identifiable, Codable {
     case future = "Your Future"
-    case cause = "A Worthy Cause"
     case wellbeing = "Your Wellbeing"
+    case cause = "A Worthy Cause"
 
     var id: String { rawValue }
 
     var subtitle: String {
         switch self {
         case .future: return "A deposit into the life you're building."
-        case .cause: return "A contribution to something greater than this moment."
         case .wellbeing: return "An investment in the body that carries you."
+        case .cause: return "A contribution to something greater than this moment."
         }
     }
 
     var iconName: String {
         switch self {
         case .future: return "building.columns.fill"
-        case .cause: return "heart.fill"
         case .wellbeing: return "figure.run"
+        case .cause: return "heart.fill"
         }
     }
 }

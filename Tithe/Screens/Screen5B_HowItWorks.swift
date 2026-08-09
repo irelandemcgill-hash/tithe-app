@@ -4,8 +4,11 @@ import SwiftUI
 //
 // Primer before the fork: the shape of the deal, no choice yet. Paper (mist)
 // ground; a combined display headline + sentence-case subhead; the three paths
-// shown as SilverCards (Move / Save / Give), scrollable; pinned solid Continue.
-// Order: Fitness → Savings → Philanthropy (locked). Copy: LOCKED v2 doc.
+// shown as SilverCards (Save / Move / Give), scrollable; pinned solid Continue.
+// Order: Future → Fitness → Philanthropy — founder ruling R3 (2026-08-09), which
+// governs EVERY surface. The "(locked)" Fitness-first annotation this comment used
+// to carry is stale and loses; the rows now derive their order from
+// TitheMethod.allCases. Copy: LOCKED v2 doc.
 // Calm staggered opacity reveal; Reduce Motion shows all.
 
 struct Screen5B_HowItWorks: View {
@@ -14,12 +17,16 @@ struct Screen5B_HowItWorks: View {
 
     @State private var visibleRows = 0
 
-    private struct HowRow { let verb: String; let line: String }
+    /// Each row IS a path, so it carries the method it stands for — the field is what
+    /// lets the order be checked against the ruling instead of against a copy of
+    /// itself.
+    struct HowRow { let method: TitheMethod; let verb: String; let line: String }
 
-    private let rows: [HowRow] = [
-        HowRow(verb: "Move", line: "Your body doesn't negotiate with your feed."),
-        HowRow(verb: "Save", line: "See it through, or fund your future either way."),
-        HowRow(verb: "Give", line: "See it through, or fund something worth leaving for."),
+    /// Founder ruling R3 (2026-08-09): Future → Fitness → Philanthropy.
+    static let rows: [HowRow] = [
+        HowRow(method: .future, verb: "Save", line: "See it through, or fund your future either way."),
+        HowRow(method: .wellbeing, verb: "Move", line: "Your body doesn't negotiate with your feed."),
+        HowRow(method: .cause, verb: "Give", line: "See it through, or fund something worth leaving for."),
     ]
 
     var body: some View {
@@ -43,7 +50,7 @@ struct Screen5B_HowItWorks: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: Space.sm) {
-                        ForEach(Array(rows.enumerated()), id: \.element.verb) { index, row in
+                        ForEach(Array(Self.rows.enumerated()), id: \.element.verb) { index, row in
                             SilverCard(name: row.verb, subtitle: row.line, isSelected: false, action: {})
                                 .appReveal(visibleRows > index)
                         }
@@ -67,8 +74,8 @@ struct Screen5B_HowItWorks: View {
                 )
         }
         .onAppear {
-            if reduceMotion { visibleRows = rows.count; return }
-            for index in 0..<rows.count {
+            if reduceMotion { visibleRows = Self.rows.count; return }
+            for index in 0..<Self.rows.count {
                 withAnimation(AppMotion.easeOut(0.5).delay(0.15 + Double(index) * AppMotion.staggerStep)) {
                     visibleRows = index + 1
                 }

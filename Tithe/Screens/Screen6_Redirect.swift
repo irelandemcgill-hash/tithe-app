@@ -5,7 +5,10 @@ import SwiftUI
 // The method choice — sets selectedMethod and makes all later copy method-aware.
 // A SilverCard feed (metallic gradient cards) on the mist canvas; selection
 // marks the chosen card in oxblood (the one accent) and does NOT auto-advance.
-// Order: Fitness → Future → Philanthropy (locked). Copy: LOCKED v2 doc.
+// Order: Future → Fitness → Philanthropy — founder ruling R3 (2026-08-09), which
+// governs EVERY surface and supersedes the "(locked)" Fitness-first annotation this
+// comment used to carry. The card list derives its order from TitheMethod.allCases
+// so it cannot drift from the ruling again. Copy: LOCKED v2 doc.
 //
 // Path labels are DISPLAY-ONLY — persisted TitheMethod rawValues are unchanged;
 // stored data and money routing are safe.
@@ -20,7 +23,7 @@ struct Screen6_Redirect: View {
     /// frame is identical; the measurement replaces it before interaction.
     @State private var pillClearance: CGFloat = 116
 
-    private struct PathCard {
+    struct PathCard {
         let method: TitheMethod
         let title: String
         let description: String
@@ -29,19 +32,23 @@ struct Screen6_Redirect: View {
     /// The savings path is offered only while the launch flag allows it —
     /// the kill-switch seam. Charity and fitness are never gated.
     private var cards: [PathCard] {
-        allCards.filter { $0.method != .future || launchConfig.savingsEnabled }
+        Self.allCards.filter { $0.method != .future || launchConfig.savingsEnabled }
     }
 
-    private let allCards: [PathCard] = [
-        PathCard(
-            method: .wellbeing,
-            title: "Fitness",
-            description: "Your attention protects your health goals. Every distraction becomes a reason to move."
-        ),
+    /// Founder ruling R3 (2026-08-09): Future → Fitness → Philanthropy. Static and
+    /// non-private so the order is assertable — it was Fitness-first here, annotated
+    /// "(locked)", while the Settings method switcher one file down already ran
+    /// Future-first. Two hand-maintained lists is how they disagreed.
+    static let allCards: [PathCard] = [
         PathCard(
             method: .future,
             title: "Future",
             description: "Your attention funds your financial future. Every distraction becomes a deposit."
+        ),
+        PathCard(
+            method: .wellbeing,
+            title: "Fitness",
+            description: "Your attention protects your health goals. Every distraction becomes a reason to move."
         ),
         PathCard(
             method: .cause,
@@ -263,9 +270,11 @@ struct MethodSwitcherSheet: View {
     /// so activation day flips it selectable everywhere with no new build.
     /// While dark it renders dimmed with an honest sublabel instead of
     /// vanishing — the member sees the full product, not a two-path app.
-    /// Order is a founder ruling (build-23 walk, 2026-08-03): Future first,
-    /// then Fitness, then Philanthropy — always.
-    private let methods: [TitheMethod] = [.future, .wellbeing, .cause]
+    /// Order is a founder ruling (build-23 walk, 2026-08-03, restated and extended to
+    /// every surface as R3 on 2026-08-09): Future first, then Fitness, then
+    /// Philanthropy — always. Derived from `TitheMethod.allCases`, whose declaration
+    /// order now IS the ruling, rather than repeated by hand.
+    static let methods: [TitheMethod] = TitheMethod.allCases
 
     private func isSelectable(_ m: TitheMethod) -> Bool {
         m != .future || LaunchConfigService.shared.savingsEnabled
@@ -308,7 +317,7 @@ struct MethodSwitcherSheet: View {
                         // frozen persistence keys that leaked into the UI on
                         // the first cut of this sheet (founder finding,
                         // build-23 walk). Same for the sublabels.
-                        ForEach(methods) { m in
+                        ForEach(Self.methods) { m in
                             SilverCard(
                                 name: CopyBank.Redesign.Onboarding.redirectLabel(for: m),
                                 subtitle: isSelectable(m)
