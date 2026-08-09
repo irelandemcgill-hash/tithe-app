@@ -16,6 +16,18 @@ rm -f /tmp/tithe-ios-tests.log /tmp/tithe-backend-tests.log /tmp/tithe-release-b
 SIMULATOR="${TITHE_SIM:-iPhone 17}"
 DEST="platform=iOS Simulator,name=$SIMULATOR"
 
+# A dedicated DerivedData, deliberately NOT Xcode's default for this checkout.
+# 2026-08-09: the default instance served phantom "There is no XCFramework found"
+# errors on incremental Release builds — files verifiably on disk, XCBBuildService
+# state poisoned by a day of concurrent worktree builds and mid-build kills, and
+# the poison survived full DerivedData deletion because daemon/global state is
+# keyed to the path. A cold-then-incremental probe in an isolated path was green
+# both times. Isolating the gate from the GUI's instance costs one cold build the
+# first time and removes the shared-state failure class permanently. CI is
+# unaffected (fresh runner either way). Override with TITHE_DD if needed.
+DERIVED_DATA="${TITHE_DD:-$HOME/Library/Developer/Xcode/DerivedData/tithe-shipcheck}"
+XCB=(-derivedDataPath "$DERIVED_DATA")
+
 # Test-count floors.
 #
 # A suite that runs nothing reports "Executed 0 tests, with 0 failures" — a line
@@ -42,7 +54,7 @@ note() { printf '\n=== %s ===\n' "$1"; }
 fail() { printf '  FAIL: %s\n' "$1"; FAILED=1; }
 
 note "iOS tests ($SIMULATOR)"
-xcodebuild test -scheme Tithe -destination "$DEST" 2>&1 | tee /tmp/tithe-ios-tests.log | grep -E "Executed [0-9]+ tests, with" | tail -2
+xcodebuild test -scheme Tithe -destination "$DEST" "${XCB[@]}" 2>&1 | tee /tmp/tithe-ios-tests.log | grep -E "Executed [0-9]+ tests, with" | tail -2
 ios_status="${PIPESTATUS[0]}"
 
 # Anchor to the ONE summary that describes the whole run.
@@ -92,7 +104,7 @@ else
 fi
 
 note "Release build"
-xcodebuild build -scheme Tithe -configuration Release -destination "$DEST" -quiet 2>&1 | tee /tmp/tithe-release-build.log | grep -E "error: " | head -5
+xcodebuild build -scheme Tithe -configuration Release -destination "$DEST" "${XCB[@]}" -quiet 2>&1 | tee /tmp/tithe-release-build.log | grep -E "error: " | head -5
 build_status="${PIPESTATUS[0]}"
 if [ "$build_status" -ne 0 ] || grep -qE "error: " /tmp/tithe-release-build.log; then
   fail "release build has errors"
