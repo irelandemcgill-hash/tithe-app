@@ -190,14 +190,19 @@ struct LedgerView: View {
     // MARK: - Reload
 
     private func reload() {
-        // One decode per reload: the aggregate helpers each re-decode the
-        // full history internally, so derive both from a single loadAll()
-        // (2026-07 hardening; fires on every foreground).
-        let all = ConsequenceStore().loadAll()
-        records = LedgerView.groupByDate(all)
-        let outstanding = all.filter(\.isOutstanding)
-        outstandingTotal = outstanding.reduce(0) { $0 + $1.amountOrGoal }
-        outstandingCount = outstanding.count
+        // The money aggregates go through ConsequenceStore's guarded accessors,
+        // NOT a local reduce. `.wellbeing` records store a STEP/MINUTE GOAL in
+        // `amountOrGoal`, so an unguarded sum renders one owed fitness record as
+        // "$10,000 unsettled" here while the dashboard — which already reads the
+        // accessors — says $0. Same question, two answers (spec §7).
+        //
+        // This costs extra decodes per reload versus the previous single
+        // loadAll() (2026-07 hardening), which is the price of one shared
+        // implementation; the dashboard already pays it on the same data.
+        let store = ConsequenceStore()
+        records = LedgerView.groupByDate(store.loadAll())
+        outstandingTotal = store.outstandingTotal()
+        outstandingCount = store.outstandingDollarCount()
     }
 
     // MARK: - Fulfill Confirmation
@@ -267,6 +272,25 @@ struct LedgerView: View {
                 let label = dayDate.formatted(.dateTime.weekday(.wide).month(.wide).day())
                 return (label, sortedRecords)
             }
+    }
+
+    // MARK: - Fitness Goal Formatting (static for testability)
+
+    /// Row text for a `.wellbeing` record, whose `amountOrGoal` holds a fitness
+    /// GOAL rather than dollars. Every branch groups its digits, so a four-figure
+    /// goal never renders "1200 min" beside "1,200 steps".
+    ///
+    /// `nil` goal type means the record was written before a goal was configured;
+    /// "goal" is the only noun that stays true when the unit is unknown.
+    static func goalDescription(for goalType: FitnessGoalType?, amount: Double) -> String {
+        let value = Int(amount).formatted()
+        switch goalType {
+        case .steps:           return "\(value) steps"
+        case .activeCalories:  return "\(value) cal"
+        case .exerciseMinutes: return "\(value) min"
+        case .specificWorkout: return "\(value) workouts"
+        case nil:              return "\(value) goal"
+        }
     }
 }
 
@@ -398,25 +422,7 @@ private struct LedgerRowView: View {
         case .future, .cause:
             return String(format: "$%.2f", record.amountOrGoal)
         case .wellbeing:
-            let goalDesc = goalDescription(for: record.goalType, amount: record.amountOrGoal)
-            return goalDesc
-        }
-    }
-
-    private func goalDescription(for goalType: FitnessGoalType?, amount: Double) -> String {
-        switch goalType {
-        case .steps:
-            return "\(Int(amount).formatted()) steps"
-        case .activeCalories:
-            return "\(Int(amount).formatted()) cal"
-        case .specificWorkout:
-            return "\(Int(amount).formatted()) workouts"
-        case .exerciseMinutes:
-            return "\(Int(amount)) min"
-        case .specificWorkout:
-            return "\(Int(amount)) min workout"
-        case nil:
-            return "\(Int(amount)) goal"
+            return LedgerView.goalDescription(for: record.goalType, amount: record.amountOrGoal)
         }
     }
 }

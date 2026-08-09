@@ -843,7 +843,11 @@ struct DashboardView: View {
         // sit on disk. Say so instead of lying by omission. (audit P1)
         ledgerUnreadable = store.isUnreadable
         unsettledTotal = store.outstandingTotal()
-        unsettledCount = store.outstandingOwed().count
+        // Counts the same population the total sums. `outstandingOwed().count`
+        // included owed `.wellbeing` records, which contribute no dollars — the
+        // line would have read "$10 unsettled across 2 sessions" off one $10
+        // obligation. Same accessor as the ledger header, same answer (spec §7).
+        unsettledCount = store.outstandingDollarCount()
         // Method-scoped fulfilled total for the module's "given"/"redirected"
         // line. Wellbeing never shows a money context value; skip the read.
         if activeMethod != .wellbeing {
@@ -1294,13 +1298,16 @@ struct DashboardView: View {
         LedgerNarrative.formatDollars(ledgerNarrative?.totalAmountRedirected ?? 0)
     }
 
-    /// The non-nil impact lines, in fixed order: charity, fitness, savings.
+    /// The non-nil impact lines in the founder-fixed three-peer order — Future,
+    /// then Fitness, then Philanthropy (build-23 walk, 2026-08-03; the ruling is
+    /// documented at `Screen6_Redirect.methods`). The paths are peers, so the one
+    /// order is the same everywhere a member meets all three.
     private var ledgerImpactLines: [String] {
         guard let narrative = ledgerNarrative else { return [] }
         return [
-            narrative.charityImpactLine,
-            narrative.fitnessImpactLine,
             narrative.savingsProjectionLine,
+            narrative.fitnessImpactLine,
+            narrative.charityImpactLine,
         ].compactMap { $0 }
     }
 

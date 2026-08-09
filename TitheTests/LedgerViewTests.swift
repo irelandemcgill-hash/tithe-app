@@ -120,6 +120,28 @@ final class LedgerViewTests: XCTestCase {
         XCTAssertEqual(ConsequenceOutcome.pending.ledgerLabel, "In progress")
         XCTAssertEqual(ConsequenceOutcome.expired.ledgerLabel, "Expired")
     }
+
+    // MARK: - Fitness Goal Row Text
+
+    func testGoalDescriptionNamesEachGoalTypeWithItsOwnUnit() {
+        XCTAssertEqual(LedgerView.goalDescription(for: .steps, amount: 8000), "8,000 steps")
+        XCTAssertEqual(LedgerView.goalDescription(for: .activeCalories, amount: 500), "500 cal")
+        XCTAssertEqual(LedgerView.goalDescription(for: .exerciseMinutes, amount: 30), "30 min")
+        XCTAssertEqual(LedgerView.goalDescription(for: .specificWorkout, amount: 2), "2 workouts")
+        XCTAssertEqual(LedgerView.goalDescription(for: nil, amount: 5), "5 goal")
+    }
+
+    /// Every unit groups its digits, so four-figure goals cannot render
+    /// "1200 min" in a list beside "1,200 steps".
+    func testGoalDescriptionGroupsDigitsForEveryGoalType() {
+        let allTypes: [FitnessGoalType?] = [.steps, .activeCalories, .exerciseMinutes,
+                                            .specificWorkout, nil]
+        for goalType in allTypes {
+            let text = LedgerView.goalDescription(for: goalType, amount: 1200)
+            XCTAssertTrue(text.hasPrefix(1200.formatted()),
+                          "\(String(describing: goalType)) rendered ungrouped: \(text)")
+        }
+    }
 }
 
 // MARK: - LedgerNarrativeTests
@@ -164,18 +186,22 @@ final class LedgerNarrativeTests: XCTestCase {
         )
     }
 
+    /// `goalType` defaults to `.steps` for wellbeing records (the onboarding
+    /// default) and nil otherwise; pass it explicitly to exercise the other
+    /// fitness metrics, including an unstamped wellbeing record.
     private func makeRecord(
         triggeredAt: Date,
         method: TitheMethod,
         amount: Double,
-        outcome: ConsequenceOutcome = .completed
+        outcome: ConsequenceOutcome = .completed,
+        goalType: FitnessGoalType? = nil
     ) -> ConsequenceRecord {
         ConsequenceRecord(
             id: UUID(),
             triggeredAt: triggeredAt,
             method: method,
             amountOrGoal: amount,
-            goalType: method == .wellbeing ? .steps : nil,
+            goalType: goalType ?? (method == .wellbeing ? .steps : nil),
             outcome: outcome
         )
     }
@@ -311,9 +337,15 @@ final class LedgerNarrativeTests: XCTestCase {
             makeSession(endedAt: date(2026, 5, 10), durationSeconds: 1800, outcome: .earlyExit,
                         fitnessStart: 2000, fitnessUnlock: 2500),
         ]
+        // The record is what names the unit — "steps" is read off its goal type,
+        // not assumed from the number.
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 10), method: .wellbeing, amount: 8000,
+                       goalType: .steps),
+        ]
 
         let narrative = LedgerNarrative.compute(
-            period: .month, sessions: sessions, records: [],
+            period: .month, sessions: sessions, records: records,
             selectedCharity: nil, now: now
         )
 
@@ -328,14 +360,96 @@ final class LedgerNarrativeTests: XCTestCase {
             makeSession(endedAt: date(2026, 6, 10), durationSeconds: 1800, outcome: .earlyExit,
                         fitnessStart: 1000, fitnessUnlock: 1750),
         ]
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 10), method: .wellbeing, amount: 8000,
+                       goalType: .steps),
+        ]
 
         let narrative = LedgerNarrative.compute(
-            period: .month, sessions: sessions, records: [],
+            period: .month, sessions: sessions, records: records,
             selectedCharity: nil, now: now
         )
 
         XCTAssertEqual(narrative.fitnessImpactLine, "Your redirects added 750 steps this month.")
         XCTAssertFalse(narrative.fitnessImpactLine?.contains("more than") ?? true)
+    }
+
+    // MARK: - Fitness Metric Noun (spec §3 Family 3)
+
+    /// A member whose goal is logged workouts must not be told "steps". The noun
+    /// is read off the period's newest wellbeing record, and matches the noun
+    /// every other fitness surface uses for the same goal type.
+    func testFitnessLineNamesWorkoutsForASpecificWorkoutGoal() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 1800, outcome: .earlyExit,
+                        fitnessStart: 0, fitnessUnlock: 3),
+        ]
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 10), method: .wellbeing, amount: 3,
+                       goalType: .specificWorkout),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: records,
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertEqual(narrative.fitnessImpactLine,
+                       "Your redirects added 3 workouts this month.")
+    }
+
+    func testFitnessLineNamesEachConfiguredMetric() {
+        let cases: [(FitnessGoalType, String)] = [
+            (.steps, "Your redirects added 750 steps this month."),
+            (.activeCalories, "Your redirects added 750 calories this month."),
+            (.exerciseMinutes, "Your redirects added 750 active minutes this month."),
+            (.specificWorkout, "Your redirects added 750 workouts this month."),
+        ]
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 1800, outcome: .earlyExit,
+                        fitnessStart: 1000, fitnessUnlock: 1750),
+        ]
+
+        for (goalType, expected) in cases {
+            let narrative = LedgerNarrative.compute(
+                period: .month,
+                sessions: sessions,
+                records: [makeRecord(triggeredAt: date(2026, 6, 10), method: .wellbeing,
+                                     amount: 8000, goalType: goalType)],
+                selectedCharity: nil, now: now
+            )
+            XCTAssertEqual(narrative.fitnessImpactLine, expected,
+                           "\(goalType) must be named with its own unit")
+        }
+    }
+
+    /// When no wellbeing record in the period carries a goal type, the delta's
+    /// unit is unknown. The sentence must not print a guessed unit as fact.
+    func testFitnessLineUsesUnitNeutralPhraseWhenGoalTypeIsUnknown() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 10), durationSeconds: 1800, outcome: .earlyExit,
+                        fitnessStart: 1000, fitnessUnlock: 1750),
+        ]
+        // A wellbeing redirect that ran with no configured goal — the only writer
+        // that produces a nil goal type (ConsequenceService, `fitnessGoal?.primary.type`).
+        let unstamped = ConsequenceRecord(
+            id: UUID(),
+            triggeredAt: date(2026, 6, 10),
+            method: .wellbeing,
+            amountOrGoal: 0,
+            goalType: nil,
+            outcome: .completed
+        )
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [unstamped],
+            selectedCharity: nil, now: now
+        )
+
+        XCTAssertEqual(narrative.fitnessImpactLine,
+                       "Your redirects added 750 toward your fitness goal this month.")
+        XCTAssertFalse(narrative.fitnessImpactLine?.contains("steps") ?? true,
+                       "an unknown unit must never be printed as steps")
     }
 
     func testFitnessLineNilWithoutPositiveDeltas() {
@@ -484,5 +598,45 @@ final class LedgerNarrativeTests: XCTestCase {
 
     func testWeeklyRecapNilWhenNothingHappened() {
         XCTAssertNil(LedgerNarrative.weeklyRecap(sessions: [], records: [], now: now))
+    }
+
+    // MARK: - Three-Peer Order (founder ruling, build-23 walk 2026-08-03)
+
+    /// Future, then Fitness, then Philanthropy — the one order a member meets the
+    /// three paths in, everywhere. Asserted on the rendered sentence, not on the
+    /// array that builds it, because the sentence is what the member reads.
+    func testWeeklyRecapNamesMethodsInFounderFixedOrder() {
+        let recapNow = date(2026, 6, 10)
+        let sessions = [makeSession(endedAt: recapNow, durationSeconds: 3600)]
+        // Deliberately supplied charity-first so a passing assertion cannot come
+        // from the input order leaking through.
+        let records = [
+            makeRecord(triggeredAt: recapNow, method: .cause, amount: 5),
+            makeRecord(triggeredAt: recapNow, method: .wellbeing, amount: 8000),
+            makeRecord(triggeredAt: recapNow, method: .future, amount: 5),
+        ]
+
+        let recap = LedgerNarrative.weeklyRecap(sessions: sessions, records: records, now: recapNow)
+
+        XCTAssertEqual(
+            recap,
+            "You focused for 1h across 1 session this week. 3 redirects happened. They went to savings, fitness, and charity. Next week is unwritten."
+        )
+    }
+
+    /// The two-method join must follow the same order — "savings and fitness",
+    /// never "fitness and savings".
+    func testWeeklyRecapTwoMethodJoinFollowsTheSameOrder() {
+        let recapNow = date(2026, 6, 10)
+        let sessions = [makeSession(endedAt: recapNow, durationSeconds: 3600)]
+        let records = [
+            makeRecord(triggeredAt: recapNow, method: .wellbeing, amount: 8000),
+            makeRecord(triggeredAt: recapNow, method: .future, amount: 5),
+        ]
+
+        let recap = LedgerNarrative.weeklyRecap(sessions: sessions, records: records, now: recapNow)
+
+        XCTAssertTrue(recap?.contains("They went to savings and fitness.") ?? false,
+                      "expected savings before fitness, got: \(recap ?? "nil")")
     }
 }

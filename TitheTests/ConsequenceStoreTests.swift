@@ -279,4 +279,21 @@ final class ConsequenceStoreTests: XCTestCase {
         XCTAssertEqual(store.outstandingTotal(), 10,
                        "step goals must never be summed as dollars")
     }
+
+    /// The unsettled line renders total and count in one sentence — "$10 unsettled
+    /// across N sessions" — so the count must describe the population the total
+    /// sums. An owed `.wellbeing` record contributes no dollars, so it must not
+    /// inflate N and imply a second money obligation that does not exist.
+    func testOutstandingDollarCount_countsOnlyTheRecordsTheTotalSums() {
+        store.append(makeRecord(method: .cause, amountOrGoal: 10, outcome: .owed))
+        store.append(makeRecord(method: .wellbeing, amountOrGoal: 8000, outcome: .owed))
+        store.append(makeRecord(method: .future, amountOrGoal: 20, outcome: .pending))
+
+        XCTAssertEqual(store.outstandingOwed().count, 2,
+                       "precondition: both owed records are outstanding")
+        XCTAssertEqual(store.outstandingDollarCount(), 1,
+                       "only the cause record owes dollars")
+        XCTAssertEqual(store.outstandingTotal(), 10, accuracy: 0.001,
+                       "and it is the one the total sums")
+    }
 }

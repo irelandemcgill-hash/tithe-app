@@ -123,9 +123,25 @@ struct ConsequenceStore {
     /// makes this latent rather than live — but the guard costs nothing and the
     /// sibling already has it (audit P1).
     func outstandingTotal() -> Double {
-        outstandingOwed()
-            .filter { $0.method != .wellbeing }
+        outstandingDollarOwed()
             .reduce(0) { $0 + $1.amountOrGoal }
+    }
+
+    /// Count of the records `outstandingTotal()` sums — NOT of every outstanding
+    /// record. Both unsettled surfaces render the two figures inside one sentence
+    /// ("$30 unsettled across 2 sessions"), so a count taken from the unfiltered
+    /// `outstandingOwed()` would attribute the dollar figure to sessions that never
+    /// owed dollars. Owed `.wellbeing` obligations are real obligations; they are
+    /// surfaced on their own ledger rows, not on the money line.
+    func outstandingDollarCount() -> Int {
+        outstandingDollarOwed().count
+    }
+
+    /// The outstanding records that carry a DOLLAR obligation. Single source for
+    /// the unsettled total and its count so the two can never disagree about the
+    /// population they describe.
+    private func outstandingDollarOwed() -> [ConsequenceRecord] {
+        outstandingOwed().filter { $0.method != .wellbeing }
     }
 
     /// True when a persisted ledger exists but cannot be decoded.

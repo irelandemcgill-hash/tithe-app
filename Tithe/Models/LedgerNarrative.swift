@@ -106,7 +106,8 @@ struct LedgerNarrative: Equatable {
             "You redirected %@ to %@ %@. That is %@ toward work that matters."
 
         /// Fitness impact base sentence. Placeholders: formatted delta
-        /// ("750"), metric noun ("steps"), period word ("this month").
+        /// ("750"), metric noun ("steps") or the unknown-unit fallback
+        /// phrase, period word ("this month").
         static let fitnessImpact = "Your redirects added %@ %@ %@."
 
         /// Fitness comparison sentence, appended ONLY when the previous
@@ -307,15 +308,16 @@ struct LedgerNarrative: Equatable {
         return sentences.joined(separator: " ")
     }
 
-    /// Plain method words in a fixed order (savings, charity, fitness),
-    /// joined as English prose: "savings", "savings and charity",
-    /// "savings, charity, and fitness".
+    /// Plain method words in the founder-fixed three-peer order — Future,
+    /// then Fitness, then Philanthropy (build-23 walk, 2026-08-03; the ruling
+    /// is documented at `Screen6_Redirect.methods`). Joined as English prose:
+    /// "savings", "savings and fitness", "savings, fitness, and charity".
     private static func methodWords(for records: [ConsequenceRecord]) -> String {
         let present = Set(records.map(\.method))
         var words: [String] = []
         if present.contains(.future) { words.append("savings") }
-        if present.contains(.cause) { words.append("charity") }
         if present.contains(.wellbeing) { words.append("fitness") }
+        if present.contains(.cause) { words.append("charity") }
         switch words.count {
         case 0:  return ""
         case 1:  return words[0]
@@ -363,7 +365,7 @@ struct LedgerNarrative: Equatable {
     /// equal-length window has a nonzero baseline AND the current delta
     /// exceeds it (division guarded; "more" stays literally true).
     /// Metric noun comes from the period's wellbeing consequence records
-    /// (the primary goal type stamped at trigger time); defaults to "steps".
+    /// (the primary goal type stamped at trigger time); see `metricNoun`.
     private static func fitnessLine(
         period: Period,
         window: DateInterval,
@@ -402,18 +404,29 @@ struct LedgerNarrative: Equatable {
             .reduce(0, +)
     }
 
-    /// Noun for the fitness delta. Steps is always the primary onboarding
-    /// metric, so "steps" is the honest default; when the period's wellbeing
-    /// records carry a different primary goal type, use its noun.
+    /// Noun for the fitness delta, taken from the primary goal type stamped on
+    /// the period's most recent wellbeing record. The nouns match every other
+    /// surface that names a fitness metric (`SessionSetupView`,
+    /// `SessionLiveActivityController`, `FitnessExitDecisionView`, the dashboard
+    /// fitness module).
+    ///
+    /// `nil` means the goal type is genuinely unknown — no wellbeing record in
+    /// the period carried one — and the delta's unit is whatever goal was
+    /// running, so naming any specific metric would be a guess printed as fact
+    /// ("added 750 steps" when the member was counting calories). The neutral
+    /// phrase keeps the sentence true for every unit: "Your redirects added 750
+    /// toward your fitness goal this month."
     private static func metricNoun(for records: [ConsequenceRecord]) -> String {
         let goalType = records
             .filter { $0.method == .wellbeing }
             .sorted { $0.triggeredAt > $1.triggeredAt }
             .first?.goalType
         switch goalType {
-        case .activeCalories:          return "calories"
-        case .exerciseMinutes:         return "active minutes"
-        case .steps, .specificWorkout, nil: return "steps"
+        case .steps:           return "steps"
+        case .activeCalories:  return "calories"
+        case .exerciseMinutes: return "active minutes"
+        case .specificWorkout: return "workouts"
+        case nil:              return "toward your fitness goal"
         }
     }
 
