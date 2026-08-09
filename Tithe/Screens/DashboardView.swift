@@ -679,7 +679,10 @@ struct DashboardView: View {
                 shieldTitle: "Shield ready — apps locked during sessions",
                 shieldSubtitle: "Your chosen apps go quiet while a session runs",
                 shieldCaption: "\(pluralised(sessions, "session")) logged so far.",
-                contextValue: "\(Int(healthKit.stepsToday)) steps",
+                // `.formatted()`: this rendered "8432 steps" — the same ungrouped-digit
+                // defect the fitness surfaces have been closing one site at a time,
+                // and the headline figure on the wellbeing dashboard card.
+                contextValue: "\(Int(healthKit.stepsToday).formatted()) steps",
                 contextChip: "today",
                 // Was "Movement unlocks your apps when a session breaks early." —
                 // unlock framing on a REFLECTIVE surface, which §4.4 reserves for the

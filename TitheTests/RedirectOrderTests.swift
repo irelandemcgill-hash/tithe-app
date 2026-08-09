@@ -69,33 +69,55 @@ final class RedirectOrderTests: XCTestCase {
 
     // MARK: - Settings
 
-    /// Already correct at ruling time — kept so it stays that way, and so the
-    /// derivation from `allCases` is load-bearing rather than coincidental.
-    func testSettingsMethodSwitcherFollowsTheRuling() {
+    /// TAUTOLOGICAL TODAY, AND KEPT ANYWAY — stated plainly rather than dressed up.
+    ///
+    /// `MethodSwitcherSheet.methods` IS `TitheMethod.allCases`, so this asserts
+    /// X == X and passes against any enum order, including a reversed one. It pins
+    /// nothing about the ruling; `testTitheMethodDeclarationOrderIsTheRuling` does
+    /// that.
+    ///
+    /// What it does pin is the DERIVATION. This list was a hand-written literal until
+    /// R3, and the failure mode it guards is someone re-hardcoding it — at which
+    /// point this test starts being able to fail, which is the whole point of leaving
+    /// it here.
+    func testSettingsMethodSwitcherDerivesItsOrderRatherThanRestatingIt() {
         XCTAssertEqual(MethodSwitcherSheet.methods, TitheMethod.allCases)
     }
 
     // MARK: - Schedules
 
-    /// The picker that carried a THIRD vocabulary ("Savings / Charity / Fitness") in
-    /// its own order. Both halves are asserted: a fix that reordered the segments
-    /// while leaving "Savings" in place would still send a member who chose "Future"
-    /// in onboarding looking for a word that is not there.
-    func testScheduleEditorRedirectPickerFollowsTheRulingAndTheFounderLabels() {
+    /// TAUTOLOGICAL TODAY, for the same reason as the switcher test above, and kept
+    /// for the same reason: both sides of this comparison are built by mapping
+    /// `redirectLabel` over `allCases`, so it passes against any enum order and
+    /// cannot fail while the derivation holds.
+    ///
+    /// What it guards is the picker going back to hand-written segments. It carried a
+    /// THIRD vocabulary ("Savings / Charity / Fitness") in its own order until R3, and
+    /// a reviewer restoring literals — reordered but still saying "Savings" — is the
+    /// regression that would make this test go red. The ORDER claim is
+    /// `testTitheMethodDeclarationOrderIsTheRuling`'s; the LABEL claim is only as
+    /// strong as `redirectLabel` itself, which is founder-owned copy.
+    func testScheduleEditorRedirectPickerDerivesItsLabelsFromTheFounderBank() {
         XCTAssertEqual(ScheduleEditorView.redirectOptions.map(\.label),
                        TitheMethod.allCases.map { CopyBank.Redesign.Onboarding.redirectLabel(for: $0) },
                        "one label vocabulary, in the ruling's order")
     }
 
-    /// The half of that picker the ruling must NOT change. `redirectMethod` on a
-    /// persisted `FocusSchedule` stores the lowercase case name, and
+    /// The half of that picker the ruling must NOT rename. A schedule the EDITOR
+    /// wrote stores the lowercase case name in `redirectMethod`, and
     /// `ScheduleEditorView` branches on the literal "wellbeing" to decide whether to
     /// show the amount field. Deriving the tag from `TitheMethod.rawValue` would write
     /// "Your Future" into every schedule a member edits and silently orphan the ones
     /// already stored.
+    ///
+    /// Unlike the two tests above this one is NOT tautological — the expectation is a
+    /// literal, so it pins both the spellings and their order, and it fails against a
+    /// reversed enum. That is deliberate: reordering the segments is a visible product
+    /// change that should be made on purpose, and this is the test that makes someone
+    /// look at the persisted strings while they do it.
     func testScheduleEditorPickerTagsStayThePersistedCaseNames() {
         XCTAssertEqual(ScheduleEditorView.redirectOptions.map(\.tag),
                        ["future", "wellbeing", "cause"],
-                       "these strings are persisted schedule data, not display text — reordering the enum may reorder them, but nothing may rename them")
+                       "these strings are persisted schedule data, not display text — nothing may rename them, and reordering them is a change to be made deliberately rather than inherited")
     }
 }

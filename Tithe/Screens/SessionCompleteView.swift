@@ -299,6 +299,16 @@ struct SessionCompleteView: View {
     /// than the asymmetry it replaced.
     ///
     /// Kept in its own commit so it can be reverted alone if the walk disagrees.
+    ///
+    /// TWO WAYS TO UNDO IT, and they are not equivalent:
+    ///   • RECOMMENDED — `return .celebration` for `.completed` and
+    ///     `.fitnessConsequenceCompleted`. One line, and the suite stays at its
+    ///     current count. `testEveryTerminalGetsTheSameArrivalCue` goes red, which is
+    ///     the test doing its job: it is asking whether the exception is intended.
+    ///   • FULL `git revert` of the ceremony commit — this also removes that test, so
+    ///     the same commit must lower `MIN_IOS_TESTS` in `scripts/ship-check.sh` by 1
+    ///     or the gate fails the floor check on a count that dropped for a legitimate
+    ///     reason.
     static func arrivalCue(for phase: SessionPhase) -> ArrivalCue {
         // Deliberately not a switch. Every terminal this screen renders is treated
         // identically, and a switch would be an invitation to add the exception back

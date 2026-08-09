@@ -802,17 +802,12 @@ extension ConsequenceOutcome {
         }
     }
 
-    /// Color for a MONEY row's outcome badge. Same note as `ledgerLabel`: the
-    /// destructive branch below is money-only by ruling, and `LedgerView.outcomeTone`
-    /// is what enforces that.
-    var ledgerColor: Color {
-        switch self {
-        case .completed: return TitheColors.success
-        case .owed:      return TitheColors.destructive
-        case .pending:   return TitheColors.secondaryText
-        case .expired:   return TitheColors.secondaryText
-        }
-    }
+    // `ledgerColor` was here, and R2 left it with no callers while
+    // `LedgerView.outcomeTone`'s money branch expressed the identical mapping. Two
+    // definitions of one mapping — one of them dead, so nothing would have caught
+    // them drifting — is precisely the shape this lane exists to remove, and the
+    // color half of the vocabulary now lives in exactly one place: `OutcomeTone`.
+    // `ledgerLabel` above stays because it is still the money branch's label source.
 }
 
 // MARK: - Preview

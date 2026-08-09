@@ -225,8 +225,16 @@ struct FitnessExitDecisionView: View {
         return "\(primary) and \(Int(secondaryCurrent).formatted()) of \(Int(secondaryTarget).formatted()) \(secondaryUnit)"
     }
 
-    /// The discharged acknowledgment. Founder ruling R1's register, verbatim shape:
-    /// *"You've already hit 10,000 of 10,000 today — nothing owed."*
+    /// The discharged acknowledgment.
+    ///
+    /// Founder ruling R1 gives the register as *"You've already hit 10,000 of 10,000
+    /// today — nothing owed."* This builder emits the same sentence with two
+    /// departures, both deliberate: the unit is named ("10,000 of 10,000 steps",
+    /// since the metric is configurable and a bare number is ambiguous), and the em
+    /// dash becomes a full stop with a capital — "Nothing owed." stands on its own,
+    /// the way "Carried." and "Cleared." do at the terminal. What this function
+    /// actually produces is asserted verbatim in `FitnessExitDecisionCopyTests`; read
+    /// that, not this paraphrase, for the shipped string.
     static func dischargedAcknowledgment(progressPhrase: String) -> String {
         "You've already hit \(progressPhrase) today. Nothing owed."
     }

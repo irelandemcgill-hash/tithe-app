@@ -33,12 +33,21 @@ struct ScheduleEditorView: View {
     /// bank, and the order from `TitheMethod.allCases`, whose declaration order is
     /// founder ruling R3 (2026-08-09).
     ///
-    /// The `tag` is the persisted `TitheMethod` rawValue's LOWERCASE CASE NAME, not
-    /// the rawValue — `SchemaV4.FocusSchedule.redirectMethod` stores "future" /
-    /// "wellbeing" / "cause", which is what this picker has always written and what
-    /// `redirectMethod != "wellbeing"` below still reads. Deriving the tag from the
-    /// enum would silently rewrite every stored schedule's method, so it stays an
-    /// explicit mapping.
+    /// The `tag` is the LOWERCASE CASE NAME, not the `TitheMethod` rawValue: "future"
+    /// / "wellbeing" / "cause". That is what THIS EDITOR has always written into
+    /// `SchemaV4.FocusSchedule.redirectMethod`, and what `redirectMethod !=
+    /// "wellbeing"` below still reads. Deriving the tag from the enum would silently
+    /// rewrite the method of every schedule a member edits, so it stays an explicit
+    /// mapping.
+    ///
+    /// SCOPED TO THIS EDITOR DELIBERATELY, because the field is not written in one
+    /// vocabulary. `StartingScheduleFlowView.buildDraft` puts
+    /// `state.selectedMethod?.rawValue` into `AuditSignal.titheMethod`, and
+    /// `StartingScheduleBuilder` copies that straight into `redirectMethod` — so a
+    /// schedule created by the starting-schedule flow holds "Your Wellbeing", not
+    /// "wellbeing", and this picker cannot match it. That mismatch predates R3, is
+    /// NOT touched here, and is filed as its own task in another lane. This mapping
+    /// only promises to keep writing what the editor already wrote.
     static let redirectOptions: [(label: String, tag: String)] = TitheMethod.allCases.map { method in
         let tag: String
         switch method {
