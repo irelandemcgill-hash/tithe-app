@@ -29,25 +29,19 @@ import XCTest
 ///
 /// WHAT THIS DOES NOT COVER, stated plainly:
 ///
-///   • It does not prove the progress figure is CURRENT. `fitnessGoalCurrent` is
-///     seeded once at session start by `persistFitnessGoalForSessionStart()` and
-///     thereafter written only by the earn-back polling loop, so "already met" means
-///     "already met when the session began". Measuring against the live full day is
-///     spec §4.2 and is not implemented. These tests write the App Group values
-///     directly and therefore say nothing about where they came from.
-///   • §4.3 DOES NOT APPLY AT ALL to a `.specificWorkout` goal, and nothing here
-///     tests one. `HealthKitService.progress(for:)` returns 0 for that type by
-///     design ("not a numeric metric"), and it feeds both the session-start seed and
-///     the polling loop — so `fitnessGoalCurrent` is permanently 0 for a workout-goal
-///     member and the predicate always reports them undischarged. A member whose
-///     goal is "1 logged workout" and who has already logged it is therefore STILL
-///     re-locked for the polling loop's first ~30 seconds on the earn-back branch,
-///     and still carries a debt for the full target on the carry-forward branch.
-///     `hasFulfilledFitnessGoal` gets workouts right, from `workoutsCompletedToday()`
-///     — a source that never reaches the App Group. Routing that count into
-///     `fitnessGoalCurrent` is §4.2's refresh work and closes this; it was left
-///     alone here on purpose rather than partially fixed. "Logged workouts" is
-///     member-selectable in `Screen6_Redirect`, so this gap is reachable.
+///   • It does not prove the progress figure is CURRENT. These tests write the App
+///     Group values directly and therefore say nothing about where they came from.
+///     That figure is made fresh by `refreshFitnessProgressForDecision` on entry to
+///     the decision (spec §4.2), and `FitnessProgressFreshnessSeamTests` is where
+///     that is pinned — including what happens when the refresh does not land.
+///   • Nothing here tests a `.specificWorkout` goal, and these tests would still
+///     pass if the workout routing were removed, because they write
+///     `fitnessGoalCurrent` by hand and never ask where a workout member's count
+///     comes from. The predicate itself has never cared about the metric type. What
+///     used to make §4.3 inapplicable to workout goals — every writer of
+///     `fitnessGoalCurrent` routing through `progress(for:)`, which reports
+///     `.specificWorkout` as 0 by design — was closed by §4.2's refresh, and the
+///     proof lives in `FitnessProgressFreshnessSeamTests`, not here.
 ///   • It does not touch `FitnessExitDecisionView`. That screen still OFFERS "Carry
 ///     the weight forward" to an already-met member, subtitled "0 steps per day for
 ///     the next 2 days" — a choice that now resolves to nothing happening. No test

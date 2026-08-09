@@ -210,6 +210,7 @@
 		AAA50115 /* HealthAuthorizationSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50115 /* HealthAuthorizationSeamTests.swift */; };
 		AAA50116 /* CarriedGapDefinitionSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50116 /* CarriedGapDefinitionSeamTests.swift */; };
 		AAA50117 /* AlreadyMetGoalSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50117 /* AlreadyMetGoalSeamTests.swift */; };
+		AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50118 /* FitnessProgressFreshnessSeamTests.swift */; };
 		AB865A6ACF7F95C18DE76BFB /* CommunityPieceReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 074231F80F634C271D66B0A7 /* CommunityPieceReaderView.swift */; };
 		ADEC079F3557609501BBF895 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */; };
 		B005CFF9833ECFCD14B32E34 /* WatchSessionBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68E2AAEFBD67E4B06D5DABC8 /* WatchSessionBridge.swift */; };
@@ -571,6 +572,7 @@
 		BBB50115 /* HealthAuthorizationSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/HealthAuthorizationSeamTests.swift; sourceTree = "<group>"; };
 		BBB50116 /* CarriedGapDefinitionSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/CarriedGapDefinitionSeamTests.swift; sourceTree = "<group>"; };
 		BBB50117 /* AlreadyMetGoalSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/AlreadyMetGoalSeamTests.swift; sourceTree = "<group>"; };
+		BBB50118 /* FitnessProgressFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/FitnessProgressFreshnessSeamTests.swift; sourceTree = "<group>"; };
 		BE71B91B75912B154860A7AB /* StoreUnavailableView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoreUnavailableView.swift; sourceTree = "<group>"; };
 		C2CA21D41C61DCCCAF6B15D7 /* NeueHaasDisplayRoman.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = NeueHaasDisplayRoman.ttf; sourceTree = "<group>"; };
 		C2D240F390B1B97B19277AF3 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -1106,6 +1108,7 @@
 				BBB50115 /* HealthAuthorizationSeamTests.swift */,
 				BBB50116 /* CarriedGapDefinitionSeamTests.swift */,
 				BBB50117 /* AlreadyMetGoalSeamTests.swift */,
+				BBB50118 /* FitnessProgressFreshnessSeamTests.swift */,
 				BBB50012 /* ConsequenceServiceTests.swift */,
 				BBB50013 /* HealthKitServiceTests.swift */,
 				BBB50014 /* FitnessConsequenceTests.swift */,
@@ -1708,6 +1711,7 @@
 				AAA50115 /* HealthAuthorizationSeamTests.swift in Sources */,
 				AAA50116 /* CarriedGapDefinitionSeamTests.swift in Sources */,
 				AAA50117 /* AlreadyMetGoalSeamTests.swift in Sources */,
+				AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */,
 				AAA50012 /* ConsequenceServiceTests.swift in Sources */,
 				AAA50013 /* HealthKitServiceTests.swift in Sources */,
 				AAA50014 /* FitnessConsequenceTests.swift in Sources */,

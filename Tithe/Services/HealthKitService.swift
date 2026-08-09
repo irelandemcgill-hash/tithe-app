@@ -19,6 +19,18 @@ protocol HealthKitServiceProtocol: AnyObject {
     /// — audit P0-4 through a second door. Declaring it as a requirement restores
     /// dynamic dispatch.
     var hasVerifiedReadAccess: Bool { get }
+
+    /// Count of workouts logged today — the honest current value for a
+    /// `.specificWorkout` goal, which has no published `…Today` property of its own.
+    ///
+    /// DECLARED HERE FOR THE SAME REASON AS `hasVerifiedReadAccess` ABOVE:
+    /// `HealthKitService` implements it, and an extension-only member would be
+    /// dispatched statically on the STATIC type of the reference. Every read through
+    /// `SessionService.healthKitService` (a `HealthKitServiceProtocol?`) would then
+    /// resolve to the extension's `0` and the real count would be unreachable — which
+    /// is precisely the shape of the bug this member exists to fix.
+    func workoutsCompletedToday() -> Int
+
     func refreshAll() async
     func hasFulfilledFitnessGoal(_ goal: FitnessGoal) -> Bool
 }
@@ -31,17 +43,50 @@ extension HealthKitServiceProtocol {
     /// a conformer's own declaration now genuinely wins through the protocol.
     var hasVerifiedReadAccess: Bool { true }
 
-    /// Today's observed value for one goal's metric. Single source for the
-    /// metric→published-value mapping, which previously existed twice.
-    func progress(for goal: FitnessGoal) -> Double {
-        switch goal.type {
+    /// Default for conformers that track no workouts. `0` is the SAFE answer and not
+    /// merely a convenient one: under-reporting progress can only under-discharge an
+    /// obligation (the member stays held to their goal), never falsely discharge one.
+    func workoutsCompletedToday() -> Int { 0 }
+
+    /// Today's value for one metric, for every metric — including `.specificWorkout`,
+    /// whose current value is its completed count.
+    ///
+    /// This is the mapping a DECISION is entitled to act on (spec §4.2). It differs
+    /// from `progress(for:)` below in exactly one case, and the difference is the
+    /// whole point of this method existing separately: see there.
+    ///
+    /// Day-scoping is inherited, not asserted here — every source is already measured
+    /// from `startOfDay` (`fetchStepsToday`, `workoutsCompletedToday`, …). What this
+    /// mapping does NOT establish is that those sources are fresh; that is the
+    /// caller's `refreshAll()`.
+    func dayValue(for type: FitnessGoalType) -> Double {
+        switch type {
         case .steps:           return stepsToday
         case .activeCalories:  return activeCaloriesToday
         case .exerciseMinutes: return exerciseMinutesToday
-        // Not a numeric metric — completion is a yes/no answered by
-        // hasFulfilledFitnessGoal, so there is no partial progress to report.
-        case .specificWorkout: return 0
+        case .specificWorkout: return Double(workoutsCompletedToday())
         }
+    }
+
+    /// Today's observed value for one goal's metric, with `.specificWorkout` reported
+    /// as 0. Single source for the metric→published-value mapping, which previously
+    /// existed twice — now expressed over `dayValue(for:)` so the three numeric
+    /// metrics still have exactly one switch between them.
+    ///
+    /// The `.specificWorkout` zero is DELIBERATE and unchanged: this function's
+    /// callers — the session-start seed (`persistFitnessGoalForSessionStart` via
+    /// `currentProgress(for:)`) and the earn-back polling display
+    /// (`FitnessConsequenceService.progressValue(for:)`) — were written against it,
+    /// and changing it here would alter what they persist and render. §4.2's refresh
+    /// therefore calls `dayValue(for:)` directly rather than widening this. The
+    /// consequence, stated rather than implied: a workout-goal member's App Group
+    /// progress is still seeded at 0 at session start and still rendered as 0 by the
+    /// polling loop. Only the exit decision reads the real count.
+    func progress(for goal: FitnessGoal) -> Double {
+        // Not a numeric metric to these callers — completion is a yes/no answered by
+        // hasFulfilledFitnessGoal, so there is no partial progress to report.
+        guard goal.type != .specificWorkout else { return 0 }
+        return dayValue(for: goal.type)
     }
 
     /// Progress against a compound goal, as the pair `CompoundFitnessGoal.persist`

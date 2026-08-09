@@ -14,6 +14,13 @@ final class MockHealthKitService: HealthKitServiceProtocol {
     var exerciseMinutesToday: Double = 0
     var activeCaloriesToday: Double = 0
 
+    /// Workouts logged today. Declared EXPLICITLY rather than inherited from the
+    /// protocol's `0` default so that any test reading it through a
+    /// `HealthKitServiceProtocol` reference is also testing that the requirement is
+    /// dispatched dynamically — the trap `hasVerifiedReadAccess` fell into.
+    var workoutsToday: Int = 0
+    func workoutsCompletedToday() -> Int { workoutsToday }
+
     // MARK: Control properties
 
     /// Number of refreshAll() calls remaining before fulfilling the goal.
@@ -43,7 +50,12 @@ final class MockHealthKitService: HealthKitServiceProtocol {
         case .exerciseMinutes:
             return exerciseMinutesToday >= goal.target
         case .specificWorkout:
-            return false
+            // Mirrors the real rule at HealthKitService.hasFulfilledFitnessGoal —
+            // `workoutsCompletedToday() >= Int(max(1, goal.target))`. A flat `false`
+            // here meant a workout goal could never be fulfilled, so an earn-back
+            // polling test with one would spin to its deadline and never release —
+            // passing for the wrong reason, or hanging, depending on what it asserted.
+            return workoutsCompletedToday() >= Int(max(1, goal.target))
         }
     }
 }

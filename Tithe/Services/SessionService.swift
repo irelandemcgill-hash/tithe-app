@@ -59,6 +59,18 @@ final class SessionService: ObservableObject {
     /// - Early exit: equals elapsed seconds since session started.
     @Published private(set) var lastSessionDurationSeconds: Int = 0
 
+    /// Bumped once each time the §4.2 decision-time refresh writes a new progress
+    /// pair to the App Group. Its ONLY job is to re-render `FitnessExitDecisionView`.
+    ///
+    /// That screen reads `fitnessGoalCurrent` / `fitnessGoalTarget` straight out of
+    /// `AppGroup.defaults` (via `carriedDailyGap`), and `UserDefaults` publishes
+    /// nothing SwiftUI observes — so a pair that changes after first render would
+    /// leave the member reading a carried figure the decision would not honour. The
+    /// screen already holds `SessionService` as an `@EnvironmentObject`, so any
+    /// published change re-evaluates its body and it re-reads the App Group. Nothing
+    /// reads this value; only its change matters.
+    @Published private(set) var fitnessProgressRevision: Int = 0
+
     // MARK: - Private State
 
     private var timerCancellable: AnyCancellable?
@@ -86,6 +98,19 @@ final class SessionService: ObservableObject {
     /// (reapplyShields) so resuming and later completing produces one record.
     private var deferredEarlyExitSession: FocusSession?
 
+    /// Handle on the in-flight §4.2 refresh started by `confirmEarlyExit`.
+    ///
+    /// Production never awaits it: the decision screen is presented immediately and
+    /// re-renders when the refresh lands (`fitnessProgressRevision`). Held so a second
+    /// entry can cancel its predecessor — see `startFitnessProgressRefreshForDecision`
+    /// for what that cancel does and does not buy.
+    ///
+    /// Deliberately not `private`, and a TEST SEAM in the same sense as
+    /// `FitnessExitDecisionView.carriedDailyGap`: `FitnessProgressFreshnessSeamTests`
+    /// awaits it so "after entering the decision" is a defined moment rather than a
+    /// sleep, and cancels it to pin that a superseded refresh cannot write.
+    private(set) var fitnessProgressRefreshTask: Task<Void, Never>?
+
     // MARK: - Dependencies
 
     private let store: SessionStoreProtocol
@@ -97,10 +122,12 @@ final class SessionService: ObservableObject {
     /// Wired in TitheApp.init() in Plan 03. Guards at call sites prevent crashes when nil.
     var communityService: CommunityService?
 
-    /// Optional reference to HealthKitService, used ONLY to seed a wellbeing session's
-    /// starting progress so the shield and the carry-forward math reflect what the
-    /// member has already done today. Same wiring pattern as `communityService`;
-    /// nil-safe everywhere (tests and non-wellbeing paths leave it unset).
+    /// Optional reference to HealthKitService. Two uses, both about the App Group's
+    /// fitness progress pair reflecting what the member has actually done today: it
+    /// seeds that pair at session start, and it refreshes it on entry to the fitness
+    /// exit decision (spec §4.2). Same wiring pattern as `communityService`; nil-safe
+    /// everywhere (tests and non-wellbeing paths leave it unset), and nil means the
+    /// existing values stand rather than being replaced by zeros.
     var healthKitService: HealthKitServiceProtocol?
 
     /// Active fitness debt from a previous broken wellbeing session (two-day carry-forward).
@@ -444,6 +471,11 @@ final class SessionService: ObservableObject {
             // Route to decision screen — user chooses charity or two-day carry-forward
             phase = .fitnessExitDecision
 
+            // Spec §4.2 — the decision must be taken against TODAY, not against the
+            // snapshot written when the session began. Started here, at the single
+            // entry to `.fitnessExitDecision`, so there is one refresh per decision.
+            startFitnessProgressRefreshForDecision()
+
         } else {
             // STANDARD PATH (two-gate money flow): the slide warned — now HOLD the
             // exit while the user reviews the exact consequence on 14 Exit confirm.
@@ -739,26 +771,24 @@ final class SessionService: ObservableObject {
     /// `current >= target` per metric, same AND across metrics, and
     /// `FitnessRingProgress` documents that correspondence at its own definition.
     ///
-    /// `.specificWorkout` IS NOT COVERED BY THAT CLAIM, and this predicate always
-    /// reports a workout goal as undischarged. `HealthKitService.progress(for:)`
-    /// deliberately returns 0 for `.specificWorkout` ("not a numeric metric —
-    /// completion is a yes/no"), and it is the single source feeding BOTH the
-    /// session-start seed (`persistFitnessGoalForSessionStart` →
-    /// `currentProgress(for:)`) and the polling loop (`progressValue(for:)`). So
-    /// `fitnessGoalCurrent` is permanently 0 for a workout-goal member, the fraction
-    /// is 0/target, and `isFullyMet` is false no matter how many workouts they
-    /// logged. `hasFulfilledFitnessGoal` answers workouts from a different source
-    /// entirely — `workoutsCompletedToday() >= max(1, target)` — which never reaches
-    /// the App Group and so is invisible here.
+    /// `.specificWorkout` IS NOW COVERED TOO, but by the refresh rather than by
+    /// anything here. This predicate reads whatever number is in the App Group; what
+    /// changed (§4.2) is that `refreshFitnessProgressForDecision` puts the member's
+    /// real `workoutsCompletedToday()` count there before either branch asks. Until
+    /// it did, the only writers routed through `progress(for:)`, which reports
+    /// `.specificWorkout` as 0 by design — so `fitnessGoalCurrent` was permanently 0
+    /// for a workout-goal member, `isFullyMet` was false no matter how many workouts
+    /// they logged, and a member whose goal was "1 logged workout" that they had
+    /// already logged was re-locked for the polling loop's first 30 seconds on the
+    /// earn-back branch and carried a debt for the full target on the other.
     ///
-    /// Consequence, stated rather than papered over: §4.3 does not apply to workout
-    /// goals. A member whose goal is "1 logged workout" who has already logged it is
-    /// still re-locked for the polling loop's first 30 seconds on the earn-back
-    /// branch, and still carries a debt for the full target on the carry-forward
-    /// branch. Closing it means routing the workout count into `fitnessGoalCurrent`,
-    /// which is the §4.2 refresh work — deliberately NOT done here, because a partial
-    /// fix would collide with it. "Logged workouts" is member-selectable
-    /// (`Screen6_Redirect`), so this is reachable, not theoretical.
+    /// Two limits on that, stated rather than implied. The count reaches this
+    /// predicate ONLY through the decision-time refresh: the session-start seed and
+    /// the earn-back polling display still write 0 for a workout member, so the
+    /// shield renders 0 progress during an earn-back window. And if the refresh does
+    /// not land — no service, unverified reads, a faster tap — the workout member is
+    /// back to a 0 they cannot discharge, which is the safe direction but is not the
+    /// spec's outcome.
     ///
     /// The HealthKit-backed form could not serve here. This runs at the decision
     /// moment, where the figures the member was just shown on
@@ -772,12 +802,13 @@ final class SessionService: ObservableObject {
     /// different failure with its own guard and its own log line; folding it in here
     /// would hide it behind the wrong explanation.
     ///
-    /// WHAT THIS DOES NOT ESTABLISH: that `current` is current. It is seeded once at
-    /// session start by `persistFitnessGoalForSessionStart()` and thereafter written
-    /// only by the earn-back polling loop, so movement during a carry-forward or
-    /// charity session is not counted in it. Measuring against the live full day is
-    /// spec §4.2 and is not implemented; until it is, "already met" means "already
-    /// met when the session began".
+    /// WHAT THIS DOES NOT ESTABLISH, STILL: that `current` is current. This is a pure
+    /// function of four numbers and cannot vouch for where they came from. Freshness
+    /// is `refreshFitnessProgressForDecision`'s job, it runs once on entry to
+    /// `.fitnessExitDecision`, and it can fail without saying so here — see its own
+    /// doc for the failure direction. When it lands, "already met" means "met today,
+    /// as of the decision"; when it does not, it falls back to the session-start
+    /// snapshot, which within one day is the conservative reading.
     private static func fitnessObligationIsDischarged(
         target: Double,
         current: Double,
@@ -808,6 +839,136 @@ final class SessionService: ObservableObject {
             secondaryTarget: hasSecondary ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget) : nil,
             secondaryCurrent: hasSecondary ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent) : nil
         )
+    }
+
+    // MARK: - Spec §4.2 — freshness at the decision moment
+
+    /// Starts the one refresh a fitness exit decision gets. Fire-and-forget by
+    /// design: `confirmEarlyExit` is synchronous and the member must see their
+    /// options immediately, so the screen is presented against the values already on
+    /// record and updated in place when the read returns.
+    ///
+    /// Cancels any predecessor, which does NOT stop it: `refreshAll()` is
+    /// non-throwing and observes no cancellation, so a superseded refresh completes
+    /// its HealthKit read either way. What the cancel buys is enforced at the single
+    /// write point in `refreshFitnessProgressForDecision` — a cancelled refresh may
+    /// still read, but may not write the pair or bump the revision. So two entries
+    /// inside one round trip (break → decision → "Continue session" → break again)
+    /// leave one writer, not two.
+    ///
+    /// That matters beyond tidiness. Within a session a stale write is bounded — day
+    /// totals only climb, so the loser writes a lower figure and errs toward holding
+    /// the member to their goal. Across a metric-type change in Settings it is not:
+    /// the predecessor would write the OLD metric's value under the NEW goal type.
+    private func startFitnessProgressRefreshForDecision() {
+        fitnessProgressRefreshTask?.cancel()
+        fitnessProgressRefreshTask = Task { [weak self] in
+            await self?.refreshFitnessProgressForDecision()
+        }
+    }
+
+    /// Spec §4.2 — re-read today's fitness progress from HealthKit and write it to
+    /// the App Group pair, at the moment the member is deciding.
+    ///
+    /// THE INVARIANT THIS EXISTS TO HOLD:
+    ///
+    ///     The figures shown to the member on `FitnessExitDecisionView`, the figures
+    ///     `fitnessObligationIsDischarged` reads, and the figures a `FitnessDebt` is
+    ///     minted from are the SAME App Group pair. The refresh has one write point —
+    ///     this method. No caller asks HealthKit separately at decision time.
+    ///
+    /// That is why this writes to the App Group rather than handing a value to each
+    /// branch: three readers that each fetched their own would be free to disagree
+    /// about one member in one tap, which is the shape the carried-gap duplicate took.
+    ///
+    /// WHAT IT WRITES, AND WHAT IT DOES NOT. Only the two `current` keys. Targets and
+    /// metric types are left exactly as the member was shown them — this method's job
+    /// is freshness of progress, not re-deriving the goal, and re-deriving it from
+    /// onboarding here would let a benchmark edited mid-session move the target under
+    /// a decision in flight.
+    ///
+    /// PER-METRIC ROUTING. `dayValue(for:)`, not `progress(for:)`: the latter reports
+    /// `.specificWorkout` as 0 by design for its own callers, which is why a
+    /// workout-goal member's `fitnessGoalCurrent` was permanently 0 and §4.3 could
+    /// never discharge for them. Numeric metrics come from their day totals, workouts
+    /// from `workoutsCompletedToday()`. See `HealthKitService.dayValue(for:)` for how
+    /// far that routing does and does not propagate.
+    ///
+    /// THE FAILURE DIRECTION IS SAFE, WITH ONE STATED EXCEPTION. Every way this can
+    /// fail — no service wired, reads unverified, the member deciding before the read
+    /// returns, or this refresh having been superseded by a later one — leaves the
+    /// previous values in place rather than writing a guess. Cancellation is honoured
+    /// at the write point below and nowhere else: a cancelled refresh still completes
+    /// its `refreshAll()` (that call neither throws nor observes cancellation), it
+    /// simply may not write what it read. Within one day the retained values are
+    /// lower-or-equal (the day totals only climb), so the member is held to at least
+    /// as much as they owe:
+    /// under-discharge, never false discharge. THE EXCEPTION, not papered over: for a
+    /// session spanning midnight the retained snapshot is YESTERDAY'S total, which can
+    /// exceed today's. A successful refresh is what corrects that case; a failed one
+    /// leaves the pre-existing §4.2 defect in place rather than curing it. This method
+    /// makes that case rarer, not impossible.
+    ///
+    /// It also does not make the decision atomic. A member who taps faster than
+    /// HealthKit answers decides on the pre-refresh pair — consistently, since all
+    /// three readers see the same pair, and conservatively, per the direction above.
+    private func refreshFitnessProgressForDecision() async {
+        let defaults = AppGroup.defaults
+
+        // The App Group's metric identity is what says WHICH values to fetch. Absent
+        // keys mean no goal is on record, which both decision branches already
+        // diagnose for themselves — refreshing nothing into nothing would only
+        // invent a figure for them to misread.
+        guard let primaryType = defaults.string(forKey: AppGroup.Keys.fitnessGoalType)
+            .flatMap({ FitnessGoalType(rawValue: $0) }) else { return }
+
+        guard let health = healthKitService else {
+            TitheLog.session.error("fitness exit decision: no health service wired — deciding against the session-start snapshot")
+            return
+        }
+
+        // The same three-state read `chooseFitnessEarnBack` uses, for the same P0-4
+        // reason and with the same asymmetry: refuse only on positive evidence that
+        // we cannot read. An unverified service's totals are zeros, and writing those
+        // over a good seed would inflate the carried gap rather than deflate it —
+        // harm in the other direction, so it is refused too.
+        let probed = defaults.object(forKey: AppGroup.Keys.healthReadsVerified) as? Bool
+        guard probed ?? health.hasVerifiedReadAccess else {
+            TitheLog.session.error("fitness exit decision: health reads unverified — keeping the session-start snapshot rather than overwriting it with zeros")
+            return
+        }
+
+        await health.refreshAll()
+
+        // Two ways this read can have been overtaken, both checked at the write point
+        // because that is the only place either can be enforced.
+        //
+        // CANCELLED: a successor refresh was started, so this one's numbers are the
+        // older read. `refreshAll()` does not throw and does not observe cancellation
+        // — a cancelled task runs its HealthKit round trip to completion regardless —
+        // so nothing upstream of here stops it. What `cancel()` buys is exactly this
+        // line: the loser still reads, and cannot write or bump. Checked BEFORE the
+        // phase check because a superseded refresh is superseded whatever the phase.
+        //
+        // WRONG PHASE: the member chose while the read was in flight. Writing now
+        // would change the figures out from under a decision already taken — and on
+        // the earn-back branch the polling loop owns these keys from that point on.
+        // Note what this does NOT distinguish: it tests which PHASE, not which
+        // DECISION, so two refreshes alive in the same `.fitnessExitDecision` are both
+        // admitted by it. The cancellation check above is what separates those.
+        guard !Task.isCancelled, phase == .fitnessExitDecision else { return }
+
+        let secondaryType = defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+            .flatMap { FitnessGoalType(rawValue: $0) }
+
+        defaults.set(health.dayValue(for: primaryType), forKey: AppGroup.Keys.fitnessGoalCurrent)
+        if let secondaryType {
+            defaults.set(health.dayValue(for: secondaryType), forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+        }
+
+        // Tell the decision screen the pair moved. See the property's own note: it is
+        // the only signal it can get.
+        fitnessProgressRevision &+= 1
     }
 
     /// User chose to carry the fitness deficit forward over FitnessDebt.carryForwardDays.
@@ -862,7 +1023,7 @@ final class SessionService: ObservableObject {
             target: target, current: current,
             secondaryTarget: secondaryTarget, secondaryCurrent: secondaryCurrent
         ) else {
-            TitheLog.session.error("chooseFitnessDebt: every configured goal already met (as of session start) — clearing out as a plain early exit rather than minting a zero-gap debt")
+            TitheLog.session.error("chooseFitnessDebt: every configured goal already met — clearing out as a plain early exit rather than minting a zero-gap debt")
             shieldService.clearShields()
             clearActiveSession()
             phase = .earlyExit
@@ -991,7 +1152,7 @@ final class SessionService: ObservableObject {
             target: progress.target, current: progress.current,
             secondaryTarget: progress.secondaryTarget, secondaryCurrent: progress.secondaryCurrent
         ) else {
-            TitheLog.session.error("chooseFitnessEarnBack: every configured goal already met (as of session start) — clearing out as a plain early exit rather than re-blocking a member with nothing left to earn")
+            TitheLog.session.error("chooseFitnessEarnBack: every configured goal already met — clearing out as a plain early exit rather than re-blocking a member with nothing left to earn")
             shieldService.clearShields()
             clearActiveSession()
             phase = .earlyExit
@@ -1288,13 +1449,19 @@ final class SessionService: ObservableObject {
         guard method == .wellbeing, let goal = CompoundFitnessGoal.fromOnboarding() else { return }
         // Seed progress from what the member has ALREADY done today, not from zero.
         //
-        // The only other writer of `fitnessGoalCurrent` is the earn-back polling
-        // loop, which runs solely after "Return to yourself now". So on the charity
-        // and carry-forward branches this value stayed 0 for the whole session: the
-        // shield read "0 / 8,000 steps" no matter how far the member had walked, and
-        // chooseFitnessDebt computed its deficit against a 100% shortfall — carrying
-        // forward the entire goal and punishing the member for steps they had
-        // actually taken. (audit P1)
+        // The other writers of `fitnessGoalCurrent` are the earn-back polling loop,
+        // which runs solely after "Move to unlock now", and the §4.2 decision-time
+        // refresh. Before either existed this value stayed 0 for the whole session:
+        // the shield read "0 / 8,000 steps" no matter how far the member had walked,
+        // and chooseFitnessDebt computed its deficit against a 100% shortfall —
+        // carrying forward the entire goal and punishing the member for steps they
+        // had actually taken. (audit P1)
+        //
+        // This seed still routes through `progress(for:)`, which reports
+        // `.specificWorkout` as 0 — so a workout member is seeded at 0 and stays
+        // there until the decision-time refresh replaces it. Left alone deliberately:
+        // widening it changes what the shield renders mid-session, which is §4.2's
+        // display half and not this change.
         let progress = healthKitService?.currentProgress(for: goal)
         goal.persist(
             primaryCurrent: progress?.primary ?? 0,
