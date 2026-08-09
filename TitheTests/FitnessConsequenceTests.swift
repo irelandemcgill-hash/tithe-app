@@ -371,9 +371,9 @@ final class FitnessConsequenceTests: XCTestCase {
         )
     }
 
-    /// Founder ruling 2026-08-03: NO deficit surcharge — the carried daily goal is
-    /// simply the original goal, for each day of the window.
-    func testCarriedDailyGoal_isOriginalGoalUnmodified() {
+    /// Spec §4.1 (2026-08-07): the carried figure is the GAP split across the
+    /// window. This test asserted 10,000 through build 27 — it pinned the bug.
+    func testCarriedDailyGap_isTheGapSplitAcrossTheWindow() {
         let debt = FitnessDebt(
             goalType: .steps,
             originalGoal: 10_000,
@@ -383,14 +383,35 @@ final class FitnessConsequenceTests: XCTestCase {
         )
 
         XCTAssertEqual(debt.remainingDeficit, 6_000, accuracy: 0.001,
-                       "Deficit is still recorded for history/analytics")
-        XCTAssertEqual(debt.elevatedDailyGoal, 10_000, accuracy: 0.001,
-                       "No surcharge: the goal carries unmodified (ruling 2026-08-03)")
+                       "the gap is the whole consequence — it is what gets split, not a side record")
+        XCTAssertEqual(debt.carriedDailyGap, 3_000, accuracy: 0.001,
+                       "6,000 gap over a 2-day window is 3,000/day; returning 10,000 here asks for the member's whole goal every day (the build-27 bug)")
     }
 
-    /// A member who completed more than the goal owes nothing extra — the deficit
-    /// floors at zero rather than going negative and *lowering* the daily bar.
-    func testElevatedDailyGoal_noDeficitLeavesGoalUnchanged() {
+    /// The spec's own worked example, verbatim: goal 10,000, broke at 7,000, gap
+    /// 3,000, window 2 → 1,500/day. Kept separate from the 4,000 case because this
+    /// is the number the founder ruling states, and it should fail by name if the
+    /// arithmetic ever drifts back.
+    func testCarriedDailyGap_matchesTheSpecWorkedExample() {
+        let debt = FitnessDebt(
+            goalType: .steps,
+            originalGoal: 10_000,
+            completedProgress: 7_000,
+            startDate: Date(),
+            weeklyBreakCount: 0
+        )
+
+        XCTAssertEqual(debt.carriedDailyGap, 1_500, accuracy: 0.001,
+                       "spec §4.1: 'Goal 10,000, broke at 7,000 → gap 3,000 → 1,500/day for two days'")
+    }
+
+    /// A member who already met their goal has no gap, so nothing carries. This is
+    /// the ARITHMETIC only: §4.3 ("already-met goals discharge the obligation" as a
+    /// behavior — apps unlock, no debt is minted at all) is NOT implemented and is
+    /// not covered here. What this pins is that the figure floors at zero instead of
+    /// going negative, and that the old `originalGoal` answer — which billed a
+    /// member 10,000/day for a goal they had already exceeded — cannot come back.
+    func testCarriedDailyGap_isZeroWhenTheGoalWasAlreadyMet() {
         let debt = FitnessDebt(
             goalType: .steps,
             originalGoal: 10_000,
@@ -399,16 +420,18 @@ final class FitnessConsequenceTests: XCTestCase {
             weeklyBreakCount: 0
         )
 
-        XCTAssertEqual(debt.remainingDeficit, 0, accuracy: 0.001)
-        XCTAssertEqual(debt.elevatedDailyGoal, 10_000, accuracy: 0.001)
+        XCTAssertEqual(debt.remainingDeficit, 0, accuracy: 0.001,
+                       "progress past the goal must floor at zero, not become a negative gap")
+        XCTAssertEqual(debt.carriedDailyGap, 0, accuracy: 0.001,
+                       "no gap means nothing to carry — a member who exceeded their goal owes no movement")
     }
 
-    /// Compound sessions: the secondary metric carries unmodified as well.
-    func testSecondaryCarriedDailyGoal_isOriginalGoal() {
+    /// Compound sessions: each metric's own gap is split across the same window.
+    func testSecondaryCarriedDailyGap_splitsTheSecondaryGapToo() {
         let debt = FitnessDebt(
             goalType: .steps,
             originalGoal: 10_000,
-            completedProgress: 4_000,
+            completedProgress: 7_000,
             secondaryGoalType: .exerciseMinutes,
             secondaryOriginalGoal: 30,
             secondaryCompletedProgress: 10,
@@ -416,9 +439,27 @@ final class FitnessConsequenceTests: XCTestCase {
             weeklyBreakCount: 0
         )
 
-        XCTAssertEqual(debt.secondaryRemainingDeficit ?? -1, 20, accuracy: 0.001)
-        XCTAssertEqual(debt.secondaryElevatedDailyGoal ?? -1, 30, accuracy: 0.001,
-                       "Secondary carries unmodified too (ruling 2026-08-03)")
+        XCTAssertEqual(debt.secondaryRemainingDeficit ?? -1, 20, accuracy: 0.001,
+                       "the secondary gap is 30 − 10")
+        XCTAssertEqual(debt.secondaryCarriedDailyGap ?? -1, 10, accuracy: 0.001,
+                       "20 minutes over 2 days is 10/day; returning 30 repeats the member's whole secondary goal (the build-27 bug)")
+        XCTAssertEqual(debt.carriedDailyGap, 1_500, accuracy: 0.001,
+                       "the primary must split independently of the secondary, not inherit its treatment")
+    }
+
+    /// A single-metric debt has no secondary figure at all — nil, not zero. A zero
+    /// would render "+ 0 minutes" on the compound surfaces.
+    func testSecondaryCarriedDailyGap_isNilForASingleMetricDebt() {
+        let debt = FitnessDebt(
+            goalType: .steps,
+            originalGoal: 10_000,
+            completedProgress: 7_000,
+            startDate: Date(),
+            weeklyBreakCount: 0
+        )
+
+        XCTAssertNil(debt.secondaryCarriedDailyGap,
+                     "no secondary metric means no secondary obligation; zero is a different claim from absent")
     }
 
     /// The debt window closes `carryForwardDays` after it opens.
@@ -474,13 +515,62 @@ final class FitnessDebtLifecycleTests: XCTestCase {
 
     /// A second break used to ERASE the first debt — one storage slot, no writer
     /// read it first — while SessionCompleteView promised "the debt extends".
+    ///
+    /// Both debts here have zero progress, so the larger goal is also the larger
+    /// gap and the merge picks the same winner under either arithmetic. That is
+    /// deliberate: this test is about NOT DESTROYING an open debt, and it should not
+    /// double as a pin on what "larger" means. The case where the two orderings
+    /// disagree — a nearly-finished big goal vs. an untouched small one — is
+    /// `testSaveDebt_comparesOutstandingGapNotOriginalTarget`.
     func testSaveDebt_doesNotDestroyAnOpenDebt() {
         FitnessDebtManager.saveDebt(makeDebt(goal: 10_000))
         FitnessDebtManager.saveDebt(makeDebt(goal: 4_000))
 
         let stored = FitnessDebtManager.loadStoredDebt()
-        XCTAssertEqual(stored?.elevatedDailyGoal, 10_000,
+        XCTAssertEqual(stored?.originalGoal, 10_000,
                        "the larger open obligation must survive a second break")
+        XCTAssertEqual(stored?.carriedDailyGap ?? -1, 5_000, accuracy: 0.001,
+                       "10,000 untouched over a 2-day window carries 5,000/day — asserted so this reads the corrected figure, not the whole goal")
+    }
+
+    /// Documents, rather than blesses, a behavior change the §4.1 arithmetic fix
+    /// carried into the merge rule without that line being edited.
+    ///
+    /// `saveDebt` picks the winner by comparing `carriedDailyGap`. That expression
+    /// is unchanged, but what it returns is not: it used to be `originalGoal`, so
+    /// the merge compared ORIGINAL TARGETS, and a member who broke a 10,000-step
+    /// session at 9,500 (gap 500) outranked one who broke a 4,000-step session at 0
+    /// (gap 4,000) — the smaller real obligation won. It now compares outstanding
+    /// gaps, which is what `saveDebt`'s doc comment always claimed ("keeps whichever
+    /// obligation is larger").
+    ///
+    /// This is believed to be a correction, not a policy decision, but merge
+    /// behavior on the consequence path is founder-gated. The test states what the
+    /// code now does so a ruling either ratifies it or fails here.
+    func testSaveDebt_comparesOutstandingGapNotOriginalTarget() {
+        let nearlyFinishedBigGoal = FitnessDebt(
+            goalType: .steps,
+            originalGoal: 10_000,
+            completedProgress: 9_500,   // gap 500
+            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(86_400)),
+            weeklyBreakCount: 1
+        )
+        let untouchedSmallGoal = FitnessDebt(
+            goalType: .steps,
+            originalGoal: 4_000,
+            completedProgress: 0,       // gap 4,000
+            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(86_400)),
+            weeklyBreakCount: 1
+        )
+
+        FitnessDebtManager.saveDebt(nearlyFinishedBigGoal)
+        FitnessDebtManager.saveDebt(untouchedSmallGoal)
+
+        let stored = FitnessDebtManager.loadStoredDebt()
+        XCTAssertEqual(stored?.originalGoal, 4_000,
+                       "the 4,000-step debt owes 4,000; the 10,000-step debt owes 500 — the merge must keep the bigger OUTSTANDING obligation, which the pre-§4.1 comparison got backwards")
+        XCTAssertEqual(stored?.carriedDailyGap ?? -1, 2_000, accuracy: 0.001,
+                       "4,000 gap over a 2-day window is 2,000/day")
     }
 
     /// `expireStaleFitnessDebtIfNeeded` read through `loadActiveDebt`, which filters

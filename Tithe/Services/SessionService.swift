@@ -778,15 +778,20 @@ final class SessionService: ObservableObject {
         FitnessDebtManager.saveDebt(debt)
 
         // Record consequence as pending — the debt is the consequence. The primary
-        // elevated goal is the headline; the secondary elevated goal is captured too.
+        // carried daily figure is the headline; the secondary is captured too.
+        //
+        // NOTE (spec §4.1, 2026-08-07): this stores the CARRIED DAILY figure, which
+        // this change corrected from "the whole original goal" to "the gap ÷ the
+        // window". Records written by earlier builds hold the old, larger number and
+        // are not migrated — the ledger shows them verbatim. Flagged, not decided.
         let record = ConsequenceRecord(
             id: UUID(),
             triggeredAt: Date(),
             method: .wellbeing,
-            amountOrGoal: debt.elevatedDailyGoal,
+            amountOrGoal: debt.carriedDailyGap,
             goalType: goalType,
             secondaryGoalType: secondaryType,
-            secondaryAmountOrGoal: debt.secondaryElevatedDailyGoal,
+            secondaryAmountOrGoal: debt.secondaryCarriedDailyGap,
             outcome: .pending
         )
         let store = ConsequenceStore()

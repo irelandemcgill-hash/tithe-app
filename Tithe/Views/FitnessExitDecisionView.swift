@@ -6,8 +6,9 @@ import SwiftUI
 /// TWO paths forward (charity removed by founder ruling, build-23 walk,
 /// 2026-08-03 — fitness exits stay fitness):
 ///   A. Move to unlock now — apps stay locked until the goal is met.
-///   B. Carry forward — the ORIGINAL goal repeats for FitnessDebt.carryForwardDays
-///      (deficit surcharge removed, same ruling).
+///   B. Carry forward — the GAP between goal and progress, split evenly across
+///      FitnessDebt.carryForwardDays (spec §4.1, 2026-08-07). No surcharge, and
+///      not the whole original goal repeated either.
 /// Repeat breaks this week get the pattern line.
 
 struct FitnessExitDecisionView: View {
@@ -47,12 +48,6 @@ struct FitnessExitDecisionView: View {
         }
     }
 
-    private var remainingDeficit: Double {
-        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
-        let current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
-        return max(0, target - current)
-    }
-
     private func unitLabel(for goalType: String?) -> String {
         switch goalType {
         case "activeCalories": return "calories"
@@ -66,10 +61,23 @@ struct FitnessExitDecisionView: View {
         unitLabel(for: AppGroup.defaults.string(forKey: AppGroup.Keys.fitnessGoalType))
     }
 
-    /// Preview of the carried daily bar — the ORIGINAL goal, unmodified (founder
-    /// ruling 2026-08-03: deficit surcharge removed). Mirrors FitnessDebt.elevatedDailyGoal.
-    private var elevatedDailyGoal: Double {
-        AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget)
+    /// Preview of what accepting the carry costs per day.
+    ///
+    /// This screen runs BEFORE a `FitnessDebt` exists, so it reads the member's
+    /// target and progress from the App Group — but the rule itself comes from
+    /// `FitnessDebt.carriedDailyGap`, the same function the persisted debt uses.
+    /// This used to be a second implementation returning the whole target, marked
+    /// only by a comment claiming it "mirrors" the model; it did not, and the
+    /// preview promised a figure the dashboard would then contradict.
+    ///
+    /// Deliberately not `private`: `CarriedGapDefinitionSeamTests` reads it to prove
+    /// the preview and the persisted debt still produce the same number. A seam that
+    /// nothing can observe is how the first duplicate survived.
+    var carriedDailyGap: Double {
+        FitnessDebt.carriedDailyGap(
+            target: AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget),
+            current: AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent)
+        )
     }
 
     // MARK: - Optional Secondary Metric
@@ -80,14 +88,13 @@ struct FitnessExitDecisionView: View {
         return unitLabel(for: raw)
     }
 
-    private var secondaryRemainingDeficit: Double {
-        let target = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
-        let current = AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
-        return max(0, target - current)
-    }
-
-    private var secondaryElevatedDailyGoal: Double {
-        AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget)
+    /// Same rule, applied to the second metric. Also via `FitnessDebt`.
+    /// Non-private for the same reason as the primary.
+    var secondaryCarriedDailyGap: Double {
+        FitnessDebt.carriedDailyGap(
+            target: AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget),
+            current: AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent)
+        )
     }
 
     // MARK: - Body
@@ -187,10 +194,10 @@ struct FitnessExitDecisionView: View {
     }
 
     private var carryForwardSubtitle: String {
-        let primary = "\(Int(elevatedDailyGoal).formatted()) \(goalTypeLabel)"
+        let primary = "\(Int(carriedDailyGap).formatted()) \(goalTypeLabel)"
         // Name both metrics when the session carries a secondary goal.
         if let secondaryLabel = secondaryGoalTypeLabel {
-            let secondary = "\(Int(secondaryElevatedDailyGoal)) \(secondaryLabel)"
+            let secondary = "\(Int(secondaryCarriedDailyGap)) \(secondaryLabel)"
             return "\(primary) + \(secondary) per day for the next \(FitnessDebt.carryForwardDays) days."
         }
         return "\(primary) per day for the next \(FitnessDebt.carryForwardDays) days."
@@ -378,9 +385,22 @@ enum FitnessDebtManager {
     /// arithmetically is a founder ruling on consequence severity, not an
     /// engineering default, and summing would silently make the product harsher.
     /// Non-destructive now; the real rule is flagged for a ruling. (audit P1)
+    ///
+    /// WHAT "LARGER" MEANS CHANGED, without this line being edited. The comparison
+    /// below reads `carriedDailyGap`, which until the §4.1 correction returned
+    /// `originalGoal` — so it compared the two debts' ORIGINAL TARGETS, and a member
+    /// who broke a 10,000-step session at 9,500 (gap 500) outranked one who broke a
+    /// 4,000-step session at 0 (gap 4,000). It now compares outstanding gaps, which
+    /// is what the paragraph above always claimed it did. Believed to be a
+    /// correction rather than a policy change, but it is a real behavior change on
+    /// the consequence path and is flagged for the same ruling.
+    ///
+    /// Still unresolved and NOT decided here: the comparison looks only at the
+    /// primary metric, so a compound debt can lose to a larger single-metric one and
+    /// take its secondary gap with it.
     static func saveDebt(_ debt: FitnessDebt, defaults: UserDefaults = AppGroup.defaults) {
         if let existing = loadStoredDebt(defaults: defaults), Date() < existing.endDate {
-            let keepsLargerGoal = existing.elevatedDailyGoal > debt.elevatedDailyGoal
+            let keepsLargerGoal = existing.carriedDailyGap > debt.carriedDailyGap
             let merged = keepsLargerGoal ? existing : debt
             TitheLog.session.info("carry-forward debt already open — keeping the larger obligation rather than overwriting")
             // Preserve the later end date regardless of which shape won.

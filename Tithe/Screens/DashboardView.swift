@@ -1072,7 +1072,9 @@ struct DashboardView: View {
         return try? JSONDecoder().decode(FitnessDebt.self, from: data)
     }
 
-    /// "8,000 steps per day · 2 days left." — the carried-debt standing line.
+    /// "1,500 steps per day · 2 days left." — the carried-debt standing line.
+    /// The figure is the member's GAP split across the window (spec §4.1), not
+    /// their whole goal repeated, which is what this line said through build 27.
     private func carriedDebtLine(_ debt: FitnessDebt) -> String {
         func unitLabel(_ type: FitnessGoalType) -> String {
             switch type {
@@ -1096,9 +1098,9 @@ struct DashboardView: View {
         // both — but this line, the one the member actually lives with on the
         // dashboard, showed only the primary and understated what they owe by half.
         // (audit P1)
-        var goalText = "\(Int(debt.elevatedDailyGoal).formatted()) \(unit)"
+        var goalText = "\(Int(debt.carriedDailyGap).formatted()) \(unit)"
         if let secondaryType = debt.secondaryGoalType,
-           let secondaryGoal = debt.secondaryElevatedDailyGoal, secondaryGoal > 0 {
+           let secondaryGoal = debt.secondaryCarriedDailyGap, secondaryGoal > 0 {
             goalText += " + \(Int(secondaryGoal).formatted()) \(unitLabel(secondaryType))"
         }
         return "Carried forward: \(goalText) per day · \(daysLeft) day\(daysLeft == 1 ? "" : "s") left."
