@@ -584,7 +584,7 @@ struct LedgerNarrative: Equatable {
     /// equal-length window has a nonzero baseline AND the current delta
     /// exceeds it (division guarded; "more" stays literally true).
     /// Metric noun comes from the period's wellbeing consequence records
-    /// (the primary goal type stamped at trigger time); see `metricNoun`.
+    /// (the primary goal type stamped at trigger time); see `metricPhrase`.
     private static func fitnessLine(
         period: Period,
         window: DateInterval,
