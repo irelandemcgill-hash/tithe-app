@@ -727,6 +727,89 @@ final class SessionService: ObservableObject {
         phase = .earlyExit
     }
 
+    /// Spec §4.3 — has the member already met EVERY configured goal, leaving nothing
+    /// to discharge? Both fitness exit branches ask this, and they must not be able
+    /// to answer it differently about the same member, so they ask here.
+    ///
+    /// "Met" is `FitnessRingProgress.isFullyMet`: the compound-AND predicate this
+    /// codebase already owns, expressed over already-fetched target/progress pairs.
+    /// For the three NUMERIC metrics — steps, active calories, exercise minutes — it
+    /// is the pure-value twin of `FitnessConsequenceService`'s
+    /// `goal.goals.allSatisfy { healthKitService.hasFulfilledFitnessGoal($0) }`: same
+    /// `current >= target` per metric, same AND across metrics, and
+    /// `FitnessRingProgress` documents that correspondence at its own definition.
+    ///
+    /// `.specificWorkout` IS NOT COVERED BY THAT CLAIM, and this predicate always
+    /// reports a workout goal as undischarged. `HealthKitService.progress(for:)`
+    /// deliberately returns 0 for `.specificWorkout` ("not a numeric metric —
+    /// completion is a yes/no"), and it is the single source feeding BOTH the
+    /// session-start seed (`persistFitnessGoalForSessionStart` →
+    /// `currentProgress(for:)`) and the polling loop (`progressValue(for:)`). So
+    /// `fitnessGoalCurrent` is permanently 0 for a workout-goal member, the fraction
+    /// is 0/target, and `isFullyMet` is false no matter how many workouts they
+    /// logged. `hasFulfilledFitnessGoal` answers workouts from a different source
+    /// entirely — `workoutsCompletedToday() >= max(1, target)` — which never reaches
+    /// the App Group and so is invisible here.
+    ///
+    /// Consequence, stated rather than papered over: §4.3 does not apply to workout
+    /// goals. A member whose goal is "1 logged workout" who has already logged it is
+    /// still re-locked for the polling loop's first 30 seconds on the earn-back
+    /// branch, and still carries a debt for the full target on the carry-forward
+    /// branch. Closing it means routing the workout count into `fitnessGoalCurrent`,
+    /// which is the §4.2 refresh work — deliberately NOT done here, because a partial
+    /// fix would collide with it. "Logged workouts" is member-selectable
+    /// (`Screen6_Redirect`), so this is reachable, not theoretical.
+    ///
+    /// The HealthKit-backed form could not serve here. This runs at the decision
+    /// moment, where the figures the member was just shown on
+    /// `FitnessExitDecisionView`, the figures a `FitnessDebt` would be minted from,
+    /// and this check all have to be the SAME figures — and those are the App Group
+    /// pair. Asking HealthKit separately would let "is it met?" and "what is the
+    /// gap?" disagree about one member in one tap, which is the shape the carried-gap
+    /// duplicate took.
+    ///
+    /// A missing primary target returns FALSE, not "discharged". An absent goal is a
+    /// different failure with its own guard and its own log line; folding it in here
+    /// would hide it behind the wrong explanation.
+    ///
+    /// WHAT THIS DOES NOT ESTABLISH: that `current` is current. It is seeded once at
+    /// session start by `persistFitnessGoalForSessionStart()` and thereafter written
+    /// only by the earn-back polling loop, so movement during a carry-forward or
+    /// charity session is not counted in it. Measuring against the live full day is
+    /// spec §4.2 and is not implemented; until it is, "already met" means "already
+    /// met when the session began".
+    private static func fitnessObligationIsDischarged(
+        target: Double,
+        current: Double,
+        secondaryTarget: Double?,
+        secondaryCurrent: Double?
+    ) -> Bool {
+        guard target > 0 else { return false }
+        return FitnessRingProgress(
+            currentPrimary: current,
+            targetPrimary: target,
+            currentSecondary: secondaryCurrent,
+            targetSecondary: secondaryTarget
+        ).isFullyMet
+    }
+
+    /// The App Group's four fitness figures, read once in the shape
+    /// `fitnessObligationIsDischarged` wants. Secondary values stay nil unless a
+    /// secondary metric type is actually on record, so a stale target left by an
+    /// earlier compound session cannot invent an obligation for a single-goal one.
+    private static func fitnessProgressSnapshot(
+        _ defaults: UserDefaults
+    ) -> (target: Double, current: Double, secondaryTarget: Double?, secondaryCurrent: Double?) {
+        let hasSecondary = defaults.string(forKey: AppGroup.Keys.fitnessGoalSecondaryType)
+            .flatMap { FitnessGoalType(rawValue: $0) } != nil
+        return (
+            target: defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget),
+            current: defaults.double(forKey: AppGroup.Keys.fitnessGoalCurrent),
+            secondaryTarget: hasSecondary ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget) : nil,
+            secondaryCurrent: hasSecondary ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent) : nil
+        )
+    }
+
     /// User chose to carry the fitness deficit forward over FitnessDebt.carryForwardDays.
     /// Creates a FitnessDebt record and persists it to App Group.
     func chooseFitnessDebt() {
@@ -764,6 +847,27 @@ final class SessionService: ObservableObject {
             .flatMap { FitnessGoalType(rawValue: $0) }
         let secondaryTarget: Double? = secondaryType != nil ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget) : nil
         let secondaryCurrent: Double? = secondaryType != nil ? defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryCurrent) : nil
+
+        // Spec §4.3: nothing left to discharge, so nothing to carry.
+        //
+        // Same treatment as the target guard above, and deliberately not a second
+        // special case beside it. That guard was added because a zero TARGET minted
+        // "Carried forward: 0 steps per day" — "not a consequence, just a confusing
+        // line". §4.1 then made the carried figure the GAP rather than the whole
+        // goal, which re-opened the identical line through a different door: a
+        // member who had already met their goal got a real target, a zero gap, and
+        // the same empty debt. Both doors close on the same idea — there is no
+        // obligation here — rather than on two separate arithmetic accidents.
+        guard !Self.fitnessObligationIsDischarged(
+            target: target, current: current,
+            secondaryTarget: secondaryTarget, secondaryCurrent: secondaryCurrent
+        ) else {
+            TitheLog.session.error("chooseFitnessDebt: every configured goal already met (as of session start) — clearing out as a plain early exit rather than minting a zero-gap debt")
+            shieldService.clearShields()
+            clearActiveSession()
+            phase = .earlyExit
+            return
+        }
 
         let debt = FitnessDebt(
             goalType: goalType,
@@ -861,6 +965,33 @@ final class SessionService: ObservableObject {
             }
             // Never lock the user out with an unmeetable target. Clear out as a
             // plain early exit instead.
+            shieldService.clearShields()
+            clearActiveSession()
+            phase = .earlyExit
+            return
+        }
+
+        // Spec §4.3: nothing left to discharge, so nothing to lock behind.
+        //
+        // This branch used to re-block the apps and enter `.fitnessConsequenceActive`
+        // for a member who had ALREADY met every configured goal. The polling loop
+        // would eventually notice and release them — but `startGoalPolling` runs no
+        // immediate tick, so the first evaluation is 30 seconds out, and its opening
+        // `goal.persist(primaryCurrent: 0, secondaryCurrent: 0)` zeroes the App Group
+        // progress the shield extension renders. The member met their goal, chose the
+        // path named "Move to unlock now", and watched their apps go back behind a
+        // shield reading 0 progress. §4.3 says their apps unlock; a 30-second relock
+        // is not an unlock.
+        //
+        // Same predicate and same clear-out as the carry-forward sibling. Placed
+        // AFTER the guard above so "no goal configured" and "health unreadable" keep
+        // their own diagnoses — an absent goal is not a discharged one.
+        let progress = Self.fitnessProgressSnapshot(AppGroup.defaults)
+        guard !Self.fitnessObligationIsDischarged(
+            target: progress.target, current: progress.current,
+            secondaryTarget: progress.secondaryTarget, secondaryCurrent: progress.secondaryCurrent
+        ) else {
+            TitheLog.session.error("chooseFitnessEarnBack: every configured goal already met (as of session start) — clearing out as a plain early exit rather than re-blocking a member with nothing left to earn")
             shieldService.clearShields()
             clearActiveSession()
             phase = .earlyExit

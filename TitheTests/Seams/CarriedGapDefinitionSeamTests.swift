@@ -121,11 +121,12 @@ final class CarriedGapDefinitionSeamTests: XCTestCase {
 
     /// A member who already met their goal is quoted zero, on both sides.
     ///
-    /// ARITHMETIC ONLY. Spec §4.3 — already-met goals discharge the obligation, apps
-    /// unlock, no debt is minted — is NOT implemented, and this test does not claim
-    /// it is. What the product currently does with a zero here is render
-    /// "Carried forward: 0 steps per day"; that line is a §4.3 problem, not a
-    /// disagreement across this seam.
+    /// ARITHMETIC ONLY, and that scope has not changed now that §4.3 has landed.
+    /// `SessionService` no longer mints a debt in this state — it clears out as a
+    /// plain early exit — but that is enforced in `AlreadyMetGoalSeamTests`, not
+    /// here. This file asserts only that the two implementations of the carried-gap
+    /// RULE floor at the same place; it drives neither `SessionService` nor the
+    /// decision to skip the debt, and would still pass if §4.3 were reverted.
     func testAnAlreadyMetGoalQuotesZeroOnBothSides() {
         writeGoalKeys(target: 10_000, current: 12_000)
 
