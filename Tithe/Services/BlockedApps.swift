@@ -61,12 +61,23 @@ enum BlockedApps {
     /// invariant as `SessionService.reconcile()`'s pre-onboarding gate: a member
     /// who has not finished onboarding cannot legitimately start a session.
     /// `blockedAppsData` lives in the App Group, which outlives the paths a
-    /// member reads as starting over (`OnboardingState.reset()` clears the
-    /// onboarding flag and leaves this key; a group container can outlive a
-    /// delete/reinstall). Without this term a selection from a previous life
-    /// lights up the watch's Begin while the phone is still showing onboarding,
-    /// and `TitheApp.onStartRequest` starts a fully-consequenced session behind
-    /// the onboarding screens for someone who has not agreed to a stake.
+    /// member reads as starting over. VERIFIED routes: `OnboardingState.reset()`
+    /// (Delete Account) clears the onboarding flag and leaves this key, and the
+    /// DEBUG `TITHE_START_SCREEN` override does the same
+    /// (`OnboardingState.swift:302`). UNVERIFIED, and asserted by the original bug
+    /// report rather than confirmed here: an App Group container outliving a
+    /// delete/reinstall. The term below does not depend on which one ran.
+    ///
+    /// Without it, a selection from a previous life lights up the watch's Begin
+    /// while the phone is still showing onboarding, and `TitheApp.onStartRequest`
+    /// starts a fully-consequenced session behind the onboarding screens for
+    /// someone who has not agreed to a stake.
+    ///
+    /// NOT the only gate on that harm, and not the outermost one: the calendar
+    /// entry point never reads this accessor, so `SessionService.startSession`
+    /// carries the same term at the chokepoint. This one keeps the WATCH's Begin
+    /// button honest — a lit control that the handler then refuses is the exact
+    /// disagreement this seam has produced three times.
     ///
     /// Pure, and separate from `persistedSelection`, for a reason this seam has
     /// paid for before: `FamilyActivitySelection`'s tokens are opaque Screen Time

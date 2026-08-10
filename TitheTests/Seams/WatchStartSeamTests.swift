@@ -94,13 +94,16 @@ final class WatchStartSeamTests: XCTestCase {
     /// only branch that distinguishes the fix from its absence.
     ///
     /// The harm being closed: `blockedAppsData` lives in the App Group, which
-    /// survives what a member reads as starting over — `OnboardingState.reset()`
-    /// (Delete Account) clears the onboarding flag and leaves this key untouched,
-    /// and a group container can outlive a delete/reinstall. A selection from a
-    /// previous life then lights Begin on the wrist while the phone is still
+    /// survives what a member reads as starting over. VERIFIED in code:
+    /// `OnboardingState.reset()` (Delete Account) clears the onboarding flag and
+    /// leaves this key untouched, and the DEBUG `TITHE_START_SCREEN` override does
+    /// the same. UNVERIFIED, asserted by the original bug report rather than
+    /// confirmed: a group container outliving a delete/reinstall. A selection from
+    /// a previous life then lights Begin on the wrist while the phone is still
     /// showing onboarding, and `TitheApp.onStartRequest` starts a real session
     /// carrying a real stake for someone who has not yet agreed to one. Same
-    /// invariant as `SessionService.reconcile()`'s pre-onboarding gate.
+    /// invariant as `SessionService.reconcile()`'s pre-onboarding gate and
+    /// `startSession`'s chokepoint refusal.
     func testASelectionIsNotUsableBeforeOnboardingIsComplete() {
         XCTAssertFalse(
             BlockedApps.selectionIsUsable(hasSomethingToShield: true, onboardingComplete: false),

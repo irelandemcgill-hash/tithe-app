@@ -62,6 +62,13 @@ final class CalendarServiceTests: XCTestCase {
     override func setUp() {
         super.setUp()
         clearAppGroupSessionKeys()
+        // `startSession` refuses outright when onboarding is incomplete (the
+        // build-28 chokepoint invariant). Every trigger test below describes a
+        // member past onboarding — without this, the two that assert a session
+        // STARTS would fail, and worse, the two that assert a REFUSAL would pass
+        // for the wrong reason and stop testing what they were written for.
+        // `testCalendarTriggerIsRefusedBeforeOnboardingIsComplete` clears it again.
+        OnboardingStore().saveIsOnboardingComplete(true)
         mockStore = MockEventStore()
         mockScheduler = MockBGTaskScheduler()
     }
@@ -86,6 +93,9 @@ final class CalendarServiceTests: XCTestCase {
             AppGroup.Keys.sessionIsActive,
             AppGroup.Keys.blockedAppsData,
             AppGroup.Keys.calendarPendingEvent,
+            // The chokepoint gate reads this. Cleared on both sides so a
+            // neighbour suite inherits the honest default (absent == false).
+            AppGroup.Keys.isOnboardingComplete,
         ]
         for key in keys {
             AppGroup.defaults.removeObject(forKey: key)
@@ -217,6 +227,71 @@ final class CalendarServiceTests: XCTestCase {
         )
         // A successful start clears the staged event so stale metadata never lingers.
         XCTAssertNil(AppGroup.defaults.data(forKey: AppGroup.Keys.calendarPendingEvent))
+    }
+
+    // MARK: - Test 3c: The third door — a calendar trigger before onboarding
+
+    /// The entry point the build-28 invariant did not reach on its first pass.
+    ///
+    /// `reconcile()`'s gate and `BlockedApps.persistedSelection`'s onboarding term
+    /// cover the launch path, `SessionSetupView`, and the watch. They do not cover
+    /// this one: `triggerIfAllowed` decodes `blockedAppsData` itself and gates only
+    /// on `calendarSyncEnabled` — a key `OnboardingState.reset()` does not clear.
+    /// So enable Calendar sync, delete the account, re-onboard, and foreground with
+    /// a synced meeting inside 15 minutes: a real session with a real stake starts
+    /// behind the onboarding screens, for a member who has agreed to nothing.
+    ///
+    /// The refusal is asserted through `triggerIfAllowed` rather than through
+    /// `startSession` directly, because the door is the whole path — the decode,
+    /// the source, and the caller's contract on the way back out.
+    func testCalendarTriggerIsRefusedBeforeOnboardingIsComplete() async throws {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.isOnboardingComplete)
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+
+        try stageBlockedApps()
+        AppGroup.defaults.set(Data([0x7B, 0x7D]), forKey: AppGroup.Keys.calendarPendingEvent)
+
+        let service = CalendarService(eventStore: mockStore, sessionService: sessionService, taskScheduler: mockScheduler)
+        await service.triggerIfAllowed(proxy: makeProxy(startingIn: 0, endingIn: 1800))
+
+        XCTAssertEqual(sessionService.phase, .idle,
+                       "a meeting cannot start a session for someone who has not finished onboarding — the stake was never agreed to")
+        XCTAssertEqual(sessionStore.recordedSessions.count, 0,
+                       "nothing may reach the member's history from behind the onboarding screens")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionScheduledEnd),
+                     "a refusal that still wrote the wall-clock keys would hand reconcile the exact debris this whole change exists to purge")
+        XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.sessionActiveSource),
+                     "no session started, so no source belongs on record")
+        // The caller's contract, unchanged: a refused start leaves the staged event
+        // in place and the next rescan re-evaluates. That is the same handling the
+        // priority lock already gets — one refusal per rescan pass, no retry loop
+        // inside it, so a pre-onboarding member is not spun by this.
+        XCTAssertNotNil(AppGroup.defaults.data(forKey: AppGroup.Keys.calendarPendingEvent),
+                        "the refusal must look like every other refusal to CalendarService, or the staged event is silently lost")
+    }
+
+    /// The control. Without it, a `startSession` that refused unconditionally —
+    /// the calendar feature dead outright — passes the test above.
+    ///
+    /// Deliberately identical to the refusal test except for the flag.
+    func testTheSameCalendarTriggerStartsOnceOnboardingIsComplete() async throws {
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+
+        try stageBlockedApps()
+        AppGroup.defaults.set(Data([0x7B, 0x7D]), forKey: AppGroup.Keys.calendarPendingEvent)
+
+        let service = CalendarService(eventStore: mockStore, sessionService: sessionService, taskScheduler: mockScheduler)
+        await service.triggerIfAllowed(proxy: makeProxy(startingIn: 0, endingIn: 1800))
+
+        XCTAssertTrue(sessionService.phase.isActive,
+                      "an onboarded member with calendar sync on is exactly who this feature is for — gating them out is a worse bug than the one it fixes")
+        XCTAssertEqual(AppGroup.defaults.string(forKey: AppGroup.Keys.sessionActiveSource),
+                       SessionSource.calendar.rawValue,
+                       "the started session must still record that the calendar started it (§4B)")
+        XCTAssertNil(AppGroup.defaults.data(forKey: AppGroup.Keys.calendarPendingEvent),
+                     "a successful start still clears the staged event")
     }
 
     // MARK: - Test 3b: Session duration covers the event from NOW, not the event length

@@ -60,7 +60,10 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #    2 WatchStartSeamTests           — BlockedApps.selectionIsUsable's onboarding
 #      term, and its control
 #    1 SessionCompleteCopyTests      — "1 minute" / "25 minutes" agreement
-MIN_IOS_TESTS=707
+# 2026-08-10 onboarding-purge review follow-up: +2 = 709 (the calendar entry
+#   point — CalendarService.triggerIfAllowed never reads BlockedApps, so the
+#   onboarding term had to move to the startSession chokepoint; refusal + control)
+MIN_IOS_TESTS=709
 MIN_BACKEND_TESTS=18
 
 FAILED=0

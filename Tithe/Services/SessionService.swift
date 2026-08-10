@@ -222,6 +222,33 @@ final class SessionService: ObservableObject {
         activitySelection: FamilyActivitySelection,
         source: SessionSource = .adHoc
     ) -> Bool {
+        // Onboarding incomplete ⇒ no session may begin. Same invariant as
+        // `reconcile()`'s pre-onboarding gate, and here for the same reason the
+        // empty-selection refusal below is here: "refused at the chokepoint rather
+        // than at each entry point, so a future caller inherits the guard."
+        //
+        // Three callers reach this function, and gating the SELECTION was not
+        // enough to cover them. `SessionSetupView` and the watch
+        // (`TitheApp.onStartRequest`) both read `BlockedApps.persistedSelection`,
+        // which carries the onboarding term. `CalendarService.triggerIfAllowed`
+        // does not — it decodes `blockedAppsData` itself and gates only on
+        // `calendarSyncEnabled`, a key `OnboardingState.reset()` leaves set. So:
+        // enable Calendar sync, delete the account, re-onboard, foreground with a
+        // synced meeting inside 15 minutes, and a fully-consequenced session
+        // starts behind the onboarding screens for a member who has agreed to no
+        // stake. Asking here closes that door and any fourth one.
+        //
+        // Placed before every other check and before any mutation, so returning
+        // false leaves the state machine untouched — the same contract the
+        // priority-lock and empty-selection refusals already give their callers.
+        // (`startSessionWithoutShields` deliberately does NOT inherit this, the
+        // same way it does not inherit the shield guards: it is a DEBUG-only test
+        // seam compiled out of Release.)
+        guard OnboardingStore().loadIsOnboardingComplete() else {
+            TitheLog.session.error("startSession refused (\(source.rawValue, privacy: .public)) — onboarding is not complete; a member who has not finished onboarding has agreed to no stake")
+            return false
+        }
+
         guard canStartSession(source: source) else { return false }
 
         // Nothing to shield means nothing gets blocked — but the clock, the
@@ -592,18 +619,31 @@ final class SessionService: ObservableObject {
         // scenePhase `.active`, both of which fire while the member is still
         // inside onboarding — so the sweep at the finish line always ran second.
         //
-        // How debris outlives an install: App Group state is not the app's own
-        // container. It survives paths the member reads as "starting over" —
-        // `OnboardingState.reset()` (Delete Account) clears the onboarding flag
-        // and does not touch these keys, and an App Group container can outlive
-        // a delete/reinstall. Either way the shape left behind is a FULL
-        // mid-session key set (past `scheduledEnd` + `startedAt` + a real
-        // target), which sails through `autoComplete`'s target guard and mints a
-        // phantom `.completed` — the completion sound and "Complete." screen for
-        // a member who has never started a session (build-28 device walk).
+        // How debris survives into a state where onboarding reads incomplete.
+        // Three routes; only the first two are verified in this codebase:
+        //
+        //   1. `OnboardingState.reset()` (Delete Account) sets the onboarding
+        //      flag false and touches none of these keys. VERIFIED in code.
+        //   2. `applyDebugStartOverridesIfNeeded` sets the flag false at
+        //      `OnboardingState.swift:302` and the `didSet` at `:179` persists it,
+        //      so any DEBUG launch with `TITHE_START_SCREEN` set reproduces this
+        //      state exactly. VERIFIED in code — but DEBUG-only, so it cannot
+        //      explain a TestFlight device walk.
+        //   3. An App Group container outliving a delete/reinstall. UNVERIFIED
+        //      platform behavior — asserted by the original bug report, not
+        //      confirmed here, and in tension with the fact that the onboarding
+        //      flag lives in the SAME suite (`tithe.onboarding.isComplete`) and
+        //      would have survived alongside the session keys.
+        //
+        // Nothing below depends on which route ran. Whatever the provenance, the
+        // shape left behind is a FULL mid-session key set (past `scheduledEnd` +
+        // `startedAt` + a real target), which sails through `autoComplete`'s
+        // target guard and mints a phantom `.completed` — the completion sound
+        // and "Complete." screen for a member who has never started a session
+        // (build-28 device walk).
         guard OnboardingStore().loadIsOnboardingComplete() else {
             Self.purgeStaleSessionState(
-                reason: "onboarding is not complete — nobody who has not finished onboarding can have started a session, so these keys predate this install's onboarding"
+                reason: "onboarding is not complete — nobody who has not finished onboarding can have started a session"
             )
             return
         }
@@ -1424,7 +1464,29 @@ final class SessionService: ObservableObject {
         phase = .completed
     }
 
-    /// Removes active-session keys that no longer describe a real session.
+    /// Removes the active-session keys, but ONLY when `sessionScheduledEnd` is
+    /// present — that guard is the method's precondition, not an optimization,
+    /// and it is deliberately not "purge anything found":
+    ///
+    ///   • A `startedAt` + target set with no `scheduledEnd` therefore survives.
+    ///     Harmless: `loadScheduledEnd()` is the only way into the resume and
+    ///     auto-complete branches, so nothing can resurrect that remnant.
+    ///   • More importantly it makes the pre-onboarding gate a structural no-op
+    ///     in exactly the case where its own flag read is untrustworthy. The
+    ///     onboarding flag and these keys live in the SAME App Group suite, so a
+    ///     read that fails (protected data unavailable at launch, a container
+    ///     that will not open) fails for both: the flag reads false AND
+    ///     `scheduledEnd` reads 0, and this returns without deleting anything.
+    ///     The gate cannot destroy a live session's state by misreading the flag,
+    ///     because a misread of the flag implies a misread of the keys.
+    ///
+    /// Shields are deliberately NOT touched here. The path this replaced
+    /// (`autoComplete`) called `clearShields()` on its way through, so a purge is
+    /// strictly less forceful than what used to happen. Leaving them is the
+    /// conservative choice: pre-onboarding there is no trustworthy signal that
+    /// shields belong to the debris rather than to something else on the device,
+    /// and lifting a member's app blocking from a cleanup path is not a decision
+    /// this function should be making. Worth revisiting if a clean trigger appears.
     ///
     /// Three callers, three provenances — which is what `reason` is for: it is
     /// logged verbatim, so a Console line says WHICH invariant fired.
@@ -1555,7 +1617,14 @@ final class SessionService: ObservableObject {
     /// updates it once the user chooses to earn their way back in.
     /// Clears a carried fitness debt whose window has closed (build 24 —
     /// nothing consumed or expired the debt before; it lingered forever).
-    /// Called from reconcile() so every foreground sweeps it.
+    /// Called from reconcile(), so every foreground sweeps it — EXCEPT while
+    /// onboarding is incomplete, where reconcile's pre-onboarding gate returns
+    /// before reaching this. A closed-window debt therefore waits until the first
+    /// foreground after onboarding completes. Harmless: the only surfaces that
+    /// read a debt (Dashboard, FitnessExitDecisionView) live behind the
+    /// onboarding gate in `TitheApp.body` and cannot render before then. Whether
+    /// a debt should survive INTO a pre-onboarding state at all is a separate
+    /// question, and not one this method should answer on its own.
     func expireStaleFitnessDebtIfNeeded() {
         // Reads the STORED debt, not the active one. `activeFitnessDebt` filters on
         // `isActive` (now < endDate), so a debt past its window came back nil and

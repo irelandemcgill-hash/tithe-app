@@ -98,8 +98,9 @@ final class HealthAuthorizationSeamTests: XCTestCase {
     /// `startSessionWithoutShields` in the join test; `selectedMethod` decides which
     /// exit-decision branch `confirmEarlyExit` takes; `earlyExitRequested` and
     /// `consequenceTriggeredSessionId` are guards that silently change the outcome
-    /// when they survive from another test; `activeFitnessDebt` is swept on the
-    /// first line of `reconcile()`.
+    /// when they survive from another test; `activeFitnessDebt` is swept by
+    /// `reconcile()` (second statement, after the pre-onboarding gate — so the
+    /// sweep does not happen at all while onboarding is incomplete).
     private func clearSeamKeys() {
         for key in [
             AppGroup.Keys.healthReadsVerified,

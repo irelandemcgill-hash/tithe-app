@@ -70,10 +70,16 @@ import XCTest
 ///     about this shape is malformed; what makes it debris is the CONTEXT —
 ///     onboarding is not complete, so no member could have started it. The
 ///     shape survives because App Group state outlives what a member reads as
-///     starting over: `OnboardingState.reset()` (Delete Account) clears the
-///     onboarding flag and leaves these keys, and a group container can outlive
-///     a delete/reinstall. Only the pre-onboarding gate at the top of
-///     `reconcile()` catches this one.
+///     starting over. Two VERIFIED routes: `OnboardingState.reset()` (Delete
+///     Account) clears the onboarding flag and leaves these keys, and the DEBUG
+///     `TITHE_START_SCREEN` override does the same (`OnboardingState.swift:302`,
+///     persisted by the `didSet` at `:179`) — DEBUG-only, so it cannot explain a
+///     TestFlight walk. One UNVERIFIED route, asserted by the original bug
+///     report and not confirmed here: an App Group container outliving a
+///     delete/reinstall — which sits awkwardly with the onboarding flag living
+///     in the same suite and so surviving alongside the keys. The gate does not
+///     depend on which route ran. Only the pre-onboarding gate at the top of
+///     `reconcile()` catches this shape.
 ///
 /// LIMITATION: this file drives `reconcile()` directly. It does not prove that
 /// `.onChange(of: scenePhase)` in `TitheApp` actually calls it, nor that iOS
