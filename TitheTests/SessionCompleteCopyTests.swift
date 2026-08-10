@@ -35,6 +35,25 @@ final class SessionCompleteCopyTests: XCTestCase {
         )
     }
 
+    // MARK: - The completed line
+
+    /// Found on the same build-28 device walk as the phantom completion, on the
+    /// same screen: "1 minutes of focus earned back." A one-minute session is
+    /// ordinary — the shortest the picker offers — so this is not an edge case,
+    /// it is the terminal sentence of a real session, and it is the last thing
+    /// the member reads before the screen goes.
+    ///
+    /// Both branches are asserted: a singular-only fix ("1 minute") that broke
+    /// the plural would otherwise ship behind a passing test.
+    func testCompletedDetailAgreesWithItsCount() {
+        XCTAssertEqual(SessionCompleteView.completedDetail(seconds: 60),
+                       "1 minute of focus earned back.",
+                       "the unit has to agree with the count — '1 minutes' is the build-28 walk finding")
+        XCTAssertEqual(SessionCompleteView.completedDetail(seconds: 25 * 60),
+                       "25 minutes of focus earned back.",
+                       "the ordinary case must survive the singular fix")
+    }
+
     // MARK: - The line that replaced "the window closed. the debt extends."
 
     /// The §4.6 correction, on the spec's own worked figures. The old line named only

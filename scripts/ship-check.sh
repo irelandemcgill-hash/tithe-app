@@ -53,7 +53,14 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #    5 ConsequenceStoreTests     — #36a, the shared predicate + the single-decode read
 # 2026-08-09 review follow-up: +1 = 702 (whole-minute focus totals reach the hero
 #   intact — the focusHours round trip rendered exactly 65 minutes as "1h 4m")
-MIN_IOS_TESTS=702
+# 2026-08-10 onboarding-purge (the phantom "Complete." on a fresh install): +5 = 707
+#    2 ScenePhaseReconcileSeamTests — the founder's full mid-session key shape
+#      purged when onboarding is incomplete, and its control (the same keys past
+#      onboarding still auto-complete, which is what forbids "purge always")
+#    2 WatchStartSeamTests           — BlockedApps.selectionIsUsable's onboarding
+#      term, and its control
+#    1 SessionCompleteCopyTests      — "1 minute" / "25 minutes" agreement
+MIN_IOS_TESTS=707
 MIN_BACKEND_TESTS=18
 
 FAILED=0

@@ -131,7 +131,7 @@ struct SessionCompleteView: View {
     private var detailText: String? {
         switch sessionService.phase {
         case .completed:
-            return "\(sessionService.lastSessionDurationSeconds / 60) minutes of focus earned back."
+            return Self.completedDetail(seconds: sessionService.lastSessionDurationSeconds)
         // Was "the deficit is closed." — accounting-of-shortfall vocabulary for a
         // redirection that completed. A member who met their goal inside the
         // earn-back window did not close a shortfall; movement went where they
@@ -147,6 +147,25 @@ struct SessionCompleteView: View {
         default:
             return "\(sessionService.lastSessionDurationSeconds / 60) of \(sessionService.durationMinutes) minutes"
         }
+    }
+
+    // MARK: - Completed Detail (static for testability)
+
+    /// The `.completed` detail line. Static for the same reason `expiredDetail`
+    /// below is: `detailText` is a private computed property on a `View` and
+    /// nothing can reach it from a test.
+    ///
+    /// The unit agrees with its count. A one-minute session rendered "1 minutes
+    /// of focus earned back." on the terminal screen — the sentence the member
+    /// is left holding when a session ends, so it is the last place a rough edge
+    /// belongs. The inline ternary is the house idiom for this
+    /// (`ActiveSessionView`'s "N minutes in.", `LedgerNarrative`'s session and
+    /// redirect counts); `LedgerNarrative.formatDuration` is deliberately NOT
+    /// used, because it renders the compact "45m" / "3h 20m" register for
+    /// figures inside ledger prose, not a spoken sentence.
+    static func completedDetail(seconds: Int) -> String {
+        let minutes = seconds / 60
+        return "\(minutes) \(minutes == 1 ? "minute" : "minutes") of focus earned back."
     }
 
     // MARK: - Expired Detail (static for testability)

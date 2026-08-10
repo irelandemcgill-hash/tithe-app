@@ -444,7 +444,14 @@ class OnboardingState: ObservableObject {
         // fires the completion notification (sound and all), and presents
         // "Complete." to a member who has never started a session. Nobody finishing
         // onboarding has a session in flight, so clearing here is unambiguously safe.
-        SessionService.clearStaleSessionStateAfterOnboarding()
+        //
+        // BELT, not the fix. `reconcile()` fires from `TitheApp`'s `.onAppear` and
+        // from every scenePhase `.active` regardless of onboarding state, so it has
+        // already run — repeatedly — by the time this line is reached. The fix is
+        // the pre-onboarding gate at the top of `reconcile()`; this stays because
+        // clearing at the line-crossing costs nothing and keeps the invariant true
+        // for any future caller that reaches the Dashboard without a reconcile.
+        SessionService.purgeStaleSessionState(reason: "onboarding just completed")
         withAnimation(TitheAnimation.motion(.easeInOut(duration: 0.5), reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             isOnboardingComplete = true
         }

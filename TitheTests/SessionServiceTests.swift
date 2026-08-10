@@ -64,6 +64,7 @@ final class SessionServiceTests: XCTestCase {
     override func setUp() {
         super.setUp()
         clearActiveSessionKeys()
+        markOnboardingComplete()
         mockStore = MockSessionStore()
         mockNotification = MockNotificationService()
         service = SessionService(store: mockStore, notificationService: mockNotification)
@@ -88,6 +89,17 @@ final class SessionServiceTests: XCTestCase {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionStartedAt)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.sessionActiveAppNames)
+        // `reconcile()` refuses and purges when onboarding is incomplete (the
+        // build-28 invariant — see ScenePhaseReconcileSeamTests). Every test in
+        // this file describes a member past onboarding; without this they would
+        // all exercise that gate instead of the branch they were written for.
+        // Cleared rather than left set on the way out, so a neighbour suite
+        // inherits the honest default (absent == false).
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.isOnboardingComplete)
+    }
+
+    private func markOnboardingComplete() {
+        OnboardingStore().saveIsOnboardingComplete(true)
     }
 
     // MARK: - Test 1: idle -> startSession() -> phase is .active with scheduledEnd in future

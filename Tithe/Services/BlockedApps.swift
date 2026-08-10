@@ -55,15 +55,48 @@ enum BlockedApps {
         !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty
     }
 
+    /// Whether a decoded selection may be handed to a session start.
+    ///
+    /// Two terms. The second is the build-28 addition and belongs to the same
+    /// invariant as `SessionService.reconcile()`'s pre-onboarding gate: a member
+    /// who has not finished onboarding cannot legitimately start a session.
+    /// `blockedAppsData` lives in the App Group, which outlives the paths a
+    /// member reads as starting over (`OnboardingState.reset()` clears the
+    /// onboarding flag and leaves this key; a group container can outlive a
+    /// delete/reinstall). Without this term a selection from a previous life
+    /// lights up the watch's Begin while the phone is still showing onboarding,
+    /// and `TitheApp.onStartRequest` starts a fully-consequenced session behind
+    /// the onboarding screens for someone who has not agreed to a stake.
+    ///
+    /// Pure, and separate from `persistedSelection`, for a reason this seam has
+    /// paid for before: `FamilyActivitySelection`'s tokens are opaque Screen Time
+    /// handles that cannot be synthesized in a test process (see
+    /// `WatchStartSeamTests`' LIMITATION note), so the POSITIVE case —
+    /// "something to shield, and therefore the onboarding term is what decides"
+    /// — is reachable only through a function that takes the answer as a
+    /// parameter. Gating inside `persistedSelection` alone would have been
+    /// unfalsifiable in the suite.
+    static func selectionIsUsable(hasSomethingToShield: Bool, onboardingComplete: Bool) -> Bool {
+        onboardingComplete && hasSomethingToShield
+    }
+
     /// The persisted selection, or nil when nothing usable is stored: no bytes,
-    /// bytes that don't decode, or a selection with nothing to shield.
+    /// bytes that don't decode, a selection with nothing to shield, or a member
+    /// who has not finished onboarding (see `selectionIsUsable`).
+    ///
+    /// One definition for both consumers: `WatchSessionBridge.canStartRemotely`
+    /// and `TitheApp.onStartRequest`. Gating here rather than in the predicate
+    /// keeps the pair from disagreeing a fourth time.
     static var persistedSelection: FamilyActivitySelection? {
         guard let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
               let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data)
         else {
             return nil
         }
-        guard hasSomethingToShield(selection) else {
+        guard selectionIsUsable(
+            hasSomethingToShield: hasSomethingToShield(selection),
+            onboardingComplete: OnboardingStore().loadIsOnboardingComplete()
+        ) else {
             return nil
         }
         return selection

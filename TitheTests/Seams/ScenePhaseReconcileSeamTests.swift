@@ -51,6 +51,29 @@ import XCTest
 ///     it controls to do its job.
 ///   • Test 4 is new ground; nothing else sets up a session key set with no
 ///     recorded target.
+///   • Tests 5 and 6 are the build-28 pair. 5 is the founder's device walk
+///     verbatim; 6 is its control, and the only thing standing between the fix
+///     and "purge the session keys on every foreground", which would satisfy 5
+///     while destroying every relaunch mid-session.
+///
+/// THE TWO STALE SHAPES, and why the file pins both — they are different
+/// debris left by different events, and each one gets past a guard the other
+/// one trips:
+///
+///   • NO-TARGET (test 4): `sessionScheduledEnd` in the past, no
+///     `sessionActiveTargetSeconds`. What is left after `clearActiveSession`
+///     is interrupted, or by a partial write. `autoComplete`'s target guard
+///     catches this shape on its own — that guard IS the build-27 fix.
+///   • FULL MID-SESSION (test 5): past `scheduledEnd` + `startedAt` + a real
+///     target, i.e. a session that was genuinely running when the process
+///     stopped. The target guard passes, because the target is real. Nothing
+///     about this shape is malformed; what makes it debris is the CONTEXT —
+///     onboarding is not complete, so no member could have started it. The
+///     shape survives because App Group state outlives what a member reads as
+///     starting over: `OnboardingState.reset()` (Delete Account) clears the
+///     onboarding flag and leaves these keys, and a group container can outlive
+///     a delete/reinstall. Only the pre-onboarding gate at the top of
+///     `reconcile()` catches this one.
 ///
 /// LIMITATION: this file drives `reconcile()` directly. It does not prove that
 /// `.onChange(of: scenePhase)` in `TitheApp` actually calls it, nor that iOS
@@ -67,6 +90,11 @@ final class ScenePhaseReconcileSeamTests: XCTestCase {
     override func setUp() {
         super.setUp()
         clearSessionKeys()
+        // Tests 1–4 and 6 all describe a member who is PAST onboarding — that is
+        // the only state in which reconcile is allowed to act at all, and leaving
+        // it unset would have every one of them exercise the pre-onboarding gate
+        // instead of the branch they were written for. Test 5 clears it again.
+        OnboardingStore().saveIsOnboardingComplete(true)
         store = MockSessionStore()
         notifications = MockNotificationService()
         shields = MockShieldEnforcement()
@@ -107,6 +135,9 @@ final class ScenePhaseReconcileSeamTests: XCTestCase {
             AppGroup.Keys.activeFitnessDebt,
             AppGroup.Keys.selectedMethod,
             AppGroup.Keys.consequenceTriggeredSessionId,
+            // The pre-onboarding gate reads this one. Absent means false, which
+            // is the honest default for a neighbour suite to inherit.
+            AppGroup.Keys.isOnboardingComplete,
         ] {
             AppGroup.defaults.removeObject(forKey: key)
         }
@@ -240,5 +271,73 @@ final class ScenePhaseReconcileSeamTests: XCTestCase {
                           "reaching .completed is what raises the 'Complete.' screen for a member who never started anything")
         XCTAssertEqual(notifications.fireSessionCompleteCallCount, 0,
                        "the completion sound firing on a fresh install is the exact symptom this was found by")
+    }
+
+    // MARK: - 5. Onboarding incomplete: a session cannot exist, so nothing may act on one
+
+    /// The founder's build-28 device walk, verbatim. Delete the app, reinstall,
+    /// walk onboarding, never start a session — and "Complete." / "1 minutes of
+    /// focus earned back." / "That time is yours." arrives on its own.
+    ///
+    /// This is the SECOND time this bug family has shipped, and the shape is why
+    /// build 27's fix did not hold. Build 27 answered the no-target shape (test 4)
+    /// and swept at onboarding COMPLETION. Neither reaches here: the keys below
+    /// are a complete, well-formed mid-session set — a real session that was
+    /// running when the previous life ended — so `autoComplete`'s
+    /// `persistedTarget > 0` guard is satisfied and lets it through; and
+    /// `reconcile()` runs from `TitheApp`'s `.onAppear` and every scenePhase
+    /// `.active`, both of which fire while the member is still INSIDE onboarding,
+    /// so the completion-time sweep always arrives after the damage.
+    ///
+    /// What makes these keys debris is not their shape but their context:
+    /// onboarding is not complete, so no member can have started the session they
+    /// describe. That is the invariant, and it is the only thing that catches
+    /// this shape. All four harms are asserted separately because each one is a
+    /// different thing the member sees: the screen, the sound, the record in
+    /// their history, and the keys that would do it all again next foreground.
+    func testOnboardingIncompleteSessionKeysArePurgedAndNothingIsCompleted() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.isOnboardingComplete)
+        persistSessionKeys(scheduledEnd: Date().addingTimeInterval(-60), targetSeconds: 1500)
+
+        service.reconcile()
+
+        XCTAssertEqual(service.phase, .idle,
+                       "a member still inside onboarding has no session; reaching any phase but .idle is the 'Complete.' screen arriving unbidden")
+        XCTAssertEqual(store.recordedSessions.count, 0,
+                       "recording here writes a session the member never ran into the history of an account that does not exist yet")
+        XCTAssertEqual(notifications.fireSessionCompleteCallCount, 0,
+                       "the completion sound is what the founder heard on a device where nothing had ever been started")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionScheduledEnd),
+                     "refusing without purging leaves the same phantom armed for the next foreground — the gate has to remove the debris, not step around it")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionActiveTargetSeconds),
+                     "the target is what let this shape past autoComplete's guard; leaving it behind leaves the loaded half of the gun")
+        XCTAssertNil(AppGroup.defaults.object(forKey: AppGroup.Keys.sessionStartedAt),
+                     "a startedAt with no session is the same debris by another name")
+    }
+
+    // MARK: - 6. Control: the same keys, past onboarding, still auto-complete
+
+    /// The control for test 5, and the reason the fix could not have been
+    /// "purge the session keys whenever reconcile finds them expired."
+    ///
+    /// These are byte-for-byte the keys test 5 purges. The single difference is
+    /// that onboarding is complete — so they describe exactly what they appear
+    /// to: a real session that was running when the app was killed, whose clock
+    /// ran out while the process was gone. That member has earned the record and
+    /// the completion screen, and a gate that took them away would be a worse bug
+    /// than the one it fixed.
+    func testTheSameKeysStillAutoCompleteOnceOnboardingIsComplete() {
+        persistSessionKeys(scheduledEnd: Date().addingTimeInterval(-60), targetSeconds: 1500)
+
+        service.reconcile()
+
+        XCTAssertEqual(service.phase, .completed,
+                       "a real session whose clock ran out while the app was gone must still complete — purging unconditionally is not a fix, it is a second bug")
+        XCTAssertEqual(store.recordedSessions.count, 1,
+                       "the member ran this session; it belongs in their history")
+        XCTAssertEqual(store.recordedSessions.first?.outcome, .completed,
+                       "the clock ran to its scheduled end with no exit — that is a completion, not an early exit")
+        XCTAssertEqual(notifications.fireSessionCompleteCallCount, 1,
+                       "the completion sound is the member's confirmation; suppressing it for a session they actually finished is the mirror-image harm")
     }
 }

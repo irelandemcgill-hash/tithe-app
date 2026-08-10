@@ -581,6 +581,32 @@ final class SessionService: ObservableObject {
     /// just destroyed); and the revived clock ran into `completeNaturally()`, recording
     /// a SECOND, `.completed` session for a window they had broken (audit P0-3).
     func reconcile() {
+        // THE INVARIANT, and it sits above everything else in this method on
+        // purpose: onboarding incomplete ⇒ no session can legitimately exist ⇒
+        // whatever session keys are in the App Group are debris. Purge them and
+        // stay idle. Never resurrect, never complete, never record.
+        //
+        // This is the launch-time half of a fix whose completion-time half
+        // (`OnboardingState.completeOnboarding`) shipped in build 27 and was not
+        // enough: `reconcile()` runs from `TitheApp`'s `.onAppear` and from every
+        // scenePhase `.active`, both of which fire while the member is still
+        // inside onboarding — so the sweep at the finish line always ran second.
+        //
+        // How debris outlives an install: App Group state is not the app's own
+        // container. It survives paths the member reads as "starting over" —
+        // `OnboardingState.reset()` (Delete Account) clears the onboarding flag
+        // and does not touch these keys, and an App Group container can outlive
+        // a delete/reinstall. Either way the shape left behind is a FULL
+        // mid-session key set (past `scheduledEnd` + `startedAt` + a real
+        // target), which sails through `autoComplete`'s target guard and mints a
+        // phantom `.completed` — the completion sound and "Complete." screen for
+        // a member who has never started a session (build-28 device walk).
+        guard OnboardingStore().loadIsOnboardingComplete() else {
+            Self.purgeStaleSessionState(
+                reason: "onboarding is not complete — nobody who has not finished onboarding can have started a session, so these keys predate this install's onboarding"
+            )
+            return
+        }
         expireStaleFitnessDebtIfNeeded()
         guard phase == .idle || phase.isRunningFocusSession else { return }
 
@@ -1398,15 +1424,27 @@ final class SessionService: ObservableObject {
         phase = .completed
     }
 
-    /// Auto-complete for reconcile() when scheduledEnd is in the past.
     /// Removes active-session keys that no longer describe a real session.
+    ///
+    /// Three callers, three provenances — which is what `reason` is for: it is
+    /// logged verbatim, so a Console line says WHICH invariant fired.
+    ///   • `reconcile()`'s pre-onboarding gate — the launch-time invariant, and
+    ///     the one that actually closes this bug family.
+    ///   • `OnboardingState.completeOnboarding()` — belt, at the moment the
+    ///     member crosses the line.
+    ///   • `autoComplete`'s refusal — a key set with no target on record.
     ///
     /// Static so onboarding can call it without holding the service. See
     /// `OnboardingState.completeOnboarding` for why it is needed there.
-    nonisolated static func clearStaleSessionStateAfterOnboarding() {
+    ///
+    /// RENAMED from `clearStaleSessionStateAfterOnboarding`. That name described
+    /// one caller, had already stopped being true when `autoComplete` began
+    /// calling it, and would have been actively misleading once the launch gate
+    /// — which runs *before* onboarding, not after it — became the third.
+    nonisolated static func purgeStaleSessionState(reason: String) {
         let defaults = AppGroup.defaults
         guard defaults.double(forKey: AppGroup.Keys.sessionScheduledEnd) > 0 else { return }
-        TitheLog.session.info("clearing stale active-session state left over from a previous run")
+        TitheLog.session.info("purging stale active-session state — \(reason, privacy: .public)")
         for key in [
             AppGroup.Keys.sessionScheduledEnd,
             AppGroup.Keys.sessionStartedAt,
@@ -1427,7 +1465,7 @@ final class SessionService: ObservableObject {
         let persistedTarget = AppGroup.defaults.integer(forKey: AppGroup.Keys.sessionActiveTargetSeconds)
         guard persistedTarget > 0 || (activeTargetSeconds ?? 0) > 0 else {
             TitheLog.session.error("autoComplete refused — no session target on record; clearing stale keys instead")
-            Self.clearStaleSessionStateAfterOnboarding()
+            Self.purgeStaleSessionState(reason: "no session target on record — the key set is partial, so it never described a real session")
             return
         }
 

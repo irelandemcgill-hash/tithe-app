@@ -36,11 +36,13 @@ final class WatchStartSeamTests: XCTestCase {
     override func setUp() {
         super.setUp()
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockedAppsData)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.isOnboardingComplete)
         SessionPreferencesStore().clear()
     }
 
     override func tearDown() {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockedAppsData)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.isOnboardingComplete)
         SessionPreferencesStore().clear()
         super.tearDown()
     }
@@ -75,5 +77,48 @@ final class WatchStartSeamTests: XCTestCase {
 
         XCTAssertFalse(WatchSessionBridge.canStartRemotely,
                        "an empty selection decodes cleanly but shields nothing — Begin must stay disabled")
+    }
+
+    // MARK: - The fourth question: has this member onboarded at all?
+
+    /// The build-28 term, and the reason it is tested through
+    /// `BlockedApps.selectionIsUsable` rather than through `canStartRemotely`.
+    ///
+    /// The LIMITATION above is not a footnote here — it is the whole problem. A
+    /// selection with real tokens cannot be built in this process, so
+    /// `persistedSelection` returns nil in the simulator no matter what, and a
+    /// test driving `canStartRemotely` would pass identically with the gate
+    /// present and with it deleted. That is a test that proves nothing. The
+    /// decision therefore lives in a pure function that TAKES "is there
+    /// something to shield?" as a parameter, and these two tests exercise the
+    /// only branch that distinguishes the fix from its absence.
+    ///
+    /// The harm being closed: `blockedAppsData` lives in the App Group, which
+    /// survives what a member reads as starting over — `OnboardingState.reset()`
+    /// (Delete Account) clears the onboarding flag and leaves this key untouched,
+    /// and a group container can outlive a delete/reinstall. A selection from a
+    /// previous life then lights Begin on the wrist while the phone is still
+    /// showing onboarding, and `TitheApp.onStartRequest` starts a real session
+    /// carrying a real stake for someone who has not yet agreed to one. Same
+    /// invariant as `SessionService.reconcile()`'s pre-onboarding gate.
+    func testASelectionIsNotUsableBeforeOnboardingIsComplete() {
+        XCTAssertFalse(
+            BlockedApps.selectionIsUsable(hasSomethingToShield: true, onboardingComplete: false),
+            "a member still inside onboarding has agreed to no stake — a surviving selection must not be enough to start a consequenced session"
+        )
+    }
+
+    /// The control. Without it, `selectionIsUsable` returning a constant `false`
+    /// — Begin disabled forever, the watch feature dead — passes every other
+    /// assertion in this file.
+    func testASelectionWithSomethingToShieldIsUsableOnceOnboardingIsComplete() {
+        XCTAssertTrue(
+            BlockedApps.selectionIsUsable(hasSomethingToShield: true, onboardingComplete: true),
+            "a real selection held by an onboarded member is exactly what Begin exists for"
+        )
+        XCTAssertFalse(
+            BlockedApps.selectionIsUsable(hasSomethingToShield: false, onboardingComplete: true),
+            "onboarding does not substitute for having something to shield — the original question still has to be asked"
+        )
     }
 }
