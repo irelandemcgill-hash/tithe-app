@@ -781,7 +781,16 @@ private struct FulfilledToastView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(TitheColors.surface)
         .cornerRadius(TitheRadius.md)
-        .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 2)
+        // Elevation = hairline + surface tone, never a drop shadow. The single
+        // sanctioned shadow in the system is `Elevation.floatingControl`, and
+        // its own doc scopes it to the circular control on the Exit Warning
+        // nav-pill — "Nowhere else." A toast is not that control, so the shadow
+        // is removed rather than migrated. The hairline also earns its keep in
+        // dark mode, where a black shadow on a dark ground was doing nothing.
+        .overlay(
+            RoundedRectangle(cornerRadius: TitheRadius.md)
+                .strokeBorder(TitheColors.border, lineWidth: 1)
+        )
     }
 }
 

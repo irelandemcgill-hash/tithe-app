@@ -147,31 +147,17 @@ struct DashboardAuditCard: View {
 
     private var cardBackground: some View {
         let shape = RoundedRectangle(cornerRadius: TitheRadius.lg)
-        return Group {
-            if colorScheme == .dark {
-                shape
-                    .fill(TitheColors.surface)
-                    .overlay(
-                        shape.strokeBorder(
-                            state == .due
-                                ? TitheColors.destructive.opacity(TitheOpacity.disabled)
-                                : TitheColors.skye.opacity(0.08),
-                            lineWidth: 1
-                        )
-                    )
-            } else {
-                shape
-                    .fill(Color.white.opacity(TitheOpacity.heavy))
-                    .overlay(
-                        shape.strokeBorder(
-                            state == .due
-                                ? TitheColors.destructive.opacity(TitheOpacity.half)
-                                : Color.black.opacity(0.04),
-                            lineWidth: 1
-                        )
-                    )
-            }
-        }
+        // The DUE border keeps its colorScheme branch: the two alphas differ
+        // (0.4 dark / 0.5 light) and that difference is load-bearing on a state
+        // that has to carry weight. Only the resting border was a raw literal.
+        let border: Color = state == .due
+            ? TitheColors.destructive.opacity(
+                colorScheme == .dark ? TitheOpacity.disabled : TitheOpacity.half
+              )
+            : TitheColors.peerCardBorder
+        return shape
+            .fill(TitheColors.peerCardFill)
+            .overlay(shape.strokeBorder(border, lineWidth: 1))
     }
 
     // MARK: - State

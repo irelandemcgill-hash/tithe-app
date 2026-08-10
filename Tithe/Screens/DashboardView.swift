@@ -1363,19 +1363,10 @@ struct DashboardView: View {
         .padding(.vertical, 18)
         .background(
             RoundedRectangle(cornerRadius: 14)
-                .fill(
-                    colorScheme == .dark
-                        ? TitheColors.skye.opacity(0.04)
-                        : Color.white.opacity(TitheOpacity.disabled)
-                )
+                .fill(TitheColors.statTileFill)
                 .overlay(
                     RoundedRectangle(cornerRadius: 14)
-                        .strokeBorder(
-                            colorScheme == .dark
-                                ? Color.clear
-                                : Color.black.opacity(0.04),
-                            lineWidth: 1
-                        )
+                        .strokeBorder(TitheColors.statTileBorder, lineWidth: 1)
                 )
         )
         .accessibilityElement(children: .combine)
@@ -1535,17 +1526,9 @@ struct DashboardView: View {
     /// recap reads as a peer card, not an alert.
     private var recapCardBackground: some View {
         let shape = RoundedRectangle(cornerRadius: TitheRadius.lg)
-        return Group {
-            if colorScheme == .dark {
-                shape
-                    .fill(TitheColors.surface)
-                    .overlay(shape.strokeBorder(TitheColors.skye.opacity(0.08), lineWidth: 1))
-            } else {
-                shape
-                    .fill(Color.white.opacity(TitheOpacity.heavy))
-                    .overlay(shape.strokeBorder(Color.black.opacity(0.04), lineWidth: 1))
-            }
-        }
+        return shape
+            .fill(TitheColors.peerCardFill)
+            .overlay(shape.strokeBorder(TitheColors.peerCardBorder, lineWidth: 1))
     }
 
     // MARK: - Quote Card

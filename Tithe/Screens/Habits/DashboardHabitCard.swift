@@ -144,11 +144,7 @@ struct DashboardHabitCard: View {
             // Separator between rows (not on last)
             if habit.id != activeHabits.prefix(3).last?.id {
                 Rectangle()
-                    .fill(
-                        colorScheme == .dark
-                            ? Color.white.opacity(TitheOpacity.subtle)
-                            : Color.black.opacity(TitheOpacity.subtle)
-                    )
+                    .fill(TitheColors.rowSeparator)
                     .frame(height: 1)
             }
         }
@@ -160,11 +156,7 @@ struct DashboardHabitCard: View {
         ZStack {
             RoundedRectangle(cornerRadius: TitheRadius.xs)
                 .strokeBorder(
-                    isDone
-                        ? Color.clear
-                        : (colorScheme == .dark
-                            ? TitheColors.skye.opacity(TitheOpacity.faint)
-                            : Color.black.opacity(TitheOpacity.light)),
+                    isDone ? Color.clear : TitheColors.controlBorderUnselected,
                     lineWidth: 1.5
                 )
                 .frame(width: 20, height: 20)
@@ -176,11 +168,7 @@ struct DashboardHabitCard: View {
                     .overlay(
                         Image(systemName: "checkmark")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(
-                                colorScheme == .dark
-                                    ? TitheColors.espressoDeep
-                                    : .white
-                            )
+                            .foregroundColor(TitheColors.controlCheckGlyph)
                     )
                     .transition(.scale.combined(with: .opacity))
             }
@@ -211,19 +199,10 @@ struct DashboardHabitCard: View {
 
     private var cardBackground: some View {
         RoundedRectangle(cornerRadius: 16)
-            .fill(
-                colorScheme == .dark
-                    ? TitheColors.espressoMid
-                    : Color.white.opacity(0.55)
-            )
+            .fill(TitheColors.moduleCardFill)
             .overlay(
                 RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(
-                        colorScheme == .dark
-                            ? TitheColors.skye.opacity(0.04)
-                            : Color.black.opacity(TitheOpacity.subtle),
-                        lineWidth: 1
-                    )
+                    .strokeBorder(TitheColors.moduleCardBorder, lineWidth: 1)
             )
     }
 

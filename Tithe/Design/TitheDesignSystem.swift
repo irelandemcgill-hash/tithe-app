@@ -224,6 +224,146 @@ enum TitheColors {
         })
     }
 
+    // MARK: Dashboard module surfaces (raw-literal sweep, 2026-08-10)
+    //
+    // These roles exist to retire the raw `Color.black` / `Color.white` the
+    // design-coherence audit found across Screens+Views (H7). Every one of them
+    // reproduces the EXACT composite that shipped before — the sweep is inert by
+    // construction, not a retune. What changed is that the call sites no longer
+    // carry a freehand literal or their own `colorScheme` branch.
+    //
+    // ⚠️ DRIFT PRESERVED DELIBERATELY. The light-mode card alpha was already
+    // inconsistent across the four dashboard cards — 0.40 (stat tiles), 0.55
+    // (habit card), 0.60 (audit + recap cards) — and the border alpha likewise
+    // (0.04 / 0.06). Harmonising them is a VISIBLE change and a design ruling,
+    // so each rung is preserved as its own role instead. Collapse these to one
+    // fill + one border when the founder's screens land; that is the whole
+    // reason they are named and adjacent rather than scattered.
+    //
+    // Light faces composite over the skye ground (`background`); dark faces over
+    // espressoDeep. Measured, and unchanged from what shipped:
+    //   statTile   light #CBDEF0 · dark #241C1D
+    //   moduleCard light #D8E6F4 · dark #2D2824
+    //   peerCard   light #DCE9F5 · dark #2D2824
+    // Text still clears AA on all three: `primaryText` 11.45–12.78:1 light /
+    // 14.05–16.08:1 dark. See the `secondaryText` caveat on `moduleCardFill`.
+
+    /// Stat-tile face (DashboardView stat cards). The lightest rung.
+    static var statTileFill: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "A8C8E6").opacity(0.04))  // skye 4% on espressoDeep
+                : UIColor(Color.white.opacity(0.40))           // translucent white on skye
+        })
+    }
+
+    /// Stat-tile hairline. Dark mode deliberately carries NO border — the tile
+    /// is separated by tone alone there, which is why this resolves to clear.
+    static var statTileBorder: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color.clear)
+                : UIColor(Color.black.opacity(0.04))
+        })
+    }
+
+    /// Module-card face (DashboardHabitCard). Mid rung.
+    ///
+    /// CAVEAT, pre-existing and NOT introduced by this sweep: `secondaryText`
+    /// on this face measures 4.30:1 in dark mode — just under AA's 4.5:1. It is
+    /// left alone here because raising it is a visible change; the stat tile's
+    /// lighter face gives 4.92:1 and passes. Worth a ruling when the dashboard
+    /// is redesigned.
+    static var moduleCardFill: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "2D2824"))                // espressoMid
+                : UIColor(Color.white.opacity(0.55))
+        })
+    }
+
+    /// Module-card hairline. 1.56:1 against its own face in light, 1.14:1 in
+    /// dark — a decorative edge, not a state-bearing control, so the 3:1 UI
+    /// minimum does not bind.
+    static var moduleCardBorder: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "A8C8E6").opacity(0.04))  // skye 4%
+                : UIColor(Color.black.opacity(0.06))
+        })
+    }
+
+    /// Peer-card face (DashboardAuditCard, weekly-recap card). Heaviest rung.
+    static var peerCardFill: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "2D2824"))                // espressoMid — matches `surface`
+                : UIColor(Color.white.opacity(0.60))
+        })
+    }
+
+    /// Peer-card hairline in its resting (non-due) state. The DUE state keeps
+    /// its own `destructive` border at the call site — that one carries meaning.
+    static var peerCardBorder: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "A8C8E6").opacity(0.08))  // skye 8%
+                : UIColor(Color.black.opacity(0.04))
+        })
+    }
+
+    /// Hairline between rows inside a module card. 1.14:1 light / 1.20:1 dark
+    /// against the card face — deliberately near-subliminal.
+    static var rowSeparator: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color.white.opacity(0.06))
+                : UIColor(Color.black.opacity(0.06))
+        })
+    }
+
+    /// Stroke on an UNSELECTED checkbox / radio (habit checkbox, legal consent).
+    ///
+    /// CAVEAT, pre-existing and NOT introduced by this sweep: this measures
+    /// 1.40:1 light / 1.59:1 dark against the card face, well under the 3:1 that
+    /// WCAG 1.4.11 asks of a UI component boundary. The suede surfaces already
+    /// solved this with `inkControl` (3.54:1) and carry a comment saying so; the
+    /// adaptive branch never got the same treatment. Preserved as-is because
+    /// fixing it is a visible change — but it is a real defect and should be
+    /// ruled on, not inherited silently.
+    static var controlBorderUnselected: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "A8C8E6").opacity(0.20))  // skye 20%
+                : UIColor(Color.black.opacity(0.15))
+        })
+    }
+
+    /// The checkmark glyph sitting on a FILLED control (rouge in light, skye in
+    /// dark). 5.10:1 on rouge / 10.29:1 on skye.
+    ///
+    /// Deliberately NOT `interactiveForeground`, which is the semantically
+    /// adjacent token: it would render cream #FFF6D0 (4.70:1) and espresso
+    /// #2A2025 (9.06:1) instead. Both pass, so this is purely a question of
+    /// whether the glyph should be pure or warm — a design ruling, not a
+    /// correctness one, so the shipped appearance is preserved and flagged.
+    /// Fold this into `interactiveForeground` if the answer is "warm".
+    static var controlCheckGlyph: Color {
+        Color(UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(Color(hex: "1E1515"))                // espressoDeep on skye
+                : UIColor(Color.white)                         // white on rouge
+        })
+    }
+
+    /// Modal/loading scrim. The one place pure black is the right answer in both
+    /// modes: a scrim is a light-blocker, not a surface tone, and tinting it
+    /// warm would read as a colour cast over whatever it dims. Mode-invariant by
+    /// design — this is the single sanctioned use of `Color.black` in the app.
+    static var scrim: Color {
+        Color.black.opacity(0.30)
+    }
+
     // MARK: Suede (onboarding retheme, always light — design reference 2026-06)
     //
     // The designer's coded canvas ("Tithe — All Screens" batch 1) moves onboarding

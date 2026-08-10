@@ -63,7 +63,7 @@ struct SignInView: View {
 
             // Loading overlay
             if authService.isLoading {
-                Color.black.opacity(TitheOpacity.medium).ignoresSafeArea()
+                TitheColors.scrim.ignoresSafeArea()
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: TitheColors.accentForeground))
                     .scaleEffect(1.5)

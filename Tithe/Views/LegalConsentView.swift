@@ -81,14 +81,12 @@ struct TitheConsentRow<Content: View>: View {
         // Unselected checkbox stroke is a UI control — must hit 3:1 on suede.
         if onSuede { return TitheColors.inkControl }
         if onDark { return TitheColors.cream.opacity(TitheOpacity.light) }
-        return colorScheme == .dark
-            ? TitheColors.skye.opacity(TitheOpacity.faint)
-            : Color.black.opacity(TitheOpacity.light)
+        return TitheColors.controlBorderUnselected
     }
 
     private var checkColor: Color {
         if onSuede { return TitheColors.cream }
         if onDark { return TitheColors.espressoDeep }
-        return colorScheme == .dark ? TitheColors.espressoDeep : .white
+        return TitheColors.controlCheckGlyph
     }
 }
