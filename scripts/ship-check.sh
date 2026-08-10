@@ -89,7 +89,26 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   fails testEveryTypeTokenResolvesToABundledBrandFace on NamedProvider vs
 #   SystemProvider — the exact silent-fallback the audit called the "gave up on
 #   typography" tripwire.
-MIN_IOS_TESTS=733
+# 2026-08-10 design-coherence review closeout: +4 = 737
+#   The growth guard the previous entry CLAIMED did not exist: the table was
+#   compared to a hardcoded copy of its own length, which caught deleted rows and
+#   was blind to ramp additions (a reviewer added a Font.system token and the
+#   suite stayed green). TitheTypography now carries a token REGISTRY next to its
+#   declarations, and the suite walks it:
+#    1 testCharacterizationTableCoversExactlyTheRegistry — a registered token with
+#      no characterization row fails; adding a row forces naming a bundled face
+#    1 testIconExemptionListIsExactlyTheFourSymbolTokens — the Font.system
+#      exemption asserted BY NAME so it cannot grow by accident
+#    2 testColourRolesResolveIn{Light,Dark}Mode — resolved-RGBA pins for all ten
+#      colour roles from the raw-literal sweep, both modes. Characterization pins
+#      for the design-landing period: when the founder's screens change a value,
+#      UPDATE the expectation in the same commit. A drift should be a red test.
+#   Mutation-verified: registering a Font.system token fails the coverage test
+#   (["bodyTiny"] != []); shifting moduleCardFill dark #2D2824 -> #2D2825 fails
+#   the dark pin with the exact hex diff. Residual, stated in both the design file
+#   and the test: a token added and never registered still evades — statics do not
+#   enumerate in Swift, so adjacency is the mitigation, not a proof.
+MIN_IOS_TESTS=737
 MIN_BACKEND_TESTS=18
 
 FAILED=0

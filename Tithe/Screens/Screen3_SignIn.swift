@@ -141,7 +141,14 @@ struct Screen3_SignIn: View {
     }
 
     // The OS sign-in surface — black + system font are the sanctioned exception
-    // to the design's no-black / no-system-font rules.
+    // to the design's no-black / no-system-font rules. Apple's guidelines
+    // mandate this button's appearance, so restyling it to AppColor.ink is an
+    // App Store review risk rather than a design win. These two literals
+    // (.white on line 159, Color.black on line 161) are the ONLY raw
+    // black/white left in Screens+Views after the 2026-08-10 sweep, and they
+    // are exempt on Apple's authority, not the design system's. The system's
+    // own sanctioned black is `TitheColors.scrim`, which is a separate
+    // decision made for a separate reason — see its doc comment.
     private var appleButton: some View {
         Button {
             TitheHaptics.action()

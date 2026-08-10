@@ -72,78 +72,86 @@ final class BrandFontTests: XCTestCase {
     ///
     /// Mutation-verified 2026-08-10 by pointing `TitheTypography.bodySmall` at
     /// `Font.system(size: 16)` — the assertion failed as intended.
+    /// The characterization table: every token pinned to the face/size/text-style
+    /// it shipped with. Names match `TitheTypography.allTextTokens` exactly, and
+    /// `testCharacterizationTableCoversExactlyTheRegistry` enforces that.
+    static let characterizationTable: [(name: String, font: Font, face: String, size: CGFloat, style: Font.TextStyle?)] = [
+        (name: "displayLarge", font: TitheTypography.displayLarge, face: Face.bold, size: 64, style: .largeTitle),
+        (name: "displayMedium", font: TitheTypography.displayMedium, face: Face.bold, size: 56, style: .largeTitle),
+        (name: "displaySmall", font: TitheTypography.displaySmall, face: Face.bold, size: 48, style: .largeTitle),
+        (name: "headlineLarge", font: TitheTypography.headlineLarge, face: Face.medium, size: 32, style: .title),
+        (name: "headlineMedium", font: TitheTypography.headlineMedium, face: Face.medium, size: 28, style: .title2),
+        (name: "headlineSmall", font: TitheTypography.headlineSmall, face: Face.medium, size: 24, style: .title3),
+        (name: "headlineItalic", font: TitheTypography.headlineItalic, face: Face.medium, size: 32, style: .title),
+        (name: "titleLarge", font: TitheTypography.titleLarge, face: Face.medium, size: 26, style: .title2),
+        (name: "subtitleLarge", font: TitheTypography.subtitleLarge, face: Face.roman, size: 17, style: .subheadline),
+        (name: "subtitleMedium", font: TitheTypography.subtitleMedium, face: Face.roman, size: 16, style: .subheadline),
+        (name: "subtitleSmall", font: TitheTypography.subtitleSmall, face: Face.roman, size: 14, style: .footnote),
+        (name: "bodyLarge", font: TitheTypography.bodyLarge, face: Face.roman, size: 18, style: .body),
+        (name: "bodyMedium", font: TitheTypography.bodyMedium, face: Face.roman, size: 16, style: .body),
+        (name: "bodySmall", font: TitheTypography.bodySmall, face: Face.roman, size: 16, style: .subheadline),
+        (name: "bodyXSmall", font: TitheTypography.bodyXSmall, face: Face.roman, size: 14, style: .footnote),
+        (name: "labelLarge", font: TitheTypography.labelLarge, face: Face.roman, size: 17, style: .callout),
+        (name: "labelMedium", font: TitheTypography.labelMedium, face: Face.roman, size: 15, style: .subheadline),
+        (name: "labelSmall", font: TitheTypography.labelSmall, face: Face.roman, size: 14, style: .footnote),
+        (name: "labelXSmall", font: TitheTypography.labelXSmall, face: Face.roman, size: 13, style: .footnote),
+        (name: "captionLarge", font: TitheTypography.captionLarge, face: Face.roman, size: 12, style: .caption),
+        (name: "captionSmall", font: TitheTypography.captionSmall, face: Face.roman, size: 12, style: .caption2),
+        (name: "ctaLarge", font: TitheTypography.ctaLarge, face: Face.medium, size: 22, style: .title3),
+        (name: "ctaMedium", font: TitheTypography.ctaMedium, face: Face.medium, size: 20, style: .title3),
+        (name: "scriptLarge", font: TitheTypography.scriptLarge, face: Face.accent, size: 28, style: .title2),
+        (name: "scriptMedium", font: TitheTypography.scriptMedium, face: Face.accent, size: 22, style: .title3),
+        (name: "scriptSmall", font: TitheTypography.scriptSmall, face: Face.accent, size: 18, style: .body),
+        (name: "serifAccentLarge", font: TitheTypography.serifAccentLarge, face: Face.roman, size: 20, style: .callout),
+        (name: "serifAccentMedium", font: TitheTypography.serifAccentMedium, face: Face.roman, size: 16, style: .subheadline),
+        (name: "suedeHero", font: TitheTypography.suedeHero, face: Face.bold, size: 41, style: .largeTitle),
+        (name: "suedeMomentLarge", font: TitheTypography.suedeMomentLarge, face: Face.bold, size: 40, style: .largeTitle),
+        (name: "suedeMoment", font: TitheTypography.suedeMoment, face: Face.bold, size: 38, style: .largeTitle),
+        (name: "suedeMomentCompact", font: TitheTypography.suedeMomentCompact, face: Face.bold, size: 36, style: .largeTitle),
+        (name: "suedeTerminal", font: TitheTypography.suedeTerminal, face: Face.bold, size: 46, style: .largeTitle),
+        (name: "suedeTerminalPhrase", font: TitheTypography.suedeTerminalPhrase, face: Face.bold, size: 34, style: .title),
+        (name: "suedeTitle", font: TitheTypography.suedeTitle, face: Face.bold, size: 28, style: .title),
+        (name: "suedeTitleEmphatic", font: TitheTypography.suedeTitleEmphatic, face: Face.bold, size: 30, style: .title),
+        (name: "suedeDealTerms", font: TitheTypography.suedeDealTerms, face: Face.bold, size: 24, style: .title2),
+        (name: "suedeDealClose", font: TitheTypography.suedeDealClose, face: Face.bold, size: 26, style: .title2),
+        (name: "suedeStatHero", font: TitheTypography.suedeStatHero, face: Face.bold, size: 118, style: .largeTitle),
+        (name: "suedeStakeAmount", font: TitheTypography.suedeStakeAmount, face: Face.bold, size: 92, style: .largeTitle),
+        (name: "suedeCardTitle", font: TitheTypography.suedeCardTitle, face: Face.bold, size: 19, style: .headline),
+        (name: "suedePill", font: TitheTypography.suedePill, face: Face.bold, size: 18, style: .body),
+        (name: "suedeCTA", font: TitheTypography.suedeCTA, face: Face.medium, size: 14.5, style: .callout),
+        (name: "suedeKicker", font: TitheTypography.suedeKicker, face: Face.medium, size: 11.5, style: .caption),
+        (name: "suedeMicro", font: TitheTypography.suedeMicro, face: Face.roman, size: 12.5, style: .caption),
+        (name: "suedeSub", font: TitheTypography.suedeSub, face: Face.roman, size: 15.5, style: .subheadline),
+        (name: "suedeBody", font: TitheTypography.suedeBody, face: Face.roman, size: 16, style: .body),
+        (name: "suedeLink", font: TitheTypography.suedeLink, face: Face.medium, size: 13.5, style: .footnote),
+        (name: "suedeTitleHero", font: TitheTypography.suedeTitleHero, face: Face.bold, size: 32, style: .title),
+        (name: "suedeQuestionTitle", font: TitheTypography.suedeQuestionTitle, face: Face.bold, size: 24, style: .title2),
+        (name: "suedeSheetTitle", font: TitheTypography.suedeSheetTitle, face: Face.bold, size: 24, style: .title2),
+        (name: "suedeAuditPill", font: TitheTypography.suedeAuditPill, face: Face.bold, size: 17.5, style: .body),
+        (name: "Handoff.numeralHero", font: TitheTypography.Handoff.numeralHero, face: Face.bold, size: 72, style: nil),
+        (name: "Handoff.displayHero", font: TitheTypography.Handoff.displayHero, face: Face.bold, size: 46, style: nil),
+        (name: "Handoff.displayTitle", font: TitheTypography.Handoff.displayTitle, face: Face.medium, size: 30, style: nil),
+        (name: "Handoff.displaySection", font: TitheTypography.Handoff.displaySection, face: Face.medium, size: 28, style: nil),
+        (name: "Handoff.numeralLedger", font: TitheTypography.Handoff.numeralLedger, face: Face.bold, size: 31, style: nil),
+        (name: "Handoff.labelStrong", font: TitheTypography.Handoff.labelStrong, face: Face.medium, size: 17, style: .headline),
+        (name: "Handoff.bodyLarge", font: TitheTypography.Handoff.bodyLarge, face: Face.roman, size: 16.5, style: .body),
+        (name: "Handoff.body", font: TitheTypography.Handoff.body, face: Face.roman, size: 15, style: .body),
+        (name: "Handoff.bodyMedium", font: TitheTypography.Handoff.bodyMedium, face: Face.medium, size: 15, style: .body),
+        (name: "Handoff.bodySmall", font: TitheTypography.Handoff.bodySmall, face: Face.roman, size: 13.5, style: .footnote),
+        (name: "Handoff.eyebrow", font: TitheTypography.Handoff.eyebrow, face: Face.accent, size: 11, style: .caption),
+        (name: "Handoff.fieldLabel", font: TitheTypography.Handoff.fieldLabel, face: Face.accent, size: 12.5, style: .caption),
+        (name: "Handoff.ctaLabel", font: TitheTypography.Handoff.ctaLabel, face: Face.medium, size: 13, style: .caption),
+    ]
+
+    /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,
+    /// or drift a size, and this fails.
+    ///
+    /// Mutation-verified 2026-08-10 twice: pointing `TitheTypography.bodySmall`
+    /// at `Font.system(size: 16)` fails here on NamedProvider vs SystemProvider;
+    /// and ADDING a new `Font.system` token to the ramp fails
+    /// `testCharacterizationTableCoversExactlyTheRegistry` (see its note).
     func testEveryTypeTokenResolvesToABundledBrandFace() {
-        let tokens: [(String, Font, String, CGFloat, Font.TextStyle?)] = [
-        ("TitheTypography.displayLarge", TitheTypography.displayLarge, Face.bold, 64, .largeTitle),
-        ("TitheTypography.displayMedium", TitheTypography.displayMedium, Face.bold, 56, .largeTitle),
-        ("TitheTypography.displaySmall", TitheTypography.displaySmall, Face.bold, 48, .largeTitle),
-        ("TitheTypography.headlineLarge", TitheTypography.headlineLarge, Face.medium, 32, .title),
-        ("TitheTypography.headlineMedium", TitheTypography.headlineMedium, Face.medium, 28, .title2),
-        ("TitheTypography.headlineSmall", TitheTypography.headlineSmall, Face.medium, 24, .title3),
-        ("TitheTypography.headlineItalic", TitheTypography.headlineItalic, Face.medium, 32, .title),
-        ("TitheTypography.titleLarge", TitheTypography.titleLarge, Face.medium, 26, .title2),
-        ("TitheTypography.subtitleLarge", TitheTypography.subtitleLarge, Face.roman, 17, .subheadline),
-        ("TitheTypography.subtitleMedium", TitheTypography.subtitleMedium, Face.roman, 16, .subheadline),
-        ("TitheTypography.subtitleSmall", TitheTypography.subtitleSmall, Face.roman, 14, .footnote),
-        ("TitheTypography.bodyLarge", TitheTypography.bodyLarge, Face.roman, 18, .body),
-        ("TitheTypography.bodyMedium", TitheTypography.bodyMedium, Face.roman, 16, .body),
-        ("TitheTypography.bodySmall", TitheTypography.bodySmall, Face.roman, 16, .subheadline),
-        ("TitheTypography.bodyXSmall", TitheTypography.bodyXSmall, Face.roman, 14, .footnote),
-        ("TitheTypography.labelLarge", TitheTypography.labelLarge, Face.roman, 17, .callout),
-        ("TitheTypography.labelMedium", TitheTypography.labelMedium, Face.roman, 15, .subheadline),
-        ("TitheTypography.labelSmall", TitheTypography.labelSmall, Face.roman, 14, .footnote),
-        ("TitheTypography.labelXSmall", TitheTypography.labelXSmall, Face.roman, 13, .footnote),
-        ("TitheTypography.captionLarge", TitheTypography.captionLarge, Face.roman, 12, .caption),
-        ("TitheTypography.captionSmall", TitheTypography.captionSmall, Face.roman, 12, .caption2),
-        ("TitheTypography.ctaLarge", TitheTypography.ctaLarge, Face.medium, 22, .title3),
-        ("TitheTypography.ctaMedium", TitheTypography.ctaMedium, Face.medium, 20, .title3),
-        ("TitheTypography.scriptLarge", TitheTypography.scriptLarge, Face.accent, 28, .title2),
-        ("TitheTypography.scriptMedium", TitheTypography.scriptMedium, Face.accent, 22, .title3),
-        ("TitheTypography.scriptSmall", TitheTypography.scriptSmall, Face.accent, 18, .body),
-        ("TitheTypography.serifAccentLarge", TitheTypography.serifAccentLarge, Face.roman, 20, .callout),
-        ("TitheTypography.serifAccentMedium", TitheTypography.serifAccentMedium, Face.roman, 16, .subheadline),
-        ("TitheTypography.suedeHero", TitheTypography.suedeHero, Face.bold, 41, .largeTitle),
-        ("TitheTypography.suedeMomentLarge", TitheTypography.suedeMomentLarge, Face.bold, 40, .largeTitle),
-        ("TitheTypography.suedeMoment", TitheTypography.suedeMoment, Face.bold, 38, .largeTitle),
-        ("TitheTypography.suedeMomentCompact", TitheTypography.suedeMomentCompact, Face.bold, 36, .largeTitle),
-        ("TitheTypography.suedeTerminal", TitheTypography.suedeTerminal, Face.bold, 46, .largeTitle),
-        ("TitheTypography.suedeTerminalPhrase", TitheTypography.suedeTerminalPhrase, Face.bold, 34, .title),
-        ("TitheTypography.suedeTitle", TitheTypography.suedeTitle, Face.bold, 28, .title),
-        ("TitheTypography.suedeTitleEmphatic", TitheTypography.suedeTitleEmphatic, Face.bold, 30, .title),
-        ("TitheTypography.suedeDealTerms", TitheTypography.suedeDealTerms, Face.bold, 24, .title2),
-        ("TitheTypography.suedeDealClose", TitheTypography.suedeDealClose, Face.bold, 26, .title2),
-        ("TitheTypography.suedeStatHero", TitheTypography.suedeStatHero, Face.bold, 118, .largeTitle),
-        ("TitheTypography.suedeStakeAmount", TitheTypography.suedeStakeAmount, Face.bold, 92, .largeTitle),
-        ("TitheTypography.suedeCardTitle", TitheTypography.suedeCardTitle, Face.bold, 19, .headline),
-        ("TitheTypography.suedePill", TitheTypography.suedePill, Face.bold, 18, .body),
-        ("TitheTypography.suedeCTA", TitheTypography.suedeCTA, Face.medium, 14.5, .callout),
-        ("TitheTypography.suedeKicker", TitheTypography.suedeKicker, Face.medium, 11.5, .caption),
-        ("TitheTypography.suedeMicro", TitheTypography.suedeMicro, Face.roman, 12.5, .caption),
-        ("TitheTypography.suedeSub", TitheTypography.suedeSub, Face.roman, 15.5, .subheadline),
-        ("TitheTypography.suedeBody", TitheTypography.suedeBody, Face.roman, 16, .body),
-        ("TitheTypography.suedeLink", TitheTypography.suedeLink, Face.medium, 13.5, .footnote),
-        ("TitheTypography.suedeTitleHero", TitheTypography.suedeTitleHero, Face.bold, 32, .title),
-        ("TitheTypography.suedeQuestionTitle", TitheTypography.suedeQuestionTitle, Face.bold, 24, .title2),
-        ("TitheTypography.suedeSheetTitle", TitheTypography.suedeSheetTitle, Face.bold, 24, .title2),
-        ("TitheTypography.suedeAuditPill", TitheTypography.suedeAuditPill, Face.bold, 17.5, .body),
-        ("TitheTypography.Handoff.numeralHero", TitheTypography.Handoff.numeralHero, Face.bold, 72, nil),
-        ("TitheTypography.Handoff.displayHero", TitheTypography.Handoff.displayHero, Face.bold, 46, nil),
-        ("TitheTypography.Handoff.displayTitle", TitheTypography.Handoff.displayTitle, Face.medium, 30, nil),
-        ("TitheTypography.Handoff.displaySection", TitheTypography.Handoff.displaySection, Face.medium, 28, nil),
-        ("TitheTypography.Handoff.numeralLedger", TitheTypography.Handoff.numeralLedger, Face.bold, 31, nil),
-        ("TitheTypography.Handoff.labelStrong", TitheTypography.Handoff.labelStrong, Face.medium, 17, .headline),
-        ("TitheTypography.Handoff.bodyLarge", TitheTypography.Handoff.bodyLarge, Face.roman, 16.5, .body),
-        ("TitheTypography.Handoff.body", TitheTypography.Handoff.body, Face.roman, 15, .body),
-        ("TitheTypography.Handoff.bodyMedium", TitheTypography.Handoff.bodyMedium, Face.medium, 15, .body),
-        ("TitheTypography.Handoff.bodySmall", TitheTypography.Handoff.bodySmall, Face.roman, 13.5, .footnote),
-        ("TitheTypography.Handoff.eyebrow", TitheTypography.Handoff.eyebrow, Face.accent, 11, .caption),
-        ("TitheTypography.Handoff.fieldLabel", TitheTypography.Handoff.fieldLabel, Face.accent, 12.5, .caption),
-        ("TitheTypography.Handoff.ctaLabel", TitheTypography.Handoff.ctaLabel, Face.medium, 13, .caption),
-        ]
-
-        XCTAssertEqual(tokens.count, 65, "token table drifted from the ramp — add or remove the row deliberately")
-
-        for (label, token, face, size, style) in tokens {
+        for (label, token, face, size, style) in Self.characterizationTable {
             let expected: Font = style.map { Font.custom(face, size: size, relativeTo: $0) }
                 ?? Font.custom(face, size: size)
             XCTAssertEqual(
@@ -152,6 +160,47 @@ final class BrandFontTests: XCTestCase {
             )
             XCTAssertNotNil(UIFont(name: face, size: size), "\(label) names an unbundled face: \(face)")
         }
+    }
+
+    /// The GROWTH guard, and the reason the design file carries a registry.
+    ///
+    /// The previous version of this suite compared the table's length to a
+    /// hardcoded 65 — a table measured against a copy of itself. It caught
+    /// DELETED rows and was blind to ramp ADDITIONS, which is the direction that
+    /// actually matters: a reviewer added `Font.system(size: 10)` to the ramp and
+    /// the suite stayed green. This walks `TitheTypography.allTextTokens`
+    /// instead, so a newly registered token with no characterization row fails
+    /// here, and if a row IS added it must name a bundled face to satisfy the
+    /// test above. Either way a `Font.system` addition cannot land green.
+    ///
+    /// Residual, stated plainly: a token added and never registered still
+    /// evades. Swift statics do not enumerate, so the registry's ADJACENCY to
+    /// the declarations is the mitigation — a convention backed by a test, not
+    /// a proof. See the registry note in TitheDesignSystem.swift.
+    func testCharacterizationTableCoversExactlyTheRegistry() {
+        let registered = Set(TitheTypography.allTextTokens.map(\.name))
+        let characterized = Set(Self.characterizationTable.map(\.name))
+
+        XCTAssertEqual(
+            registered.subtracting(characterized).sorted(), [],
+            "registered in allTextTokens but not characterized — add a row to characterizationTable"
+        )
+        XCTAssertEqual(
+            characterized.subtracting(registered).sorted(), [],
+            "characterized but missing from allTextTokens — register it next to its declaration"
+        )
+        XCTAssertEqual(registered.count, TitheTypography.allTextTokens.count, "duplicate name in the registry")
+    }
+
+    /// The exemption list, asserted BY NAME. A fifth `Font.system` token cannot
+    /// be waved through: it either goes in `allTextTokens` (and fails the face
+    /// assertion) or in `allIconTokens` (and fails this).
+    func testIconExemptionListIsExactlyTheFourSymbolTokens() {
+        XCTAssertEqual(
+            TitheTypography.allIconTokens.map(\.name).sorted(),
+            ["iconBadge", "iconChevron", "iconHero", "iconInline"],
+            "the SF-Symbol exemption list changed — a system font in the type ramp needs a deliberate ruling, not a new entry here"
+        )
     }
 
     /// The FOUR deliberate `Font.system` tokens. They size SF Symbols, not text,
@@ -227,5 +276,57 @@ final class BrandFontTests: XCTestCase {
                           "outer ROMAN 16/.body vs Handoff MEDIUM 15/.body — different face AND size")
         XCTAssertNotEqual(TitheTypography.bodySmall, TitheTypography.Handoff.bodySmall,
                           "outer Roman 16/.subheadline vs Handoff Roman 13.5/.footnote")
+    }
+
+    // MARK: - Colour roles (characterization pins)
+    //
+    // The type half of this lane earned seven tests; the visual-inertness
+    // promise for the colour half was carried by none. These pin the resolved
+    // RGBA of all TEN roles added by the raw-literal sweep, in BOTH modes.
+    //
+    // These are CHARACTERIZATION pins for the design-landing period, not
+    // correctness assertions — they encode what shipped, and the founder's
+    // incoming screens are expected to change some of these values. When that
+    // happens, UPDATE the expectation deliberately in the same commit as the
+    // token. The point is that a value change is a red test and a choice,
+    // never a silent surprise nobody reviews.
+    //
+    // Mutation-verified 2026-08-10: shifting moduleCardFill's dark component
+    // from #2D2824 to #2D2825 failed with the exact hex diff.
+
+    private func resolved(_ color: Color, _ style: UIUserInterfaceStyle) -> String {
+        let ui = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        func c(_ v: CGFloat) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X @%.2f", c(r), c(g), c(b), min(max(a, 0), 1))
+    }
+
+    /// name -> (light, dark) resolved RGBA.
+    private var colourRolePins: [(String, Color, String, String)] {
+        [
+            ("statTileFill",            TitheColors.statTileFill,            "#FFFFFF @0.40", "#A8C8E6 @0.04"),
+            ("statTileBorder",          TitheColors.statTileBorder,          "#000000 @0.04", "#000000 @0.00"),
+            ("moduleCardFill",          TitheColors.moduleCardFill,          "#FFFFFF @0.55", "#2D2824 @1.00"),
+            ("moduleCardBorder",        TitheColors.moduleCardBorder,        "#000000 @0.06", "#A8C8E6 @0.04"),
+            ("peerCardFill",            TitheColors.peerCardFill,            "#FFFFFF @0.60", "#2D2824 @1.00"),
+            ("peerCardBorder",          TitheColors.peerCardBorder,          "#000000 @0.04", "#A8C8E6 @0.08"),
+            ("rowSeparator",            TitheColors.rowSeparator,            "#000000 @0.06", "#FFFFFF @0.06"),
+            ("controlBorderUnselected", TitheColors.controlBorderUnselected, "#000000 @0.15", "#A8C8E6 @0.20"),
+            ("controlCheckGlyph",       TitheColors.controlCheckGlyph,       "#FFFFFF @1.00", "#1E1515 @1.00"),
+            ("scrim",                   TitheColors.scrim,                   "#000000 @0.30", "#000000 @0.30"),
+        ]
+    }
+
+    func testColourRolesResolveInLightMode() {
+        for (name, color, light, _) in colourRolePins {
+            XCTAssertEqual(resolved(color, .light), light, "\(name) light-mode value drifted")
+        }
+    }
+
+    func testColourRolesResolveInDarkMode() {
+        for (name, color, _, dark) in colourRolePins {
+            XCTAssertEqual(resolved(color, .dark), dark, "\(name) dark-mode value drifted")
+        }
     }
 }

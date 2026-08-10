@@ -232,6 +232,18 @@ enum TitheColors {
     // construction, not a retune. What changed is that the call sites no longer
     // carry a freehand literal or their own `colorScheme` branch.
     //
+    // INVENTORY OF RECORD — 18 raw literal sites, resolved as:
+    //   15  replaced by the roles below (all appearance-identical, both modes)
+    //    1  REMOVED — LedgerView's toast drop shadow, per the no-shadows law
+    //    2  left in place — Screen3_SignIn.swift:159 (.white label) and :161
+    //       (Color.black fill), the Sign in with Apple button, whose appearance
+    //       Apple mandates. Two literal sites in ONE component; see the note at
+    //       Screen3_SignIn.swift:143.
+    // The commit message on b626443 says "16 / 1 / 1" — that is off by exactly
+    // this split, having counted the Apple button as one site. 15 / 1 / 2 is
+    // correct. Zero of the 18 were dark-mode bugs: each already sat inside a
+    // correct light/dark branch, so there is no class-(b) fix list for H7.
+    //
     // ⚠️ DRIFT PRESERVED DELIBERATELY. The light-mode card alpha was already
     // inconsistent across the four dashboard cards — 0.40 (stat tiles), 0.55
     // (habit card), 0.60 (audit + recap cards) — and the border alpha likewise
@@ -282,9 +294,17 @@ enum TitheColors {
         })
     }
 
-    /// Module-card hairline. 1.56:1 against its own face in light, 1.14:1 in
-    /// dark — a decorative edge, not a state-bearing control, so the 3:1 UI
-    /// minimum does not bind.
+    /// Module-card hairline. `strokeBorder` draws INSIDE the shape, so the
+    /// hairline composites over the card FILL, not over the page ground —
+    /// measure it that way. Composited: light #CBD8E5 on the #D8E6F4 face =
+    /// 1.14:1; dark #322E2C on the #2D2824 face = 1.09:1. A decorative edge,
+    /// not a state-bearing control, so WCAG 1.4.11's 3:1 does not bind.
+    ///
+    /// (Corrected 2026-08-10: the first pass composited this against the skye
+    /// GROUND rather than the card face and reported 1.56:1, and carried
+    /// `controlBorderUnselected`'s dark figure across by mistake. Method for the
+    /// next recompute: src-over the stated alpha onto the face hex above,
+    /// unrounded, then WCAG 2.x relative luminance.)
     static var moduleCardBorder: Color {
         Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
@@ -359,7 +379,14 @@ enum TitheColors {
     /// Modal/loading scrim. The one place pure black is the right answer in both
     /// modes: a scrim is a light-blocker, not a surface tone, and tinting it
     /// warm would read as a colour cast over whatever it dims. Mode-invariant by
-    /// design — this is the single sanctioned use of `Color.black` in the app.
+    /// design — this is the only sanctioned use of `Color.black` in the DESIGN
+    /// SYSTEM.
+    ///
+    /// One other black survives in the app, for a different reason and on a
+    /// different authority: the Sign in with Apple button
+    /// (Screen3_SignIn.swift:143) is black because Apple's guidelines require
+    /// it, not because the system chose it. That one is a platform mandate; this
+    /// one is a design decision. Neither licenses a third.
     static var scrim: Color {
         Color.black.opacity(0.30)
     }
@@ -654,6 +681,59 @@ struct TitheTypography {
     /// suedePill (18) and stays 17.5 to match the shipped rendering exactly.
     static let suedeAuditPill = Font.custom(Face.bold, size: 17.5, relativeTo: .body)
 
+    // MARK: - Token registry
+    //
+    // ⚠️ APPEND WHEN YOU ADD A TOKEN. The suite walks these arrays to prove no
+    // token in the ramp has silently fallen back to the system face — the
+    // failure mode `Font.custom` hides, and the one the audit called the "gave
+    // up on typography" tripwire. A token that is registered but not
+    // characterised fails `testCharacterizationTableCoversExactlyTheRegistry`;
+    // a registered token built on `Font.system` fails the face assertion.
+    //
+    // HONEST RESIDUAL: a token added and NOT registered here evades the guard.
+    // Swift statics do not enumerate via Mirror, so there is no way to close
+    // that hole from the test side. The mitigation is ADJACENCY — the registry
+    // lives in this file, immediately after the declarations it lists, so
+    // "append a line" is the local convention rather than remote bookkeeping.
+    // This is a convention backed by a test, not a proof.
+
+    /// Every fixed text token in this layer. These MUST resolve to a bundled
+    /// brand face; `allIconTokens` is the only sanctioned exemption.
+    static let allTextTokens: [(name: String, font: Font)] = [
+        ("displayLarge", displayLarge), ("displayMedium", displayMedium),
+        ("displaySmall", displaySmall), ("headlineLarge", headlineLarge),
+        ("headlineMedium", headlineMedium), ("headlineSmall", headlineSmall),
+        ("headlineItalic", headlineItalic), ("titleLarge", titleLarge),
+        ("subtitleLarge", subtitleLarge), ("subtitleMedium", subtitleMedium),
+        ("subtitleSmall", subtitleSmall), ("bodyLarge", bodyLarge), ("bodyMedium", bodyMedium),
+        ("bodySmall", bodySmall), ("bodyXSmall", bodyXSmall), ("labelLarge", labelLarge),
+        ("labelMedium", labelMedium), ("labelSmall", labelSmall), ("labelXSmall", labelXSmall),
+        ("captionLarge", captionLarge), ("captionSmall", captionSmall), ("ctaLarge", ctaLarge),
+        ("ctaMedium", ctaMedium), ("scriptLarge", scriptLarge), ("scriptMedium", scriptMedium),
+        ("scriptSmall", scriptSmall), ("serifAccentLarge", serifAccentLarge),
+        ("serifAccentMedium", serifAccentMedium), ("suedeHero", suedeHero),
+        ("suedeMomentLarge", suedeMomentLarge), ("suedeMoment", suedeMoment),
+        ("suedeMomentCompact", suedeMomentCompact), ("suedeTerminal", suedeTerminal),
+        ("suedeTerminalPhrase", suedeTerminalPhrase), ("suedeTitle", suedeTitle),
+        ("suedeTitleEmphatic", suedeTitleEmphatic), ("suedeDealTerms", suedeDealTerms),
+        ("suedeDealClose", suedeDealClose), ("suedeStatHero", suedeStatHero),
+        ("suedeStakeAmount", suedeStakeAmount), ("suedeCardTitle", suedeCardTitle),
+        ("suedePill", suedePill), ("suedeCTA", suedeCTA), ("suedeKicker", suedeKicker),
+        ("suedeMicro", suedeMicro), ("suedeSub", suedeSub), ("suedeBody", suedeBody),
+        ("suedeLink", suedeLink), ("suedeTitleHero", suedeTitleHero),
+        ("suedeQuestionTitle", suedeQuestionTitle), ("suedeSheetTitle", suedeSheetTitle),
+        ("suedeAuditPill", suedeAuditPill),
+    ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
+
+    /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not
+    /// text. The suite asserts this list by name, so the exemption cannot grow
+    /// by accident — a fifth system token has to be added here deliberately,
+    /// and doing so fails the exemption test until the name is added there too.
+    static let allIconTokens: [(name: String, font: Font)] = [
+        ("iconHero", iconHero), ("iconInline", iconInline), ("iconBadge", iconBadge),
+        ("iconChevron", iconChevron),
+    ]
+
     // MARK: - Handoff ramp (was `AppFont` in AppDesignSystem.swift)
     //
     // Moved here 2026-08-10 (design-coherence lane, H6). `AppFont` is now a
@@ -698,6 +778,16 @@ struct TitheTypography {
         static let eyebrow     = Font.custom(accentFace, size: 11,   relativeTo: .caption)    // Futura — over-line label (eyebrow)
         static let fieldLabel  = Font.custom(accentFace, size: 12.5, relativeTo: .caption)    // Futura — form / category labels
         static let ctaLabel    = Font.custom(mediumFace, size: 13,   relativeTo: .caption)    // track +2.34, UPPER — button labels
+
+        /// Every fixed token in this ramp. APPEND WHEN YOU ADD A TOKEN — see the
+        /// registry note on `TitheTypography.allTextTokens`.
+        static let allTextTokens: [(name: String, font: Font)] = [
+            ("numeralHero", numeralHero), ("displayHero", displayHero), ("displayTitle", displayTitle),
+            ("displaySection", displaySection), ("numeralLedger", numeralLedger),
+            ("labelStrong", labelStrong), ("bodyLarge", bodyLarge), ("body", body),
+            ("bodyMedium", bodyMedium), ("bodySmall", bodySmall), ("eyebrow", eyebrow),
+            ("fieldLabel", fieldLabel), ("ctaLabel", ctaLabel),
+        ]
 
         // ─ Tracking constants (pt) — apply with `.tracking()` so views hold no raw values ─
         enum Track {
