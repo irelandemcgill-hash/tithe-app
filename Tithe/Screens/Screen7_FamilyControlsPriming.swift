@@ -110,29 +110,45 @@ struct Screen7_FamilyControlsPriming: View {
 
     // MARK: - Denied Recovery (07b)
 
+    /// The bucket 07b is dressing. Absent a published failure the screen keeps its
+    /// shipped `.cancelled` face, which is what every failure used to show.
+    private var failure: FocusAuthorizationFailure {
+        focusAuthService.lastFailure ?? .cancelled
+    }
+
+    /// 07b's body. `.cancelled` keeps the shipped three-fragment composition with
+    /// its single oxblood accent (per mockup 07b). The other buckets have no
+    /// accent phrase and render as one run.
+    private var recoveryBody: Text {
+        guard failure == .cancelled else {
+            return Text(CopyBank.ScreenTimeFailure.body(for: failure))
+                .foregroundColor(AppColor.ink62)
+        }
+        return Text(CopyBank.ScreenTimeFailure.cancelledBodyLead)
+            .foregroundColor(AppColor.ink62)
+            + Text(CopyBank.ScreenTimeFailure.cancelledBodyAccent)
+            .foregroundColor(AppColor.oxblood)
+            + Text(CopyBank.ScreenTimeFailure.cancelledBodyTail)
+            .foregroundColor(AppColor.ink62)
+    }
+
     private var deniedRecoveryView: some View {
         VStack(alignment: .leading, spacing: 0) {
             backChevron
 
-            AppText.displayTitle("Without access, there's nothing to hold.")
+            AppText.displayTitle(CopyBank.ScreenTimeFailure.headline(for: failure))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 320, alignment: .leading)
                 .padding(.top, Space.lg)
 
-            // Body with the one oxblood accent (per mockup 07b).
-            (Text("Tithe needs Screen Time permission to run. Without it, the app can't do what you came here for. ")
-                .foregroundColor(AppColor.ink62)
-             + Text("No access, no commitment")
-                .foregroundColor(AppColor.oxblood)
-             + Text(", and nothing charged.")
-                .foregroundColor(AppColor.ink62))
+            recoveryBody
                 .font(AppFont.body)
                 .lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
                 .frame(maxWidth: 330, alignment: .leading)
 
-            Text("Settings → Screen Time → Tithe → Allow")
+            Text(CopyBank.ScreenTimeFailure.settingsHint(for: failure))
                 .font(AppFont.bodySmall)
                 .foregroundColor(AppColor.ink40)
                 .padding(.top, 20)

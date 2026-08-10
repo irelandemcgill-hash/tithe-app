@@ -51,8 +51,97 @@ enum CopyBank {
         static let enableCTA = "Enable Access"
 
         /// Shown when the system request fails or the member declines Apple's sheet.
+        /// Retained as the `.cancelled` short line (see `ScreenTimeFailure.line`),
+        /// which is the case it was written for.
         static let errorLine = "Access did not complete. You can also turn it on in Settings."
         static let openSettingsCTA = "Open Settings"
+    }
+
+    /// Family Controls authorization FAILURES, bucketed by what the member can do
+    /// next (`FocusAuthorizationFailure`). One mapping lives in the service; these
+    /// are the words each bucket wears on all three surfaces that request access:
+    /// the priming recovery screen (07b), the blocking re-authorization gate, and
+    /// the session-setup alert.
+    ///
+    /// Register follows `SignIn` above: members never see raw error plumbing, the
+    /// string states the condition and the path back, and it never assigns fault.
+    /// "Screen Time declined the request", never "you denied access" — SPEC §4.6.
+    ///
+    /// `.cancelled` keeps 07b's shipped copy verbatim; it was written for exactly
+    /// that case. Its body is three fragments because 07b renders the middle one
+    /// in oxblood; `body(for:)` joins them, and a test pins the join so the two
+    /// forms cannot drift apart.
+    // pending review
+    enum ScreenTimeFailure {
+
+        // .cancelled — shipped 07b copy, transcribed unchanged.
+        static let cancelledHeadline = "Without access, there's nothing to hold."
+        static let cancelledBodyLead = "Tithe needs Screen Time permission to run. Without it, the app can't do what you came here for. "
+        static let cancelledBodyAccent = "No access, no commitment"
+        static let cancelledBodyTail = ", and nothing charged."
+
+        static func headline(for failure: FocusAuthorizationFailure) -> String {
+            switch failure {
+            case .cancelled:
+                return cancelledHeadline
+            case .restricted:
+                return "Screen Time access is restricted on this device."
+            case .accountOrNetwork:
+                return "Screen Time couldn't complete the request."
+            case .generic:
+                return "Screen Time couldn't grant access."
+            }
+        }
+
+        static func body(for failure: FocusAuthorizationFailure) -> String {
+            switch failure {
+            case .cancelled:
+                return cancelledBodyLead + cancelledBodyAccent + cancelledBodyTail
+            case .restricted:
+                return "A restriction on this device is blocking Screen Time access. Tithe can't hold your apps until that restriction is lifted."
+            case .accountOrNetwork:
+                return "Screen Time needs an Apple Account and a connection to grant access. Sign in to your Apple Account in Settings, check your connection, then try again."
+            case .generic:
+                return "The request didn't complete. You can try again, or turn access on in Settings."
+            }
+        }
+
+        /// The Settings path that actually addresses this bucket. Pointing every
+        /// failure at Screen Time was the defect: it is the wrong instruction for
+        /// a member who is simply not signed in.
+        static func settingsHint(for failure: FocusAuthorizationFailure) -> String {
+            switch failure {
+            case .cancelled, .generic:
+                return "Settings → Screen Time → Tithe → Allow"
+            case .restricted:
+                return "Settings → Screen Time → Content & Privacy Restrictions"
+            case .accountOrNetwork:
+                return "Settings → Apple Account"
+            }
+        }
+
+        /// One-line form, for surfaces with no room for a headline and body:
+        /// the re-authorization gate and the session-setup alert.
+        static func line(for failure: FocusAuthorizationFailure) -> String {
+            switch failure {
+            case .cancelled:
+                return ScreenTimeGate.errorLine
+            case .restricted:
+                return "A restriction on this device is blocking Screen Time access. It can be lifted in Content & Privacy Restrictions."
+            case .accountOrNetwork:
+                return "Screen Time needs an Apple Account and a connection. Sign in, check your connection, then try again."
+            case .generic:
+                return "Screen Time couldn't grant access. You can try again, or turn it on in Settings."
+            }
+        }
+
+        /// Session-setup alert message. Before any attempt there is no failure to
+        /// report, so it states why the permission is needed; afterwards it states
+        /// what happened and what to do about it.
+        static func alertMessage(for failure: FocusAuthorizationFailure?) -> String {
+            guard let failure else { return ScreenTimeGate.body }
+            return line(for: failure)
+        }
     }
 
 

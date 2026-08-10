@@ -78,9 +78,14 @@ struct ReAuthorizationModalView: View {
                 // Failure path — the request threw or the member declined
                 // Apple's sheet. This gate is undismissable by design, so the
                 // failure must be visible and Settings must be reachable.
+                //
+                // The line is bucket-driven because this is where a stuck member
+                // lives: a member who is simply not signed into an Apple Account
+                // was previously held here and told to change a Screen Time
+                // setting, which could not resolve their cause.
                 if requestFailed {
                     Spacer().frame(height: 20)
-                    Text(CopyBank.ScreenTimeGate.errorLine)
+                    Text(CopyBank.ScreenTimeFailure.line(for: focusAuthService.lastFailure ?? .generic))
                         .font(TitheTypography.bodySmall)
                         .foregroundColor(TitheColors.destructive)
                         .multilineTextAlignment(.center)

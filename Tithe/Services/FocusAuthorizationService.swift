@@ -1,6 +1,82 @@
 import Foundation
 import FamilyControls
 import Combine
+import os
+
+// MARK: - FocusAuthorizationFailure
+
+/// Why a Family Controls authorization request did not end in a grant, bucketed by
+/// what the member can actually DO next.
+///
+/// `FamilyControlsError` carries eight cases (iOS 26.2 SDK). Seven of them are not
+/// separately actionable by a member, and the deployment target is iOS 17.0, so
+/// every case including `authenticationMethodUnavailable` (iOS 16+) is reachable
+/// without an availability guard. What differs between these four buckets is the
+/// NEXT STEP, which is the only distinction a surface has any use for:
+///
+/// - `.cancelled` — the member declined Apple's sheet. Not a fault condition.
+/// - `.restricted` — a device restriction blocks it; the setting lives elsewhere.
+/// - `.accountOrNetwork` — Screen Time could not complete against the Apple Account.
+/// - `.generic` — everything else, including any case a future SDK adds.
+///
+/// Deliberately NOT a `String`: the surfaces choose their own words from `CopyBank`,
+/// and raw error text is never shown to a member (`CopyBank.SignIn` precedent).
+enum FocusAuthorizationFailure: Equatable {
+    /// Member tapped "Don't Allow" or dismissed Apple's sheet.
+    case cancelled
+    /// A restriction on the device blocks Screen Time authorization.
+    case restricted
+    /// The request could not complete against the Apple Account or the network.
+    case accountOrNetwork
+    /// Any other failure, including non-`FamilyControlsError` values.
+    case generic
+
+    /// Maps a thrown error to its bucket. Pure — no state, no I/O.
+    ///
+    /// Anything that is not a `FamilyControlsError`, and any case a later SDK
+    /// introduces, resolves to `.generic`: an unrecognized failure is never
+    /// optimistically reported as something more specific than it is.
+    static func bucket(for error: Error) -> FocusAuthorizationFailure {
+        guard let familyControlsError = error as? FamilyControlsError else { return .generic }
+
+        switch familyControlsError {
+        case .authorizationCanceled:
+            return .cancelled
+        case .restricted:
+            return .restricted
+        case .networkError, .invalidAccountType, .authenticationMethodUnavailable:
+            // All three resolve to the same member action: be signed into an
+            // Apple Account and be reachable. A member cannot tell these apart
+            // and neither can we usefully, so they share one honest sentence.
+            return .accountOrNetwork
+        case .unavailable, .invalidArgument, .authorizationConflict:
+            return .generic
+        @unknown default:
+            return .generic
+        }
+    }
+
+    /// The raw case name, for logging ONLY. Never rendered to a member.
+    /// Non-`FamilyControlsError` values report their concrete type instead.
+    static func diagnosticName(for error: Error) -> String {
+        if let familyControlsError = error as? FamilyControlsError {
+            return String(describing: familyControlsError)
+        }
+        return String(describing: type(of: error))
+    }
+
+    /// Stable identifier for log lines. Distinct from `diagnosticName`, which
+    /// reports the SDK case; this reports the bucket the switch chose, so a
+    /// Console line answers both "what fired" and "how did we classify it".
+    var logName: String {
+        switch self {
+        case .cancelled: return "cancelled"
+        case .restricted: return "restricted"
+        case .accountOrNetwork: return "accountOrNetwork"
+        case .generic: return "generic"
+        }
+    }
+}
 
 // MARK: - FocusAuthorizationServiceProtocol
 
@@ -25,6 +101,11 @@ protocol FocusAuthorizationServiceProtocol: AnyObject {
 
     /// Whether membership has been revoked (persists independently of strike reset).
     var isMembershipRevoked: Bool { get }
+
+    /// Why the last `requestAuthorization()` did not end in a grant, or `nil` if
+    /// the most recent request succeeded or none has been made. Surfaces read this
+    /// to choose which sentence and which next step to show.
+    var lastFailure: FocusAuthorizationFailure? { get }
 }
 
 // MARK: - FocusAuthorizationService
@@ -47,6 +128,10 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
     @Published private(set) var isAuthorized: Bool = false
     @Published private(set) var strikeCount: Int = 0
     @Published private(set) var isMembershipRevoked: Bool = false
+
+    /// Why the last authorization request failed. Cleared on a successful grant.
+    /// Not persisted: it describes one attempt, not a standing condition.
+    @Published private(set) var lastFailure: FocusAuthorizationFailure?
 
     // MARK: - Private
 
@@ -154,6 +239,7 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
             try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
             isAuthorized = true
             isMembershipRevoked = false
+            lastFailure = nil
             defaults.set(false, forKey: AppGroup.Keys.membershipRevoked)
         } catch {
             #if targetEnvironment(simulator)
@@ -163,7 +249,17 @@ final class FocusAuthorizationService: ObservableObject, FocusAuthorizationServi
             isMembershipRevoked = false
             defaults.set(false, forKey: AppGroup.Keys.membershipRevoked)
             #else
+            // The error used to be discarded here, which is why a device-side
+            // failure was invisible in-app AND undiagnosable afterwards: nothing
+            // recorded WHICH case fired. Both go out now — the SDK case answers
+            // "what happened", the bucket answers "how we classified it" — so a
+            // Console capture from a device walk settles it without a repro.
+            let bucket = FocusAuthorizationFailure.bucket(for: error)
+            TitheLog.auth.error(
+                "Family Controls authorization failed — case: \(FocusAuthorizationFailure.diagnosticName(for: error), privacy: .public), bucket: \(bucket.logName, privacy: .public)"
+            )
             isAuthorized = false
+            lastFailure = bucket
             #endif
         }
     }

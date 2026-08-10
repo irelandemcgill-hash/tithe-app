@@ -112,11 +112,28 @@ struct SessionSetupView: View {
             }
             loadRecommendationIfNeeded()
         }
+        // The alert used to fire and forget: tapping Enable Access dismissed it,
+        // the request threw, and nothing observed the result — so a member whose
+        // grant kept failing got this same alert on every Begin with no reason
+        // and no other move. It now re-presents itself carrying the reason and
+        // the next step that matches the cause.
         .alert("Screen Time Access Required", isPresented: $showAuthAlert) {
-            Button("Enable Access") { Task { await focusAuthService.requestAuthorization() } }
+            Button(CopyBank.ScreenTimeGate.enableCTA) {
+                Task {
+                    await focusAuthService.requestAuthorization()
+                    if !focusAuthService.isAuthorized { showAuthAlert = true }
+                }
+            }
+            if focusAuthService.lastFailure != nil {
+                Button(CopyBank.ScreenTimeGate.openSettingsCTA) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(CopyBank.ScreenTimeGate.body)
+            Text(CopyBank.ScreenTimeFailure.alertMessage(for: focusAuthService.lastFailure))
         }
     }
 

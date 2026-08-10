@@ -63,7 +63,13 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 # 2026-08-10 onboarding-purge review follow-up: +2 = 709 (the calendar entry
 #   point — CalendarService.triggerIfAllowed never reads BlockedApps, so the
 #   onboarding term had to move to the startSession chokepoint; refusal + control)
-MIN_IOS_TESTS=709
+# 2026-08-10 Family Controls error surfacing (task #41): +14 = 723
+#   FocusAuthorizationFailureSeamTests — the FamilyControlsError → bucket mapping
+#   (8-case table + 3 mutant guards + non-FC control), the log diagnostics that
+#   make a device walk reproducible, and the copy pins that keep the four buckets
+#   saying four different things. The throw → lastFailure wiring stays review-only:
+#   AuthorizationCenter.shared is a non-injectable system singleton.
+MIN_IOS_TESTS=723
 MIN_BACKEND_TESTS=18
 
 FAILED=0
