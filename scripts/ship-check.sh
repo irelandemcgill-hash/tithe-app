@@ -73,7 +73,23 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   session-setup alert's state transition, extracted from the view when the Bool
 #   re-arm was found droppable mid-dismiss. Pure, so it is table-tested; the
 #   SwiftUI presentation it feeds stays review-only.)
-MIN_IOS_TESTS=726
+# 2026-08-10 design-coherence lane (type consolidation, H6): +7 = 733
+#   BrandFontTests grew from 1 test to 8 when the app's three type helpers were
+#   consolidated onto one layer. The new ones pin that layer: the four face
+#   constants resolve to BUNDLED faces and carry their exact PostScript names
+#   (incl. the genuinely-truncated "NeueHaasDisplay-Mediu"); all 65 tokens across
+#   the ramp resolve to one of those faces at their shipped size and text style;
+#   the four deliberate Font.system ICON tokens are pinned so that exemption
+#   cannot quietly grow; the deprecated AppFont/FocusHomeType names still reach
+#   the canonical namespace; the FocusHome size->TextStyle ramp is pinned on both
+#   sides of every boundary; and the three role names that COLLIDE between the two
+#   fixed ramps are asserted to stay DISTINCT, since flattening them would
+#   silently resize ~130 call sites.
+#   Mutation-verified: pointing TitheTypography.bodySmall at Font.system(size: 16)
+#   fails testEveryTypeTokenResolvesToABundledBrandFace on NamedProvider vs
+#   SystemProvider — the exact silent-fallback the audit called the "gave up on
+#   typography" tripwire.
+MIN_IOS_TESTS=733
 MIN_BACKEND_TESTS=18
 
 FAILED=0
