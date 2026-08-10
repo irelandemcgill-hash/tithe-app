@@ -325,9 +325,20 @@ enum TitheColors {
 // Font.custom("Figtree…")/("Inter…") references anywhere in the app. The
 // brand adopted Neue Haas + Futura (task #51: "Adopt Inter — SUPERSEDED by
 // Neue Haas Display") and the tokens were migrated without this prose being
-// updated. The current face constants of record live in
-// Design/AppDesignSystem.swift (AppFont.blackFace/mediumFace/bodyFace/
-// accentFace) — this struct now mirrors those faces on the legacy roles.
+// updated.
+//
+// ── CONSOLIDATED 2026-08-10 (design-coherence lane, H6): this struct is now
+// the app's ONE type layer. The face constants of record are `Face` below —
+// they used to live in AppDesignSystem.swift, and were additionally repeated
+// as raw string literals ×52 down this ramp. `AppFont` and `FocusHomeType`
+// are now typealiases onto `Handoff` and `Focus` at the bottom of this struct,
+// so all three former helpers are one declaration site with zero call-site
+// churn. All three already resolved to the same four bundled faces, which is
+// why this was a mechanical move and not a redesign: no face, size, weight or
+// tracking changed anywhere.
+//
+// Extend THIS struct. Adding a fourth parallel helper is the thing the
+// consolidation exists to prevent.
 //
 // ⚠️ CONSEQUENCE, still open (flagged, not fixed — pbxproj/Info.plist churn
 // pre-launch): the Figtree + Inter files remain BUNDLED (Tithe/Fonts/ +
@@ -353,6 +364,29 @@ enum TitheColors {
 
 struct TitheTypography {
 
+    // MARK: Faces — the bundled brand family (the ONE place face names live)
+    //
+    // Consolidated here 2026-08-10 (design-coherence lane, H6). These four
+    // PostScript names were previously declared in `AppFont` (AppDesignSystem)
+    // AND repeated as raw string literals ×52 across the ramp below. A wrong
+    // name here fails loudly in `BrandFontTests`; a wrong name in a scattered
+    // literal used to fail SILENTLY, because `Font.custom` falls back to the
+    // system face without complaint.
+    //
+    // Note the Medium face's PostScript name is genuinely truncated inside the
+    // font file itself: "NeueHaasDisplay-Mediu". That is not a typo.
+    enum Face {
+        /// 75 Bold — loud hero, key numerals, the suede display ramp.
+        static let bold   = "NeueHaasDisplay-Bold"
+        /// 65 Medium — standard headlines, strong labels, CTA.
+        static let medium = "NeueHaasDisplay-Mediu"
+        /// 55 Roman — calm sentence-case body, labels, captions.
+        static let roman  = "NeueHaasDisplay-Roman"
+        /// Futura Cyrillic — geometric caps for micro-labels (eyebrows,
+        /// field labels, folios). Never headline or body per the handoff law.
+        static let accent = "FuturaCyrillicBook"
+    }
+
     // MARK: Icons — SF Symbol sizing (build-16 UI-consistency pass)
     // The text ramp below is fully token-enforced; the drift the audit found
     // was symbol-size literals repeated across screens. Fixed sizes (no
@@ -368,55 +402,55 @@ struct TitheTypography {
     static let iconChevron = Font.system(size: 11, weight: .medium)
 
     // Display — Figtree SemiBold (hero numbers, feature titles). 64 > 56 > 48.
-    static let displayLarge = Font.custom("NeueHaasDisplay-Bold", size: 64, relativeTo: .largeTitle)  // 64 = brand special max
-    static let displayMedium = Font.custom("NeueHaasDisplay-Bold", size: 56, relativeTo: .largeTitle)
-    static let displaySmall = Font.custom("NeueHaasDisplay-Bold", size: 48, relativeTo: .largeTitle)
+    static let displayLarge = Font.custom(Face.bold, size: 64, relativeTo: .largeTitle)  // 64 = brand special max
+    static let displayMedium = Font.custom(Face.bold, size: 56, relativeTo: .largeTitle)
+    static let displaySmall = Font.custom(Face.bold, size: 48, relativeTo: .largeTitle)
 
     // Headlines — Figtree Medium (section titles, screen headers).
-    static let headlineLarge = Font.custom("NeueHaasDisplay-Mediu", size: 32, relativeTo: .title)
-    static let headlineMedium = Font.custom("NeueHaasDisplay-Mediu", size: 28, relativeTo: .title2)
-    static let headlineSmall = Font.custom("NeueHaasDisplay-Mediu", size: 24, relativeTo: .title3)
+    static let headlineLarge = Font.custom(Face.medium, size: 32, relativeTo: .title)
+    static let headlineMedium = Font.custom(Face.medium, size: 28, relativeTo: .title2)
+    static let headlineSmall = Font.custom(Face.medium, size: 24, relativeTo: .title3)
     // Was RomeluVomelu-Italic; now upright Figtree Medium (token kept for source compatibility).
-    static let headlineItalic = Font.custom("NeueHaasDisplay-Mediu", size: 32, relativeTo: .title)
+    static let headlineItalic = Font.custom(Face.medium, size: 32, relativeTo: .title)
 
     // Titles — Figtree Medium (priming screens, sub-section headers).
-    static let titleLarge = Font.custom("NeueHaasDisplay-Mediu", size: 26, relativeTo: .title2)
+    static let titleLarge = Font.custom(Face.medium, size: 26, relativeTo: .title2)
 
     // Subtitles — Inter Regular (descriptive, secondary emphasis). Upright now
     // (were RomeluVomelu-Italic).
-    static let subtitleLarge = Font.custom("NeueHaasDisplay-Roman", size: 17, relativeTo: .subheadline)
-    static let subtitleMedium = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .subheadline)
-    static let subtitleSmall = Font.custom("NeueHaasDisplay-Roman", size: 14, relativeTo: .footnote)
+    static let subtitleLarge = Font.custom(Face.roman, size: 17, relativeTo: .subheadline)
+    static let subtitleMedium = Font.custom(Face.roman, size: 16, relativeTo: .subheadline)
+    static let subtitleSmall = Font.custom(Face.roman, size: 14, relativeTo: .footnote)
 
     // Body — Inter Regular (interface font, 18pt optical cut).
-    static let bodyLarge = Font.custom("NeueHaasDisplay-Roman", size: 18, relativeTo: .body)
-    static let bodyMedium = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .body)
-    static let bodySmall = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .subheadline)  // 16 = brand body minimum
-    static let bodyXSmall = Font.custom("NeueHaasDisplay-Roman", size: 14, relativeTo: .footnote)
+    static let bodyLarge = Font.custom(Face.roman, size: 18, relativeTo: .body)
+    static let bodyMedium = Font.custom(Face.roman, size: 16, relativeTo: .body)
+    static let bodySmall = Font.custom(Face.roman, size: 16, relativeTo: .subheadline)  // 16 = brand body minimum
+    static let bodyXSmall = Font.custom(Face.roman, size: 14, relativeTo: .footnote)
 
     // Labels + Captions — Inter Regular.
-    static let labelLarge = Font.custom("NeueHaasDisplay-Roman", size: 17, relativeTo: .callout)
-    static let labelMedium = Font.custom("NeueHaasDisplay-Roman", size: 15, relativeTo: .subheadline)
-    static let labelSmall = Font.custom("NeueHaasDisplay-Roman", size: 14, relativeTo: .footnote)
-    static let labelXSmall = Font.custom("NeueHaasDisplay-Roman", size: 13, relativeTo: .footnote)
-    static let captionLarge = Font.custom("NeueHaasDisplay-Roman", size: 12, relativeTo: .caption)
-    static let captionSmall = Font.custom("NeueHaasDisplay-Roman", size: 12, relativeTo: .caption2)  // 12 = brand UI-scale floor
+    static let labelLarge = Font.custom(Face.roman, size: 17, relativeTo: .callout)
+    static let labelMedium = Font.custom(Face.roman, size: 15, relativeTo: .subheadline)
+    static let labelSmall = Font.custom(Face.roman, size: 14, relativeTo: .footnote)
+    static let labelXSmall = Font.custom(Face.roman, size: 13, relativeTo: .footnote)
+    static let captionLarge = Font.custom(Face.roman, size: 12, relativeTo: .caption)
+    static let captionSmall = Font.custom(Face.roman, size: 12, relativeTo: .caption2)  // 12 = brand UI-scale floor
 
     // CTA — Figtree Medium (buttons and calls to action).
-    static let ctaLarge = Font.custom("NeueHaasDisplay-Mediu", size: 22, relativeTo: .title3)
-    static let ctaMedium = Font.custom("NeueHaasDisplay-Mediu", size: 20, relativeTo: .title3)
+    static let ctaLarge = Font.custom(Face.medium, size: 22, relativeTo: .title3)
+    static let ctaMedium = Font.custom(Face.medium, size: 20, relativeTo: .title3)
 
     // Script — Inter Italic (quotes, celebrations, sparingly). The one
     // expressive accent: real Inter italics carry the flourish LuxuriousScript
     // used to provide.
-    static let scriptLarge = Font.custom("FuturaCyrillicBook", size: 28, relativeTo: .title2)
-    static let scriptMedium = Font.custom("FuturaCyrillicBook", size: 22, relativeTo: .title3)
-    static let scriptSmall = Font.custom("FuturaCyrillicBook", size: 18, relativeTo: .body)
+    static let scriptLarge = Font.custom(Face.accent, size: 28, relativeTo: .title2)
+    static let scriptMedium = Font.custom(Face.accent, size: 22, relativeTo: .title3)
+    static let scriptSmall = Font.custom(Face.accent, size: 18, relativeTo: .body)
 
     // Serif accent — Inter Regular (special labels). Was RoyaleCouture-Serif;
     // token name retained for source compatibility (no serif in use anymore).
-    static let serifAccentLarge = Font.custom("NeueHaasDisplay-Roman", size: 20, relativeTo: .callout)
-    static let serifAccentMedium = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .subheadline)
+    static let serifAccentLarge = Font.custom(Face.roman, size: 20, relativeTo: .callout)
+    static let serifAccentMedium = Font.custom(Face.roman, size: 16, relativeTo: .subheadline)
 
     // MARK: Suede ramp (design reference 2026-06 — Figtree Bold/ExtraBold)
     //
@@ -426,59 +460,156 @@ struct TitheTypography {
     // Spec: .planning/audit-intake/DESIGN-REFERENCE-SPEC.md §A1.
 
     /// Welcome hero line ("Your attention has a price.") — 41/0.98.
-    static let suedeHero = Font.custom("NeueHaasDisplay-Bold", size: 41, relativeTo: .largeTitle)
+    static let suedeHero = Font.custom(Face.bold, size: 41, relativeTo: .largeTitle)
     /// Moment-screen headline, large (Your tithe) — 40.
-    static let suedeMomentLarge = Font.custom("NeueHaasDisplay-Bold", size: 40, relativeTo: .largeTitle)
+    static let suedeMomentLarge = Font.custom(Face.bold, size: 40, relativeTo: .largeTitle)
     /// Moment-screen headline (Permission) — 38.
-    static let suedeMoment = Font.custom("NeueHaasDisplay-Bold", size: 38, relativeTo: .largeTitle)
+    static let suedeMoment = Font.custom(Face.bold, size: 38, relativeTo: .largeTitle)
     /// Moment-screen headline, compact (Name apps) — 36.
-    static let suedeMomentCompact = Font.custom("NeueHaasDisplay-Bold", size: 36, relativeTo: .largeTitle)
+    static let suedeMomentCompact = Font.custom(Face.bold, size: 36, relativeTo: .largeTitle)
     /// Terminal word ("Named.") — 46.
-    static let suedeTerminal = Font.custom("NeueHaasDisplay-Bold", size: 46, relativeTo: .largeTitle)
+    static let suedeTerminal = Font.custom(Face.bold, size: 46, relativeTo: .largeTitle)
     /// Terminal phrase ("The door is held.") — 34.
-    static let suedeTerminalPhrase = Font.custom("NeueHaasDisplay-Bold", size: 34, relativeTo: .title)
+    static let suedeTerminalPhrase = Font.custom(Face.bold, size: 34, relativeTo: .title)
     /// List-screen headline (Reclaim / How it works / Choose path) — 28/1.05.
-    static let suedeTitle = Font.custom("NeueHaasDisplay-Bold", size: 28, relativeTo: .title)
+    static let suedeTitle = Font.custom(Face.bold, size: 28, relativeTo: .title)
     /// Emphatic screen headline (Path made concrete) — 30/1.08.
-    static let suedeTitleEmphatic = Font.custom("NeueHaasDisplay-Bold", size: 30, relativeTo: .title)
+    static let suedeTitleEmphatic = Font.custom(Face.bold, size: 30, relativeTo: .title)
     /// The Deal terms — Figtree SemiBold 24/1.34 (600; design says 600 = existing SemiBold).
-    static let suedeDealTerms = Font.custom("NeueHaasDisplay-Bold", size: 24, relativeTo: .title2)
+    static let suedeDealTerms = Font.custom(Face.bold, size: 24, relativeTo: .title2)
     /// The Deal close line — 26 ExtraBold.
-    static let suedeDealClose = Font.custom("NeueHaasDisplay-Bold", size: 26, relativeTo: .title2)
+    static let suedeDealClose = Font.custom(Face.bold, size: 26, relativeTo: .title2)
     /// Problem stat hero — 118/0.84 tabular (apply .monospacedDigit() at call site).
-    static let suedeStatHero = Font.custom("NeueHaasDisplay-Bold", size: 118, relativeTo: .largeTitle)
+    static let suedeStatHero = Font.custom(Face.bold, size: 118, relativeTo: .largeTitle)
     /// Stake amount — 92/0.9 tabular.
-    static let suedeStakeAmount = Font.custom("NeueHaasDisplay-Bold", size: 92, relativeTo: .largeTitle)
+    static let suedeStakeAmount = Font.custom(Face.bold, size: 92, relativeTo: .largeTitle)
     /// Card/option title (path cards) — Figtree Bold 19.
-    static let suedeCardTitle = Font.custom("NeueHaasDisplay-Bold", size: 19, relativeTo: .headline)
+    static let suedeCardTitle = Font.custom(Face.bold, size: 19, relativeTo: .headline)
     /// Selection pill label — Figtree SemiBold 18.
-    static let suedePill = Font.custom("NeueHaasDisplay-Bold", size: 18, relativeTo: .body)
+    static let suedePill = Font.custom(Face.bold, size: 18, relativeTo: .body)
     /// Tracked-uppercase CTA label — Inter SemiBold 14.5/.16em (track at call site: ~2.3).
-    static let suedeCTA = Font.custom("NeueHaasDisplay-Mediu", size: 14.5, relativeTo: .callout)
+    static let suedeCTA = Font.custom(Face.medium, size: 14.5, relativeTo: .callout)
     /// Kicker — Inter SemiBold 11.5/.28em uppercase (track ~3.2).
-    static let suedeKicker = Font.custom("NeueHaasDisplay-Mediu", size: 11.5, relativeTo: .caption)
+    static let suedeKicker = Font.custom(Face.medium, size: 11.5, relativeTo: .caption)
     /// Micro under CTA — Inter Regular 12.5/1.45.
-    static let suedeMicro = Font.custom("NeueHaasDisplay-Roman", size: 12.5, relativeTo: .caption)
+    static let suedeMicro = Font.custom(Face.roman, size: 12.5, relativeTo: .caption)
     /// Sub / helper under headlines — Inter Regular 15.5/1.5 (sizes 14.5–16.5 in spec; one token).
-    static let suedeSub = Font.custom("NeueHaasDisplay-Roman", size: 15.5, relativeTo: .subheadline)
+    static let suedeSub = Font.custom(Face.roman, size: 15.5, relativeTo: .subheadline)
     /// Moment-screen body — Inter Regular 16 (roomier than suedeSub; pair with
     /// lineSpacing 8). The priming bodies (Permission, Select apps, Health,
     /// Notifications) share this role.
-    static let suedeBody = Font.custom("NeueHaasDisplay-Roman", size: 16, relativeTo: .body)
+    static let suedeBody = Font.custom(Face.roman, size: 16, relativeTo: .body)
     /// Tertiary text link (Why this matters, Try again, Edit selection,
     /// Restore purchases…) — Inter Medium 13.5, one size for the link tier.
-    static let suedeLink = Font.custom("NeueHaasDisplay-Mediu", size: 13.5, relativeTo: .footnote)
+    static let suedeLink = Font.custom(Face.medium, size: 13.5, relativeTo: .footnote)
     /// Audit intro headline — Figtree ExtraBold 32 (sits between screenTitle 28
     /// and terminalPhrase 34 in the design file's ramp).
-    static let suedeTitleHero = Font.custom("NeueHaasDisplay-Bold", size: 32, relativeTo: .title)
+    static let suedeTitleHero = Font.custom(Face.bold, size: 32, relativeTo: .title)
     /// Audit question prompt — Figtree ExtraBold 24.
-    static let suedeQuestionTitle = Font.custom("NeueHaasDisplay-Bold", size: 24, relativeTo: .title2)
+    static let suedeQuestionTitle = Font.custom(Face.bold, size: 24, relativeTo: .title2)
     /// Info-sheet title (SuedeInfoSheet) — Bold 24; same value as
     /// suedeQuestionTitle, kept as its own semantic role.
-    static let suedeSheetTitle = Font.custom("NeueHaasDisplay-Bold", size: 24, relativeTo: .title2)
+    static let suedeSheetTitle = Font.custom(Face.bold, size: 24, relativeTo: .title2)
     /// Audit selection-pill label (AuditPill) — Bold 17.5; sits just under
     /// suedePill (18) and stays 17.5 to match the shipped rendering exactly.
-    static let suedeAuditPill = Font.custom("NeueHaasDisplay-Bold", size: 17.5, relativeTo: .body)
+    static let suedeAuditPill = Font.custom(Face.bold, size: 17.5, relativeTo: .body)
+
+    // MARK: - Handoff ramp (was `AppFont` in AppDesignSystem.swift)
+    //
+    // Moved here 2026-08-10 (design-coherence lane, H6). `AppFont` is now a
+    // typealias onto this enum, so every existing call site is unchanged and
+    // provably resolves to the same values — an alias IS the type, so no
+    // forwarding layer exists to drift.
+    //
+    // Kept as its OWN namespace rather than flattened into the ramp above,
+    // because three role names genuinely COLLIDE across the two ramps and
+    // render differently today. Flattening would silently repoint ~130 call
+    // sites (see the divergence table in the consolidation commit):
+    //
+    //   bodyLarge   Handoff Roman 16.5/.body    vs  outer Roman 18/.body
+    //   bodyMedium  Handoff MEDIUM 15/.body     vs  outer ROMAN 16/.body
+    //   bodySmall   Handoff Roman 13.5/.footnote vs outer Roman 16/.subheadline
+    //
+    // Which ramp a surface should use is a design question the founder's
+    // incoming screens answer. This consolidation does not pre-empt it.
+    enum Handoff {
+
+        // Face aliases under their original names — `AppFont.blackFace` and
+        // friends are referenced directly at hero/numeral call sites.
+        // `blackFace` keeps its historical name as the HEAVY display face.
+        static let blackFace  = Face.bold
+        static let mediumFace = Face.medium
+        static let bodyFace   = Face.roman
+        static let accentFace = Face.accent
+
+        // ─ DISPLAY (UPPERCASE) ─ tracking/leading in trailing comments ─
+        static let numeralHero   = Font.custom(blackFace, size: 72) // ×0.82, track −1.80, tabular — hero amount only
+        static let displayHero   = Font.custom(blackFace, size: 46) // ×0.96, track −0.92, UPPER — cover headlines
+        static let displayTitle  = Font.custom(mediumFace, size: 30) // Medium — standard screen titles (spec tier 2)
+        static let displaySection = Font.custom(mediumFace, size: 28) // Medium — section / question headers (spec tier 2)
+        static let numeralLedger = Font.custom(blackFace, size: 31) // ×1.00, track −0.31, tabular — running total
+
+        // ─ BODY / PLUMBING ─
+        static let labelStrong = Font.custom(mediumFace, size: 17,   relativeTo: .headline)   // ×1.10 — row/card names
+        static let bodyLarge   = Font.custom(bodyFace,   size: 16.5, relativeTo: .body)       // ×1.50 — lead body
+        static let body        = Font.custom(bodyFace,   size: 15,   relativeTo: .body)       // ×1.50 — body / reflective lines
+        static let bodyMedium  = Font.custom(mediumFace, size: 15,   relativeTo: .body)       // body weight Medium — QuietAction ("Go back" / "Skip")
+        static let bodySmall   = Font.custom(bodyFace,   size: 13.5, relativeTo: .footnote)   // ×1.50 — supporting / legal
+        static let eyebrow     = Font.custom(accentFace, size: 11,   relativeTo: .caption)    // Futura — over-line label (eyebrow)
+        static let fieldLabel  = Font.custom(accentFace, size: 12.5, relativeTo: .caption)    // Futura — form / category labels
+        static let ctaLabel    = Font.custom(mediumFace, size: 13,   relativeTo: .caption)    // track +2.34, UPPER — button labels
+
+        // ─ Tracking constants (pt) — apply with `.tracking()` so views hold no raw values ─
+        enum Track {
+            static let numeralHero: CGFloat   = -1.80
+            static let displayHero: CGFloat   = -0.92
+            static let displayTitle: CGFloat  = -0.60
+            static let displaySection: CGFloat = -0.50
+            static let numeralLedger: CGFloat = -0.31
+            static let eyebrow: CGFloat       = 2.20
+            static let fieldLabel: CGFloat    = 0.38
+            static let ctaLabel: CGFloat      = 2.34
+        }
+    }
+
+    // MARK: - FocusHome ramp (was `FocusHomeType` in FocusHome.swift)
+    //
+    // Moved here 2026-08-10 (design-coherence lane, H6). `FocusHomeType` is now
+    // a typealias onto this enum. Parametric rather than a fixed token set: the
+    // v2.1 dashboard sizes its type from the design file's px values and binds
+    // each to the Font.TextStyle whose default size is closest, so UIFontMetrics
+    // scales it on the curve its neighbours use. Ties resolve upward — the larger
+    // style carries the gentler curve, so half-point sizes stay in proportion.
+    //
+    // This is a SURFACE-SPECIFIC ramp, preserved as a named role rather than
+    // folded into the fixed ramps above: those carry no parametric entry point,
+    // and collapsing the dashboard onto fixed rungs would change its rendering.
+    enum Focus {
+        static func display(_ size: CGFloat) -> Font {
+            .custom(Face.bold, size: size, relativeTo: style(for: size))
+        }
+        static func medium(_ size: CGFloat) -> Font {
+            .custom(Face.medium, size: size, relativeTo: style(for: size))
+        }
+        static func body(_ size: CGFloat) -> Font {
+            .custom(Face.roman, size: size, relativeTo: style(for: size))
+        }
+
+        static func style(for size: CGFloat) -> Font.TextStyle {
+            switch size {
+            case ..<11.5:  return .caption2
+            case ..<12.5:  return .caption
+            case ..<14.0:  return .footnote
+            case ..<15.5:  return .subheadline
+            case ..<16.5:  return .callout
+            case ..<18.5:  return .body
+            case ..<21.0:  return .title3
+            case ..<25.0:  return .title2
+            case ..<31.0:  return .title
+            default:       return .largeTitle
+            }
+        }
+    }
 }
 
 // MARK: - Spacing Tokens

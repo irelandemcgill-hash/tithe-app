@@ -120,57 +120,26 @@ enum AppGradient {
 
 // MARK: - Typography
 
-/// Two families. Hierarchy comes from WEIGHT + CASE, never from mixing serif/sans.
-/// Display = Archivo Black (bundled stand-in for Helvetica Neue Black), UPPERCASE,
-/// tight. Plumbing = Helvetica Neue 400/500 (iOS system — no bundling).
+/// The app's typography lives in ONE place: `TitheTypography`
+/// (Design/TitheDesignSystem.swift). `AppFont` is now a TYPEALIAS onto the ramp
+/// that used to be declared here, so every existing `AppFont.x` call site keeps
+/// working and provably resolves to the identical value — an alias IS the type,
+/// so there is no forwarding layer that could drift out of sync.
+///
+/// Consolidated 2026-08-10 (design-coherence lane, H6). The three type helpers
+/// this app carried (`TitheTypography`, `AppFont`, `FocusHomeType`) all resolved
+/// to the same four bundled faces — Neue Haas Display Bold/Medium/Roman plus
+/// Futura Cyrillic for micro-labels — so unifying them was mechanical, not a
+/// redesign. Nothing about which face, size, weight or tracking any text renders
+/// with changed.
 ///
 /// Tracking (pt) and line-height (×) per the handoff table are documented on each
 /// token and applied by components via `.tracking()` / `.lineSpacing()` — Font
 /// alone cannot carry them. Display/numeral tokens must be Dynamic-Type-capped at
 /// the call site (handoff Rule #10); body/label tokens scale and wrap freely.
-enum AppFont {
-    /// Neue Haas Display — the single brand family (display + body). One family
-    /// carries every headline, numeral and line of body; hierarchy is weight +
-    /// case + size, never mixed typefaces. PostScript names verified from the
-    /// bundled .ttf files. `blackFace` keeps its name as the HEAVY display face —
-    /// now Neue Haas Bold (75) — the loud hero + key numerals (also referenced
-    /// directly by per-screen hero/numeral call sites).
-    static let blackFace  = "NeueHaasDisplay-Bold"   // 75 Bold — loud hero + key numerals
-    static let mediumFace = "NeueHaasDisplay-Mediu"  // 65 Medium — standard headlines + strong labels
-    static let bodyFace   = "NeueHaasDisplay-Roman"  // 55 Roman — calm sentence-case body
-    /// Accent — Futura Cyrillic, geometric caps, generously tracked. ONLY micro-
-    /// labels: eyebrows, categories, folios, the index line. Never headline or body.
-    static let accentFace = "FuturaCyrillicBook"
-
-    // ─ DISPLAY (Black 900, UPPERCASE) ─ tracking/leading in trailing comments ─
-    static let numeralHero   = Font.custom(blackFace, size: 72) // ×0.82, track −1.80, tabular — hero amount only
-    static let displayHero   = Font.custom(blackFace, size: 46) // ×0.96, track −0.92, UPPER — cover headlines
-    static let displayTitle  = Font.custom(mediumFace, size: 30) // Medium — standard screen titles (spec tier 2)
-    static let displaySection = Font.custom(mediumFace, size: 28) // Medium — section / question headers (spec tier 2)
-    static let numeralLedger = Font.custom(blackFace, size: 31) // ×1.00, track −0.31, tabular — running total
-
-    // ─ BODY / PLUMBING (Helvetica Neue 400 / 500) ─
-    static let labelStrong = Font.custom(mediumFace, size: 17,   relativeTo: .headline)   // ×1.10 — row/card names
-    static let bodyLarge   = Font.custom(bodyFace,   size: 16.5, relativeTo: .body)       // ×1.50 — lead body
-    static let body        = Font.custom(bodyFace,   size: 15,   relativeTo: .body)       // ×1.50 — body / reflective lines
-    static let bodyMedium  = Font.custom(mediumFace, size: 15,   relativeTo: .body)       // body weight Medium — QuietAction ("Go back" / "Skip")
-    static let bodySmall   = Font.custom(bodyFace,   size: 13.5, relativeTo: .footnote)   // ×1.50 — supporting / legal
-    static let eyebrow     = Font.custom(accentFace, size: 11,   relativeTo: .caption)    // Futura — over-line label (eyebrow)
-    static let fieldLabel  = Font.custom(accentFace, size: 12.5, relativeTo: .caption)    // Futura — form / category labels
-    static let ctaLabel    = Font.custom(mediumFace, size: 13,   relativeTo: .caption)    // track +2.34, UPPER — button labels
-
-    // ─ Tracking constants (pt) — apply with `.tracking()` so views hold no raw values ─
-    enum Track {
-        static let numeralHero: CGFloat   = -1.80
-        static let displayHero: CGFloat   = -0.92
-        static let displayTitle: CGFloat  = -0.60
-        static let displaySection: CGFloat = -0.50
-        static let numeralLedger: CGFloat = -0.31
-        static let eyebrow: CGFloat       = 2.20
-        static let fieldLabel: CGFloat    = 0.38
-        static let ctaLabel: CGFloat      = 2.34
-    }
-}
+///
+/// New code should name `TitheTypography.Handoff` directly.
+typealias AppFont = TitheTypography.Handoff
 
 // MARK: - Spacing
 

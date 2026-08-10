@@ -144,35 +144,16 @@ enum FocusHomeMetrics {
 
 // MARK: - Type
 //
-// Built on the shipped face constants (`AppFont.blackFace / mediumFace /
-// bodyFace`). Every token binds to the Font.TextStyle whose default size is
-// closest to the design's px value, so UIFontMetrics scales it on the curve
-// its neighbours use. Ties resolve upward — the larger style carries the
-// gentler curve, and half-point sizes therefore stay in proportion.
+// This surface's parametric type ramp moved to `TitheTypography.Focus`
+// (Design/TitheDesignSystem.swift) on 2026-08-10, when the app's three type
+// helpers were consolidated onto one layer (design-coherence lane, H6).
+// `FocusHomeType` is now a TYPEALIAS onto it — an alias IS the type, so every
+// call site below is unchanged and provably resolves identically, with no
+// forwarding layer that could drift.
+//
+// It survives as its own NAMED ROLE rather than being folded into the fixed
+// ramps: the dashboard sizes its type from the design file's px values, and
+// the fixed ramps carry no parametric entry point. Consolidating the type
+// layer did not flatten it.
 
-enum FocusHomeType {
-    static func display(_ size: CGFloat) -> Font {
-        .custom(AppFont.blackFace, size: size, relativeTo: style(for: size))
-    }
-    static func medium(_ size: CGFloat) -> Font {
-        .custom(AppFont.mediumFace, size: size, relativeTo: style(for: size))
-    }
-    static func body(_ size: CGFloat) -> Font {
-        .custom(AppFont.bodyFace, size: size, relativeTo: style(for: size))
-    }
-
-    static func style(for size: CGFloat) -> Font.TextStyle {
-        switch size {
-        case ..<11.5:  return .caption2
-        case ..<12.5:  return .caption
-        case ..<14.0:  return .footnote
-        case ..<15.5:  return .subheadline
-        case ..<16.5:  return .callout
-        case ..<18.5:  return .body
-        case ..<21.0:  return .title3
-        case ..<25.0:  return .title2
-        case ..<31.0:  return .title
-        default:       return .largeTitle
-        }
-    }
-}
+typealias FocusHomeType = TitheTypography.Focus
