@@ -98,7 +98,7 @@ enum CopyBank {
             case .cancelled:
                 return cancelledBodyLead + cancelledBodyAccent + cancelledBodyTail
             case .restricted:
-                return "A restriction on this device is blocking Screen Time access. Tithe can't hold your apps until that restriction is lifted."
+                return "A restriction on this device is blocking Screen Time access. If you manage this device, it can be lifted in Content & Privacy Restrictions."
             case .accountOrNetwork:
                 return "Screen Time needs an Apple Account and a connection to grant access. Sign in to your Apple Account in Settings, check your connection, then try again."
             case .generic:
@@ -127,7 +127,7 @@ enum CopyBank {
             case .cancelled:
                 return ScreenTimeGate.errorLine
             case .restricted:
-                return "A restriction on this device is blocking Screen Time access. It can be lifted in Content & Privacy Restrictions."
+                return "A restriction on this device is blocking Screen Time access. If you manage this device, it can be lifted in Content & Privacy Restrictions."
             case .accountOrNetwork:
                 return "Screen Time needs an Apple Account and a connection. Sign in, check your connection, then try again."
             case .generic:
@@ -135,12 +135,16 @@ enum CopyBank {
             }
         }
 
-        /// Session-setup alert message. Before any attempt there is no failure to
-        /// report, so it states why the permission is needed; afterwards it states
-        /// what happened and what to do about it.
-        static func alertMessage(for failure: FocusAuthorizationFailure?) -> String {
-            guard let failure else { return ScreenTimeGate.body }
-            return line(for: failure)
+        /// Session-setup alert message. Before any attempt has failed there is
+        /// nothing to report, so it states why the permission is needed;
+        /// afterwards it states what happened and what to do about it.
+        static func alertMessage(for prompt: FocusAuthorizationPrompt) -> String {
+            switch prompt {
+            case .explain:
+                return ScreenTimeGate.body
+            case .failed(let failure):
+                return line(for: failure)
+            }
         }
     }
 

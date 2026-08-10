@@ -21,9 +21,11 @@ import FamilyControls
 /// WHAT THIS FILE TESTS. `FocusAuthorizationFailure.bucket(for:)` is pure — no
 /// state, no I/O, no actor — so it is table-tested directly across all eight
 /// `FamilyControlsError` cases in the iOS 26.2 SDK, plus a non-`FamilyControlsError`
-/// control. The copy layer is pinned where it is load-bearing: that the four
-/// buckets say four different things, and that `.cancelled`'s joined body still
-/// equals the three fragments 07b renders separately.
+/// control. `FocusAuthorizationPrompt.next` — the session-setup alert's state
+/// transition — is pure for the same reason and tested the same way. The copy
+/// layer is pinned where it is load-bearing: that the four buckets say four
+/// different things, and that `.cancelled`'s joined body still equals the three
+/// fragments 07b renders separately.
 ///
 /// LIMITATIONS, so no one reads more into this file than it holds:
 ///   • It does not prove a thrown error reaches `bucket(for:)` at all. That call
@@ -41,6 +43,14 @@ import FamilyControls
 ///     `testSimulatorGrantSurvivesSceneRecheckAndNeverFabricatesStrikes`.
 ///   • It does not render any view. That the three surfaces call these functions
 ///     is review-only.
+///   • `FocusAuthorizationPrompt.next` is pure and tested here, but the SwiftUI
+///     PRESENTATION it feeds is not. That an identity-carrying optional actually
+///     re-presents where a re-armed `Bool` was dropped is a property of SwiftUI's
+///     presentation machinery, which no unit test in this suite drives. The state
+///     transition is pinned; the binding is REVIEW-ONLY, and belongs on the
+///     device-walk checklist: on a device where the grant fails, tap Begin, tap
+///     Enable Access, and confirm the alert returns carrying the bucket line and
+///     an Open Settings button rather than vanishing.
 final class FocusAuthorizationFailureSeamTests: XCTestCase {
 
     // MARK: - The mapping table
@@ -49,8 +59,8 @@ final class FocusAuthorizationFailureSeamTests: XCTestCase {
     /// must land in. Deployment target is iOS 17.0, so `authenticationMethodUnavailable`
     /// (iOS 16+) is reachable without an availability guard and is covered here.
     ///
-    /// A mutant that collapses `bucket(for:)` to always-`.generic` fails six of
-    /// these eight rows.
+    /// A mutant that collapses `bucket(for:)` to always-`.generic` fails five of
+    /// these eight rows: the three that already expect `.generic` cannot fail it.
     func testEveryFamilyControlsErrorCaseMapsToItsBucket() {
         let table: [(FamilyControlsError, FocusAuthorizationFailure)] = [
             (.authorizationCanceled, .cancelled),
@@ -76,7 +86,9 @@ final class FocusAuthorizationFailureSeamTests: XCTestCase {
     /// a well-meaning simplification deletes first: declining Apple's sheet is not
     /// a fault condition and must not wear the generic failure's words.
     ///
-    /// A mutant that drops the `.cancelled` distinction fails exactly this test.
+    /// A mutant that drops the `.cancelled` distinction fails this test and the
+    /// eight-row table above. Named separately because this is the one that says
+    /// WHY the row matters; the table only says the row is wrong.
     func testCancelledIsDistinctFromGeneric() {
         let cancelled = FocusAuthorizationFailure.bucket(for: FamilyControlsError.authorizationCanceled)
 
@@ -218,22 +230,69 @@ final class FocusAuthorizationFailureSeamTests: XCTestCase {
     /// states why the permission is needed rather than inventing a fault.
     func testAlertMessageStatesTheNeedBeforeAnyAttempt() {
         XCTAssertEqual(
-            CopyBank.ScreenTimeFailure.alertMessage(for: nil),
+            CopyBank.ScreenTimeFailure.alertMessage(for: .explain),
             CopyBank.ScreenTimeGate.body
         )
     }
 
-    /// After a failure the same alert carries the reason and the matching next
-    /// step. This is the string that closed the silent Begin loop.
+    /// After a failure the alert carries the reason and the matching next step.
+    /// This is the string that closed the silent Begin loop.
     func testAlertMessageCarriesTheFailureAfterAnAttempt() {
         XCTAssertEqual(
-            CopyBank.ScreenTimeFailure.alertMessage(for: .accountOrNetwork),
+            CopyBank.ScreenTimeFailure.alertMessage(for: .failed(.accountOrNetwork)),
             CopyBank.ScreenTimeFailure.line(for: .accountOrNetwork)
         )
         XCTAssertNotEqual(
-            CopyBank.ScreenTimeFailure.alertMessage(for: .accountOrNetwork),
-            CopyBank.ScreenTimeFailure.alertMessage(for: nil)
+            CopyBank.ScreenTimeFailure.alertMessage(for: .failed(.accountOrNetwork)),
+            CopyBank.ScreenTimeFailure.alertMessage(for: .explain)
         )
+    }
+
+    // MARK: - The prompt transition
+
+    /// A landed grant presents nothing. If this returned a prompt, a member who
+    /// just succeeded would be handed an alert about a failure that did not happen.
+    func testPromptTransitionPresentsNothingAfterASuccessfulGrant() {
+        XCTAssertNil(
+            FocusAuthorizationPrompt.next(isAuthorized: true, lastFailure: nil)
+        )
+        // A stale failure from an earlier attempt must not resurrect the alert
+        // once the grant has landed.
+        XCTAssertNil(
+            FocusAuthorizationPrompt.next(isAuthorized: true, lastFailure: .restricted)
+        )
+    }
+
+    /// Unauthorized with nothing having failed yet is the first ask: say why the
+    /// permission is needed, do not report a fault that has not occurred.
+    func testPromptTransitionExplainsBeforeAnythingHasFailed() {
+        XCTAssertEqual(
+            FocusAuthorizationPrompt.next(isAuthorized: false, lastFailure: nil),
+            .explain
+        )
+    }
+
+    /// The transition that closes the silent loop: after a failed attempt the
+    /// prompt carries the bucket, which is what makes the next presentation say
+    /// something the previous one did not.
+    ///
+    /// A mutant that returns `.explain` unconditionally fails this test, and the
+    /// member is back to an alert that repeats itself with no new information.
+    func testPromptTransitionCarriesTheFailureBucket() {
+        let buckets: [FocusAuthorizationFailure] = [.cancelled, .restricted, .accountOrNetwork, .generic]
+
+        for bucket in buckets {
+            XCTAssertEqual(
+                FocusAuthorizationPrompt.next(isAuthorized: false, lastFailure: bucket),
+                .failed(bucket),
+                "A failed attempt must carry \(bucket) into the prompt"
+            )
+            XCTAssertNotEqual(
+                FocusAuthorizationPrompt.next(isAuthorized: false, lastFailure: bucket),
+                .explain,
+                "A failed attempt must not repeat the pre-attempt explanation"
+            )
+        }
     }
 
     // MARK: - Published state

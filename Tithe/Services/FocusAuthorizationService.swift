@@ -78,6 +78,41 @@ enum FocusAuthorizationFailure: Equatable {
     }
 }
 
+// MARK: - FocusAuthorizationPrompt
+
+/// What the session-setup permission prompt should be saying right now.
+///
+/// This exists because the prompt has two states and used to be driven by one
+/// `Bool`. Tapping the retry button dismisses the alert, and the old code re-set
+/// that same `Bool` from the request's completion — a re-arm landing inside the
+/// dismiss transition, which SwiftUI can drop. A failure that resolves in tens of
+/// milliseconds without ever presenting Apple's sheet (`invalidAccountType` is the
+/// plausible one) restored the original silent loop for exactly the member this
+/// change exists to help.
+///
+/// Modelling the prompt as one optional value removes that class rather than
+/// narrowing it: the view presents on identity, so explain → failed is a new
+/// presentation instead of a second `true` written onto a dismissing `Bool`.
+enum FocusAuthorizationPrompt: Equatable {
+    /// No attempt has failed yet: state why the permission is needed.
+    case explain
+    /// The last attempt failed with this cause.
+    case failed(FocusAuthorizationFailure)
+
+    /// The prompt that should follow an authorization attempt.
+    ///
+    /// `nil` means present nothing: the grant landed and there is nothing left to
+    /// say. Pure — the view supplies the two readings and renders the answer.
+    static func next(
+        isAuthorized: Bool,
+        lastFailure: FocusAuthorizationFailure?
+    ) -> FocusAuthorizationPrompt? {
+        if isAuthorized { return nil }
+        guard let lastFailure else { return .explain }
+        return .failed(lastFailure)
+    }
+}
+
 // MARK: - FocusAuthorizationServiceProtocol
 
 /// Contract for authorization status tracking and strike-based membership revocation.

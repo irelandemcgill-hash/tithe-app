@@ -69,7 +69,11 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   make a device walk reproducible, and the copy pins that keep the four buckets
 #   saying four different things. The throw → lastFailure wiring stays review-only:
 #   AuthorizationCenter.shared is a non-injectable system singleton.
-MIN_IOS_TESTS=723
+# 2026-08-10 review closeout: +3 = 726 (FocusAuthorizationPrompt.next — the
+#   session-setup alert's state transition, extracted from the view when the Bool
+#   re-arm was found droppable mid-dismiss. Pure, so it is table-tested; the
+#   SwiftUI presentation it feeds stays review-only.)
+MIN_IOS_TESTS=726
 MIN_BACKEND_TESTS=18
 
 FAILED=0

@@ -28,7 +28,9 @@ struct SessionSetupView: View {
     @State private var showWheelSheet: Bool = false
     @State private var pickerHours: Int = 0
     @State private var pickerMinutes: Int = 25
-    @State private var showAuthAlert: Bool = false
+    /// The permission prompt currently on screen, or nil for none. Replaces a
+    /// `Bool` so that explain → failed is a change of identity, not a re-arm.
+    @State private var authPrompt: AuthPromptPresentation? = nil
 
     // Redirect recommendation card — computed once on appear, nil = no card.
     @State private var recommendation: RedirectRecommendation? = nil
@@ -115,16 +117,37 @@ struct SessionSetupView: View {
         // The alert used to fire and forget: tapping Enable Access dismissed it,
         // the request threw, and nothing observed the result — so a member whose
         // grant kept failing got this same alert on every Begin with no reason
-        // and no other move. It now re-presents itself carrying the reason and
-        // the next step that matches the cause.
-        .alert("Screen Time Access Required", isPresented: $showAuthAlert) {
+        // and no other move. It now carries the reason and the next step that
+        // matches the cause.
+        //
+        // Driven by one optional value rather than a Bool, on the house
+        // item-presentation idiom (`LedgerView.fulfillTarget`, `id = UUID()` per
+        // instance). Each presentation carries a fresh identity, so the
+        // explain → failed transition is a NEW alert rather than a second `true`
+        // written onto a Bool that is still animating its dismissal — the state
+        // in which SwiftUI drops re-presentation.
+        .alert(
+            "Screen Time Access Required",
+            isPresented: Binding(
+                get: { authPrompt != nil },
+                set: { isPresented in if !isPresented { authPrompt = nil } }
+            ),
+            presenting: authPrompt
+        ) { presentation in
             Button(CopyBank.ScreenTimeGate.enableCTA) {
                 Task {
                     await focusAuthService.requestAuthorization()
-                    if !focusAuthService.isAuthorized { showAuthAlert = true }
+                    authPrompt = FocusAuthorizationPrompt.next(
+                        isAuthorized: focusAuthService.isAuthorized,
+                        lastFailure: focusAuthService.lastFailure
+                    ).map(AuthPromptPresentation.init)
                 }
             }
-            if focusAuthService.lastFailure != nil {
+            if case .failed = presentation.prompt {
+                // Lands on Tithe's own Settings page, not the pane the bucket's
+                // hint names — iOS exposes no public deep link to Screen Time,
+                // Content & Privacy Restrictions, or Apple Account. The hint text
+                // is the remedy; this button only shortens the walk to Settings.
                 Button(CopyBank.ScreenTimeGate.openSettingsCTA) {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
@@ -132,8 +155,8 @@ struct SessionSetupView: View {
                 }
             }
             Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(CopyBank.ScreenTimeFailure.alertMessage(for: focusAuthService.lastFailure))
+        } message: { presentation in
+            Text(CopyBank.ScreenTimeFailure.alertMessage(for: presentation.prompt))
         }
     }
 
@@ -196,7 +219,17 @@ struct SessionSetupView: View {
 
                 // Primary — champagne CreamPill on the dark ground.
                 CreamPill(title: "Begin", isEnabled: canStart) {
-                    guard focusAuthService.isAuthorized else { showAuthAlert = true; return }
+                    guard focusAuthService.isAuthorized else {
+                        // A prior failure keeps its explanation; a first ask gets
+                        // the reason the permission is needed.
+                        authPrompt = AuthPromptPresentation(
+                            FocusAuthorizationPrompt.next(
+                                isAuthorized: false,
+                                lastFailure: focusAuthService.lastFailure
+                            ) ?? .explain
+                        )
+                        return
+                    }
                     TitheHaptics.commit()
                     focusAuthService.resetStrikes()
                     // The chosen duration becomes the saved preference — the
@@ -472,6 +505,23 @@ struct SessionSetupView: View {
             }
             return base
         }
+    }
+}
+
+// MARK: - AuthPromptPresentation
+
+/// One presentation of the Screen Time permission alert.
+///
+/// Identity is per-instance (`UUID()`), matching `LedgerView.FulfilledToastModel`.
+/// That is the whole point of the type: it makes the explain → failed transition a
+/// distinct presentation, so it cannot be swallowed as a re-arm of a Bool that is
+/// mid-dismiss. The prompt itself is a value; the identity is the presentation.
+private struct AuthPromptPresentation: Identifiable {
+    let id = UUID()
+    let prompt: FocusAuthorizationPrompt
+
+    init(_ prompt: FocusAuthorizationPrompt) {
+        self.prompt = prompt
     }
 }
 
