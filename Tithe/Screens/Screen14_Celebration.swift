@@ -126,7 +126,7 @@ struct Screen14_Celebration: View {
                 SolidPill(title: "Begin") {
                     state.completeOnboarding()
                 }
-                .accessibilityHint("Completes onboarding and opens the Tithe dashboard")
+                .accessibilityHint("Completes onboarding and opens Tithe")
                 .opacity(ctaVisible ? 1 : 0)
                 // Final commitment that finishes onboarding. Must not be
                 // activatable by VoiceOver before the user has heard context.

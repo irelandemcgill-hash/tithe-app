@@ -22,7 +22,7 @@ struct ReceiptView: View {
     /// consequence in the ledger.
     ///
     /// The receipt used to render entirely from onboarding CONFIG, so it asserted
-    /// "What moved, $10.00, Pending, settles in 1–3 days" on every path that
+    /// "What moved · $10.00 · Pending · settles in 1–3 days" on every path that
     /// reaches `.earlyExit` — including the ones where nothing moved: no linked
     /// account, missing authorization text, a failed transfer, or a suppressed
     /// trigger. The "I'll do this later" skip in Screen9B makes the no-account path
@@ -60,7 +60,7 @@ struct ReceiptView: View {
     }
 
     /// Status row, method-aware (audit 2026-07-31, Area 2). The old single
-    /// string — "Pending, settles in 1–3 days" — was savings settlement
+    /// string — "Pending · settles in 1–3 days" — was savings settlement
     /// language shown on BOTH money paths. On the live charity path nothing
     /// settles over days: Every.org resolves through the deep link during the
     /// session (owed after five minutes, ConsequenceService.swift:71), and the

@@ -108,7 +108,36 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   the dark pin with the exact hex diff. Residual, stated in both the design file
 #   and the test: a token added and never registered still evades — statics do not
 #   enumerate in Swift, so adjacency is the mitigation, not a proof.
-MIN_IOS_TESTS=737
+# 2026-08-11 spec-alignment lane (UI spec deltas B1/B2/B4/B5/B8/B9): +7 = 744
+#   Copy pins moved rather than grew for B2, B5, B8 and B9 — those are deliberate
+#   updates to existing assertions. The additions are all mutation-verified:
+#    4 LedgerNarrativeTests    — the reclaimed block stacks rather than joining on
+#      a middle dot; the delta chip names the month it ACTUALLY compared against
+#      (incl. across a year boundary, which a "current month minus one" cannot
+#      produce) and tracks its fixture; the week case keeps the relative word
+#    3 SessionCompleteCopyTests — the terminal headline is the session's own
+#      duration in the house format, and the partial line reads both figures
+#   Mutation-verified: reading the wrong window edge for the month renames every
+#   monthly chip ("from June" for a May comparison); restoring " · " to the
+#   separator fails the stacking pin; printing elapsed on both sides of the
+#   partial line fails on "1h 35m of 1h 35m".
+# 2026-08-11 spec-alignment closeout: +2 = 746
+#   MiddleDotBanTests — the product-wide source sweep for UI spec §8.2's hard
+#   rule. The lane it closes swept the rule by grepping the GLYPH and declared
+#   the app clean; PresetsManagementView wrote the same character as the ESCAPE
+#   "\u{00B7}" and shipped "45 min · 3 apps" on every saved-preset row. The guard
+#   lexes every Swift file under the shipping source roots into code/comment/
+#   string zones and rejects both spellings outside comments, so the rule is
+#   guarded where it actually applies instead of on four strings of one surface.
+#    1 testNoMiddleDotReachesAnyShippingUIString — the sweep itself
+#    1 testTheSweepDetectsBothSpellingsAndSparesComments — the lexer's own pins:
+#      both spellings caught, nested block comments and a "//" inside a string
+#      handled, interpolation re-entered and exited
+#   Mutation evidence is the bug itself: on the tree before the one-line fix the
+#   sweep failed naming "Tithe/Screens/PresetsManagementView.swift:64 — middle
+#   dot, written as an escape", and passed after it, with all 11 legitimate
+#   comment hits untouched in both runs.
+MIN_IOS_TESTS=746
 MIN_BACKEND_TESTS=18
 
 FAILED=0

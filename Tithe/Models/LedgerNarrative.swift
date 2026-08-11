@@ -331,6 +331,14 @@ struct LedgerNarrative: Equatable {
 
         /// Placeholders: duration magnitude, comparison period name. Renders
         /// "3h 8m less than July".
+        ///
+        /// The magnitude is deliberately NOT zero-padded, though §8.11 writes its
+        /// downward example as "3h 08m": §20 fixes the duration format as "2h 30m"
+        /// and `formatDuration` is the one function every surface renders through,
+        /// so padding here would make the chip the only duration in the app that
+        /// pads. Treated as a typo in the spec example pending founder confirmation
+        /// — if the padding turns out to be intended it belongs in
+        /// `formatDuration`, product-wide, not in this one template.
         static let focusDeltaLess = "%@ less than %@"
 
         /// Both windows within a minute of each other. Placeholder: comparison

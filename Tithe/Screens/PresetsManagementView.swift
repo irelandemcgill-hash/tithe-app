@@ -61,7 +61,7 @@ struct PresetsManagementView: View {
                     .font(TitheTypography.labelMedium)
                     .foregroundColor(TitheColors.primaryText)
 
-                Text("\(preset.durationMinutes) min \u{00B7} \(preset.selectedAppNames.count) apps")
+                Text("\(preset.durationMinutes) min, \(preset.selectedAppNames.count) apps")
                     .font(TitheTypography.labelXSmall)
                     .foregroundColor(TitheColors.secondaryText)
             }

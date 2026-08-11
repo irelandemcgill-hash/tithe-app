@@ -212,6 +212,7 @@
 		AAA50117 /* AlreadyMetGoalSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50117 /* AlreadyMetGoalSeamTests.swift */; };
 		AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50118 /* FitnessProgressFreshnessSeamTests.swift */; };
 		AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50119 /* FitnessExitDecisionCopyTests.swift */; };
+		AAA50131 /* MiddleDotBanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50131 /* MiddleDotBanTests.swift */; };
 		AAA50120 /* RedirectOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50120 /* RedirectOrderTests.swift */; };
 		AAA50121 /* SessionCompleteCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50121 /* SessionCompleteCopyTests.swift */; };
 		AAA50122 /* HealthReadVerificationFreshnessSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50122 /* HealthReadVerificationFreshnessSeamTests.swift */; };
@@ -579,6 +580,7 @@
 		BBB50117 /* AlreadyMetGoalSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/AlreadyMetGoalSeamTests.swift; sourceTree = "<group>"; };
 		BBB50118 /* FitnessProgressFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/FitnessProgressFreshnessSeamTests.swift; sourceTree = "<group>"; };
 		BBB50119 /* FitnessExitDecisionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionCopyTests.swift; sourceTree = "<group>"; };
+		BBB50131 /* MiddleDotBanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiddleDotBanTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
 		BBB50121 /* SessionCompleteCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCompleteCopyTests.swift; sourceTree = "<group>"; };
 		BBB50122 /* HealthReadVerificationFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/HealthReadVerificationFreshnessSeamTests.swift; sourceTree = "<group>"; };
@@ -1120,6 +1122,7 @@
 				BBB50117 /* AlreadyMetGoalSeamTests.swift */,
 				BBB50118 /* FitnessProgressFreshnessSeamTests.swift */,
 				BBB50119 /* FitnessExitDecisionCopyTests.swift */,
+				BBB50131 /* MiddleDotBanTests.swift */,
 				BBB50120 /* RedirectOrderTests.swift */,
 				BBB50121 /* SessionCompleteCopyTests.swift */,
 				BBB50122 /* HealthReadVerificationFreshnessSeamTests.swift */,
@@ -1728,6 +1731,7 @@
 				AAA50117 /* AlreadyMetGoalSeamTests.swift in Sources */,
 				AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */,
 				AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */,
+				AAA50131 /* MiddleDotBanTests.swift in Sources */,
 				AAA50120 /* RedirectOrderTests.swift in Sources */,
 				AAA50121 /* SessionCompleteCopyTests.swift in Sources */,
 				AAA50122 /* HealthReadVerificationFreshnessSeamTests.swift in Sources */,
