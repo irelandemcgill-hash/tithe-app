@@ -1,0 +1,47 @@
+# Delta register — TITHE-UI-SPEC-2026-08-11 vs build 28
+
+The founder-authored UI spec (2026-08-11) is the design source of truth. This
+register records what it SETTLES (previously queued rulings), what it CHANGES
+about shipped build 28, and what it CREATES as new work — so nothing lands by
+surprise and nothing is silently skipped.
+
+## A. Rulings it settles
+
+| # | Question (was queued) | Ruling |
+|---|---|---|
+| A1 | Ceremony parity veto | RATIFIED — one quiet cue for every terminal (§2.2). The `dc10f15` change stands; `.celebration` escape hatch can eventually be removed. |
+| A2 | Delta chip register | Third form, supersedes shipped copy: "+8h 12m from July" / "Same as July" / "3h 08m less than July" — month NAME, signed, no red downward (§8.11). |
+| A3 | Break-count line placement | Below the primary decision area; context not judgment (§11.1). Discharged screen: "There is no false decision screen" — no option cards, minimal. Copy becomes "Third early exit this week." (early exit, not break). |
+| A4 | Does interrupted/partial time count as reclaimed? (task #40) | YES — reclaimed = actual elapsed time apps were successfully shielded inside a valid session, including partial sessions (1h 13m of a 2h window counts) (§8.12). ONE definition across Home / Clarity / history / notifications / recaps / companions. Implementation must define the force-quit/shield-revoked edge within "successfully shielded." |
+| A5 | Monthly standard | Stays deleted unless a real member-defined standard exists in code; blessed as a future feature with §8.13's layout (subordinate to reclaimed). |
+| A6 | Tab labels | Home (was "Dashboard") and Settings (was "Profile"). Schedule/Clarity/Community unchanged. |
+| A7 | "RECLAIMED, ALL TIME" kicker wording | Superseded — the unified line gives way to WHERE IT REDIRECTS destination cards (§8.14–8.15). |
+| A8 | Email/password auth (design-batch conflict) | Proposed, not shipped — designs may show it labeled as proposed (§5 Gate 2). |
+| A9 | Method order scope (#35) | Re-ratified: every surface, always (§2.1). |
+
+## B. Build-28 surfaces the spec makes non-compliant
+
+| # | Shipped in 28 | Spec rule | Disposition |
+|---|---|---|---|
+| B1 | Hero all-time line uses " · " separators | Hard rule: no middle-dot anywhere (§8.2) | Quick-alignment lane; hero line is also superseded by B3 |
+| B2 | 07b: "Without access, there's nothing to hold." | "hold" retired; direction: "Tithe needs Screen Time access to protect your window." (§6) | Quick-alignment lane (the byte-identical preservation rule for this copy is superseded by this ruling) |
+| B3 | Hero: single unified reclaimed line | WHERE IT REDIRECTS destination cards, only used paths, verified/pending split (§8.14–8.15) | Home rebuild lane (with designer visuals) |
+| B4 | Delta chip: "1h 30m more than last month" | A2 form | Quick-alignment lane |
+| B5 | Terminal: "Complete." + "N minutes of focus earned back." (and "N of M minutes" default) | "2h reclaimed" direction (§12) | Quick-alignment lane |
+| B6 | Home permanent modules: greeting/presence, method card, stats, weekly recap, audit card, habit card, ledger summary | Contextual only; scope guardrail (§8.16–8.17, §22) | Home rebuild lane |
+| B7 | Reclaimed metric counts .completed/.earlyExit via one store while other surfaces read another (task #40) | §8.12 single definition incl. partial elapsed | #40 implementation, feeds Home rebuild |
+| B8 | Tab labels Dashboard/Profile | A6 | Quick-alignment lane |
+| B9 | "Third break this week." | "Third early exit this week." (§11.1) | Quick-alignment lane |
+| B10 | "Continue without blocking" on 07b | Only if a meaningful non-shielded mode truly exists (§6) — product question REOPENED | Founder decision needed before touching |
+
+## C. New work the spec creates
+
+| # | Work | Home |
+|---|---|---|
+| C1 | Home rebuild: component system (Hero/Metric/Terms/Standing/Destination/Insight/Repair/Status), state precedence, Acts I–III with editorial imagery | Design-implementation program, after designer's visual pass on §23 |
+| C2 | Insight engine — one Clarity-derived insight (e.g., before-noon reclaimed split), renders only with real data | New lane; data model work |
+| C3 | Transfer states: attested vs verified vs pending (TRANSFER PENDING eyebrow) | Self-transfer engine UI (§8.9–8.10, §11.2) |
+| C4 | WHERE IT REDIRECTS per-path verified/pending split | With C1 + self-transfer engine |
+| C5 | "Your Data" Settings section (now fully spec'd incl. Calendar row, bank scope language) | Task #37, upgraded by §17 |
+| C6 | Shield surface as a designed product surface | Design batch |
+| C7 | Splash (800ms-delayed indicator) + auth screens | Design batch intake (screens 01+) |
