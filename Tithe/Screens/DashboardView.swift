@@ -117,7 +117,7 @@ struct DashboardView: View {
                             Button { sessionCoverHidden = false } label: {
                                 HStack(spacing: 8) {
                                     Circle().fill(TitheColors.accent).frame(width: 8, height: 8)
-                                    Text("In session · return")
+                                    Text("Return to session")
                                         .font(TitheTypography.bodyMedium)
                                         .foregroundColor(TitheColors.primaryText)
                                 }
@@ -393,7 +393,7 @@ struct DashboardView: View {
             // FITNESS paths also land phase == .earlyExit — chooseFitnessDebt
             // (carry-forward), chooseFitnessCharity, and the earn-back guard-fail
             // (SessionService.swift:586/:641/:672). Without the guard, a fitness
-            // member got the MONEY receipt: "$X Amount", "Pending · settles in
+            // member got the MONEY receipt: "$X Amount", "Pending, settles in
             // 1–3 days", a "Future to date" label, and a to-date total that sums
             // .wellbeing records' amountOrGoal — which stores STEP GOALS — as
             // dollars ("$13,000.00"). The comment above always described the
@@ -447,7 +447,7 @@ struct DashboardView: View {
     //   row 3  delta chip — ONLY when two real windows exist
     //   row 4  hairline
     //   row 5  kicker — "RECLAIMED, ALL TIME"
-    //   row 6  the unified line, one segment per currency actually used
+    //   row 6  the unified block, one stacked line per currency actually used
     //
     // One token system: `FocusHomePalette` roles + `FocusHomeType` faces +
     // `FocusHomeMetrics` spacing, matching the shield and context cards beneath
@@ -640,7 +640,7 @@ struct DashboardView: View {
             return DashboardModuleContent(
                 milestone: "\(pluralised(demoLifetimeHours, "hour")) back. $225 moved toward you.",
                 shieldTitle: "Shield holding — 14 apps locked",
-                shieldSubtitle: "Deep Work Mornings · until 11:00 · $25.00/session",
+                shieldSubtitle: "Deep Work Mornings until 11:00, $25.00/session",
                 shieldCaption: "Five of seven windows held this week. One redirect on Thursday.",
                 contextValue: "$225 redirected",
                 contextChip: "to savings",
@@ -651,7 +651,7 @@ struct DashboardView: View {
             return DashboardModuleContent(
                 milestone: "\(pluralised(demoLifetimeHours, "hour")) back. Twelve days of movement.",
                 shieldTitle: "Shield holding — 14 apps locked",
-                shieldSubtitle: "Deep Work Mornings · until 11:00 · 2,000 steps/session",
+                shieldSubtitle: "Deep Work Mornings until 11:00, 2,000 steps/session",
                 shieldCaption: "Five of seven windows held this week. One redirect on Thursday.",
                 contextValue: "600 steps",
                 contextChip: "carried forward",
@@ -662,7 +662,7 @@ struct DashboardView: View {
             return DashboardModuleContent(
                 milestone: "\(pluralised(demoLifetimeHours, "hour")) back. Nine gifts given.",
                 shieldTitle: "Shield holding — 14 apps locked",
-                shieldSubtitle: "Deep Work Mornings · until 11:00 · $25.00/session",
+                shieldSubtitle: "Deep Work Mornings until 11:00, $25.00/session",
                 shieldCaption: "Five of seven windows held this week. One redirect on Thursday.",
                 contextValue: "$225 given",
                 contextChip: "via Every.org",
@@ -1228,7 +1228,7 @@ struct DashboardView: View {
         return try? JSONDecoder().decode(FitnessDebt.self, from: data)
     }
 
-    /// "1,500 steps per day · 2 days left." — the carried-debt standing line.
+    /// "1,500 steps per day. 2 days left." — the carried-debt standing line.
     /// The figure is the member's GAP split across the window (spec §4.1), not
     /// their whole goal repeated, which is what this line said through build 27.
     private func carriedDebtLine(_ debt: FitnessDebt) -> String {
@@ -1259,7 +1259,7 @@ struct DashboardView: View {
            let secondaryGoal = debt.secondaryCarriedDailyGap, secondaryGoal > 0 {
             goalText += " + \(Int(secondaryGoal).formatted()) \(unitLabel(secondaryType))"
         }
-        return "Carried forward: \(goalText) per day · \(daysLeft) day\(daysLeft == 1 ? "" : "s") left."
+        return "Carried forward: \(goalText) per day. \(daysLeft) day\(daysLeft == 1 ? "" : "s") left."
     }
 
     private var greetingLine: String {

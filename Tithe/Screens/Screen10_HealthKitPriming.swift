@@ -27,7 +27,7 @@ struct Screen10_HealthKitPriming: View {
                     Spacer()
                 }
 
-                AppText.eyebrow("Fitness path · nothing is staked.")
+                AppText.eyebrow("Fitness path. Nothing is staked.")
                     .padding(.top, Space.lg)
 
                 AppText.displayTitle("Movement unlocks your feed.")

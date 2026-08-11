@@ -7,12 +7,13 @@ import XCTest
 // carry the weight instead of words. Partial progress is stated as delivered value,
 // not as failure."*
 //
-// Most of this screen's copy is literal — "Complete.", "Cleared.", "Carried.", "The
-// movement landed. Nothing carries forward.", "Your movement goes into the body you're
+// Much of this screen's copy is literal — "Cleared.", "Carried.", "The movement
+// landed. Nothing carries forward.", "Your movement goes into the body you're
 // building." — and there is nothing to assert about a constant that would not simply be
 // the constant written twice. Those are verified by reading them. What is pinned here
-// is the one line COMPUTED from a member's real figures, which is also the line the
-// §4.6 violation lived in.
+// are the lines COMPUTED from a member's real figures, which is also where the §4.6
+// violation lived. The `.completed` headline joined them when UI spec §12 turned it
+// from the constant "Complete." into the session's own duration.
 final class SessionCompleteCopyTests: XCTestCase {
 
     private func debt(
@@ -35,23 +36,62 @@ final class SessionCompleteCopyTests: XCTestCase {
         )
     }
 
-    // MARK: - The completed line
+    // MARK: - The completed headline (UI spec §12)
 
-    /// Found on the same build-28 device walk as the phantom completion, on the
-    /// same screen: "1 minutes of focus earned back." A one-minute session is
-    /// ordinary — the shortest the picker offers — so this is not an edge case,
-    /// it is the terminal sentence of a real session, and it is the last thing
-    /// the member reads before the screen goes.
+    /// PIN UPDATE. This assertion used to hold "1 minute of focus earned back." /
+    /// "25 minutes of focus earned back." — the build-28 singular/plural fix.
+    /// UI spec §12 retires that line outright: the terminal leads with the
+    /// duration ("**2h reclaimed**"), and the sentence that restated it is gone,
+    /// so the agreement problem it was pinned against no longer has a sentence to
+    /// live in. What replaces it is the house duration format, which is why the
+    /// two-hour case is asserted as "2h" and not "2h 0m".
+    func testCompletedHeadlineLeadsWithTheDurationReclaimed() {
+        XCTAssertEqual(SessionCompleteView.completedHeadline(seconds: 2 * 3_600),
+                       "2h reclaimed",
+                       "§12's own worked example")
+        XCTAssertEqual(SessionCompleteView.completedHeadline(seconds: 9_000),
+                       "2h 30m reclaimed")
+        XCTAssertEqual(SessionCompleteView.completedHeadline(seconds: 60),
+                       "1m reclaimed",
+                       "the one-minute session is ordinary — it is the shortest the picker offers")
+    }
+
+    /// The headline is formatted by the SAME function as the Home hero, not by a
+    /// second minute-count convention. The two disagreed at exactly 60 minutes
+    /// once already, one layer up.
+    func testCompletedHeadlineUsesTheHouseDurationFormat() {
+        for seconds in [0, 60, 3_599, 3_600, 3_660, 9_000, 45_296] {
+            XCTAssertEqual(
+                SessionCompleteView.completedHeadline(seconds: seconds),
+                "\(LedgerNarrative.formatDuration(seconds: seconds)) reclaimed"
+            )
+        }
+    }
+
+    // MARK: - The partial line (UI spec §12 register)
+
+    /// PIN-EQUIVALENT UPDATE plus NEW COVERAGE. The default branch was
+    /// "\(seconds / 60) of \(durationMinutes) minutes" and nothing asserted it.
+    /// It now carries §12's reclaimed register and the house duration format, and
+    /// it is pinned so the raw-minutes form cannot come back unnoticed.
     ///
-    /// Both branches are asserted: a singular-only fix ("1 minute") that broke
-    /// the plural would otherwise ship behind a passing test.
-    func testCompletedDetailAgreesWithItsCount() {
-        XCTAssertEqual(SessionCompleteView.completedDetail(seconds: 60),
-                       "1 minute of focus earned back.",
-                       "the unit has to agree with the count — '1 minutes' is the build-28 walk finding")
-        XCTAssertEqual(SessionCompleteView.completedDetail(seconds: 25 * 60),
-                       "25 minutes of focus earned back.",
-                       "the ordinary case must survive the singular fix")
+    /// The 95-of-120 case is the one that shows why: the old line said "95 of 120
+    /// minutes" while every other surface called the same stretch "1h 35m".
+    func testPartialDetailStatesTheReclaimedFractionInTheHouseFormat() {
+        XCTAssertEqual(SessionCompleteView.partialDetail(seconds: 95 * 60, targetMinutes: 120),
+                       "1h 35m of 2h reclaimed.")
+        XCTAssertEqual(SessionCompleteView.partialDetail(seconds: 13 * 60, targetMinutes: 25),
+                       "13m of 25m reclaimed.")
+    }
+
+    /// Both figures are read, not one of them printed twice. A line that rendered
+    /// the elapsed value on both sides would satisfy a single-fixture assertion.
+    func testPartialDetailNamesTheElapsedAndTheTargetSeparately() {
+        let line = SessionCompleteView.partialDetail(seconds: 60, targetMinutes: 90)
+
+        XCTAssertEqual(line, "1m of 1h 30m reclaimed.")
+        XCTAssertFalse(line.contains("minutes"),
+                       "the raw-minutes register is what §12 replaced")
     }
 
     // MARK: - The line that replaced "the window closed. the debt extends."

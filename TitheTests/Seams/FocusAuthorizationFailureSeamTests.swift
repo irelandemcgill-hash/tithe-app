@@ -205,16 +205,25 @@ final class FocusAuthorizationFailureSeamTests: XCTestCase {
         )
     }
 
-    /// `.cancelled` keeps 07b's shipped words verbatim. It was written for exactly
-    /// that case and was not up for improvement in this change.
-    func testCancelledCopyIsTheShippedCopyVerbatim() {
+    /// `.cancelled` carried 07b's shipped words verbatim under a byte-identical
+    /// preservation rule. UI spec §6 (2026-08-11) supersedes it: "hold" is retired
+    /// product language, so the headline is the spec's own recommended direction
+    /// and the lead no longer restates it. The pin stays a pin — this is a
+    /// deliberate update to it, not its removal, and the cause-specific buckets
+    /// below are untouched.
+    func testCancelledCopyMatchesTheSpecDirection() {
         XCTAssertEqual(
             CopyBank.ScreenTimeFailure.headline(for: .cancelled),
-            "Without access, there's nothing to hold."
+            "Tithe needs Screen Time access to protect your window."
+        )
+        XCTAssertFalse(
+            CopyBank.ScreenTimeFailure.body(for: .cancelled)
+                .localizedCaseInsensitiveContains("hold"),
+            "§6 retires 'hold' from this screen's language, body included"
         )
         XCTAssertEqual(
             CopyBank.ScreenTimeFailure.body(for: .cancelled),
-            "Tithe needs Screen Time permission to run. Without it, the app can't do what you came here for. No access, no commitment, and nothing charged."
+            "Screen Time permission is what lets Tithe shield the apps you choose while a session runs. No access, no commitment, and nothing charged."
         )
         XCTAssertEqual(
             CopyBank.ScreenTimeFailure.settingsHint(for: .cancelled),

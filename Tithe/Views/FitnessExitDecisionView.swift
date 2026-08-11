@@ -22,8 +22,8 @@ import SwiftUI
 /// a DECISION surface, so §4.4 permits its unlock framing; the reflective surfaces
 /// do not get it.
 ///
-/// A repeat break this week is stated as a fact below the fold, not narrated above
-/// the decision — see `breakLine`.
+/// A repeat early exit this week is stated as a fact below the fold, not narrated
+/// above the decision — see `breakLine`.
 
 struct FitnessExitDecisionView: View {
 
@@ -78,9 +78,15 @@ struct FitnessExitDecisionView: View {
     ///
     /// `.capitalized` is deliberately not used: it would render the numeric fallback
     /// "9th" as "9Th".
+    ///
+    /// The NOUN changed with UI spec §11.1 (2026-08-11): "break" → "early exit",
+    /// the name the spec gives this event everywhere it names it. The ordinal
+    /// builder is untouched and needs no change — it produces the word, never the
+    /// phrase — so "9th early exit this week." falls out of the same branch that
+    /// produced "9th break this week."
     static func breakLine(count: Int) -> String {
         let ordinal = breakOrdinal(count)
-        return "\(ordinal.prefix(1).uppercased())\(ordinal.dropFirst()) break this week."
+        return "\(ordinal.prefix(1).uppercased())\(ordinal.dropFirst()) early exit this week."
     }
 
     /// Static so the copy builders below stay pure. Same mapping as before.

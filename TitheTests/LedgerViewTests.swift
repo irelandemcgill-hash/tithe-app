@@ -975,7 +975,8 @@ final class LedgerNarrativeTests: XCTestCase {
         )
 
         XCTAssertEqual(narrative.focusSecondsDelta, 5_400)
-        XCTAssertEqual(narrative.focusDeltaLine, "1h 30m more than last month")
+        XCTAssertEqual(narrative.focusDeltaLine, "+1h 30m from May",
+                       "UI spec §8.11: the upward form is signed and reads 'from [Month]'")
     }
 
     /// A quieter month is stated, not softened and not hidden. §4.6 forbids
@@ -992,10 +993,11 @@ final class LedgerNarrativeTests: XCTestCase {
         )
 
         XCTAssertEqual(narrative.focusSecondsDelta, -5_400)
-        XCTAssertEqual(narrative.focusDeltaLine, "1h 30m less than last month")
+        XCTAssertEqual(narrative.focusDeltaLine, "1h 30m less than May",
+                       "§8.11 spells the downward form out and never signs it — a bare '-1h 30m' reads as a deficit, and there is no red downward state")
     }
 
-    /// "0m more than last month" is a comparison that says nothing.
+    /// "+0m from May" is a comparison that says nothing.
     func testDeltaUnderAMinuteReadsAsSame() {
         let sessions = [
             makeSession(endedAt: date(2026, 6, 10), durationSeconds: 3_630),
@@ -1007,7 +1009,7 @@ final class LedgerNarrativeTests: XCTestCase {
             selectedCharity: nil, now: now
         )
 
-        XCTAssertEqual(narrative.focusDeltaLine, "Same as last month")
+        XCTAssertEqual(narrative.focusDeltaLine, "Same as May")
     }
 
     /// The delta follows the displayed period, never a hardcoded "month".
@@ -1022,7 +1024,68 @@ final class LedgerNarrativeTests: XCTestCase {
             selectedCharity: nil, now: now
         )
 
-        XCTAssertEqual(narrative.focusDeltaLine, "1h 30m more than last quarter")
+        XCTAssertEqual(narrative.focusDeltaLine, "+1h 30m from Q1",
+                       "the spec's examples are monthly; a quarter has no month name, so the parallel is the name a quarter does have")
+    }
+
+    /// NEW COVERAGE (§8.11 moved the chip from a relative word to a NAME).
+    ///
+    /// The name has to come from the window the delta was computed over. Deriving
+    /// it from `now` instead passes every month-of-June fixture above and then
+    /// prints "from January" in January — the same class of defect as the lifetime
+    /// total once printed under a monthly label.
+    ///
+    /// December 2025 is the fixture on purpose: it is the one previous month that
+    /// a naive "current month minus one" cannot produce, so an implementation that
+    /// subtracts instead of reading the window goes red here and nowhere else.
+    func testDeltaNamesTheMonthItComparedAgainstAcrossAYearBoundary() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 1, 10), durationSeconds: 9_000),
+            makeSession(endedAt: date(2025, 12, 10), durationSeconds: 3_600),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, now: date(2026, 1, 15)
+        )
+
+        XCTAssertEqual(narrative.focusDeltaLine, "+1h 30m from December")
+    }
+
+    /// The month is read, not hardcoded: the same shape of comparison in a
+    /// different month names a different month. Without this, a constant "May"
+    /// satisfies every monthly assertion in this file.
+    func testDeltaMonthNameTracksTheFixture() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 9, 10), durationSeconds: 9_000),
+            makeSession(endedAt: date(2026, 8, 10), durationSeconds: 3_600),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, now: date(2026, 9, 15)
+        )
+
+        XCTAssertEqual(narrative.focusDeltaLine, "+1h 30m from August")
+    }
+
+    /// Weeks have no name, in this product or in English, so `.week` keeps the
+    /// relative word. Pinned so the gap is a recorded decision rather than an
+    /// oversight someone later "fixes" by inventing "the week of August 3".
+    func testWeeklyDeltaKeepsTheRelativeWordBecauseAWeekHasNoName() {
+        // Exactly seven days apart, so the two sessions land in adjacent week
+        // windows whatever `firstWeekday` the running calendar uses.
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 16), durationSeconds: 9_000),
+            makeSession(endedAt: date(2026, 6, 9), durationSeconds: 3_600),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .week, sessions: sessions, records: [],
+            selectedCharity: nil, now: date(2026, 6, 16)
+        )
+
+        XCTAssertEqual(narrative.focusDeltaLine, "+1h 30m from last week")
     }
 
     // MARK: - Movement Phrase (task #36c — one unit switch, two call sites)
@@ -1061,11 +1124,38 @@ final class LedgerNarrativeTests: XCTestCase {
         for line in lines {
             XCTAssertFalse(line.contains("\u{2014}"), "Em dash found in: \(line)")
             XCTAssertFalse(line.contains("!"), "Exclamation found in: \(line)")
+            // UI spec §8.2 / §21, hard rule: no middle-dot anywhere in Tithe UI.
+            XCTAssertFalse(line.contains("\u{00B7}"), "Middle dot found in: \(line)")
             for banned in ["Great", "Nice", "Amazing", "Congrat", "Keep it up", "streak"] {
                 XCTAssertFalse(line.localizedCaseInsensitiveContains(banned),
                                "celebration vocabulary '\(banned)' found in: \(line)")
             }
         }
+    }
+
+    /// NEW COVERAGE (§8.2 hard rule).
+    ///
+    /// The reclaimed block used to join its segments with " · ". The join is a
+    /// single constant, so restoring the middle dot is a one-character edit that
+    /// no rendering test in the suite would notice — which is exactly the shape of
+    /// defect a pin exists for. Asserted on the JOINED string rather than on the
+    /// constant alone: the segments are what reaches the member, and a segment
+    /// that grew its own separator would pass a constant-only check.
+    func testReclaimedSegmentsStackRatherThanJoinOnAMiddleDot() {
+        let records = [
+            makeRecord(triggeredAt: date(2026, 6, 3), method: .future, amount: 225),
+            makeRecord(triggeredAt: date(2026, 6, 4), method: .cause, amount: 90),
+        ]
+
+        let reclaimed = LedgerNarrative.compute(
+            period: .month, sessions: [], records: records,
+            selectedCharity: nil, now: now
+        ).reclaimed
+
+        let rendered = reclaimed.segments.joined(separator: LedgerNarrative.Copy.reclaimedSeparator)
+
+        XCTAssertEqual(rendered, "$225 to your future\n$90 to causes")
+        XCTAssertFalse(rendered.contains("\u{00B7}"))
     }
 }
 

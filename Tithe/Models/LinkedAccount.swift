@@ -8,10 +8,12 @@ struct LinkedAccount: Codable, Equatable {
     let accountMask: String // Last 4 digits
     let accountType: String // e.g. "checking", "savings"
 
-    /// Display string for completion views: "Chase Checking ···4289"
+    /// Display string for completion views: "Chase Checking ••••4289".
+    /// The mask glyph is the bullet, not the middle dot: UI spec §8.2 bans the
+    /// middle-dot symbol anywhere in Tithe UI.
     var displayName: String {
         let type = accountType.capitalized
-        return "\(institutionName) \(type) ···\(accountMask)"
+        return "\(institutionName) \(type) ••••\(accountMask)"
     }
 }
 

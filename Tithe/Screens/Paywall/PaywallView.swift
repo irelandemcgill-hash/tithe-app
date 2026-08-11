@@ -312,9 +312,12 @@ struct PaywallView: View {
                 }
                 .buttonStyle(.plain)
 
-                Text("·")
-                    .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.secondaryText)
+                // A hairline, not a middle dot: UI spec §8.2 bans the symbol
+                // outright and asks for visual structure in its place.
+                Rectangle()
+                    .fill(TitheColors.secondaryText)
+                    .frame(width: 1, height: 10)
+                    .accessibilityHidden(true)
 
                 Button(action: { showPrivacy = true }) {
                     Text("Privacy Policy")

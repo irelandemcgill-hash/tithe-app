@@ -51,7 +51,9 @@ struct LedgerNarrative: Equatable {
             }
         }
 
-        /// The previous-window comparison form ("last month").
+        /// The previous-window comparison form ("last month"). Still the register
+        /// for narrative prose; the delta chip names its comparison instead — see
+        /// `comparisonName(for:calendar:)`.
         var previousSentenceWord: String {
             switch self {
             case .week:    return "last week"
@@ -59,6 +61,44 @@ struct LedgerNarrative: Equatable {
             case .quarter: return "last quarter"
             }
         }
+
+        /// What the delta chip calls the window it is comparing against.
+        ///
+        /// UI spec §8.11 gives the comparison a NAME rather than a relative word:
+        /// "+8h 12m from July", not "…more than last month". A named month is a
+        /// fact a member can place against their own memory of it; "last month" is
+        /// only checkable against the app's arithmetic.
+        ///
+        /// The quarter case is the same idea in the only form a quarter has:
+        /// "Q2" — the spec's examples are monthly, and a quarter has no month
+        /// name, but it does have a name a member can place, which is what §8.11
+        /// is actually asking for. Weeks have no name at all, here or in English,
+        /// so `.week` keeps the relative word: "the week of July 28" is longer
+        /// than the chip and less legible than what it replaced, and inventing a
+        /// naming scheme for a period the product never names is not alignment.
+        func comparisonName(for previousWindow: DateInterval, calendar: Calendar) -> String {
+            let month = calendar.component(.month, from: previousWindow.start)
+            switch self {
+            case .week:
+                return previousSentenceWord
+            case .month:
+                guard (1...12).contains(month) else { return previousSentenceWord }
+                return Self.monthNames[month - 1]
+            case .quarter:
+                guard (1...12).contains(month) else { return previousSentenceWord }
+                return "Q\((month - 1) / 3 + 1)"
+            }
+        }
+
+        /// Month names as literals rather than through `calendar.monthSymbols`.
+        /// Every user-facing string in this app is a hardcoded English literal;
+        /// a locale-driven symbol here would be the one word in the chip that
+        /// changes with the device, and it would make the copy pins below
+        /// non-deterministic on any CI machine that is not en_US.
+        private static let monthNames = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December",
+        ]
     }
 
     // MARK: - Reclaimed (lifetime, unified — spec §4.5)
@@ -180,7 +220,7 @@ struct LedgerNarrative: Equatable {
     let focusSecondsDelta: Int?
 
     /// The rendered delta sentence, or nil whenever `focusSecondsDelta` is nil.
-    /// Sub-minute differences read as "Same as last month" rather than "0m more".
+    /// Sub-minute differences read as "Same as July" rather than "+0m from July".
     let focusDeltaLine: String?
 
     // MARK: - Copy Templates
@@ -245,12 +285,12 @@ struct LedgerNarrative: Equatable {
         /// Weekly recap sentence 4 — the forward-facing close.
         static let recapForward = "Next week is unwritten."
 
-        // MARK: Unified reclaimed line (spec §4.5)
+        // MARK: Unified reclaimed block (spec §4.5)
         //
-        // Segments of one line, joined by `reclaimedSeparator`. Each names the
-        // destination in the member's own terms; none of them is a total of the
-        // others. Movement segments carry their unit from `movementPhrase` and
-        // appear verbatim, so the fitness unit is never guessed.
+        // Segments joined by `reclaimedSeparator`. Each names the destination in
+        // the member's own terms; none of them is a total of the others. Movement
+        // segments carry their unit from `movementPhrase` and appear verbatim, so
+        // the fitness unit is never guessed.
 
         /// Lifetime dollars to the member's own future. Placeholder: dollars.
         static let reclaimedFuture = "%@ to your future"
@@ -261,8 +301,13 @@ struct LedgerNarrative: Equatable {
         /// Lifetime focus held. Placeholder: duration ("118h 20m").
         static let reclaimedFocus = "%@ held"
 
-        /// Segment join. The dashboard's established inline separator.
-        static let reclaimedSeparator = " · "
+        /// Segment join. A newline, not an inline separator: UI spec §8.2 bans the
+        /// middle-dot symbol outright and asks for visual structure — spacing, line
+        /// breaks — instead of punctuation-compressed metadata. Stacking is the
+        /// layout-true swap for the shipped " · " join: the hero renders the block
+        /// in one `Text` with `lineSpacing`, so one segment per line arrives without
+        /// touching the card's structure (the hero itself is slated for rebuild).
+        static let reclaimedSeparator = "\n"
 
         // MARK: Focus delta (the chip)
         //
@@ -270,15 +315,26 @@ struct LedgerNarrative: Equatable {
         // reprimand (§4.6). A month with less focus in it is stated, not
         // softened and not scored — and it is only ever stated when there is a
         // real previous window to state it against.
+        //
+        // Form is UI spec §8.11's, which supersedes the shipped
+        // "1h 30m more than last month": the upward case is SIGNED and reads
+        // "from", the downward case spells "less than", and both name the period
+        // instead of pointing at it. The asymmetry is the spec's and it is
+        // deliberate — a signed "+" carries the direction on the upward case, and
+        // a bare "-8h 12m" would read as a deficit rather than as information.
+        // No red downward state anywhere: the comparison is information, not a
+        // grade.
 
-        /// Placeholders: duration magnitude ("2h 30m"), previous-period word.
-        static let focusDeltaMore = "%@ more than %@"
+        /// Placeholders: duration magnitude ("8h 12m"), comparison period name
+        /// ("July"). Renders "+8h 12m from July".
+        static let focusDeltaMore = "+%@ from %@"
 
-        /// Placeholders: duration magnitude, previous-period word.
+        /// Placeholders: duration magnitude, comparison period name. Renders
+        /// "3h 8m less than July".
         static let focusDeltaLess = "%@ less than %@"
 
-        /// Both windows within a minute of each other. Placeholder: previous
-        /// period word.
+        /// Both windows within a minute of each other. Placeholder: comparison
+        /// period name. Renders "Same as July".
         static let focusDeltaEven = "Same as %@"
     }
 
@@ -347,7 +403,12 @@ struct LedgerNarrative: Equatable {
             // under a monthly label.
             reclaimed: reclaimedTotals(sessions: sessions, records: records),
             focusSecondsDelta: secondsDelta,
-            focusDeltaLine: deltaLine(secondsDelta: secondsDelta, period: period)
+            focusDeltaLine: deltaLine(
+                secondsDelta: secondsDelta,
+                period: period,
+                previousWindow: previousWindow,
+                calendar: calendar
+            )
         )
     }
 
@@ -423,17 +484,32 @@ struct LedgerNarrative: Equatable {
 
     /// Renders the delta. Nil in, nil out — the chip and the figure are the
     /// same decision, so they can never disagree about whether a comparison
-    /// exists. Differences under a minute read as "Same as", because "0m more
-    /// than last month" is a comparison that says nothing.
-    private static func deltaLine(secondsDelta: Int?, period: Period) -> String? {
+    /// exists. Differences under a minute read as "Same as", because "+0m from
+    /// July" is a comparison that says nothing.
+    ///
+    /// Takes the previous WINDOW, not just the period: §8.11's form names the
+    /// month it is comparing against, and the only place that month is knowable
+    /// is the interval the delta was actually computed over. Deriving it from
+    /// `now` instead would be the same class of defect as the lifetime total once
+    /// printed under a monthly label — a period word that is not the period.
+    ///
+    /// Deliberately not `private`: the copy pins call it directly, so the three
+    /// forms can be asserted without staging two months of synthetic sessions
+    /// for each.
+    static func deltaLine(
+        secondsDelta: Int?,
+        period: Period,
+        previousWindow: DateInterval,
+        calendar: Calendar = .current
+    ) -> String? {
         guard let secondsDelta else { return nil }
-        let previousWord = period.previousSentenceWord
+        let comparison = period.comparisonName(for: previousWindow, calendar: calendar)
         guard abs(secondsDelta) >= 60 else {
-            return String(format: Copy.focusDeltaEven, previousWord)
+            return String(format: Copy.focusDeltaEven, comparison)
         }
         let magnitude = formatDuration(seconds: abs(secondsDelta))
         let template = secondsDelta > 0 ? Copy.focusDeltaMore : Copy.focusDeltaLess
-        return String(format: template, magnitude, previousWord)
+        return String(format: template, magnitude, comparison)
     }
 
     // MARK: - Fetch (convenience)

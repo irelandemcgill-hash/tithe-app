@@ -22,7 +22,7 @@ struct ReceiptView: View {
     /// consequence in the ledger.
     ///
     /// The receipt used to render entirely from onboarding CONFIG, so it asserted
-    /// "What moved · $10.00 · Pending · settles in 1–3 days" on every path that
+    /// "What moved, $10.00, Pending, settles in 1–3 days" on every path that
     /// reaches `.earlyExit` — including the ones where nothing moved: no linked
     /// account, missing authorization text, a failed transfer, or a suppressed
     /// trigger. The "I'll do this later" skip in Screen9B makes the no-account path
@@ -60,7 +60,7 @@ struct ReceiptView: View {
     }
 
     /// Status row, method-aware (audit 2026-07-31, Area 2). The old single
-    /// string — "Pending · settles in 1–3 days" — was savings settlement
+    /// string — "Pending, settles in 1–3 days" — was savings settlement
     /// language shown on BOTH money paths. On the live charity path nothing
     /// settles over days: Every.org resolves through the deep link during the
     /// session (owed after five minutes, ConsequenceService.swift:71), and the
@@ -73,10 +73,10 @@ struct ReceiptView: View {
     /// promising a settlement there is the receipt lying about money. Say what is
     /// true and point at the place it can be resolved.
     private var statusText: String {
-        if isOwed { return "Recorded · not yet settled" }
+        if isOwed { return "Recorded, not yet settled" }
         return onboardingState.selectedMethod == .cause
             ? "Completing with Every.org"
-            : "Pending · settles in 1–3 days"
+            : "Pending, settles in 1–3 days"
     }
 
     /// Cumulative money moved for this method (persisted ledger). The just-fired
@@ -109,7 +109,7 @@ struct ReceiptView: View {
                 AppText.displayTitle(isOwed ? "What you owe." : "What moved.")
                     .padding(.top, Space.top)
 
-                AppText.eyebrow("Recorded · just now", color: AppColor.ink40)
+                AppText.eyebrow("Recorded just now", color: AppColor.ink40)
                     .padding(.top, Space.xs)
 
                 VStack(spacing: 0) {

@@ -107,7 +107,14 @@ struct SessionCompleteView: View {
 
     private var heroWordText: String {
         switch sessionService.phase {
-        case .completed: return "Complete."
+        // UI spec §12: the terminal leads with the duration itself — "2h
+        // reclaimed" — rather than with "Complete." over a sentence restating it.
+        // The spec offers "Complete." + "2h reclaimed" as an alternative and asks
+        // for whichever avoids duplicated meaning; two lines that both announce
+        // the same completion is the duplication, so the figure takes the
+        // headline and the sentence beneath it goes (see `detailText`).
+        case .completed:
+            return Self.completedHeadline(seconds: sessionService.lastSessionDurationSeconds)
         // "Goal" was fitness-app vocabulary and stays out. The reason recorded here
         // used to be "Tithe doesn't have goals; it has debts and their resolution" —
         // SUPERSEDED by spec §4.1/§4.6 (2026-08-07/09). Tithe has redirections and
@@ -130,8 +137,13 @@ struct SessionCompleteView: View {
 
     private var detailText: String? {
         switch sessionService.phase {
+        // No detail line: the headline IS the figure now. The closing line of the
+        // screen stays the script pool ("That time is yours.", "On the record.",
+        // "Noted." …), which is where that register already lived and where it
+        // still reads right — a fixed subline repeating one of the five would
+        // print the same sentence twice on one screen.
         case .completed:
-            return Self.completedDetail(seconds: sessionService.lastSessionDurationSeconds)
+            return nil
         // Was "the deficit is closed." — accounting-of-shortfall vocabulary for a
         // redirection that completed. A member who met their goal inside the
         // earn-back window did not close a shortfall; movement went where they
@@ -145,27 +157,50 @@ struct SessionCompleteView: View {
         case .fitnessConsequenceExpired:
             return Self.expiredDetail(debt: FitnessDebtManager.loadStoredDebt())
         default:
-            return "\(sessionService.lastSessionDurationSeconds / 60) of \(sessionService.durationMinutes) minutes"
+            return Self.partialDetail(
+                seconds: sessionService.lastSessionDurationSeconds,
+                targetMinutes: sessionService.durationMinutes
+            )
         }
     }
 
-    // MARK: - Completed Detail (static for testability)
+    // MARK: - Completed Headline (static for testability)
 
-    /// The `.completed` detail line. Static for the same reason `expiredDetail`
-    /// below is: `detailText` is a private computed property on a `View` and
-    /// nothing can reach it from a test.
+    /// The `.completed` headline — UI spec §12's "**2h reclaimed**".
     ///
-    /// The unit agrees with its count. A one-minute session rendered "1 minutes
-    /// of focus earned back." on the terminal screen — the sentence the member
-    /// is left holding when a session ends, so it is the last place a rough edge
-    /// belongs. The inline ternary is the house idiom for this
-    /// (`ActiveSessionView`'s "N minutes in.", `LedgerNarrative`'s session and
-    /// redirect counts); `LedgerNarrative.formatDuration` is deliberately NOT
-    /// used, because it renders the compact "45m" / "3h 20m" register for
-    /// figures inside ledger prose, not a spoken sentence.
-    static func completedDetail(seconds: Int) -> String {
-        let minutes = seconds / 60
-        return "\(minutes) \(minutes == 1 ? "minute" : "minutes") of focus earned back."
+    /// Static for the same reason `expiredDetail` below is: `heroWordText` is a
+    /// private computed property on a `View` and nothing can reach it from a test.
+    ///
+    /// It REPLACES "Complete." plus "N minutes of focus earned back.". Two things
+    /// went with that pair. "Earned back" is the register §12 retires — the time
+    /// was reclaimed, which is the app's own word for it and the one every other
+    /// surface uses. And the spoken minute count is gone in favour of the house
+    /// duration format ("2h 30m" / "45m"), so the terminal figure and the hero
+    /// figure are formatted by the same function rather than by two conventions
+    /// that once disagreed at 60 minutes.
+    static func completedHeadline(seconds: Int) -> String {
+        "\(LedgerNarrative.formatDuration(seconds: seconds)) reclaimed"
+    }
+
+    // MARK: - Partial Detail (static for testability)
+
+    /// The early-exit / tithe-due detail line, in §12's reclaimed register.
+    ///
+    /// Was "\(seconds / 60) of \(durationMinutes) minutes" — a bare fraction with
+    /// no verb, in raw minutes, which at 95 minutes of a 120-minute window read
+    /// "95 of 120 minutes" while every other surface in the app called the same
+    /// stretch "1h 35m". The shape is §12's own worked form for a partial
+    /// ("7,000 of 10,000 steps delivered."), and the noun is the one delta A4
+    /// settles: time inside a valid session is reclaimed whether or not the
+    /// session ran to its end.
+    ///
+    /// This changes only the WORDS. Which seconds count as reclaimed is task #40's
+    /// question and is decided elsewhere; this line renders whatever the session
+    /// service already handed it.
+    static func partialDetail(seconds: Int, targetMinutes: Int) -> String {
+        let elapsed = LedgerNarrative.formatDuration(seconds: seconds)
+        let target = LedgerNarrative.formatDuration(seconds: targetMinutes * 60)
+        return "\(elapsed) of \(target) reclaimed."
     }
 
     // MARK: - Expired Detail (static for testability)

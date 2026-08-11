@@ -67,16 +67,26 @@ enum CopyBank {
     /// string states the condition and the path back, and it never assigns fault.
     /// "Screen Time declined the request", never "you denied access" — SPEC §4.6.
     ///
-    /// `.cancelled` keeps 07b's shipped copy verbatim; it was written for exactly
-    /// that case. Its body is three fragments because 07b renders the middle one
-    /// in oxblood; `body(for:)` joins them, and a test pins the join so the two
-    /// forms cannot drift apart.
+    /// `.cancelled` carries 07b's face. Its body is three fragments because 07b
+    /// renders the middle one in oxblood; `body(for:)` joins them, and a test pins
+    /// the join so the two forms cannot drift apart.
+    ///
+    /// The shipped copy — headline "Without access, there's nothing to hold.",
+    /// lead "Tithe needs Screen Time permission to run. Without it, the app can't
+    /// do what you came here for." — was preserved byte-identical under a
+    /// compliance flag. UI spec §6 (2026-08-11) SUPERSEDES that preservation:
+    /// "hold" is retired product language, and the spec names the replacement
+    /// direction outright. The lead moved with the headline because the headline
+    /// now states the need; a lead that restated it was the duplicated meaning
+    /// §12 warns about, one screen over. The oxblood accent and its tail survive
+    /// unchanged — they are the honest-terms half of the screen, not the "hold"
+    /// half.
     // pending review
     enum ScreenTimeFailure {
 
-        // .cancelled — shipped 07b copy, transcribed unchanged.
-        static let cancelledHeadline = "Without access, there's nothing to hold."
-        static let cancelledBodyLead = "Tithe needs Screen Time permission to run. Without it, the app can't do what you came here for. "
+        // .cancelled — 07b, realigned to UI spec §6 (2026-08-11).
+        static let cancelledHeadline = "Tithe needs Screen Time access to protect your window."
+        static let cancelledBodyLead = "Screen Time permission is what lets Tithe shield the apps you choose while a session runs. "
         static let cancelledBodyAccent = "No access, no commitment"
         static let cancelledBodyTail = ", and nothing charged."
 
@@ -682,13 +692,20 @@ enum CopyBank {
     enum Redesign {
 
         // MARK: Navigation — 5-tab IA (order + names locked)
+        //
+        // Names relabelled per UI spec §5 Gate 4 (2026-08-11): "Dashboard" → Home,
+        // "Profile" → Settings. Schedule / Clarity / Community are unchanged. The
+        // SYMBOLS keep their old names on purpose — `dashboardTab` still points at
+        // DashboardView, and the spec says so itself: "Internally, Home corresponds
+        // to the current Dashboard." Renaming the surfaces is the Home rebuild
+        // lane's work, not this one's.
         // deferred
         enum Navigation {
-            static let dashboardTab = "Dashboard"
+            static let dashboardTab = "Home"
             static let scheduleTab = "Schedule"
             static let clarityTab = "Clarity"
             static let communityTab = "Community"
-            static let profileTab = "Profile"
+            static let profileTab = "Settings"
 
             /// Community ships as a visible (not hidden) coming-soon state in V1.
             static let communityComingSoonHeadline = "Coming soon."

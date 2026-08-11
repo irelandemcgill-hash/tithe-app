@@ -391,7 +391,7 @@ struct Screen9B_LinkAccounts: View {
     private func linkedAccountBadge(_ account: LinkedAccount) -> some View {
         AccountCard(
             name: "\(account.institutionName) \(account.accountType.capitalized)",
-            detail: "···\(account.accountMask) · Connected"
+            detail: "Connected ••••\(account.accountMask)"
         )
         .padding(.horizontal, Space.xl)
     }

@@ -51,9 +51,9 @@ enum ScheduleBoardCopy {
         "\(dayName) \(ScheduleBoardCalendar.daypart(forHour: startHour))"
     }
 
-    /// "Mondays · 9:00 AM – 10:30 AM"
+    /// "Mondays, 9:00 AM – 10:30 AM"
     static func daysTimeLine(dayName: String, timeRange: String) -> String {
-        "\(dayName)s · \(timeRange)"
+        "\(dayName)s, \(timeRange)"
     }
 
     /// "Protects 3 apps" / "Protects 1 app" / "No apps chosen yet"
@@ -62,9 +62,9 @@ enum ScheduleBoardCopy {
         return count == 1 ? "Protects 1 app" : "Protects \(count) apps"
     }
 
-    /// "Future · $25 rate" — the member's global method + rate, read-only.
+    /// "Future, $25 rate" — the member's global method + rate, read-only.
     static func methodRateLine(label: String, amount: Int) -> String {
-        "\(label) · $\(amount) rate"
+        "\(label), $\(amount) rate"
     }
 
     // Accessibility

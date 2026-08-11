@@ -27,9 +27,9 @@ struct AuditQuestionView: View {
             AuditProgressBar(progress: auditService.progress)
                 .accessibilityLabel("Question \(auditService.answeredQuestions + 1) of \(auditService.totalQuestions)")
 
-            // Kicker: platform · position.
+            // Kicker: platform, position.
             if let platform = platform {
-                Text("\(platform.displayName) · \(auditService.currentQuestionIndex + 1) of \(AuditQuestionBank.questionsPerPlatform)")
+                Text("\(platform.displayName), \(auditService.currentQuestionIndex + 1) of \(AuditQuestionBank.questionsPerPlatform)")
                     .font(TitheTypography.suedeKicker)
                     .tracking(3.2)
                     .textCase(.uppercase)

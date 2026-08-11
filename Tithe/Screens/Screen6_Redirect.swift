@@ -177,7 +177,7 @@ struct Screen9C_CharityPicker: View {
                     // Copy flagged for CMO pass (inline per dual-track policy).
                     AppText.displayTitle("Choose your cause.")
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("When focus breaks, this is who your tithe goes to. You can change it anytime in Profile.")
+                    Text("When focus breaks, this is who your tithe goes to. You can change it anytime in Settings.")
                         .font(AppFont.body)
                         .foregroundColor(AppColor.ink62)
                         .fixedSize(horizontal: false, vertical: true)
@@ -493,7 +493,7 @@ struct FitnessGoalEditorSheet: View {
                                     .font(AppFont.numeralLedger)
                                     .foregroundColor(AppColor.ink)
                                     .monospacedDigit()
-                                Text("\(label(primary).lowercased()) per day · \(band.floor.formatted())–\(band.cap.formatted())")
+                                Text("\(label(primary).lowercased()) per day, \(band.floor.formatted())–\(band.cap.formatted())")
                                     .font(AppFont.bodySmall)
                                     .foregroundColor(AppColor.ink40)
                             }

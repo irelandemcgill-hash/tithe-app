@@ -122,19 +122,22 @@ final class FitnessExitDecisionCopyTests: XCTestCase {
 
     // MARK: - breakLine
 
-    /// The ordinal comes from the real count (an earlier P1 — every repeat break
+    /// The ordinal comes from the real count (an earlier P1 — every repeat exit
     /// read "second"), and the sentence stops after the fact. "The pattern is on the
     /// record." was the half that narrated the surveillance; §4.6 says the record
     /// carries the weight instead of words.
+    ///
+    /// PIN UPDATE: the noun is "early exit" as of UI spec §11.1 (2026-08-11), whose
+    /// worked example is "Third early exit this week." verbatim.
     func testBreakLineStatesTheCountAndStopsThere() {
-        XCTAssertEqual(FitnessExitDecisionView.breakLine(count: 3), "Third break this week.")
-        XCTAssertEqual(FitnessExitDecisionView.breakLine(count: 2), "Second break this week.")
+        XCTAssertEqual(FitnessExitDecisionView.breakLine(count: 3), "Third early exit this week.")
+        XCTAssertEqual(FitnessExitDecisionView.breakLine(count: 2), "Second early exit this week.")
     }
 
     /// `String.capitalized` renders the numeric fallback "9th" as "9Th". The builder
     /// uppercases only the first character for exactly this case.
     func testBreakLineDoesNotMangleTheNumericFallback() {
-        XCTAssertEqual(FitnessExitDecisionView.breakLine(count: 9), "9th break this week.",
+        XCTAssertEqual(FitnessExitDecisionView.breakLine(count: 9), "9th early exit this week.",
                        "past 'fifth' the ordinal is numeric; naive capitalization produces '9Th'")
     }
 

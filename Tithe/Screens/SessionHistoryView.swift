@@ -364,7 +364,7 @@ struct SessionHistoryView: View {
     private var emptyState: some View {
         VStack {
             Spacer(minLength: 80)
-            Text("No sessions yet. Start your first focus session from the Dashboard.")
+            Text("No sessions yet. Start your first focus session from Home.")
                 .font(TitheTypography.bodyMedium)
                 .foregroundColor(TitheColors.secondaryText)
                 .multilineTextAlignment(.center)

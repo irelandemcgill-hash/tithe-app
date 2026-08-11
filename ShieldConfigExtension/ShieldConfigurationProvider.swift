@@ -53,7 +53,7 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         if let secondaryType = sharedDefaults?.string(forKey: "tithe.fitness.secondaryGoalType") {
             let secondaryCurrent = sharedDefaults?.double(forKey: "tithe.fitness.secondaryCurrentProgress") ?? 0
             let secondaryTarget = sharedDefaults?.double(forKey: "tithe.fitness.secondaryTargetGoal") ?? 0
-            return "\(primary) · \(Int(secondaryCurrent)) / \(Int(secondaryTarget)) \(unitLabel(for: secondaryType))"
+            return "\(primary) and \(Int(secondaryCurrent)) / \(Int(secondaryTarget)) \(unitLabel(for: secondaryType))"
         }
 
         return "\(primary) toward your goal"
