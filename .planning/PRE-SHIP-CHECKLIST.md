@@ -95,13 +95,15 @@ you did not look at. The fix (`b1bb389`) was token-level; walk the surfaces it t
 ## Family 5 — Feature honesty
 - [ ] **The bundled imagery defaults are real photography, not the placeholder
       rectangles.** `homeHero-default` and `welcomeBackdrop-default`
-      (`Tithe/Assets.xcassets/`) shipped as solid #1E1515 rectangles so the R9 slot
-      system was exercisable before the founder's art landed — and `welcomeBackdrop`
-      is LIVE on the welcome surface, so a member with no cached rotation sees the
-      placeholder. Each imageset folder carries a `FOUNDER-ASSETS-PENDING.md` with
-      the replacement steps; the marker is deleted when the real art lands. **Do not
-      hand a founder-walk or TestFlight build to anyone while either marker exists**
-      (`ls Tithe/Assets.xcassets/*/FOUNDER-ASSETS-PENDING.md` must come back empty).
+      (`Tithe/Assets.xcassets/`) carry the founder's INTERIM blue-suede photograph
+      (2026-08-12, explicitly not the final image; canonical source
+      `.planning/imagery/interim-placeholder-blue-suede.jpg`). Builds may ship
+      with it — the solid-rectangle do-not-ship rule is retired. Each imageset
+      folder carries an `INTERIM-PLACEHOLDER.md` marker deleted when the final
+      art lands (tracked as task #46; final art can also land remotely via the
+      `imagery/current` manifest without a release). Pre-ship check is now
+      awareness, not a block: `ls Tithe/Assets.xcassets/*/INTERIM-PLACEHOLDER.md`
+      lists which slots still show interim art.
 - [ ] No screen describes or offers a feature this build cannot deliver.
 - [ ] Every method offered in onboarding is actually reachable and functional.
 - [ ] Marketing claims match the build. **There is more than one public surface, and they

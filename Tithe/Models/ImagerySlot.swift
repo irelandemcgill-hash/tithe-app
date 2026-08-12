@@ -127,27 +127,26 @@ struct ImagerySlotContract: Equatable {
     /// there is ALWAYS an image.
     ///
     /// ┌───────────────────────────────────────────────────────────────────┐
-    /// │  FOUNDER ASSETS PENDING                                           │
+    /// │  INTERIM PLACEHOLDER — final imagery pending                       │
     /// │                                                                   │
-    /// │  `homeHero-default` and `welcomeBackdrop-default` are currently    │
-    /// │  SOLID #1E1515 RECTANGLES at 402x882, generated so the slot        │
-    /// │  system is fully exercisable now. They are placeholders, not art  │
-    /// │  — and `welcomeBackdrop` is LIVE on the welcome surface, so a      │
-    /// │  member sees its placeholder until the real art lands.            │
+    /// │  `homeHero-default` and `welcomeBackdrop-default` carry the        │
+    /// │  founder's interim blue-suede photograph (2026-08-12; canonical    │
+    /// │  source .planning/imagery/interim-placeholder-blue-suede.jpg,      │
+    /// │  1000x1500 JPEG). The founder's own words: "this is not the        │
+    /// │  final image." Builds MAY ship with it — the do-not-ship rule      │
+    /// │  that applied to the solid-espresso rectangles is retired.         │
     /// │                                                                   │
-    /// │  To finish: drop the real editorial PNG/JPG into                   │
+    /// │  To land the final art: drop the editorial PNG/JPG into            │
     /// │    Tithe/Assets.xcassets/<name>.imageset/                          │
-    /// │  and point that imageset's Contents.json `filename` at it. The     │
-    /// │  imageset names, the registry, the service and the component all   │
-    /// │  stay exactly as they are — replacing the file is the ONLY step.   │
-    /// │  (The six comp images are the intended defaults; they exceeded     │
-    /// │  the build agent's file-size ceiling and must come from the        │
-    /// │  founder's imagery pipeline.)                                     │
+    /// │  and point that imageset's Contents.json `filename` at it — the    │
+    /// │  registry, service and component stay exactly as they are. Final   │
+    /// │  art can ALSO land remotely via the imagery/current manifest       │
+    /// │  without a release (the bundled default only shows before first    │
+    /// │  successful fetch or offline).                                     │
     /// │                                                                   │
-    /// │  DO NOT ship a build to the founder walk with these in place.     │
-    /// │  Each imageset folder carries a FOUNDER-ASSETS-PENDING.md marker  │
-    /// │  saying the same; delete the marker when the real art lands.      │
-    /// │  Tracked in .planning/PRE-SHIP-CHECKLIST.md (Family 5).           │
+    /// │  Each imageset folder carries an INTERIM-PLACEHOLDER.md marker;    │
+    /// │  delete it when the final art lands. Tracked as task #46 and in    │
+    /// │  .planning/PRE-SHIP-CHECKLIST.md (Family 5).                       │
     /// └───────────────────────────────────────────────────────────────────┘
     let defaultAssetName: String
 
