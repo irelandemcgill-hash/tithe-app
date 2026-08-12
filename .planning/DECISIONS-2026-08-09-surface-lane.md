@@ -107,6 +107,14 @@ symbol configuration allows. Accepted cost, flagged at ruling time: idle
 vocabulary teaching is reduced (an unlabeled waveform reads "audio" until
 selected); the selected state carrying its name is the mitigation.
 
+## R10c — RULED (2026-08-12): iOS 26 system pill satisfies R10a
+The founder reviewed live screenshots and accepted the shipped behavior: on
+iOS 26 the Liquid Glass bar's own selection pill carries the ruled active
+colors (blue on espresso, brown on paper) with option-C labels; the drawn
+card-wash tile renders on iOS 17/18 where the appearance API is honored. No
+custom tab bar. The "iOS 26 register" on makeTabBarAppearance() documents
+what the OS ignores, measured empirically.
+
 ## R11 — RULED (2026-08-12): no hamburger / drawer navigation
 Founder raised the Oura hybrid (tab bar + top-corner hamburger); ruled against
 after consultation. Five tabs are the entire navigation vocabulary; Settings IS
