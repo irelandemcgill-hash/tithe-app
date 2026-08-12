@@ -45,3 +45,28 @@ surprise and nothing is silently skipped.
 | C5 | "Your Data" Settings section (now fully spec'd incl. Calendar row, bank scope language) | Task #37, upgraded by §17 |
 | C6 | Shield surface as a designed product surface | Design batch |
 | C7 | Splash (800ms-delayed indicator) + auth screens | Design batch intake (screens 01+) |
+
+## D. First-run flow comps intake (2026-08-12, "Tithe Flow" board)
+
+Source of truth on disk: `scratchpad/tithe-flow-design/` (session scratchpad) —
+`Tithe Splash.dc.html`, `Tithe Sign In.dc.html`, `Tithe Manifesto.dc.html`,
+`Tithe Permissions.dc.html`, + brand/type CSS, grain.svg, typography tokens.
+The board sequences Splash → Threshold → Manifesto → Permissions → Tabs (05 is
+the in-flight program). Board captions saying "Calendar" (tab) and "Begin"
+(Home CTA) LOSE to A6 and R5 respectively.
+
+| # | Finding | Disposition |
+|---|---|---|
+| D1 | Splash: comp defines `subheadingLine1/2` copy props ("The world profits from your attention." / "It is time you did too.") but the markup renders only mark + wordmark — the board caption claims "the locked logo subheading" | FOUNDER: is the subheading in or out? |
+| D2 | Splash: 800ms-delayed load indicator (fast launch shows nothing) | Matches C7; implement as specced |
+| D3 | Manifesto beat-5 closer default has a typo: "You already know what its worth, now reclaim it." (its → it's; comma splice) | FOUNDER copy call before shipping |
+| D4 | Manifesto beat order Future → Fitness → Philanthropy ("Your future. Your fitness. A cause you believe in.") | ✓ complies with §2.1/R3 |
+| D5 | Manifesto final CTA "Set the terms" | Allowed — R5 is scoped to the idle-Home action only |
+| D6 | Permissions: comp carries TWO philosophies for the Notifications step. Props defaults: "Don't leave it to willpower." / "Allow notifications so Tithe can remind you when a session is coming up, keep you on track…". Code STEPS fallbacks: "The shield arrives when you reach for the feed." / "That is all Tithe will ever send you." / footnote "No reminders. No encouragement. No streaks." These CONTRADICT (reminders promised vs forsworn) and the second matches spec §2.2's register | FOUNDER ruling required |
+| D7 | Permissions adds a Notifications ask the current onboarding does not have; product wiring exists (session reminders? shield-only?) must match whichever copy wins D6 | Blocked on D6 |
+| D8 | Permissions Health footnote: "Tithe reads step count and active minutes. Nothing else." — FALSE as written: the app also reads calories and workouts (fitnessPrimaryType benchmarks). "Nothing else" is a legal-adjacent overclaim | FOUNDER + copy must be made code-true (counsel pattern: claims cut to code-true) |
+| D9 | Sign In: email+password panel with "Create account" — A8 ruled email/password auth is PROPOSED, not shipped | Implementation ships threshold + Apple path; email panel held behind A8 until auth ships |
+| D10 | Sign In trial-terms line: "Fourteen days, then $9.99 a month or $79.99 a year. All are invited. Not all will stay." | FOUNDER: money copy — must match the live StoreKit config before shipping |
+| D11 | R8 sweep needed: paper ink `#2B1F14` family (Splash/Permissions THEME), Permissions espresso ground `#2B1F14` → `#1E1515`; near-espresso unenumerated values (deviceBg `#181110`, scrims `rgba(20,14,14,·)`/`rgba(20,14,12,·)`, sign-in gradient `rgba(24,18,18,·)`) → R8-spirit recolor, alphas preserved (imagery-lane precedent) — each flagged as judgment at the site | Mechanical, per lane |
+| D12 | Imagery: Sign In full-bleed (woman-lamb-ledge) + Manifesto 5 beats (poolside-towel, convertible-cream, journaling-blue-sofa, whiskey-cash, lamb-velvet) — all become R9 slots; scrim/geometry in the slot component | Slots registered per lane, R9 |
+| D13 | Fonts: comps require Neue Haas Bold/Medium/Roman + Futura Cyrillic Book — the app already bundles equivalents (TitheTypography faces) | No new fonts |
