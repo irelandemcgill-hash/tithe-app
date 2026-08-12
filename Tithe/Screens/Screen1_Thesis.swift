@@ -28,10 +28,15 @@ struct Screen1_Thesis: View {
             // lays copy low AND its lockup high, so no band is exempt. The slot
             // resolves fresh remote -> last cached -> bundled, which makes this
             // the surface a founder console rotation reaches without a release.
-            // Before the mount the ground was `AppGradient.slate` (flat deep
-            // espresso); the bundled default is a solid espresso rectangle, so
-            // the surface reads the same until real art lands (see
-            // FOUNDER-ASSETS-PENDING.md in the imageset).
+            // Before the mount the ground was `AppGradient.slate` (flat
+            // #271B1B); the bundled default composites to flat #1E1515, so the
+            // ground DARKENED by (9,6,6) — a deliberate R8 alignment, since
+            // #271B1B is exactly the unenumerated near-espresso R8's spirit
+            // retires (contrast for the cream type only improves). Until real
+            // art lands the surface is that solid espresso (see
+            // FOUNDER-ASSETS-PENDING.md in the imageset). AuditFlowView still
+            // uses AppGradient.slate — the two dark statement screens sit on
+            // different espressos until that follow-up lands.
             EditorialImageView(slot: .welcomeBackdrop)
                 .ignoresSafeArea()
 

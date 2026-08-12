@@ -208,6 +208,15 @@ var inputs: HomeInputs {
 ```
   The three engine-gated inputs are constants (`false`) behind one clearly-marked accessor until the self-transfer engine lands — the states exist, tested via the resolver, unreachable in production. State that in a comment; do not fake them.
 - [ ] **Step 2: Layout per state** — Acts I–III (§8.20): Act I `EditorialImageView(.homeHero)` + state hero; Act II standing (when relevant) + Metric + standard module (from monthly-standard lane: renders only when `narrative.standard != nil`) + Destinations; Act III insight (B4) + contextual upcoming. Empty state: image + "Your first session starts the count." + CTA only. Unreadable: the ledger-unreadable line, record modules absent.
+  **homeHero mount guard (imagery re-review 2026-08-12):** `homeHero` MUST be
+  rendered through `EditorialImageView`'s `content:` closure, NOT as a ZStack
+  ground with copy as a sibling (the Screen1_Thesis pattern — safe there only
+  because `.backdrop` has no exempt band). Mounting homeHero as a bare ground
+  bypasses `placedContent`'s band enforcement entirely and copy can land in the
+  0.34-alpha trough at ~2:1 — the exact failure R9 exists to prevent,
+  reintroduced by usage. Also: flip the slot's `mounted` flag when mounting
+  (it gates fetching), and note the flag is a hand-maintained claim about a
+  SwiftUI call site — the Slice B reviewer must grep-verify the call site.
   **Standard-module bar honesty (review 2026-08-12):** `displayProgress` is seconds-precise while the printed figures are whole-hour; at 59h59m of a 60h standard the bar renders visually full beside "1h remaining". Drive the bar fill from the SAME whole-hour figures the text prints (`reclaimedHours / standardHours`), or reserve a visible sliver below 1.0 — a full-looking bar next to "remaining" copy reads as met, which is the §2.3 dishonesty class. Add a test pinning bar-fill vs printed-figure agreement at the 59h59m boundary.
 - [ ] **Step 3: Simulator screenshots per reachable state** (light + dark) via `TITHE_DEMO_DATA`; attach to report. Sign-in gate limits reachability — say which states were screenshotted vs review-only.
 - [ ] **Step 4: Commit** — `feat(home): HomeView renders the resolver's ten states`.
