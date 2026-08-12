@@ -88,14 +88,17 @@ keeps the sliders (founder was indifferent between sliders and `switch.2`;
 sliders chosen as closer to the comp's two-rail glyph). The comp's exact custom
 glyphs remain reproducible later via custom SF Symbol assets if wanted.
 
-## R10a — PROPOSED, awaiting visual confirm: selected-tab tile treatment
-Founder direction (2026-08-12): the active tab gets a tile — dark mode = brown
-fill, baby-blue (#A8C8E6) outline, blue icon + label; light mode inverse = pale
-blue (#A8C8E6) fill, brown (#1E1515) outline, brown icon + label. Intended to
-carry tab-bar separation so the bar itself can stay ground-colored (comp's own
-construction) in both modes. Rendered for review (tabbar-review-v2.html): dark
-fill variant D1 (ground-brown) vs D2 (7% bone card wash). NOT ruled; do not
-implement until the founder picks.
+## R10a — RULED (2026-08-12): selected-tab tile treatment + bar construction
+The active tab gets a tile. Dark mode: **D2** — fill is the espresso card wash
+(7% bone, the cardBg construction), 1.5px baby-blue (#A8C8E6) outline, blue
+icon + label, so the tile reads as a raised surface matching the cards above
+it. Light mode: pale-blue (#A8C8E6) fill, 1.5px brown (#1E1515) outline, brown
+icon + label. Idle tabs keep the tabIdle role in both modes.
+**The bar question is SETTLED by this treatment**: the bar ships ground-colored
+in both modes (the comp's own construction — its light bar tint IS the ground
+color); the "separated dark bar" alternative is dead.
+Open from the same review round: tab-label weight/size (options 1–4 on the v3
+page) — unruled; the shipped 12px/medium/0.06em stands until the founder picks.
 
 ## R9 — All app imagery is dynamic slots, rotated remotely (2026-08-12)
 No hardcoded image references on any surface. Named slots (home-hero,
