@@ -32,6 +32,14 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     @Published var isLoading = false
     @Published var errorMessage: String?
 
+    /// True once the auth-state listener has fired at least once — i.e. the
+    /// Keychain-backed session restore has ANSWERED, whether with a user or
+    /// with nil. `currentUser` alone cannot distinguish "not restored yet"
+    /// from "genuinely signed out", and the splash handoff (SplashHandoff)
+    /// needs that distinction or every signed-in cold launch would flash the
+    /// sign-in gate. Never resets: the first answer is the boot answer.
+    @Published private(set) var hasRestoredInitialAuth = false
+
     // MARK: - Private State
 
     private var currentNonce: String?
@@ -46,6 +54,10 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         // Listener fires immediately on launch if a user session exists.
         authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             self?.currentUser = user
+            // The restore has answered — the splash may hand off (see the
+            // property's doc). Set AFTER currentUser so a reader woken by this
+            // flag never sees a stale nil user.
+            self?.hasRestoredInitialAuth = true
             // Tag Crashlytics with user ID for attributable crash reports
             Crashlytics.crashlytics().setUserID(user?.uid ?? "")
         }

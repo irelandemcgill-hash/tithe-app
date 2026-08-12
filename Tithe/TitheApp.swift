@@ -42,6 +42,20 @@ struct TitheApp: App {
     /// 0 = System, 1 = Light, 2 = Dark — mirrors SettingsView
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
 
+    /// Splash handoff (flow board "Tithe Splash"): the crossfade collapses to
+    /// a cut under Reduce Motion, mirroring the comp's reduced-motion opt-out.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// True while SplashView covers the root Group. Starts true — the splash
+    /// is the first frame — and flips exactly once, when `bootIsReady`.
+    @State private var splashVisible = true
+
+    /// The auth-restore watchdog: flips true `SplashHandoff.authRestoreCeiling`
+    /// after the splash mounts, releasing `bootIsReady` even if the Firebase
+    /// auth-state callback never answers (see SplashHandoff's doc — the wait
+    /// is deliberately fail-OPEN, landing on Gate 2's sign-in).
+    @State private var authWaitExpired = false
+
     let container: ModelContainer
 
     /// How the store above was opened. Read by `body`: `.ephemeral` blocks the
@@ -261,6 +275,20 @@ struct TitheApp: App {
                 completeOnce(true)
             }
         }
+    }
+
+    /// Whether the boot gates have resolved far enough to show the real root.
+    /// The decision itself is pure (`SplashHandoff.isReady`, table-tested);
+    /// this just feeds it the three live inputs. Store and onboarding resolve
+    /// synchronously in `init()`; the auth restore is the one genuinely async
+    /// gate, and only matters once onboarding is behind the member.
+    private var bootIsReady: Bool {
+        SplashHandoff.isReady(
+            storeIsEphemeral: storeOutcome == .ephemeral,
+            onboardingComplete: onboardingState.isOnboardingComplete,
+            authRestored: authService.hasRestoredInitialAuth,
+            authWaitExpired: authWaitExpired
+        )
     }
 
     private var colorSchemeOverride: ColorScheme? {
@@ -828,6 +856,41 @@ struct TitheApp: App {
             // OS-rendered and unaffected by this. VoiceOver, contrast, and
             // motion accommodations are untouched.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            // Splash (flow board "Tithe Splash", espresso instance): covers
+            // the root Group from the first frame until the boot gates have
+            // resolved, then crossfades out — a cut under Reduce Motion. An
+            // overlay rather than a ZStack branch so the Group beneath mounts
+            // on frame one and its own gate logic runs undisturbed; the
+            // static launch screen is the same #1E1515 ground (LaunchBackground
+            // in Info.plist), so launch -> splash -> root is one surface.
+            .overlay {
+                if splashVisible {
+                    SplashView()
+                        .zIndex(1)
+                        .transition(.opacity)
+                }
+            }
+            // The watchdog clock. Runs from first frame; if the splash has
+            // already handed off by the time it fires, flipping the flag is
+            // inert (the onChange below guards on `splashVisible`).
+            .task {
+                try? await Task.sleep(
+                    nanoseconds: UInt64(SplashHandoff.authRestoreCeiling * 1_000_000_000)
+                )
+                authWaitExpired = true
+            }
+            // `initial: true` covers the fast launch, where every gate input
+            // is already resolved before the first frame and no onChange
+            // would otherwise fire — the D2 case where the member never sees
+            // an indicator and barely sees the splash.
+            .onChange(of: bootIsReady, initial: true) { _, ready in
+                guard ready, splashVisible else { return }
+                if reduceMotion {
+                    splashVisible = false
+                } else {
+                    withAnimation(.easeInOut(duration: 0.3)) { splashVisible = false }
+                }
+            }
         }
         .modelContainer(container)
     }
