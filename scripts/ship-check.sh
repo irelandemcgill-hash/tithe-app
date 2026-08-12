@@ -200,7 +200,27 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   sentence instead of nil dies on the §2.3 pin; (7) unreadable sentence set
 #   to the empty title dies on distinctness AND the verbatim pin; (8) truncated
 #   scheduleTabDeniedBody dies on its pin.
-MIN_IOS_TESTS=761
+# 2026-08-12 Slice C review closeout (permission-needed demoted to a banner): +1 = 762
+#   The reviewer's ruling: this tab renders SwiftData schedules, calendar access
+#   governs a different feature, so the takeover blanking a working board was an
+#   incomplete comp adaptation. displayState collapsed to THREE screen states
+#   (unreadable > empty > normal — the empty<->unreadable both-directions mutant
+#   still dies) and the permission fact now feeds one derived banner flag,
+#   ScheduleMonthView.showsCalendarPermissionBanner, rendered as a persistent
+#   non-dismissible banner above the board in normal AND empty.
+#    1 testCalendarPermissionBannerTable — the banner fact's whole table (shown
+#      in normal+empty when the permission fact holds, never otherwise, absent
+#      in unreadable — documented choice) plus the sync-off row composed
+#      through isCalendarPermissionMissing
+#   testDisplayStateTable shrank to the three-state contract (same test, count
+#   unchanged); testPermissionBannerSharesTheSettingsCopySource re-pins the
+#   body line, which grew the second exit ("or turn off Sync with Calendar in
+#   Tithe's Settings") for the member who revoked access deliberately.
+#   Mutation-verified: (a) empty<->unreadable arm swap dies in both directions;
+#   (b) syncEnabled conjunct dropped dies in the truth table AND the composed
+#   banner row; (c) banner suppressed in .empty dies on the empty row of the
+#   banner table; (d) second-exit clause truncated from the body dies on its pin.
+MIN_IOS_TESTS=762
 MIN_BACKEND_TESTS=18
 
 FAILED=0
