@@ -97,8 +97,23 @@ icon + label. Idle tabs keep the tabIdle role in both modes.
 **The bar question is SETTLED by this treatment**: the bar ships ground-colored
 in both modes (the comp's own construction — its light bar tint IS the ground
 color); the "separated dark bar" alternative is dead.
-Open from the same review round: tab-label weight/size (options 1–4 on the v3
-page) — unruled; the shipped 12px/medium/0.06em stands until the founder picks.
+## R10b — RULED (2026-08-12): tab labels appear on the ACTIVE tab only
+Option C from the labels-vs-icon-only review (tabbar-review-v4). Idle tabs are
+icon-only quiet glyphs; the selected tab names itself inside the R10a tile.
+This supersedes the pending label-size question (options 1–4 die with the idle
+labels); the active label keeps the shipped spec (12px Medium, 0.06em/0.72pt).
+Idle icons may take modestly more room (mock used ~26pt vs 23) where UIKit's
+symbol configuration allows. Accepted cost, flagged at ruling time: idle
+vocabulary teaching is reduced (an unlabeled waveform reads "audio" until
+selected); the selected state carrying its name is the mitigation.
+
+## R11 — RULED (2026-08-12): no hamburger / drawer navigation
+Founder raised the Oura hybrid (tab bar + top-corner hamburger); ruled against
+after consultation. Five tabs are the entire navigation vocabulary; Settings IS
+the overflow surface; screens that need reach without tab-worthiness get
+contextual entry points from the surface that owns them (spec's contextual-
+modules principle), never a global drawer. Revisit honestly only if the product
+grows real surface area (multiple report types, integrations, shop).
 
 ## R9 — All app imagery is dynamic slots, rotated remotely (2026-08-12)
 No hardcoded image references on any surface. Named slots (home-hero,
