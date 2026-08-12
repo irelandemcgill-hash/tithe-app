@@ -70,3 +70,28 @@ the in-flight program). Board captions saying "Calendar" (tab) and "Begin"
 | D11 | R8 sweep needed: paper ink `#2B1F14` family (Splash/Permissions THEME), Permissions espresso ground `#2B1F14` → `#1E1515`; near-espresso unenumerated values (deviceBg `#181110`, scrims `rgba(20,14,14,·)`/`rgba(20,14,12,·)`, sign-in gradient `rgba(24,18,18,·)`) → R8-spirit recolor, alphas preserved (imagery-lane precedent) — each flagged as judgment at the site | Mechanical, per lane |
 | D12 | Imagery: Sign In full-bleed (woman-lamb-ledge) + Manifesto 5 beats (poolside-towel, convertible-cream, journaling-blue-sofa, whiskey-cash, lamb-velvet) — all become R9 slots; scrim/geometry in the slot component | Slots registered per lane, R9 |
 | D13 | Fonts: comps require Neue Haas Bold/Medium/Roman + Futura Cyrillic Book — the app already bundles equivalents (TitheTypography faces) | No new fonts |
+
+### D-rulings (founder, 2026-08-12)
+
+- **D1 RULED: subheading OUT of the splash** (recommendation accepted: seen every
+  cold launch, unreadable on fast ones, dulls with repetition; the line already
+  headlines the sign-in about panel). One documented mount point remains at the
+  lockup for reversal.
+- **D3 RULED:** the manifesto closer becomes "You already know what it's worth.
+  Now reclaim it."
+- **D6 RULED: REMINDERS.** The notifications step ships the props-default
+  register ("Don't leave it to willpower." / "Allow notifications so Tithe can
+  remind you when a session is coming up, keep you on track, and let you know
+  when your time has paid off."). This supersedes the STEPS-fallback "no
+  reminders, no streaks" register FOR THIS SURFACE. Product wiring must make
+  the three promises code-true (upcoming-session reminder, on-track, value
+  delivered) — any unbacked promise is reported before the copy ships, never
+  shipped as aspiration.
+- **D8 RULED:** Health footnote becomes "Tithe reads steps, active minutes,
+  calories, and workouts — only what verifies your goal. Nothing else."
+  (code-true set; keep in sync with entitlements).
+- **D10 RULED: pricing CONFIRMED as written** ("Fourteen days, then $9.99 a
+  month or $79.99 a year."). Founder's reply was the single word "correct",
+  interpreted as confirmation — if the intent was "correct the numbers," this
+  ruling reverses on receipt of the real figures.
+- **R10c** (same round): iOS 26 system pill accepted as satisfying R10a.
