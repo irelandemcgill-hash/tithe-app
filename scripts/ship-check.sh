@@ -168,7 +168,52 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #        testTruthOrderPrefersRemoteThenCacheThenBundled — "remote ok, cache
 #        warm: expected remote", got cached. M1 and M2 are the blanking
 #        mutants R9 exists to forbid; M3 is the one that fails silently.
-MIN_IOS_TESTS=768
+# 2026-08-12 imagery-slots closeout (review: the system rendered nothing while
+#   claiming it shipped): +10 = 778. welcomeBackdrop is now MOUNTED on
+#   Screen1_Thesis — the first live call site — and homeHero is honestly
+#   REGISTERED, NOT MOUNTED (Slice B), with fetching gated per-slot. The
+#   truth-order fixtures moved to welcomeBackdrop for that reason. Additions:
+#    5 ImageryTruthOrderTests    — an unmounted slot costs ZERO fetches and
+#      publishes no resolution; the debounce window is literally 30 minutes;
+#      a failed manifest fetch does not start the window (offline retries
+#      every foreground — deliberate); a byte-identical re-download keeps the
+#      resolution's content identity stable (the cross-fade key, so no alpha
+#      dip for a non-change); corrupt cached bytes are EVICTED on decode
+#      failure, then descend to the bundle.
+#    3 ImageryDownloadCeilingTests — the per-image ceiling now bites BEFORE
+#      buffering (collectWithinCeiling is generic so this is testable without
+#      a network): declared oversize refused reading 0 bytes; undeclared
+#      oversize aborted mid-stream having consumed <= ceiling; exact-ceiling
+#      body delivered intact.
+#    1 ImageryScrimTests          — the AA floor recomputed from the LIVE
+#      palette constants (espresso800, heroTextPrimary, AppColor.cream), not
+#      trusted from the comment, with a tightness check so a palette ruling
+#      breaks the suite instead of silently invalidating 0.62. (The comment's
+#      hand figures were corrected: 4.41/4.72, not 4.45/4.76.)
+#    1 ImagerySlotRegistryTests   — the mount inventory as a literal: exactly
+#      welcomeBackdrop is mounted today. (Also: the vacuous aspect test that
+#      only asserted CGFloat Equatable was replaced by one pinning the ratio
+#      as load-bearing contract data; net count unchanged by that swap.)
+#   Mutation-verified, ten mutants, each reverted by inverse edit:
+#     M1  resolveAll iterates allCases ignoring `mounted`: killed by
+#         testAnUnmountedSlotCostsZeroFetches (homeHero URL downloaded).
+#     M2  declared-length refusal dropped: killed — 9 bytes consumed, not 0.
+#     M3  buffer-whole-then-check (the reviewed bug): killed — 10,000 bytes
+#         consumed, not <= 65.
+#     M4  legibilityFloor 0.62 -> 0.50: killed by the live-palette recompute
+#         (3.21:1 and 3.14:1 against 4.5).
+#     M5  refreshInterval widened to a year: killed (31536000 != 1800).
+#     M6  lastManifestFetch stamped unconditionally: killed — the offline
+#         foreground stopped retrying (1 fetch where 2 were required).
+#     M7  content identity minted per resolve (UUID): killed — byte-identical
+#         refresh changed identity.
+#     M8  corrupt-cache eviction skipped: killed — removals [] and the bytes
+#         still on disk.
+#     M9  homeHero flipped to mounted: killed by 3 tests (inventory pin,
+#         contract pin, zero-fetch cost).
+#     M10 ratio-blind Geometry equality: killed — aspect(1.5) == aspect(4/3)
+#         waved through.
+MIN_IOS_TESTS=778
 MIN_BACKEND_TESTS=18
 
 FAILED=0

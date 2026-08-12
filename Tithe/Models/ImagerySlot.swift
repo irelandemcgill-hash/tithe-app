@@ -24,15 +24,22 @@ import Foundation
 // (`Tithe Tabs.dc.html`) is the evidence for what else carries imagery, and
 // it carries LESS than the lane brief assumed. Every candidate, judged:
 //
-//   homeHero        SHIPPED. The comp's one full-bleed editorial surface
-//                   (`homeImage`, a six-option rotation — the founder was
-//                   already rotating this by hand in the design tool, which
-//                   is the whole argument for R9).
-//   welcomeBackdrop SHIPPED. Named verbatim in R9. The surface exists
-//                   (Screen1_Thesis) and the intent is already on disk: a
-//                   dead `TithePhotoBackdrop` component plus four orphaned
-//                   photo imagesets (SignInPhoto / ProblemPhoto /
-//                   IntentPhoto / AuditPhoto) that nothing references.
+//   homeHero        REGISTERED — NOT MOUNTED. The comp's one full-bleed
+//                   editorial surface (`homeImage`, a six-option rotation —
+//                   the founder was already rotating this by hand in the
+//                   design tool, which is the whole argument for R9). Home is
+//                   owned by Slice B, which mounts this slot on that surface;
+//                   until Slice B flips `mounted`, the service spends zero
+//                   Firestore reads and zero downloads on it.
+//   welcomeBackdrop LIVE. Named verbatim in R9, and mounted: Screen1_Thesis
+//                   renders it through `EditorialImageView` as the welcome
+//                   surface's full-bleed ground — the system's first live
+//                   call site, and the surface on which R9's "rotatable
+//                   without a release" is true today. The intent was already
+//                   on disk before this lane: a dead `TithePhotoBackdrop`
+//                   component plus four orphaned photo imagesets
+//                   (SignInPhoto / ProblemPhoto / IntentPhoto / AuditPhoto)
+//                   that nothing references.
 //
 //   splashBackdrop  NOT ADDED — there is no splash surface to hold it.
 //                   The app uses Xcode's generated launch screen
@@ -64,6 +71,10 @@ enum ImagerySlot: String, CaseIterable {
     /// Deliberately the same string as the case name so the console shows
     /// `homeHero`, not an opaque code.
     var manifestField: String { rawValue }
+
+    /// True when a surface actually renders this slot today — see
+    /// `ImagerySlotContract.mounted` for what hangs on it.
+    var isMounted: Bool { contract.mounted }
 
     var contract: ImagerySlotContract { ImagerySlotContract.registry[self]! }
 }
@@ -120,7 +131,9 @@ struct ImagerySlotContract: Equatable {
     /// │                                                                   │
     /// │  `homeHero-default` and `welcomeBackdrop-default` are currently    │
     /// │  SOLID #1E1515 RECTANGLES at 402x882, generated so the slot        │
-    /// │  system is fully exercisable now. They are placeholders, not art. │
+    /// │  system is fully exercisable now. They are placeholders, not art  │
+    /// │  — and `welcomeBackdrop` is LIVE on the welcome surface, so a      │
+    /// │  member sees its placeholder until the real art lands.            │
     /// │                                                                   │
     /// │  To finish: drop the real editorial PNG/JPG into                   │
     /// │    Tithe/Assets.xcassets/<name>.imageset/                          │
@@ -132,10 +145,23 @@ struct ImagerySlotContract: Equatable {
     /// │  founder's imagery pipeline.)                                     │
     /// │                                                                   │
     /// │  DO NOT ship a build to the founder walk with these in place.     │
+    /// │  Each imageset folder carries a FOUNDER-ASSETS-PENDING.md marker  │
+    /// │  saying the same; delete the marker when the real art lands.      │
+    /// │  Tracked in .planning/PRE-SHIP-CHECKLIST.md (Family 5).           │
     /// └───────────────────────────────────────────────────────────────────┘
     let defaultAssetName: String
 
     let scrim: Scrim
+
+    /// Whether any surface actually renders this slot TODAY. The service
+    /// resolves (manifest URL download, cache read, resolution publish) ONLY
+    /// mounted slots, so a registered-but-unmounted slot costs zero Firestore
+    /// reads and zero downloads — the app must not spend the member's data on
+    /// an image no surface displays. Slice B flips `homeHero` to true in the
+    /// same change that mounts it on Home. Pinned by
+    /// `testExactlyTheWelcomeSlotIsMountedToday` and, on the cost side, by
+    /// `testAnUnmountedSlotCostsZeroFetches`.
+    let mounted: Bool
 
     // MARK: - The registry
 
@@ -146,14 +172,16 @@ struct ImagerySlotContract: Equatable {
             focalX: 0.52,
             focalY: 0.30,
             defaultAssetName: "homeHero-default",
-            scrim: .editorialFade
+            scrim: .editorialFade,
+            mounted: false   // Home is Slice B's surface; it flips this.
         ),
         .welcomeBackdrop: ImagerySlotContract(
             geometry: .fill,
             focalX: 0.50,
             focalY: 0.40,
             defaultAssetName: "welcomeBackdrop-default",
-            scrim: .backdrop
+            scrim: .backdrop,
+            mounted: true    // Screen1_Thesis, via EditorialImageView.
         ),
     ]
 }
@@ -177,8 +205,8 @@ extension ImagerySlotContract.Scrim {
     /// scrim is the espresso anchor #1E1515 = rgb(30,21,21) (founder ruling
     /// R8) composited at alpha over white:
     ///
-    ///   alpha 0.60 -> rgb(120, 115, 115), relative luminance 0.174 -> 4.45:1  ✗
-    ///   alpha 0.62 -> rgb(116, 110, 110), relative luminance 0.159 -> 4.76:1  ✓
+    ///   alpha 0.60 -> rgb(120, 115, 115), relative luminance 0.174 -> 4.41:1  ✗
+    ///   alpha 0.62 -> rgb(116, 110, 110), relative luminance 0.159 -> 4.72:1  ✓
     ///
     /// So 0.62 is the floor, and every band of every scrim that is allowed to
     /// carry text holds at or above it. This is the mechanism behind R9's
@@ -186,7 +214,12 @@ extension ImagerySlotContract.Scrim {
     /// of the ramp, not of the photograph, so it survives any rotation the
     /// founder makes from the console without anyone re-checking contrast.
     ///
-    /// Pinned by `ImageryScrimTests.testEveryTextBearingBandClearsTheAAFloor`.
+    /// Pinned twice: `ImageryScrimTests.testEveryTextBearingBandClearsTheAAFloor`
+    /// holds the ramp to this floor, and `testTheAAFloorIsComputedFromThe
+    /// LivePalette` RECOMPUTES the derivation above from the live palette
+    /// constants — so a future palette ruling (R8-style) that shifts the
+    /// espresso anchor or the cream breaks the suite instead of silently
+    /// invalidating this number.
     static let legibilityFloor: Double = 0.62
 
     /// The fraction of the slot's height that is deliberately allowed BELOW
@@ -222,7 +255,9 @@ extension ImagerySlotContract.Scrim {
     ///   2. FLOOR: the 0.50 @ 14% and 0.48 @ 46% stops are raised to 0.62.
     ///      Both sit in bands the comp lays text into (the date row at the top,
     ///      the bottom-aligned headline/CTA stack), and at the comp's values a
-    ///      light photograph would take that text to 3.4:1. The trough itself
+    ///      light photograph would take that text to ~3.0–3.2:1 (cream over an
+    ///      alpha-0.48 espresso wash on white measures 3.0:1; over 0.50, 3.2:1)
+    ///      — well under the 4.5:1 AA line. The trough itself
     ///      (0.34) is untouched and merely moves 2% later, so the photograph
     ///      opens up exactly as designed.
     var ramp: [ImageryScrimStop] {

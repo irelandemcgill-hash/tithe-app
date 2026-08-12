@@ -227,6 +227,13 @@ service cloud.firestore {
     // photographs themselves are already served from a public bucket — this
     // document is strictly less sensitive than the images it names.
     //
+    // As with inviteTokens above (where the same fact forces the opposite
+    // rule), `allow read` covers `list` as well as `get`: an anonymous caller
+    // can enumerate every document under /imagery and every URL in them, not
+    // just fetch `current` by name. Acceptable here for the same reason the
+    // read is public at all — the URLs are Tithe's own editorial photography,
+    // identical for every reader, so listing reveals nothing `get` would not.
+    //
     // Scope is `imagery/{docId}`, NOT a wildcard: it cannot be widened by
     // adding a subcollection later without editing this rule.
     //

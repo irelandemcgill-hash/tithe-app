@@ -5,12 +5,16 @@ import SwiftUI
 // "Legibility scrim and fixed geometry live in the SLOT COMPONENT so no
 //  rotated image can break text contrast or shift layout."
 //
-// This is the only place in the app that renders editorial photography. It
-// takes a SLOT, never an image, and it reads the slot's contract for every
-// visual decision — geometry, crop anchor, scrim, dissolve. There is no
-// per-image tuning anywhere, and no API for adding any: that is what makes it
-// safe for the founder to swap a photograph from the Firebase console without
-// anyone re-checking contrast or re-measuring a layout.
+// This is the only component sanctioned to render editorial photography, and
+// it has ONE live call site today: `Screen1_Thesis` mounts `.welcomeBackdrop`
+// as the welcome surface's full-bleed ground. (`homeHero` is registered but
+// unmounted — Slice B owns Home and mounts it there; see the registry notes
+// in `ImagerySlot.swift`.) It takes a SLOT, never an image, and it reads the
+// slot's contract for every visual decision — geometry, crop anchor, scrim,
+// dissolve. There is no per-image tuning anywhere, and no API for adding any:
+// that is what makes it safe for the founder to swap a photograph from the
+// Firebase console without anyone re-checking contrast or re-measuring a
+// layout.
 //
 // Four guarantees, in the order they matter:
 //
@@ -64,12 +68,14 @@ struct EditorialImageView<Content: View>: View {
     private var resolution: ImageryService.Resolution? { imagery.resolutions[slot] }
     private var image: UIImage? { resolution?.image }
 
-    /// Changes when a different decoded image arrives — a rotation, or the
-    /// cache/remote upgrade after a cold start. Drives the cross-fade.
-    private var imageIdentity: Int {
-        guard let image else { return 0 }
-        return ObjectIdentifier(image).hashValue
-    }
+    /// Changes when a DIFFERENT picture arrives — a rotation, or the
+    /// cache/remote upgrade after a cold start — and drives the cross-fade.
+    /// Keyed on the resolution's CONTENT identity (a digest of the bytes /
+    /// the bundled asset name), not on the `UIImage` instance: a refresh that
+    /// re-downloads byte-identical bytes decodes to a new object every time,
+    /// and keying on the object made that non-event cross-fade — a visible
+    /// alpha dip for no change.
+    private var imageIdentity: String { resolution?.imageIdentity ?? "" }
 
     /// The surface the photograph sits on and dissolves into.
     ///
@@ -133,16 +139,27 @@ struct EditorialImageView<Content: View>: View {
     /// that is. For `.editorialFade` the allowed region starts at the band's
     /// lower edge (0.46), which is exactly where the comp's own bottom-aligned
     /// Home stack begins; a caller cannot accidentally put a headline in the
-    /// photograph's open band, because the component will not lay it there.
+    /// photograph's open band, because the component will not lay it there —
+    /// content is confined to a frame that ENDS at the band's lower edge and
+    /// clipped, so content that outgrows the allowed region truncates at the
+    /// band boundary rather than overflowing upward into the photograph's
+    /// open band, where the scrim is deliberately below the AA floor.
+    ///
+    /// (The clip is SwiftUI layout and therefore review-only per the house
+    /// convention; the band it enforces — 0.14...0.46 — IS pinned, in
+    /// `ImageryScrimTests`.)
     @ViewBuilder
     private var placedContent: some View {
         if let band = contract.scrim.photographicBand {
             GeometryReader { geo in
-                VStack(spacing: 0) {
-                    Spacer(minLength: geo.size.height * band.upperBound)
-                    content()
-                }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
+                content()
+                    .frame(
+                        width: geo.size.width,
+                        height: geo.size.height * (1 - band.upperBound),
+                        alignment: .bottom
+                    )
+                    .clipped()
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .bottom)
             }
         } else {
             content()

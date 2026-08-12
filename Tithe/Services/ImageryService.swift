@@ -1,3 +1,4 @@
+import CryptoKit
 import FirebaseFirestore
 import Foundation
 import UIKit
@@ -65,6 +66,14 @@ final class ImageryService: ObservableObject {
 
         let image: UIImage?
         let source: Source
+
+        /// Content identity: a digest of the image BYTES (or the bundled
+        /// asset's name), not the decoded object. The component keys its
+        /// cross-fade on this, so a refresh that re-downloads byte-identical
+        /// bytes — which decodes to a brand-new `UIImage` instance — reads as
+        /// "same picture, no transition" instead of a visible alpha dip.
+        /// Pinned by `testByteIdenticalRefreshKeepsTheImageIdentityStable`.
+        let imageIdentity: String
     }
 
     @Published private(set) var resolutions: [ImagerySlot: Resolution] = [:]
@@ -81,6 +90,10 @@ final class ImageryService: ObservableObject {
     struct Cache {
         var read: (ImagerySlot) -> Data?
         var write: (ImagerySlot, Data) -> Void
+        /// Evicts ONE slot's entry — used when cached bytes no longer decode
+        /// (a torn write, disk corruption), so the same corrupt file is not
+        /// re-read and re-failed on every subsequent launch.
+        var remove: (ImagerySlot) -> Void
         var clearAll: () -> Void
     }
 
@@ -94,9 +107,19 @@ final class ImageryService: ObservableObject {
     /// editorial cadence — the founder swapping a photograph — not live, so
     /// every foreground hitting Firestore would be churn for no member-visible
     /// gain. Thirty minutes means a rotation lands within one sitting without
-    /// the app polling the console.
-    private static let refreshInterval: TimeInterval = 30 * 60
+    /// the app polling the console. Internal (not private) solely so
+    /// `testTheDebounceWindowIsThirtyMinutes` can pin the value — a mutant
+    /// that widens this to a year turns "within one sitting" into "next month"
+    /// with every behavioural test still green.
+    static let refreshInterval: TimeInterval = 30 * 60
 
+    /// Set ONLY on a successful manifest fetch — deliberately. A failed fetch
+    /// (offline, rules denial, absent document) leaves it untouched, so the
+    /// NEXT foreground retries immediately instead of serving a stale rotation
+    /// for a full window because a fetch that never happened "counted".
+    /// Offline members therefore retry on every foreground; that is the
+    /// intended trade. Pinned by
+    /// `testAFailedManifestFetchDoesNotStartTheDebounceWindow`.
     private var lastManifestFetch: Date?
 
     /// Guards against a second refresh starting while one is in flight (two
@@ -120,8 +143,8 @@ final class ImageryService: ObservableObject {
 
     // MARK: - Lifecycle
 
-    /// Cold-start warm: resolves every slot from cache-then-bundled, with no
-    /// network. Call once at launch.
+    /// Cold-start warm: resolves every MOUNTED slot from cache-then-bundled,
+    /// with no network. Call once at launch.
     ///
     /// Why this is async rather than done synchronously in `init`: reading the
     /// cache directory is disk I/O, and R9's "no blocking of first paint ever"
@@ -137,7 +160,8 @@ final class ImageryService: ObservableObject {
     /// `.active`; it no-ops until `refreshInterval` has elapsed.
     ///
     /// Never throws and never blanks: a manifest that fails to load resolves
-    /// every slot through the same cache-then-bundled path `prime()` uses.
+    /// every mounted slot through the same cache-then-bundled path `prime()`
+    /// uses.
     func refresh(force: Bool = false) async {
         guard !refreshInFlight else { return }
         if !force, let last = lastManifestFetch,
@@ -162,7 +186,14 @@ final class ImageryService: ObservableObject {
     }
 
     private func resolveAll(manifest: [String: Any]) async {
-        for slot in ImagerySlot.allCases {
+        // MOUNTED slots only. A slot that no surface renders must cost
+        // nothing: no download of its manifest URL, no cache read, no
+        // published resolution. `homeHero` sits in the registry fully
+        // contracted but unmounted until Slice B mounts it on Home — until
+        // then it is a name, not a fetch. Pinned by
+        // `testAnUnmountedSlotCostsZeroFetches` (the mutant that iterates
+        // `allCases` regardless dies there).
+        for slot in ImagerySlot.allCases where slot.isMounted {
             let resolution = await resolve(slot, manifest: manifest)
             resolutions[slot] = resolution
         }
@@ -186,7 +217,11 @@ final class ImageryService: ObservableObject {
                     await Task.detached(priority: .utility) {
                         cache.write(slot, data)
                     }.value
-                    return Resolution(image: image, source: .remote)
+                    return Resolution(
+                        image: image,
+                        source: .remote,
+                        imageIdentity: Self.contentIdentity(of: data)
+                    )
                 }
                 // Reached the bytes but they are not an image — a truncated
                 // download or a console URL pointing at an HTML error page.
@@ -207,19 +242,48 @@ final class ImageryService: ObservableObject {
         let cachedData = await Task.detached(priority: .utility) {
             cache.read(slot)
         }.value
-        if let cachedData, let image = UIImage(data: cachedData) {
-            return Resolution(image: image, source: .cached)
+        if let cachedData {
+            if let image = UIImage(data: cachedData) {
+                return Resolution(
+                    image: image,
+                    source: .cached,
+                    imageIdentity: Self.contentIdentity(of: cachedData)
+                )
+            }
+            // Bytes on disk that no longer decode — a torn write or bit rot.
+            // Left in place, the same corrupt file is re-read and re-failed
+            // on every launch until a fresh remote happens to overwrite it.
+            // Evict, so the next resolve descends cleanly to the bundle.
+            TitheLog.general.error(
+                "[Imagery] \(slot.rawValue): cached bytes did not decode — evicting the corrupt entry"
+            )
+            await Task.detached(priority: .utility) {
+                cache.remove(slot)
+            }.value
         }
 
         // 3. Bundled default. The floor — this is why there is always an image.
         if let image = UIImage(named: slot.contract.defaultAssetName, in: bundle, with: nil) {
-            return Resolution(image: image, source: .bundled)
+            return Resolution(
+                image: image,
+                source: .bundled,
+                imageIdentity: "bundled:\(slot.contract.defaultAssetName)"
+            )
         }
 
         TitheLog.general.error(
             "[Imagery] \(slot.rawValue): bundled default '\(slot.contract.defaultAssetName)' is MISSING from the asset catalog"
         )
-        return Resolution(image: nil, source: .missing)
+        return Resolution(image: nil, source: .missing, imageIdentity: "missing:\(slot.rawValue)")
+    }
+
+    /// SHA-256 of the image bytes, as the resolution's content identity.
+    /// A digest rather than `Data.hashValue` because Foundation's `Data` hash
+    /// reads only a prefix of the bytes — and editorial JPEGs share headers,
+    /// which is exactly the collision that would make two different
+    /// photographs read as "the same picture".
+    nonisolated static func contentIdentity(of data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     // MARK: - Manifest parsing (pure seam)
@@ -253,14 +317,55 @@ final class ImageryService: ObservableObject {
         var request = URLRequest(url: url)
         // A hero image is never worth stalling a foreground on.
         request.timeoutInterval = 15
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (bytes, response) = try await URLSession.shared.bytes(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw URLError(.badServerResponse)
         }
-        guard data.count <= maxImageBytes else {
-            // Refuse to cache or decode something pathological. Rotations are
-            // editorial JPEGs; the comp's are 273K-684K.
+        return try await collectWithinCeiling(
+            bytes,
+            declaredLength: http.expectedContentLength,
+            ceiling: maxImageBytes
+        )
+    }
+
+    /// Enforces the per-image ceiling BEFORE the bytes are buffered, twice
+    /// over: a response that DECLARES more than the ceiling
+    /// (`Content-Length`) is refused without reading a byte, and one that
+    /// under-declares — or declares nothing — is aborted the moment the
+    /// stream crosses it. The naive alternative, buffering the whole response
+    /// and then checking `data.count`, leaves the process holding however
+    /// many bytes a mis-pasted video/master URL cares to send before the
+    /// guard ever runs; on a phone that is an OOM kill, not a rejection.
+    ///
+    /// Generic over the byte sequence so the abort path is testable without a
+    /// network (the production `Download` seam is replaced wholesale in the
+    /// truth-order tests, so this guard would otherwise be unreachable from
+    /// XCTest): `ImageryDownloadCeilingTests` drives it with an in-memory
+    /// stream and asserts both refusals, including that the mid-stream abort
+    /// stops CONSUMING — the mutant that buffers first dies there.
+    nonisolated static func collectWithinCeiling<S: AsyncSequence>(
+        _ bytes: S,
+        declaredLength: Int64,
+        ceiling: Int
+    ) async throws -> Data where S.Element == UInt8 {
+        // Rejection one: the server told us it is too big. Refuse outright.
+        // (-1 means "no Content-Length"; a zero-or-positive declaration is
+        // trusted only in the rejecting direction — the stream guard below
+        // still backstops a lying header.)
+        if declaredLength > Int64(ceiling) {
             throw URLError(.dataLengthExceedsMaximum)
+        }
+        var data = Data()
+        data.reserveCapacity(declaredLength > 0 ? Int(declaredLength) : 256 * 1024)
+        for try await byte in bytes {
+            // Rejection two: abort AT the ceiling — never holding more than
+            // `ceiling` bytes — no matter what the header claimed. A body of
+            // exactly `ceiling` bytes still passes, matching the old
+            // `count <= max` rule.
+            guard data.count < ceiling else {
+                throw URLError(.dataLengthExceedsMaximum)
+            }
+            data.append(byte)
         }
         return data
     }
@@ -268,9 +373,11 @@ final class ImageryService: ObservableObject {
     // MARK: - Disk cache
 
     /// Per-image ceiling. An order of magnitude above the largest image in the
-    /// bundle today (684K), so no plausible editorial photograph trips it,
-    /// while a mis-pasted console URL pointing at a video cannot fill the
-    /// device.
+    /// bundle today (684K), so no plausible editorial photograph trips it.
+    /// Enforced BEFORE buffering (`collectWithinCeiling`): a mis-pasted
+    /// console URL pointing at a video or a print master is refused from its
+    /// declared length, or aborted mid-stream — never held in memory whole
+    /// and never written to the cache.
     nonisolated private static let maxImageBytes = 8 * 1024 * 1024
 
     /// Directory ceiling. The cache is keyed by SLOT, not by URL, so it holds
@@ -305,6 +412,19 @@ final class ImageryService: ObservableObject {
                     // nothing else — but a silent one would hide a full disk.
                     TitheLog.general.error(
                         "[Imagery] cache write failed for \(slot.rawValue): \(error.localizedDescription)"
+                    )
+                }
+            },
+            remove: { slot in
+                do {
+                    try FileManager.default.removeItem(
+                        at: cacheDirectory.appendingPathComponent(slot.rawValue)
+                    )
+                } catch CocoaError.fileNoSuchFile {
+                    // Already gone — eviction is idempotent.
+                } catch {
+                    TitheLog.general.error(
+                        "[Imagery] cache eviction failed for \(slot.rawValue): \(error.localizedDescription)"
                     )
                 }
             },

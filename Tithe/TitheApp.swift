@@ -163,8 +163,10 @@ struct TitheApp: App {
         Task { await LaunchConfigService.shared.refresh() }
 
         // Editorial imagery slots (founder ruling R9). `prime()` resolves every
-        // slot from disk cache, falling back to the bundled default, with no
-        // network — so there is an image before the first paint asks for one.
+        // MOUNTED slot (today: `welcomeBackdrop` on the welcome surface) from
+        // disk cache, falling back to the bundled default, with no network — so
+        // there is an image before the first paint asks for one. Registered but
+        // unmounted slots (`homeHero`, until Slice B mounts it) cost nothing here.
         // `refresh()` then reads the rotation manifest. Both are off the first
         // paint's path by construction: neither is awaited, and the component
         // renders the ground until a resolution lands.
