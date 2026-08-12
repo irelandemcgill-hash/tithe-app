@@ -106,7 +106,14 @@ enum SplashHandoff {
     /// How long past splash mount the auth-restore wait may hold the gate.
     /// Generous against a real restore (the callback typically answers in
     /// milliseconds); small against a member staring at a stuck logo.
-    static let authRestoreCeiling: TimeInterval = 3.0
+    ///
+    /// DERIVED, not a second literal: the ceiling must be at least
+    /// `revealDelay + fillDuration` (3.4s) or the indicator is always cut
+    /// mid-fill and the rule's leave-when-full branch becomes production-
+    /// unreachable — the watchdog fires only after the bar has been allowed
+    /// to complete as the comp designs.
+    static let authRestoreCeiling: TimeInterval =
+        SplashIndicatorRule.revealDelay + SplashIndicatorRule.fillDuration
 
     static func isReady(
         storeIsEphemeral: Bool,

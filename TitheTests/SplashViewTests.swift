@@ -106,9 +106,16 @@ final class SplashViewTests: XCTestCase {
             ),
             "The auth restore never answered and the ceiling has passed — holding longer is the fail-closed hang the watchdog exists to forbid"
         )
-        // The ceiling itself is contract: ~3s of member-visible wait, not a
-        // value someone can quietly grow into an effectively unbounded hold.
-        XCTAssertEqual(SplashHandoff.authRestoreCeiling, 3.0)
+        // The ceiling itself is contract, pinned literally so changes are
+        // deliberate: it must be >= revealDelay + fillDuration (0.8 + 2.6)
+        // so the indicator can COMPLETE its fill as the comp designs before
+        // the watchdog fires — at anything lower the leave-when-full branch
+        // is production-unreachable. And it must not quietly grow into an
+        // effectively unbounded hold.
+        XCTAssertEqual(
+            SplashHandoff.authRestoreCeiling, 3.4, accuracy: 0.000000001,
+            "The ceiling must be >= revealDelay + fillDuration (3.4s) so the fill completes before the watchdog releases the gate"
+        )
     }
 
     /// Gate 0 (.ephemeral store) and Gate 1 (onboarding incomplete) are both

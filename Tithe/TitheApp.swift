@@ -877,6 +877,12 @@ struct TitheApp: App {
                 try? await Task.sleep(
                     nanoseconds: UInt64(SplashHandoff.authRestoreCeiling * 1_000_000_000)
                 )
+                // `try?` swallows CancellationError, so an early sleep exit
+                // would otherwise flip expiry immediately. Unreachable today
+                // (this .task lives for the WindowGroup's lifetime), but a
+                // future `id:` or a move onto a shorter-lived view would turn
+                // that into a watchdog firing at cancel time, not at 3.4s.
+                guard !Task.isCancelled else { return }
                 authWaitExpired = true
             }
             // `initial: true` covers the fast launch, where every gate input
