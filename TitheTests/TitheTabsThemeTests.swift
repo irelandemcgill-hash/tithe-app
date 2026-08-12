@@ -15,8 +15,8 @@ import UIKit
 // change is a red test and a choice, never a silent surprise nobody reviews.
 // Same contract as the colour pins in `BrandFontTests`.
 //
-// Why pin all 28 roles (25 adaptive + 3 photo-override) when only four have
-// call sites today: the bridge exists
+// Why pin all 31 roles (28 adaptive + 3 photo-override) when only a handful
+// have call sites today: the bridge exists
 // so Slices B–F consume the comp's palette instead of starting new token
 // systems. A role with no call site is exactly the one that can drift unnoticed.
 final class TitheTabsThemeTests: XCTestCase {
@@ -57,6 +57,12 @@ final class TitheTabsThemeTests: XCTestCase {
             ("inkFaint",     "inkFaint",          TitheTabsTheme.inkFaint,          "#1E1515 @0.68", "#F1F1EB @0.70"),
             ("inkFaintest",  "inkFaintest",       TitheTabsTheme.inkFaintest,       "#1E1515 @0.62", "#F1F1EB @0.64"),
             ("tabIdle",      "tabIdle",           TitheTabsTheme.tabIdle,           "#1E1515 @0.66", "#F1F1EB @0.68"),
+            // The three R10a rows have no THEME key: they are RULING values
+            // (R10a, 2026-08-12), reusing shieldInk/shieldText's pairing and
+            // cardBg's espresso wash — see the R10a section in the bridge.
+            ("(R10a)",       "tabActive",         TitheTabsTheme.tabActive,         "#1E1515 @1.00", "#A8C8E6 @1.00"),
+            ("(R10a)",       "tabActiveTileFill", TitheTabsTheme.tabActiveTileFill, "#A8C8E6 @1.00", "#F1F1EB @0.07"),
+            ("(R10a)",       "tabActiveTileStroke", TitheTabsTheme.tabActiveTileStroke, "#1E1515 @1.00", "#A8C8E6 @1.00"),
             ("hairline",     "hairline",          TitheTabsTheme.hairline,          "#1E1515 @0.14", "#F1F1EB @0.16"),
             ("gridLine",     "gridLine",          TitheTabsTheme.gridLine,          "#1E1515 @0.09", "#F1F1EB @0.10"),
             ("trackBg",      "trackFill",         TitheTabsTheme.trackFill,         "#1E1515 @0.10", "#F1F1EB @0.14"),
@@ -215,8 +221,12 @@ final class TitheTabsThemeTests: XCTestCase {
 
     /// What `makeTabBarAppearance()` actually produces, in both modes. This is
     /// the only place the bridge meets UIKit, and every value here is a comp
-    /// value: bar tint, top hairline, idle vs active item colour, label face and
-    /// the comp's 0.06em kern.
+    /// value or an R10a ruling value: bar tint, top hairline, idle vs active
+    /// item colour (`tabActive` since R10a — blue in espresso, brown in paper),
+    /// label face and the comp's 0.06em kern.
+    ///
+    /// Mutation-verified: shifting `tabActive`'s espresso value #A8C8E6 →
+    /// #A8C9E6 fails the espresso active-icon and active-label rows here.
     func testTabBarAppearanceCarriesTheCompTreatment() throws {
         let appearance = TitheTabsTheme.makeTabBarAppearance()
 
@@ -224,7 +234,7 @@ final class TitheTabsThemeTests: XCTestCase {
             (UIUserInterfaceStyle.light, "paper",
              "#FAF8F0 @0.92", "#1E1515 @0.14", "#1E1515 @0.66", "#1E1515 @1.00"),
             (UIUserInterfaceStyle.dark, "espresso",
-             "#1E1514 @0.92", "#F1F1EB @0.16", "#F1F1EB @0.68", "#F1F1EB @1.00"),
+             "#1E1514 @0.92", "#F1F1EB @0.16", "#F1F1EB @0.68", "#A8C8E6 @1.00"),
         ] {
             XCTAssertEqual(resolved(try XCTUnwrap(appearance.backgroundColor), style), bar,
                            "\(label): bar tint")
@@ -237,9 +247,13 @@ final class TitheTabsThemeTests: XCTestCase {
             XCTAssertEqual(resolved(try XCTUnwrap(item.selected.iconColor), style), ink,
                            "\(label): active icon")
 
+            // R10b: the idle label is CLEAR (icon-only idle tabs), the active
+            // label reads in tabActive. See testIdleTitlesAreHiddenPerR10b for
+            // the dedicated pin; this keeps the assembled-bar picture complete.
             let normalColor = item.normal.titleTextAttributes[.foregroundColor] as? UIColor
             let selectedColor = item.selected.titleTextAttributes[.foregroundColor] as? UIColor
-            XCTAssertEqual(resolved(try XCTUnwrap(normalColor), style), idle, "\(label): idle label")
+            XCTAssertEqual(resolved(try XCTUnwrap(normalColor), style), "#000000 @0.00",
+                           "\(label): idle label must be hidden (R10b)")
             XCTAssertEqual(resolved(try XCTUnwrap(selectedColor), style), ink, "\(label): active label")
         }
 
@@ -259,6 +273,9 @@ final class TitheTabsThemeTests: XCTestCase {
     /// The three layout appearances are configured together so the bar does not
     /// change identity on iPad/landscape, where UIKit switches to the inline
     /// layouts. Easy to forget; invisible on an iPhone-only test pass.
+    /// Espresso is asserted too because that is the mode where R10a's
+    /// `tabActive` DIFFERS from the ink it replaced — light alone would pass
+    /// with either role.
     func testAllThreeLayoutAppearancesAreConfigured() throws {
         let appearance = TitheTabsTheme.makeTabBarAppearance()
         for (name, item) in [
@@ -270,6 +287,190 @@ final class TitheTabsThemeTests: XCTestCase {
                            "\(name) layout was left on the system's idle colour")
             XCTAssertEqual(resolved(try XCTUnwrap(item.selected.iconColor), .light), "#1E1515 @1.00",
                            "\(name) layout was left on the system's active colour")
+            XCTAssertEqual(resolved(try XCTUnwrap(item.normal.iconColor), .dark), "#F1F1EB @0.68",
+                           "\(name) layout lost the espresso idle colour")
+            XCTAssertEqual(resolved(try XCTUnwrap(item.selected.iconColor), .dark), "#A8C8E6 @1.00",
+                           "\(name) layout lost R10a's espresso active blue")
+        }
+    }
+
+    // MARK: - R10b: labels on the active tab only
+
+    /// RULING R10b (2026-08-12, option C): idle tabs are ICON-ONLY; the title
+    /// renders on the active tab alone. The mechanism is a CLEAR idle title
+    /// color — the title keeps its frame (icon position, tap target and the
+    /// VoiceOver label stay those of a titled tab) and only the pixels go.
+    /// Pinned across all three layouts so an iPad/landscape bar cannot
+    /// resurrect idle titles, and in both modes because clear-in-one-mode is
+    /// exactly the kind of half-ruling a dynamic color could smuggle in.
+    ///
+    /// Mutation-verified: setting the idle title color back to `tabIdle` (the
+    /// pre-R10b construction) fails every idle row here.
+    func testIdleTitlesAreHiddenAndActiveTitlesVisiblePerR10b() throws {
+        let appearance = TitheTabsTheme.makeTabBarAppearance()
+        for (name, item) in [
+            ("stacked", appearance.stackedLayoutAppearance),
+            ("inline", appearance.inlineLayoutAppearance),
+            ("compactInline", appearance.compactInlineLayoutAppearance),
+        ] {
+            let idle = try XCTUnwrap(
+                item.normal.titleTextAttributes[.foregroundColor] as? UIColor,
+                "\(name): idle title has no color at all — R10b hides it with CLEAR, not by removal"
+            )
+            let active = try XCTUnwrap(
+                item.selected.titleTextAttributes[.foregroundColor] as? UIColor,
+                "\(name): active title lost its color"
+            )
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                XCTAssertEqual(resolved(idle, style), "#000000 @0.00",
+                               "\(name): idle title must be invisible in both modes (R10b)")
+            }
+            XCTAssertEqual(resolved(active, .light), "#1E1515 @1.00",
+                           "\(name): paper active title is tabActive's brown")
+            XCTAssertEqual(resolved(active, .dark), "#A8C8E6 @1.00",
+                           "\(name): espresso active title is tabActive's blue")
+
+            // The hidden title still carries the brand face at the comp size —
+            // that is what keeps the idle item's LAYOUT identical to a titled
+            // tab's, which is the reason clear was chosen over removal.
+            XCTAssertEqual((item.normal.titleTextAttributes[.font] as? UIFont)?.pointSize, 12,
+                           "\(name): the clear idle title lost its metrics — idle layout will shift")
+        }
+    }
+
+    /// The SwiftUI half of R10b: every `.tabItem` title goes through
+    /// `TabBar.title(_:isSelected:)`, and it must yield the title on the
+    /// active tab and NOTHING on an idle one. This is the half that carries
+    /// the ruling on iOS 26, where the glass bar ignores the appearance's
+    /// clear idle-title color (see the iOS 26 register in the bridge).
+    ///
+    /// Mutation-verified: making the helper return the title regardless of
+    /// selection fails the idle row here.
+    func testTabTitleHelperRendersTheTitleOnTheActiveTabOnly() {
+        XCTAssertEqual(TitheTabsTheme.TabBar.title("Home", isSelected: true), "Home",
+                       "the ACTIVE tab keeps its title (option C, R10b)")
+        XCTAssertEqual(TitheTabsTheme.TabBar.title("Home", isSelected: false), "",
+                       "an idle tab is icon-only (R10b) — its title must be EMPTY, not merely styled")
+    }
+
+    // MARK: - The R10a tile (selection indicator)
+
+    /// Reads ONE pixel of `image` after flattening it over `background` — the
+    /// same composite-before-measuring method the bridge's contrast figures use
+    /// (TitheTabsTheme.swift, CONTRAST FIGURES note). `point` is in points,
+    /// top-left origin.
+    private func flattenedPixel(
+        of image: UIImage, over background: UIColor, at point: CGPoint
+    ) throws -> (r: Int, g: Int, b: Int) {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        format.opaque = true
+        let flattened = UIGraphicsImageRenderer(size: image.size, format: format).image { ctx in
+            background.setFill()
+            ctx.fill(CGRect(origin: .zero, size: image.size))
+            image.draw(at: .zero)
+        }
+        let cg = try XCTUnwrap(flattened.cgImage)
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = try XCTUnwrap(CGContext(
+            data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        let px = Int(point.x * image.scale)
+        let py = Int(point.y * image.scale)
+        context.draw(cg, in: CGRect(
+            x: -px, y: -(cg.height - 1 - py), width: cg.width, height: cg.height
+        ))
+        return (Int(pixel[0]), Int(pixel[1]), Int(pixel[2]))
+    }
+
+    /// The appearance actually CARRIES the tile, as a trait-adaptive image at
+    /// the declared geometry, in original rendering mode (template mode would
+    /// let `selectionIndicatorTintColor` flatten the two-colour construction).
+    func testAppearanceCarriesTheTraitAdaptiveTile() throws {
+        let appearance = TitheTabsTheme.makeTabBarAppearance()
+        let image = try XCTUnwrap(appearance.selectionIndicatorImage,
+                                  "R10a's tile is missing from the appearance")
+        XCTAssertEqual(image.renderingMode, .alwaysOriginal,
+                       "a template tile would be re-tinted to a single colour by UIKit")
+        XCTAssertEqual(image.size, CGSize(width: 64, height: 34),
+                       "tile raster size drifted from TabBar.tileSize")
+
+        let asset = try XCTUnwrap(image.imageAsset,
+                                  "no image asset — the tile cannot adapt between modes")
+        let light = asset.image(with: tileTraits(.light))
+        let dark = asset.image(with: tileTraits(.dark))
+        XCTAssertNotEqual(light.pngData(), dark.pngData(),
+                          "the two mode variants render identically — registration failed")
+        XCTAssertEqual(light.scale, 3,
+                       "variant lost its raster scale — resolve traits must include displayScale")
+    }
+
+    /// Trait collections for resolving tile variants. `displayScale` is NOT
+    /// optional here: `UIImageAsset` normalizes a variant resolved through a
+    /// scale-free trait collection to scale 1, turning the 64×34pt tile into a
+    /// 192×102pt one (this suite caught exactly that in review).
+    private func tileTraits(_ style: UIUserInterfaceStyle) -> UITraitCollection {
+        UITraitCollection(traitsFrom: [
+            UITraitCollection(userInterfaceStyle: style),
+            UITraitCollection(displayScale: 3),
+        ])
+    }
+
+    /// The tile's pixels, sampled through the appearance object itself and
+    /// flattened over the bar composite each mode's tile actually sits on
+    /// (paper bar → #FAF8F0 exactly; espresso bar → #1E1514). Center pixel is
+    /// the FILL, top-center edge pixel is the 1.5pt STROKE band.
+    ///
+    /// R10a expectations: paper = #A8C8E6 fill / #1E1515 stroke; espresso =
+    /// 7% bone wash compositing to ≈#2D2423 on the bar / #A8C8E6 stroke.
+    ///
+    /// Opaque samples (both strokes, the paper fill) assert EXACTLY — a
+    /// one-unit role mutation must die here, and an opaque pixel drawn then
+    /// flattened has nothing to round. Only the espresso FILL gets ±1 per
+    /// channel, because its 7% alpha goes through CoreGraphics' 8-bit blend
+    /// twice (tile raster, then the flatten) and the rounding is the blend's,
+    /// not the role's.
+    ///
+    /// Mutation-verified: shifting `tabActiveTileFill`'s espresso alpha
+    /// 0.07 → 0.08 fails the espresso fill row; shifting
+    /// `tabActiveTileStroke`'s paper value #1E1515 → #1E1516 fails the paper
+    /// stroke row (that mutant is what forced the exact/±1 split — under a
+    /// blanket ±1 it survived this test and only the role pin caught it).
+    func testTileFillAndStrokeCarryTheRulingInBothModes() throws {
+        let appearance = TitheTabsTheme.makeTabBarAppearance()
+        let asset = try XCTUnwrap(appearance.selectionIndicatorImage?.imageAsset)
+
+        let center = CGPoint(x: 32, y: 17)
+        let strokeBand = CGPoint(x: 32, y: 0.5)
+
+        for (style, label, bar, fill, stroke, fillTolerance) in [
+            (UIUserInterfaceStyle.light, "paper",
+             (r: 0xFA, g: 0xF8, b: 0xF0), (r: 0xA8, g: 0xC8, b: 0xE6), (r: 0x1E, g: 0x15, b: 0x15),
+             0.0),
+            (UIUserInterfaceStyle.dark, "espresso",
+             (r: 0x1E, g: 0x15, b: 0x14), (r: 0x2D, g: 0x24, b: 0x23), (r: 0xA8, g: 0xC8, b: 0xE6),
+             1.0),
+        ] {
+            let tile = asset.image(with: tileTraits(style))
+            let barColor = UIColor(red: CGFloat(bar.r) / 255, green: CGFloat(bar.g) / 255,
+                                   blue: CGFloat(bar.b) / 255, alpha: 1)
+
+            let sampledFill = try flattenedPixel(of: tile, over: barColor, at: center)
+            let sampledStroke = try flattenedPixel(of: tile, over: barColor, at: strokeBand)
+
+            for (channel, got, want, tolerance) in [
+                ("fill.r", sampledFill.r, fill.r, fillTolerance),
+                ("fill.g", sampledFill.g, fill.g, fillTolerance),
+                ("fill.b", sampledFill.b, fill.b, fillTolerance),
+                ("stroke.r", sampledStroke.r, stroke.r, 0.0),
+                ("stroke.g", sampledStroke.g, stroke.g, 0.0),
+                ("stroke.b", sampledStroke.b, stroke.b, 0.0),
+            ] {
+                XCTAssertEqual(Double(got), Double(want), accuracy: tolerance,
+                               "\(label) tile \(channel) drifted from R10a")
+            }
         }
     }
 }

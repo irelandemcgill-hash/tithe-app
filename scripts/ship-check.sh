@@ -220,7 +220,25 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   silently lowers the gate; the floor is the SUM of both lanes' deltas:
 #   746 + 10 + 20 = 776. The gate run on the merge commit must land exactly
 #   here.
-MIN_IOS_TESTS=776
+# 2026-08-12 R10a/R10b active-tab tile + option-C labels: +4 = 780
+#   TitheTabsThemeTests grew from 10 to 14:
+#    1 testAppearanceCarriesTheTraitAdaptiveTile — the R10a tile is installed,
+#      trait-adaptive, .alwaysOriginal, at TabBar.tileSize (this pin caught a
+#      real bug in review: scale-free trait registration degraded the 64×34pt
+#      tile to 192×102pt).
+#    1 testTileFillAndStrokeCarryTheRulingInBothModes — tile pixels sampled
+#      through the appearance object, flattened over each mode's bar composite.
+#    1 testIdleTitlesAreHiddenAndActiveTitlesVisiblePerR10b — clear idle /
+#      tabActive active titles across all three layout appearances, both modes.
+#    1 testTabTitleHelperRendersTheTitleOnTheActiveTabOnly — the SwiftUI half
+#      of R10b (empty idle title strings; iOS 26 ignores the appearance half).
+#   The pre-existing role-pin table walks also grew three R10a rows
+#   (tabActive, tabActiveTileFill, tabActiveTileStroke) — rows, not tests.
+#   Mutation-verified (5 mutants, each killed): tabActive espresso +1 unit;
+#   tile fill espresso alpha 0.07→0.08; tile stroke paper +1 unit (forced the
+#   exact/±1 tolerance split in the pixel test); idle title clear→tabIdle;
+#   title helper ignoring isSelected.
+MIN_IOS_TESTS=780
 MIN_BACKEND_TESTS=18
 
 FAILED=0

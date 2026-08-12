@@ -414,14 +414,26 @@ struct TitheApp: App {
                     // Symbols are named from `TitheTabsTheme.TabBar` so the comp's
                     // glyph mapping lives with the comp's other values and the
                     // suite can assert every one of them resolves.
+                    //
+                    // R10b (option C): each title goes through
+                    // `TabBar.title(_:isSelected:)`, so only the ACTIVE tab has
+                    // a title at all — the SwiftUI half of the ruling, and the
+                    // only half iOS 26's glass bar renders (it ignores the
+                    // appearance's clear idle-title color; see the iOS 26
+                    // register on `makeTabBarAppearance()`). The paired
+                    // `.accessibilityLabel` keeps every idle tab's VoiceOver
+                    // name — hiding is for eyes only.
                     TabView(selection: $selectedTab) {
                         NavigationStack {
                             DashboardView(healthKit: healthKitService)
                         }
                         .tabItem {
                             Image(systemName: TitheTabsTheme.TabBar.homeSymbol)
-                            Text(CopyBank.Redesign.Navigation.dashboardTab)
+                            Text(TitheTabsTheme.TabBar.title(
+                                CopyBank.Redesign.Navigation.dashboardTab,
+                                isSelected: selectedTab == 0))
                         }
+                        .accessibilityLabel(CopyBank.Redesign.Navigation.dashboardTab)
                         .tag(0)
 
                         // Schedule tab (designer boards, Schedule Active) —
@@ -432,8 +444,11 @@ struct TitheApp: App {
                         }
                         .tabItem {
                             Image(systemName: TitheTabsTheme.TabBar.scheduleSymbol)
-                            Text(CopyBank.Redesign.Navigation.scheduleTab)
+                            Text(TitheTabsTheme.TabBar.title(
+                                CopyBank.Redesign.Navigation.scheduleTab,
+                                isSelected: selectedTab == 1))
                         }
+                        .accessibilityLabel(CopyBank.Redesign.Navigation.scheduleTab)
                         .tag(1)
 
                         // Clarity tab (boards: Clarity home) — audit entry,
@@ -443,8 +458,11 @@ struct TitheApp: App {
                         }
                         .tabItem {
                             Image(systemName: TitheTabsTheme.TabBar.claritySymbol)
-                            Text(CopyBank.Redesign.Navigation.clarityTab)
+                            Text(TitheTabsTheme.TabBar.title(
+                                CopyBank.Redesign.Navigation.clarityTab,
+                                isSelected: selectedTab == 2))
                         }
+                        .accessibilityLabel(CopyBank.Redesign.Navigation.clarityTab)
                         .tag(2)
 
                         // Community light V1 (Decision #17, founder GO 2026-07-15):
@@ -458,8 +476,11 @@ struct TitheApp: App {
                         }
                         .tabItem {
                             Image(systemName: TitheTabsTheme.TabBar.communitySymbol)
-                            Text(CopyBank.Redesign.Navigation.communityTab)
+                            Text(TitheTabsTheme.TabBar.title(
+                                CopyBank.Redesign.Navigation.communityTab,
+                                isSelected: selectedTab == 3))
                         }
+                        .accessibilityLabel(CopyBank.Redesign.Navigation.communityTab)
                         .tag(3)
 
                         // Profile tab (boards: Profile main) — the single-scroll
@@ -470,8 +491,11 @@ struct TitheApp: App {
                         }
                         .tabItem {
                             Image(systemName: TitheTabsTheme.TabBar.settingsSymbol)
-                            Text(CopyBank.Redesign.Navigation.profileTab)
+                            Text(TitheTabsTheme.TabBar.title(
+                                CopyBank.Redesign.Navigation.profileTab,
+                                isSelected: selectedTab == 4))
                         }
+                        .accessibilityLabel(CopyBank.Redesign.Navigation.profileTab)
                         .tag(4)
                     }
                     .task {
@@ -488,18 +512,22 @@ struct TitheApp: App {
                     // it, but SwiftUI's tint overrides the appearance's icon color
                     // — so the two must NAME THE SAME ROLE or the glyph and its
                     // label end up different colors. Was `TitheColors.interactive`
-                    // (rougeDark in light / skye in dark), which is not what the
-                    // comp does: THEME selects with `ink`.
+                    // (rougeDark in light / skye in dark), then Slice A's
+                    // `TitheTabsTheme.ink` (THEME selects with ink); R10a moved
+                    // the active item onto the tile, so both this and the
+                    // appearance now name `tabActive`.
                     //
                     // NOT bar-scoped: `.tint` is an environment value and reaches
                     // every descendant of the TabView. Two TextFields with no
                     // local tint changed caret color with it — DashboardView's
                     // preset-name field (DashboardView.swift:1577) and the
-                    // friends search field (Community/FriendsListView.swift:114):
-                    // #69161D light / #A8C8E6 dark → #1E1515 / #F1F1EB.
-                    // Deliberate KEEP: it is comp-consistent, and DashboardView
-                    // is retired in Slice B.
-                    .tint(TitheTabsTheme.ink)
+                    // friends search field (Community/FriendsListView.swift:114).
+                    // Slice A took them to #1E1515 light / #F1F1EB dark; R10a's
+                    // repoint keeps light at #1E1515 and moves DARK to #A8C8E6
+                    // (the shield blue — on-palette, 10.29:1 on the espresso
+                    // ground). Deliberate KEEP, same grounds as Slice A: it is
+                    // palette-consistent and DashboardView is retired in Slice B.
+                    .tint(TitheTabsTheme.tabActive)
                     .environmentObject(onboardingState)
                     .environmentObject(authService)
                     .environmentObject(bankService)
