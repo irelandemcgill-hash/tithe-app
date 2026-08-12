@@ -300,7 +300,36 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   (+10) and monthly-standard (+19+1), all off base 746. Sum of every lane's
 #   delta: 746 + 10 + 20 + 32 = 808. The gate on this merge commit must land
 #   exactly here; taking any one branch's literal silently lowers the gate.
-MIN_IOS_TESTS=808
+# 2026-08-12 home-rebuild B1 (§8.21 state resolver): +5 = 813
+#    5 HomeStateResolverTests — the Home page's ruling, as a table. The
+#      precedence table covers EVERY adjacent pair (1 shieldFailure ›
+#      2 outstandingAction › 3 active › 4 startingSoon › 5 reclaimed ›
+#      6a transferPending › 6b transferSettled › 7 upcoming › 8 idle);
+#      unreadable/empty are states of the RECORD, returned only when no
+#      operational state holds (an active session still renders over an
+#      unreadable ledger); unreadable outranks empty when both hold (the
+#      empty↔unreadable confusion is audit history); carried fitness
+#      standing is a section, not a page state, and moves nothing; and the
+#      three engine-gated transfer inputs (§8.8–§8.10) are pinned as FALSE
+#      CONSTANTS behind TransferEngineGate — states table-tested via the
+#      resolver, honestly unreachable in production until the self-transfer
+#      engine lands. Flipping a gate constant fails the pin, which is the
+#      tripwire that the engine landed or someone faked its output.
+#   Mutation-verified, five mutants, each reverted by inverse edit:
+#     M1 precedence arms 1↔2 swapped: killed by the table row "critical
+#        failure outranks an outstanding action" (outstandingAction !=
+#        shieldFailure).
+#     M2 resolver ignores ledgerUnreadable (arm deleted): killed by 2 tests
+#        (idle != unreadable; empty != unreadable on the both-hold row).
+#     M3 TransferEngineGate.transferPending flipped to true: killed by the
+#        unreachability pin (XCTAssertFalse + transferPending != idle).
+#     M4 unreadable↔empty arms swapped: killed by
+#        testUnreadableOutranksEmptyWhenBothHold ("an unreadable record is
+#        not an empty record").
+#     M5 arms 6a↔6b swapped: killed by the table row "awaiting verification
+#        outranks the settled celebration" (transferSettled !=
+#        transferPending).
+MIN_IOS_TESTS=813
 MIN_BACKEND_TESTS=18
 
 FAILED=0
