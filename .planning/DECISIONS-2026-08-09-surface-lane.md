@@ -81,6 +81,22 @@ preserved. This also restores consistency with the design system's own
 tokens/colors.css, which already derives borders and hairlines from
 rgba(30,21,21,·) — the comp's THEME was the outlier.
 
+## R10 — Tab icons: Clarity is `waveform`, Settings is `slider.horizontal.3` (2026-08-12)
+Ruled from a rendered comparison of the comp's custom glyphs against stock SF
+Symbols. Clarity moves from the interim `chart.bar` to `waveform`; Settings
+keeps the sliders (founder was indifferent between sliders and `switch.2`;
+sliders chosen as closer to the comp's two-rail glyph). The comp's exact custom
+glyphs remain reproducible later via custom SF Symbol assets if wanted.
+
+## R10a — PROPOSED, awaiting visual confirm: selected-tab tile treatment
+Founder direction (2026-08-12): the active tab gets a tile — dark mode = brown
+fill, baby-blue (#A8C8E6) outline, blue icon + label; light mode inverse = pale
+blue (#A8C8E6) fill, brown (#1E1515) outline, brown icon + label. Intended to
+carry tab-bar separation so the bar itself can stay ground-colored (comp's own
+construction) in both modes. Rendered for review (tabbar-review-v2.html): dark
+fill variant D1 (ground-brown) vs D2 (7% bone card wash). NOT ruled; do not
+implement until the founder picks.
+
 ## R9 — All app imagery is dynamic slots, rotated remotely (2026-08-12)
 No hardcoded image references on any surface. Named slots (home-hero,
 welcome-backdrop, ...) rendered by one component; a Firestore manifest maps
