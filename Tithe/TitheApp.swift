@@ -77,6 +77,11 @@ struct TitheApp: App {
             HapticPreferenceKeys.enabled: true
         ])
 
+        // The founder's comp tab bar (Slice A). Must run before the first tab bar
+        // is built — `UITabBar.appearance()` only reaches instances created after
+        // it is set, and `init()` is the last point that is guaranteed true.
+        TitheTabsTheme.applyTabBarAppearance()
+
         // SwiftData. `ModelContainerLoader` makes the exact same first attempt
         // this used to make inline, and only engages a recovery ladder when it
         // throws. A store that fails to open (TestFlight downgrade, disk
@@ -397,12 +402,24 @@ struct TitheApp: App {
                         .environmentObject(subscriptionService)
                 } else {
                     // Gate 4: Authenticated + entitled — TabView with Dashboard + Community
+                    //
+                    // CHROME, not content: the bar's surface, hairline, item
+                    // colors and label type come from `TitheTabsTheme`, installed
+                    // as a `UITabBarAppearance` in `init()`. Slice A restyles no
+                    // tab-root layout — those are Slices B–F — but the change is
+                    // NOT fully contained to the bar: `.tint` below propagates
+                    // through the environment to every descendant (see its
+                    // comment for the two known off-bar effects).
+                    //
+                    // Symbols are named from `TitheTabsTheme.TabBar` so the comp's
+                    // glyph mapping lives with the comp's other values and the
+                    // suite can assert every one of them resolves.
                     TabView(selection: $selectedTab) {
                         NavigationStack {
                             DashboardView(healthKit: healthKitService)
                         }
                         .tabItem {
-                            Image(systemName: "house")
+                            Image(systemName: TitheTabsTheme.TabBar.homeSymbol)
                             Text(CopyBank.Redesign.Navigation.dashboardTab)
                         }
                         .tag(0)
@@ -414,7 +431,7 @@ struct TitheApp: App {
                             ScheduleMonthView()
                         }
                         .tabItem {
-                            Image(systemName: "calendar")
+                            Image(systemName: TitheTabsTheme.TabBar.scheduleSymbol)
                             Text(CopyBank.Redesign.Navigation.scheduleTab)
                         }
                         .tag(1)
@@ -425,7 +442,7 @@ struct TitheApp: App {
                             ClarityHomeView()
                         }
                         .tabItem {
-                            Image(systemName: "sparkles")
+                            Image(systemName: TitheTabsTheme.TabBar.claritySymbol)
                             Text(CopyBank.Redesign.Navigation.clarityTab)
                         }
                         .tag(2)
@@ -440,7 +457,7 @@ struct TitheApp: App {
                             CommunityFeedView()
                         }
                         .tabItem {
-                            Image(systemName: "person.2")
+                            Image(systemName: TitheTabsTheme.TabBar.communitySymbol)
                             Text(CopyBank.Redesign.Navigation.communityTab)
                         }
                         .tag(3)
@@ -452,7 +469,7 @@ struct TitheApp: App {
                             SettingsView()
                         }
                         .tabItem {
-                            Image(systemName: "person.crop.circle")
+                            Image(systemName: TitheTabsTheme.TabBar.settingsSymbol)
                             Text(CopyBank.Redesign.Navigation.profileTab)
                         }
                         .tag(4)
@@ -467,7 +484,22 @@ struct TitheApp: App {
                         // gesture-dismissed. Not auto-dismissed; user controls duration.
                         evaluateFoundingAcknowledgment()
                     }
-                    .tint(TitheColors.interactive)
+                    // The selected item's color. `UITabBarAppearance` already sets
+                    // it, but SwiftUI's tint overrides the appearance's icon color
+                    // — so the two must NAME THE SAME ROLE or the glyph and its
+                    // label end up different colors. Was `TitheColors.interactive`
+                    // (rougeDark in light / skye in dark), which is not what the
+                    // comp does: THEME selects with `ink`.
+                    //
+                    // NOT bar-scoped: `.tint` is an environment value and reaches
+                    // every descendant of the TabView. Two TextFields with no
+                    // local tint changed caret color with it — DashboardView's
+                    // preset-name field (DashboardView.swift:1577) and the
+                    // friends search field (Community/FriendsListView.swift:114):
+                    // #69161D light / #A8C8E6 dark → #1E1515 / #F1F1EB.
+                    // Deliberate KEEP: it is comp-consistent, and DashboardView
+                    // is retired in Slice B.
+                    .tint(TitheTabsTheme.ink)
                     .environmentObject(onboardingState)
                     .environmentObject(authService)
                     .environmentObject(bankService)

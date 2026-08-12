@@ -137,7 +137,44 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   sweep failed naming "Tithe/Screens/PresetsManagementView.swift:64 — middle
 #   dot, written as an escape", and passed after it, with all 11 legitimate
 #   comment hits untouched in both runs.
-MIN_IOS_TESTS=746
+# 2026-08-12 design-implementation Slice A (token bridge + tab shell): +10 = 756
+#   TitheTabsThemeTests — characterization pins for the web→Swift bridge of the
+#   founder's comp ("Tithe Tabs.dc.html"). The bridge carries 28 colour roles
+#   (25 adaptive + 3 photo-override) and only four have call sites in this
+#   slice; the other 24 are what Slices B–F
+#   consume, and an unused token is precisely the one that drifts unnoticed.
+#    2 testThemeRolesResolveIn{Paper,Espresso}Mode — resolved-RGBA pins for all
+#      25 adaptive roles in BOTH modes, keyed to THEME's own names so the table
+#      diffs against the comp by eye
+#    1 testPhotoOverrideRolesAreIdenticalInBothModes — the three tab-bar-over-
+#      photograph values, pinned as NON-adaptive (THEME applies them in both)
+#    1 testR8CanonicalAnchorReplacedTheCompsWarmEspresso — ruling R8 is the one
+#      place the bridge does NOT transcribe the comp literally (THEME's #2B1F14 /
+#      rgba(43,31,20,α) family carries the canonical #1E1515 / rgba(30,21,21,α),
+#      alphas preserved), so a future agent handed the comp again and
+#      re-transcribing it faithfully fails here and is sent to read the ruling
+#    2 testEveryTabSymbolResolvesToARealSFSymbol / testTabSymbolMappingIsThe... —
+#      a wrong SF Symbol name renders a BLANK tab rather than throwing; and the
+#      comp→symbol mapping is pinned by name and order because two of the five
+#      changed and both went to the founder (Clarity sparkles→waveform by
+#      founder ruling from a rendered comparison — chart.bar was the review-era
+#      stand-in — and Settings person.crop.circle→slider.horizontal.3,
+#      founder-confirmed)
+#    2 testTabLabelUIFont... — UITabBarAppearance takes a UIFont, and
+#      UIFont(name:) returns nil for an unbundled face, which would silently drop
+#      the bar's labels to the system face; plus the UIKit font and its SwiftUI
+#      twin (TitheTypography.tabLabel) asserted to stay one role
+#    2 testTabBarAppearanceCarriesTheCompTreatment / testAllThreeLayout... — what
+#      the appearance actually produces in both modes (tint, hairline, idle vs
+#      active, face, the comp's 0.06em kern), and that the inline/compact layouts
+#      were configured too, not just the stacked one an iPhone pass exercises
+#   BrandFontTests stays at 12 tests: `tabLabel` was added to the ramp registry
+#   and to the characterization TABLE, which the existing tests walk.
+#   Mutation-verified: paper `ground` #FAF8F0 -> #FAF8F1 fails the paper pin with
+#   the exact hex diff; espresso `tabIdle` 0.68 -> 0.69 fails the espresso pin AND
+#   both appearance assertions, which is the evidence that the token is what
+#   actually reaches the shipped bar rather than a parallel value.
+MIN_IOS_TESTS=756
 MIN_BACKEND_TESTS=18
 
 FAILED=0

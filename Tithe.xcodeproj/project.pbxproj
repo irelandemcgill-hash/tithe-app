@@ -104,6 +104,7 @@
 		AAA00080 /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
 		AAA00081 /* AppDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00081 /* AppDesignSystem.swift */; };
 		AAA00082 /* FocusHome.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00082 /* FocusHome.swift */; };
+		AAA00083 /* TitheTabsTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00083 /* TitheTabsTheme.swift */; };
 		AAA00090 /* ManagedSettingsStore+Tithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00090 /* ManagedSettingsStore+Tithe.swift */; };
 		AAA00091 /* FocusAuthorizationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00091 /* FocusAuthorizationService.swift */; };
 		AAA00092 /* ConsequenceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00092 /* ConsequenceRecord.swift */; };
@@ -223,6 +224,7 @@
 		1BEE45E978500354A879A898 /* BlockedApps.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD088E8D3EE9735F5CC3746F /* BlockedApps.swift */; };
 		B1057EC30C7DBEED168D302F /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDDD00000000000000000002 /* Figtree-Medium.ttf */; };
 		B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */; };
+		D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */; };
 		B7B89C4D14CD374F213C2E32 /* ScheduleDayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD4C4F27CFC224E2739C3128 /* ScheduleDayView.swift */; };
 		B8378A26DF60F1EEC39B079B /* GoalAttributionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22A0ACDEB8A4FED49F5A0A6 /* GoalAttributionEngineTests.swift */; };
 		BA0F0DD0F90D44B888C7C6A9 /* HabitCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9534BB48AD94C349C06B0DE /* HabitCategory.swift */; };
@@ -419,6 +421,7 @@
 		8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TitheSessionAttributes.swift; path = Tithe/Models/TitheSessionAttributes.swift; sourceTree = SOURCE_ROOT; };
 		91A0FD028F556B8CC138D2F0 /* SchemaV4.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SchemaV4.swift; sourceTree = "<group>"; };
 		9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BrandFontTests.swift; path = BrandFontTests.swift; sourceTree = "<group>"; };
+		C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = TitheTabsThemeTests.swift; path = TitheTabsThemeTests.swift; sourceTree = "<group>"; };
 		939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerView.swift; sourceTree = "<group>"; };
 		944B53474DEA8E0AEA5B8949 /* LedgerNarrative.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LedgerNarrative.swift; sourceTree = "<group>"; };
 		97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = PrivacyPolicyView.swift; path = Tithe/Views/PrivacyPolicyView.swift; sourceTree = SOURCE_ROOT; };
@@ -474,6 +477,7 @@
 		BBB00080 /* TitheDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheDesignSystem.swift; sourceTree = "<group>"; };
 		BBB00081 /* AppDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDesignSystem.swift; sourceTree = "<group>"; };
 		BBB00082 /* FocusHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusHome.swift; sourceTree = "<group>"; };
+		BBB00083 /* TitheTabsTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheTabsTheme.swift; sourceTree = "<group>"; };
 		BBB00090 /* ManagedSettingsStore+Tithe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ManagedSettingsStore+Tithe.swift"; sourceTree = "<group>"; };
 		BBB00091 /* FocusAuthorizationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusAuthorizationService.swift; path = Tithe/Services/FocusAuthorizationService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00092 /* ConsequenceRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConsequenceRecord.swift; path = Tithe/Models/ConsequenceRecord.swift; sourceTree = SOURCE_ROOT; };
@@ -1080,6 +1084,7 @@
 				BBB00080 /* TitheDesignSystem.swift */,
 				BBB00081 /* AppDesignSystem.swift */,
 				BBB00082 /* FocusHome.swift */,
+				BBB00083 /* TitheTabsTheme.swift */,
 			);
 			path = Design;
 			sourceTree = "<group>";
@@ -1159,6 +1164,7 @@
 				53B558A1AC86988EE91BB160 /* ConsequenceTelemetryTests.swift */,
 				F5224C40A3C5F237AEF3DDA2 /* CommunityFeedTests.swift */,
 				9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */,
+				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
 			);
 			path = TitheTests;
@@ -1526,6 +1532,7 @@
 				AAA00080 /* TitheDesignSystem.swift in Sources */,
 				AAA00081 /* AppDesignSystem.swift in Sources */,
 				AAA00082 /* FocusHome.swift in Sources */,
+				AAA00083 /* TitheTabsTheme.swift in Sources */,
 				AAA00004 /* OnboardingContainerView.swift in Sources */,
 				AAA00202 /* Screen1_Thesis.swift in Sources */,
 				AAA00007 /* Screen2_Problem.swift in Sources */,
@@ -1771,6 +1778,7 @@
 				0218DE02E916592C7CCFC414 /* ConsequenceTelemetryTests.swift in Sources */,
 				36F61395D863BD420D7D4466 /* CommunityFeedTests.swift in Sources */,
 				B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */,
+				D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

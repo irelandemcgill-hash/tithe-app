@@ -681,6 +681,32 @@ struct TitheTypography {
     /// suedePill (18) and stays 17.5 to match the shipped rendering exactly.
     static let suedeAuditPill = Font.custom(Face.bold, size: 17.5, relativeTo: .body)
 
+    // MARK: Tab shell (founder's comp bridge, 2026-08-12)
+    //
+    // The ONE type role Slice A needs. The comp ("Tithe Tabs.dc.html") sets its
+    // tab labels in Neue Haas at weight 500 — this app's `Face.medium` — at 12px
+    // with 0.06em tracking. No other role is added here: the comp's remaining
+    // type belongs to the screens (Slices B–F), and the Futura-vs-Neue-Haas
+    // eyebrow question stays open with the founder. The tab bar has no eyebrows,
+    // so this slice does not touch it.
+
+    /// Tab-bar item label — comp weight 500 @ 12px. Track with
+    /// `Tracking.tabLabel`. Its UIKit twin (`UITabBarAppearance` takes attributed
+    /// strings, not `Font`) is `TitheTabsTheme.tabLabelUIFont`, built from the
+    /// same `Face.medium` and the same `TitheTabsTheme.TabBar.labelSize`.
+    static let tabLabel = Font.custom(Face.medium, size: 12, relativeTo: .caption)
+
+    /// Tracking (pt) for `tabLabel` — the comp's 0.06em × 12px.
+    /// Mirrors `TitheTabsTheme.TabBar.labelKern`, which is what actually reaches
+    /// the shipped bar; this is for any SwiftUI rendering of the same role.
+    ///
+    /// Named `Tracking`, NOT `Track`: `Handoff.Track` (below) predates this
+    /// enum, and an outer `Track` would be shadowed inside `Handoff` — an
+    /// unqualified `Track` there would silently resolve to the inner one.
+    enum Tracking {
+        static let tabLabel: CGFloat = 0.72
+    }
+
     // MARK: - Token registry
     //
     // ⚠️ APPEND WHEN YOU ADD A TOKEN. The suite walks these arrays to prove no
@@ -722,7 +748,7 @@ struct TitheTypography {
         ("suedeMicro", suedeMicro), ("suedeSub", suedeSub), ("suedeBody", suedeBody),
         ("suedeLink", suedeLink), ("suedeTitleHero", suedeTitleHero),
         ("suedeQuestionTitle", suedeQuestionTitle), ("suedeSheetTitle", suedeSheetTitle),
-        ("suedeAuditPill", suedeAuditPill),
+        ("suedeAuditPill", suedeAuditPill), ("tabLabel", tabLabel),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not
