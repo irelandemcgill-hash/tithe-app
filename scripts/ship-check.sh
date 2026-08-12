@@ -9,7 +9,13 @@ cd "$REPO_ROOT"
 
 # Clear stale logs so a failed tee (e.g. permissions) can't leave a prior
 # run's clean-looking output on disk for the grep checks below to read.
-rm -f /tmp/tithe-ios-tests.log /tmp/tithe-backend-tests.log /tmp/tithe-release-build.log
+# Per-run log paths: concurrent gates once clobbered each other via fixed
+# /tmp names (2026-08-12 incident). The gate lock serializes runs; unique
+# paths make even a lock violation non-destructive.
+LOG_IOS="/tmp/tithe-$$-ios-tests.log"
+LOG_BACKEND="/tmp/tithe-$$-backend-tests.log"
+LOG_RELEASE="/tmp/tithe-$$-release-build.log"
+rm -f "$LOG_IOS" "$LOG_BACKEND" "$LOG_RELEASE"
 
 # iPhone 17, deliberately. The founder runs the app on iPhone 17 Pro; a running
 # app instance holds the Firestore LevelDB lock and crashes a concurrent test run.
@@ -359,7 +365,7 @@ note() { printf '\n=== %s ===\n' "$1"; }
 fail() { printf '  FAIL: %s\n' "$1"; FAILED=1; }
 
 note "iOS tests ($SIMULATOR)"
-xcodebuild test -scheme Tithe -destination "$DEST" "${XCB[@]}" 2>&1 | tee /tmp/tithe-ios-tests.log | grep -E "Executed [0-9]+ tests, with" | tail -2
+xcodebuild test -scheme Tithe -destination "$DEST" "${XCB[@]}" 2>&1 | tee "$LOG_IOS" | grep -E "Executed [0-9]+ tests, with" | tail -2
 ios_status="${PIPESTATUS[0]}"
 
 # Anchor to the ONE summary that describes the whole run.
@@ -370,7 +376,7 @@ ios_status="${PIPESTATUS[0]}"
 # xctest emits the run-level summary on the line immediately after the
 # "Test Suite 'All tests' passed|failed at ..." result line; that is the only one
 # worth reading.
-ios_summary="$(grep -A1 -E "^Test Suite 'All tests' (passed|failed) at " /tmp/tithe-ios-tests.log \
+ios_summary="$(grep -A1 -E "^Test Suite 'All tests' (passed|failed) at " "$LOG_IOS" \
   | grep -oE "Executed [0-9]+ tests, with .*" | tail -1)"
 ios_count="$(printf '%s\n' "$ios_summary" | sed -nE 's/^Executed ([0-9]+) tests.*/\1/p')"
 
@@ -385,15 +391,15 @@ else
   [ "${ios_count:-0}" -ge "$MIN_IOS_TESTS" ] \
     || fail "iOS suite executed ${ios_count:-0} tests, below the floor of $MIN_IOS_TESTS — tests were skipped or removed"
 fi
-grep -E "error: " /tmp/tithe-ios-tests.log | head -5  # informational only — does not affect the verdict
+grep -E "error: " "$LOG_IOS" | head -5  # informational only — does not affect the verdict
 
 note "Backend tests"
-(cd backend/functions && npm test --silent) 2>&1 | tee /tmp/tithe-backend-tests.log | tail -5
+(cd backend/functions && npm test --silent) 2>&1 | tee "$LOG_BACKEND" | tail -5
 # Same idiom as stages 1 and 3. Without this, a non-zero exit from anything jest
 # does not own — a failing `posttest` hook, a crash after the summary is printed —
 # leaves "Tests: 18 passed" on disk and the gate calls it clean.
 backend_status="${PIPESTATUS[0]}"
-backend_summary="$(grep -E "^Tests: " /tmp/tithe-backend-tests.log | tail -1)"
+backend_summary="$(grep -E "^Tests: " "$LOG_BACKEND" | tail -1)"
 backend_count="$(printf '%s\n' "$backend_summary" | sed -nE 's/.*[^0-9]([0-9]+) total.*/\1/p')"
 
 if [ "$backend_status" -ne 0 ]; then
@@ -409,9 +415,9 @@ else
 fi
 
 note "Release build"
-xcodebuild build -scheme Tithe -configuration Release -destination "$DEST" "${XCB[@]}" -quiet 2>&1 | tee /tmp/tithe-release-build.log | grep -E "error: " | head -5
+xcodebuild build -scheme Tithe -configuration Release -destination "$DEST" "${XCB[@]}" -quiet 2>&1 | tee "$LOG_RELEASE" | grep -E "error: " | head -5
 build_status="${PIPESTATUS[0]}"
-if [ "$build_status" -ne 0 ] || grep -qE "error: " /tmp/tithe-release-build.log; then
+if [ "$build_status" -ne 0 ] || grep -qE "error: " "$LOG_RELEASE"; then
   fail "release build has errors"
 fi
 
