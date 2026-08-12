@@ -1285,6 +1285,26 @@ final class LedgerNarrativeTests: XCTestCase {
                      "a bar that ROUNDS to zero is a zero bar — guarding the raw Double misses it")
     }
 
+    /// The other end of the belt. `make` is documented as the guard that holds
+    /// if a future caller bypasses the store's clamp, so an out-of-band bar
+    /// must render against `MonthlyStandardPolicy`'s cap, never the raw
+    /// figure: without the clamp, 10,000 in reads "10 / 10000 hours" and a
+    /// remainder no member can move — the cap's own rationale, one layer up.
+    /// Mutation: remove the band clamp in `make` and this fails on the raw
+    /// 10,000 in all four assertions.
+    func testMonthlyStandardClampsAnOutOfBandBarToThePolicyCap() {
+        let standard = LedgerNarrative.MonthlyStandard.make(
+            standardHours: 10_000, focusSeconds: 36_000 // 10h held
+        )
+
+        XCTAssertEqual(standard?.standardHours, 300,
+                       "10,000 in renders against the 300-hour cap, not 10,000")
+        XCTAssertEqual(standard?.figureLine, "10 / 300 hours")
+        XCTAssertEqual(standard?.remainderLine, "290h remaining")
+        XCTAssertEqual(standard?.progress ?? 0, 36_000 / (300.0 * 3_600), accuracy: 0.0001,
+                       "the fraction divides by the clamped bar, not the raw one")
+    }
+
     /// Register sweep across all three remainder forms plus the figure line.
     /// A standard is the member's OWN bar, so the app has no standing to grade
     /// it: §3's avoid-list rules out failure, winning, losing, streaks,

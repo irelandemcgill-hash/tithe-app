@@ -168,7 +168,17 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   dropping the `period == .month` term renders a monthly bar against a week;
 #   and swapping the `object(forKey:)` guard for a bare `double(forKey:)` fails
 #   the empty-store read with 0.0 instead of nil.
-MIN_IOS_TESTS=765
+# 2026-08-12 monthly-standard review closeout: +1 = 766
+#   The cap end of `MonthlyStandard.make`'s belt. The constructor's doc claimed
+#   it holds if a future caller bypasses the store's clamp, but only the zero
+#   end was guarded — make(standardHours: 10_000, ...) sailed through and
+#   rendered "10 / 10000 hours". `make` now clamps into MonthlyStandardPolicy's
+#   band on both ends.
+#    1 LedgerNarrativeTests — testMonthlyStandardClampsAnOutOfBandBarToThePolicyCap:
+#      10,000 in renders against 300 (figures, remainder, and fraction all pinned).
+#   Mutation-verified: removing the band clamp fails the pin on the raw 10,000
+#   ("10 / 10000 hours", standardHours 10000 != 300).
+MIN_IOS_TESTS=766
 MIN_BACKEND_TESTS=18
 
 FAILED=0

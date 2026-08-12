@@ -88,6 +88,9 @@ enum MonthlyStandardPolicy {
     /// default: nothing persists until the member taps Save, and
     /// `loadMonthlyStandardHours()` returns nil for an absent key regardless
     /// of this value. Do not read it anywhere outside the editor.
+    /// BOTH adjust buttons enter the range at this value — minus included, so
+    /// a first tap on minus lands the dial at 20 rather than below it — which
+    /// is harmless for the same reason: nothing persists without Save.
     static let editorStartHours = 20
 }
 

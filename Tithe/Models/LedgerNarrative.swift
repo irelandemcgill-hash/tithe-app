@@ -241,11 +241,23 @@ struct LedgerNarrative: Equatable {
             // Guarded on the ROUNDED whole hours, not on the raw Double: 0.4
             // is greater than zero and rounds to a zero-hour standard, which
             // would divide by zero below and put every member permanently at
-            // 100% of a bar nobody set. `MonthlyStandardPolicy` clamps this
-            // away at the store, and this is the belt that holds if a future
-            // caller reaches `make` from somewhere else.
-            let standard = Int(standardHours.rounded())
-            guard standard > 0 else { return nil }
+            // 100% of a bar nobody set. Zero and negative bars are REFUSED
+            // (nil), never clamped up to the floor: a bar that rounds to
+            // zero is no bar, and substituting the smallest legal one would
+            // put a standard on Home that the member never set.
+            let rounded = Int(standardHours.rounded())
+            guard rounded > 0 else { return nil }
+
+            // Clamped into `MonthlyStandardPolicy`'s band. The store already
+            // clamps on save and on load; this is the belt that holds if a
+            // future caller reaches `make` from somewhere else. Without it,
+            // `make(standardHours: 10_000, ...)` renders "10 / 10000 hours"
+            // and a remainder no member can move — the cap's own rationale,
+            // recreated one layer up. The floor arm is arithmetic truth
+            // (`rounded` is already >= 1 == floorHours) but stays written,
+            // so the band holds as one expression if either bound moves.
+            let standard = min(Int(MonthlyStandardPolicy.capHours),
+                               max(Int(MonthlyStandardPolicy.floorHours), rounded))
 
             let reclaimed = max(0, focusSeconds) / 3_600
             let standardSeconds = Double(standard) * 3_600
