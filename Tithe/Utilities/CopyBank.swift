@@ -196,6 +196,67 @@ enum CopyBank {
         static let caption = "hours reclaimed"
     }
 
+    /// The member's monthly reclaimed-hours standard — Settings chrome only
+    /// (Tithe Configuration row + its editor sheet). Founder ruling R7,
+    /// 2026-08-12.
+    ///
+    /// The COMPUTED lines — "42 / 60 hours", "18h remaining", the met and over
+    /// forms — live in `LedgerNarrative.Copy` beside the rest of the narrative
+    /// layer, the same split the R4 hero rebuild established: figures produced
+    /// from a member's data live with the computation, chrome that frames them
+    /// lives here.
+    ///
+    /// Register (§2.2 / §3): a standard is the member's own bar and the app has
+    /// no standing to have a view about it. Nothing here recommends a number,
+    /// characterises a number as ambitious or modest, or implies the member
+    /// ought to have one. §3's avoid-list rules out the whole goal-app
+    /// vocabulary — streaks, discipline, failure, winning, guilt — so the copy
+    /// states what the setting is, whose it is, and how to remove it.
+    // pending review
+    enum MonthlyStandard {
+        /// Settings row label, Tithe Configuration section (spec §16).
+        static let rowLabel = "Monthly standard"
+
+        /// Row value when the member has never set one. The same words the
+        /// Method row uses for its unset state, so the section reads
+        /// consistently. Not "None" and not "0 hours": a zero would be a
+        /// standard, and the member does not have one.
+        static let rowValueUnset = "Not set"
+
+        /// Row value when set. Placeholders: whole hours, the hour noun.
+        static let rowValueFormat = "%@ %@"
+
+        /// Editor headline. Matches `FitnessGoalEditorSheet`'s
+        /// "Your fitness goal." — same surface, same shape.
+        static let editorTitle = "Your monthly standard."
+
+        /// Editor lead. States what the number measures and whose it is.
+        /// "Yours to set" is the fitness editor's own closing clause, kept for
+        /// register consistency and because it is the load-bearing fact: the
+        /// app did not pick this and will not.
+        static let editorBody = "Hours you mean to reclaim in a month. Yours to set."
+
+        /// Under the dial. Placeholders: the hour noun, floor, cap. Renders
+        /// "hours per month, 1 to 300".
+        static let editorRangeFormat = "%@ per month, %@ to %@"
+
+        /// Shown in place of the figure before the member has touched the dial
+        /// on a first visit, so an untouched editor never displays a number
+        /// that looks like a standing recommendation.
+        static let editorUnsetValue = "Not set"
+
+        static let editorSave = "Save"
+
+        /// Removal returns the member to unset, and the Home module to absent.
+        /// Named for what it does to the standard, not to the member.
+        static let editorRemove = "Remove standard"
+
+        static let removeConfirmTitle = "Remove your monthly standard?"
+        static let removeConfirmBody = "Your reclaimed hours keep counting. There will just be no bar beside them."
+        static let removeConfirmAction = "Remove"
+        static let removeConfirmCancel = "Cancel"
+    }
+
     /// Tithe History (LedgerView) and the dashboard's unsettled standing line.
     ///
     /// `empty` and `unreadable` are two DIFFERENT facts and must never be

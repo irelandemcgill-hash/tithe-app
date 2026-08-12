@@ -174,7 +174,53 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   the exact hex diff; espresso `tabIdle` 0.68 -> 0.69 fails the espresso pin AND
 #   both appearance assertions, which is the evidence that the token is what
 #   actually reaches the shipped bar rather than a parallel value.
-MIN_IOS_TESTS=756
+# 2026-08-12 monthly-standard lane (founder ruling R7): +19 = 765
+#   The member-set monthly standard — the §8.13 module rebuilt as a real
+#   feature. The app once shipped a Home progress bar against a "60-hour
+#   standard" that no setting and no member ever chose; it was deleted in the
+#   reclaimed-hero rebuild, and most of this coverage exists so it cannot come
+#   back by a different route.
+#    8 OnboardingStoreTests — the storage half: an absent key reads as UNSET
+#      rather than as `double(forKey:)`'s silent 0; the band clamps on save and
+#      on load in both directions (0 and -40 to the floor, 10,000 to the cap);
+#      whole-hour rounding; nil-clears-to-unset, which is what "remove my
+#      standard" means; the task-#42 deletion-inventory purge; and the dial's
+#      step lattice, extracted from the view so it can be tabled.
+#   11 LedgerNarrativeTests — the computation: nil standard produces NO module
+#      even with a full month of real focus behind it; the parameter defaults
+#      to absent so a call site that forgets it cannot fabricate; §8.13's
+#      worked example (42 / 60 hours, 18h remaining); truncation rather than
+#      rounding at 59h 59m; the exactly-met form; the OVER case, where
+#      `progress` stays uncapped and only `displayProgress` clamps; nil for
+#      every period except .month; the module and the hero counting the same
+#      seconds; the singular hour noun at the floor; a bar that rounds to zero
+#      refused; and the register sweep over all three remainder forms plus the
+#      Settings chrome.
+#   Mutation-verified: returning a module for a nil standard (any substituted
+#   figure — the policy floor, the comp's 60, a rounded average of the member's
+#   own hours) fails testMonthlyStandardIsNilWhenTheMemberHasNotSetOne, which is
+#   the fabricated-60-hours bug itself; rounding reclaimed seconds instead of
+#   truncating fails the 59h 59m pin on "60 / 60 hours" / "Standard met";
+#   clamping `progress` at the source fails the over case on 1.0 vs 1.1166;
+#   dropping the `period == .month` term renders a monthly bar against a week;
+#   and swapping the `object(forKey:)` guard for a bare `double(forKey:)` fails
+#   the empty-store read with 0.0 instead of nil.
+# 2026-08-12 monthly-standard review closeout: +1 = 766
+#   The cap end of `MonthlyStandard.make`'s belt. The constructor's doc claimed
+#   it holds if a future caller bypasses the store's clamp, but only the zero
+#   end was guarded — make(standardHours: 10_000, ...) sailed through and
+#   rendered "10 / 10000 hours". `make` now clamps into MonthlyStandardPolicy's
+#   band on both ends.
+#    1 LedgerNarrativeTests — testMonthlyStandardClampsAnOutOfBandBarToThePolicyCap:
+#      10,000 in renders against 300 (figures, remainder, and fraction all pinned).
+#   Mutation-verified: removing the band clamp fails the pin on the raw 10,000
+#   ("10 / 10000 hours", standardHours 10000 != 300).
+# 2026-08-12 MERGE NOTE: tabs-foundation (+10) and monthly-standard (+19+1)
+#   landed on the same base of 746. A merge that takes either side's floor
+#   silently lowers the gate; the floor is the SUM of both lanes' deltas:
+#   746 + 10 + 20 = 776. The gate run on the merge commit must land exactly
+#   here.
+MIN_IOS_TESTS=776
 MIN_BACKEND_TESTS=18
 
 FAILED=0

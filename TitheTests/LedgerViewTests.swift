@@ -1100,6 +1100,242 @@ final class LedgerNarrativeTests: XCTestCase {
         }
     }
 
+    // MARK: - Monthly Standard (UI spec §8.13, founder ruling R7)
+    //
+    // NEW COVERAGE. The module this computes for is the one the app once
+    // FABRICATED: a Home progress bar against a "60-hour standard" that no
+    // setting, no onboarding step, and no member ever chose, deleted in the
+    // reclaimed-hero rebuild. Everything below exists to keep the rebuilt
+    // version honest, and the first test is the one that matters — a mutant
+    // that returns a module for a nil standard is that bug reborn.
+
+    /// THE MUTATION GUARD. §8.13: *"Do not render a monthly standard unless
+    /// the product actually stores a real member-defined standard."* Nil in,
+    /// nil out, with a month full of real focus time to make the temptation
+    /// concrete — a mutant that substitutes any figure (a policy floor, a
+    /// rounded average of the member's own hours, the comp's 60) puts a bar on
+    /// Home that nobody set, and fails here.
+    func testMonthlyStandardIsNilWhenTheMemberHasNotSetOne() {
+        let sessions = [makeSession(endedAt: date(2026, 6, 10), durationSeconds: 152_280)]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, monthlyStandardHours: nil, now: now
+        )
+
+        XCTAssertNil(narrative.monthlyStandard,
+                     "no member-set standard means no module — absence over false completeness (§2.3)")
+        XCTAssertEqual(narrative.focusSeconds, 152_280,
+                       "the hero figure is unaffected: the standard's absence hides the module, not the month")
+    }
+
+    /// The parameter DEFAULTS to nil, so a call site that forgets to inject the
+    /// member's standard gets the module's absence rather than a stand-in.
+    /// Absence is the safe failure here; a fabricated bar is the unsafe one.
+    func testMonthlyStandardDefaultsToAbsentWhenNotInjectedAtAll() {
+        let narrative = LedgerNarrative.compute(
+            period: .month,
+            sessions: [makeSession(endedAt: date(2026, 6, 10), durationSeconds: 36_000)],
+            records: [], selectedCharity: nil, now: now
+        )
+
+        XCTAssertNil(narrative.monthlyStandard)
+    }
+
+    /// §8.13's own worked example, on a member who has held 42h 18m against a
+    /// 60-hour bar: the figure line, the progress, and the remainder.
+    func testMonthlyStandardRendersTheSpecWorkedExample() {
+        let sessions = [makeSession(endedAt: date(2026, 6, 10), durationSeconds: 152_280)] // 42h 18m
+
+        let standard = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, monthlyStandardHours: 60, now: now
+        ).monthlyStandard
+
+        XCTAssertEqual(standard?.figureLine, "42 / 60 hours")
+        XCTAssertEqual(standard?.remainderLine, "18h remaining")
+        XCTAssertEqual(standard?.reclaimedHours, 42)
+        XCTAssertEqual(standard?.standardHours, 60)
+        XCTAssertEqual(standard?.progress ?? 0, 0.705, accuracy: 0.001)
+        XCTAssertEqual(standard?.isMet, false)
+    }
+
+    /// Reclaimed hours TRUNCATE, in both figures, and the remainder is the
+    /// difference of the two rendered numbers — so a member who subtracts them
+    /// gets what the app printed.
+    ///
+    /// 59h 59m is the pin that matters: rounding up would read "60 / 60 hours"
+    /// and "Standard met" for a member one minute short, which credits time
+    /// they have not held. §2.3 in the direction that actually costs something.
+    func testMonthlyStandardTruncatesRatherThanRoundingUp() {
+        let sessions = [makeSession(endedAt: date(2026, 6, 10), durationSeconds: 215_940)] // 59h 59m
+
+        let standard = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, monthlyStandardHours: 60, now: now
+        ).monthlyStandard
+
+        XCTAssertEqual(standard?.figureLine, "59 / 60 hours")
+        XCTAssertEqual(standard?.remainderLine, "1h remaining",
+                       "one minute short is one hour short on a whole-hour dial, never 'met'")
+        XCTAssertEqual(standard?.isMet, false)
+    }
+
+    /// Exactly at the bar. Stated, not celebrated (§2.2 — the app notices, it
+    /// does not cheer), and never "0h remaining", which is a remainder line
+    /// that says nothing.
+    func testMonthlyStandardExactlyMet() {
+        let sessions = [makeSession(endedAt: date(2026, 6, 10), durationSeconds: 216_000)] // 60h
+
+        let standard = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, monthlyStandardHours: 60, now: now
+        ).monthlyStandard
+
+        XCTAssertEqual(standard?.figureLine, "60 / 60 hours")
+        XCTAssertEqual(standard?.remainderLine, "Standard met")
+        XCTAssertEqual(standard?.progress ?? 0, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(standard?.displayProgress ?? 0, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(standard?.isMet, true)
+    }
+
+    /// Past the bar. The over case must be REPRESENTABLE — a member who beat
+    /// their own standard sees the truth of it — so `progress` is uncapped and
+    /// only `displayProgress` clamps, because a bar cannot draw past its end.
+    /// Collapsing the two would delete the excess before any surface could say
+    /// it, and the module would go quiet exactly when the month was biggest.
+    func testMonthlyStandardOverIsRepresentableAndAcknowledgedNotCheered() {
+        let sessions = [makeSession(endedAt: date(2026, 6, 10), durationSeconds: 241_200)] // 67h
+
+        let standard = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, monthlyStandardHours: 60, now: now
+        ).monthlyStandard
+
+        XCTAssertEqual(standard?.figureLine, "67 / 60 hours")
+        XCTAssertEqual(standard?.remainderLine, "7h past your standard")
+        XCTAssertEqual(standard?.progress ?? 0, 1.1166, accuracy: 0.001,
+                       "the true fraction survives; only the drawing clamps")
+        XCTAssertEqual(standard?.displayProgress ?? 0, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(standard?.isMet, true)
+    }
+
+    /// A monthly bar held against a week's or a quarter's focus is a false
+    /// comparison — the same defect class as the lifetime total once printed
+    /// under a monthly label. The module belongs to the month or to nothing.
+    func testMonthlyStandardIsNilForEveryPeriodExceptMonth() {
+        let sessions = [makeSession(endedAt: date(2026, 6, 15, hour: 10), durationSeconds: 36_000)]
+
+        for period in [LedgerNarrative.Period.week, .quarter] {
+            let narrative = LedgerNarrative.compute(
+                period: period, sessions: sessions, records: [],
+                selectedCharity: nil, monthlyStandardHours: 60, now: now
+            )
+            XCTAssertNil(narrative.monthlyStandard,
+                         "a monthly standard must not be measured against \(period)")
+        }
+
+        XCTAssertNotNil(
+            LedgerNarrative.compute(
+                period: .month, sessions: sessions, records: [],
+                selectedCharity: nil, monthlyStandardHours: 60, now: now
+            ).monthlyStandard,
+            "control: the month case still renders"
+        )
+    }
+
+    /// The module reads the SAME canonical monthly figure as the hero (R7), so
+    /// the two can never disagree about how long the member held this month.
+    func testMonthlyStandardReadsTheSameMonthlyFigureAsTheHero() {
+        let sessions = [
+            makeSession(endedAt: date(2026, 6, 3), durationSeconds: 9_000, outcome: .completed),
+            makeSession(endedAt: date(2026, 6, 9), durationSeconds: 5_400, outcome: .earlyExit),
+            makeSession(endedAt: date(2026, 6, 12), durationSeconds: 7_200, outcome: .interrupted),
+            makeSession(endedAt: date(2026, 5, 12), durationSeconds: 36_000, outcome: .completed),
+        ]
+
+        let narrative = LedgerNarrative.compute(
+            period: .month, sessions: sessions, records: [],
+            selectedCharity: nil, monthlyStandardHours: 60, now: now
+        )
+
+        XCTAssertEqual(narrative.monthlyStandard?.reclaimedHours,
+                       narrative.focusSeconds / 3_600,
+                       "the module and the hero must count the same seconds")
+        XCTAssertEqual(narrative.monthlyStandard?.figureLine, "4 / 60 hours")
+    }
+
+    /// The floor is one hour, so "0 / 1 hour" is a state a member can reach.
+    /// A hardcoded plural would ship the app's one ungrammatical figure line.
+    func testMonthlyStandardUsesTheSingularHourNounAtTheFloor() {
+        let standard = LedgerNarrative.MonthlyStandard.make(standardHours: 1, focusSeconds: 0)
+
+        XCTAssertEqual(standard?.figureLine, "0 / 1 hour")
+        XCTAssertEqual(standard?.remainderLine, "1h remaining")
+    }
+
+    /// A zero or negative standard can never reach the surface: the store
+    /// clamps it to the floor, and the constructor refuses it outright. Both
+    /// belts matter — at zero the progress fraction is undefined and every
+    /// member is permanently at 100% of a bar nobody set.
+    func testMonthlyStandardRefusesAZeroOrNegativeBar() {
+        XCTAssertNil(LedgerNarrative.MonthlyStandard.make(standardHours: 0, focusSeconds: 36_000))
+        XCTAssertNil(LedgerNarrative.MonthlyStandard.make(standardHours: -60, focusSeconds: 36_000))
+        XCTAssertNil(LedgerNarrative.MonthlyStandard.make(standardHours: 0.4, focusSeconds: 36_000),
+                     "a bar that ROUNDS to zero is a zero bar — guarding the raw Double misses it")
+    }
+
+    /// The other end of the belt. `make` is documented as the guard that holds
+    /// if a future caller bypasses the store's clamp, so an out-of-band bar
+    /// must render against `MonthlyStandardPolicy`'s cap, never the raw
+    /// figure: without the clamp, 10,000 in reads "10 / 10000 hours" and a
+    /// remainder no member can move — the cap's own rationale, one layer up.
+    /// Mutation: remove the band clamp in `make` and this fails on the raw
+    /// 10,000 in all four assertions.
+    func testMonthlyStandardClampsAnOutOfBandBarToThePolicyCap() {
+        let standard = LedgerNarrative.MonthlyStandard.make(
+            standardHours: 10_000, focusSeconds: 36_000 // 10h held
+        )
+
+        XCTAssertEqual(standard?.standardHours, 300,
+                       "10,000 in renders against the 300-hour cap, not 10,000")
+        XCTAssertEqual(standard?.figureLine, "10 / 300 hours")
+        XCTAssertEqual(standard?.remainderLine, "290h remaining")
+        XCTAssertEqual(standard?.progress ?? 0, 36_000 / (300.0 * 3_600), accuracy: 0.0001,
+                       "the fraction divides by the clamped bar, not the raw one")
+    }
+
+    /// Register sweep across all three remainder forms plus the figure line.
+    /// A standard is the member's OWN bar, so the app has no standing to grade
+    /// it: §3's avoid-list rules out failure, winning, losing, streaks,
+    /// discipline scores and guilt, and §2.2 rules out the cheering that a
+    /// goal-progress module normally reaches for.
+    func testMonthlyStandardCopyCarriesNoJudgementCelebrationOrStreakVocabulary() {
+        let lines = [36_000, 216_000, 241_200].compactMap {
+            LedgerNarrative.MonthlyStandard.make(standardHours: 60, focusSeconds: $0)
+        }.flatMap { [$0.figureLine, $0.remainderLine] }
+            + [CopyBank.MonthlyStandard.rowLabel,
+               CopyBank.MonthlyStandard.rowValueUnset,
+               CopyBank.MonthlyStandard.editorTitle,
+               CopyBank.MonthlyStandard.editorBody,
+               CopyBank.MonthlyStandard.editorRemove,
+               CopyBank.MonthlyStandard.removeConfirmTitle,
+               CopyBank.MonthlyStandard.removeConfirmBody]
+
+        XCTAssertEqual(lines.count, 13)
+        for line in lines {
+            XCTAssertFalse(line.contains("\u{2014}"), "Em dash found in: \(line)")
+            XCTAssertFalse(line.contains("!"), "Exclamation found in: \(line)")
+            XCTAssertFalse(line.contains("\u{00B7}"), "Middle dot found in: \(line)")
+            for banned in ["streak", "discipline", "failed", "failure", "missed", "behind",
+                           "on track", "goal", "keep it up", "congrat", "great", "nice",
+                           "you only", "should"] {
+                XCTAssertFalse(line.localizedCaseInsensitiveContains(banned),
+                               "avoid-list vocabulary '\(banned)' found in: \(line)")
+            }
+        }
+    }
+
     // MARK: - Brand Rules (reclaimed surface)
 
     func testReclaimedAndDeltaCopyCarryNoCelebrationOrPunctuationViolations() {
@@ -1185,7 +1421,10 @@ final class DashboardLedgerOrderTests: XCTestCase {
                 dollarsToFuture: 0, dollarsToCauses: 0, movement: [], focusSeconds: 0
             ),
             focusSecondsDelta: nil,
-            focusDeltaLine: nil
+            focusDeltaLine: nil,
+            // No member-set standard: this fixture is about impact-line ORDER,
+            // and the §8.13 module is absent for a member who never set a bar.
+            monthlyStandard: nil
         )
     }
 

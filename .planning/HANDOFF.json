@@ -34,5 +34,19 @@
     "Schema green-light for verification engine (deployable dark, kill-switch-gated) — open offer",
     "Investments-descope ratification one-liner (overdue from Week 0)",
     "Imagery verdict — HELD pending Daniel's layout (#27)"
-  ]
+  ],
+  "pending_brand_review_queue": {
+    "active": [
+      {
+        "id": "monthly-standard-r7",
+        "surface": "Monthly standard (founder ruling R7): Settings > Tithe Configuration row + editor sheet chrome, and the Home ledger module's computed lines",
+        "strings": 18,
+        "anchors": [
+          "Tithe/Utilities/CopyBank.swift:215-258 (CopyBank.MonthlyStandard — Settings chrome, marked // pending review)",
+          "Tithe/Models/LedgerNarrative.swift:474-527 (LedgerNarrative.Copy — the computed standard lines: figures, remaining, met, over)"
+        ],
+        "date": "2026-08-12"
+      }
+    ]
+  }
 }

@@ -29,6 +29,71 @@ enum FitnessGoalPolicy {
     static let workoutsCap = 5
 }
 
+// MARK: - MonthlyStandardPolicy
+
+/// The member's own monthly reclaimed-hours bar — founder ruling R7
+/// (2026-08-12). Clamped on save AND load, the `TitheAmountPolicy` /
+/// `FitnessGoalPolicy` pattern, so no surface can render a standard outside
+/// the band even if a future write path slips past the dial.
+///
+/// The bounds exist to exclude exactly two dishonest ends, and nothing else.
+/// They are not a judgement about whether a member's bar is worthy — spec §2.2
+/// forbids the product having an opinion about the person — so the band is as
+/// wide as arithmetic allows:
+///
+/// **Floor, 1 hour.** Zero is the real hazard. The module divides reclaimed
+/// time by the standard to produce its progress fraction and subtracts to
+/// produce "18h remaining"; at zero the fraction is undefined and the member
+/// is at 100% of nothing before the month begins. That is the fabricated
+/// 60-hour bar's arithmetic wearing the opposite sign. One hour is the
+/// smallest bar that is still a bar. A member who wants a modest standard is
+/// entitled to one.
+///
+/// **Cap, 300 hours.** A calendar month holds 720 to 744 hours, of which
+/// roughly 500 are waking. 300 hours is ten hours of shielded session every
+/// single day of a thirty-day month — already the outer edge of reachable.
+/// Past it the progress bar is a guaranteed shortfall and "412h remaining" is
+/// a number the member can never move, which is a different way of putting an
+/// untrue figure on the Home screen.
+///
+/// Whole hours only. The two rendered figures are whole-hour counts
+/// ("42 / 60 hours", "18h remaining"), so a stored 60.5 would be a precision
+/// the surface cannot show and the member cannot check.
+enum MonthlyStandardPolicy {
+    static let floorHours: Double = 1
+    static let capHours: Double = 300
+
+    /// The adjuster's increment at a given value. Same idea as
+    /// `FitnessGoalPolicy`'s per-metric step (500 for steps, 5 for minutes,
+    /// 1 for workouts) one level in: the step matches the scale of the number.
+    /// A member picking three hours gets hour resolution; a member picking
+    /// sixty is not asked for sixty taps.
+    static func step(at hours: Int) -> Int { hours < 24 ? 1 : 5 }
+
+    /// One step up, clamped to the cap. Pure, so the dial's arithmetic is
+    /// testable without a view.
+    static func increment(_ hours: Int) -> Int {
+        min(Int(capHours), hours + step(at: hours))
+    }
+
+    /// One step down, clamped to the floor. The step is measured just BELOW
+    /// the current value so the lattice is symmetric: 24 steps down to 23
+    /// (hour resolution under 24), 29 steps down to 24.
+    static func decrement(_ hours: Int) -> Int {
+        max(Int(floorHours), hours - step(at: hours - 1))
+    }
+
+    /// Where the editor's dial starts for a member who has never set a
+    /// standard. This is an EDITOR STARTING POSITION, never a stored or read
+    /// default: nothing persists until the member taps Save, and
+    /// `loadMonthlyStandardHours()` returns nil for an absent key regardless
+    /// of this value. Do not read it anywhere outside the editor.
+    /// BOTH adjust buttons enter the range at this value — minus included, so
+    /// a first tap on minus lands the dial at 20 rather than below it — which
+    /// is harmless for the same reason: nothing persists without Save.
+    static let editorStartHours = 20
+}
+
 // MARK: - OnboardingStore
 
 /// Persists extension-relevant onboarding state to the App Group shared container.
@@ -187,6 +252,42 @@ struct OnboardingStore {
         AppGroup.defaults.string(forKey: AppGroup.Keys.destinationName)
     }
 
+    // MARK: - monthlyStandardHours (founder ruling R7)
+
+    /// Saves the member's monthly reclaimed-hours bar, rounded to whole hours
+    /// and clamped into `MonthlyStandardPolicy`'s band.
+    ///
+    /// Passing nil CLEARS the key, which is what "remove my standard" means:
+    /// the member returns to unset, and the Home module returns to absent.
+    /// Clearing is a first-class outcome here, not an error path — a member
+    /// who no longer wants a bar must be able to have no bar, rather than the
+    /// smallest one the dial can express.
+    func saveMonthlyStandardHours(_ hours: Double?) {
+        guard let hours else {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.monthlyStandardHours)
+            return
+        }
+        let clamped = min(MonthlyStandardPolicy.capHours,
+                          max(MonthlyStandardPolicy.floorHours, hours.rounded()))
+        AppGroup.defaults.set(clamped, forKey: AppGroup.Keys.monthlyStandardHours)
+    }
+
+    /// Returns nil when the member has never set a standard. There is NO
+    /// caller-supplied default for this one, unlike every load above it: the
+    /// absence is the product behaviour, not a gap for a caller to fill.
+    ///
+    /// The `object(forKey:)` guard is load-bearing rather than stylistic.
+    /// `double(forKey:)` returns 0 for an absent key, and a 0-hour standard
+    /// puts every member permanently at 100% of a bar nobody set — the
+    /// fabricated 60-hour progress bar this feature exists to replace,
+    /// reintroduced by a silent zero.
+    func loadMonthlyStandardHours() -> Double? {
+        guard AppGroup.defaults.object(forKey: AppGroup.Keys.monthlyStandardHours) != nil else { return nil }
+        let stored = AppGroup.defaults.double(forKey: AppGroup.Keys.monthlyStandardHours)
+        return min(MonthlyStandardPolicy.capHours,
+                   max(MonthlyStandardPolicy.floorHours, stored.rounded()))
+    }
+
     // MARK: - clear
 
     /// Removes all onboarding fields from the App Group container.
@@ -200,6 +301,12 @@ struct OnboardingStore {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeMinutesEnabled)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.destinationType)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.destinationName)
+        // MEMBER DATA — deletion inventory, task #42 (Delete Account blast
+        // radius). The monthly standard is a figure the member typed; it goes
+        // out with the account. The live deletion path is
+        // `OnboardingState.reset()`, which removes the same key via
+        // `saveMonthlyStandardHours(nil)`; both must stay listed.
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.monthlyStandardHours)
     }
 }
 
