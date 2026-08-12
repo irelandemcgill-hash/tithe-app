@@ -80,3 +80,12 @@ espresso ground and paper-mode ink; the founder ruled the brand anchor stands:
 preserved. This also restores consistency with the design system's own
 tokens/colors.css, which already derives borders and hairlines from
 rgba(30,21,21,·) — the comp's THEME was the outlier.
+
+## R9 — All app imagery is dynamic slots, rotated remotely (2026-08-12)
+No hardcoded image references on any surface. Named slots (home-hero,
+welcome-backdrop, ...) rendered by one component; a Firestore manifest maps
+slot -> current image, rotatable from the console without a release; bundled
+defaults (the comp's six editorial images) as permanent fallbacks; disk cache
+between. Truth order: fresh remote -> last cached -> bundled. Legibility scrim
+and fixed geometry live in the SLOT COMPONENT so no rotated image can break
+text contrast or shift layout. Feeds from the founder's imagery pipeline.
