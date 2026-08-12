@@ -273,6 +273,101 @@ enum CopyBank {
         static let unreadable = "We can't read your tithe history right now."
     }
 
+    /// Home tab (Slice B) — the §8.22 component set, extracted from the
+    /// founder's comp ("Tithe Tabs.dc.html", `homeState` branches). Every
+    /// string below is the comp's verbatim unless a ruling supersedes it:
+    ///
+    ///   • `primaryCTA` is founder ruling R5 ("Take Your Tithe" supersedes
+    ///     UI spec §8.3's "Set the terms"); the comp already carries it.
+    ///   • `pendingNote` is the comp's "We'll mark this settled once it's
+    ///     verified." — the comp supersedes UI spec §8.9's "We'll update this
+    ///     once it's verified." (extraction procedure: the comp is the design
+    ///     source of record).
+    ///   • The shield-failure (Repair) headline/body are NOT here — the plan
+    ///     reuses `CopyBank.ScreenTimeFailure`'s buckets for those; only the
+    ///     Home hero's CTA ("Restore access") is new.
+    ///   • The unreadable headline reuses `Ledger.unreadable`; the empty count
+    ///     line reuses `Reclaimed.emptyLine`; the standard module's label
+    ///     reuses `MonthlyStandard.rowLabel` — one copy source per sentence.
+    ///
+    /// Eyebrow-tier strings (`pendingEyebrow`, `redirectsHeading`,
+    /// `carriedLabel`, `settledLabel`) are stored sentence-case and rendered
+    /// uppercase via `textCase`, the bank's convention, so VoiceOver reads
+    /// words rather than letters. No middle dots (§8.2; `MiddleDotBanTests`
+    /// sweeps).
+    // pending review
+    enum Home {
+        // Idle (comp `hsIdle`, spec §8.3) — the default session entry.
+        static let idleHeadline = "Your time is still yours."
+        /// R5. The idle AND empty heroes' primary action; opens Session Setup.
+        static let primaryCTA = "Take Your Tithe"
+
+        // Empty (comp `hsEmpty`, spec §8.18).
+        static let emptyHeadline = "Start with what your attention is worth."
+
+        // Active session (comp `hsActive`, spec §8.5).
+        static let remainingCaption = "remaining"
+        static let viewTermsCTA = "View terms"
+        static let endEarlyCTA = "End early"
+
+        // Starting soon (comp `hsSoon`).
+        static let untilBeginsCaption = "until it begins"
+        static let startNowCTA = "Start now"
+
+        // Just reclaimed (comp `hsReclaimed`, spec §8.11 vocabulary).
+        static let reclaimedCaption = "reclaimed"
+        static let doneCTA = "Done"
+        static let protectMoreCTA = "Protect more time"
+
+        // Outstanding Future obligation (comp `hsEnded`, spec §8.8).
+        static let toFutureCaption = "to Future"
+        static let outstandingInstruction = "Complete the transfer you set."
+        static let completeTransferCTA = "Complete transfer"
+
+        // Transfer pending (comp `hsPending`, spec §8.9 — the one eyebrow
+        // that earns its space).
+        static let pendingEyebrow = "Transfer pending"
+        static let pendingNote = "We'll mark this settled once it's verified."
+        static let viewDetailsCTA = "View details"
+
+        // Transfer settled (comp `hsSettled`, spec §8.10 — recedes, no
+        // celebration).
+        static let settledCaption = "reached Future"
+        static let settledLabel = "Settled"
+
+        // Shield failure (comp `hsFailure`, §8.22 Repair). Headline/body come
+        // from `ScreenTimeFailure` at wiring time; this is the hero's CTA.
+        static let repairCTA = "Restore access"
+
+        // Unreadable record (comp `hsUnreadable`, spec §8.19). Headline is
+        // `Ledger.unreadable`, unchanged.
+        static let tryAgainCTA = "Try again"
+
+        // Terms component (spec §8.22 Terms / §8.4–8.5). Placeholder: the
+        // session's shielded-app count ("14").
+        static let termsAppsFormat = "%@ apps"
+        static let shieldedCaption = "shielded"
+        static let stakeCaption = "Future if ended early"
+
+        // Metric component (spec §8.11). Placeholder: the narrative's own
+        // period word, lowercased ("this month") — same construction as
+        // `Reclaimed.anchorLabel`, so the label cannot drift from the window
+        // the figure was computed over.
+        static let metricCaptionFormat = "reclaimed %@"
+
+        // Standing component (spec §8.7, ruling R2 — "Carried", never a red
+        // "Owed"; a state, not a judgment).
+        static let deliveredCaption = "delivered"
+        static let carriedLabel = "Carried"
+
+        // Destinations (spec §8.14–8.15).
+        static let redirectsHeading = "Where it redirects"
+
+        // Contextual upcoming session (comp Act III, spec §8.4).
+        static let upcomingStakeCaption = "Future"
+        static let viewScheduleCTA = "View schedule"
+    }
+
     /// Rotating dashboard greetings selected via `randomDashboard()`.
     /// Currently consumed by the `currentQuote` selection logic in DashboardView.
     // approved

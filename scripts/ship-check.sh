@@ -329,7 +329,38 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #     M5 arms 6a↔6b swapped: killed by the table row "awaiting verification
 #        outranks the settled celebration" (transferSettled !=
 #        transferPending).
-MIN_IOS_TESTS=813
+# 2026-08-12 home-rebuild B2 (§8.22 component set): +8 = 821
+#    8 HomeCopyTests — the Home component set's pins, three families:
+#      COPY (testHomeCopyPinsExactly — all 30 CopyBank.Home strings verbatim
+#      from the comp incl. the R5 CTA "Take Your Tithe";
+#      testReusedSentencesStayReused — the three sentences Home reuses
+#      instead of re-minting: Ledger.unreadable, Reclaimed.emptyLine,
+#      MonthlyStandard.rowLabel; testFormatStringsJoinTheWayTheViewsRenderThem).
+#      TYPE (testEyebrowAndMicroLabelTiersAreFuturaPerR6 — eyebrow and
+#      micro-label resolve to the bundled Futura face, R6, plus the new
+#      parametric Focus.accent rides the shared style curve).
+#      HONESTY (testNoStandardModuleWithoutAMemberSetStandard — §8.13's
+#      nil-in-nil-out gate, the fabricated-60-hours class stays dead;
+#      testStandardBarAgreesWithThePrintedFiguresAtTheBoundary — the §2.3
+#      forward note: at 59h59m of a 60h standard displayProgress is 0.9997
+#      but the bar draws reclaimedHours/standardHours = 0.9833, a visible
+#      sliver beside "1h remaining"; testDestinationsRenderInTheR3Order-
+#      RegardlessOfInputOrder — R3 enforced by the section, not hoped from
+#      the caller; testDestinationNamesComeFromTheOneLabelSource).
+#   Mutation-verified, six mutants, each reverted by inverse edit:
+#     M1 barFill returns displayProgress: killed by the 59h59m boundary
+#        (0.99972 != 0.98333, and the visible-sliver bound).
+#     M2 standardDisplay fabricates "0 / 60 hours" for nil: killed by the
+#        XCTAssertNil (§8.13 — a module appeared without a member standard).
+#     M3 ordered() returns its input unsorted: killed twice (shuffled full
+#        set and the two-path subset both render out of R3 order).
+#     M4 eyebrow repointed Focus.accent(12) → Focus.medium(12): killed by
+#        the R6 construction-equality pin (NamedProvider mismatch).
+#     M5 primaryCTA rewritten to "Set the terms": killed by the copy pin
+#        (R5 supersedes §8.3).
+#     M6 HomeDestination.name bypasses the label source (rawValue): killed
+#        on all three paths ("Your Future" != "Future", etc.).
+MIN_IOS_TESTS=821
 MIN_BACKEND_TESTS=18
 
 FAILED=0
