@@ -110,7 +110,8 @@ enum TitheTabsTheme {
     /// remapped, so it stays THEME's verbatim. But R8 moved the ground UNDER it
     /// from #2B1F14 to #1E1515, and the two are now one unit apart in blue: the
     /// bar composites to #1E1514 on a #1E1515 ground, 1.00:1. Before R8 the dark
-    /// bar read as its own surface (1.12:1); it no longer does.
+    /// bar read as its own surface (composited #1F1614 on #2B1F14, 1.11:1); it
+    /// no longer does.
     ///
     /// So after R8 BOTH modes' bars are ground-coloured, and the hairline plus
     /// the blurred content beneath are the whole of the separation in each. That
@@ -356,28 +357,35 @@ extension TitheTabsTheme {
         //     icon 23px, stroke-width 1.5 — SF Symbols in a SwiftUI `.tabItem`
         //       render at the system's tab metrics; there is no symbol
         //       configuration hook on `UITabBarItem` through SwiftUI.
+        //     transition: color 200ms ease — the comp crossfades a tab item's
+        //       color on (de)selection; UIKit swaps the normal/selected
+        //       appearance immediately and `UITabBarAppearance` exposes no
+        //       animation hook for it.
         //   See the limitation note on `makeTabBarAppearance()`.
 
         /// SF Symbol names for the five tabs, in tab order.
         ///
         /// The comp draws its icons as inline SVG. Slice A does NOT import SVG
-        /// artwork (out of scope), so each glyph is mapped to its closest SF
-        /// Symbol. Two of the five change from what ships today; both mappings
-        /// are flagged for founder review:
+        /// artwork (out of scope), so each glyph is mapped to an SF Symbol. Two
+        /// of the five changed from what shipped, and both went to the founder:
         ///
         ///   Home       house roof + walls        → "house"              (unchanged)
         ///   Schedule   rounded rect, rule, ticks → "calendar"           (unchanged)
-        ///   Clarity    three bare vertical bars  → "chart.bar"          (WAS "sparkles")
+        ///   Clarity    three bare vertical bars  → "waveform"           (WAS "sparkles"; founder ruling)
         ///   Community  person + person behind    → "person.2"           (unchanged)
-        ///   Settings   two rails with knobs      → "slider.horizontal.3" (WAS "person.crop.circle")
+        ///   Settings   two rails with knobs      → "slider.horizontal.3" (WAS "person.crop.circle"; founder confirmed)
         ///
-        /// Known imprecision in the two changed ones: the comp's Clarity glyph is
-        /// three bars with NO axis and a short-tall-short profile; `chart.bar`
-        /// ascends. The comp's Settings glyph has TWO rails; `slider.horizontal.3`
-        /// has three. Closer matches would need the comp's own SVG.
+        /// Clarity is a FOUNDER RULING, chosen from a rendered comparison of
+        /// candidates ("chart.bar", the review-era stand-in, lost — it ascends
+        /// and carries an axis the comp's glyph does not have). The comp's own
+        /// glyph — three bare vertical bars, short-tall-short, no axis — remains
+        /// unmatched by ANY stock symbol; a custom SF Symbol asset built from
+        /// the comp's SVG stays the exact-match path if one is ever wanted.
+        /// The comp's Settings glyph has TWO rails where `slider.horizontal.3`
+        /// has three; the founder confirmed the three-rail symbol regardless.
         static let homeSymbol = "house"
         static let scheduleSymbol = "calendar"
-        static let claritySymbol = "chart.bar"
+        static let claritySymbol = "waveform"
         static let communitySymbol = "person.2"
         static let settingsSymbol = "slider.horizontal.3"
 
@@ -421,6 +429,8 @@ extension TitheTabsTheme {
     ///     SF Symbols render at the system's tab metrics and SwiftUI's `.tabItem`
     ///     exposes no symbol-configuration hook.
     ///   • the exact blur radius — `.systemChromeMaterial` is UIKit's, not 14px.
+    ///   • the selection crossfade — the comp's `transition: color 200ms ease`
+    ///     on tab items; UIKit applies the selected appearance immediately.
     ///
     /// Pure and separate from `applyTabBarAppearance()` so the suite can assert
     /// what it produces without touching global appearance state.

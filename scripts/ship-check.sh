@@ -139,8 +139,9 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   comment hits untouched in both runs.
 # 2026-08-12 design-implementation Slice A (token bridge + tab shell): +10 = 756
 #   TitheTabsThemeTests — characterization pins for the web→Swift bridge of the
-#   founder's comp ("Tithe Tabs.dc.html"). The bridge carries 29 colour roles and
-#   only five have call sites in this slice; the other 24 are what Slices B–F
+#   founder's comp ("Tithe Tabs.dc.html"). The bridge carries 28 colour roles
+#   (25 adaptive + 3 photo-override) and only four have call sites in this
+#   slice; the other 24 are what Slices B–F
 #   consume, and an unused token is precisely the one that drifts unnoticed.
 #    2 testThemeRolesResolveIn{Paper,Espresso}Mode — resolved-RGBA pins for all
 #      25 adaptive roles in BOTH modes, keyed to THEME's own names so the table
@@ -155,8 +156,10 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #    2 testEveryTabSymbolResolvesToARealSFSymbol / testTabSymbolMappingIsThe... —
 #      a wrong SF Symbol name renders a BLANK tab rather than throwing; and the
 #      comp→symbol mapping is pinned by name and order because two of the five
-#      changed (Clarity sparkles→chart.bar, Settings person.crop.circle→
-#      slider.horizontal.3) and both await founder review
+#      changed and both went to the founder (Clarity sparkles→waveform by
+#      founder ruling from a rendered comparison — chart.bar was the review-era
+#      stand-in — and Settings person.crop.circle→slider.horizontal.3,
+#      founder-confirmed)
 #    2 testTabLabelUIFont... — UITabBarAppearance takes a UIFont, and
 #      UIFont(name:) returns nil for an unbundled face, which would silently drop
 #      the bar's labels to the system face; plus the UIKit font and its SwiftUI

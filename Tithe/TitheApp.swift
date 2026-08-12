@@ -405,8 +405,11 @@ struct TitheApp: App {
                     //
                     // CHROME, not content: the bar's surface, hairline, item
                     // colors and label type come from `TitheTabsTheme`, installed
-                    // as a `UITabBarAppearance` in `init()`. The five tab ROOTS
-                    // below are untouched by Slice A — those are Slices B–F.
+                    // as a `UITabBarAppearance` in `init()`. Slice A restyles no
+                    // tab-root layout — those are Slices B–F — but the change is
+                    // NOT fully contained to the bar: `.tint` below propagates
+                    // through the environment to every descendant (see its
+                    // comment for the two known off-bar effects).
                     //
                     // Symbols are named from `TitheTabsTheme.TabBar` so the comp's
                     // glyph mapping lives with the comp's other values and the
@@ -487,6 +490,15 @@ struct TitheApp: App {
                     // label end up different colors. Was `TitheColors.interactive`
                     // (rougeDark in light / skye in dark), which is not what the
                     // comp does: THEME selects with `ink`.
+                    //
+                    // NOT bar-scoped: `.tint` is an environment value and reaches
+                    // every descendant of the TabView. Two TextFields with no
+                    // local tint changed caret color with it — DashboardView's
+                    // preset-name field (DashboardView.swift:1577) and the
+                    // friends search field (Community/FriendsListView.swift:114):
+                    // #69161D light / #A8C8E6 dark → #1E1515 / #F1F1EB.
+                    // Deliberate KEEP: it is comp-consistent, and DashboardView
+                    // is retired in Slice B.
                     .tint(TitheTabsTheme.ink)
                     .environmentObject(onboardingState)
                     .environmentObject(authService)

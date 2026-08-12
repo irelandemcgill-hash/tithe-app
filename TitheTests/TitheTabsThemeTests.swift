@@ -15,7 +15,8 @@ import UIKit
 // change is a red test and a choice, never a silent surprise nobody reviews.
 // Same contract as the colour pins in `BrandFontTests`.
 //
-// Why pin all 29 roles when only five have call sites today: the bridge exists
+// Why pin all 28 roles (25 adaptive + 3 photo-override) when only four have
+// call sites today: the bridge exists
 // so Slices B–F consume the comp's palette instead of starting new token
 // systems. A role with no call site is exactly the one that can drift unnoticed.
 final class TitheTabsThemeTests: XCTestCase {
@@ -167,12 +168,14 @@ final class TitheTabsThemeTests: XCTestCase {
 
     /// The glyph mapping itself, pinned by name and ORDER. Two of these changed
     /// from what shipped (Clarity was "sparkles", Settings was
-    /// "person.crop.circle") and both are flagged for founder review, so a
-    /// further change should be a deliberate edit here.
+    /// "person.crop.circle") and both went to the founder: Clarity is
+    /// "waveform" by FOUNDER RULING from a rendered comparison ("chart.bar"
+    /// was the review-era stand-in), Settings was confirmed as
+    /// "slider.horizontal.3". A further change should be a deliberate edit here.
     func testTabSymbolMappingIsTheOnePinnedForFounderReview() {
         XCTAssertEqual(
             TitheTabsTheme.TabBar.allSymbols,
-            ["house", "calendar", "chart.bar", "person.2", "slider.horizontal.3"],
+            ["house", "calendar", "waveform", "person.2", "slider.horizontal.3"],
             "the comp→SF Symbol mapping changed — see the table in TitheTabsTheme.TabBar"
         )
     }
@@ -204,7 +207,7 @@ final class TitheTabsThemeTests: XCTestCase {
                         relativeTo: .caption),
             "the SwiftUI tabLabel token no longer matches the face/size the bar renders"
         )
-        XCTAssertEqual(TitheTypography.Track.tabLabel, TitheTabsTheme.TabBar.labelKern,
+        XCTAssertEqual(TitheTypography.Tracking.tabLabel, TitheTabsTheme.TabBar.labelKern,
                        "0.06em × 12px = 0.72pt — the SwiftUI and UIKit tracking must agree")
     }
 
