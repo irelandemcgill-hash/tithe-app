@@ -5,9 +5,11 @@ import SwiftUI
 // The pearl→graphite metallic ground with the champagne monogram+wordmark lockup
 // centered at top; a champagne UPPERCASE headline + sentence-case promise lower-left;
 // a ghost (outline) BEGIN on the dark lower third; tracked-caps reassurance below.
-// A legibility scrim darkens the lower half so champagne/cream type reads. Copy:
-// LOCKED v2 doc. Staggered ease-out reveal (AppMotion); BEGIN uses the 2.0 motion
-// press (AppPressStyle). Reduce Motion shows all at once.
+// The ground is the `welcomeBackdrop` imagery slot (founder ruling R9), rendered
+// through `EditorialImageView`; its backdrop scrim holds the measured AA floor at
+// every height, so the champagne/cream type reads over ANY rotated photograph.
+// Copy: LOCKED v2 doc. Staggered ease-out reveal (AppMotion); BEGIN uses the 2.0
+// motion press (AppPressStyle). Reduce Motion shows all at once.
 
 struct Screen1_Thesis: View {
     @EnvironmentObject var state: OnboardingState
@@ -19,7 +21,19 @@ struct Screen1_Thesis: View {
 
     var body: some View {
         ZStack {
-            AppGradient.slate.ignoresSafeArea()  // statement ground: flat deep espresso (designer boards — statements are dark)
+            // Statement ground (designer boards — statements are dark), now the
+            // `welcomeBackdrop` imagery slot (founder ruling R9) rendered through
+            // the one sanctioned component: full-bleed fill, focal 0.50/0.40,
+            // backdrop scrim whose every stop holds the AA floor — this surface
+            // lays copy low AND its lockup high, so no band is exempt. The slot
+            // resolves fresh remote -> last cached -> bundled, which makes this
+            // the surface a founder console rotation reaches without a release.
+            // Before the mount the ground was `AppGradient.slate` (flat deep
+            // espresso); the bundled default is a solid espresso rectangle, so
+            // the surface reads the same until real art lands (see
+            // FOUNDER-ASSETS-PENDING.md in the imageset).
+            EditorialImageView(slot: .welcomeBackdrop)
+                .ignoresSafeArea()
 
             VStack(spacing: 0) {
                 // Monogram + wordmark lockup, centered at top (cream on espresso).

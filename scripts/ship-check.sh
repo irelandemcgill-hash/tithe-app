@@ -220,7 +220,87 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   silently lowers the gate; the floor is the SUM of both lanes' deltas:
 #   746 + 10 + 20 = 776. The gate run on the merge commit must land exactly
 #   here.
-MIN_IOS_TESTS=776
+# 2026-08-12 imagery slots (founder ruling R9): +22 = 768
+#    8 ImageryTruthOrderTests    — the fallback chain, every rung and every
+#      descent into it: remote wins and is cached; a failed download, bytes
+#      that do not decode, and an unreachable manifest each fall to the cache;
+#      a cold cache falls to the bundled default; prime() resolves every slot
+#      with no network; a 4-row table asserts the ORDER rather than the
+#      branches; refresh() is debounced to one manifest read per window.
+#    3 ImageryManifestTests      — the console-edited document: a well-formed
+#      field (whitespace included, because that is what a paste looks like),
+#      12 malformed shapes that must yield nil rather than crash, and the
+#      field name matching the slot name the founder actually types.
+#    4 ImagerySlotRegistryTests  — every slot has a contract; every bundled
+#      default resolves out of the asset catalog (the same tripwire posture as
+#      testBundledSeedDecodesAllEightPieces); the contract's aspect/focal/
+#      scrim/default values pinned literally.
+#    6 ImageryScrimTests         — the legibility guarantee as pure maths: the
+#      ramp holds at or above the measured AA floor (0.62, the alpha at which
+#      cream #FAF8F0 on espresso #1E1515 clears 4.5:1 over a WHITE photograph)
+#      everywhere content is allowed to sit, sampled at 1000 points per scrim.
+#    1 ImageryCachePurgeTests    — account deletion removes the cache
+#      directory, and doing it twice does not throw.
+#   Mutation-verified, three mutants, each reverted by inverse edit:
+#     M1 remote fails -> publish blank instead of descending to the cache:
+#        killed by 6 tests.
+#     M2 cache cold -> publish blank instead of descending to the bundled
+#        default: killed by 4 tests.
+#     M3 rungs reordered so the cache is consulted before the remote (a
+#        rotation never reaching a member with a warm cache): killed by
+#        testTruthOrderPrefersRemoteThenCacheThenBundled — "remote ok, cache
+#        warm: expected remote", got cached. M1 and M2 are the blanking
+#        mutants R9 exists to forbid; M3 is the one that fails silently.
+# 2026-08-12 imagery-slots closeout (review: the system rendered nothing while
+#   claiming it shipped): +10 = 778. welcomeBackdrop is now MOUNTED on
+#   Screen1_Thesis — the first live call site — and homeHero is honestly
+#   REGISTERED, NOT MOUNTED (Slice B), with fetching gated per-slot. The
+#   truth-order fixtures moved to welcomeBackdrop for that reason. Additions:
+#    5 ImageryTruthOrderTests    — an unmounted slot costs ZERO fetches and
+#      publishes no resolution; the debounce window is literally 30 minutes;
+#      a failed manifest fetch does not start the window (offline retries
+#      every foreground — deliberate); a byte-identical re-download keeps the
+#      resolution's content identity stable (the cross-fade key, so no alpha
+#      dip for a non-change); corrupt cached bytes are EVICTED on decode
+#      failure, then descend to the bundle.
+#    3 ImageryDownloadCeilingTests — the per-image ceiling now bites BEFORE
+#      buffering (collectWithinCeiling is generic so this is testable without
+#      a network): declared oversize refused reading 0 bytes; undeclared
+#      oversize aborted mid-stream having consumed <= ceiling; exact-ceiling
+#      body delivered intact.
+#    1 ImageryScrimTests          — the AA floor recomputed from the LIVE
+#      palette constants (espresso800, heroTextPrimary, AppColor.cream), not
+#      trusted from the comment, with a tightness check so a palette ruling
+#      breaks the suite instead of silently invalidating 0.62. (The comment's
+#      hand figures were corrected: 4.41/4.72, not 4.45/4.76.)
+#    1 ImagerySlotRegistryTests   — the mount inventory as a literal: exactly
+#      welcomeBackdrop is mounted today. (Also: the vacuous aspect test that
+#      only asserted CGFloat Equatable was replaced by one pinning the ratio
+#      as load-bearing contract data; net count unchanged by that swap.)
+#   Mutation-verified, ten mutants, each reverted by inverse edit:
+#     M1  resolveAll iterates allCases ignoring `mounted`: killed by
+#         testAnUnmountedSlotCostsZeroFetches (homeHero URL downloaded).
+#     M2  declared-length refusal dropped: killed — 9 bytes consumed, not 0.
+#     M3  buffer-whole-then-check (the reviewed bug): killed — 10,000 bytes
+#         consumed, not <= 65.
+#     M4  legibilityFloor 0.62 -> 0.50: killed by the live-palette recompute
+#         (3.21:1 and 3.14:1 against 4.5).
+#     M5  refreshInterval widened to a year: killed (31536000 != 1800).
+#     M6  lastManifestFetch stamped unconditionally: killed — the offline
+#         foreground stopped retrying (1 fetch where 2 were required).
+#     M7  content identity minted per resolve (UUID): killed — byte-identical
+#         refresh changed identity.
+#     M8  corrupt-cache eviction skipped: killed — removals [] and the bytes
+#         still on disk.
+#     M9  homeHero flipped to mounted: killed by 3 tests (inventory pin,
+#         contract pin, zero-fetch cost).
+#     M10 ratio-blind Geometry equality: killed — aspect(1.5) == aspect(4/3)
+#         waved through.
+# 2026-08-12 MERGE NOTE (2 of 2): imagery-slots (+22+10) joins tabs-foundation
+#   (+10) and monthly-standard (+19+1), all off base 746. Sum of every lane's
+#   delta: 746 + 10 + 20 + 32 = 808. The gate on this merge commit must land
+#   exactly here; taking any one branch's literal silently lowers the gate.
+MIN_IOS_TESTS=808
 MIN_BACKEND_TESTS=18
 
 FAILED=0

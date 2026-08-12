@@ -167,6 +167,19 @@ struct TitheApp: App {
         // onboarding offers (or withholds) the savings path per the server.
         Task { await LaunchConfigService.shared.refresh() }
 
+        // Editorial imagery slots (founder ruling R9). `prime()` resolves every
+        // MOUNTED slot (today: `welcomeBackdrop` on the welcome surface) from
+        // disk cache, falling back to the bundled default, with no network — so
+        // there is an image before the first paint asks for one. Registered but
+        // unmounted slots (`homeHero`, until Slice B mounts it) cost nothing here.
+        // `refresh()` then reads the rotation manifest. Both are off the first
+        // paint's path by construction: neither is awaited, and the component
+        // renders the ground until a resolution lands.
+        Task {
+            await ImageryService.shared.prime()
+            await ImageryService.shared.refresh()
+        }
+
         // Watch bridge (TitheWatch target): the phone stays the sole session
         // authority — the watch mirrors state and may REQUEST a start, which
         // lands here. A remote start requires a persisted FamilyActivitySelection
@@ -721,6 +734,11 @@ struct TitheApp: App {
                     // succeeds quickly but settlement takes hours-to-days; every
                     // foreground polls for terminal status and updates the record.
                     Task { await consequenceService.checkPendingTransfers() }
+                    // Pick up an imagery rotation the founder made in the console
+                    // (R9). Debounced inside the service to one manifest read per
+                    // 30 minutes, so this is safe on every foreground and is
+                    // never a per-render cost.
+                    Task { await ImageryService.shared.refresh() }
                     let schedules: [SchemaV4.FocusSchedule]
                     do {
                         schedules = try container.mainContext.fetch(FetchDescriptor<SchemaV4.FocusSchedule>())

@@ -1,0 +1,328 @@
+import CoreGraphics
+import Foundation
+
+// MARK: - ImagerySlot (founder ruling R9, 2026-08-12)
+//
+// "No hardcoded image references on any surface. Named slots (home-hero,
+//  welcome-backdrop, ...) rendered by one component; a Firestore manifest maps
+//  slot -> current image, rotatable from the console without a release;
+//  bundled defaults as permanent fallbacks; disk cache between. Truth order:
+//  fresh remote -> last cached -> bundled. Legibility scrim and fixed geometry
+//  live in the SLOT COMPONENT so no rotated image can break text contrast or
+//  shift layout."
+//
+// This file is the REGISTRY: the slot names, and the geometry/scrim/default
+// contract each one declares. It is deliberately Foundation + CoreGraphics
+// only — no SwiftUI, no UIKit, no Firestore — so the contract is a pure value
+// that unit tests can pin without a render pass or a network. `UnitPoint` is
+// reconstructed from `focalX`/`focalY` at the view boundary for the same
+// reason `CommunityModels` stays Foundation-only.
+//
+// ── Slot inventory: what is REAL, and what was deliberately NOT added ───────
+//
+// R9's own text names "home-hero, welcome-backdrop, ...". The comp
+// (`Tithe Tabs.dc.html`) is the evidence for what else carries imagery, and
+// it carries LESS than the lane brief assumed. Every candidate, judged:
+//
+//   homeHero        REGISTERED — NOT MOUNTED. The comp's one full-bleed
+//                   editorial surface (`homeImage`, a six-option rotation —
+//                   the founder was already rotating this by hand in the
+//                   design tool, which is the whole argument for R9). Home is
+//                   owned by Slice B, which mounts this slot on that surface;
+//                   until Slice B flips `mounted`, the service spends zero
+//                   Firestore reads and zero downloads on it.
+//   welcomeBackdrop LIVE. Named verbatim in R9, and mounted: Screen1_Thesis
+//                   renders it through `EditorialImageView` as the welcome
+//                   surface's full-bleed ground — the system's first live
+//                   call site, and the surface on which R9's "rotatable
+//                   without a release" is true today. The intent was already
+//                   on disk before this lane: a dead `TithePhotoBackdrop`
+//                   component plus four orphaned photo imagesets
+//                   (SignInPhoto / ProblemPhoto / IntentPhoto / AuditPhoto)
+//                   that nothing references.
+//
+//   splashBackdrop  NOT ADDED — there is no splash surface to hold it.
+//                   The app uses Xcode's generated launch screen
+//                   (INFOPLIST_KEY_UILaunchScreen_Generation = YES); there
+//                   is no boot view between launch and Gate 0.
+//   clarityHero     NOT ADDED — the comp's Clarity tab carries no imagery at
+//                   all (verified: zero background-image/<img> nodes in that
+//                   branch). Adding it would be speculation, not a contract.
+//   communityHero   NOT ADDED — the comp's Community tab has no tab-level
+//                   hero. Community imagery is PER-PIECE art keyed by post
+//                   slug (`CommunityEditorial.imageName(for:)`), which is a
+//                   content axis, not a named slot: the right fix there is an
+//                   image field on the `communityPosts` document, and it is
+//                   its own lane.
+//
+// Adding a slot later is one enum case plus one contract entry; guessing at
+// one now would put an untestable, unrendered promise in the registry.
+
+enum ImagerySlot: String, CaseIterable {
+
+    /// The full-bleed editorial photograph behind Home. The comp's largest
+    /// single visual decision and the only rotating image in the design.
+    case homeHero
+
+    /// The full-bleed ground behind the first onboarding surface.
+    case welcomeBackdrop
+
+    /// The manifest field name the founder edits in the Firebase console.
+    /// Deliberately the same string as the case name so the console shows
+    /// `homeHero`, not an opaque code.
+    var manifestField: String { rawValue }
+
+    /// True when a surface actually renders this slot today — see
+    /// `ImagerySlotContract.mounted` for what hangs on it.
+    var isMounted: Bool { contract.mounted }
+
+    var contract: ImagerySlotContract { ImagerySlotContract.registry[self]! }
+}
+
+// MARK: - Slot contract
+
+/// The geometry + legibility guarantee a slot declares, independent of WHICH
+/// image is currently in it. This is the mechanism that makes remote rotation
+/// safe: the component reads the contract, not the image, so an image the
+/// founder drops in from the console tomorrow cannot shift layout or wash out
+/// the text sitting on it.
+struct ImagerySlotContract: Equatable {
+
+    /// How the slot occupies space.
+    ///
+    /// Both current slots are `.fill` — full-bleed grounds that take the frame
+    /// they are given, which makes layout shift structurally impossible.
+    /// `.aspect` exists because the app already has a slot-shaped image that
+    /// reserves its box by ratio (`CommunityEditorial.imageAspect`, 3:2), and
+    /// the next slot added is as likely to be that shape as this one.
+    enum Geometry: Equatable {
+        /// Fills the frame handed to it by its container.
+        case fill
+        /// Reserves `width x (width / ratio)` BEFORE any image exists.
+        case aspect(CGFloat)
+    }
+
+    /// Which legibility treatment the component paints over the image.
+    enum Scrim: String, Equatable {
+        /// The comp's Home treatment: a weighted top-to-bottom scrim, plus a
+        /// dissolve that fades the photograph itself into the surface ground
+        /// so the image has no hard bottom edge.
+        case editorialFade
+        /// A general-purpose full-height scrim for a backdrop that carries
+        /// text anywhere on it. No dissolve — the image runs to the frame.
+        case backdrop
+    }
+
+    let geometry: Geometry
+
+    /// Crop anchor, in unit coordinates. Reconstructed as a `UnitPoint` at the
+    /// view boundary. The comp's Home photo is anchored `52% 30%` — slightly
+    /// right of centre and high, so a standing subject keeps its head in frame
+    /// when the image is cropped to a tall phone.
+    let focalX: CGFloat
+    let focalY: CGFloat
+
+    /// The asset-catalog name of the permanent bundled fallback. This image
+    /// ships in the binary and is the floor of the truth order — the reason
+    /// there is ALWAYS an image.
+    ///
+    /// ┌───────────────────────────────────────────────────────────────────┐
+    /// │  FOUNDER ASSETS PENDING                                           │
+    /// │                                                                   │
+    /// │  `homeHero-default` and `welcomeBackdrop-default` are currently    │
+    /// │  SOLID #1E1515 RECTANGLES at 402x882, generated so the slot        │
+    /// │  system is fully exercisable now. They are placeholders, not art  │
+    /// │  — and `welcomeBackdrop` is LIVE on the welcome surface, so a      │
+    /// │  member sees its placeholder until the real art lands.            │
+    /// │                                                                   │
+    /// │  To finish: drop the real editorial PNG/JPG into                   │
+    /// │    Tithe/Assets.xcassets/<name>.imageset/                          │
+    /// │  and point that imageset's Contents.json `filename` at it. The     │
+    /// │  imageset names, the registry, the service and the component all   │
+    /// │  stay exactly as they are — replacing the file is the ONLY step.   │
+    /// │  (The six comp images are the intended defaults; they exceeded     │
+    /// │  the build agent's file-size ceiling and must come from the        │
+    /// │  founder's imagery pipeline.)                                     │
+    /// │                                                                   │
+    /// │  DO NOT ship a build to the founder walk with these in place.     │
+    /// │  Each imageset folder carries a FOUNDER-ASSETS-PENDING.md marker  │
+    /// │  saying the same; delete the marker when the real art lands.      │
+    /// │  Tracked in .planning/PRE-SHIP-CHECKLIST.md (Family 5).           │
+    /// └───────────────────────────────────────────────────────────────────┘
+    let defaultAssetName: String
+
+    let scrim: Scrim
+
+    /// Whether any surface actually renders this slot TODAY. The service
+    /// resolves (manifest URL download, cache read, resolution publish) ONLY
+    /// mounted slots, so a registered-but-unmounted slot costs zero Firestore
+    /// reads and zero downloads — the app must not spend the member's data on
+    /// an image no surface displays. Slice B flips `homeHero` to true in the
+    /// same change that mounts it on Home. Pinned by
+    /// `testExactlyTheWelcomeSlotIsMountedToday` and, on the cost side, by
+    /// `testAnUnmountedSlotCostsZeroFetches`.
+    let mounted: Bool
+
+    // MARK: - The registry
+
+    static let registry: [ImagerySlot: ImagerySlotContract] = [
+        .homeHero: ImagerySlotContract(
+            geometry: .fill,
+            // comp: background-position: 52% 30%
+            focalX: 0.52,
+            focalY: 0.30,
+            defaultAssetName: "homeHero-default",
+            scrim: .editorialFade,
+            mounted: false   // Home is Slice B's surface; it flips this.
+        ),
+        .welcomeBackdrop: ImagerySlotContract(
+            geometry: .fill,
+            focalX: 0.50,
+            focalY: 0.40,
+            defaultAssetName: "welcomeBackdrop-default",
+            scrim: .backdrop,
+            mounted: true    // Screen1_Thesis, via EditorialImageView.
+        ),
+    ]
+}
+
+// MARK: - The legibility guarantee
+
+/// One stop on a scrim ramp: how opaque the espresso wash is at that fraction
+/// of the slot's height.
+struct ImageryScrimStop: Equatable {
+    let location: CGFloat
+    let alpha: Double
+}
+
+extension ImagerySlotContract.Scrim {
+
+    /// The measured minimum scrim opacity at which Tithe's on-image cream
+    /// (`FocusHomePalette.heroTextPrimary`, #FAF8F0) clears WCAG AA over the
+    /// WORST POSSIBLE photograph — a pure white one.
+    ///
+    /// Derivation, so the number is auditable rather than taken on faith. The
+    /// scrim is the espresso anchor #1E1515 = rgb(30,21,21) (founder ruling
+    /// R8) composited at alpha over white:
+    ///
+    ///   alpha 0.60 -> rgb(120, 115, 115), relative luminance 0.174 -> 4.41:1  ✗
+    ///   alpha 0.62 -> rgb(116, 110, 110), relative luminance 0.159 -> 4.72:1  ✓
+    ///
+    /// So 0.62 is the floor, and every band of every scrim that is allowed to
+    /// carry text holds at or above it. This is the mechanism behind R9's
+    /// "no rotated image can break text contrast": the guarantee is a property
+    /// of the ramp, not of the photograph, so it survives any rotation the
+    /// founder makes from the console without anyone re-checking contrast.
+    ///
+    /// Pinned twice: `ImageryScrimTests.testEveryTextBearingBandClearsTheAAFloor`
+    /// holds the ramp to this floor, and `testTheAAFloorIsComputedFromThe
+    /// LivePalette` RECOMPUTES the derivation above from the live palette
+    /// constants — so a future palette ruling (R8-style) that shifts the
+    /// espresso anchor or the cream breaks the suite instead of silently
+    /// invalidating this number.
+    static let legibilityFloor: Double = 0.62
+
+    /// The fraction of the slot's height that is deliberately allowed BELOW
+    /// the floor, because no text is laid out there.
+    ///
+    /// `.editorialFade` reproduces the comp's Home treatment, which opens the
+    /// scrim up in its upper-middle so the photograph is actually visible
+    /// rather than being wallpaper under a wash (UI spec §8.20: photography
+    /// "should not become wallpaper underneath dense utility content"). The
+    /// comp's own content stack is bottom-aligned and its date row sits at the
+    /// very top, so this band is empty by construction — and the component
+    /// refuses to lay content into it.
+    var photographicBand: ClosedRange<CGFloat>? {
+        switch self {
+        case .editorialFade: return 0.14...0.46
+        case .backdrop:      return nil   // text may sit anywhere; no dip.
+        }
+    }
+
+    /// The ramp, top to bottom.
+    ///
+    /// `.editorialFade` is the comp's seven-stop Home scrim
+    /// (`linear-gradient(180deg, rgba(24,17,14,0.72) 0%, 0.50 14%, 0.34 28%,
+    /// 0.48 46%, 0.72 64%, 0.92 84%, ground 100%)`) with two deliberate
+    /// changes:
+    ///
+    ///   1. COLOR: recolored to the espresso anchor #1E1515 per R8. The comp
+    ///      carried a third espresso family here (rgba(24,17,14,·) washing
+    ///      into #241A16) alongside the #2B1F14 that R8 explicitly retired;
+    ///      R8's letter names only #2B1F14, so this is R8's SPIRIT applied to
+    ///      a value it did not enumerate — flagged as a judgment call, not a
+    ///      ruling.
+    ///   2. FLOOR: the 0.50 @ 14% and 0.48 @ 46% stops are raised to 0.62.
+    ///      Both sit in bands the comp lays text into (the date row at the top,
+    ///      the bottom-aligned headline/CTA stack), and at the comp's values a
+    ///      light photograph would take that text to ~3.0–3.2:1 (cream over an
+    ///      alpha-0.48 espresso wash on white measures 3.0:1; over 0.50, 3.2:1)
+    ///      — well under the 4.5:1 AA line. The trough itself
+    ///      (0.34) is untouched and merely moves 2% later, so the photograph
+    ///      opens up exactly as designed.
+    var ramp: [ImageryScrimStop] {
+        switch self {
+        case .editorialFade:
+            return [
+                ImageryScrimStop(location: 0.00, alpha: 0.72),
+                ImageryScrimStop(location: 0.14, alpha: 0.62),
+                ImageryScrimStop(location: 0.30, alpha: 0.34),
+                ImageryScrimStop(location: 0.46, alpha: 0.62),
+                ImageryScrimStop(location: 0.64, alpha: 0.72),
+                ImageryScrimStop(location: 0.84, alpha: 0.92),
+                ImageryScrimStop(location: 1.00, alpha: 1.00),
+            ]
+        case .backdrop:
+            // No photographic band: a backdrop may carry text anywhere, so
+            // every stop is at or above the floor. Still shaped rather than
+            // flat — weighted to the edges where copy and controls land — so
+            // it reads as a designed ground, not a grey sheet over a photo.
+            return [
+                ImageryScrimStop(location: 0.00, alpha: 0.78),
+                ImageryScrimStop(location: 0.35, alpha: 0.64),
+                ImageryScrimStop(location: 0.55, alpha: 0.62),
+                ImageryScrimStop(location: 0.80, alpha: 0.72),
+                ImageryScrimStop(location: 1.00, alpha: 0.86),
+            ]
+        }
+    }
+
+    /// Linear interpolation of the ramp — the same maths the gradient
+    /// renderer performs, exposed as a pure function so the guarantee can be
+    /// sampled and pinned without a render pass.
+    func alpha(at location: CGFloat) -> Double {
+        let stops = ramp
+        let y = min(max(location, 0), 1)
+        guard let first = stops.first, let last = stops.last else { return 1 }
+        if y <= first.location { return first.alpha }
+        if y >= last.location { return last.alpha }
+        for (lower, upper) in zip(stops, stops.dropFirst()) where y <= upper.location {
+            let span = upper.location - lower.location
+            guard span > 0 else { return upper.alpha }
+            let t = Double((y - lower.location) / span)
+            return lower.alpha + (upper.alpha - lower.alpha) * t
+        }
+        return last.alpha
+    }
+
+    /// The image's own dissolve into the surface ground, for slots that have
+    /// one. The comp masks the Home photograph out between 50% and 78% of its
+    /// height so it has no hard bottom edge — the photograph becomes the
+    /// ground rather than sitting on it.
+    ///
+    /// Returned as a mask ramp (alpha = how much of the IMAGE survives).
+    var dissolve: [ImageryScrimStop]? {
+        switch self {
+        case .editorialFade:
+            return [
+                ImageryScrimStop(location: 0.00, alpha: 1.0),
+                ImageryScrimStop(location: 0.50, alpha: 1.0),
+                ImageryScrimStop(location: 0.64, alpha: 0.5),
+                ImageryScrimStop(location: 0.78, alpha: 0.0),
+                ImageryScrimStop(location: 1.00, alpha: 0.0),
+            ]
+        case .backdrop:
+            return nil   // a backdrop runs to its own frame edge.
+        }
+    }
+}
