@@ -148,11 +148,13 @@ struct ScheduleMonthView: View {
     /// and access revoked sees the Add CTA with the banner above it, not a
     /// calendar demand instead of it).
     ///
-    /// Absent in `.unreadable`, deliberately: the reviewer left that cell
-    /// open, and the takeover already reports the graver fact — the screen
-    /// cannot read its own store. A banner demanding calendar action on top
-    /// of that admission would rank the lesser fact over the graver one, and
-    /// the board it belongs above is not rendered there.
+    /// Absent in `.unreadable`, deliberately: the takeover already reports
+    /// the graver fact — the screen cannot read its own store — and a banner
+    /// demanding calendar action on top of that admission would rank the
+    /// lesser fact over the graver one. This is a severity ranking, not a
+    /// layout constraint (`.safeAreaInset` COULD render over the takeover);
+    /// nothing is suppressed permanently — the fact re-derives on every
+    /// appear/foreground, so the banner returns the moment the store reads.
     static func showsCalendarPermissionBanner(
         displayState: DisplayState,
         isCalendarPermissionMissing: Bool
@@ -210,8 +212,11 @@ struct ScheduleMonthView: View {
     // MARK: - Top bar (board 01A)
 
     /// The Add Schedule pill hides in the empty state so the screen carries
-    /// exactly ONE action (§19.1) — the empty block's own CTA — instead of
-    /// the same verb twice.
+    /// exactly ONE action FOR ITS OWN CONDITION (§19.1) — the empty block's
+    /// own CTA — instead of the same verb twice. The calendar-permission
+    /// banner may add a second button above it for a DIFFERENT condition
+    /// with a different remedy; §19.1's concern is duplicate verbs, not the
+    /// coexistence of two distinct facts.
     private func topBar(showsAddPill: Bool) -> some View {
         HStack(spacing: TitheSpacing.md) {
             monthViewToggle
