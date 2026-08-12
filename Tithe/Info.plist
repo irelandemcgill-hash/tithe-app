@@ -52,5 +52,15 @@
 		<string>NeueHaasDisplayMediu.ttf</string>
 		<string>FuturaCyrillicBook.ttf</string>
 	</array>
+	<!-- Static launch screen on the canonical espresso ground (#1E1515,
+	     LaunchBackground colorset) so launch -> SplashView is seamless.
+	     This explicit key wins over the target's
+	     INFOPLIST_KEY_UILaunchScreen_Generation = YES, which previously
+	     generated an empty (system-background) launch screen. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 </dict>
 </plist>

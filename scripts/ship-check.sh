@@ -357,7 +357,37 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   monthly-standard and imagery. Sum of every lane's delta over base 746:
 #   746 + 10 + 20 + 32 + 6 = 814. The gate on this merge commit must land
 #   exactly here.
-MIN_IOS_TESTS=814
+# 2026-08-12 flow-splash lane (board comp "Tithe Splash", D2/C7): +7 = 815
+#   SplashViewTests — the splash's two pure decisions, pinned away from the view:
+#    4 the 800ms indicator rule (SplashIndicatorRule) — a fast launch shows NO
+#      indicator, with the comp's strict > boundary pinned at exactly 800ms;
+#      reveal at 801ms with fill measured from the REVEAL, not from boot; the
+#      2.6s ramp sampled at a quarter and half; and a full track that leaves
+#      rather than lingers, clamped so a late reader never sees 3.5 bars.
+#    3 the boot handoff (SplashHandoff) — past onboarding the splash HOLDS until
+#      the Keychain auth restore answers (currentUser == nil is ambiguous there);
+#      the two synchronous gates (.ephemeral store, onboarding incomplete)
+#      never wait on it — those are D2's fast launches; and the hold is BOUNDED
+#      (review closeout): the app's only fail-closed gate releases at the 3s
+#      ceiling onto Gate 2's sign-in rather than hanging on a restore that
+#      never answers, with the ceiling itself pinned so it cannot quietly grow.
+#   Mutation-verified, seven mutants, each reverted by inverse edit: dropping
+#   the 800ms gate turns the indicator on at 0s and fails the fast-launch test
+#   by name; > -> >= fails the same test at exactly 0.8; 2.6 -> 26 fails both
+#   ramp samples; dropping the clamp fails the late read on 3.538 != 1.0;
+#   handoff ignoring the restore fails the returning-member hold; dropping the
+#   ephemeral short-circuit fails the synchronous-gates row; dropping the
+#   watchdog term fails the fail-closed-hold test by name.
+# 2026-08-12 MERGE NOTE (flow-splash x Slice C): integration landed Slice C
+#   (+6, floor 820 off the 814 this lane carried mid-flight) after this lane
+#   branched. A merge commit's floor is the SUM of every lane's delta off the
+#   shared 808 base: 808 + 7 + 6 = 821 — taking either branch's literal
+#   silently lowers the gate.
+# 2026-08-12 MERGE NOTE (4): flow-splash (+6+1) branched pre-Slice-C off the
+#   3-lane base. Sum of all lane deltas over base 746:
+#   746 + 10 + 20 + 32 + 6 + 7 = 821. Gate on this merge commit must land
+#   exactly here.
+MIN_IOS_TESTS=821
 MIN_BACKEND_TESTS=18
 
 FAILED=0
