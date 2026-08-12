@@ -42,3 +42,25 @@ currencies + focus hours beneath; a delta chip only when two real windows both
 exist; no standard/progress bar unless the member has explicitly set a
 standard. The fabricated 60-hour standard is deleted. The lifetime-labeled-
 monthly figure and the lifetime-as-delta chip are retired.
+
+---
+
+# Addendum — design-implementation rulings (2026-08-12)
+
+## R5 — The Home CTA is "Take Your Tithe"
+Supersedes UI spec §8.3's "Set the terms". The comp wins. Applies to the
+idle-Home primary action; Session Setup remains the destination.
+
+## R6 — Eyebrows / micro-labels are Futura Cyrillic
+The design system's typography tokens declare one family (Neue Haas, with
+Medium tracked-out eyebrows); the founder ruled the SHIPPED convention stands:
+Futura Cyrillic for genuinely useful tracked-cap micro-labels (UI spec §20).
+The DS tokens' one-family note is overridden for micro-labels only. Everything
+else remains Neue Haas 400/500/700.
+
+## Open from the same intake, NOT yet ruled
+- Monthly-standard module: the comp renders "42 / 60 hours · 70% · 18h
+  remaining"; spec §8.13 forbids rendering until a member-defined standard
+  exists in code (it does not). Build the feature, or omit the module?
+- Espresso ground/ink divergence: comp THEME #2B1F14 vs brand anchor #1E1515.
+  Bridge carries the comp's true values; canon undecided.
