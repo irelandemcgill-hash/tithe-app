@@ -128,6 +128,7 @@ final class BrandFontTests: XCTestCase {
         (name: "suedeQuestionTitle", font: TitheTypography.suedeQuestionTitle, face: Face.bold, size: 24, style: .title2),
         (name: "suedeSheetTitle", font: TitheTypography.suedeSheetTitle, face: Face.bold, size: 24, style: .title2),
         (name: "suedeAuditPill", font: TitheTypography.suedeAuditPill, face: Face.bold, size: 17.5, style: .body),
+        (name: "tabLabel", font: TitheTypography.tabLabel, face: Face.medium, size: 12, style: .caption),
         (name: "Handoff.numeralHero", font: TitheTypography.Handoff.numeralHero, face: Face.bold, size: 72, style: nil),
         (name: "Handoff.displayHero", font: TitheTypography.Handoff.displayHero, face: Face.bold, size: 46, style: nil),
         (name: "Handoff.displayTitle", font: TitheTypography.Handoff.displayTitle, face: Face.medium, size: 30, style: nil),
