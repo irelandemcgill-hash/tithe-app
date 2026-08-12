@@ -104,6 +104,28 @@ enum AppGroup {
         /// Drives UI copy throughout the app (consequence confirmation, early exit preview, settings).
         static let destinationType = "tithe.account.destinationType"
 
+        // MARK: Monthly Standard (founder ruling R7, 2026-08-12)
+
+        /// Double (whole hours) — the member's own monthly reclaimed-hours bar.
+        ///
+        /// ABSENT MEANS UNSET, and unset is the only state this key has by
+        /// default. There is no fallback anywhere in the app: the Home module
+        /// that reads it renders nothing at all when the key is missing, per
+        /// UI spec §8.13 and §2.3 (absence over false completeness). The app
+        /// once shipped a "60-hour standard" progress bar that no setting, no
+        /// onboarding step, and no member ever chose; it was deleted in the
+        /// reclaimed-hero rebuild, and this key is that module rebuilt honestly.
+        ///
+        /// Read ONLY through `OnboardingStore.loadMonthlyStandardHours()`.
+        /// A bare `AppGroup.defaults.double(forKey:)` returns 0 for an absent
+        /// key, and a 0-hour standard is the fabrication in a new costume:
+        /// every member would be permanently at 100% of a bar they never set.
+        ///
+        /// MEMBER DATA — deletion inventory, task #42 (Delete Account blast
+        /// radius). Purged by `OnboardingStore.clear()` and by
+        /// `OnboardingState.reset()`, which is the live account-deletion path.
+        static let monthlyStandardHours = "tithe.standard.monthlyHours"
+
         // MARK: Donation
 
         /// Data (JSON-encoded DonationResult) — the most recent donation result.

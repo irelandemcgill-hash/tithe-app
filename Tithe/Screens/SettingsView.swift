@@ -22,6 +22,11 @@ struct SettingsView: View {
     // in the environment (TitheApp injects it at the Gate-4 Group level).
     @State private var showMethodSwitcher = false
     @State private var showFitnessEditor = false
+    /// Monthly standard editor (R7). No companion @State for the VALUE: the row
+    /// reads `OnboardingStore` directly, and toggling this flag back to false on
+    /// dismiss re-evaluates the body, so the row cannot show a stale figure.
+    /// Same idiom as the workouts benchmark in `fitnessGoalRowValue`.
+    @State private var showMonthlyStandardEditor = false
     @State private var showCharityPicker = false
     @State private var isDeletingAccount = false
     /// TestFlight-only session display preference (founder ruling 2026-07-19:
@@ -507,6 +512,25 @@ struct SettingsView: View {
         }
     }
 
+    /// The monthly standard row's value — the member's bar, or "Not set".
+    ///
+    /// Reads the store on every body evaluation rather than caching into
+    /// @State. There is no fallback branch: an absent standard renders the
+    /// unset words, never a zero and never a suggestion (§8.13 / §2.3).
+    private var monthlyStandardRowValue: String {
+        guard let hours = OnboardingStore().loadMonthlyStandardHours() else {
+            return CopyBank.MonthlyStandard.rowValueUnset
+        }
+        let whole = Int(hours.rounded())
+        return String(
+            format: CopyBank.MonthlyStandard.rowValueFormat,
+            "\(whole)",
+            whole == 1
+                ? LedgerNarrative.Copy.standardHourNoun
+                : LedgerNarrative.Copy.standardHoursNoun
+        )
+    }
+
     // MARK: - Your Tithe
 
     private var titheSection: some View {
@@ -594,6 +618,30 @@ struct SettingsView: View {
                         value: "$\(Int(onboardingState.titheAmount))"
                     )
                 }
+
+                // Monthly standard (founder ruling R7, 2026-08-12) — the
+                // member's own monthly reclaimed-hours bar. Path-independent:
+                // it measures time held, which every method produces, so it is
+                // NOT inside the fitness/amount branch above.
+                //
+                // Unset is a first-class state and the common one. The row
+                // reads "Not set" until the member sets a bar, and the Home
+                // module renders nothing at all until then (§8.13).
+                sectionDivider
+                Button(action: { showMonthlyStandardEditor = true }) {
+                    HStack(spacing: TitheSpacing.xs) {
+                        settingsRow(
+                            label: CopyBank.MonthlyStandard.rowLabel,
+                            value: monthlyStandardRowValue
+                        )
+                        Image(systemName: "chevron.right")
+                            .font(TitheTypography.iconChevron)
+                            .foregroundColor(TitheColors.secondaryText)
+                            .padding(.trailing, TitheSpacing.lg)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
 
                 // Checking account (source)
                 sectionDivider
@@ -931,6 +979,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showFitnessEditor) {
             FitnessGoalEditorSheet()
+        }
+        .sheet(isPresented: $showMonthlyStandardEditor) {
+            MonthlyStandardEditorSheet()
         }
     }
 

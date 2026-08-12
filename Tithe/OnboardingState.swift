@@ -480,6 +480,17 @@ class OnboardingState: ObservableObject {
         linkedDestinationAccount = nil    // didSet clears LinkedAccountStore (destination)
         selectedCharity = nil             // didSet clears DonationStore
         isOnboardingComplete = false
+
+        // The monthly standard (R7) has no @Published mirror here — it is read
+        // straight from OnboardingStore by Settings and by LedgerNarrative — so
+        // it needs an explicit clear rather than a didSet write-back. Passing
+        // nil removes the key, returning the member to unset.
+        //
+        // MEMBER DATA — deletion inventory, task #42 (Delete Account blast
+        // radius). This is the LIVE deletion path: SettingsView's Delete
+        // Account calls `authService.deleteAccount()` then `reset()`.
+        // Anything member-typed that is not listed here survives deletion.
+        OnboardingStore().saveMonthlyStandardHours(nil)
     }
 
     // MARK: - Conditional Routing

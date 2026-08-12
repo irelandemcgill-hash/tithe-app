@@ -137,7 +137,38 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   sweep failed naming "Tithe/Screens/PresetsManagementView.swift:64 — middle
 #   dot, written as an escape", and passed after it, with all 11 legitimate
 #   comment hits untouched in both runs.
-MIN_IOS_TESTS=746
+# 2026-08-12 monthly-standard lane (founder ruling R7): +19 = 765
+#   The member-set monthly standard — the §8.13 module rebuilt as a real
+#   feature. The app once shipped a Home progress bar against a "60-hour
+#   standard" that no setting and no member ever chose; it was deleted in the
+#   reclaimed-hero rebuild, and most of this coverage exists so it cannot come
+#   back by a different route.
+#    8 OnboardingStoreTests — the storage half: an absent key reads as UNSET
+#      rather than as `double(forKey:)`'s silent 0; the band clamps on save and
+#      on load in both directions (0 and -40 to the floor, 10,000 to the cap);
+#      whole-hour rounding; nil-clears-to-unset, which is what "remove my
+#      standard" means; the task-#42 deletion-inventory purge; and the dial's
+#      step lattice, extracted from the view so it can be tabled.
+#   11 LedgerNarrativeTests — the computation: nil standard produces NO module
+#      even with a full month of real focus behind it; the parameter defaults
+#      to absent so a call site that forgets it cannot fabricate; §8.13's
+#      worked example (42 / 60 hours, 18h remaining); truncation rather than
+#      rounding at 59h 59m; the exactly-met form; the OVER case, where
+#      `progress` stays uncapped and only `displayProgress` clamps; nil for
+#      every period except .month; the module and the hero counting the same
+#      seconds; the singular hour noun at the floor; a bar that rounds to zero
+#      refused; and the register sweep over all three remainder forms plus the
+#      Settings chrome.
+#   Mutation-verified: returning a module for a nil standard (any substituted
+#   figure — the policy floor, the comp's 60, a rounded average of the member's
+#   own hours) fails testMonthlyStandardIsNilWhenTheMemberHasNotSetOne, which is
+#   the fabricated-60-hours bug itself; rounding reclaimed seconds instead of
+#   truncating fails the 59h 59m pin on "60 / 60 hours" / "Standard met";
+#   clamping `progress` at the source fails the over case on 1.0 vs 1.1166;
+#   dropping the `period == .month` term renders a monthly bar against a week;
+#   and swapping the `object(forKey:)` guard for a bare `double(forKey:)` fails
+#   the empty-store read with 0.0 instead of nil.
+MIN_IOS_TESTS=765
 MIN_BACKEND_TESTS=18
 
 FAILED=0

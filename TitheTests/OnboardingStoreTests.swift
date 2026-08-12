@@ -141,6 +141,94 @@ final class OnboardingStoreTests: XCTestCase {
         XCTAssertNil(store.loadCaloriesBenchmark())
     }
 
+    // MARK: - monthlyStandardHours (founder ruling R7, 2026-08-12)
+    //
+    // NEW COVERAGE. The app once shipped a Home progress bar against a
+    // "60-hour standard" that no setting and no member ever chose. These pin
+    // the storage half of the honest rebuild: absent means unset, unset never
+    // becomes a number, and the member can get back to unset.
+
+    /// The load-bearing one. A bare `double(forKey:)` returns 0 for an absent
+    /// key, and a 0-hour standard puts every member at 100% of a bar nobody
+    /// set — the fabricated 60 hours reborn with a different figure.
+    func test_loadMonthlyStandardHours_emptyStore_returnsNil() {
+        XCTAssertNil(store.loadMonthlyStandardHours(),
+                     "an absent key must read as unset, never as a zero-hour standard")
+    }
+
+    func test_saveLoad_monthlyStandardHours_roundTrips() {
+        store.saveMonthlyStandardHours(60)
+        XCTAssertEqual(store.loadMonthlyStandardHours(), 60)
+    }
+
+    /// Clamped on save AND load, the TitheAmountPolicy pattern — so no surface
+    /// can render an out-of-band standard even if a future write path skips
+    /// the dial.
+    func test_monthlyStandardHours_clampsIntoPolicyBand() {
+        store.saveMonthlyStandardHours(0)
+        XCTAssertEqual(store.loadMonthlyStandardHours(), MonthlyStandardPolicy.floorHours,
+                       "zero is the dishonest end the floor exists to exclude")
+
+        store.saveMonthlyStandardHours(-40)
+        XCTAssertEqual(store.loadMonthlyStandardHours(), MonthlyStandardPolicy.floorHours)
+
+        store.saveMonthlyStandardHours(10_000)
+        XCTAssertEqual(store.loadMonthlyStandardHours(), MonthlyStandardPolicy.capHours,
+                       "a month holds ~730 hours; a 10,000-hour bar can never be moved")
+    }
+
+    /// The clamp runs on the way OUT too, so a value written before the band
+    /// existed still reads in range.
+    func test_loadMonthlyStandardHours_clampsLegacyOutOfBandValue() {
+        AppGroup.defaults.set(9_999.0, forKey: AppGroup.Keys.monthlyStandardHours)
+        XCTAssertEqual(store.loadMonthlyStandardHours(), MonthlyStandardPolicy.capHours)
+    }
+
+    /// Whole hours only: the two rendered figures are whole-hour counts, so a
+    /// stored 60.5 would be a precision the surface cannot show.
+    func test_monthlyStandardHours_roundsToWholeHours() {
+        store.saveMonthlyStandardHours(60.4)
+        XCTAssertEqual(store.loadMonthlyStandardHours(), 60)
+    }
+
+    /// Removal is a first-class outcome, not an error path. A member who no
+    /// longer wants a bar must end with NO bar, not the smallest one the dial
+    /// can express.
+    func test_saveMonthlyStandardHours_nil_returnsMemberToUnset() {
+        store.saveMonthlyStandardHours(60)
+        store.saveMonthlyStandardHours(nil)
+        XCTAssertNil(store.loadMonthlyStandardHours())
+    }
+
+    /// Deletion inventory, task #42 (Delete Account blast radius). The
+    /// standard is a figure the member typed; it goes out with the account.
+    func test_clear_removesMonthlyStandard() {
+        store.saveMonthlyStandardHours(60)
+        store.clear()
+        XCTAssertNil(store.loadMonthlyStandardHours())
+    }
+
+    /// The dial's arithmetic, extracted from the view so it can be tabled.
+    /// The step matches the scale of the number — hour resolution under 24,
+    /// five-hour steps above — and the lattice is symmetric on the values the
+    /// buttons can actually produce.
+    func test_monthlyStandardPolicy_stepLatticeIsSymmetricAndClamped() {
+        let cases: [(from: Int, up: Int, down: Int)] = [
+            (1,   2,   1),    // already at the floor: minus holds
+            (23,  24,  22),
+            (24,  29,  23),   // crossing the resolution change, both directions
+            (29,  34,  24),
+            (60,  65,  55),
+            (300, 300, 295),  // already at the cap: plus holds
+        ]
+        for c in cases {
+            XCTAssertEqual(MonthlyStandardPolicy.increment(c.from), c.up,
+                           "increment from \(c.from)")
+            XCTAssertEqual(MonthlyStandardPolicy.decrement(c.from), c.down,
+                           "decrement from \(c.from)")
+        }
+    }
+
     // MARK: - destinationName (C2, staged)
 
     func test_saveLoad_destinationName_roundTripsSanitized() {

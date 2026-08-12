@@ -173,6 +173,107 @@ struct LedgerNarrative: Equatable {
         var isEmpty: Bool { segments.isEmpty }
     }
 
+    // MARK: - Monthly Standard (UI spec §8.13, founder ruling R7)
+
+    /// The member's own monthly bar, measured against the SAME monthly focus
+    /// figure the reclaimed hero renders. Three renderables and nothing else:
+    /// the figure line ("42 / 60 hours"), the progress fraction, and the
+    /// remainder line ("18h remaining").
+    ///
+    /// This type exists at all only because a member set a standard. It is
+    /// never constructed from a default, a suggestion, an average, or a
+    /// placeholder — `LedgerNarrative.monthlyStandard` is nil unless a real
+    /// stored member-defined value was injected, and the Home module renders
+    /// nothing when it is nil. §8.13: *"Do not render a monthly standard
+    /// unless the product actually stores a real member-defined standard."*
+    /// The app previously shipped a 60-hour bar nobody chose; the nil case is
+    /// the whole point of the rebuild, and `LedgerNarrativeTests` keeps a
+    /// mutant that returns a value for a nil standard failing.
+    ///
+    /// Whole-hour arithmetic throughout, and deliberately so. UI spec §8.13's
+    /// own worked example is 42, 60, and 18 — the remainder is the difference
+    /// of the two rendered figures, so a member who subtracts them gets the
+    /// number the app printed. Reclaimed seconds truncate to whole hours
+    /// rather than rounding: 42h 55m reads as 42, because rounding it to 43
+    /// would credit the member with time they have not yet held, which §2.3
+    /// forbids in the direction that matters.
+    struct MonthlyStandard: Equatable {
+
+        /// The member's bar, whole hours, already clamped by
+        /// `MonthlyStandardPolicy` on the way out of the store.
+        let standardHours: Int
+
+        /// Reclaimed hours in the same month, truncated (never rounded up).
+        let reclaimedHours: Int
+
+        /// The true fraction, computed from exact seconds and NOT capped.
+        /// A member who held 78 hours against a 60-hour standard reads 1.3
+        /// here. Uncapped because the over case is a fact about their month;
+        /// clamping it at the source would delete the fact before any surface
+        /// could decide how to say it.
+        let progress: Double
+
+        /// What a progress indicator should fill to — `progress` clamped to
+        /// 0...1, because a bar cannot render past its end. The pair is
+        /// deliberate: `progress` is the truth, `displayProgress` is the
+        /// drawing.
+        var displayProgress: Double { min(max(progress, 0), 1) }
+
+        /// True once the member is at or past their own bar.
+        var isMet: Bool { reclaimedHours >= standardHours }
+
+        /// "42 / 60 hours" — §8.13's shape verbatim.
+        let figureLine: String
+
+        /// "18h remaining", or the met / over form. See `Copy.standardOver`
+        /// for why the over case reads the way it does.
+        let remainderLine: String
+
+        /// Builds the three renderables, or nil when there is no standard.
+        ///
+        /// Nil in, nil out, at the ONLY entry point: there is no second
+        /// initializer and no way to reach this type without passing an
+        /// optional through this guard, so "the module appeared without a
+        /// member-set standard" is not a state the code can express.
+        static func make(standardHours: Double?, focusSeconds: Int) -> MonthlyStandard? {
+            guard let standardHours else { return nil }
+
+            // Guarded on the ROUNDED whole hours, not on the raw Double: 0.4
+            // is greater than zero and rounds to a zero-hour standard, which
+            // would divide by zero below and put every member permanently at
+            // 100% of a bar nobody set. `MonthlyStandardPolicy` clamps this
+            // away at the store, and this is the belt that holds if a future
+            // caller reaches `make` from somewhere else.
+            let standard = Int(standardHours.rounded())
+            guard standard > 0 else { return nil }
+
+            let reclaimed = max(0, focusSeconds) / 3_600
+            let standardSeconds = Double(standard) * 3_600
+
+            let remaining = standard - reclaimed
+            let remainder: String
+            if remaining > 0 {
+                remainder = String(format: Copy.standardRemaining, "\(remaining)h")
+            } else if remaining == 0 {
+                remainder = Copy.standardMet
+            } else {
+                remainder = String(format: Copy.standardOver, "\(-remaining)h")
+            }
+
+            return MonthlyStandard(
+                standardHours: standard,
+                reclaimedHours: reclaimed,
+                progress: Double(max(0, focusSeconds)) / standardSeconds,
+                figureLine: String(
+                    format: Copy.standardFigures,
+                    "\(reclaimed)", "\(standard)",
+                    standard == 1 ? Copy.standardHourNoun : Copy.standardHoursNoun
+                ),
+                remainderLine: remainder
+            )
+        }
+    }
+
     // MARK: - Fields
 
     let periodLabel: String
@@ -222,6 +323,19 @@ struct LedgerNarrative: Equatable {
     /// The rendered delta sentence, or nil whenever `focusSecondsDelta` is nil.
     /// Sub-minute differences read as "Same as July" rather than "+0m from July".
     let focusDeltaLine: String?
+
+    /// The member's monthly standard measured against `focusSeconds`, or nil.
+    ///
+    /// Nil in all three of these cases, which are one rule: the module only
+    /// exists when there is a true monthly measurement to put it beside.
+    ///   1. No standard was injected — the member never set one (§8.13).
+    ///   2. The displayed period is not `.month` — a monthly bar held up
+    ///      against a week's focus is a false comparison, and the "42 / 60"
+    ///      line would be a monthly figure's shape wrapped around a weekly
+    ///      one. That is the exact defect class the hero rebuild removed
+    ///      (a lifetime total printed under a monthly label).
+    ///   3. Both.
+    let monthlyStandard: MonthlyStandard?
 
     // MARK: - Copy Templates
     //
@@ -344,6 +458,61 @@ struct LedgerNarrative: Equatable {
         /// Both windows within a minute of each other. Placeholder: comparison
         /// period name. Renders "Same as July".
         static let focusDeltaEven = "Same as %@"
+
+        // MARK: Monthly standard (UI spec §8.13, founder ruling R7)
+        //
+        // A standard is the member's OWN bar, so the register is stricter than
+        // usual: the app is reporting on a figure the member chose, and it has
+        // no standing to have a view about it. §2.2 — acknowledge the act,
+        // never judge the person; §3's avoid-list rules out failure, winning,
+        // losing, streak preservation, discipline scores, and guilt outright,
+        // which is most of the vocabulary a "goal progress" module normally
+        // reaches for. No "on track", no "behind", no "you've only", no
+        // "keep going", no percentage grade.
+        //
+        // The Settings chrome for this feature lives in `CopyBank.MonthlyStandard`;
+        // the lines below are the ones COMPUTED from the member's figures, and
+        // they live here beside the rest of the narrative layer — the same
+        // split the R4 hero rebuild established.
+
+        /// The figure line. Placeholders: reclaimed whole hours ("42"),
+        /// standard whole hours ("60"), the hour noun. Renders "42 / 60 hours".
+        ///
+        /// The separator is a spaced solidus, not a middle dot: UI spec §8.2
+        /// bans the middle dot product-wide and `MiddleDotBanTests` sweeps for
+        /// both of its spellings.
+        static let standardFigures = "%@ / %@ %@"
+
+        /// Plural and singular hour nouns for `standardFigures`. The floor is
+        /// one hour, so "0 / 1 hour" is a state a member can actually reach.
+        static let standardHoursNoun = "hours"
+        static let standardHourNoun = "hour"
+
+        /// Under the standard. Placeholder: whole hours ("18h"). Renders
+        /// "18h remaining" — §8.13's shape verbatim. A statement of what is
+        /// left, carrying no instruction to go and do it.
+        static let standardRemaining = "%@ remaining"
+
+        /// Exactly at the standard. Stated, not celebrated: §2.2 is that the
+        /// app notices and does not cheer, and the accumulating record is what
+        /// carries the weight. "Standard met" is the same register as the
+        /// terminal's "Complete." — the fact, and then silence.
+        static let standardMet = "Standard met"
+
+        /// Past the standard. Placeholder: whole hours over ("7h"). Renders
+        /// "7h past your standard".
+        ///
+        /// The over case had three plausible shapes and this is the one that
+        /// survives §2.2. "Standard met" alone would be honest but would DELETE
+        /// the member's own excess — the module would go quiet exactly when the
+        /// member's month was biggest, which is a kind of dishonesty by
+        /// omission. Anything congratulatory ("beat it", "smashed it", a
+        /// percentage over) is the cheering the voice law forbids, and every
+        /// achievement-flavoured word for this is also on §3's avoid-list.
+        /// What is left is the arithmetic, in the member's own frame: their
+        /// standard, and how far past it they are. "Past" is a position, not a
+        /// verdict.
+        static let standardOver = "%@ past your standard"
     }
 
     // MARK: - Compute (pure)
@@ -351,11 +520,18 @@ struct LedgerNarrative: Equatable {
     /// Builds the narrative from injected inputs. Pure — no store, no
     /// clock, no App Group. Only sessions/records inside the calendar
     /// window containing `now` count.
+    ///
+    /// `monthlyStandardHours` is the member's stored bar, injected like every
+    /// other input. It DEFAULTS TO NIL on purpose: a caller that forgets to
+    /// pass it gets the module's absence, never a stand-in figure. Absence is
+    /// the safe failure here and a fabricated standard is the unsafe one, so
+    /// the default is the one that cannot lie.
     static func compute(
         period: Period,
         sessions: [FocusSession],
         records: [ConsequenceRecord],
         selectedCharity: Charity?,
+        monthlyStandardHours: Double? = nil,
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> LedgerNarrative {
@@ -416,7 +592,14 @@ struct LedgerNarrative: Equatable {
                 period: period,
                 previousWindow: previousWindow,
                 calendar: calendar
-            )
+            ),
+            // `.month` only, and against the window's own focus seconds — the
+            // same figure the hero renders, so the module can never disagree
+            // with the metric it sits under (§8.13: subordinate to reclaimed
+            // time, and reading the same canonical monthly figure per R7).
+            monthlyStandard: period == .month
+                ? MonthlyStandard.make(standardHours: monthlyStandardHours, focusSeconds: focusSeconds)
+                : nil
         )
     }
 
@@ -530,6 +713,7 @@ struct LedgerNarrative: Equatable {
         period: Period = .month,
         from context: ModelContext,
         consequenceStore: ConsequenceStore = ConsequenceStore(),
+        onboardingStore: OnboardingStore = OnboardingStore(),
         now: Date = Date()
     ) -> LedgerNarrative {
         compute(
@@ -537,6 +721,9 @@ struct LedgerNarrative: Equatable {
             sessions: fetchSessions(from: context),
             records: consequenceStore.loadAll(),
             selectedCharity: DonationStore().loadSelectedCharity(),
+            // nil for every member who has not set one. The store's own read
+            // guards the absent key; nothing substitutes a figure here.
+            monthlyStandardHours: onboardingStore.loadMonthlyStandardHours(),
             now: now
         )
     }

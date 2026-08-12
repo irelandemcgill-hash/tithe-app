@@ -557,3 +557,152 @@ struct FitnessGoalEditorSheet: View {
         .buttonStyle(PressOpacityStyle(pressedOpacity: 0.55))
     }
 }
+
+// MARK: - Monthly Standard Editor (founder ruling R7, 2026-08-12 — same
+// temporary file home as the fitness editor above)
+//
+// The member's own monthly reclaimed-hours bar, set from Profile → YOUR TITHE.
+// Presents the UI spec §8.13 module's INPUT; the module itself renders on Home
+// in a later slice, and renders nothing at all until this sheet has been used.
+//
+// Three states, and the first one matters most:
+//   UNSET   — the dial reads "Not set", Save is disabled, and nothing is
+//             written. A member who opens this sheet and backs out has not
+//             acquired a standard. This is the state the app is in for every
+//             member who has never set one, which after R7 is all of them.
+//   SET     — the dial carries the member's own figure.
+//   REMOVED — "Remove standard" clears the key and returns the member to
+//             UNSET, with the Home module returning to absence.
+//
+// No recommended value is offered anywhere on this screen. `editorStartHours`
+// is where the dial ENTERS the range on the first tap; it is never persisted
+// without a deliberate Save, never read outside this sheet, and never
+// displayed as a suggestion.
+struct MonthlyStandardEditorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    /// nil means the member has neither a stored standard nor a touched dial.
+    /// The optional is the whole honesty mechanism of this screen: there is no
+    /// value to save until the member puts one there.
+    @State private var hours: Int?
+    /// Captured on appear so the Remove affordance does not blink out from
+    /// under a finger the moment the key is cleared.
+    @State private var hadStoredStandard = false
+    @State private var showRemoveConfirm = false
+
+    private let store = OnboardingStore()
+
+    private var floorHours: Int { Int(MonthlyStandardPolicy.floorHours) }
+    private var capHours: Int { Int(MonthlyStandardPolicy.capHours) }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            AppColor.mist.ignoresSafeArea()
+
+            VStack(alignment: .leading, spacing: 0) {
+                PageHeader(surface: .light, onBack: { dismiss() })
+                    .padding(.top, Space.top)
+
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    AppText.displayTitle(CopyBank.MonthlyStandard.editorTitle)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(CopyBank.MonthlyStandard.editorBody)
+                        .font(AppFont.body)
+                        .foregroundColor(AppColor.ink62)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, Space.lg)
+
+                dial
+                    .padding(.top, Space.xxl)
+
+                if hadStoredStandard {
+                    removeButton
+                        .padding(.top, Space.xl)
+                }
+
+                Spacer()
+            }
+            .padding(.horizontal, Space.xl)
+
+            SolidPill(title: CopyBank.MonthlyStandard.editorSave, isEnabled: hours != nil) {
+                // `hours` is nil only while untouched-and-unset, and the pill is
+                // disabled in exactly that case, so Save can never write a
+                // figure the member did not choose.
+                guard let hours else { return }
+                store.saveMonthlyStandardHours(Double(hours))
+                dismiss()
+            }
+            .padding(.horizontal, Space.xl)
+            .padding(.bottom, Space.xxl)
+        }
+        .onAppear {
+            let stored = store.loadMonthlyStandardHours()
+            hadStoredStandard = stored != nil
+            hours = stored.map { Int($0.rounded()) }
+        }
+        .confirmationDialog(
+            CopyBank.MonthlyStandard.removeConfirmTitle,
+            isPresented: $showRemoveConfirm,
+            titleVisibility: .visible
+        ) {
+            Button(CopyBank.MonthlyStandard.removeConfirmAction, role: .destructive) {
+                store.saveMonthlyStandardHours(nil)
+                dismiss()
+            }
+            Button(CopyBank.MonthlyStandard.removeConfirmCancel, role: .cancel) {}
+        } message: {
+            Text(CopyBank.MonthlyStandard.removeConfirmBody)
+        }
+    }
+
+    // MARK: - Dial
+
+    private var dial: some View {
+        HStack(spacing: Space.lg) {
+            adjustButton("minus") {
+                hours = hours.map(MonthlyStandardPolicy.decrement) ?? MonthlyStandardPolicy.editorStartHours
+            }
+            VStack(spacing: 2) {
+                Text(hours.map { "\($0)" } ?? CopyBank.MonthlyStandard.editorUnsetValue)
+                    .font(AppFont.numeralLedger)
+                    .foregroundColor(hours == nil ? AppColor.ink40 : AppColor.ink)
+                    .monospacedDigit()
+                Text(String(
+                    format: CopyBank.MonthlyStandard.editorRangeFormat,
+                    LedgerNarrative.Copy.standardHoursNoun,
+                    "\(floorHours)", "\(capHours)"
+                ))
+                .font(AppFont.bodySmall)
+                .foregroundColor(AppColor.ink40)
+            }
+            .frame(maxWidth: .infinity)
+            adjustButton("plus") {
+                hours = hours.map(MonthlyStandardPolicy.increment) ?? MonthlyStandardPolicy.editorStartHours
+            }
+        }
+    }
+
+    private var removeButton: some View {
+        Button(action: { showRemoveConfirm = true }) {
+            Text(CopyBank.MonthlyStandard.editorRemove)
+                .font(AppFont.bodySmall)
+                .foregroundColor(AppColor.oxblood)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.55))
+    }
+
+    private func adjustButton(_ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: { TitheHaptics.selection(); action() }) {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(AppColor.ink)
+                .frame(width: 52, height: 52)
+                .background(Circle().strokeBorder(AppColor.ink.opacity(0.22), lineWidth: 1))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.55))
+    }
+}
