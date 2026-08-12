@@ -225,6 +225,13 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
     ///   - Deletes local SwiftData UserProfile
     ///   - Clears Keychain (linked account credentials)
     ///   - Clears onboarding state so re-registration starts fresh
+    ///   - Clears the editorial-imagery disk cache (R9 slot system). Cached
+    ///     rotations are CONTENT, not member data — every member holding the
+    ///     same rotation holds byte-identical files, produced from a public
+    ///     manifest — so this is not a privacy obligation. It is here because
+    ///     leaving a directory of the member's app on disk after they asked
+    ///     for the account to be gone is the residue Guideline 5.1.1(v) is
+    ///     about, and the cost is one directory removal.
     ///
     /// Required by Apple App Store Review Guidelines (5.1.1) and Plaid production requirements.
     func deleteAccount() async throws {
@@ -250,6 +257,11 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
 
         // Clear Keychain (linked bank account)
         KeychainService.clear()
+
+        // Clear cached editorial imagery (R9). See the deletion inventory in
+        // this method's doc comment for why content, not member data, is
+        // purged here anyway.
+        ImageryService.clearCacheDirectory()
 
         // Auth state listener will set currentUser = nil when Firebase detects the deletion
     }
