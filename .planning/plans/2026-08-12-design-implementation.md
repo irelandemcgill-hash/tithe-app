@@ -24,7 +24,7 @@
   | E (Community) | Slice A |
   | F (Settings header) | Slice A |
 
-- **House verification standard (every task):** mutation-verify every new test (name mutant → apply → observe failure → revert by inverse edit → `git status` clean); floors rise in `scripts/ship-check.sh` with a house-style comment; ONE full gate per lane at the end, launched to survive turn boundaries (`nohup` + bounded poll), `pgrep -fl xcodebuild` courtesy-wait before any build; `iPhone 17`, never `iPhone 17 Pro`; dedicated DerivedData `$HOME/Library/Developer/Xcode/DerivedData/tithe-shipcheck`. Copy in `CopyBank`; strings reported old→new verbatim. No middle dots (`MiddleDotBanTests` enforces). Reverts by inverse edit only.
+- **House verification standard (every task):** mutation-verify every new test (name mutant → apply → observe failure → revert by inverse edit → `git status` clean); floors rise in `scripts/ship-check.sh` with a house-style comment; ONE full gate per lane at the end, launched to survive turn boundaries (`nohup` + bounded poll), `pgrep -x xcodebuild` courtesy-wait before any build (the exact-binary form: `-f` matches other lanes' waiter command lines and deadlocked two waiters on 2026-08-12); `iPhone 17`, never `iPhone 17 Pro`; dedicated DerivedData `$HOME/Library/Developer/Xcode/DerivedData/tithe-shipcheck`. Copy in `CopyBank`; strings reported old→new verbatim. No middle dots (`MiddleDotBanTests` enforces). Reverts by inverse edit only.
 - **Worktrees:** one per slice off the then-current `ui-ux-audit-polish` tip (`git worktree add .claude/worktrees/<slice> -b <slice>`), review before merge, founder walk per slice on simulator screenshots where reachable.
 
 ---
