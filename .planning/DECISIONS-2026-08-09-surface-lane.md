@@ -72,3 +72,11 @@ standard, set in Settings (Tithe Configuration), stored as member data
 (deletion inventory: task #42), rendered on Home ONLY when set — absence over
 false completeness, per spec §2.3/§8.13. Module stays visually subordinate to
 the reclaimed metric. Reads the same canonical monthly figure as the hero.
+
+## R8 — #1E1515 is the canonical espresso anchor (2026-08-12)
+The comp's THEME introduced #2B1F14 (and rgba(43,31,20,·) derivatives) for the
+espresso ground and paper-mode ink; the founder ruled the brand anchor stands:
+#1E1515 / rgba(30,21,21,·) everywhere the comp used the warmer value, alphas
+preserved. This also restores consistency with the design system's own
+tokens/colors.css, which already derives borders and hairlines from
+rgba(30,21,21,·) — the comp's THEME was the outlier.
