@@ -210,5 +210,33 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if false;
     }
+
+    // Imagery manifest (founder ruling R9, 2026-08-12) — the slot -> image-URL
+    // map the app reads to rotate editorial photography without a release.
+    // Shape: ONE document, `imagery/current`, one string field per slot
+    // (`homeHero`, `welcomeBackdrop`, ...), edited by hand in the Firebase
+    // console.
+    //
+    // PUBLIC READ — deliberately, and the ONLY unauthenticated read in this
+    // file. The welcome surface renders before anyone has signed in, so an
+    // `request.auth != null` rule here would mean the pre-auth surface could
+    // never show a rotated image, only its bundled default. What is being
+    // exposed is a handful of URLs pointing at Tithe's own editorial
+    // photographs: no member data, no identifiers, nothing that varies per
+    // member, and nothing an unauthenticated reader could correlate. The
+    // photographs themselves are already served from a public bucket — this
+    // document is strictly less sensitive than the images it names.
+    //
+    // Scope is `imagery/{docId}`, NOT a wildcard: it cannot be widened by
+    // adding a subcollection later without editing this rule.
+    //
+    // NO CLIENT WRITE, in any form. Rotation is a console/Admin-SDK act by the
+    // founder; a client-writable manifest would let any member repoint every
+    // other member's home screen at an arbitrary URL. Same posture as
+    // communityPosts, one step stricter on read direction.
+    match /imagery/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
   }
 }

@@ -137,7 +137,38 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   sweep failed naming "Tithe/Screens/PresetsManagementView.swift:64 — middle
 #   dot, written as an escape", and passed after it, with all 11 legitimate
 #   comment hits untouched in both runs.
-MIN_IOS_TESTS=746
+# 2026-08-12 imagery slots (founder ruling R9): +22 = 768
+#    8 ImageryTruthOrderTests    — the fallback chain, every rung and every
+#      descent into it: remote wins and is cached; a failed download, bytes
+#      that do not decode, and an unreachable manifest each fall to the cache;
+#      a cold cache falls to the bundled default; prime() resolves every slot
+#      with no network; a 4-row table asserts the ORDER rather than the
+#      branches; refresh() is debounced to one manifest read per window.
+#    3 ImageryManifestTests      — the console-edited document: a well-formed
+#      field (whitespace included, because that is what a paste looks like),
+#      12 malformed shapes that must yield nil rather than crash, and the
+#      field name matching the slot name the founder actually types.
+#    4 ImagerySlotRegistryTests  — every slot has a contract; every bundled
+#      default resolves out of the asset catalog (the same tripwire posture as
+#      testBundledSeedDecodesAllEightPieces); the contract's aspect/focal/
+#      scrim/default values pinned literally.
+#    6 ImageryScrimTests         — the legibility guarantee as pure maths: the
+#      ramp holds at or above the measured AA floor (0.62, the alpha at which
+#      cream #FAF8F0 on espresso #1E1515 clears 4.5:1 over a WHITE photograph)
+#      everywhere content is allowed to sit, sampled at 1000 points per scrim.
+#    1 ImageryCachePurgeTests    — account deletion removes the cache
+#      directory, and doing it twice does not throw.
+#   Mutation-verified, three mutants, each reverted by inverse edit:
+#     M1 remote fails -> publish blank instead of descending to the cache:
+#        killed by 6 tests.
+#     M2 cache cold -> publish blank instead of descending to the bundled
+#        default: killed by 4 tests.
+#     M3 rungs reordered so the cache is consulted before the remote (a
+#        rotation never reaching a member with a warm cache): killed by
+#        testTruthOrderPrefersRemoteThenCacheThenBundled — "remote ok, cache
+#        warm: expected remote", got cached. M1 and M2 are the blanking
+#        mutants R9 exists to forbid; M3 is the one that fails silently.
+MIN_IOS_TESTS=768
 MIN_BACKEND_TESTS=18
 
 FAILED=0
