@@ -300,7 +300,58 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   (+10) and monthly-standard (+19+1), all off base 746. Sum of every lane's
 #   delta: 746 + 10 + 20 + 32 = 808. The gate on this merge commit must land
 #   exactly here; taking any one branch's literal silently lowers the gate.
-MIN_IOS_TESTS=808
+# 2026-08-12 design-implementation Slice C (Schedule tab states): +5 = 761
+#   ScheduleStateCopyTests (in ScheduleServiceTests.swift — same domain, and no
+#   file-system-synchronized groups makes a new file pbxproj surgery) — the
+#   Schedule tab's four-state register (spec §19; comp `scheduleState`).
+#    1 testDisplayStateTable — the pure selection function's whole truth table:
+#      unreadable > permission-needed > empty > normal
+#    1 testCalendarPermissionMissingTable — sync-on + short-of-.fullAccess is
+#      the missing fact; sync-off never is, whatever the OS says
+#    1 testEmptyAndUnreadableSentencesAreDistinctAndPinned — "no schedules" and
+#      "can't read them" pinned verbatim and asserted distinct (from each other
+#      AND from Ledger.unreadable, a different store)
+#    1 testPermissionStateSharesTheSettingsCopySource — the tab state's title
+#      and action ARE CopyBank.CalendarSync's denied constants; only the
+#      tab-specific body line is new, pinned beside them
+#    1 testRuleLineGrammarTable — comp ruleLine register: nil for no enabled
+#      schedules (§2.3), singular/plural verb, no Oxford comma, and the comp's
+#      exact three-name line reproduced
+#   Mutation-verified, 8 mutants, each applied/observed/reverted by inverse
+#   edit: (1) empty<->unreadable arm swap dies naming "the empty<->unreadable
+#   collapse (audit history)" in BOTH directions; (2) permission arm deleted
+#   dies on both permission rows; (3) syncEnabled conjunct dropped dies on the
+#   sync-off rows; (4) is/are swapped dies on all three grammar rows; (5)
+#   Oxford comma inserted dies on the two- and three-name pins; (6) empty-list
+#   sentence instead of nil dies on the §2.3 pin; (7) unreadable sentence set
+#   to the empty title dies on distinctness AND the verbatim pin; (8) truncated
+#   scheduleTabDeniedBody dies on its pin.
+# 2026-08-12 Slice C review closeout (permission-needed demoted to a banner): +1 = 762
+#   The reviewer's ruling: this tab renders SwiftData schedules, calendar access
+#   governs a different feature, so the takeover blanking a working board was an
+#   incomplete comp adaptation. displayState collapsed to THREE screen states
+#   (unreadable > empty > normal — the empty<->unreadable both-directions mutant
+#   still dies) and the permission fact now feeds one derived banner flag,
+#   ScheduleMonthView.showsCalendarPermissionBanner, rendered as a persistent
+#   non-dismissible banner above the board in normal AND empty.
+#    1 testCalendarPermissionBannerTable — the banner fact's whole table (shown
+#      in normal+empty when the permission fact holds, never otherwise, absent
+#      in unreadable — documented choice) plus the sync-off row composed
+#      through isCalendarPermissionMissing
+#   testDisplayStateTable shrank to the three-state contract (same test, count
+#   unchanged); testPermissionBannerSharesTheSettingsCopySource re-pins the
+#   body line, which grew the second exit ("or turn off Sync with Calendar in
+#   Tithe's Settings") for the member who revoked access deliberately.
+#   Mutation-verified: (a) empty<->unreadable arm swap dies in both directions;
+#   (b) syncEnabled conjunct dropped dies in the truth table AND the composed
+#   banner row; (c) banner suppressed in .empty dies on the empty row of the
+#   banner table; (d) second-exit clause truncated from the body dies on its pin.
+# 2026-08-12 MERGE NOTE (3 of 3): schedule-states (+5+1) branched at the
+#   Slice A merge (base 756) and lands on a branch already carrying
+#   monthly-standard and imagery. Sum of every lane's delta over base 746:
+#   746 + 10 + 20 + 32 + 6 = 814. The gate on this merge commit must land
+#   exactly here.
+MIN_IOS_TESTS=814
 MIN_BACKEND_TESTS=18
 
 FAILED=0

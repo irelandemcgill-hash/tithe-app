@@ -691,12 +691,89 @@ enum CopyBank {
         /// Denied sheet quiet dismiss.
         static let deniedDismiss = "Not now"
 
+        // Schedule tab permission banner (UI spec §19.3) — the SAME
+        // condition as the denied sheet above (sync is on, OS-level access
+        // has since been revoked), stated for the tab surface. A BANNER
+        // above the working board, not a takeover (reviewer ruling: the tab
+        // renders SwiftData schedules, and calendar access governs a
+        // different feature). ONE copy source: the banner's title is
+        // `deniedTitle` and its action is `deniedPrimary`, shared with the
+        // sheet; only this body line is tab-specific. The comp (Tithe
+        // Tabs.dc.html, calBlocked) says "Tithe needs calendar access to
+        // shield your events." — our mechanic starts sessions from events
+        // rather than shielding the events themselves, so the line states
+        // what actually stops.
+        // pending review
+
+        /// Schedule tab permission-banner body — condition, then BOTH paths
+        /// out: allow access again, or turn the sync off if the revocation
+        /// was deliberate (the member who revoked on purpose needs a stated
+        /// exit, not a permanent banner). Never blaming, never pleading.
+        /// "Sync with Calendar" is `syncToggleLabel` verbatim; "Tithe's
+        /// Settings" because "iPhone Settings" is already claimed earlier in
+        /// the sentence.
+        static let scheduleTabDeniedBody = "Calendar sync is on, but calendar access is off in iPhone Settings. Sessions from your calendar can't start until it's allowed again — or turn off Sync with Calendar in Tithe's Settings."
+
         // Session history — witness register, no celebration.
         // pending review
 
         /// One-line source attribution in the expanded session detail for
         /// sessions with source == .calendar.
         static let historySourceLine = "Started from your calendar."
+    }
+
+    // MARK: - Schedule Tab States
+    //
+    // ScheduleMonthView's three-state register (UI spec §19: unreadable >
+    // empty > normal; the comp's fourth state, permission-needed, demoted
+    // to a banner over the working board — reviewer ruling, copy in
+    // `CalendarSync` above). `empty` and `unreadable` are two DIFFERENT
+    // facts and must never be collapsed — the same law `Ledger` above
+    // legislates for tithe history:
+    // an unreadable store decodes to zero schedules, so a screen that only
+    // knows "empty" tells a member they protect nothing when the truth is
+    // we could not read it. The empty register itself stays in
+    // ScheduleBoardCopy (live board strings, already shipped); this enum
+    // carries only the new states.
+    enum ScheduleStates {
+
+        // Unreadable — ledger-unreadable register: states the condition and
+        // stops. No apology, no alarm, no invented grid.
+        // pending review
+
+        /// The schedule store exists but could not be opened. NOT the empty
+        /// sentence — having no schedules and not knowing are different facts.
+        /// Comp divergence (calUnreadable, comp ~325/327): the comp's register
+        /// says "calendar"/"events" — shipped says "schedules", correct
+        /// because this tab reads the SwiftData schedule store, not EventKit.
+        static let unreadable = "We can't read your schedules right now."
+
+        /// Second line under the unreadable sentence. True in the failure it
+        /// describes: DeviceActivity monitoring registered earlier keeps
+        /// firing from AppGroup config even when the SwiftData store will
+        /// not open, so protection is unchanged; only the display is.
+        static let unreadableBody = "Your schedules aren't shown. Nothing is changed."
+
+        // Rule card — comp `ruleLine` register.
+        // pending review
+
+        /// Tag on the dashed rule card (comp: "Rules").
+        static let rulesTag = "Rules"
+
+        /// "Monday morning, Wednesday afternoon and Friday evening are
+        /// shielded automatically, every week." — assembled from the
+        /// member's real enabled schedules only; returns nil for no names
+        /// (absence over false completeness, §2.3). No Oxford comma — the
+        /// comp's exact register is "Morning routine, Deep work and Gym are
+        /// shielded automatically, every week."
+        static func ruleLine(names: [String]) -> String? {
+            guard let last = names.last else { return nil }
+            let verb = names.count == 1 ? "is" : "are"
+            let subject = names.count == 1
+                ? last
+                : names.dropLast().joined(separator: ", ") + " and " + last
+            return "\(subject) \(verb) shielded automatically, every week."
+        }
     }
 
     /// Subscription notification copy. Voice: observational, factual.

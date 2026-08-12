@@ -1,5 +1,6 @@
 import XCTest
 import DeviceActivity
+import EventKit
 @testable import Tithe
 
 // MARK: - MockDeviceActivityCenter
@@ -191,5 +192,202 @@ final class ScheduleServiceTests: XCTestCase {
 
         XCTAssertEqual(mockCenter.startMonitoringCallCount, 0)
         XCTAssertEqual(mockCenter.stopMonitoringCallCount, 1)
+    }
+}
+
+// MARK: - ScheduleStateCopyTests
+//
+// The Schedule tab's three-state register (UI spec §19: unreadable > empty >
+// normal) plus the calendar-permission BANNER fact (a separate overlay over
+// the working board, never a screen state — reviewer ruling): the pure
+// selection function, the permission fact, the banner flag, the rule-line
+// grammar, and the copy pins that keep "empty" and "unreadable" two
+// different sentences. Lives in this file rather than its own — same
+// Schedule domain, and the project has no file-system-synchronized groups
+// (a new test file means hand-editing project.pbxproj in four sections).
+final class ScheduleStateCopyTests: XCTestCase {
+
+    // MARK: - State selection (pure)
+
+    /// The whole truth table. The empty↔unreadable rows carry messages naming
+    /// the exact confusion this codebase has already shipped once: a store
+    /// that will not decode reads as zero records, and a screen that only
+    /// knows "empty" lies about it.
+    func testDisplayStateTable() {
+        typealias Row = (
+            unreadable: Bool, count: Int,
+            expected: ScheduleMonthView.DisplayState, because: String
+        )
+        let rows: [Row] = [
+            (true, 0, .unreadable,
+             "an unreadable store decodes to zero schedules — this row reading .empty is the empty↔unreadable collapse (audit history)"),
+            (true, 3, .unreadable,
+             "unreadable outranks a nonzero count — the count came from a store we could not read"),
+            (false, 0, .empty,
+             "no schedules on a readable store is the true empty state — this row reading .unreadable is the swap in the other direction"),
+            (false, 1, .normal,
+             "one schedule renders the board"),
+            (false, 3, .normal,
+             "several schedules render the board"),
+        ]
+        for row in rows {
+            XCTAssertEqual(
+                ScheduleMonthView.displayState(
+                    isUnreadable: row.unreadable,
+                    scheduleCount: row.count
+                ),
+                row.expected,
+                row.because
+            )
+        }
+    }
+
+    // MARK: - The banner fact (pure)
+
+    /// Calendar permission is an overlay over a working board, not a screen
+    /// state (reviewer ruling): the banner shows in BOTH normal and empty
+    /// when the permission fact holds, and never otherwise. The unreadable
+    /// cell was left open by the reviewer; absent is the documented choice —
+    /// the takeover already reports the graver fact (the screen cannot read
+    /// its own store), the board the banner belongs above is not rendered
+    /// there, and a calendar demand on top of that admission would rank the
+    /// lesser fact over the graver one.
+    func testCalendarPermissionBannerTable() {
+        typealias Row = (
+            state: ScheduleMonthView.DisplayState, missing: Bool,
+            expected: Bool, because: String
+        )
+        let rows: [Row] = [
+            (.normal, true, true,
+             "permission missing over a working board is the banner's whole reason to exist"),
+            (.empty, true, true,
+             "the empty state keeps its Add CTA with the banner above it — suppressing the banner here hides the condition from exactly the first-run member the reviewer named"),
+            (.unreadable, true, false,
+             "no banner over the unreadable takeover — the screen already reports the graver fact (documented choice)"),
+            (.normal, false, false, "permission held: no banner"),
+            (.empty, false, false, "permission held on empty: no banner"),
+            (.unreadable, false, false, "permission held on unreadable: no banner"),
+        ]
+        for row in rows {
+            XCTAssertEqual(
+                ScheduleMonthView.showsCalendarPermissionBanner(
+                    displayState: row.state,
+                    isCalendarPermissionMissing: row.missing
+                ),
+                row.expected,
+                row.because
+            )
+        }
+
+        // Never when sync is off — composed through the permission fact the
+        // banner flag derives from: sync off means the fact is false
+        // whatever the OS says, so no banner however hard access is denied.
+        XCTAssertFalse(
+            ScheduleMonthView.showsCalendarPermissionBanner(
+                displayState: .normal,
+                isCalendarPermissionMissing: ScheduleMonthView.isCalendarPermissionMissing(
+                    syncEnabled: false,
+                    authorizationStatus: .denied
+                )
+            ),
+            "sync off: the member never asked for calendar sessions, so the banner must not show whatever the OS says"
+        )
+    }
+
+    // MARK: - The permission fact (pure)
+
+    /// Sync ON + anything short of `.fullAccess` is the missing-permission
+    /// condition; sync OFF never is, whatever the OS says — a member who
+    /// never asked for calendar sessions must not be told to grant access.
+    func testCalendarPermissionMissingTable() {
+        let heldOrIrrelevant: [(Bool, EKAuthorizationStatus, String)] = [
+            (false, .denied, "sync off: OS denial is irrelevant, the member never asked"),
+            (false, .fullAccess, "sync off with access held"),
+            (false, .notDetermined, "sync off, never prompted"),
+            (true, .fullAccess, "sync on with full access is the healthy state"),
+        ]
+        for (sync, status, because) in heldOrIrrelevant {
+            XCTAssertFalse(
+                ScheduleMonthView.isCalendarPermissionMissing(syncEnabled: sync, authorizationStatus: status),
+                because
+            )
+        }
+
+        let missing: [(EKAuthorizationStatus, String)] = [
+            (.denied, "revoked in iPhone Settings after enabling — the state this register exists for"),
+            (.restricted, "restricted counts as missing"),
+            (.writeOnly, "write-only cannot read events, so sessions cannot start"),
+            (.notDetermined, "flag on without a grant (e.g. reinstall keeping App Group defaults) — access is genuinely not held"),
+        ]
+        for (status, because) in missing {
+            XCTAssertTrue(
+                ScheduleMonthView.isCalendarPermissionMissing(syncEnabled: true, authorizationStatus: status),
+                because
+            )
+        }
+    }
+
+    // MARK: - Copy pins
+
+    /// `empty` and `unreadable` are two DIFFERENT facts (§19.2). Pinned
+    /// verbatim, asserted distinct — from each other and from the ledger's
+    /// unreadable sentence, which describes a different store.
+    func testEmptyAndUnreadableSentencesAreDistinctAndPinned() {
+        XCTAssertEqual(CopyBank.ScheduleStates.unreadable,
+                       "We can't read your schedules right now.")
+        XCTAssertEqual(CopyBank.ScheduleStates.unreadableBody,
+                       "Your schedules aren't shown. Nothing is changed.")
+        XCTAssertEqual(ScheduleBoardCopy.emptyTitle,
+                       "Your attention has no protected time yet.")
+
+        XCTAssertNotEqual(CopyBank.ScheduleStates.unreadable, ScheduleBoardCopy.emptyTitle,
+                          "having no schedules and not being able to read them are different facts and must never share a sentence")
+        XCTAssertNotEqual(CopyBank.ScheduleStates.unreadable, CopyBank.Ledger.unreadable,
+                          "the schedule store and the tithe ledger are different stores; a shared sentence would claim the wrong thing is unreadable")
+    }
+
+    /// The permission banner reuses the calendar-connection idiom Settings
+    /// already carries — ONE copy source. The title and action ARE the
+    /// CalendarSync constants; only the body line is tab-specific, and it
+    /// lives beside them, never in a second bank. The body carries BOTH
+    /// exits: allow access again, or turn sync off — the member who revoked
+    /// deliberately gets a stated way out of a persistent banner.
+    func testPermissionBannerSharesTheSettingsCopySource() {
+        XCTAssertEqual(CopyBank.CalendarSync.deniedTitle, "Calendar access is off.")
+        XCTAssertEqual(CopyBank.CalendarSync.deniedPrimary, "Open Settings")
+        XCTAssertEqual(
+            CopyBank.CalendarSync.scheduleTabDeniedBody,
+            "Calendar sync is on, but calendar access is off in iPhone Settings. Sessions from your calendar can't start until it's allowed again — or turn off Sync with Calendar in Tithe's Settings."
+        )
+        XCTAssertTrue(
+            CopyBank.CalendarSync.scheduleTabDeniedBody.contains(CopyBank.CalendarSync.syncToggleLabel),
+            "the second exit names the actual toggle — \(CopyBank.CalendarSync.syncToggleLabel) — verbatim, so the member can find it"
+        )
+    }
+
+    // MARK: - Rule line grammar
+
+    /// The comp's register — "Morning routine, Deep work and Gym are
+    /// shielded automatically, every week." — no Oxford comma, verb agrees
+    /// with the count, nil (not an empty sentence) when nothing is enabled.
+    func testRuleLineGrammarTable() {
+        XCTAssertNil(CopyBank.ScheduleStates.ruleLine(names: []),
+                     "no enabled schedules means NO rule card — absence over false completeness (§2.3), never an empty sentence")
+
+        XCTAssertEqual(
+            CopyBank.ScheduleStates.ruleLine(names: ["Monday morning"]),
+            "Monday morning is shielded automatically, every week.",
+            "one name takes the singular verb"
+        )
+        XCTAssertEqual(
+            CopyBank.ScheduleStates.ruleLine(names: ["Monday morning", "Thursday evening"]),
+            "Monday morning and Thursday evening are shielded automatically, every week.",
+            "two names join with a bare 'and'"
+        )
+        XCTAssertEqual(
+            CopyBank.ScheduleStates.ruleLine(names: ["Morning routine", "Deep work", "Gym"]),
+            "Morning routine, Deep work and Gym are shielded automatically, every week.",
+            "three names reproduce the comp's exact line — comma-separated, no Oxford comma before the 'and'"
+        )
     }
 }

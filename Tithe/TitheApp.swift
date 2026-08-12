@@ -440,8 +440,16 @@ struct TitheApp: App {
                         // Schedule tab (designer boards, Schedule Active) —
                         // month-view home; ScheduleListView remains the
                         // secondary list surface reachable from settings.
+                        //
+                        // `isStoreUnreadable` is the §19.2 register's real
+                        // signal. The `.ephemeral` gate above currently blocks
+                        // this TabView from ever rendering in that outcome, so
+                        // the expression is always false when reached — wired
+                        // anyway so the tab stays truthful if that gate is
+                        // ever relaxed, rather than silently reading "empty"
+                        // off a store that never opened.
                         NavigationStack {
-                            ScheduleMonthView()
+                            ScheduleMonthView(isStoreUnreadable: storeOutcome == .ephemeral)
                         }
                         .tabItem {
                             Image(systemName: TitheTabsTheme.TabBar.scheduleSymbol)
