@@ -174,7 +174,33 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   the exact hex diff; espresso `tabIdle` 0.68 -> 0.69 fails the espresso pin AND
 #   both appearance assertions, which is the evidence that the token is what
 #   actually reaches the shipped bar rather than a parallel value.
-MIN_IOS_TESTS=756
+# 2026-08-12 design-implementation Slice C (Schedule tab states): +5 = 761
+#   ScheduleStateCopyTests (in ScheduleServiceTests.swift — same domain, and no
+#   file-system-synchronized groups makes a new file pbxproj surgery) — the
+#   Schedule tab's four-state register (spec §19; comp `scheduleState`).
+#    1 testDisplayStateTable — the pure selection function's whole truth table:
+#      unreadable > permission-needed > empty > normal
+#    1 testCalendarPermissionMissingTable — sync-on + short-of-.fullAccess is
+#      the missing fact; sync-off never is, whatever the OS says
+#    1 testEmptyAndUnreadableSentencesAreDistinctAndPinned — "no schedules" and
+#      "can't read them" pinned verbatim and asserted distinct (from each other
+#      AND from Ledger.unreadable, a different store)
+#    1 testPermissionStateSharesTheSettingsCopySource — the tab state's title
+#      and action ARE CopyBank.CalendarSync's denied constants; only the
+#      tab-specific body line is new, pinned beside them
+#    1 testRuleLineGrammarTable — comp ruleLine register: nil for no enabled
+#      schedules (§2.3), singular/plural verb, no Oxford comma, and the comp's
+#      exact three-name line reproduced
+#   Mutation-verified, 8 mutants, each applied/observed/reverted by inverse
+#   edit: (1) empty<->unreadable arm swap dies naming "the empty<->unreadable
+#   collapse (audit history)" in BOTH directions; (2) permission arm deleted
+#   dies on both permission rows; (3) syncEnabled conjunct dropped dies on the
+#   sync-off rows; (4) is/are swapped dies on all three grammar rows; (5)
+#   Oxford comma inserted dies on the two- and three-name pins; (6) empty-list
+#   sentence instead of nil dies on the §2.3 pin; (7) unreadable sentence set
+#   to the empty title dies on distinctness AND the verbatim pin; (8) truncated
+#   scheduleTabDeniedBody dies on its pin.
+MIN_IOS_TESTS=761
 MIN_BACKEND_TESTS=18
 
 FAILED=0
