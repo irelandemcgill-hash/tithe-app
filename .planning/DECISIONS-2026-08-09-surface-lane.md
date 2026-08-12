@@ -64,3 +64,11 @@ else remains Neue Haas 400/500/700.
   exists in code (it does not). Build the feature, or omit the module?
 - Espresso ground/ink divergence: comp THEME #2B1F14 vs brand anchor #1E1515.
   Bridge carries the comp's true values; canon undecided.
+
+## R7 — Member-set monthly standards: build the feature (2026-08-12)
+The comp's standard module ("42 / 60 hours", progress, "18h remaining") ships
+as a real feature, not a fabrication: a member-defined monthly reclaimed-hours
+standard, set in Settings (Tithe Configuration), stored as member data
+(deletion inventory: task #42), rendered on Home ONLY when set — absence over
+false completeness, per spec §2.3/§8.13. Module stays visually subordinate to
+the reclaimed metric. Reads the same canonical monthly figure as the hero.
