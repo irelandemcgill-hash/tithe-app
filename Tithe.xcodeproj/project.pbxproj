@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AAA9IM03 /* EditorialImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM03 /* EditorialImageView.swift */; };
 		AAA9IM02 /* ImageryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM02 /* ImageryService.swift */; };
 		AAA9IM01 /* ImagerySlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM01 /* ImagerySlot.swift */; };
 		012E5B7B9B51DE284900353F /* PrivacyPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */; };
@@ -375,6 +376,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BBB9IM03 /* EditorialImageView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EditorialImageView.swift; sourceTree = "<group>"; };
 		BBB9IM02 /* ImageryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImageryService.swift; sourceTree = "<group>"; };
 		BBB9IM01 /* ImagerySlot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImagerySlot.swift; sourceTree = "<group>"; };
 		01A62F558E917A5A38D1557B /* SessionLiveActivityController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionLiveActivityController.swift; path = Tithe/Services/SessionLiveActivityController.swift; sourceTree = SOURCE_ROOT; };
@@ -749,6 +751,7 @@
 				BBB000SU02 /* TitheSuedeControls.swift */,
 				BBB000AC01 /* AppControls.swift */,
 				BBB000AC02 /* TemperatureWash.swift */,
+				BBB9IM03 /* EditorialImageView.swift */,
 			);
 			name = Components;
 			path = Components;
@@ -1524,6 +1527,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAA9IM03 /* EditorialImageView.swift in Sources */,
 				AAA9IM02 /* ImageryService.swift in Sources */,
 				AAA9IM01 /* ImagerySlot.swift in Sources */,
 				AAA00001 /* TitheApp.swift in Sources */,
