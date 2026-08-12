@@ -256,6 +256,14 @@ func testBeforeNoonInsightRequiresAMeaningfulSplit() {
 - [ ] State-selection is a pure function (which of the four given service state) — table-test + mutation-verify (empty↔unreadable swap must die; that exact confusion is audit history).
 - [ ] Gate, review, merge as B5.
 
+> **Token-pass note (Slice C review, 2026-08-12):** `TitheTabsTheme`'s documented
+> contrast ratios are computed against `TitheTabsTheme.ground` (#FAF8F0), but the
+> Schedule tab paints state text on `TitheColors.background` (skye in light mode).
+> The reviewer verified the actual pairings pass AA (~4.79:1 inkFaint on skye) —
+> but the token comments' guarantees don't cover grounds other than the theme's
+> own. When a lane next touches TitheTabsTheme, either extend the doc'd ratios to
+> the app's other grounds or note the verified-ground restriction at the ramp.
+
 ### Task D: Clarity (normal / empty / unreadable)
 
 **Files:** Modify `ClarityHomeView` (in `Tithe/Screens/AuditHistoryView.swift` — consider extracting to `Tithe/Screens/Clarity/ClarityHomeView.swift` per file-structure rules; do it if the diff stays reviewable). Comp branch: `clarityState`.
