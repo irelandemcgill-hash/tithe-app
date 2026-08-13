@@ -391,7 +391,65 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   3-lane base. Sum of all lane deltas over base 746:
 #   746 + 10 + 20 + 32 + 6 + 7 = 821. Gate on this merge commit must land
 #   exactly here.
-MIN_IOS_TESTS=821
+# 2026-08-12 R10a/R10b active-tab tile + option-C labels: +4 = 780
+#   TitheTabsThemeTests grew from 10 to 14:
+#    1 testAppearanceCarriesTheTraitAdaptiveTile — the R10a tile is installed,
+#      trait-adaptive, .alwaysOriginal, at TabBar.tileSize (this pin caught a
+#      real bug in review: scale-free trait registration degraded the 64×34pt
+#      tile to 192×102pt).
+#    1 testTileFillAndStrokeCarryTheRulingInBothModes — tile pixels sampled
+#      through the appearance object, flattened over each mode's bar composite.
+#    1 testIdleTitlesAreHiddenAndActiveTitlesVisiblePerR10b — clear idle /
+#      tabActive active titles across all three layout appearances, both modes.
+#    1 testTabTitleHelperRendersTheTitleOnTheActiveTabOnly — the SwiftUI half
+#      of R10b (empty idle title strings; iOS 26 ignores the appearance half).
+#   The pre-existing role-pin table walks also grew three R10a rows
+#   (tabActive, tabActiveTileFill, tabActiveTileStroke) — rows, not tests.
+#   Mutation-verified (5 mutants, each killed): tabActive espresso +1 unit;
+#   tile fill espresso alpha 0.07→0.08; tile stroke paper +1 unit (forced the
+#   exact/±1 tolerance split in the pixel test); idle title clear→tabIdle;
+#   title helper ignoring isSelected.
+# 2026-08-12 R10a/R10b review closeout (C1 + minors): +3 = 783
+#   1 TabShellAccessibilityTests.testEveryTabBarItemExposesANonEmptyAccessible-
+#     NameInBothSelectionStates — review C1's mandatory pin. The commit above
+#     claimed ".accessibilityLabel keeps VoiceOver names"; review PROVED the
+#     modifier never reaches the UITabBarItem (five placements, all inert), so
+#     with R10b's empty idle titles four of five tabs had NO accessible name
+#     (WCAG 4.1.2 on primary navigation). The fix is TabBarItemAccessibility-
+#     Writer (TitheTabShell.swift), which writes the live items directly; the
+#     pin hosts the REAL TitheTabShell in a UIHostingController (the review
+#     probe's shape) and asserts every UITabBarItem's accessible name in both
+#     selection states of an idle→active flip.
+#   1 TabShellAccessibilityTests.testTagAndIsSelectedIndexAgreeOnEveryTab —
+#     review M3: each tab's .tag(n) and its `isSelected: selectedTab == n`
+#     are independent literals; the table walks all five selections against
+#     the live bar and requires the R10b title to land on exactly the
+#     selected item.
+#   1 TitheTabsThemeTests.testTileFillEspressoIsExactlyCardFillEspresso —
+#     review M1: the bridge doc's "cardFill's espresso construction EXACTLY"
+#     made true in the suite, not just in prose.
+#   testAppearanceCarriesTheTraitAdaptiveTile also grew the review-M2
+#   assertions (2× variants registered, dark variant's scale) — lines, not
+#   tests.
+#   Mutation-verified (4 mutants, each killed — table in the DONE report):
+#   label-setting walk removed from TabBarItemLabelerView.apply() (four of
+#   five tabs lose their accessible name — the reviewer's probe result,
+#   reproduced by the pin); Clarity's isSelected index swapped 2→3 (M3 table
+#   fails in both directions); the 2 deleted from
+#   makeSelectionIndicatorImage's scales loop (nearest-match hands 2× traits
+#   the 3× raster); tabActiveTileFill espresso alpha 0.07→0.08 (kills M1's
+#   coupling assertion alongside the role pin).
+# 2026-08-12 MERGE NOTE (review I3): integration is at 814; this lane's delta
+#   off the 776 base is +7 (R10a/R10b +4, review closeout +3). A merge that
+#   takes either side's floor literal silently lowers the gate; the merged
+#   floor is the SUM of integration and this lane's delta: 814 + 7 = 821,
+#   never either literal. The gate run on the merge commit must land exactly
+#   there.
+# 2026-08-13 MERGE NOTE (5): active-tile (+4+3) branched pre-splash off the
+#   3-lane base (776). Sum of all lane deltas over base 746:
+#   746 + 10 + 20 + 32 + 6 + 7 + 7 = 828. Gate on this merge commit must
+#   land exactly here; taking any branch literal silently lowers the gate.
+MIN_IOS_TESTS=828
 MIN_BACKEND_TESTS=18
 
 FAILED=0

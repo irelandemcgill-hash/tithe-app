@@ -442,7 +442,7 @@ struct TitheApp: App {
                     PaywallView()
                         .environmentObject(subscriptionService)
                 } else {
-                    // Gate 4: Authenticated + entitled — TabView with Dashboard + Community
+                    // Gate 4: Authenticated + entitled — the five-tab shell.
                     //
                     // CHROME, not content: the bar's surface, hairline, item
                     // colors and label type come from `TitheTabsTheme`, installed
@@ -452,19 +452,18 @@ struct TitheApp: App {
                     // through the environment to every descendant (see its
                     // comment for the two known off-bar effects).
                     //
-                    // Symbols are named from `TitheTabsTheme.TabBar` so the comp's
-                    // glyph mapping lives with the comp's other values and the
-                    // suite can assert every one of them resolves.
-                    TabView(selection: $selectedTab) {
+                    // The TabView itself lives in `TitheTabShell` (review C1,
+                    // 2026-08-12): symbols, R10b conditional titles, tags, and
+                    // the writer that carries the five VoiceOver names onto the
+                    // live `UITabBarItem`s — extracted so the accessibility pin
+                    // in `TabShellAccessibilityTests` hosts the REAL shell.
+                    // This call site supplies only the five tab roots and the
+                    // app-level wiring below.
+                    TitheTabShell(selectedTab: $selectedTab) {
                         NavigationStack {
                             DashboardView(healthKit: healthKitService)
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.homeSymbol)
-                            Text(CopyBank.Redesign.Navigation.dashboardTab)
-                        }
-                        .tag(0)
-
+                    } schedule: {
                         // Schedule tab (designer boards, Schedule Active) —
                         // month-view home; ScheduleListView remains the
                         // secondary list surface reachable from settings.
@@ -479,23 +478,13 @@ struct TitheApp: App {
                         NavigationStack {
                             ScheduleMonthView(isStoreUnreadable: storeOutcome == .ephemeral)
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.scheduleSymbol)
-                            Text(CopyBank.Redesign.Navigation.scheduleTab)
-                        }
-                        .tag(1)
-
+                    } clarity: {
                         // Clarity tab (boards: Clarity home) — audit entry,
                         // goals, patterns.
                         NavigationStack {
                             ClarityHomeView()
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.claritySymbol)
-                            Text(CopyBank.Redesign.Navigation.clarityTab)
-                        }
-                        .tag(2)
-
+                    } community: {
                         // Community light V1 (Decision #17, founder GO 2026-07-15):
                         // the tab hosts the Tithe-authored editorial feed — day strip,
                         // pieces, aggregate module. It replaces the coming-soon state
@@ -505,23 +494,13 @@ struct TitheApp: App {
                         NavigationStack {
                             CommunityFeedView()
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.communitySymbol)
-                            Text(CopyBank.Redesign.Navigation.communityTab)
-                        }
-                        .tag(3)
-
+                    } profile: {
                         // Profile tab (boards: Profile main) — the single-scroll
                         // settings surface; the Dashboard gear route remains as
                         // a secondary entry.
                         NavigationStack {
                             SettingsView()
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.settingsSymbol)
-                            Text(CopyBank.Redesign.Navigation.profileTab)
-                        }
-                        .tag(4)
                     }
                     .task {
                         // Invite deep links are PARKED for V1: the token stays in
@@ -537,18 +516,22 @@ struct TitheApp: App {
                     // it, but SwiftUI's tint overrides the appearance's icon color
                     // — so the two must NAME THE SAME ROLE or the glyph and its
                     // label end up different colors. Was `TitheColors.interactive`
-                    // (rougeDark in light / skye in dark), which is not what the
-                    // comp does: THEME selects with `ink`.
+                    // (rougeDark in light / skye in dark), then Slice A's
+                    // `TitheTabsTheme.ink` (THEME selects with ink); R10a moved
+                    // the active item onto the tile, so both this and the
+                    // appearance now name `tabActive`.
                     //
                     // NOT bar-scoped: `.tint` is an environment value and reaches
                     // every descendant of the TabView. Two TextFields with no
                     // local tint changed caret color with it — DashboardView's
                     // preset-name field (DashboardView.swift:1577) and the
-                    // friends search field (Community/FriendsListView.swift:114):
-                    // #69161D light / #A8C8E6 dark → #1E1515 / #F1F1EB.
-                    // Deliberate KEEP: it is comp-consistent, and DashboardView
-                    // is retired in Slice B.
-                    .tint(TitheTabsTheme.ink)
+                    // friends search field (Community/FriendsListView.swift:114).
+                    // Slice A took them to #1E1515 light / #F1F1EB dark; R10a's
+                    // repoint keeps light at #1E1515 and moves DARK to #A8C8E6
+                    // (the shield blue — on-palette, 10.29:1 on the espresso
+                    // ground). Deliberate KEEP, same grounds as Slice A: it is
+                    // palette-consistent and DashboardView is retired in Slice B.
+                    .tint(TitheTabsTheme.tabActive)
                     .environmentObject(onboardingState)
                     .environmentObject(authService)
                     .environmentObject(bankService)

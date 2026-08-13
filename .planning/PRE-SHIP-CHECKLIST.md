@@ -72,6 +72,20 @@ you did not look at. The fix (`b1bb389`) was token-level; walk the surfaces it t
       whole defect class; adaptive tokens resolve against the *system* scheme, not the
       screen's.
 
+### R10a tab tile renders on iOS 17/18 (review I1, 2026-08-12)
+
+The active-tab tile (`TitheTabsTheme.makeTabTileImage`) is drawn by UIKit's
+`selectionIndicatorImage` — which iOS 26 **ignores** (the glass bar draws its own pill; see
+the iOS 26 register on `makeTabBarAppearance()`). So the ruled tile construction is live
+ONLY on iOS 17/18, and it has never been rendered by either: the dev Mac carries only the
+iOS 26.2 simulator runtime. Today it is verified as a raster (pixel pins in
+`TitheTabsThemeTests`) and as carried-by-appearance — never OS-rendered.
+
+- [ ] On one iOS 17 or 18 device (or a downloaded simulator runtime — founder's call, it
+      is a multi-GB system change): the active tab shows the 64×34pt rounded tile behind
+      the icon, correct fill/stroke in BOTH modes, and idle tabs are icon-only. One
+      screenshot per mode into `.planning/review-shots/r10a-tile/` closes this.
+
 ## Family 2 — App Review gates
 - [ ] Every data type collected is declared in the App Store privacy nutrition label,
       and nothing undeclared is collected. **Plaid Transactions-level access must be
