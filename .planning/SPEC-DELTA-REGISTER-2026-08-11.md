@@ -101,9 +101,13 @@ the in-flight program). Board captions saying "Calendar" (tab) and "Begin"
 - **D14 RULED: onboarding RE-SEQUENCES to the board's order** — Splash →
   Threshold (sign-in) → Manifesto → Permissions → setup. A dedicated lane after
   the current flow wave merges; the Manifesto un-orphans onto the new edge.
-- **D15 RULED: build the on-track notification** — language goes to the founder
-  before it ships ("let's ensure we're using the right language"). Options
-  drafted; blocked on founder copy pick.
+- **D15 RE-RULED (2026-08-13): on-track notification DROPPED for now.**
+  Consequence under D6's never-ship-aspiration clause: the phrase "keep you on
+  track" is CUT from the notifications-step copy. The sentence becomes: "Allow
+  notifications so Tithe can remind you when a session is coming up and let
+  you know when your time has paid off." — both remaining promises are backed
+  in code (10-minute heads-up per D16, session-complete notice). Revisit the
+  feature only if the founder reopens it.
 - **D16 RULED: 10-minute heads-up for BOTH scheduled and calendar sessions.**
   Changes the existing 5-minute scheduled reminder to 10; wires the dormant
   calendar alert at 10. Lane dispatched.
