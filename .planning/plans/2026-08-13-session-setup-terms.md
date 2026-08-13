@@ -18,7 +18,7 @@
 
 ## Three conflicts found in reconnaissance — read before Task 1
 
-1. **AMOUNT CAP (BLOCKING, money-gated).** `TitheAmountPolicy` is `floor 10 / cap 100` (`Tithe/Services/OnboardingStore.swift:9-11`), mirrored server-side by `MAX_TRANSFER_AMOUNT`. The comp's slider runs **$10–$500**. Building the comp's range would let a member set a stake the backend refuses. **Do not widen the policy in this plan.** Task 2 implements the curve over `TitheAmountPolicy.floor...cap` (10–100) and the plan ships that way; a founder ruling can widen it later by changing two constants (and the server). Flagged to the founder as an open item.
+1. **AMOUNT CAP — RESOLVED 2026-08-13, this entry's original premise was false.** This plan first said the cap was 100 and that `MAX_TRANSFER_AMOUNT` mirrored it server-side. **No such constant exists** — it was deleted with Dwolla in `7c93a00` (founder ruling 2026-08-06), so there was never a backend refusal to build against. The founder ruled the ceiling to **$200** (register F2a, option A); `TitheAmountPolicy` is now `floor 10 / cap 200` (`Tithe/Services/OnboardingStore.swift`), shipped on `amount-cap` and merged. Task 2 implements the curve over `TitheAmountPolicy.floor...cap` — **10…200**, never a literal. The comp's $500 track still exceeds the policy and the track still ends at the cap. Note that **no server surface enforces a ceiling today**; the only backend surface that reads an amount is the community-stats trigger (`backend/functions/index.js:694-718`), which validates positivity only and gates no money. A real ceiling arrives with the self-transfer rail (D1) — task #54.
 2. **FITNESS RANGES DIVERGE.** `FitnessGoalPolicy` (`OnboardingStore.swift:20-29`): steps 8 000–30 000, minutes 30–180, calories 100–1 500, workouts 1–5. Comp: steps 2 000–30 000, minutes 10–180, calories 100–1 500, workouts 1–7. **The POLICY wins** (it is what the consequence engine validates against); the comp's wider ends are recorded as divergences at the site.
 3. **PRESETS CANNOT START A SESSION TODAY.** `SessionPreset` (`Tithe/Models/SessionPreset.swift:6`) stores app **names**, not tokens, and no code path passes `SessionSource.preset`. "Save for later" implies retrieval, so Task 6 adds the retrieval path — storing the token blob alongside the names so a saved window can actually be re-armed.
 
@@ -201,7 +201,7 @@ git commit -m "feat(setup): TermsDraft — the one value the terms screen edits"
 - Create: `Tithe/Screens/Setup/TermsAmountCurve.swift`
 - Test: `TitheTests/TermsAmountCurveTests.swift`
 
-The comp's curve: `value = min + (max − min) · pct^2.2`, snapped to $5 under $100, $10 under $250, $25 above. **The range is `TitheAmountPolicy.floor...cap` (10…100), NOT the comp's 10…500** — see conflict 1. With cap 100 only the $5 band is reachable; the other two bands are implemented and tested anyway so a policy widening needs no new code.
+The comp's curve: `value = min + (max − min) · pct^2.2`, snapped to $5 under $100, $10 under $250, $25 above. **The range is `TitheAmountPolicy.floor...cap` (10…200 as of the F2a ruling), NOT the comp's 10…500** — see conflict 1. Read the bounds from the policy; never write either number as a literal in the curve. At cap 200 the $5 and $10 bands are both reachable; the $25 band is implemented and tested anyway so a later widening needs no new code.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -266,11 +266,15 @@ import Foundation
 /// end of the track — where most stakes live — gets the most travel.
 ///
 /// RANGE DIVERGENCE, documented deliberately: the comp draws $10–$500.
-/// `TitheAmountPolicy` is 10…100 and the backend mirrors it
-/// (MAX_TRANSFER_AMOUNT). A slider that can reach $500 would let a member set
-/// a stake the server refuses, so the track ends at the policy cap. Widening
-/// is a founder + backend change; the step bands above 100 are implemented and
-/// pinned so that change needs no new code here.
+/// `TitheAmountPolicy` is the authority — 10…200 by the F2a ruling — and the
+/// track ends at the policy cap, so a member cannot set a stake the app's own
+/// engine will not honor. Read both bounds from the policy; do not write 10,
+/// 200, or 500 as a literal here. The step bands above the cap are implemented
+/// and pinned so a later widening needs no new code.
+///
+/// NOT a server guarantee: no backend surface enforces a ceiling today, so
+/// this cap binds the honest client only (task #54, and the self-transfer
+/// rail D1 when it lands).
 enum TermsAmountCurve {
 
     static let exponent: Double = 2.2
@@ -546,4 +550,6 @@ Type names stay `SessionPreset`/`PresetStore` with a doc comment saying they are
 
 **Type consistency:** `TermsDraft` / `FitnessDraftGoal` / `CommitBlocker` / `TermsAmountCurve` / `TermsRecurrence.SchedulePlan` / `CopyBank.Terms` are used with the same names in every task. `TermsDraft.fixture` is defined in Task 1's test file and reused by Task 5's — Task 5 must import it or redeclare it locally; noted here so the implementer does not invent a second shape.
 
-**One open founder item this plan cannot decide:** the amount cap ($100 policy vs the comp's $500 track). The plan ships the policy's range; widening is a founder + backend change.
+**The one open founder item is now closed.** The amount cap was ruled to **$200** on 2026-08-13 (register F2a, option A) and shipped on `amount-cap`. The premise this plan originally stated — that a server constant `MAX_TRANSFER_AMOUNT` mirrored the client cap — was **false**; it had been deleted with Dwolla in `7c93a00`. Conflict 1 above carries the correction. Two follow-ons remain, neither blocking this plan: **task #52** (seven documents still assert the deleted constant) and **task #54** (the community-stats trigger reads a client-written amount with no upper bound).
+
+**A second founder item surfaced from the cap lane, also non-blocking:** raising the floor to $10 means members holding older sub-floor stakes (e.g. $5) keep them. Loading a schedule deliberately does not rewrite a stored amount — only the member editing the field applies the floor — so those stakes persist until touched. Whether to surface or migrate them is a product decision, not a clamp decision.
