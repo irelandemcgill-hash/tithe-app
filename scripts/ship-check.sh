@@ -552,7 +552,90 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   here. NOTE: the two flow lanes rewrote the same mount-inventory pin;
 #   the merge unioned it (testTheMountInventoryIsExactlyTheLiveSlots), so
 #   the summed count assumes ONE pin, not two — the union replaced both.
-MIN_IOS_TESTS=855
+# 2026-08-13 session-reminders lane (founder ruling D16): +19 = 840
+#   The 10-minute heads-up for BOTH session types. The scheduled reminder moved
+#   5 -> 10 through ONE constant (NotificationService.sessionReminderLeadMinutes)
+#   and the dormant zero-caller scheduleCalendarAlert was wired at event
+#   ingestion (CalendarService.ingest, called from rescanIfEnabled) behind the
+#   same Reminders preference gate, with a stale-alert sweep and a cancel on
+#   successful session start.
+#   14 SessionReminderLeadTests (NotificationServiceTests.swift) — the constant
+#      pinned at 10 naming D16; the shared body verbatim; the schedule trigger
+#      at start-10 incl. the midnight rollover; the calendar alert's fire date,
+#      one-shot-ness, and shared body; the skip when the lead moment has
+#      passed; the Reminders gate on EACH path plus the alerts-cleared-when-
+#      off posture; stable-identifier dedup on both paths; the stale-event
+#      sweep; and cancelCalendarAlert's single-event scope. All against a
+#      NotificationCentering fake with the real center's replace-by-identifier
+#      pending semantics (unauthorized `add` errors in the test host, so the
+#      real center cannot pin these deterministically).
+#    5 CalendarServiceTests — rescan reaches the alert sync when calendar sync
+#      is on and not when off; ingest hands EVERY upcoming event to the sync
+#      (not just the first the trigger consumes); a successful calendar start
+#      cancels its own event's alert; a REFUSED start leaves it pending. The
+#      fetch -> ingest line stays review-only (an unsaved EKEvent has a nil
+#      eventIdentifier, so the fetch cannot be faked through EventStoreProtocol
+#      — same residual as the staging/trigger wiring before this lane).
+#   Mutation-verified, four mutants, each applied/observed/reverted by inverse
+#   edit: (A) lead 10 -> 5 dies on 4 tests (7 assertion failures) incl. the
+#   constant pin naming D16 and both paths' arithmetic; (B) the ingest ->
+#   syncCalendarSessionAlerts call removed dies on
+#   testRescanReachesTheAlertSync... and testIngestSchedulesTheHeadsUp...;
+#   (C) per-call unique identifier (the stacking-on-rescan bug) dies on 6
+#   tests incl. the dedup pin; (D) both Reminders gates dropped on the
+#   calendar path dies on the gate test and the cleared-when-off test.
+# 2026-08-13 session-reminders review closeout (I1/I2/I3 + minors): +3 = 843
+#   Three review findings, each of which the first pass's own tests had pinned
+#   AS INTENDED, so the fixes replace those pins rather than add beside them:
+#   I1 a successful calendar start now sweeps the heads-up of EVERY event its
+#      session window covers (was: own event only — a second meeting starting
+#      mid-session had its alert fire while shielded, announcing a session the
+#      running one already spans). Lifecycle moved to CalendarService.ingest,
+#      which alone sees the full event set; triggerIfAllowed now returns
+#      whether it started. testSuccessfulStartSweepsAlertsForEveryCoveredEvent
+#      replaces the own-event pin AND pins the boundary (an event starting at
+#      or after session end keeps its alert); the primitive-scope pin
+#      testCancelCalendarAlertRemovesOnlyThatEvent was removed with the
+#      behavior it endorsed.
+#   I2 turning calendar sync OFF now sweeps pending alerts —
+#      CalendarService.disableCalendarSync (flag write + empty-set sync) is the
+#      canonical off-switch, wired from SettingsView's toggle and from
+#      enableCalendarSync's denied branch; rescanIfEnabled returns before its
+#      sweep once the flag is off, so nothing else would ever clear them.
+#      testDisablingCalendarSyncSweepsPendingAlerts replaces the no-sweep pin
+#      testRescanLeavesAlertsUntouchedWhenSyncIsDisabled.
+#   I3 the midnight rollover now moves the WEEKDAY with the hour (Sunday 1
+#      wraps to Saturday 7): a 00:05 Monday schedule reminded at 23:55 MONDAY,
+#      23h50m late — pre-existing at lead 5, band doubled by D16's 10, and the
+#      first midnight test green-lit it by never asserting the weekday. That
+#      test now asserts weekday 2 -> 1; +1
+#      testScheduleReminderWrapsSundayMidnightToSaturday pins 1 -> 7.
+#   Minors: +1 testAMovedEventGetsAFreshTrigger (same eventId, new start ->
+#      the pending trigger tracks the NEW time); +1
+#      testAnEmptyPassSweepsEveryPendingAlert (the empty pass's clearing
+#      EFFECT, which is also the disable path's whole mechanism); +1
+#      testAStaleSnapshotCannotSweepANewerPassesAlerts — syncCalendarSessionAlerts
+#      now carries a pass-generation guard, because the pending snapshot
+#      answers on a background queue and an older pass's late snapshot would
+#      sweep a newer pass's just-added alerts as "stale" (the fake center
+#      gained deferred-query mode to reproduce exactly that interleaving).
+#   FOUNDER-PENDING note (I4) recorded at the staging site in
+#      CalendarService.ingest: the happy-path heads-up structural gap and the
+#      refusal-case truth basis are with the founder; start-at-detection is
+#      not to be redesigned in a lane.
+#   Mutation-verified, five mutants, each applied/observed/reverted by inverse
+#   edit: (E) covered-window sweep narrowed back to the trigger's own event
+#   dies on testSuccessfulStartSweepsAlertsForEveryCoveredEvent; (F) sweep
+#   dropped from disableCalendarSync dies on its pin; (G) weekday decrement
+#   removed dies on BOTH midnight tests; (H) generation guard removed dies on
+#   the stale-snapshot test; (I) a seen-event cache that skips re-scheduling a
+#   known eventId dies on the moved-event pin (and ONLY there — the dedup and
+#   count pins stay green, which is that pin's whole value).
+# 2026-08-13 MERGE NOTE (8): session-reminders (+19+3) branched at 87a4d16
+#   (base 821). Sum of all lane deltas over base 746:
+#   746 + 10 + 20 + 32 + 6 + 7 + 7 + 18 + 9 + 22 = 877. Gate must land
+#   exactly here.
+MIN_IOS_TESTS=877
 MIN_BACKEND_TESTS=18
 
 FAILED=0

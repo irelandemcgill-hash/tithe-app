@@ -62,7 +62,8 @@ final class ScheduleService: ObservableObject {
 
     /// Registers a single FocusSchedule for DeviceActivity monitoring.
     /// Builds the DeviceActivitySchedule, starts monitoring, and writes per-schedule AppGroup keys.
-    /// Also schedules a 5-minute reminder notification for each weekday the schedule is active.
+    /// Also schedules a pre-session reminder notification for each weekday the
+    /// schedule is active (lead: NotificationService.sessionReminderLeadMinutes, D16).
     func register(_ schedule: SchemaV4.FocusSchedule) {
         let activityName = DeviceActivityName(rawValue: "\(AppGroup.Keys.schedulePrefix)\(schedule.id.uuidString)")
         let deviceSchedule = makeWeeklySchedule(for: schedule)
@@ -82,7 +83,8 @@ final class ScheduleService: ObservableObject {
         defaults.set(schedule.redirectMethod, forKey: "\(prefix)\(uuid).redirectMethod")
         defaults.set(schedule.redirectAmount, forKey: "\(prefix)\(uuid).redirectAmount")
 
-        // Schedule a 5-minute pre-session reminder notification for this schedule's weekday.
+        // Schedule the pre-session reminder notification for this schedule's
+        // weekday (10 minutes ahead — sessionReminderLeadMinutes, D16).
         let cal = Calendar.current
         let startHour   = cal.component(.hour,   from: schedule.startTime)
         let startMinute = cal.component(.minute, from: schedule.startTime)

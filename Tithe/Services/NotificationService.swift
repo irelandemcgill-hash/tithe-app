@@ -18,6 +18,40 @@ enum NotificationPreferenceKeys {
     static let notifSubscriptionEnabled = "tithe.notif.subscriptionEnabled"
 }
 
+// MARK: - Notification Center Seam
+
+/// The slice of UNUserNotificationCenter this service schedules against.
+/// The shipped singleton talks to the real center; tests construct an
+/// instance against a recording fake so the reminder gates, identifiers,
+/// and trigger arithmetic are pinnable without OS notification permission
+/// (unauthorized `add` errors in the test host, so pending-queue assertions
+/// against the real center are not deterministic there).
+/// Method names deliberately differ from UNUserNotificationCenter's so the
+/// bridging extension below never shadows or collides with the system API.
+protocol NotificationCentering: AnyObject {
+    func addRequest(_ request: UNNotificationRequest)
+    func removePendingRequests(withIdentifiers identifiers: [String])
+    func getPendingRequests(completionHandler: @escaping ([UNNotificationRequest]) -> Void)
+    func removeAllPendingRequests()
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool
+}
+
+extension UNUserNotificationCenter: NotificationCentering {
+    func addRequest(_ request: UNNotificationRequest) {
+        add(request)
+    }
+    func removePendingRequests(withIdentifiers identifiers: [String]) {
+        removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+    func getPendingRequests(completionHandler: @escaping ([UNNotificationRequest]) -> Void) {
+        getPendingNotificationRequests(completionHandler: completionHandler)
+    }
+    func removeAllPendingRequests() {
+        removeAllPendingNotificationRequests()
+    }
+    // requestAuthorization(options:) async throws -> Bool is satisfied natively.
+}
+
 // MARK: - Notification Service
 // Handles all local notification scheduling for Tithe.
 // Categories: focus reminders, session summaries, re-engagement, redirect
@@ -29,13 +63,34 @@ final class NotificationService: ObservableObject {
 
     @Published var isAuthorized: Bool = false
 
+    // MARK: - Session Reminder Lead Time
+
+    /// Minutes of heads-up a member gets before a session starts — founder
+    /// ruling D16 (2026-08-13): 10 minutes, for BOTH reminder paths. This is
+    /// the ONE source: the recurring-schedule reminder (trigger arithmetic and
+    /// body) and the calendar-session alert (alert date and body) both read
+    /// it. There is no second literal to drift.
+    static let sessionReminderLeadMinutes = 10
+
     // MARK: - Singleton
 
     static let shared = NotificationService()
-    private let center = UNUserNotificationCenter.current()
+    private let center: NotificationCentering
 
-    private init() {
-        // Register default values so bool(forKey:) returns true before user has set preferences.
+    /// Test seam. The app uses `shared`; tests construct an instance against
+    /// a fake center. Registers the same preference defaults as the singleton
+    /// so gate behavior is identical in both.
+    init(center: NotificationCentering) {
+        self.center = center
+        Self.registerPreferenceDefaults()
+    }
+
+    private convenience init() {
+        self.init(center: UNUserNotificationCenter.current())
+    }
+
+    /// Register default values so bool(forKey:) returns true before user has set preferences.
+    private static func registerPreferenceDefaults() {
         UserDefaults.standard.register(defaults: [
             NotificationPreferenceKeys.notifRemindersEnabled:    true,
             NotificationPreferenceKeys.notifStreaksEnabled:       true,
@@ -120,7 +175,7 @@ final class NotificationService: ObservableObject {
             trigger: trigger
         )
 
-        center.add(request)
+        center.addRequest(request)
     }
 
     // MARK: - Subscription Notification Identifiers
@@ -194,7 +249,7 @@ final class NotificationService: ObservableObject {
                 content: content,
                 trigger: trigger
             )
-            center.add(request)
+            center.addRequest(request)
         }
 
         // Set guard so we never double-schedule on subsequent launches.
@@ -243,7 +298,7 @@ final class NotificationService: ObservableObject {
                 content: content,
                 trigger: trigger
             )
-            center.add(request)
+            center.addRequest(request)
         }
     }
 
@@ -252,13 +307,13 @@ final class NotificationService: ObservableObject {
     /// Cancels all pending day 11-14 upsell notifications.
     /// Call this when the user subscribes to stop further upsell messaging.
     func cancelUpsellNotifications() {
-        center.removePendingNotificationRequests(withIdentifiers: SubscriptionIdentifier.allUpsell)
+        center.removePendingRequests(withIdentifiers: SubscriptionIdentifier.allUpsell)
     }
 
     /// Cancels all pending post-trial weekly notifications.
     /// Call this when the user subscribes after trial expiry.
     func cancelPostTrialNotifications() {
-        center.removePendingNotificationRequests(withIdentifiers: SubscriptionIdentifier.allPostTrial)
+        center.removePendingRequests(withIdentifiers: SubscriptionIdentifier.allPostTrial)
     }
 
     /// Convenience: cancels both upsell and post-trial notifications.
@@ -268,15 +323,18 @@ final class NotificationService: ObservableObject {
         cancelPostTrialNotifications()
     }
 
-    // MARK: - Schedule Reminder (fires 5 min before a recurring focus schedule)
+    // MARK: - Schedule Reminder (fires `sessionReminderLeadMinutes` before a recurring focus schedule)
 
-    /// Schedules a weekly repeating reminder 5 minutes before a scheduled focus session.
+    /// Schedules a weekly repeating reminder `sessionReminderLeadMinutes` (10 — D16)
+    /// before a scheduled focus session.
     /// One notification per schedule per weekday. Gated by the Reminders category preference.
+    /// Idempotent per schedule: the identifier is stable per scheduleId, so a
+    /// re-registration replaces the pending request rather than stacking a second.
     func scheduleScheduleReminder(scheduleId: UUID, scheduleName: String, startHour: Int, startMinute: Int, weekday: Int) {
         guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else { return }
 
         let identifier = "\(Identifier.scheduleReminder).\(scheduleId.uuidString)"
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removePendingRequests(withIdentifiers: [identifier])
 
         let content = UNMutableNotificationContent()
         content.title = "Tithe"
@@ -287,53 +345,156 @@ final class NotificationService: ObservableObject {
         timeComponents.hour = startHour
         timeComponents.minute = startMinute
         let timeString = formatter.string(from: Calendar.current.date(from: timeComponents) ?? Date())
-        content.body = CopyBank.Notifications.scheduleReminderBody(timeString: timeString)
+        content.body = CopyBank.Notifications.sessionReminderBody(
+            timeString: timeString,
+            leadMinutes: Self.sessionReminderLeadMinutes
+        )
         content.sound = .default
 
-        // Compute 5-minute-before time
-        var reminderMinute = startMinute - 5
+        // Compute the lead-minutes-before time. When the lead crosses midnight
+        // the WEEKDAY moves with the hour — review finding I3: the hour rolled
+        // 0 -> 23 but the weekday stayed put, so a 00:05 Monday schedule
+        // reminded at 23:55 MONDAY, 23h50m late. Pre-existing at lead 5; D16's
+        // 10 doubled the exposed band. Gregorian weekdays are 1 (Sunday) to
+        // 7 (Saturday), so Sunday wraps back to Saturday.
+        var reminderMinute = startMinute - Self.sessionReminderLeadMinutes
         var reminderHour = startHour
+        var reminderWeekday = weekday
         if reminderMinute < 0 {
             reminderMinute += 60
             reminderHour -= 1
-            if reminderHour < 0 { reminderHour = 23 }
+            if reminderHour < 0 {
+                reminderHour = 23
+                reminderWeekday = weekday == 1 ? 7 : weekday - 1
+            }
         }
 
         var triggerComponents = DateComponents()
-        triggerComponents.weekday = weekday
+        triggerComponents.weekday = reminderWeekday
         triggerComponents.hour = reminderHour
         triggerComponents.minute = reminderMinute
         let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComponents, repeats: true)
 
-        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        center.addRequest(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
     }
 
     /// Cancels the scheduled reminder for a specific schedule.
     func cancelScheduleReminder(scheduleId: UUID) {
         let identifier = "\(Identifier.scheduleReminder).\(scheduleId.uuidString)"
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removePendingRequests(withIdentifiers: [identifier])
     }
 
-    // MARK: - Calendar Session Alert (fires 5 min before a calendar-triggered session)
+    // MARK: - Calendar Session Alert (fires `sessionReminderLeadMinutes` before a calendar-triggered session)
 
-    /// Schedules a one-shot alert 5 minutes before a calendar-triggered focus session.
-    /// Only fires if the alert date is in the future. Gated by the Reminders category preference.
-    func scheduleCalendarAlert(eventId: String, eventTitle: String, sessionStartDate: Date) {
+    /// Reconciles pending calendar-session alerts against the events the
+    /// calendar rescan just surfaced — the D16 wiring's single entry point,
+    /// called from `CalendarService` each rescan pass.
+    ///
+    /// Lifecycle discipline, matching the schedule path's register/unregister:
+    ///   - one stable identifier per event, so a rescan REPLACES rather than
+    ///     stacks (no duplicates on double rescan);
+    ///   - alerts for events no longer in the upcoming set are REMOVED (a
+    ///     deleted or moved-away meeting takes its heads-up with it);
+    ///   - the Reminders preference gates the whole path — and when it is off,
+    ///     alerts scheduled before the member turned it off are cleared too,
+    ///     the same posture `scheduleWeeklySummary` takes for Summaries.
+    /// Monotonic pass counter for `syncCalendarSessionAlerts`. The pending
+    /// snapshot answers on a background queue, so an overlapping pass (a
+    /// foreground rescan racing the BG-task rescan) could act on a STALE
+    /// snapshot and sweep the newer pass's just-added alerts — the newer
+    /// events were not in the older pass's current set. Each pass takes a
+    /// generation at entry; a snapshot that comes back after a newer pass has
+    /// started aborts, leaving the newest pass's sweep as the one that acts.
+    /// Best-effort — the counter itself is unsynchronized (all writers are the
+    /// main actor today; only the read races) — but the stale-side failure it
+    /// guards is the destructive one, and it is pinned by test.
+    private var calendarAlertSyncGeneration = 0
+
+    func syncCalendarSessionAlerts(events: [CalendarEventProxy]) {
+        let prefix = "\(Identifier.calendarAlert)."
+        calendarAlertSyncGeneration += 1
+        let generation = calendarAlertSyncGeneration
+
+        guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else {
+            center.getPendingRequests { [weak self] requests in
+                guard let self, self.calendarAlertSyncGeneration == generation else { return }
+                let calendarAlerts = requests.map(\.identifier).filter { $0.hasPrefix(prefix) }
+                if !calendarAlerts.isEmpty {
+                    self.center.removePendingRequests(withIdentifiers: calendarAlerts)
+                }
+            }
+            return
+        }
+
+        // Sweep stale alerts: pending calendar alerts whose event is no longer
+        // upcoming. Current identifiers are never in the stale set, so this
+        // pass's snapshot cannot race this pass's own synchronous re-adds; the
+        // generation guard above handles the cross-PASS race.
+        let currentIdentifiers = Set(events.map { prefix + $0.eventIdentifier })
+        center.getPendingRequests { [weak self] requests in
+            guard let self, self.calendarAlertSyncGeneration == generation else { return }
+            let stale = requests.map(\.identifier)
+                .filter { $0.hasPrefix(prefix) && !currentIdentifiers.contains($0) }
+            if !stale.isEmpty {
+                self.center.removePendingRequests(withIdentifiers: stale)
+            }
+        }
+
+        for event in events {
+            scheduleCalendarAlert(eventId: event.eventIdentifier, sessionStartDate: event.startDate)
+        }
+    }
+
+    /// Schedules a one-shot alert `sessionReminderLeadMinutes` (10 — D16) before
+    /// a calendar-triggered focus session. Skipped when the lead moment has
+    /// already passed (an event detected inside the lead window gets no alert —
+    /// a heads-up that fires after the fact is noise, not notice).
+    /// Gated by the Reminders category preference — the same gate the schedule
+    /// path respects. Identifier is stable per eventId (dedup on rescan).
+    ///
+    /// Timing caveat, stated plainly: the calendar session itself starts at
+    /// DETECTION (`CalendarService.triggerIfAllowed` runs the session from now
+    /// to the event's end, up to 15 minutes early), so on the happy path the
+    /// session is already protecting the event when this alert would fire.
+    /// `CalendarService.ingest` therefore cancels the alert of EVERY event the
+    /// started session's window covers — the alert that survives to fire is
+    /// the one for a session that has NOT yet started (priority-locked behind
+    /// a running session, or a rescan that has not fired yet). "Starts in 10
+    /// minutes" is measured against the event start in both bodies.
+    func scheduleCalendarAlert(eventId: String, sessionStartDate: Date) {
         guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else { return }
 
         let identifier = "\(Identifier.calendarAlert).\(eventId)"
-        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removePendingRequests(withIdentifiers: [identifier])
 
         let content = UNMutableNotificationContent()
         content.title = "Tithe"
-        content.body = "Focus session starting for '\(eventTitle)' in 5 minutes. You chose this."
+
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        content.body = CopyBank.Notifications.sessionReminderBody(
+            timeString: formatter.string(from: sessionStartDate),
+            leadMinutes: Self.sessionReminderLeadMinutes
+        )
         content.sound = .default
 
-        guard let alertDate = Calendar.current.date(byAdding: .minute, value: -5, to: sessionStartDate) else { return }
+        guard let alertDate = Calendar.current.date(
+            byAdding: .minute, value: -Self.sessionReminderLeadMinutes, to: sessionStartDate
+        ) else { return }
         guard alertDate > Date() else { return }
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: alertDate.timeIntervalSinceNow, repeats: false)
-        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        center.addRequest(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+    }
+
+    /// Cancels the pending alert for a specific calendar event. Called by
+    /// `CalendarService.ingest`, once per event the just-started session's
+    /// window covers — a member whose apps are already shielded must not then
+    /// be told a session "starts in 10 minutes" (review finding I1: the covered
+    /// SECOND event's alert can never come true, since the running session
+    /// spans its whole window).
+    func cancelCalendarAlert(eventId: String) {
+        center.removePendingRequests(withIdentifiers: ["\(Identifier.calendarAlert).\(eventId)"])
     }
 
     // MARK: - Weekly Summary (fires every Sunday at 7pm)
@@ -342,11 +503,11 @@ final class NotificationService: ObservableObject {
     /// Gated by the Summaries category preference. Safe to call multiple times — cancels before re-scheduling.
     func scheduleWeeklySummary() {
         guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifSummariesEnabled) else {
-            center.removePendingNotificationRequests(withIdentifiers: [Identifier.weeklySummary])
+            center.removePendingRequests(withIdentifiers: [Identifier.weeklySummary])
             return
         }
 
-        center.removePendingNotificationRequests(withIdentifiers: [Identifier.weeklySummary])
+        center.removePendingRequests(withIdentifiers: [Identifier.weeklySummary])
 
         let content = UNMutableNotificationContent()
         content.title = "Your Week in Focus"
@@ -359,7 +520,7 @@ final class NotificationService: ObservableObject {
         components.minute = 0
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
 
-        center.add(UNNotificationRequest(identifier: Identifier.weeklySummary, content: content, trigger: trigger))
+        center.addRequest(UNNotificationRequest(identifier: Identifier.weeklySummary, content: content, trigger: trigger))
     }
 
     // MARK: - Audit Check-In (30-day periodic)
@@ -389,12 +550,12 @@ final class NotificationService: ObservableObject {
             trigger: trigger
         )
 
-        center.add(request)
+        center.addRequest(request)
     }
 
     /// Cancels any pending audit check-in notification.
     func cancelAuditCheckIn() {
-        center.removePendingNotificationRequests(withIdentifiers: [Identifier.auditCheckIn])
+        center.removePendingRequests(withIdentifiers: [Identifier.auditCheckIn])
     }
 
     // MARK: - Cancel All
@@ -403,6 +564,6 @@ final class NotificationService: ObservableObject {
     /// signed-out user stops receiving session/summary/audit pings; also
     /// clears any stale requests scheduled by older builds.
     func cancelAll() {
-        center.removeAllPendingNotificationRequests()
+        center.removeAllPendingRequests()
     }
 }

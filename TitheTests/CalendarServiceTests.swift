@@ -51,6 +51,21 @@ final class MockBGTaskScheduler: BGTaskSchedulerProtocol {
     }
 }
 
+// MARK: - MockReminderScheduler
+
+final class MockReminderScheduler: SessionReminderScheduling {
+    private(set) var syncedEventLists: [[CalendarEventProxy]] = []
+    private(set) var cancelledEventIds: [String] = []
+
+    func syncCalendarSessionAlerts(events: [CalendarEventProxy]) {
+        syncedEventLists.append(events)
+    }
+
+    func cancelCalendarAlert(eventId: String) {
+        cancelledEventIds.append(eventId)
+    }
+}
+
 // MARK: - CalendarServiceTests
 
 @MainActor
@@ -409,5 +424,131 @@ final class CalendarServiceTests: XCTestCase {
 
         mockStore.sourceDescriptorsToReturn = []
         XCTAssertFalse(service.hasGoogleSource())
+    }
+
+    // MARK: - D16: the calendar path's 10-minute heads-up wiring
+    //
+    // `scheduleCalendarAlert` sat with zero callers since it was written; D16
+    // wires it through `syncCalendarSessionAlerts` at event INGESTION. The
+    // fetch itself cannot be faked (an unsaved EKEvent has a nil
+    // eventIdentifier), so `ingest(upcoming:)` is the seam: rescan → ingest is
+    // pinned through the empty-fetch rows below, ingest → alerts through the
+    // proxy rows. The lead arithmetic, gate, dedup, and sweep live in
+    // SessionReminderLeadTests against the notification center seam.
+
+    func testRescanReachesTheAlertSyncWhenSyncIsEnabled() async {
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.calendarSyncEnabled)
+        defer { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.calendarSyncEnabled) }
+
+        let reminders = MockReminderScheduler()
+        let service = CalendarService(eventStore: mockStore, taskScheduler: mockScheduler, reminderScheduler: reminders)
+        await service.rescanIfEnabled()
+
+        // No calendar access in the mock, so the fetch is empty — the point is
+        // that the rescan REACHED the sync (which also sweeps stale alerts on
+        // an empty pass).
+        XCTAssertEqual(reminders.syncedEventLists.count, 1,
+                       "rescanIfEnabled must hand every pass to the alert sync — this is the D16 wiring")
+        XCTAssertEqual(reminders.syncedEventLists.first, [])
+    }
+
+    /// Review finding I2: the Settings toggle wrote the flag directly and
+    /// rescanIfEnabled returns before its sweep once the flag is off — so an
+    /// alert staged up to 10 minutes earlier fired for a feature the member
+    /// had just disabled, and nothing would ever clear it. The off-switch
+    /// itself now sweeps (sync with the empty set; the empty pass's clearing
+    /// EFFECT is pinned in SessionReminderLeadTests).
+    func testDisablingCalendarSyncSweepsPendingAlerts() {
+        AppGroup.defaults.set(true, forKey: AppGroup.Keys.calendarSyncEnabled)
+        defer { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.calendarSyncEnabled) }
+
+        let reminders = MockReminderScheduler()
+        let service = CalendarService(eventStore: mockStore, taskScheduler: mockScheduler, reminderScheduler: reminders)
+        service.disableCalendarSync()
+
+        XCTAssertFalse(AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled))
+        XCTAssertEqual(reminders.syncedEventLists, [[]],
+                       "turning sync off must take the staged heads-up alerts with it")
+    }
+
+    func testIngestSchedulesTheHeadsUpForUpcomingEvents() async {
+        let reminders = MockReminderScheduler()
+        let service = CalendarService(eventStore: mockStore, taskScheduler: mockScheduler, reminderScheduler: reminders)
+
+        // No staged blocked-apps data, so no session starts and no covered-
+        // window sweep runs — this test isolates the STAGING half of ingest.
+        let a = makeProxy(startingIn: 12 * 60, endingIn: 42 * 60)
+        let b = CalendarEventProxy(
+            eventIdentifier: "EK-LATER",
+            calendarTitle: "Work",
+            startDate: Date().addingTimeInterval(14 * 60),
+            endDate: Date().addingTimeInterval(44 * 60)
+        )
+        await service.ingest(upcoming: [a, b])
+
+        XCTAssertEqual(reminders.syncedEventLists, [[a, b]],
+                       "every upcoming event reaches the alert sync — not just the first one the trigger path consumes")
+    }
+
+    /// A successful calendar start sweeps the heads-up of EVERY event its
+    /// session window covers — not just its own. Review finding I1: the first
+    /// version cancelled only the trigger's event, so a second meeting
+    /// starting mid-session had its alert fire while shielded, announcing a
+    /// session that can never separately start (the running session already
+    /// spans its window). An event starting at or after the session's end
+    /// keeps its alert — that one can still come true.
+    func testSuccessfulStartSweepsAlertsForEveryCoveredEvent() async throws {
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+        try stageBlockedApps()
+
+        // Session window: now -> +10 min (the first event's end).
+        let first = makeProxy(startingIn: 5 * 60, endingIn: 10 * 60)
+        let covered = CalendarEventProxy(
+            eventIdentifier: "EK-COVERED",
+            calendarTitle: "Work",
+            startDate: Date().addingTimeInterval(8 * 60),   // inside the window
+            endDate: Date().addingTimeInterval(35 * 60)
+        )
+        let afterward = CalendarEventProxy(
+            eventIdentifier: "EK-AFTERWARD",
+            calendarTitle: "Work",
+            startDate: Date().addingTimeInterval(12 * 60),  // after the session ends
+            endDate: Date().addingTimeInterval(45 * 60)
+        )
+
+        let reminders = MockReminderScheduler()
+        let service = CalendarService(
+            eventStore: mockStore, sessionService: sessionService,
+            taskScheduler: mockScheduler, reminderScheduler: reminders
+        )
+        await service.ingest(upcoming: [first, covered, afterward])
+
+        XCTAssertTrue(sessionService.phase.isActive)
+        XCTAssertEqual(reminders.cancelledEventIds.sorted(), ["EK-COVERED", "EK-TEST"],
+                       "every event the running session covers loses its alert — and ONLY those")
+        XCTAssertFalse(reminders.cancelledEventIds.contains("EK-AFTERWARD"),
+                       "an event past the session's end keeps its heads-up — it can still come true")
+    }
+
+    /// The control: a REFUSED start (priority lock) leaves the alert pending —
+    /// that member's calendar session has not started, and the heads-up is the
+    /// notice that it is waiting.
+    func testRefusedCalendarStartLeavesTheAlertPending() async throws {
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+        sessionService.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+        XCTAssertTrue(sessionService.phase.isActive)
+        try stageBlockedApps()
+
+        let reminders = MockReminderScheduler()
+        let service = CalendarService(
+            eventStore: mockStore, sessionService: sessionService,
+            taskScheduler: mockScheduler, reminderScheduler: reminders
+        )
+        await service.ingest(upcoming: [makeProxy(startingIn: 12 * 60, endingIn: 42 * 60)])
+
+        XCTAssertTrue(reminders.cancelledEventIds.isEmpty,
+                      "a refusal must not cancel the heads-up for a session that has not started")
     }
 }
