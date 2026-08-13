@@ -274,3 +274,36 @@ to proceed: the doc drift above, and a SECOND hardcoded cap at
 `ScheduleEditorView.swift:199` (`min(max(newValue, 1), 100)`) that does not
 route through `TitheAmountPolicy` and carries floor 1 instead of 10 — it would
 have kept truncating at $100 after the policy moved.
+
+### F2a RE-RULED + E4 RULED (founder, 2026-08-13)
+
+- **F2a → option (a): raise the client cap to $200 now; the $200 server
+  ceiling becomes a landing requirement of the self-transfer rail plan (D1).**
+  Recorded honestly: this ships an unenforced cap, because there is nothing
+  server-side to enforce it against until that rail exists. The rail's plan
+  MUST carry the ceiling as an acceptance criterion, not a nice-to-have.
+
+  **Short plan (per CLAUDE.md's plan-first calibration — a constant change):**
+  1. `Tithe/Services/OnboardingStore.swift:11` — `cap: Double = 100` → `200`;
+     correct the doc comments at `:6-8` and `:143-144` that claim server
+     mirroring (they are the drift that produced the false premise).
+  2. `Tithe/Screens/Screen9_Amount.swift:117` — member-facing copy
+     `"From $10 to $100."` → `"From $10 to $200."` (old→new verbatim in the
+     lane report); stale comments at `:86-88`, `:103` corrected.
+  3. `Tithe/Screens/Schedules/ScheduleEditorView.swift:199` — the second,
+     independent clamp `min(max(newValue, 1), 100)` routes through
+     `TitheAmountPolicy.floor...cap` (task #53 folded in here, since leaving it
+     is a silent $100 truncation the moment the policy moves).
+  4. Pin: `TitheAmountPolicy.cap == 200`, and a test asserting the schedule
+     editor's clamp admits 200 and refuses 9. Mutants: cap back to 100 → the
+     pin dies; the editor's literal restored → the clamp test dies.
+  5. Floor rises by the new tests; gate under the house protocol.
+  Explicitly NOT in this lane: any server change (there is nothing to change),
+  and the F2 slider (that is the Terms plan's Task 2).
+
+- **E4 RULED: delete the line entirely.** The shield's ended state drops
+  "Shields are down. The transfer shows on Home once it is pending." — the
+  founder judged it redundant: the figure and its destination directly above
+  already carry the fact. The Shield lane's ended state is now unblocked and
+  ships with headline + figure + "to <method>" + "Back to shield", nothing
+  else.
