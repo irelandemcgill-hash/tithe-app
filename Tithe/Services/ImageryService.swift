@@ -188,11 +188,13 @@ final class ImageryService: ObservableObject {
     private func resolveAll(manifest: [String: Any]) async {
         // MOUNTED slots only. A slot that no surface renders must cost
         // nothing: no download of its manifest URL, no cache read, no
-        // published resolution. `homeHero` sits in the registry fully
-        // contracted but unmounted until Slice B mounts it on Home — until
-        // then it is a name, not a fetch. Pinned by
-        // `testAnUnmountedSlotCostsZeroFetches` (the mutant that iterates
-        // `allCases` regardless dies there).
+        // published resolution. Both registered slots are mounted as of
+        // Slice B Task B3 (`homeHero` on Home, `welcomeBackdrop` on the
+        // welcome surface), so this filter currently passes everything —
+        // it stays because the NEXT registered slot arrives unmounted, and
+        // the gate is what makes that free. (The zero-fetch pin in
+        // `ImagerySlotTests` is inventory-shaped while no unmounted slot
+        // exists to observe; re-arm it when one registers.)
         for slot in ImagerySlot.allCases where slot.isMounted {
             let resolution = await resolve(slot, manifest: manifest)
             resolutions[slot] = resolution

@@ -64,6 +64,17 @@ final class HomeCopyTests: XCTestCase {
             (CopyBank.Home.redirectsHeading, "Where it redirects", "the §8.14 heading; uppercased at render via textCase"),
             (CopyBank.Home.upcomingStakeCaption, "Future", "upcoming card's stake caption (comp Act III)"),
             (CopyBank.Home.viewScheduleCTA, "View schedule", "upcoming card's quiet action"),
+            // Task B3 wiring strings — frames around computed figures only.
+            (CopyBank.Home.activeHeadlineFormat, "Protected until %@.", "active headline frame (§8.5) — the comp's member-state sentence has no generator; the clock does"),
+            (CopyBank.Home.carriedProgressFormat, "%@ of %@", "carried figures (§8.7); unit rides in via movementPhrase, the one unit source"),
+            (CopyBank.Home.carriedWindowFormat, "%@ %@ remaining", "carried window line (§8.7)"),
+            (CopyBank.Home.windowDayNoun, "day", "window noun, singular"),
+            (CopyBank.Home.windowDaysNoun, "days", "window noun, plural"),
+            (CopyBank.Home.destinationTimeframe, "all time", "money destination window label (§8.14: the label must match the figures' window — these are lifetime totals)"),
+            (CopyBank.Home.unsettledFormat, "%@ unsettled", "locked CMO copy, relocated verbatim from DashboardView at retirement (Ruling A)"),
+            (CopyBank.Home.unsettledAcrossFormat, "%@ unsettled across %@ sessions", "locked CMO copy, relocated verbatim (Ruling A)"),
+            (CopyBank.Home.upcomingToday, "Today", "relative-day word (§8.4)"),
+            (CopyBank.Home.upcomingTomorrow, "Tomorrow", "relative-day word (§8.4)"),
         ]
         for pin in pins {
             XCTAssertEqual(pin.actual, pin.expected, "Home copy drifted: \(pin.role)")

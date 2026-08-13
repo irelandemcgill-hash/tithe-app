@@ -144,11 +144,12 @@ struct ReceiptView: View {
 
                 GhostPill(title: "Back to history") {
                     // Make the label true: flag the ledger route, then let the
-                    // cover dismiss — DashboardView consumes the flag on the
+                    // cover dismiss — HomeView (the tab-0 root since the
+                    // Slice B dashboard retirement) consumes the flag on the
                     // ->idle transition and pushes Tithe History. At the
                     // post-money moment the button's promise and its behavior
                     // must not diverge (clear register).
-                    UserDefaults.standard.set(true, forKey: DashboardView.pendingLedgerRouteKey)
+                    UserDefaults.standard.set(true, forKey: HomeView.pendingLedgerRouteKey)
                     sessionService.returnToIdle()
                 }
                 .padding(.bottom, Space.xxl)

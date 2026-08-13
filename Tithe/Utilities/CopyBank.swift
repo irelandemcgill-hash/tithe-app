@@ -366,6 +366,57 @@ enum CopyBank {
         // Contextual upcoming session (comp Act III, spec §8.4).
         static let upcomingStakeCaption = "Future"
         static let viewScheduleCTA = "View schedule"
+
+        // ── Task B3 wiring strings (2026-08-12) ─────────────────────────────
+        // The comp's per-state heroes carry member-state sentences its template
+        // fills by hand ({{ activeHeadline }}, {{ recLine }}); no generator for
+        // those sentences exists in code, so the wiring renders only what it
+        // can compute. Everything below is a frame around a computed figure.
+
+        /// Active hero headline (spec §8.5). The comp's example is "Your
+        /// morning is protected until 11." — a generated witness sentence no
+        /// code can produce yet. This states the same fact from the session's
+        /// own clock. Placeholder: the scheduled end, short time style.
+        // pending review
+        static let activeHeadlineFormat = "Protected until %@."
+
+        /// Carried standing figures (spec §8.7). Placeholders: today's
+        /// delivered count, then the daily obligation WITH its unit — the
+        /// unit comes through `LedgerNarrative.movementPhrase`, the one unit
+        /// source, so "1,100 of 1,500 steps".
+        // pending review
+        static let carriedProgressFormat = "%@ of %@"
+
+        /// "2 days remaining" / "1 day remaining". Placeholders: count, noun.
+        // pending review
+        static let carriedWindowFormat = "%@ %@ remaining"
+        // pending review
+        static let windowDayNoun = "day"
+        // pending review
+        static let windowDaysNoun = "days"
+
+        /// Destination cards' timeframe line (spec §8.14 allows "all time /
+        /// this month" — the label must match the window, and the figures are
+        /// the LIFETIME per-currency totals from `LedgerNarrative.reclaimed`).
+        // pending review
+        static let destinationTimeframe = "all time"
+
+        /// Unsettled standing line — locked CMO copy, moved VERBATIM from
+        /// DashboardView's inline construction at retirement (Task B3; Ruling
+        /// A: not a badge, not a banner, not red — the standing visibility IS
+        /// the accountability). Placeholders: formatted amount; amount+count.
+        // approved (locked CMO copy, relocated unchanged)
+        static let unsettledFormat = "%@ unsettled"
+        // approved (locked CMO copy, relocated unchanged)
+        static let unsettledAcrossFormat = "%@ unsettled across %@ sessions"
+
+        /// Contextual upcoming session's relative-day words (spec §8.4).
+        /// Days beyond tomorrow render the weekday name from the calendar
+        /// (data, not copy).
+        // pending review
+        static let upcomingToday = "Today"
+        // pending review
+        static let upcomingTomorrow = "Tomorrow"
     }
 
     /// Rotating dashboard greetings selected via `randomDashboard()`.

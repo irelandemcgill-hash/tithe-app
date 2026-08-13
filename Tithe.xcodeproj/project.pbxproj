@@ -12,6 +12,8 @@
 		HM100013 /* HomeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100003 /* HomeComponents.swift */; };
 		HM100014 /* HomeDestinations.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100004 /* HomeDestinations.swift */; };
 		HM100015 /* HomeCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100005 /* HomeCopyTests.swift */; };
+		HM100016 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100006 /* HomeView.swift */; };
+		HM100017 /* HomeViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100007 /* HomeViewTests.swift */; };
 		AAA9IM04 /* ImagerySlotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM04 /* ImagerySlotTests.swift */; };
 		AAA9IM03 /* EditorialImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM03 /* EditorialImageView.swift */; };
 		AAA9IM02 /* ImageryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM02 /* ImageryService.swift */; };
@@ -48,7 +50,6 @@
 		49EDFE74E0274E08276F5FF7 /* PatternsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31E1AA565D655CF9A519D03A /* PatternsEngine.swift */; };
 		4C1FB88FE740821F7DC64202 /* NeueHaasDisplayBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B58BC83F4105425B2FB9C611 /* NeueHaasDisplayBold.ttf */; };
 		4C34296BFA53F3ADCC568D55 /* ModelContainerLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EF6C15C5EB949367A51B914 /* ModelContainerLoader.swift */; };
-		4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */; };
 		50F2666ADC3034E5910EDC57 /* TitheWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 292F850CFAC8161CC769A46A /* TitheWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */; };
 		5394EE4D63DA572D02DB740E /* AnnualAccountEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C625AF2B74FE2A0D14514FA0 /* AnnualAccountEngineTests.swift */; };
@@ -389,6 +390,8 @@
 		HM100003 /* HomeComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeComponents.swift; sourceTree = "<group>"; };
 		HM100004 /* HomeDestinations.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeDestinations.swift; sourceTree = "<group>"; };
 		HM100005 /* HomeCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeCopyTests.swift; sourceTree = "<group>"; };
+		HM100006 /* HomeView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		HM100007 /* HomeViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeViewTests.swift; sourceTree = "<group>"; };
 		BBB9IM04 /* ImagerySlotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImagerySlotTests.swift; sourceTree = "<group>"; };
 		BBB9IM03 /* EditorialImageView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EditorialImageView.swift; sourceTree = "<group>"; };
 		BBB9IM02 /* ImageryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImageryService.swift; sourceTree = "<group>"; };
@@ -612,7 +615,6 @@
 		C2D240F390B1B97B19277AF3 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C625AF2B74FE2A0D14514FA0 /* AnnualAccountEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AnnualAccountEngineTests.swift; path = TitheTests/AnnualAccountEngineTests.swift; sourceTree = SOURCE_ROOT; };
 		C6C21804306D225C7F234D7F /* ShieldActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = DashboardView.swift; path = Tithe/Screens/DashboardView.swift; sourceTree = SOURCE_ROOT; };
 		CBEBBBBB384E7DA3C89A6D12 /* SessionIntentInputTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionIntentInputTests.swift; sourceTree = "<group>"; };
 		CCC00001 /* Tithe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tithe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CCC00002 /* ShieldConfigExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShieldConfigExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -905,7 +907,6 @@
 				D7A1F30E4B9C82A1F6E5000E /* AuditCheckInView.swift */,
 				D7A1F30E4B9C82A1F6E5000F /* DashboardAuditCard.swift */,
 				D7A1F30E4B9C82A1F6E5002B /* FoundingAcknowledgmentView.swift */,
-				CB86C7F17A93C0AA15D88DAA /* DashboardView.swift */,
 				536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */,
 				BBB00065 /* PresetsManagementView.swift */,
 				BBB00072 /* SessionSetupView.swift */,
@@ -933,6 +934,7 @@
 				HM100001 /* HomeStateResolver.swift */,
 				HM100003 /* HomeComponents.swift */,
 				HM100004 /* HomeDestinations.swift */,
+				HM100006 /* HomeView.swift */,
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -1201,6 +1203,7 @@
 				BBB9IM04 /* ImagerySlotTests.swift */,
 				HM100002 /* HomeStateResolverTests.swift */,
 				HM100005 /* HomeCopyTests.swift */,
+				HM100007 /* HomeViewTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1565,6 +1568,7 @@
 				HM100011 /* HomeStateResolver.swift in Sources */,
 				HM100013 /* HomeComponents.swift in Sources */,
 				HM100014 /* HomeDestinations.swift in Sources */,
+				HM100016 /* HomeView.swift in Sources */,
 				AAA00001 /* TitheApp.swift in Sources */,
 				AAA00002 /* OnboardingState.swift in Sources */,
 				AAA00050 /* AppGroup.swift in Sources */,
@@ -1612,7 +1616,6 @@
 				AAA00200 /* FitnessExitDecisionView.swift in Sources */,
 				AAA00201 /* FitnessDebt.swift in Sources */,
 				AAA00031 /* ReAuthorizationModalView.swift in Sources */,
-				4DF4C0C65F37512356D5F752 /* DashboardView.swift in Sources */,
 				C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */,
 				5264BA1569175D8745FC7AE7 /* NotificationService.swift in Sources */,
 				012E5B7B9B51DE284900353F /* PrivacyPolicyView.swift in Sources */,
@@ -1761,6 +1764,7 @@
 				AAA9IM04 /* ImagerySlotTests.swift in Sources */,
 				HM100012 /* HomeStateResolverTests.swift in Sources */,
 				HM100015 /* HomeCopyTests.swift in Sources */,
+				HM100017 /* HomeViewTests.swift in Sources */,
 				AAA50001 /* AppGroupTests.swift in Sources */,
 				AAA50002 /* OnboardingStoreTests.swift in Sources */,
 				AAA50003 /* MigrationTests.swift in Sources */,

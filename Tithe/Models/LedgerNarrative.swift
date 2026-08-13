@@ -1033,14 +1033,43 @@ struct LedgerNarrative: Equatable {
     /// unknown. `LedgerView.goalDescription` delegates here so a ledger row and
     /// the reclaimed line can never name the same record's unit differently.
     static func movementPhrase(goalType: FitnessGoalType?, amount: Double) -> String {
-        let value = Int(amount).formatted()
+        "\(Int(amount).formatted()) \(movementUnit(goalType: goalType))"
+    }
+
+    /// The unit noun `movementPhrase` prints, alone — for surfaces that place
+    /// figure and unit on separate LINES rather than in one string (the Home
+    /// destination card, UI spec §8.15's component hierarchy). Extracted from
+    /// `movementPhrase` (Task B3, 2026-08-12) so there is still exactly ONE
+    /// metric→noun mapping; the phrase above now composes through this.
+    static func movementUnit(goalType: FitnessGoalType?) -> String {
         switch goalType {
-        case .steps:           return "\(value) steps"
-        case .activeCalories:  return "\(value) cal"
-        case .exerciseMinutes: return "\(value) min"
-        case .specificWorkout: return "\(value) workouts"
-        case nil:              return "\(value) goal"
+        case .steps:           return "steps"
+        case .activeCalories:  return "cal"
+        case .exerciseMinutes: return "min"
+        case .specificWorkout: return "workouts"
+        case nil:              return "goal"
         }
+    }
+
+    /// The non-nil impact lines in the founder-fixed three-peer order — Future,
+    /// then Fitness, then Philanthropy (build-23 walk, 2026-08-03; ruling R3,
+    /// 2026-08-09; documented at `Screen6_Redirect.methods`). The paths are
+    /// peers, so the one order is the same everywhere a member meets all three.
+    ///
+    /// MOVED from `DashboardView.ledgerImpactLines` at the dashboard's
+    /// retirement (Task B3, 2026-08-12). The new Home renders destinations
+    /// (§8.14) instead of these sentences, so the seam's only consumers today
+    /// are its pins in `LedgerViewTests` — kept, not deleted, because the R3
+    /// ordering ruling it encodes is not dashboard-specific and the Clarity
+    /// lane (Slice D) is the natural next consumer. Static and pure so the
+    /// ORDER stays assertable without a view host (task #36b's rationale).
+    static func impactLines(from narrative: LedgerNarrative?) -> [String] {
+        guard let narrative else { return [] }
+        return [
+            narrative.savingsProjectionLine,
+            narrative.fitnessImpactLine,
+            narrative.charityImpactLine,
+        ].compactMap { $0 }
     }
 
     /// "3h 20m" / "45m" / "0m" — SessionStore.focusHoursFormatted's idiom.

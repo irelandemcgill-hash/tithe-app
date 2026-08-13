@@ -300,11 +300,16 @@ struct HomeEmptyCountLine: View {
 
 /// Comp `hsActive` (spec §8.5): headline, remaining time, terms, quiet actions.
 /// No prominent CTA — the member already decided (§8.5).
+///
+/// Terms are OPTIONAL at wiring time (Task B3): the app count comes from the
+/// persisted `FamilyActivitySelection` and the stake caption ("Future if
+/// ended early") is only true for a Future-method member — a tile the wiring
+/// cannot honestly fill is ABSENT, never zeroed (§8.2/§2.3).
 struct HomeActiveHero: View {
-    let headline: String          // e.g. "Your morning is protected until 11."
+    let headline: String          // e.g. "Protected until 11:00."
     let remainingText: String     // e.g. "1h 42m"
-    let appCount: Int
-    let stake: String             // e.g. "$25"
+    var appCount: Int? = nil
+    var stake: String? = nil      // e.g. "$25"
     var viewTerms: () -> Void = {}
     var endEarly: () -> Void = {}
 
@@ -325,8 +330,10 @@ struct HomeActiveHero: View {
             Text(CopyBank.Home.remainingCaption)
                 .font(HomeType.caption)
                 .foregroundStyle(HomeOnPhoto.inkBody)
-            Spacer().frame(height: 26)
-            HomeTermsPair(appCount: appCount, stake: stake)
+            if appCount != nil || stake != nil {
+                Spacer().frame(height: 26)
+                HomeTermsPair(appCount: appCount, stake: stake)
+            }
             Spacer().frame(height: 4)
             HStack(spacing: 30) {
                 HomeTextButton(title: CopyBank.Home.viewTermsCTA, action: viewTerms)
@@ -341,10 +348,13 @@ struct HomeActiveHero: View {
 /// Comp `hsSoon` (§8.21 rank 4): the imminent session, countdown prominent
 /// (§8.4: "If the session is imminent, timing becomes more prominent").
 struct HomeStartingSoonHero: View {
-    let sessionName: String       // e.g. "Deep Work"
-    let countdownText: String     // e.g. "12 min"
-    let appCount: Int
-    let stake: String
+    /// The comp's example is a session NAME ("Deep Work"); no schedule in the
+    /// data model carries a name, so the wiring passes the session's time
+    /// window — a fact the code holds — rather than inventing a title.
+    let sessionName: String       // e.g. "8:00 – 11:00 AM"
+    let countdownText: String     // e.g. "12m"
+    var appCount: Int? = nil
+    var stake: String? = nil
     var startNow: () -> Void = {}
 
     var body: some View {
@@ -362,8 +372,10 @@ struct HomeStartingSoonHero: View {
             Text(CopyBank.Home.untilBeginsCaption)
                 .font(HomeType.caption)
                 .foregroundStyle(HomeOnPhoto.inkBody)
-            Spacer().frame(height: 14)
-            HomeTermsPair(appCount: appCount, stake: stake)
+            if appCount != nil || stake != nil {
+                Spacer().frame(height: 14)
+                HomeTermsPair(appCount: appCount, stake: stake)
+            }
             Spacer().frame(height: 20)
             HomePrimaryButton(title: CopyBank.Home.startNowCTA, action: startNow)
         }
@@ -373,9 +385,13 @@ struct HomeStartingSoonHero: View {
 
 /// Comp `hsReclaimed` (§8.21 rank 5): the just-finished session's figure and
 /// its meaning line. Witness register — stated, not celebrated.
+///
+/// The meaning line is OPTIONAL at wiring time (Task B3): the comp's example
+/// ("Your morning stayed yours.") is a generated witness sentence no code can
+/// produce yet — nil renders no line, absence over fabrication (§2.3).
 struct HomeReclaimedHero: View {
     let value: String             // e.g. "2h"
-    let line: String              // e.g. "Your morning stayed yours."
+    var line: String? = nil       // e.g. "Your morning stayed yours."
     var done: () -> Void = {}
     var protectMore: () -> Void = {}
 
@@ -389,11 +405,13 @@ struct HomeReclaimedHero: View {
             Text(CopyBank.Home.reclaimedCaption)
                 .font(HomeType.caption)
                 .foregroundStyle(HomeOnPhoto.inkBody)
-            Spacer().frame(height: 14)
-            Text(line)
-                .font(HomeType.captionBody)
-                .foregroundStyle(HomeOnPhoto.inkLead)
-                .fixedSize(horizontal: false, vertical: true)
+            if let line {
+                Spacer().frame(height: 14)
+                Text(line)
+                    .font(HomeType.captionBody)
+                    .foregroundStyle(HomeOnPhoto.inkLead)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Spacer().frame(height: 26)
             HomePrimaryButton(title: CopyBank.Home.doneCTA, action: done)
             Spacer().frame(height: 6)
@@ -575,17 +593,25 @@ struct HomeUnreadableHero: View {
 /// Future if ended early". Component hierarchy, not punctuation (§8.2; no
 /// middle dots). Comp: two glass tiles, 1px cream-0.20 border, radius 16,
 /// espresso wash + blur.
+///
+/// Either tile may be absent (Task B3): a term the wiring cannot honestly
+/// state — no persisted selection to count, a stake whose "Future" caption
+/// would be false for the member's method — renders NO tile (§8.2/§2.3).
 struct HomeTermsPair: View {
-    let appCount: Int
-    let stake: String
+    var appCount: Int? = nil
+    var stake: String? = nil
 
     var body: some View {
         HStack(spacing: 10) {
-            tile(
-                value: String(format: CopyBank.Home.termsAppsFormat, "\(appCount)"),
-                caption: CopyBank.Home.shieldedCaption
-            )
-            tile(value: stake, caption: CopyBank.Home.stakeCaption)
+            if let appCount {
+                tile(
+                    value: String(format: CopyBank.Home.termsAppsFormat, "\(appCount)"),
+                    caption: CopyBank.Home.shieldedCaption
+                )
+            }
+            if let stake {
+                tile(value: stake, caption: CopyBank.Home.stakeCaption)
+            }
         }
     }
 
@@ -822,12 +848,17 @@ struct HomeMetricCard: View {
 /// The compact upcoming-session card — surfaced contextually, never a
 /// permanent "Next Session" module (§8.4). Comp: name, when/time lines,
 /// terms tiles (stake captioned "Future"), quiet View schedule.
+///
+/// The comp's name slot ("Deep Work") has no honest source — schedules carry
+/// no names — so the wiring leads with the relative day and puts the time
+/// window on the when line; terms tiles render only when the wiring can
+/// state them truthfully (Task B3, same rule as the heroes).
 struct HomeUpcomingCard: View {
-    let name: String              // e.g. "Deep Work"
-    let whenLine: String          // e.g. "Tomorrow"
-    let timeLine: String          // e.g. "8:00–11:00 AM"
-    let appCount: Int
-    let stake: String
+    let name: String              // e.g. "Tomorrow"
+    let whenLine: String          // e.g. "8:00 – 11:00 AM"
+    var timeLine: String? = nil   // optional second detail line
+    var appCount: Int? = nil
+    var stake: String? = nil
     var viewSchedule: () -> Void = {}
 
     var body: some View {
@@ -840,16 +871,24 @@ struct HomeUpcomingCard: View {
             Text(whenLine)
                 .font(HomeType.captionSmall)
                 .foregroundStyle(HomeOnPhoto.inkQuiet)
-            Text(timeLine)
-                .font(HomeType.captionSmall)
-                .foregroundStyle(HomeOnPhoto.inkQuiet)
-            Spacer().frame(height: 16)
-            HStack(spacing: 10) {
-                upcomingTile(
-                    value: String(format: CopyBank.Home.termsAppsFormat, "\(appCount)"),
-                    caption: CopyBank.Home.shieldedCaption
-                )
-                upcomingTile(value: stake, caption: CopyBank.Home.upcomingStakeCaption)
+            if let timeLine {
+                Text(timeLine)
+                    .font(HomeType.captionSmall)
+                    .foregroundStyle(HomeOnPhoto.inkQuiet)
+            }
+            if appCount != nil || stake != nil {
+                Spacer().frame(height: 16)
+                HStack(spacing: 10) {
+                    if let appCount {
+                        upcomingTile(
+                            value: String(format: CopyBank.Home.termsAppsFormat, "\(appCount)"),
+                            caption: CopyBank.Home.shieldedCaption
+                        )
+                    }
+                    if let stake {
+                        upcomingTile(value: stake, caption: CopyBank.Home.upcomingStakeCaption)
+                    }
+                }
             }
             Spacer().frame(height: 4)
             HomeTextButton(title: CopyBank.Home.viewScheduleCTA, action: viewSchedule)

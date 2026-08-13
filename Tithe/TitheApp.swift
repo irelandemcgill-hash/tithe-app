@@ -428,8 +428,10 @@ struct TitheApp: App {
                     // glyph mapping lives with the comp's other values and the
                     // suite can assert every one of them resolves.
                     TabView(selection: $selectedTab) {
+                        // Home (Slice B, Task B3): HomeView renders the §8.21
+                        // resolver's answer — DashboardView retired with it.
                         NavigationStack {
-                            DashboardView(healthKit: healthKitService)
+                            HomeView(healthKit: healthKitService)
                         }
                         .tabItem {
                             Image(systemName: TitheTabsTheme.TabBar.homeSymbol)

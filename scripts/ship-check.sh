@@ -26,7 +26,12 @@ DEST="platform=iOS Simulator,name=$SIMULATOR"
 # first time and removes the shared-state failure class permanently. CI is
 # unaffected (fresh runner either way). Override with TITHE_DD if needed.
 DERIVED_DATA="${TITHE_DD:-$HOME/Library/Developer/Xcode/DerivedData/tithe-shipcheck}"
-XCB=(-derivedDataPath "$DERIVED_DATA")
+# COMPILATION_CACHE_ENABLE_CACHING=NO: -derivedDataPath does NOT isolate the
+# shared compilation cache — a concurrent worktree's uncommitted sources poisoned
+# a gate with symbols that exist nowhere in the gated tree (2026-08-13 incident:
+# 554/5 false FAIL citing a sibling lane's file). Hermetic verdicts require it.
+# Mirrored from integration 9fe2e58.
+XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 
 # Test-count floors.
 #
@@ -360,7 +365,52 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #        (R5 supersedes §8.3).
 #     M6 HomeDestination.name bypasses the label source (rawValue): killed
 #        on all three paths ("Your Future" != "Future", etc.).
-MIN_IOS_TESTS=821
+# 2026-08-13 home-rebuild B3 (HomeView wiring + dashboard retirement): +9 = 830
+#   (Merge note: this lane's floor line is the running SUM of the base plus
+#   every merged lane's deltas — a merge must land on the sum of both sides'
+#   deltas, never on either side's absolute floor alone.)
+#   9 HomeViewTests — the wiring's pure seams, no render pass:
+#     testHeroKindMapsEveryResolverStateOneToOne — the 1:1 state→hero table,
+#       plus a uniqueness sweep (two states may never share a hero).
+#     testRecordSectionIsAbsentExactlyForEmptyAndUnreadable — §8.18/§8.19.
+#     testEngineGatedInputsReadOnlyTheGateAcrossEveryLiveSignal — the three
+#       transfer inputs equal TransferEngineGate's constants across a 2^5×4
+#       grid of every other live signal, + B1's M3-equivalent re-run through
+#       makeInputs (at rest → .idle, never a transfer state).
+#     testInputSourceMapDrivesTheDocumentedStates — each documented source
+#       drives its §8.21 state; incl. the P0-3 row (a fitness consequence is
+#       NOT a running focus session) and the expired-debt standing row.
+#     testMetricModelNeverFabricatesAStandardThroughTheFullWiring — §8.13
+#       end to end: narrative → metric model → standardDisplay, nil stays nil.
+#     testDestinationsRenderOnlyUsedPathsInNativeUnits — §8.14: zero paths
+#       absent, movement in native units, money labeled with its window.
+#     testUpcomingResolutionFindsTheNearestEnabledRelevantOccurrence — §8.4:
+#       enabled-only, nearest-first, 24h relevance, 60m imminence boundary,
+#       Future-only stakes, relative-day words.
+#     testStandingCardsAreHonestAboutTheDebtWindow — §8.7/R2: delivered ÷
+#       owed from the debt's own arithmetic, both compound metrics carded,
+#       closed window or zero gap cards nothing.
+#     testUnsettledLineMovesWithItsRules — Ruling A moved intact; unreadable
+#       outranks any amount ("$0 unsettled" over undecodable records is the
+#       §8.6 lie).
+#   Mutation-verified, nine mutants, each reverted by inverse edit:
+#     M1 heroKind(.shieldFailure) → .idle: killed by the 1:1 table.
+#     M2 makeInputs wires transferPending ← ledgerUnreadable: killed by the
+#        grid rows where ledgerUnreadable is true.
+#     M3 metricModel fabricates MonthlyStandard.make(60h) for nil: killed by
+#        the end-to-end nil pin.
+#     M4 showsRecord answers true for .unreadable: killed by the §8.19 row.
+#     M5 destinations emits a card at $0 (>= 0): killed by the all-zero
+#        isEmpty pin.
+#     M6 nextUpcoming drops the isEnabled filter: killed by the
+#        disabled-today-would-win row.
+#     M7 standingCards ignores the debt window (guard drops now < endDate):
+#        killed by the closed-window row.
+#     M8 unsettledLine's unreadable branch removed: killed twice (amount
+#        line and nil where the unreadable sentence belongs).
+#     M9 makeInputs conflates isActive with isRunningFocusSession: killed by
+#        the P0-3 row (.fitnessConsequenceActive must resolve .idle).
+MIN_IOS_TESTS=830
 MIN_BACKEND_TESTS=18
 
 FAILED=0
