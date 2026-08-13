@@ -10,7 +10,9 @@ import ManagedSettings
 /// - `intervalDidStart`: Resolves the right app list for the activity — the per-schedule
 ///   key for `tithe.schedule.{uuid}` activities, the last session's list otherwise — and
 ///   applies shields to the named store. Schedule-prefixed activities defer to any session
-///   already in flight (a session owns the store). This is the extension's belt-and-suspenders
+///   already in flight (a session owns the store), and calendar-prefixed activities
+///   (`tithe.calendar.session.{start}.{eventId}`, the D19 registered event-time starts)
+///   defer the same way. This is the extension's belt-and-suspenders
 ///   complement to the immediate shield application in SessionService.startSession().
 /// - `intervalDidEnd`: Clears shields and writes sessionIsActive = false, but only when this
 ///   activity is the one that applied them (shield ownership — see ownerActivity key).
@@ -24,6 +26,8 @@ class TitheDeviceActivityMonitor: DeviceActivityMonitor {
 
     private let suiteName = "group.com.takeyourtithe.tithe"
     private let schedulePrefix = "tithe.schedule."
+    // D19 registered event-time starts — mirror of CalendarService.startActivityPrefix.
+    private let calendarPrefix = "tithe.calendar.session."
 
     // MARK: - Interval Callbacks
 
@@ -46,6 +50,20 @@ class TitheDeviceActivityMonitor: DeviceActivityMonitor {
             if defaults.bool(forKey: "tithe.session.isActive") { return }
 
             scheduleAppsData = defaults.data(forKey: "tithe.schedule.\(uuid).appsData")
+        }
+
+        // D19: a calendar session's registered wall-clock start — the shield
+        // engages the moment the event begins, even if the main app never runs
+        // before then. Same deference as a schedule: a running session owns
+        // the ManagedSettingsStore and is never overwritten; the in-app
+        // session for the event starts through the SessionService chokepoint
+        // on the next rescan pass, which applies the same priority rule from
+        // the app side. Calendar sessions use the member's default blocked
+        // list, which is exactly the `tithe.session.blockedAppsData` fallback
+        // below — no per-activity key needed.
+        if activity.rawValue.hasPrefix(calendarPrefix),
+           defaults.bool(forKey: "tithe.session.isActive") {
+            return
         }
 
         // Per-schedule list first; the last session's list is only a fallback.

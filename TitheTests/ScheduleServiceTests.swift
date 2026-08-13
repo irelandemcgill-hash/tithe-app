@@ -8,21 +8,31 @@ import EventKit
 final class MockDeviceActivityCenter: DeviceActivityCenterProtocol {
     var startMonitoringCallCount = 0
     var startMonitoringActivities: [DeviceActivityName] = []
+    var startMonitoringSchedules: [DeviceActivitySchedule] = []
     var stopMonitoringCallCount = 0
     var stopMonitoringActivities: [[DeviceActivityName]] = []
     var shouldThrowExcessiveActivities = false
 
+    /// Mirrors the real center's replace-by-name registration semantics so the
+    /// D19 reconcile (which reads `activities` as its source of truth) can be
+    /// pinned deterministically.
+    var activities: [DeviceActivityName] = []
+
     func startMonitoring(_ activity: DeviceActivityName, during schedule: DeviceActivitySchedule) throws {
         startMonitoringCallCount += 1
         startMonitoringActivities.append(activity)
+        startMonitoringSchedules.append(schedule)
         if shouldThrowExcessiveActivities {
             throw DeviceActivityCenter.MonitoringError.excessiveActivities
         }
+        activities.removeAll { $0 == activity }
+        activities.append(activity)
     }
 
-    func stopMonitoring(_ activities: [DeviceActivityName]) {
+    func stopMonitoring(_ stopped: [DeviceActivityName]) {
         stopMonitoringCallCount += 1
-        stopMonitoringActivities.append(activities)
+        stopMonitoringActivities.append(stopped)
+        activities.removeAll { stopped.contains($0) }
     }
 }
 

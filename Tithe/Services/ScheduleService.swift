@@ -9,7 +9,7 @@ enum SessionSource: String {
     case adHoc      // Quick Focus — user-initiated, no preset
     case preset     // User tapped a preset pill
     case scheduled  // DeviceActivitySchedule intervalDidStart fired
-    case calendar   // CalendarService detected upcoming confirmed event
+    case calendar   // A synced calendar event reached its start time (D19)
 }
 
 // MARK: - DeviceActivityCenterProtocol
@@ -17,6 +17,11 @@ enum SessionSource: String {
 /// Abstraction over DeviceActivityCenter for testability.
 /// DeviceActivityCenter cannot be instantiated in the test target (system extension).
 protocol DeviceActivityCenterProtocol {
+    /// The activities currently registered for monitoring. The calendar path
+    /// (D19) reads this to reconcile its registered event-time starts against
+    /// each rescan's upcoming set — the center itself is the source of truth,
+    /// so no shadow registry can drift from it.
+    var activities: [DeviceActivityName] { get }
     func startMonitoring(_ activity: DeviceActivityName, during schedule: DeviceActivitySchedule) throws
     func stopMonitoring(_ activities: [DeviceActivityName])
 }

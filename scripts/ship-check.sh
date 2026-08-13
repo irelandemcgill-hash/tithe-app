@@ -840,7 +840,51 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   (+5+8+9+7+2) branched at 36c2398 (base 808). Sum of all lane deltas
 #   over base 746: 746+10+20+32+6+7+7+18+9+22+19+31 = 927. Gate must land
 #   exactly here.
-MIN_IOS_TESTS=927
+# 2026-08-13 calendar-timing lane (founder ruling D19): +12 = 939
+#   Calendar sessions start AT THE EVENT TIME, not at detection. Detection now
+#   stages the D16 heads-up (unchanged) AND registers the event-time start with
+#   the SAME DeviceActivityCenter machinery schedule-based sessions ride (a
+#   Pattern-3 one-off interval, "tithe.calendar.session.{start}.{eventId}");
+#   the monitor extension engages the shield when the event begins, and the
+#   SessionService chokepoint starts the in-app session on the first rescan
+#   pass inside the live window (foreground or the ~15-minute BG cadence),
+#   sized now -> event end. The early-start window is gone: no member loses
+#   up to 15 pre-event minutes. All in CalendarServiceTests:
+#    1 testTriggerRefusesAnEventThatHasNotBegun — D19's belt at the trigger
+#      itself (REPLACES testTriggerDuration_futureStart_coversUntilEventEnd,
+#      which pinned the retired early start as intended; count-neutral swap)
+#    1 testTriggerDuration_lateStart_coversTheRemainderOfTheWindow — a late
+#      chokepoint start covers the remainder, never the event's own length
+#    1 testDetectionDoesNotStartASessionForAFutureEvent — dies if
+#      start-at-detection returns through ingest
+#    1 testIngestStartsTheSessionThroughTheChokepointOnceTheEventBegins —
+#      injected clock; the start IS startSession (source recorded .calendar)
+#    1 testADeletedEventCancelsItsRegisteredStart — the start follows the
+#      alert's lifecycle (cancel on rescan, stable identifier)
+#    1 testAMovedEventReRegistersItsStartAndAnUnmovedOneDoesNotStack — the
+#      D16 dedup discipline extended to starts
+#    1 testRescanIsANoOpWhenCalendarSyncIsOff — inherited m1: the pin deleted
+#      with the I2 closeout's bug-blessing test, restored
+#    1 testAlertSweepAlwaysIncludesTheStartedEventsOwnAlert — inherited m2:
+#      the zero-length edge the coverage predicate can never claim
+#    1 testHeadsUpAndEventTimeStartCoexistUntilTheEventBegins — the D19
+#      point: the ping fires at T-10, the start at T; nothing eats the ping
+#    1 testStartActivityNameRoundTrips — the (event, start-time) identity in
+#      the activity name, dotted EventKit IDs included; foreign names nil
+#    1 testReconcileStartsTable — register-new / keep-unchanged / cancel-
+#      vanished / never-touch-foreign / no-zero-length, one table
+#    1 testReconcileNeverCancelsAStartThatHasAlreadyFired — stopping a live
+#      interval delivers no intervalDidEnd and strands its shields (audit-P1
+#      class); with testDisablingCalendarSyncCancelsRegisteredFutureStarts
+#      (below) pinning the disable side of the same rule
+#    1 testDisablingCalendarSyncCancelsRegisteredFutureStarts — I2's
+#      discipline extended: sync off sweeps alerts AND future starts
+#   Mutation table in the lane report: 7 mutants (start-at-detection revert;
+#   candidate never fires; cancellation dropped; sync-off guard dropped;
+#   own-alert sweep demoted to the coverage predicate; detection-time alert
+#   cancel restored; fired-start cancellation unleashed), each applied,
+#   observed killing the named tests, reverted by inverse edit.
+MIN_IOS_TESTS=939
 MIN_BACKEND_TESTS=18
 
 FAILED=0
