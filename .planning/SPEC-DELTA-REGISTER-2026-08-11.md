@@ -157,3 +157,9 @@ pending." + "Back to shield"). Backdrop enum espresso (radial
   mechanism should ride the same machinery schedule-based sessions use to
   start at a wall-clock time, not a new invention. E4 (shield ended-copy
   transfer line): founder deferred — remains open.
+
+- **D19 lane inherits** (reminders re-review minors, 2026-08-13): m1 restore the
+  rescan-no-op-when-sync-off pin (guard is correct, pin was deleted with the
+  bug-blessing test); m2 sweep `first`'s own alert unconditionally (zero-length
+  event edge); m3 forward-reference D19 at the FOUNDER-PENDING marker and the
+  NotificationService timing caveat.
