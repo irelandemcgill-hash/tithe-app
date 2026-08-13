@@ -946,7 +946,23 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-13 MERGE NOTE (12): calendar-timing (+12 D19 +4 closeout) branched
 #   at b2fcc1b (base 927); D14 (+6) landed on integration afterward.
 #   933 + 16 = 949. Gate on this merge commit must land exactly here.
-MIN_IOS_TESTS=949
+# 2026-08-13 amount-cap lane (founder ruling F2a, re-ruled): +4 = 953.
+#   The cap rises $100 → $200. Four pins, all mutation-verified:
+#      1 test_titheAmountPolicy_capIsTwoHundred_withNoServerMirrorToday
+#      1 test_titheAmountPolicy_clamp_admitsTwoHundred_andRaisesNineToFloor
+#      1 test_scheduleEditor_clampRedirectAmount_admitsTwoHundred_refusesNine
+#      1 test_saveLoad_titheAmount_atRaisedCap
+#   NOTE on the cap pin: F2a as first ruled required the backend's
+#   MAX_TRANSFER_AMOUNT to move in the same commit. That symbol, and the whole
+#   Dwolla rail it guarded, was deleted 2026-08-06 (7c93a00) — no Cloud
+#   Function accepts an amount today, so there is no server value to pin
+#   against and the cap is client-only by ruling, not by oversight. The $200
+#   server ceiling is a landing requirement of the self-transfer rail (D1);
+#   when it ships, the cap pin becomes a real two-file invariant.
+#   Mutants: cap→100 killed all 4; editor literal min(max(v,1),100) restored
+#   killed the editor pin alone (policy pins stayed green, proving it is
+#   independently load-bearing). Table in the lane report.
+MIN_IOS_TESTS=953
 MIN_BACKEND_TESTS=18
 
 FAILED=0

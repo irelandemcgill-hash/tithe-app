@@ -81,6 +81,74 @@ final class OnboardingStoreTests: XCTestCase {
         XCTAssertNil(store.loadTitheAmount())
     }
 
+    // MARK: - TitheAmountPolicy — F2a cap pin
+
+    /// Founder ruling F2a (re-ruled 2026-08-13): the cap is $200.
+    ///
+    /// THIS IS A CLIENT-ONLY CAP. There is deliberately no server ceiling to
+    /// pin it against. The original F2a ruling required the backend's
+    /// `MAX_TRANSFER_AMOUNT` to move in the same commit, but that symbol —
+    /// and the entire Dwolla money rail it guarded — was deleted on
+    /// 2026-08-06 (`7c93a00`). No Cloud Function accepts an amount today, so
+    /// there is no server-side value this test could compare against, and a
+    /// pin that named one would assert something false.
+    ///
+    /// When the verified self-transfer rail (plan D1, Decisions #23-#27)
+    /// lands, its $200 ceiling becomes a landing requirement, and this test
+    /// should be upgraded into a genuine two-file invariant naming the server
+    /// file and line. Until then the honest statement is: nothing outside
+    /// this process enforces the ceiling.
+    func test_titheAmountPolicy_capIsTwoHundred_withNoServerMirrorToday() {
+        XCTAssertEqual(TitheAmountPolicy.cap, 200, accuracy: 0.001)
+        XCTAssertEqual(TitheAmountPolicy.floor, 10, accuracy: 0.001)
+    }
+
+    /// The single clamp both amount surfaces route through — the onboarding
+    /// dial via `OnboardingStore`, and the schedule editor's free-typed field.
+    ///
+    /// $200 must be ADMITTED: before F2a the schedule editor carried its own
+    /// `min(max(v, 1), 100)` literal that would have silently truncated it.
+    /// $9 must be RAISED to the $10 floor: that same literal used a floor of
+    /// $1, so a free-typed $9 stake used to persist below the product floor.
+    func test_titheAmountPolicy_clamp_admitsTwoHundred_andRaisesNineToFloor() {
+        XCTAssertEqual(TitheAmountPolicy.clamp(200), 200, accuracy: 0.001)
+        XCTAssertEqual(TitheAmountPolicy.clamp(150), 150, accuracy: 0.001)
+        XCTAssertEqual(TitheAmountPolicy.clamp(201), 200, accuracy: 0.001)
+
+        // The schedule editor's old $1 floor is gone.
+        XCTAssertEqual(TitheAmountPolicy.clamp(9), 10, accuracy: 0.001)
+        XCTAssertEqual(TitheAmountPolicy.clamp(1), 10, accuracy: 0.001)
+    }
+
+    /// The schedule editor's own clamp, pinned separately from the policy so
+    /// that re-hardcoding a literal inside `clampRedirectAmount` fails here
+    /// even while `TitheAmountPolicy.clamp` stays correct.
+    ///
+    /// LIMIT, stated plainly: this pins the named helper, not the `.onChange`
+    /// closure that calls it. A literal written back inline in the view body,
+    /// bypassing the helper entirely, would not be caught — testing a SwiftUI
+    /// closure needs a view model this screen does not have.
+    ///
+    /// $9 raising to $10 is a REAL BEHAVIOR CHANGE: the editor's previous
+    /// floor was $1, so a free-typed $9 stake used to persist below the
+    /// product floor that every other surface enforces.
+    func test_scheduleEditor_clampRedirectAmount_admitsTwoHundred_refusesNine() {
+        XCTAssertEqual(ScheduleEditorView.clampRedirectAmount(200), 200, accuracy: 0.001)
+        XCTAssertEqual(ScheduleEditorView.clampRedirectAmount(9), 10, accuracy: 0.001)
+
+        // The retired literal was min(max(v, 1), 100) — both of its bounds are
+        // gone, and both directions are pinned here.
+        XCTAssertEqual(ScheduleEditorView.clampRedirectAmount(1), 10, accuracy: 0.001)
+        XCTAssertEqual(ScheduleEditorView.clampRedirectAmount(101), 101, accuracy: 0.001)
+    }
+
+    /// The store round-trips a $200 stake intact. Before F2a this clamped to
+    /// $100 on both write and read.
+    func test_saveLoad_titheAmount_atRaisedCap() {
+        store.saveTitheAmount(200.0)
+        XCTAssertEqual(store.loadTitheAmount() ?? 0.0, 200.0, accuracy: 0.001)
+    }
+
     // MARK: - stepsBenchmark
 
     func test_saveLoad_stepsBenchmark() {

@@ -83,9 +83,10 @@ struct Screen9_Amount: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Tithe amount: \(Int(amount)) dollars")
 
-                // Range is TitheAmountPolicy (floor $10 / cap $100, Decision
-                // #16): the floor is the product's message, the cap matches
-                // the server's independent MAX_TRANSFER_AMOUNT check.
+                // Range is TitheAmountPolicy (floor $10 / cap $200 — Decision
+                // #16 and founder ruling F2a). Both bounds are product rules;
+                // no server ceiling mirrors the cap today (see
+                // TitheAmountPolicy for why, and where it lands).
                 StakeDial(value: $amount, range: TitheAmountPolicy.floor...TitheAmountPolicy.cap) { newValue in
                     if newValue % 5 == 0 && newValue != lastTickValue {
                         TitheHaptics.tap()
@@ -99,9 +100,10 @@ struct Screen9_Amount: View {
                 .padding(.top, 14)
                 .accessibilityLabel("Tithe amount")
                 .accessibilityValue("$\(Int(amount))")
-                // Adjustable step is $5, matching the haptic tick: at a
-                // $10-$100 range a $1 step is 90 swipes end to end for a
-                // VoiceOver member (build-16 sweep, design lens).
+                // Adjustable step is $5, matching the haptic tick: over the
+                // $10-$200 range that is 38 swipes end to end for a VoiceOver
+                // member, where a $1 step would be 190 (build-16 sweep,
+                // design lens).
                 .accessibilityAdjustableAction { direction in
                     switch direction {
                     case .increment: amount = min(TitheAmountPolicy.cap, amount + 5)
@@ -114,7 +116,7 @@ struct Screen9_Amount: View {
                     .font(AppFont.body)
                     .foregroundColor(AppColor.ink62)
                     .padding(.top, 8)
-                Text("From $10 to $100.")
+                Text("From $10 to $200.")
                     .font(AppFont.bodySmall)
                     .foregroundColor(AppColor.ink40)
                     .padding(.top, 5)

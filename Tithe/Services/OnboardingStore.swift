@@ -2,13 +2,31 @@ import Foundation
 
 // MARK: - TitheAmountPolicy
 
-/// The member's per-session amount range — Decision #16 (2026-07-15): floor
-/// $10 ("sends the right message"), cap $100. The server enforces the same
-/// cap independently (`MAX_TRANSFER_AMOUNT` in backend/functions/index.js);
-/// the floor is a product rule enforced at the choose surface and on load.
+/// The member's per-session amount range — floor $10 ("sends the right
+/// message", Decision #16, 2026-07-15), cap $200 (founder ruling F2a,
+/// re-ruled 2026-08-13). Both are product rules enforced at the choose
+/// surface and on load.
+///
+/// NO SERVER CEILING MIRRORS THIS TODAY. The prior comment here claimed the
+/// backend enforced the same cap independently via `MAX_TRANSFER_AMOUNT` in
+/// backend/functions/index.js. That symbol was deleted with the whole Dwolla
+/// integration on 2026-08-06 (`7c93a00`), and no Cloud Function now accepts
+/// an amount at all — this cap is client-side only, and the drift in this
+/// comment is what produced F2a's false premise. The $200 ceiling lands
+/// server-side as a requirement of the verified self-transfer rail plan (D1,
+/// Decisions #23-#27); until that rail ships there is nothing to mirror.
 enum TitheAmountPolicy {
     static let floor: Double = 10
-    static let cap: Double = 100
+    static let cap: Double = 200
+
+    /// The one clamp. Every amount input routes through here — the onboarding
+    /// dial (via `OnboardingStore`) and the schedule editor's free-typed
+    /// field — so the range lives in exactly one place. The schedule editor
+    /// previously carried its own `min(max(v, 1), 100)` literal, which is how
+    /// a policy change could leave one surface silently truncating.
+    static func clamp(_ amount: Double) -> Double {
+        min(cap, max(floor, amount))
+    }
 }
 
 // MARK: - FitnessGoalPolicy
@@ -133,19 +151,19 @@ struct OnboardingStore {
     /// P1): the pair guarantees no surface can display or dispatch an
     /// out-of-range amount even if a future write path slips past the dial.
     func saveTitheAmount(_ amount: Double) {
-        let clamped = min(TitheAmountPolicy.cap, max(TitheAmountPolicy.floor, amount))
-        AppGroup.defaults.set(clamped, forKey: AppGroup.Keys.titheAmount)
+        AppGroup.defaults.set(TitheAmountPolicy.clamp(amount), forKey: AppGroup.Keys.titheAmount)
     }
 
     /// Returns nil if never set — callers should supply
     /// `TitheAmountPolicy.floor` as the default. Stored out-of-range values
     /// clamp on read: Decision #16 raised the floor $1 → $10 after installs
-    /// existed with lower saved amounts, and the cap guard mirrors the
-    /// server's independent MAX_TRANSFER_AMOUNT check.
+    /// existed with lower saved amounts. The cap guard mirrors nothing on the
+    /// server (see `TitheAmountPolicy` — there is no server ceiling today);
+    /// it is the client's own last line before an amount reaches a surface.
     func loadTitheAmount() -> Double? {
         guard AppGroup.defaults.object(forKey: AppGroup.Keys.titheAmount) != nil else { return nil }
         let stored = AppGroup.defaults.double(forKey: AppGroup.Keys.titheAmount)
-        return min(TitheAmountPolicy.cap, max(TitheAmountPolicy.floor, stored))
+        return TitheAmountPolicy.clamp(stored)
     }
 
     // MARK: - stepsBenchmark

@@ -3,6 +3,19 @@ import FamilyControls
 
 struct ScheduleEditorView: View {
 
+    /// The editor's free-typed amount field clamps through the SAME policy as
+    /// every other amount surface. Named and static so it is directly
+    /// testable — the `.onChange` closure that calls it is not.
+    ///
+    /// History worth keeping: this was a hardcoded `min(max(v, 1), 100)`, a
+    /// second cap literal that did NOT track `TitheAmountPolicy`. Raising the
+    /// policy cap to $200 (F2a) would have left this one field silently
+    /// truncating at $100, and its $1 floor sat below the $10 product floor.
+    /// Keep this delegating to the policy; do not reintroduce a literal.
+    static func clampRedirectAmount(_ amount: Double) -> Double {
+        TitheAmountPolicy.clamp(amount)
+    }
+
     let schedule: SchemaV4.FocusSchedule?
 
     @Environment(\.modelContext) private var modelContext
@@ -189,13 +202,7 @@ struct ScheduleEditorView: View {
                             .keyboardType(.decimalPad)
                             .frame(width: 100)
                             .onChange(of: redirectAmount) { _, newValue in
-                                // Clamp to the product's stake bounds — every
-                                // other amount input uses Screen9_Amount's
-                                // 1...100 dial, and the backend independently
-                                // enforces MAX_TRANSFER_AMOUNT=100. A free-typed
-                                // out-of-range value here would only surface as
-                                // a confusing post-submit failure.
-                                let clamped = min(max(newValue, 1), 100)
+                                let clamped = Self.clampRedirectAmount(newValue)
                                 if clamped != newValue { redirectAmount = clamped }
                             }
                     }
