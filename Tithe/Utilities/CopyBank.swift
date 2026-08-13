@@ -39,6 +39,45 @@ enum CopyBank {
 
         /// Any other non-cancel sign-in failure.
         static let errorGeneric = "Sign in did not complete. Try again."
+
+        // ── Threshold (comp `Tithe Sign In.dc.html`, flow board 02·Threshold) ──
+        // The two routes onto the panel, the panel's Apple labels, and the
+        // about panel the info dot opens. Email/password copy is deliberately
+        // ABSENT: ruling A8 holds that path as proposed, not shipped (see
+        // `SignInThreshold.shippedAuthRoutes`).
+
+        /// Threshold outline pill; doubles as the create-panel kicker. // pending review
+        static let createAccount = "Create an account"
+
+        /// Threshold text action; doubles as the sign-in-panel kicker. // pending review
+        static let signInAction = "Sign in"
+
+        /// Apple button label when the panel was opened to create. // pending review
+        static let createWithApple = "Create with Apple"
+
+        /// Apple button label when the panel was opened to sign in.
+        /// Carried over from the previous surface — Apple-approved wording,
+        /// founder ruling F5. // approved
+        static let continueWithApple = "Continue with Apple"
+
+        /// Apple button label for a member who is already signed in — the
+        /// pre-restyle Continue path, preserved. // approved (pre-existing)
+        static let continueSignedIn = "Continue"
+
+        /// Returns a panel to the threshold. // pending review
+        static let back = "Back"
+
+        /// About panel headline (comp default, founder-authored). // pending review
+        static let aboutHeadline = "The world profits from your attention. It is time you did too."
+
+        /// About panel body — the trial terms. Ruling D10 RULED: pricing
+        /// CONFIRMED as written; must match the live StoreKit config before
+        /// shipping. Pinned verbatim in SignInThresholdTests. // pending review
+        static let aboutBody = "Fourteen days, then $9.99 a month or $79.99 a year. All are invited. Not all will stay."
+
+        /// VoiceOver label for the threshold's info dot (the flow board:
+        /// "The info dot carries the trial terms."). // pending review
+        static let aboutAccessibilityLabel = "About Tithe"
     }
 
     /// The blocking re-authorization gate (ReAuthorizationModalView) and the

@@ -1,0 +1,91 @@
+import XCTest
+@testable import Tithe
+
+// The sign-in threshold's pure register (`SignInThreshold`, extracted from
+// Screen3_SignIn per the house pattern) and its copy. Two rulings are pinned
+// here by name:
+//
+//   A8 — email/password auth is PROPOSED, NOT SHIPPED. The comp draws the
+//        email+password form; D9 holds it behind A8. The panel renders
+//        exactly `shippedAuthRoutes`, so the route list IS the gate.
+//   D10 — the trial-terms line is founder-confirmed money copy and must ship
+//        verbatim (and must match the live StoreKit config before shipping).
+//
+// The SwiftUI composition around the register (the slot ground, the panel
+// material, transitions) is REVIEW-ONLY per the house convention; everything
+// the surface DECIDES — routes, kickers, labels, the about copy — lives in
+// the register and CopyBank, and is pinned below.
+final class SignInThresholdTests: XCTestCase {
+
+    // MARK: - The A8 gate
+
+    func testTheOnlyShippedAuthRouteIsApple_A8() {
+        XCTAssertEqual(
+            SignInThreshold.shippedAuthRoutes, [.apple],
+            "A8: email/password auth is PROPOSED, NOT SHIPPED (ruling A8; D9 holds the comp's "
+            + "email panel behind it). The panel renders exactly this list, so adding a route "
+            + "here ships an auth path that does not exist. If A8 has been REVERSED, ship the "
+            + "email form deliberately and update this pin in the same change, citing the reversal."
+        )
+    }
+
+    // MARK: - Panel copy is route-dependent (comp DCLogic)
+
+    func testThePanelKickerNamesTheRouteThatOpenedIt() {
+        XCTAssertEqual(SignInThreshold.panelKicker(for: .create), "Create an account")
+        XCTAssertEqual(SignInThreshold.panelKicker(for: .signIn), "Sign in")
+        XCTAssertNil(SignInThreshold.panelKicker(for: .threshold),
+                     "the threshold has no panel, so it has no kicker")
+        XCTAssertNil(SignInThreshold.panelKicker(for: .about),
+                     "the about panel leads with its headline, not a kicker")
+    }
+
+    func testTheAppleLabelFollowsTheRouteIn() {
+        // comp: appleLabel = view === 'create' ? 'Create with Apple'
+        //                                      : 'Continue with Apple'
+        XCTAssertEqual(SignInThreshold.appleLabel(for: .create, isSignedIn: false),
+                       "Create with Apple")
+        XCTAssertEqual(SignInThreshold.appleLabel(for: .signIn, isSignedIn: false),
+                       "Continue with Apple",
+                       "Apple-approved wording, founder ruling F5 — carried over from the previous surface")
+    }
+
+    func testAnAlreadySignedInMemberSeesContinueOnEitherRoute() {
+        // The pre-restyle Continue path, preserved: a signed-in member's
+        // button advances rather than re-authing, whichever door they used.
+        for pane in [SignInThreshold.Pane.create, .signIn] {
+            XCTAssertEqual(
+                SignInThreshold.appleLabel(for: pane, isSignedIn: true), "Continue",
+                "\(pane): a signed-in member must be offered the preserved Continue path"
+            )
+        }
+    }
+
+    // MARK: - Threshold actions
+
+    func testTheThresholdActionLabelsArePinned() {
+        // The two routes onto the panel, as the comp's threshold draws them.
+        XCTAssertEqual(CopyBank.SignIn.createAccount, "Create an account")
+        XCTAssertEqual(CopyBank.SignIn.signInAction, "Sign in")
+        XCTAssertEqual(CopyBank.SignIn.back, "Back")
+    }
+
+    // MARK: - The about panel (the info dot's cargo)
+
+    func testTheAboutHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(
+            CopyBank.SignIn.aboutHeadline,
+            "The world profits from your attention. It is time you did too.",
+            "founder-authored comp default — not a copywriting surface"
+        )
+    }
+
+    func testTheAboutBodyPinsTheD10ConfirmedTrialTermsVerbatim() {
+        XCTAssertEqual(
+            CopyBank.SignIn.aboutBody,
+            "Fourteen days, then $9.99 a month or $79.99 a year. All are invited. Not all will stay.",
+            "D10 RULED: pricing CONFIRMED as written — founder money copy, verbatim or not at all. "
+            + "It must also match the live StoreKit config before shipping (D10's own condition)."
+        )
+    }
+}

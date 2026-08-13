@@ -99,8 +99,13 @@ you did not look at. The fix (`b1bb389`) was token-level; walk the surfaces it t
       system was exercisable before the founder's art landed — and `welcomeBackdrop`
       is LIVE on the welcome surface, so a member with no cached rotation sees the
       placeholder. Each imageset folder carries a `FOUNDER-ASSETS-PENDING.md` with
-      the replacement steps; the marker is deleted when the real art lands. **Do not
-      hand a founder-walk or TestFlight build to anyone while either marker exists**
+      the replacement steps; the marker is deleted when the real art lands.
+      (`signinBackdrop-default` is a different, softer state: it carries the
+      founder's interim blue-suede photograph — shippable, explicitly not final,
+      marked `INTERIM-PLACEHOLDER.md`, final swap tracked as task #46 / remote
+      rotation. The comp intends woman-lamb-ledge there, ruling D12.) **Do not
+      hand a founder-walk or TestFlight build to anyone while either
+      FOUNDER-ASSETS-PENDING marker exists**
       (`ls Tithe/Assets.xcassets/*/FOUNDER-ASSETS-PENDING.md` must come back empty).
 - [ ] No screen describes or offers a feature this build cannot deliver.
 - [ ] Every method offered in onboarding is actually reachable and functional.

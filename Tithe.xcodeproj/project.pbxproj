@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AAASIT01 /* SignInThresholdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSIT01 /* SignInThresholdTests.swift */; };
 		AAA9IM04 /* ImagerySlotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM04 /* ImagerySlotTests.swift */; };
 		AAA9IM03 /* EditorialImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM03 /* EditorialImageView.swift */; };
 		AAA9IM02 /* ImageryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM02 /* ImageryService.swift */; };
@@ -379,6 +380,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		BBBSIT01 /* SignInThresholdTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SignInThresholdTests.swift; sourceTree = "<group>"; };
 		BBB9IM04 /* ImagerySlotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImagerySlotTests.swift; sourceTree = "<group>"; };
 		BBB9IM03 /* EditorialImageView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EditorialImageView.swift; sourceTree = "<group>"; };
 		BBB9IM02 /* ImageryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImageryService.swift; sourceTree = "<group>"; };
@@ -1178,6 +1180,7 @@
 				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
 				BBB9IM04 /* ImagerySlotTests.swift */,
+				BBBSIT01 /* SignInThresholdTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1733,6 +1736,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AAA9IM04 /* ImagerySlotTests.swift in Sources */,
+				AAASIT01 /* SignInThresholdTests.swift in Sources */,
 				AAA50001 /* AppGroupTests.swift in Sources */,
 				AAA50002 /* OnboardingStoreTests.swift in Sources */,
 				AAA50003 /* MigrationTests.swift in Sources */,

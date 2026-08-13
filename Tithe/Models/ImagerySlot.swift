@@ -31,6 +31,13 @@ import Foundation
 //                   owned by Slice B, which mounts this slot on that surface;
 //                   until Slice B flips `mounted`, the service spends zero
 //                   Firestore reads and zero downloads on it.
+//   signinBackdrop  LIVE. The sign-in threshold's full-bleed ground (founder
+//                   ruling D12: "Sign In full-bleed (woman-lamb-ledge) …
+//                   become[s an] R9 slot; scrim/geometry in the slot
+//                   component"). Mounted by Screen3_SignIn through
+//                   `EditorialImageView` in the flow-signin lane. Its scrim is
+//                   the comp's own two-layer threshold treatment — see
+//                   `.signinThreshold` below.
 //   welcomeBackdrop LIVE. Named verbatim in R9, and mounted: Screen1_Thesis
 //                   renders it through `EditorialImageView` as the welcome
 //                   surface's full-bleed ground — the system's first live
@@ -66,6 +73,12 @@ enum ImagerySlot: String, CaseIterable {
 
     /// The full-bleed ground behind the first onboarding surface.
     case welcomeBackdrop
+
+    /// The full-bleed editorial photograph behind the sign-in threshold
+    /// (comp `Tithe Sign In.dc.html`; flow board 02·Threshold; ruling D12).
+    /// Appended at the tail so the existing cases keep their positions in
+    /// `allCases` — the mount-inventory pin reads that order.
+    case signinBackdrop
 
     /// The manifest field name the founder edits in the Firebase console.
     /// Deliberately the same string as the case name so the console shows
@@ -111,6 +124,12 @@ struct ImagerySlotContract: Equatable {
         /// A general-purpose full-height scrim for a backdrop that carries
         /// text anywhere on it. No dissolve — the image runs to the frame.
         case backdrop
+        /// The sign-in threshold's treatment, from the comp
+        /// (`Tithe Sign In.dc.html`): a flat wash over the whole photograph
+        /// plus a 300pt bottom gradient under the action stack. Encoded as
+        /// ONE ramp — see the `.signinThreshold` case of `ramp` for the
+        /// derivation, and for the R8-spirit recolor judgment.
+        case signinThreshold
     }
 
     let geometry: Geometry
@@ -134,6 +153,13 @@ struct ImagerySlotContract: Equatable {
     /// │  system is fully exercisable now. They are placeholders, not art  │
     /// │  — and `welcomeBackdrop` is LIVE on the welcome surface, so a      │
     /// │  member sees its placeholder until the real art lands.            │
+    /// │                                                                   │
+    /// │  `signinBackdrop-default` is DIFFERENT: it carries the founder's   │
+    /// │  interim blue-suede photograph (2026-08-12) — explicitly not the   │
+    /// │  final image (the comp intends woman-lamb-ledge, ruling D12), but  │
+    /// │  shippable. Its imageset carries INTERIM-PLACEHOLDER.md; the final │
+    /// │  swap is task #46, or a remote rotation via the imagery/current    │
+    /// │  manifest.                                                        │
     /// │                                                                   │
     /// │  To finish: drop the real editorial PNG/JPG into                   │
     /// │    Tithe/Assets.xcassets/<name>.imageset/                          │
@@ -182,6 +208,16 @@ struct ImagerySlotContract: Equatable {
             defaultAssetName: "welcomeBackdrop-default",
             scrim: .backdrop,
             mounted: true    // Screen1_Thesis, via EditorialImageView.
+        ),
+        .signinBackdrop: ImagerySlotContract(
+            geometry: .fill,
+            // The comp's image-slot declares no background-position for this
+            // surface, so the crop anchor is the slot default — dead centre.
+            focalX: 0.50,
+            focalY: 0.50,
+            defaultAssetName: "signinBackdrop-default",
+            scrim: .signinThreshold,
+            mounted: true    // Screen3_SignIn, via EditorialImageView.
         ),
     ]
 }
@@ -236,6 +272,17 @@ extension ImagerySlotContract.Scrim {
         switch self {
         case .editorialFade: return 0.14...0.46
         case .backdrop:      return nil   // text may sit anywhere; no dip.
+        // The threshold lays TEXT only into its bottom action stack (the
+        // outline pill + sign-in row begin ~154pt above the bottom of the
+        // comp's 874pt frame, y ≈ 0.82; the panel and about sheets bring
+        // their own espresso material and do not lean on this scrim). The
+        // ramp crosses the 0.62 AA floor at y ≈ 0.732, so everything above
+        // 0.74 is declared photographic. The wordmark sitting dead-centre of
+        // the frame is a GRAPHIC, not text — WCAG 1.4.11 asks 3:1 of it, and
+        // white over the 0.56 wash on a pure-white photograph measures
+        // ~4.1:1 (composite ground rgb(129,124,124), luminance 0.205 →
+        // 1.05/0.255). Documented rather than exempted silently.
+        case .signinThreshold: return 0.0...0.74
         }
     }
 
@@ -284,6 +331,35 @@ extension ImagerySlotContract.Scrim {
                 ImageryScrimStop(location: 0.80, alpha: 0.72),
                 ImageryScrimStop(location: 1.00, alpha: 0.86),
             ]
+        case .signinThreshold:
+            // The comp's threshold treatment, two layers in the markup:
+            //
+            //   1. WASH: a flat full-height scrim, rgba(20,14,14,0.56).
+            //   2. GRADIENT: the bottom 300pt of the 874pt frame,
+            //      linear-gradient(0deg, rgba(24,18,18,0.62) 0%, transparent
+            //      100%) — the ground the action stack sits on.
+            //
+            // R8-SPIRIT RECOLOR (judgment at site, per D11 and the
+            // imagery-lane precedent): the comp carries TWO more near-espresso
+            // families here — rgb(20,14,14) in the wash and rgb(24,18,18) in
+            // the gradient. R8's letter names only #2B1F14, so this is R8's
+            // spirit applied to values it did not enumerate: both recolored
+            // to the canonical espresso anchor #1E1515 = rgb(30,21,21),
+            // ALPHAS PRESERVED (0.56 wash, 0.62 gradient). The component
+            // paints this ramp in `FocusHomePalette.espresso800`, so the
+            // recolor is structural, not a transcription choice.
+            //
+            // ONE ramp reproduces both layers EXACTLY, not approximately:
+            // two washes of the same colour composite to
+            // 1 − (1−a₁)(1−a₂), and with a₁ fixed at 0.56 that is
+            // 0.56 + 0.44·a₂(y) — linear in the gradient's own linear alpha.
+            //   • knee: the gradient starts 300pt up → 1 − 300/874 = 0.6568.
+            //   • foot: 1 − (1−0.56)(1−0.62) = 0.8328.
+            return [
+                ImageryScrimStop(location: 0.00, alpha: 0.56),
+                ImageryScrimStop(location: 0.6568, alpha: 0.56),
+                ImageryScrimStop(location: 1.00, alpha: 0.8328),
+            ]
         }
     }
 
@@ -323,6 +399,8 @@ extension ImagerySlotContract.Scrim {
             ]
         case .backdrop:
             return nil   // a backdrop runs to its own frame edge.
+        case .signinThreshold:
+            return nil   // full-bleed to every edge; the comp has no dissolve.
         }
     }
 }

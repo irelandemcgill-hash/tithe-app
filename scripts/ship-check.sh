@@ -357,7 +357,36 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   monthly-standard and imagery. Sum of every lane's delta over base 746:
 #   746 + 10 + 20 + 32 + 6 = 814. The gate on this merge commit must land
 #   exactly here.
-MIN_IOS_TESTS=814
+# 2026-08-12 flow-signin lane (02·Threshold — comp `Tithe Sign In.dc.html`): +8 = 822
+#   The sign-in surface restyled to the founder's threshold: the `signinBackdrop`
+#   R9 slot (mounted, `.signinThreshold` scrim), the two-route threshold, and the
+#   Apple-only panel. What the coverage exists to hold:
+#    7 SignInThresholdTests — the A8 GATE (`shippedAuthRoutes == [.apple]`,
+#      failing with the ruling's name if anyone ships the comp's email+password
+#      form without an A8 reversal); the panel kicker naming the route that
+#      opened it; the view-dependent Apple labels ("Create with Apple" /
+#      "Continue with Apple", F5) and the preserved signed-in "Continue";
+#      the threshold action labels; the about headline verbatim; and the
+#      D10-confirmed trial-terms line pinned verbatim ("Fourteen days, then
+#      $9.99 a month or $79.99 a year. All are invited. Not all will stay.").
+#    1 ImageryScrimTests — the `.signinThreshold` scrim held to the comp it
+#      transcribes: flat 0.56 wash, the 300pt bottom gradient's knee at
+#      1 − 300/874 = 0.6568, the composited foot 1−(0.44)(0.38) = 0.8328
+#      (alphas preserved; colour R8-spirit recolored at the site), and the
+#      photographic band's 0.74 boundary already holding the AA floor.
+#   Extended in place (count unchanged): the mount inventory is now
+#   [.welcomeBackdrop, .signinBackdrop]; the contract pins carry the signin
+#   block; the dissolve test pins the new scrim's nil; the floor/monotonic/
+#   clamp sweeps walk all three scrims; BrandFontTests characterizes the two
+#   new Futura threshold tokens via the existing table walk.
+#   Mutation-verified, seven mutants, each applied/observed/reverted by inverse
+#   edit: M1 email route shipped (the A8 mutant) dies naming A8; M2 "$8.99"
+#   dies on the D10 verbatim pin; M3 kicker arms swapped dies in both
+#   directions; M4 pane-blind Apple label dies on "Create with Apple"; M5
+#   signed-in Continue dropped dies on both routes; M6 the gradient knee moved
+#   to 0.50 dies on the knee pin AND the flat-wash pin (0.6456 != 0.56); M9
+#   signinBackdrop unmounted dies on the inventory literal and the contract pin.
+MIN_IOS_TESTS=822
 MIN_BACKEND_TESTS=18
 
 FAILED=0
