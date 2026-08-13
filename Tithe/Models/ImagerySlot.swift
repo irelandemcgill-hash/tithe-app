@@ -41,6 +41,13 @@ import Foundation
 //                   (SignInPhoto / ProblemPhoto / IntentPhoto / AuditPhoto)
 //                   that nothing references.
 //
+//   manifestoBeat1–5  LIVE (flow-manifesto lane, D12 ruling). The manifesto's
+//                   five beat images from the founder's flow board — each a
+//                   named slot so the founder can rotate any beat's photograph
+//                   from the console without a release. Mounted on
+//                   ManifestoView, which stacks all five through
+//                   `EditorialImageView` and cross-fades between them.
+//
 //   splashBackdrop  NOT ADDED — there is no splash surface to hold it.
 //                   The app uses Xcode's generated launch screen
 //                   (INFOPLIST_KEY_UILaunchScreen_Generation = YES); there
@@ -66,6 +73,19 @@ enum ImagerySlot: String, CaseIterable {
 
     /// The full-bleed ground behind the first onboarding surface.
     case welcomeBackdrop
+
+    /// The five full-bleed grounds behind the manifesto's beats (flow board
+    /// "Tithe Manifesto", 03 cell — D12 ruling: each beat image becomes an R9
+    /// slot). One is visible at a time; the surface cross-fades between them
+    /// as the member advances. Intended defaults, in beat order, from the
+    /// comp: poolside-towel, convertible-cream, journaling-blue-sofa,
+    /// whiskey-cash, lamb-velvet (founder assets pending — see the
+    /// FOUNDER ASSETS PENDING box below).
+    case manifestoBeat1
+    case manifestoBeat2
+    case manifestoBeat3
+    case manifestoBeat4
+    case manifestoBeat5
 
     /// The manifest field name the founder edits in the Firebase console.
     /// Deliberately the same string as the case name so the console shows
@@ -111,6 +131,14 @@ struct ImagerySlotContract: Equatable {
         /// A general-purpose full-height scrim for a backdrop that carries
         /// text anywhere on it. No dissolve — the image runs to the frame.
         case backdrop
+        /// The manifesto's beat treatment (flow board "Tithe Manifesto"): a
+        /// FLAT espresso wash at 0.56 over the whole photograph, deepening
+        /// toward the bottom where the CTA and progress dots sit. See the
+        /// ramp for the three judgments this value carries (board override,
+        /// R8-spirit recolor, the folded bottom gradient) and for why its
+        /// legibility guarantee is AA LARGE, not the 0.62 AA-normal floor
+        /// the other scrims hold.
+        case manifestoWash
     }
 
     let geometry: Geometry
@@ -135,6 +163,13 @@ struct ImagerySlotContract: Equatable {
     /// │  1000x1500 JPEG). The founder's own words: "this is not the        │
     /// │  final image." Builds MAY ship with it — the do-not-ship rule      │
     /// │  that applied to the solid-espresso rectangles is retired.         │
+    /// │                                                                   │
+    /// │  The five `manifestoBeatN-default` imagesets carry the SAME        │
+    /// │  interim blue-suede photograph (one image in all five so each      │
+    /// │  beat stays independently rotatable), each with its own            │
+    /// │  INTERIM-PLACEHOLDER.md marker. Intended finals, in beat order     │
+    /// │  (comp, D12): poolside-towel, convertible-cream,                   │
+    /// │  journaling-blue-sofa, whiskey-cash, lamb-velvet.                  │
     /// │                                                                   │
     /// │  To land the final art: drop the editorial PNG/JPG into            │
     /// │    Tithe/Assets.xcassets/<name>.imageset/                          │
@@ -181,6 +216,35 @@ struct ImagerySlotContract: Equatable {
             defaultAssetName: "welcomeBackdrop-default",
             scrim: .backdrop,
             mounted: true    // Screen1_Thesis, via EditorialImageView.
+        ),
+        // The five manifesto beats (D12 — registered MOUNTED: ManifestoView
+        // renders all five through EditorialImageView, one visible at a time).
+        // The comp's <image-slot> nodes carry no background-position, so the
+        // crop anchor is plain center; full-bleed fill per the comp's inset:0.
+        .manifestoBeat1: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "manifestoBeat1-default",
+            scrim: .manifestoWash, mounted: true
+        ),
+        .manifestoBeat2: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "manifestoBeat2-default",
+            scrim: .manifestoWash, mounted: true
+        ),
+        .manifestoBeat3: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "manifestoBeat3-default",
+            scrim: .manifestoWash, mounted: true
+        ),
+        .manifestoBeat4: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "manifestoBeat4-default",
+            scrim: .manifestoWash, mounted: true
+        ),
+        .manifestoBeat5: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "manifestoBeat5-default",
+            scrim: .manifestoWash, mounted: true
         ),
     ]
 }
@@ -233,8 +297,11 @@ extension ImagerySlotContract.Scrim {
     /// refuses to lay content into it.
     var photographicBand: ClosedRange<CGFloat>? {
         switch self {
-        case .editorialFade: return 0.14...0.46
-        case .backdrop:      return nil   // text may sit anywhere; no dip.
+        case .editorialFade:  return 0.14...0.46
+        case .backdrop:       return nil   // text may sit anywhere; no dip.
+        case .manifestoWash:  return nil   // beat copy is centered mid-screen,
+                                           // chrome top, CTA/dots bottom —
+                                           // no band is free of content.
         }
     }
 
@@ -283,6 +350,60 @@ extension ImagerySlotContract.Scrim {
                 ImageryScrimStop(location: 0.80, alpha: 0.72),
                 ImageryScrimStop(location: 1.00, alpha: 0.86),
             ]
+        case .manifestoWash:
+            // The manifesto comp paints TWO overlays on every beat image, and
+            // this ramp is their exact composite. Three judgments, each
+            // documented here because each diverges from a literal comp read:
+            //
+            //   1. OPACITY 0.56 — BOARD authority. The standalone comp's
+            //      `scrimOpacity` prop defaults to 0.46, but the flow board's
+            //      03 cell imports it as `<dc-import name="Tithe Manifesto"
+            //      ... scrim-opacity="{{ 0.56 }}">`, and the board instance
+            //      wins (same authority pattern as the splash's blue lockup).
+            //      Reversal to the comp default is this one number.
+            //   2. COLOR — R8-spirit recolor, alphas preserved. The comp's
+            //      wash is rgba(20,14,14,·) and its bottom gradient is a COOL
+            //      near-espresso family, rgba(36,41,43,·) fading from
+            //      rgba(24,33,36,0). R8's letter names only #2B1F14; both of
+            //      these are further unenumerated near-espresso values, so
+            //      both are recolored to the canonical anchor #1E1515 =
+            //      rgba(30,21,21,·) with every alpha preserved — the
+            //      imagery-lane precedent (`editorialFade` did the same to
+            //      rgba(24,17,14,·)). Judgment call, not a ruling. What the
+            //      recolor DISCARDS: the comp's bottom edge deliberately
+            //      cooled toward a blue-grey slate family, and folding it to
+            //      warm espresso trades that cool cast for palette unity —
+            //      reversing it means a second gradient layer in the comp's
+            //      own colors, not just new numbers here.
+            //   3. ONE RAMP, NOT TWO LAYERS — exact fold, not approximation.
+            //      The comp's bottom gradient runs 0 → 0.55 linearly over the
+            //      last 171px of its 874px canvas (703/874 = 0.804). Over-
+            //      composite of a flat 0.56 wash and a linear 0→0.55 layer of
+            //      the SAME color is itself linear in effective alpha:
+            //      1 − (1−0.56)(1−0.55·t) = 0.56 + 0.242·t, reaching 0.802 at
+            //      the bottom edge. Judgment 2 (one color for both layers) is
+            //      what makes this fold exact rather than approximate.
+            //
+            // LEGIBILITY, stated honestly: 0.56 sits BELOW the 0.62 AA-normal
+            // floor the other scrims hold, and this scrim declares no exempt
+            // band. What the founder's value guarantees over the worst
+            // possible photograph (pure white) is AA LARGE: the beat copy is
+            // 28pt white uppercase — WCAG large text — and white over the
+            // 0.56 wash on white measures 4.1:1, clearing the 3:1 large-text
+            // line with room (pinned from the live palette in
+            // ManifestoTests). The closer renders at the SAME 28pt per
+            // founder ruling D17 (sentence case, weight 400), so it too is
+            // WCAG large text: at 0.84 white it measures ~3.4:1 over that
+            // worst case — at or above the 3:1 large-text line, below the
+            // 4.5:1 normal-text line, and both sides of that band are pinned
+            // so the classification cannot silently go stale. The wash stays
+            // 0.56 (D17); raising it to 0.62 remains the one-number reversal,
+            // same point as judgment 1.
+            return [
+                ImageryScrimStop(location: 0.000, alpha: 0.56),
+                ImageryScrimStop(location: 0.804, alpha: 0.56),
+                ImageryScrimStop(location: 1.000, alpha: 0.802),
+            ]
         }
     }
 
@@ -322,6 +443,9 @@ extension ImagerySlotContract.Scrim {
             ]
         case .backdrop:
             return nil   // a backdrop runs to its own frame edge.
+        case .manifestoWash:
+            return nil   // beat images run full-bleed to the screen edge;
+                         // the comp masks nothing.
         }
     }
 }

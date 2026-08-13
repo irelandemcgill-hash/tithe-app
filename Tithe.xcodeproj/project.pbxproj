@@ -152,6 +152,8 @@
 		AAA00202 /* Screen1_Thesis.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00202 /* Screen1_Thesis.swift */; };
 		7D3F5A1C9E2B48D6A0F41502 /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3F5A1C9E2B48D6A0F41501 /* SplashView.swift */; };
 		7D3F5A1C9E2B48D6A0F41504 /* SplashViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3F5A1C9E2B48D6A0F41503 /* SplashViewTests.swift */; };
+		AAAMF001 /* ManifestoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBMF001 /* ManifestoView.swift */; };
+		AAAMF002 /* ManifestoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBMF002 /* ManifestoTests.swift */; };
 		AAA00203 /* Screen3_SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00203 /* Screen3_SignIn.swift */; };
 		AAA00204 /* Screen4_Tagline.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00204 /* Screen4_Tagline.swift */; };
 		AAA00205 /* Screen5_Intent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00205 /* Screen5_Intent.swift */; };
@@ -537,6 +539,8 @@
 		BBB00202 /* Screen1_Thesis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen1_Thesis.swift; sourceTree = "<group>"; };
 		7D3F5A1C9E2B48D6A0F41501 /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
 		7D3F5A1C9E2B48D6A0F41503 /* SplashViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SplashViewTests.swift; path = SplashViewTests.swift; sourceTree = "<group>"; };
+		BBBMF001 /* ManifestoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManifestoView.swift; sourceTree = "<group>"; };
+		BBBMF002 /* ManifestoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ManifestoTests.swift; sourceTree = "<group>"; };
 		BBB00203 /* Screen3_SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_SignIn.swift; sourceTree = "<group>"; };
 		BBB00204 /* Screen4_Tagline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen4_Tagline.swift; sourceTree = "<group>"; };
 		BBB00205 /* Screen5_Intent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen5_Intent.swift; sourceTree = "<group>"; };
@@ -877,6 +881,7 @@
 			children = (
 				BBB00202 /* Screen1_Thesis.swift */,
 				7D3F5A1C9E2B48D6A0F41501 /* SplashView.swift */,
+				BBBMF001 /* ManifestoView.swift */,
 				BBB00007 /* Screen2_Problem.swift */,
 				BBB00203 /* Screen3_SignIn.swift */,
 				BBB00204 /* Screen4_Tagline.swift */,
@@ -1190,6 +1195,7 @@
 				C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
 				BBB9IM04 /* ImagerySlotTests.swift */,
+				BBBMF002 /* ManifestoTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1564,6 +1570,7 @@
 				AAA00004 /* OnboardingContainerView.swift in Sources */,
 				AAA00202 /* Screen1_Thesis.swift in Sources */,
 				7D3F5A1C9E2B48D6A0F41502 /* SplashView.swift in Sources */,
+				AAAMF001 /* ManifestoView.swift in Sources */,
 				AAA00007 /* Screen2_Problem.swift in Sources */,
 				AAA00203 /* Screen3_SignIn.swift in Sources */,
 				AAA00204 /* Screen4_Tagline.swift in Sources */,
@@ -1747,6 +1754,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AAA9IM04 /* ImagerySlotTests.swift in Sources */,
+				AAAMF002 /* ManifestoTests.swift in Sources */,
 				AAA50001 /* AppGroupTests.swift in Sources */,
 				AAA50002 /* OnboardingStoreTests.swift in Sources */,
 				AAA50003 /* MigrationTests.swift in Sources */,

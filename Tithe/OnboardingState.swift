@@ -103,6 +103,17 @@ enum OnboardingScreen: Int, CaseIterable {
                            // (between amount and notifications) is defined by
                            // nextScreen(after:)/previousScreen(before:), which is why
                            // rawValue order and flow order intentionally disagree here.
+    case manifesto         // five-beat manifesto (flow board 03) — APPENDED
+                           // 2026-08-12 (flow-manifesto lane), tail per the frozen-
+                           // rawValue rule. ORPHANED VIA ROUTING (the .intent
+                           // precedent): the board places it between sign-in and
+                           // permissions, but the CURRENT flow has no such edge
+                           // (permissions precede sign-in; sign-in branches into
+                           // method setup), and creating one re-routes three
+                           // transitions — a flow ruling this lane does not own
+                           // (NEEDS_CONTEXT, options in the lane report). Reachable
+                           // today only via the DEBUG start override
+                           // (TITHE_START_SCREEN=22).
 
     /// Screens that show the progress bar (howItWorks through notifications),
     /// minus two exceptions: sign-in is a photo brand moment (the design gives
@@ -149,7 +160,7 @@ enum OnboardingScreen: Int, CaseIterable {
         case .thesis, .problem, .tagline, .intent, .howItWorks, .redirect, .pathConcrete, .theDeal,
              .algorithmAudit, .familyControls, .appSelection, .signIn, .amount, .notifications,
              .healthKitPriming, .fitnessConfig, .kycCollection, .linkAccounts, .paywall,
-             .startingSchedule, .celebration, .charityPicker:
+             .startingSchedule, .celebration, .charityPicker, .manifesto:
             return true
         default:
             return false
@@ -533,6 +544,16 @@ class OnboardingState: ObservableObject {
         case .fitnessConfig:
             // After fitness config: skip to notifications
             return .notifications
+        case .manifesto:
+            // ORPHANED — nothing routes here in production (see the enum
+            // case's note; wiring is NEEDS_CONTEXT). Without this explicit
+            // case the default arm would return rawValue+1 = nil, and
+            // advance() treats nil as "flow finished" — a debug walk tapping
+            // "Set the terms" would silently COMPLETE onboarding. Returning
+            // the screen itself makes advance() hold in place, which is the
+            // honest orphan behavior; the pending flow ruling replaces this
+            // line with the real successor.
+            return .manifesto
         default:
             // Linear advance
             guard let next = OnboardingScreen(rawValue: screen.rawValue + 1) else { return nil }
@@ -580,6 +601,13 @@ class OnboardingState: ObservableObject {
             // Skip back over the starting-schedule beat so it can't be re-entered —
             // re-accepting would write duplicate schedules.
             return .paywall
+        case .manifesto:
+            // ORPHANED (see nextScreen) — the default arm would return
+            // rawValue-1 = .charityPicker, a screen the manifesto has no flow
+            // relationship with. The surface manages its own beat-level back
+            // navigation; goBack() from it is a no-op until the wiring
+            // ruling lands.
+            return nil
         default:
             guard let prev = OnboardingScreen(rawValue: screen.rawValue - 1) else { return nil }
             return prev

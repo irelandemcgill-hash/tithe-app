@@ -1,0 +1,386 @@
+import XCTest
+import UIKit
+import SwiftUI
+@testable import Tithe
+
+// MARK: - ManifestoTests
+//
+// The five-beat manifesto (flow board "Tithe Manifesto", 03 cell), pinned at
+// its pure seams: the founder-authored copy exactly as written (with the D3
+// closer ruling), the beat sequence with the comp's per-sentence weights and
+// `|`/`||` gaps, the navigation decisions (skip-to-last, tap-any-dot,
+// clamped advance/previous, chevron hidden at the start), the CTA morph, the
+// five R9 slot contracts, and the `.manifestoWash` scrim's folded ramp and
+// AA-LARGE legibility guarantee recomputed from the live palette.
+//
+// The view itself (cross-fade, beat-in rise, layout) is REVIEW-ONLY per the
+// house convention — everything it DECIDES lives in `ManifestoFlow` and the
+// slot contract, which is what these tests pin.
+//
+// Mutation-verified (each mutant applied, observed killing the named test,
+// reverted by inverse edit — see the lane's report):
+//   M1 closer reverted to the comp's typo'd fallback  -> the D3 closer test
+//   M2 beat-5 lines shuffled (fitness before future)  -> the method-order test
+//   M3 skipTarget 0 instead of the final beat          -> the skip test
+//   M4 manifestoWash ramp zeroed (image unguarded)     -> the wash-floor test
+//   M5 CTA never fills (morph dropped)                 -> the CTA-morph test
+//   M6 a beat slot registered unmounted                -> the contract test
+//      (and the registry's mount-inventory literal)
+//   M7 closer size reverted to the comp's 17px         -> the D17 size pin
+
+// MARK: - Copy (founder-authored; transcription must be exact)
+
+final class ManifestoCopyTests: XCTestCase {
+
+    /// Every sentence of every beat, verbatim from the comp's BEATS array —
+    /// asserted through `ManifestoFlow.beats` so both the `CopyBank` strings
+    /// AND their assembly into the sequence are covered by one pin.
+    func testBeatCopyIsPinnedVerbatim() {
+        let expected: [[String]] = [
+            ["For those who know what their attention is worth."],
+            ["The apps on your phone were not built for you.",
+             "They were built on you."],
+            ["Your attention was never free.",
+             "It has always created value.",
+             "Just rarely for you."],
+            ["Tithe changes that.",
+             "You name the price.",
+             "You decide where the value goes."],
+            ["Your future.",
+             "Your fitness.",
+             "A cause you believe in."],
+        ]
+        XCTAssertEqual(ManifestoFlow.beats.count, expected.count, "five beats, exactly")
+        for (beat, lines) in zip(ManifestoFlow.beats, expected) {
+            XCTAssertEqual(
+                beat.lines.map(\.text), lines,
+                "the manifesto is founder-authored — transcription drift is a copy defect, not a rewrite"
+            )
+        }
+    }
+
+    /// D3 RULED (founder, 2026-08-12): the beat-5 closer is exactly
+    /// "You already know what it's worth. Now reclaim it." — superseding the
+    /// comp's typo'd fallback ("its" for "it's", comma splice), which is
+    /// asserted AGAINST so the mutant that reverts to the comp dies by name.
+    func testTheCloserIsTheD3RuledText() {
+        let closer = ManifestoFlow.beats[ManifestoFlow.finalIndex].closer
+        XCTAssertEqual(closer, "You already know what it's worth. Now reclaim it.")
+        XCTAssertNotEqual(
+            closer, "You already know what its worth, now reclaim it.",
+            "that is the comp's typo'd fallback — D3 explicitly superseded it"
+        )
+        // Only the final beat carries a closer.
+        for (n, beat) in ManifestoFlow.beats.enumerated() where n != ManifestoFlow.finalIndex {
+            XCTAssertNil(beat.closer, "beat \(n + 1) must not carry a closer")
+        }
+    }
+
+    /// R3 (Future → Fitness → Philanthropy, every surface): on this
+    /// surface the ruling lives in beat 5's three lines. Their ORDER is the
+    /// pin — the verbatim test above would pass a shuffled assembly if each
+    /// string survived, so the order is asserted separately and by name.
+    func testBeatFiveCarriesTheMethodOrderRuling() {
+        let lines = ManifestoFlow.beats[ManifestoFlow.finalIndex].lines.map(\.text)
+        XCTAssertEqual(
+            lines,
+            ["Your future.", "Your fitness.", "A cause you believe in."],
+            "beat 5 IS the R3 method order (Future → Fitness → Philanthropy) — reordering is a rulings violation"
+        )
+    }
+
+    /// The chrome strings: Skip, the outline CTA, and the final filled CTA.
+    /// "Set the terms" is allowed here per D5 (R5 is scoped to idle Home).
+    func testChromeStringsArePinned() {
+        XCTAssertEqual(CopyBank.Manifesto.skip, "Skip")
+        XCTAssertEqual(CopyBank.Manifesto.ctaContinue, "Continue")
+        XCTAssertEqual(CopyBank.Manifesto.ctaFinal, "Set the terms")
+    }
+}
+
+// MARK: - The sequence and its navigation
+
+final class ManifestoFlowTests: XCTestCase {
+
+    /// The comp's per-sentence weights (`weights: [500, 400]` etc. — 500 =
+    /// medium, 400 = roman) and the gaps its `|` / `||` notation opens
+    /// (line = 14pt, stanza = 32pt), as one table. This is the typographic
+    /// rhythm of the manifesto, not decoration.
+    func testTheSequenceCarriesTheCompsWeightsAndGaps() {
+        typealias W = ManifestoBeat.Line.Weight
+        typealias G = ManifestoBeat.Line.Gap
+        let expected: [[(W, G)]] = [
+            [(.medium, .none)],
+            [(.medium, .none), (.roman, .line)],
+            [(.medium, .none), (.roman, .stanza), (.roman, .line)],
+            [(.medium, .none), (.roman, .stanza), (.roman, .stanza)],
+            [(.medium, .none), (.medium, .line), (.medium, .line)],
+        ]
+        for (beatIndex, (beat, spec)) in zip(ManifestoFlow.beats, expected).enumerated() {
+            XCTAssertEqual(beat.lines.count, spec.count, "beat \(beatIndex + 1) line count")
+            for (lineIndex, (line, (weight, gap))) in zip(beat.lines, spec).enumerated() {
+                XCTAssertEqual(
+                    line.weight, weight,
+                    "beat \(beatIndex + 1) line \(lineIndex + 1): the comp's weights array says otherwise"
+                )
+                XCTAssertEqual(
+                    line.gap, gap,
+                    "beat \(beatIndex + 1) line \(lineIndex + 1): the comp's | / || notation says otherwise"
+                )
+            }
+        }
+    }
+
+    /// Each beat renders over its OWN R9 slot, in beat order — a swapped
+    /// slot shows the wrong photograph under founder-authored copy.
+    func testEachBeatCarriesItsOwnSlotInOrder() {
+        XCTAssertEqual(
+            ManifestoFlow.beats.map(\.slot),
+            [.manifestoBeat1, .manifestoBeat2, .manifestoBeat3,
+             .manifestoBeat4, .manifestoBeat5]
+        )
+    }
+
+    /// Comp: `skip: () => go(BEATS.length - 1)` — Skip lands on the FINAL
+    /// beat (the paths and the closer), never past the sequence and never
+    /// back to the start.
+    func testSkipJumpsToTheFinalBeat() {
+        XCTAssertEqual(ManifestoFlow.skipTarget, 4)
+        XCTAssertEqual(ManifestoFlow.skipTarget, ManifestoFlow.finalIndex)
+        XCTAssertTrue(ManifestoFlow.isLast(ManifestoFlow.skipTarget))
+    }
+
+    /// Continue walks 0 → 1 → 2 → 3 → 4 and CLAMPS at the last beat — the
+    /// view hands off there instead (`isLast` gates the CTA), but the pure
+    /// function must never index past the sequence regardless.
+    func testAdvanceWalksTheBeatsAndClampsAtTheEnd() {
+        var index = 0
+        var visited = [index]
+        for _ in 0..<4 {
+            index = ManifestoFlow.advanced(from: index)
+            visited.append(index)
+        }
+        XCTAssertEqual(visited, [0, 1, 2, 3, 4])
+        XCTAssertEqual(ManifestoFlow.advanced(from: 4), 4, "advance clamps at the final beat")
+        XCTAssertFalse(ManifestoFlow.isLast(3))
+        XCTAssertTrue(ManifestoFlow.isLast(4))
+    }
+
+    /// The back chevron steps back one beat, clamps at the first, and does
+    /// not EXIST on the first (comp: opacity 0 + disabled at the start).
+    func testPreviousClampsAtTheFirstBeatWhereTheChevronHides() {
+        XCTAssertEqual(ManifestoFlow.preceded(from: 3), 2)
+        XCTAssertEqual(ManifestoFlow.preceded(from: 0), 0, "previous clamps at the first beat")
+        XCTAssertTrue(ManifestoFlow.isPrevHidden(at: 0), "no back chevron on beat 1")
+        for index in 1...4 {
+            XCTAssertFalse(ManifestoFlow.isPrevHidden(at: index), "chevron shows on beat \(index + 1)")
+        }
+    }
+
+    /// Comp: tap ANY dot to jump. The target clamps into the sequence so a
+    /// stray index can never strand the view.
+    func testAnyDotJumpsAnywhereAndClamps() {
+        for target in 0...4 {
+            XCTAssertEqual(ManifestoFlow.jump(to: target), target)
+        }
+        XCTAssertEqual(ManifestoFlow.jump(to: -1), 0)
+        XCTAssertEqual(ManifestoFlow.jump(to: 99), 4)
+    }
+
+    /// The CTA morph: outline "Continue" on beats 1–4, filled cream
+    /// "Set the terms" ONLY on the final beat.
+    func testTheCTAMorphsOnlyOnTheFinalBeat() {
+        for index in 0...3 {
+            let cta = ManifestoFlow.cta(at: index)
+            XCTAssertEqual(cta.label, "Continue", "beat \(index + 1)")
+            XCTAssertFalse(cta.filled, "beat \(index + 1) is the outline CTA")
+        }
+        let final = ManifestoFlow.cta(at: 4)
+        XCTAssertEqual(final.label, "Set the terms")
+        XCTAssertTrue(final.filled, "the final beat's CTA fills cream")
+    }
+
+    /// The dots: active is a 22x5 pill at full opacity, the rest 5x5 at
+    /// 0.34, each labeled "Beat N of 5" for VoiceOver (comp aria-labels).
+    func testDotGeometryAndLabelsMatchTheComp() {
+        for current in 0...4 {
+            for n in 0...4 {
+                let dot = ManifestoFlow.dot(n, current: current)
+                XCTAssertEqual(dot.label, "Beat \(n + 1) of 5")
+                if n == current {
+                    XCTAssertEqual(dot.width, 22)
+                    XCTAssertEqual(dot.opacity, 1.0)
+                } else {
+                    XCTAssertEqual(dot.width, 5)
+                    XCTAssertEqual(dot.opacity, 0.34)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - The five slot contracts and the wash
+
+final class ManifestoSlotContractTests: XCTestCase {
+
+    private let beatSlots: [ImagerySlot] = [
+        .manifestoBeat1, .manifestoBeat2, .manifestoBeat3,
+        .manifestoBeat4, .manifestoBeat5,
+    ]
+
+    /// D12: five R9 slots, one per beat — full-bleed fill, center crop,
+    /// each with its own bundled default, all guarded by `.manifestoWash`,
+    /// and MOUNTED (ManifestoView renders all five). A beat slot without
+    /// the wash is a beat whose photograph can wash out founder copy — the
+    /// unguarded-image failure this contract exists to prevent.
+    func testAllFiveBeatSlotsShareTheManifestoContract() {
+        for (n, slot) in beatSlots.enumerated() {
+            let contract = slot.contract
+            XCTAssertEqual(contract.geometry, .fill, "\(slot.rawValue)")
+            XCTAssertEqual(contract.focalX, 0.50, accuracy: 0.0001, "\(slot.rawValue): the comp's image-slot has no background-position — plain center")
+            XCTAssertEqual(contract.focalY, 0.50, accuracy: 0.0001, "\(slot.rawValue)")
+            XCTAssertEqual(contract.scrim, .manifestoWash, "\(slot.rawValue): a beat rendering without the wash is an unguarded image")
+            XCTAssertEqual(contract.defaultAssetName, "manifestoBeat\(n + 1)-default")
+            XCTAssertTrue(contract.mounted, "\(slot.rawValue) is live on ManifestoView")
+        }
+    }
+
+    /// The wash may never thin below the board's 0.56 anywhere on the
+    /// image — sampled densely, same posture as the AA-floor sweep. This is
+    /// the contract half of "no beat renders unguarded": zeroing or removing
+    /// the ramp dies here.
+    func testTheWashNeverDropsBelowTheBoardsValueAnywhere() {
+        let wash = ImagerySlotContract.Scrim.manifestoWash
+        for step in 0...1000 {
+            let y = CGFloat(step) / 1000.0
+            XCTAssertGreaterThanOrEqual(
+                wash.alpha(at: y), 0.56 - 1e-9,
+                "the wash thins to \(wash.alpha(at: y)) at y=\(y) — below the board's 0.56"
+            )
+        }
+        // And it is FLAT at exactly 0.56 through the copy field — the board
+        // override is a value, not a floor to creep away from. (Comp default
+        // 0.46 loses to the board instance's scrim-opacity=0.56.)
+        for y: CGFloat in [0.0, 0.2, 0.4, 0.6, 0.804] {
+            XCTAssertEqual(wash.alpha(at: y), 0.56, accuracy: 1e-9, "flat wash through y=\(y)")
+        }
+    }
+
+    /// The ramp's bottom is the comp's SEPARATE bottom gradient folded into
+    /// the single espresso wash — an exact fold, not an approximation: the
+    /// gradient runs 0 → 0.55 linearly over the last 171/874 of the canvas
+    /// (from y = 0.804), and over-compositing same-color layers is linear:
+    /// 1 − (1−0.56)(1−0.55·t) = 0.56 + 0.242·t → 0.802 at the bottom edge.
+    /// (Same-color is judgment 2 at the ramp: both comp families are
+    /// unenumerated near-espressos, R8-spirit recolored to #1E1515 with
+    /// alphas preserved.)
+    func testTheWashFoldsTheCompsBottomGradientExactly() {
+        let wash = ImagerySlotContract.Scrim.manifestoWash
+        XCTAssertEqual(wash.alpha(at: 1.0), 0.802, accuracy: 1e-9,
+                       "bottom edge: 1 − 0.44 × 0.45")
+        XCTAssertEqual(wash.alpha(at: 0.902), 0.681, accuracy: 1e-9,
+                       "halfway down the gradient band the composite is linear — 0.56 + 0.242/2")
+        XCTAssertEqual(wash.alpha(at: 0.804), 0.56, accuracy: 1e-9,
+                       "the gradient band begins where the comp's 171px overlay begins (703/874)")
+    }
+
+    /// The wash's legibility guarantee, recomputed from the LIVE palette
+    /// (the imagery lane's posture — never trusted from a comment): the
+    /// manifesto's beat copy is 28pt white uppercase, WCAG LARGE text, and
+    /// it must clear AA-large (3:1) over the worst possible photograph — a
+    /// pure white one — under the founder's 0.56 wash.
+    ///
+    /// The closer renders at the SAME 28pt (founder ruling D17 — beat size,
+    /// sentence case, weight 400), so it is WCAG LARGE text too, and its
+    /// guarantee is the large-text threshold: at 0.84 white it measures
+    /// 3.426:1 over the worst case — AA-large PASSES. The tripwire stays
+    /// two-sided: if it ever falls below 3.0, the wash no longer clears
+    /// AA-large for the closer and D17's classification record at
+    /// `.manifestoWash` breaks; if it ever reaches 4.5, the closer clears
+    /// AA-normal outright and that record (plus the lane report) is stale
+    /// in the other direction.
+    func testTheBeatCopyClearsAALargeOverTheWorstPhotograph() {
+        func rgb(_ color: UIColor) -> (r: CGFloat, g: CGFloat, b: CGFloat) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            XCTAssertTrue(color.getRed(&r, green: &g, blue: &b, alpha: &a),
+                          "palette constant did not resolve to RGBA")
+            return (r, g, b)
+        }
+        func luminance(_ c: (r: CGFloat, g: CGFloat, b: CGFloat)) -> Double {
+            func lin(_ v: CGFloat) -> Double {
+                let v = Double(v)
+                return v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+        }
+        func contrast(_ a: Double, _ b: Double) -> Double {
+            (max(a, b) + 0.05) / (min(a, b) + 0.05)
+        }
+        func over(_ top: (r: CGFloat, g: CGFloat, b: CGFloat), alpha: Double,
+                  base: (r: CGFloat, g: CGFloat, b: CGFloat)) -> (r: CGFloat, g: CGFloat, b: CGFloat) {
+            let a = CGFloat(alpha)
+            return (top.r * a + base.r * (1 - a),
+                    top.g * a + base.g * (1 - a),
+                    top.b * a + base.b * (1 - a))
+        }
+
+        let espresso = rgb(UIColor(FocusHomePalette.espresso800))
+        let white: (CGFloat, CGFloat, CGFloat) = (1, 1, 1)
+        // The wash at its thinnest (the flat copy field) over pure white.
+        let washAlpha = ImagerySlotContract.Scrim.manifestoWash.alpha(at: 0.4)
+        let worstGround = over(espresso, alpha: washAlpha, base: white)
+        let groundLuminance = luminance(worstGround)
+
+        // Beat copy: pure white, 28pt — WCAG large text, 3:1.
+        let beatContrast = contrast(luminance(white), groundLuminance)
+        XCTAssertGreaterThanOrEqual(
+            beatContrast, 3.0,
+            "28pt white beat copy fails AA-large over the worst photograph at wash \(washAlpha)"
+        )
+
+        // The closer: white at 0.84 composites over the ground before it
+        // contrasts against it. 28pt per D17 = WCAG large text, so 3:1 is
+        // its AA line — and both sides of the band stay pinned.
+        let closerInk = over(white, alpha: 0.84, base: worstGround)
+        let closerContrast = contrast(luminance(closerInk), groundLuminance)
+        XCTAssertGreaterThanOrEqual(
+            closerContrast, 3.0,
+            "the D17 closer (28pt, large text) fails its AA-large line over the worst photograph — the wash no longer delivers the classification recorded at .manifestoWash"
+        )
+        XCTAssertLessThan(
+            closerContrast, 4.5,
+            "the closer now CLEARS AA-normal over the worst case — good news, but the D17 classification record at .manifestoWash and in the lane report is stale; update both"
+        )
+    }
+
+    /// D17 (founder ruling, delta register second round): the closer renders
+    /// at the BEAT copy size. The size is contract, not styling — it is what
+    /// makes the closer WCAG LARGE text, which is what the legibility test
+    /// above classifies it as; a quiet revert to the comp's 17px would make
+    /// that classification false while every contrast number still passed.
+    func testTheCloserRendersAtTheBeatSizePerD17() {
+        XCTAssertEqual(
+            ManifestoFlow.closerPointSize, 28,
+            "D17: the closer renders at the beat copy size (28pt) — the comp's 17px is superseded, and below 24pt the closer stops being WCAG large text"
+        )
+    }
+}
+
+// MARK: - The onboarding enum seat
+
+final class ManifestoOnboardingScreenTests: XCTestCase {
+
+    /// The frozen-rawValue rule (navigation uses rawValue ± 1): new cases
+    /// append at the tail only. `.manifesto` sits at 22, after
+    /// `.charityPicker` (21) — its flow position is a SEPARATE, pending
+    /// ruling (NEEDS_CONTEXT; see the enum case's note), which is exactly
+    /// why the seat and the wiring must not be conflated.
+    func testManifestoIsFrozenAtTheTailAndSelfChromes() {
+        XCTAssertEqual(OnboardingScreen.manifesto.rawValue, 22,
+                       "tail append after charityPicker (21) — rawValues are frozen")
+        XCTAssertTrue(OnboardingScreen.manifesto.usesAppChrome,
+                      "the surface draws its own chrome (chevron, Skip, dots) — a container overlay would double it")
+        XCTAssertFalse(OnboardingScreen.manifesto.showsProgressBar,
+                       "the manifesto's progress is its dots, not the config bar")
+    }
+}

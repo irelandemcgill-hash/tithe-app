@@ -75,6 +75,14 @@ struct OnboardingContainerView: View {
                     // (build 23 — closes the nil-charity P0; see the screen's
                     // header comment in Screen6_Redirect.swift).
                     Screen9C_CharityPicker()
+                case .manifesto:
+                    // Five-beat manifesto (flow board 03). ORPHANED via
+                    // routing — flow wiring is NEEDS_CONTEXT (see the enum
+                    // case's note in OnboardingState.swift); reachable today
+                    // only via the DEBUG start override. onFinish routes
+                    // through advance(), whose .manifesto arm holds in place
+                    // until the wiring ruling lands.
+                    ManifestoView(onFinish: { state.advance() })
                 }
             }
             .transition(.opacity)
