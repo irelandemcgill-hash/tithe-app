@@ -525,9 +525,10 @@ struct TitheApp: App {
                     //
                     // NOT bar-scoped: `.tint` is an environment value and reaches
                     // every descendant of the TabView. Two TextFields with no
-                    // local tint changed caret color with it — DashboardView's
-                    // preset-name field (DashboardView.swift:1577) and the
-                    // friends search field (Community/FriendsListView.swift:114).
+                    // local tint changed caret color with it — the save-preset
+                    // field (moved from the retired DashboardView into
+                    // HomeView's save-preset sheet, Slice B) and the friends
+                    // search field (Community/FriendsListView.swift:114).
                     // Slice A took them to #1E1515 light / #F1F1EB dark; R10a's
                     // repoint keeps light at #1E1515 and moves DARK to #A8C8E6
                     // (the shield blue — on-palette, 10.29:1 on the espresso
