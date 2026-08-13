@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 // MARK: - PermissionsSequenceView (flow board "Tithe Permissions", espresso instance)
 //
@@ -26,11 +27,18 @@ import SwiftUI
 // defensive advances in the container — the `.intent` / `.kycCollection`
 // house pattern; file removal deferred to ios-clean.
 //
-// B10 (founder-open): 07b carried "Continue without blocking". The comp hides
-// Later on step 1 (Screen Time is the one requirement), which is this
-// surface's whole expression of that affordance — so the escape hatch does
-// NOT appear on step 1, and nothing new was added. If B10 is ruled the other
-// way, the mount point is `showsLater(atIndex:)` / the step-1 secondary slot.
+// B10 (founder-open) + C1 (2026-08-13 review): the old surface carried THREE
+// exits on this ask — Back and "Not now" on the priming, "Continue without
+// blocking" on 07b — and the comp's step 1 shipped with none, which was an
+// unrecoverable lockout for members whose grant can NEVER succeed
+// (`.restricted` supervised/MDM devices, `.accountOrNetwork`); the
+// simulator's auto-grant hid it from the gate. The C1 minimum: the happy
+// path stays chrome-free exactly as the comp draws it, and ONE escape
+// returns conditionally — a quiet Not now in the secondary slot, revealed
+// only once a denial is recorded (`escapeLabel(for:recordedFailure:)`),
+// which is the moment 07b used to appear. This does not pre-empt B10: no
+// skip exists on step 1 before a failure, and the founder still owns whether
+// a standing "continue without blocking" affordance returns.
 //
 // R8 recolors, each documented at its palette site below: paper ink family
 // #2B1F14 → #1E1515 (ruled); espresso ground #2B1F14 → #1E1515 (ruled);
@@ -40,10 +48,11 @@ import SwiftUI
 // The espresso instance ships (flow board); the paper table is built anyway
 // as `PermissionsTheme.paper`, per the comp's own THEME table.
 //
-// KICKERS: the comp's markup renders no kicker element, but the binding D6
-// register enumerates them ("The shield"), so they render here as eyebrows.
-// Reversal is one line (drop `kickerText` from the step header stack) if the
-// founder rules them out D1-style.
+// KICKERS — D18 RULED (founder, 2026-08-13): DROPPED. The comp's markup
+// renders no kicker element and the ruling confirms it: no eyebrow on any of
+// the four states; the headline stands alone. The kicker STRINGS stay in
+// CopyBank marked `// D18: not rendered` (they are part of the D6-enumerated
+// register record); re-rendering is one Text per state if D18 ever reverses.
 
 // MARK: - PermissionsSequence (the pure model)
 
@@ -85,7 +94,15 @@ enum PermissionsSequence {
         index > 0
     }
 
-    /// The denied line each step shows, from ONE copy source per step:
+    /// What was denied — the Screen Time case CARRIES its failure bucket, so
+    /// the other call sites never pass a dummy bucket (2026-08-13 review, M3).
+    enum Denial: Equatable {
+        case screenTime(FocusAuthorizationFailure)
+        case notifications
+        case health
+    }
+
+    /// The denied line each denial shows, from ONE copy source per step:
     ///
     ///   - Screen Time reuses `CopyBank.ScreenTimeFailure.line(for:)` — the
     ///     same bucketed constants the 07b recovery, the re-auth gate, and
@@ -94,13 +111,10 @@ enum PermissionsSequence {
     ///     this meaning and says "hold", retired per B2).
     ///   - Notifications and Health read `CopyBank.Permissions` (see the
     ///     bank's section note for the D6 redraft rationale).
-    static func deniedLine(
-        for step: Step,
-        screenTimeFailure: FocusAuthorizationFailure
-    ) -> String {
-        switch step {
-        case .screenTime:
-            return CopyBank.ScreenTimeFailure.line(for: screenTimeFailure)
+    static func deniedLine(for denial: Denial) -> String {
+        switch denial {
+        case .screenTime(let failure):
+            return CopyBank.ScreenTimeFailure.line(for: failure)
         case .notifications:
             return CopyBank.Permissions.Notifications.denied
         case .health:
@@ -108,46 +122,94 @@ enum PermissionsSequence {
         }
     }
 
+    /// The secondary escape a step offers, if any (C1, 2026-08-13 review).
+    /// Steps 2 and 3 always carry their Not now. Step 1 carries one ONLY
+    /// once a denial has been recorded: before that, Screen Time is the one
+    /// requirement and shows no skip anywhere (comp + B10); after a recorded
+    /// failure, a member whose grant can never succeed (`.restricted`,
+    /// `.accountOrNetwork`) must still have a way forward — the moment 07b's
+    /// recovery affordances used to appear.
+    static func escapeLabel(
+        for step: Step,
+        recordedFailure: FocusAuthorizationFailure?
+    ) -> String? {
+        if let notNow = copy(for: step).notNow { return notNow }
+        if step == .screenTime, recordedFailure != nil {
+            return CopyBank.Permissions.ScreenTime.deniedNotNow
+        }
+        return nil
+    }
+
+    // MARK: Entry state (back-navigation into the sequence)
+
+    struct EntryState: Equatable {
+        let stepIndex: Int
+        let isDone: Bool
+    }
+
+    /// Where the sequence opens (I3, 2026-08-13 review). A forward entry
+    /// starts at step 1. A BACK entry (the member pressed Back on
+    /// `.appSelection`) opens the DONE state — the reviewable checklist of
+    /// live grant facts — never step 1: re-walking the asks would re-prompt
+    /// permissions the member already answered. `.theDeal` consequently
+    /// stays reachable only from before the sequence (the audit back-map),
+    /// consistent with the comp's forward-only step 1.
+    static func entryState(backEntry: Bool, stepCount: Int) -> EntryState {
+        backEntry
+            ? EntryState(stepIndex: max(stepCount - 1, 0), isDone: true)
+            : EntryState(stepIndex: 0, isDone: false)
+    }
+
     // MARK: Connected checklist (done state)
 
     struct ConnectedRow: Equatable {
         let name: String
         let state: String
+        /// The grant fact behind `state` — the view keys the check glyph off
+        /// this so an Off row can never wear a check (I1, 2026-08-13 review).
+        let granted: Bool
+
+        init(name: String, granted: Bool) {
+            self.name = name
+            self.granted = granted
+            self.state = granted
+                ? CopyBank.Permissions.Done.stateOn
+                : CopyBank.Permissions.Done.stateOff
+        }
     }
 
-    /// The done checklist reports the GRANT FACTS: Screen Time is On (the
-    /// done state is only reachable through its grant gate), Notifications
-    /// and Health report what was actually granted, and the Health row exists
+    /// The done checklist reports the GRANT FACTS, all three read LIVE at
+    /// render (I1, 2026-08-13 review): Screen Time from the authorization
+    /// service (a grant can be revoked in Settings between step 1 and done,
+    /// and since C1 a denied member can reach done at all), Notifications
+    /// from the notification center's settings (never the remembered tap),
+    /// Health from the cached probe verdict (the house verdict — Apple hides
+    /// read status, the probe is the only honest read). The Health row exists
     /// only when the member was asked at all — the same Fitness gate as the
     /// step itself. The comp's mock values ("Shield only", Health always
-    /// present) do not ship: one belongs to the register D6 killed, the other
-    /// would report on a permission the member never saw.
+    /// present, everything On) do not ship.
     static func connectedRows(
         includesFitness: Bool,
+        screenTimeGranted: Bool,
         notificationsGranted: Bool,
         healthVerified: Bool
     ) -> [ConnectedRow] {
         typealias Done = CopyBank.Permissions.Done
         var rows: [ConnectedRow] = [
-            ConnectedRow(name: Done.rowScreenTime, state: Done.stateOn),
-            ConnectedRow(
-                name: Done.rowNotifications,
-                state: notificationsGranted ? Done.stateOn : Done.stateOff
-            ),
+            ConnectedRow(name: Done.rowScreenTime, granted: screenTimeGranted),
+            ConnectedRow(name: Done.rowNotifications, granted: notificationsGranted),
         ]
         if includesFitness {
-            rows.append(ConnectedRow(
-                name: Done.rowHealth,
-                state: healthVerified ? Done.stateOn : Done.stateOff
-            ))
+            rows.append(ConnectedRow(name: Done.rowHealth, granted: healthVerified))
         }
         return rows
     }
 
     // MARK: Step copy
 
+    /// What a step RENDERS. Carries no kicker: D18 ruled kickers out of all
+    /// four states (the bank keeps the strings as the register record).
     struct StepCopy {
-        let kicker: String
         let headline: String
         let sub: String
         let cta: String
@@ -162,7 +224,6 @@ enum PermissionsSequence {
         switch step {
         case .screenTime:
             return StepCopy(
-                kicker: Bank.ScreenTime.kicker,
                 headline: Bank.ScreenTime.headline,
                 sub: Bank.ScreenTime.sub,
                 cta: Bank.ScreenTime.cta,
@@ -171,7 +232,6 @@ enum PermissionsSequence {
             )
         case .notifications:
             return StepCopy(
-                kicker: Bank.Notifications.kicker,
                 headline: Bank.Notifications.headline,
                 sub: Bank.Notifications.sub,
                 cta: Bank.Notifications.cta,
@@ -180,7 +240,6 @@ enum PermissionsSequence {
             )
         case .health:
             return StepCopy(
-                kicker: Bank.Health.kicker,
                 headline: Bank.Health.headline,
                 sub: Bank.Health.sub,
                 cta: Bank.Health.cta,
@@ -341,9 +400,13 @@ struct PermissionsSequenceView: View {
     @State private var screenTimeFailure: FocusAuthorizationFailure?
     @State private var notificationsDenied = false
     @State private var healthDenied = false
-    /// The notifications grant fact, captured at request time for the done
-    /// checklist (false when the member skipped via Later / Not now).
-    @State private var notificationsGranted = false
+    /// The notifications grant fact as the notification CENTER reports it,
+    /// read at done-render (I1) — never the remembered tap. `nil` until the
+    /// async settings read resolves (milliseconds); the checklist renders
+    /// once it has.
+    @State private var notificationsAuthorized: Bool?
+    /// Applied once on first appear so a re-render cannot re-run it.
+    @State private var hasAppliedEntryState = false
 
     /// The board ships the espresso instance; `.paper` is the built reversal.
     private let theme = PermissionsTheme.espresso
@@ -364,15 +427,15 @@ struct PermissionsSequenceView: View {
         switch currentStep {
         case .screenTime:
             return screenTimeFailure.map {
-                PermissionsSequence.deniedLine(for: .screenTime, screenTimeFailure: $0)
+                PermissionsSequence.deniedLine(for: .screenTime($0))
             }
         case .notifications:
             return notificationsDenied
-                ? PermissionsSequence.deniedLine(for: .notifications, screenTimeFailure: .cancelled)
+                ? PermissionsSequence.deniedLine(for: .notifications)
                 : nil
         case .health:
             return healthDenied
-                ? PermissionsSequence.deniedLine(for: .health, screenTimeFailure: .cancelled)
+                ? PermissionsSequence.deniedLine(for: .health)
                 : nil
         }
     }
@@ -399,6 +462,18 @@ struct PermissionsSequenceView: View {
                 .padding(.horizontal, PermissionsMetrics.contentInset - PermissionsMetrics.chromeInset)
             }
             .padding(.horizontal, PermissionsMetrics.chromeInset)
+        }
+        .onAppear {
+            guard !hasAppliedEntryState else { return }
+            hasAppliedEntryState = true
+            // Back-entry (Back pressed on .appSelection) opens the DONE
+            // checklist, never step 1 — see PermissionsSequence.entryState.
+            let entry = PermissionsSequence.entryState(
+                backEntry: state.lastNavigationWasBack,
+                stepCount: steps.count
+            )
+            stepIndex = entry.stepIndex
+            isDone = entry.isDone
         }
     }
 
@@ -487,14 +562,8 @@ struct PermissionsSequenceView: View {
 
     private var stepHeader: some View {
         VStack(alignment: .leading, spacing: PermissionsMetrics.headerGap) {
-            // Kicker: rendered from the D6-bound register though the comp's
-            // markup omits it — see the file header for the reversal note.
-            Text(stepCopy.kicker)
-                .font(TitheTypography.suedeKicker)
-                .textCase(.uppercase)
-                .tracking(3.2)
-                .foregroundColor(theme.inkFaint)
-
+            // No kicker (D18 RULED) — the headline stands alone, as the
+            // comp's markup draws it.
             Text(stepCopy.headline)
                 .font(TitheTypography.flowHeadline)
                 .tracking(PermissionsMetrics.headlineTracking)
@@ -530,6 +599,7 @@ struct PermissionsSequenceView: View {
     private var doneContent: some View {
         VStack(spacing: PermissionsMetrics.blockGap) {
             VStack(alignment: .leading, spacing: PermissionsMetrics.headerGap) {
+                // No kicker (D18 RULED) — see the file header.
                 Text(CopyBank.Permissions.Done.headline)
                     .font(TitheTypography.flowHeadline)
                     .tracking(PermissionsMetrics.headlineTracking)
@@ -546,8 +616,13 @@ struct PermissionsSequenceView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .transition(rise)
 
-            connectedChecklist
-                .transition(rise)
+            // The checklist renders once the notification center's settings
+            // read resolves (I1) — the rows are live grant facts, never the
+            // remembered taps.
+            if let notificationsOn = notificationsAuthorized {
+                connectedChecklist(notificationsGranted: notificationsOn)
+                    .transition(rise)
+            }
 
             Spacer(minLength: 0)
 
@@ -556,24 +631,35 @@ struct PermissionsSequenceView: View {
         .padding(.top, PermissionsMetrics.headerGap)
         .padding(.bottom, 8)
         .animation(stepAnimation, value: isDone)
+        .animation(stepAnimation, value: notificationsAuthorized)
+        .task(id: isDone) {
+            guard isDone else { return }
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            let granted: [UNAuthorizationStatus] = [.authorized, .provisional, .ephemeral]
+            notificationsAuthorized = granted.contains(settings.authorizationStatus)
+        }
     }
 
-    private var connectedChecklist: some View {
+    private func connectedChecklist(notificationsGranted: Bool) -> some View {
         let rows = PermissionsSequence.connectedRows(
             includesFitness: includesFitness,
+            screenTimeGranted: focusAuthService.isAuthorized,
             notificationsGranted: notificationsGranted,
             healthVerified: healthKitService.isAuthorized
         )
         return VStack(spacing: 0) {
             ForEach(rows, id: \.name) { row in
                 HStack(spacing: PermissionsMetrics.rowGap) {
-                    Image(systemName: "checkmark")
+                    // The glyph follows the grant fact (I1): an Off row wears
+                    // an empty circle, never the skye check.
+                    Image(systemName: row.granted ? "checkmark" : "circle")
                         .font(TitheTypography.iconInline)
-                        .foregroundColor(TitheColors.skye)
+                        .foregroundColor(row.granted ? TitheColors.skye : theme.inkFaint)
 
                     Text(row.name)
                         .font(TitheTypography.flowBody)
                         .foregroundColor(theme.ink)
+                        .opacity(row.granted ? 1 : 0.55)
 
                     Spacer()
 
@@ -623,11 +709,16 @@ struct PermissionsSequenceView: View {
             .buttonStyle(PressOpacityStyle(pressedOpacity: 0.9))
             .disabled(isRequesting)
 
-            if !isDone, let notNow = stepCopy.notNow {
+            // Steps 2-3 always; step 1 ONLY once a denial is recorded (C1) —
+            // the escape for the member whose grant can never succeed.
+            if !isDone, let escape = PermissionsSequence.escapeLabel(
+                for: currentStep,
+                recordedFailure: currentStep == .screenTime ? screenTimeFailure : nil
+            ) {
                 Button {
                     skipStep()
                 } label: {
-                    Text(notNow)
+                    Text(escape)
                         .font(TitheTypography.flowSecondary)
                         .foregroundColor(theme.inkMuted)
                         .frame(height: PermissionsMetrics.secondaryHeight)
@@ -635,6 +726,7 @@ struct PermissionsSequenceView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PressOpacityStyle(pressedOpacity: 0.5))
+                .accessibilityHint("Continues without this permission")
             }
         }
         .frame(maxWidth: .infinity)
@@ -708,8 +800,9 @@ struct PermissionsSequenceView: View {
                 }
             case .notifications:
                 await NotificationService.shared.requestAuthorization()
-                notificationsGranted = NotificationService.shared.isAuthorized
-                if notificationsGranted {
+                // Advance/deny on the request's outcome; the done checklist
+                // re-reads the notification center itself (I1).
+                if NotificationService.shared.isAuthorized {
                     advanceStep()
                 } else {
                     notificationsDenied = true

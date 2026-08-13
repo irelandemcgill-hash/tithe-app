@@ -596,6 +596,21 @@ enum CopyBank {
     // ban); the Screen Time sub ends without a period (props verbatim);
     // "profile" in the done footnote is the comp's word (the tab is named
     // Settings) — flagged for founder, shipped verbatim.
+    //
+    // PROMISE-BACKING RECORD (D6's report-don't-ship-aspiration clause).
+    // The Notifications sub originally made three promises; verified in code:
+    //   1. "remind you when a session is coming up" — BACKED
+    //      (NotificationService.scheduleScheduleReminder, wired at
+    //      ScheduleService.register). Timing belongs to the session-reminders
+    //      lane (D16: 10-minute, both session types) — this copy states no
+    //      interval on purpose.
+    //   2. "keep you on track" — WAS UNBACKED (no mid-session or on-track
+    //      notification exists; the 2026-07 audit removed the nudges
+    //      deliberately). D15 RULED (founder, 2026-08-13): the on-track
+    //      notification is DROPPED, so the phrase was CUT from the sub —
+    //      never shipped as aspiration.
+    //   3. "let you know when your time has paid off" — BACKED
+    //      (fireSessionComplete on both completion paths).
     // pending review
     enum Permissions {
 
@@ -603,6 +618,8 @@ enum CopyBank {
         static let later = "Later"
 
         enum ScreenTime {
+            /// D18: not rendered (founder ruled kickers out, 2026-08-13);
+            /// retained as the register record.
             static let kicker = "The one requirement"
             static let headline = "Protect the time you set aside."
             static let sub = "Tithe uses Screen Time access to shield the apps you choose during a session"
@@ -615,12 +632,26 @@ enum CopyBank {
             // ("A session cannot hold without this. Open Settings, then
             // Screen Time, and turn on access for Tithe.") duplicates that
             // meaning and says "hold" (retired, B2).
+
+            /// The step-1 escape, revealed ONLY once a denial is recorded
+            /// (C1, 2026-08-13 review): a `.restricted`/`.accountOrNetwork`
+            /// member on a supervised device can never grant, and a step with
+            /// no exit is a lockout. Same words as the sibling steps' Not now
+            /// — no new register. Does not pre-empt B10 (founder-open): the
+            /// happy path still shows no skip anywhere on step 1.
+            static let deniedNotNow = "Not now"
         }
 
         enum Notifications {
+            /// D18: not rendered.
             static let kicker = "The shield"
             static let headline = "Don\u{2019}t leave it to willpower."
-            static let sub = "Allow notifications so Tithe can remind you when a session is coming up, keep you on track, and let you know when your time has paid off."
+            /// D15 (founder, 2026-08-13): "keep you on track" CUT — the
+            /// on-track notification was dropped, and D6's clause forbids
+            /// shipping aspiration. Both remaining promises are backed; no
+            /// interval is stated because the reminder timing is the
+            /// session-reminders lane's (D16).
+            static let sub = "Allow notifications so Tithe can remind you when a session is coming up and let you know when your time has paid off."
             static let cta = "Turn On Notifications"
             static let notNow = "Not now"
             /// Redrafted for D6 (see the section note): states the condition
@@ -632,6 +663,7 @@ enum CopyBank {
         }
 
         enum Health {
+            /// D18: not rendered.
             static let kicker = "Fitness redirect"
             static let headline = "Time spent moving is time well spent."
             static let sub = "Connect Apple Health so Tithe can recognize your workouts and give you credit for showing up offline."
@@ -649,6 +681,10 @@ enum CopyBank {
         }
 
         enum Done {
+            /// Comp DCLogic done-branch kicker. D18: not rendered (founder
+            /// ruled kickers out of all four states, 2026-08-13); retained
+            /// as the register record.
+            static let kicker = "Ready"
             static let headline = "That is everything Tithe needs."
             static let sub = "Set your session. Set your redirect. Begin."
             static let cta = "Set the terms"
@@ -662,6 +698,17 @@ enum CopyBank {
             /// killed, and a checklist that says On over a denial is a lie.
             static let stateOn = "On"
             static let stateOff = "Off"
+        }
+
+        /// Member-visible copy inside the device vignettes (comp verbatim,
+        /// moved from view literals — 2026-08-13 review, M4). The notification
+        /// mock's body is the shield quote pool's closing clause
+        /// (`Redesign.Shield.quotePool[0]`), so the mock depicts a line the
+        /// app can actually send.
+        enum Vignette {
+            static let notificationTitle = "Evening Wind Down Routine Starting Soon"
+            static let notificationBody = "This is the hour it profits you."
+            static let healthCaption = "930 steps recorded.\nThe feed opens at 1,500."
         }
     }
 

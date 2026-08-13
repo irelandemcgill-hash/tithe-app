@@ -566,10 +566,26 @@ class OnboardingState: ObservableObject {
             // Dead branch — no longer reachable in forward flow. Kept so a stray
             // reference doesn't crash; still routes to amount if ever entered.
             return .amount
+        case .appSelection:
+            // Explicit (2026-08-13 review, I3): Back from app selection lands
+            // on the permissions sequence, which detects the back entry
+            // (lastNavigationWasBack) and opens its DONE state — the
+            // reviewable checklist — never step 1, so no permission is
+            // re-prompted. The bare rawValue-1 fallthrough happened to reach
+            // the same case; it is named here so the contract is deliberate
+            // rather than arithmetic, and so a future case insertion cannot
+            // silently change where Back goes.
+            return .familyControls
         case .familyControls:
             // Skip back over the algorithm audit (it manages its own internal
             // navigation and ends/skips forward) — mirroring skipAlgorithmAudit().
             // Without this, a user who skipped the audit gets dropped back into it.
+            // NOTE (I3): DEFENSIVE-ONLY since the permissions sequence took
+            // this slot — the sequence self-chromes and manages Back
+            // internally (steps walk back to step 1, whose Back is hidden by
+            // design), so nothing in its UI calls goBack() at .familyControls.
+            // .theDeal is therefore backward-unreachable from any current UI;
+            // the mapping stays so a stray caller lands somewhere sane.
             return .theDeal
         case .charityPicker:
             return .amount

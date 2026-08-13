@@ -32,7 +32,12 @@ DEST="platform=iOS Simulator,name=$SIMULATOR"
 # first time and removes the shared-state failure class permanently. CI is
 # unaffected (fresh runner either way). Override with TITHE_DD if needed.
 DERIVED_DATA="${TITHE_DD:-$HOME/Library/Developer/Xcode/DerivedData/tithe-shipcheck}"
-XCB=(-derivedDataPath "$DERIVED_DATA")
+# COMPILATION_CACHE_ENABLE_CACHING=NO (2026-08-13, review closeout — same
+# one-line fix the integration branch landed): Xcode's compilation cache is
+# keyed globally, not per DerivedData path, so concurrent worktree gates can
+# serve each other stale objects and produce false FAILs the isolated
+# DerivedData above cannot prevent. Disabling it keeps the gate hermetic.
+XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 
 # Test-count floors.
 #
@@ -384,12 +389,29 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   footnote under-claim; inline denied-line duplicate; fabricated Health row;
 #   routing revert signIn→healthKitPriming; routing revert
 #   fitnessConfig→notifications. Every mutant killed by a named test.
-# MERGE NOTE (flow lanes, same day): sibling lanes (flow-splash +7 → their 815,
-#   flow-manifesto, flow-signin) branched from the same 814. A merge commit's
-#   floor is the SUM of every lane's delta off the shared 814 base — taking
-#   either branch's literal silently lowers the gate (flow-splash x Slice C
-#   precedent above).
-MIN_IOS_TESTS=828
+# 2026-08-13 flow-permissions review closeout (C1/I1/I3/M2): +5 = 833
+#   The step-1 lockout escape (C1): escapeLabel reveals a Not now ONLY once a
+#     denial is recorded — walked with .restricted, the supervised-device
+#     bucket the sim's auto-grant hid (mutant: escape removed → dies by name).
+#   Grant-fact checklist (I1): rows carry granted alongside the state word,
+#     coupled across the whole truth table; Screen Time reads the live
+#     service, never a hardcoded On (mutant: hardcode On → dies).
+#   Back entry (I3): entryState opens the DONE checklist, never step 1
+#     (mutant: back-entry → step 1 → dies), plus the named-case
+#     previousScreen(.appSelection) contract.
+#   Done register pinned incl. the "Ready" kicker (M2).
+#   Mutation-verified: three new mutants + M1 (health gating) re-run as the
+#   regression sentinel — table in the closeout report.
+# MERGE NOTE (flow lanes, same day; arithmetic corrected 2026-08-13 review):
+#   flow-splash's LITERAL is 815 because it was cut mid-flight off the 808
+#   base (808 + 7); its DELTA over the shared 814 base — which already
+#   contains Slice C's +6 that 815 also counts — is +7. A merge commit's
+#   floor is the shared base plus every lane's delta: e.g. flow-permissions x
+#   flow-splash lands at 814 + 19 + 7 = 840, NEVER either branch's literal —
+#   taking a literal silently lowers the gate (flow-splash x Slice C
+#   precedent above). flow-manifesto / flow-signin add their own deltas the
+#   same way.
+MIN_IOS_TESTS=833
 MIN_BACKEND_TESTS=18
 
 FAILED=0

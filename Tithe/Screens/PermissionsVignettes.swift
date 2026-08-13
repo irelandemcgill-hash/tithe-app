@@ -198,7 +198,7 @@ struct PermissionsDeviceVignette: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("Evening Wind Down Routine Starting Soon")
+                    Text(CopyBank.Permissions.Vignette.notificationTitle)
                         .font(TitheTypography.flowMockTitle)
                         .foregroundColor(TitheColors.espressoDeep)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -208,7 +208,7 @@ struct PermissionsDeviceVignette: View {
                         .foregroundColor(TitheColors.espressoDeep.opacity(0.45))
                 }
 
-                Text("This is the hour it profits you.")
+                Text(CopyBank.Permissions.Vignette.notificationBody)
                     .font(TitheTypography.flowMockBody)
                     .lineSpacing(2)
                     .foregroundColor(TitheColors.espressoDeep.opacity(0.72))
@@ -254,7 +254,7 @@ struct PermissionsDeviceVignette: View {
 
                 Spacer()
 
-                Text("930 steps recorded.\nThe feed opens at 1,500.")
+                Text(CopyBank.Permissions.Vignette.healthCaption)
                     .font(TitheTypography.flowFootnote)
                     .lineSpacing(3)
                     .multilineTextAlignment(.center)
