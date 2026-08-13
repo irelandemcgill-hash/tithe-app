@@ -146,3 +146,14 @@ pending." + "Back to shield"). Backdrop enum espresso (radial
 | E5 | New near-espresso families: ground #100B0A, radial #342624/#1A1211/#0E0908, sheet #241A16, scrims rgba(20,14,12,·)/rgba(16,11,10,·), overlay rgba(10,7,6,0.55) | R8-spirit per lane, judgments at site |
 | E6 | Photo backdrop variant → R9 slot (`shieldBackdrop`) if it ships; espresso is the comp default | Lane registers slot, espresso default ships |
 | E7 | "Stay Focused" CTA: an imperative, but names the member's own choice — judged not §2.2 cheering; flag for the founder's copy read regardless | Copy queue |
+
+- **D19 RULED (2026-08-13): calendar sessions start AT THE EVENT TIME**, not at
+  detection. The 10-minute heads-up (D16) fires before the event; the shield
+  engages when the event begins. This resolves the reminders review's I4
+  structurally — the heads-up becomes real on the happy path. Consequence
+  timing changes with it (a session no longer begins up to 15 minutes early),
+  ruled by the founder directly. Implementation: its own scoped lane on the
+  session-reminders terrain AFTER that lane's closeout merges; the start
+  mechanism should ride the same machinery schedule-based sessions use to
+  start at a wall-clock time, not a new invention. E4 (shield ended-copy
+  transfer line): founder deferred — remains open.
