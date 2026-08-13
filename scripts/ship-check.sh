@@ -867,7 +867,86 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   edit — table in the lane report): manifesto skipped, manifesto
 #   re-orphaned, familyControls Back → theDeal, fitnessConfig →
 #   .notifications (paywall skipped).
-MIN_IOS_TESTS=933
+# 2026-08-13 calendar-timing lane (founder ruling D19): +12 = 939
+#   Calendar sessions start AT THE EVENT TIME, not at detection. Detection now
+#   stages the D16 heads-up (unchanged) AND registers the event-time start with
+#   the SAME DeviceActivityCenter machinery schedule-based sessions ride (a
+#   Pattern-3 one-off interval, "tithe.calendar.session.{start}.{eventId}");
+#   the monitor extension engages the shield when the event begins, and the
+#   SessionService chokepoint starts the in-app session on the first rescan
+#   pass inside the live window (foreground or the ~15-minute BG cadence),
+#   sized now -> event end. The early-start window is gone: no member loses
+#   up to 15 pre-event minutes. All in CalendarServiceTests:
+#    1 testTriggerRefusesAnEventThatHasNotBegun — D19's belt at the trigger
+#      itself (REPLACES testTriggerDuration_futureStart_coversUntilEventEnd,
+#      which pinned the retired early start as intended; count-neutral swap)
+#    1 testTriggerDuration_lateStart_coversTheRemainderOfTheWindow — a late
+#      chokepoint start covers the remainder, never the event's own length
+#    1 testDetectionDoesNotStartASessionForAFutureEvent — dies if
+#      start-at-detection returns through ingest
+#    1 testIngestStartsTheSessionThroughTheChokepointOnceTheEventBegins —
+#      injected clock; the start IS startSession (source recorded .calendar)
+#    1 testADeletedEventCancelsItsRegisteredStart — the start follows the
+#      alert's lifecycle (cancel on rescan, stable identifier)
+#    1 testAMovedEventReRegistersItsStartAndAnUnmovedOneDoesNotStack — the
+#      D16 dedup discipline extended to starts
+#    1 testRescanIsANoOpWhenCalendarSyncIsOff — inherited m1: the pin deleted
+#      with the I2 closeout's bug-blessing test, restored
+#    1 testAlertSweepAlwaysIncludesTheStartedEventsOwnAlert — inherited m2:
+#      the zero-length edge the coverage predicate can never claim
+#    1 testHeadsUpAndEventTimeStartCoexistUntilTheEventBegins — the D19
+#      point: the ping fires at T-10, the start at T; nothing eats the ping
+#    1 testStartActivityNameRoundTrips — the (event, start-time) identity in
+#      the activity name, dotted EventKit IDs included; foreign names nil
+#    1 testReconcileStartsTable — register-new / keep-unchanged / cancel-
+#      vanished / never-touch-foreign / no-zero-length, one table
+#    1 testReconcileNeverCancelsAStartThatHasAlreadyFired — stopping a live
+#      interval delivers no intervalDidEnd and strands its shields (audit-P1
+#      class); with testDisablingCalendarSyncCancelsRegisteredFutureStarts
+#      (below) pinning the disable side of the same rule
+#    1 testDisablingCalendarSyncCancelsRegisteredFutureStarts — I2's
+#      discipline extended: sync off sweeps alerts AND future starts
+#   Mutation table in the lane report: 7 mutants (start-at-detection revert;
+#   candidate never fires; cancellation dropped; sync-off guard dropped;
+#   own-alert sweep demoted to the coverage predicate; detection-time alert
+#   cancel restored; fired-start cancellation unleashed), each applied,
+#   observed killing the named tests, reverted by inverse edit.
+# 2026-08-13 calendar-timing review closeout (I1/I2 + minors): +4 = 943
+#   I1 the calendar interval no longer steals shield ownership from a live
+#      SCHEDULE window: sessionIsActive is false while a backgrounded schedule
+#      shields, so the isActive-only deference let a synced meeting take
+#      ownerActivity and its end clear the schedule's shields hours early.
+#      The deference/teardown predicates moved to ShieldIntervalArbitration in
+#      ManagedSettingsStore+Tithe.swift — a file compiled into BOTH the app and
+#      DeviceActivityMonitorExtension — so the extension executes exactly what
+#      the suite pins.
+#      1 testCalendarStartDefersToARunningSessionAndAScheduleOwnedShield
+#   I2 sub-15-minute events register an interval padded to the DeviceActivity
+#      minimum (max(end, start+15min)) — pre-padding they got neither shield
+#      nor dependable session, a coverage regression from the pre-D19 early
+#      start. The in-app session still sizes now -> event end; the padded
+#      interval's late end is inert by ownership arbitration.
+#      1 testAShortEventRegistersThePlatformMinimumButTheSessionEndsWithTheEvent
+#      1 testAPaddedIntervalEndClearsNothingASessionOrScheduleOwns (the traced
+#        interaction: session owner refuses the padded name; nil owner is the
+#        legacy clear of an already-emptied store)
+#   Minors: calendarPendingEvent staged from the start CANDIDATE, never a
+#      merely-detected future event (RedirectRecommendationEngine reads it as
+#      current context) — pinned inside the existing detection test; malformed
+#      calendar-prefixed names (ours alone, unexpirable) are swept:
+#      1 testReconcileSweepsMalformedCalendarPrefixedNames
+#   Mutation-verified: 4 new mutants + mutant G re-run as regression sentinel
+#   — table in the closeout report.
+# 2026-08-13 MERGE NOTE (11): integration is at 933 (D14 re-sequence's +6
+#   landed after this lane branched at b2fcc1b, base 927). This lane's delta
+#   is +16 (+12 D19, +4 closeout). A merge that takes either side's literal
+#   silently lowers the gate; the merged floor is the SUM of integration and
+#   this lane's delta: 933 + 16 = 949. The gate on the merge commit must land
+#   exactly there. On THIS branch the gate lands exactly 943 (927 + 16).
+# 2026-08-13 MERGE NOTE (12): calendar-timing (+12 D19 +4 closeout) branched
+#   at b2fcc1b (base 927); D14 (+6) landed on integration afterward.
+#   933 + 16 = 949. Gate on this merge commit must land exactly here.
+MIN_IOS_TESTS=949
 MIN_BACKEND_TESTS=18
 
 FAILED=0

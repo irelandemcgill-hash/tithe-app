@@ -452,14 +452,15 @@ final class NotificationService: ObservableObject {
     /// Gated by the Reminders category preference — the same gate the schedule
     /// path respects. Identifier is stable per eventId (dedup on rescan).
     ///
-    /// Timing caveat, stated plainly: the calendar session itself starts at
-    /// DETECTION (`CalendarService.triggerIfAllowed` runs the session from now
-    /// to the event's end, up to 15 minutes early), so on the happy path the
-    /// session is already protecting the event when this alert would fire.
-    /// `CalendarService.ingest` therefore cancels the alert of EVERY event the
-    /// started session's window covers — the alert that survives to fire is
-    /// the one for a session that has NOT yet started (priority-locked behind
-    /// a running session, or a rescan that has not fired yet). "Starts in 10
+    /// Timing, stated plainly (D19): the calendar session starts AT THE EVENT
+    /// TIME — detection stages this alert and registers the wall-clock start,
+    /// and starts nothing. On the happy path the alert therefore FIRES at
+    /// T−10 as a true statement about a session that has not yet begun; the
+    /// event-time start is what consumes it (the sweep in
+    /// `CalendarService.ingest` runs when a session actually starts, keyed to
+    /// that session's real window — not at detection). An alert still pending
+    /// at start time — a covered second meeting, or the started event's own
+    /// on the zero-length edge — comes down in that sweep. "Starts in 10
     /// minutes" is measured against the event start in both bodies.
     func scheduleCalendarAlert(eventId: String, sessionStartDate: Date) {
         guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else { return }
