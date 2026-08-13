@@ -507,11 +507,20 @@ final class ImagerySlotRegistryTests: XCTestCase {
     /// The mount inventory, as a single literal. A `mounted` flag is
     /// load-bearing in both directions — flipping `homeHero` on spends
     /// Firestore reads and downloads on an image no surface displays;
-    /// flipping `welcomeBackdrop` off strips the live welcome surface back to
-    /// a plain ground — so changing either must be a deliberate act with a
-    /// surface attached, not a drive-by.
-    func testExactlyTheWelcomeSlotIsMountedToday() {
-        XCTAssertEqual(ImagerySlot.allCases.filter(\.isMounted), [.welcomeBackdrop])
+    /// flipping `welcomeBackdrop` or a manifesto beat off strips a live
+    /// surface back to a plain ground — so changing any of them must be a
+    /// deliberate act with a surface attached, not a drive-by.
+    ///
+    /// (Updated 2026-08-12, flow-manifesto lane: the five beat slots joined
+    /// the inventory in the same change that mounted them on ManifestoView —
+    /// the deliberate-act-with-surface rule this pin exists to enforce.)
+    func testTheMountInventoryIsExactlyTheWelcomeAndManifestoSlots() {
+        XCTAssertEqual(
+            ImagerySlot.allCases.filter(\.isMounted),
+            [.welcomeBackdrop,
+             .manifestoBeat1, .manifestoBeat2, .manifestoBeat3,
+             .manifestoBeat4, .manifestoBeat5]
+        )
     }
 
     func testAnAspectContractCarriesItsRatioAsLoadBearingData() {
@@ -546,7 +555,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
 
 final class ImageryScrimTests: XCTestCase {
 
-    private let scrims: [ImagerySlotContract.Scrim] = [.editorialFade, .backdrop]
+    private let scrims: [ImagerySlotContract.Scrim] = [.editorialFade, .backdrop, .manifestoWash]
 
     /// R9's central promise: "no rotated image can break text contrast."
     ///
@@ -555,9 +564,15 @@ final class ImageryScrimTests: XCTestCase {
     /// the worst possible photograph, not over the ones we happen to have.
     /// Sampled densely so a future stop edit that dips below the floor cannot
     /// slip between assertions.
+    ///
+    /// `.manifestoWash` is EXCLUDED deliberately, not overlooked: its
+    /// founder-set 0.56 sits below this floor by design, and its guarantee is
+    /// AA LARGE for the manifesto's 28pt beat copy — measured from the live
+    /// palette in `ManifestoTests.testTheBeatCopyClearsAALargeOverTheWorst
+    /// Photograph`, with the judgment recorded at the ramp's declaration.
     func testEveryTextBearingBandClearsTheAAFloor() {
         let floor = ImagerySlotContract.Scrim.legibilityFloor
-        for scrim in scrims {
+        for scrim in scrims where scrim != .manifestoWash {
             let band = scrim.photographicBand
             for step in 0...1000 {
                 let y = CGFloat(step) / 1000.0
@@ -687,6 +702,10 @@ final class ImageryScrimTests: XCTestCase {
         XCTAssertNil(
             ImagerySlotContract.Scrim.backdrop.dissolve,
             "a backdrop runs to its own frame edge — masking it would fade it into nothing"
+        )
+        XCTAssertNil(
+            ImagerySlotContract.Scrim.manifestoWash.dissolve,
+            "the manifesto's beat images run full-bleed to the screen edge — the comp masks nothing"
         )
         // comp: mask-image linear-gradient(180deg, #000 0%, #000 50%,
         //       rgba(0,0,0,0.5) 64%, rgba(0,0,0,0) 78%)

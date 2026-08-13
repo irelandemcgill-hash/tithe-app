@@ -32,7 +32,11 @@ DEST="platform=iOS Simulator,name=$SIMULATOR"
 # first time and removes the shared-state failure class permanently. CI is
 # unaffected (fresh runner either way). Override with TITHE_DD if needed.
 DERIVED_DATA="${TITHE_DD:-$HOME/Library/Developer/Xcode/DerivedData/tithe-shipcheck}"
-XCB=(-derivedDataPath "$DERIVED_DATA")
+# COMPILATION_CACHE_ENABLE_CACHING=NO: -derivedDataPath does NOT isolate the
+# shared compilation cache — a concurrent worktree's uncommitted sources poisoned
+# a gate with symbols that exist nowhere in the gated tree (2026-08-13 incident:
+# 554/5 false FAIL citing a sibling lane's file). Hermetic verdicts require it.
+XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 
 # Test-count floors.
 #
@@ -357,7 +361,42 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   monthly-standard and imagery. Sum of every lane's delta over base 746:
 #   746 + 10 + 20 + 32 + 6 = 814. The gate on this merge commit must land
 #   exactly here.
-MIN_IOS_TESTS=814
+# 2026-08-12 flow-manifesto (flow board 03, five-beat manifesto): +17 = 831
+#   ManifestoTests.swift — the surface's pure seams; the view (cross-fade,
+#   beat-in rise, layout) stays review-only per the house convention.
+#    4 ManifestoCopyTests — every beat sentence verbatim (founder-authored;
+#      transcription drift is a copy defect); the D3 RULED closer ("You
+#      already know what it's worth. Now reclaim it.") pinned FOR and the
+#      comp's typo'd fallback pinned AGAINST; beat 5's three lines AS the
+#      §2.1 method order (Future → Fitness → Philanthropy); Skip / Continue /
+#      "Set the terms" (D5 clears the wording for this surface).
+#    8 ManifestoFlowTests — the comp's per-sentence weights (500/400) and
+#      the | / || gap notation as one table; each beat on its OWN R9 slot in
+#      order; Skip lands on the FINAL beat; advance walks 0..4 and clamps;
+#      previous clamps at 0 where the chevron does not exist; tap-any-dot
+#      jumps and clamps; the CTA morphs (outline "Continue" -> filled cream
+#      "Set the terms") only on the last beat; dot geometry 22x5@1.0 vs
+#      5x5@0.34 with "Beat N of 5" labels.
+#    4 ManifestoSlotContractTests — the five D12 slots share the manifesto
+#      contract (fill, center focal, own bundled default, .manifestoWash,
+#      MOUNTED); the wash never thins below the board's 0.56 anywhere (1000
+#      samples) and is FLAT 0.56 through the copy field; the ramp's bottom
+#      is the comp's separate bottom gradient folded exactly (0.802 at the
+#      edge, linear through 0.681 at the band's midpoint); the AA-LARGE
+#      guarantee recomputed from the live palette (28pt white beat copy over
+#      the 0.56 wash on a pure-white photograph), with the 17pt closer's
+#      shortfall vs AA-normal bounded on BOTH sides so the recorded judgment
+#      cannot silently go stale.
+#    1 ManifestoOnboardingScreenTests — .manifesto frozen at rawValue 22
+#      (tail append), self-chromed, no config progress bar. Flow WIRING is
+#      deliberately absent: NEEDS_CONTEXT (no sign-in -> permissions edge
+#      exists in the current flow) — see the lane report.
+#   Mutation-verified, 6 mutants (M1-M6 in the file header), each applied,
+#   observed killing the named test, reverted by inverse edit: the closer
+#   reverted to the comp's typo; beat-5 lines shuffled; skipTarget 0; the
+#   wash ramp zeroed (the unguarded-image mutant); the CTA morph dropped;
+#   a beat slot registered unmounted.
+MIN_IOS_TESTS=831
 MIN_BACKEND_TESTS=18
 
 FAILED=0

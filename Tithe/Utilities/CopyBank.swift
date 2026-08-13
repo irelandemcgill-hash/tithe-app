@@ -27,6 +27,54 @@ import Foundation
 enum CopyBank {
 
     // ============================================================
+    // MARK: 0. Manifesto (first-run five-beat sequence)
+    // ============================================================
+    // Founder-authored, transcribed EXACTLY from the flow board comp
+    // ("Tithe Manifesto.dc.html", 2026-08-12 intake) — the beat copy is not
+    // editable prose, it is the manifesto. The closer is the D3 founder
+    // ruling (2026-08-12), which supersedes the comp's typo'd fallback
+    // ("You already know what its worth, now reclaim it."). "Set the terms"
+    // is allowed here per D5 — R5 ("Take Your Tithe") is scoped to the
+    // idle-Home action only.
+    // pending review
+
+    enum Manifesto {
+        /// Beat 1 — one sentence, medium.
+        static let beat1Line1 = "For those who know what their attention is worth."
+
+        /// Beat 2 — indictment, medium then roman.
+        static let beat2Line1 = "The apps on your phone were not built for you."
+        static let beat2Line2 = "They were built on you."
+
+        /// Beat 3 — the value claim.
+        static let beat3Line1 = "Your attention was never free."
+        static let beat3Line2 = "It has always created value."
+        static let beat3Line3 = "Just rarely for you."
+
+        /// Beat 4 — the turn.
+        static let beat4Line1 = "Tithe changes that."
+        static let beat4Line2 = "You name the price."
+        static let beat4Line3 = "You decide where the value goes."
+
+        /// Beat 5 — the three paths, in the §2.1 method order (Future →
+        /// Fitness → Philanthropy, founder ruling R3): these three lines ARE
+        /// that order on this surface, so reordering them is a rulings
+        /// violation, not a style choice. Pinned by ManifestoTests.
+        static let beat5Line1 = "Your future."
+        static let beat5Line2 = "Your fitness."
+        static let beat5Line3 = "A cause you believe in."
+
+        /// Beat 5's sentence-case closer — the D3 RULED text, exactly.
+        static let closer = "You already know what it's worth. Now reclaim it."
+
+        /// Chrome.
+        static let skip = "Skip"
+        static let ctaContinue = "Continue"
+        /// Final beat's filled CTA (D5 clears this wording for this surface).
+        static let ctaFinal = "Set the terms"
+    }
+
+    // ============================================================
     // MARK: 1. Sign In
     // ============================================================
     // Members never see raw error plumbing. Register: states the
