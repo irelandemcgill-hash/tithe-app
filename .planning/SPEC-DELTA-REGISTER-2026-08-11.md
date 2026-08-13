@@ -307,3 +307,20 @@ have kept truncating at $100 after the policy moved.
   already carry the fact. The Shield lane's ended state is now unblocked and
   ships with headline + figure + "to <method>" + "Back to shield", nothing
   else.
+
+  **AMBIGUITY FLAGGED — the Shield lane must not resolve this on its own.**
+  The founder's words were: *"The shield's ended state (E4) - remove it
+  entirely. its redundant and unnecessary."* Two readings survive that
+  sentence. **(i)** Remove the LINE — the reading recorded above, taken
+  because the E4 row is itself about that one sentence. **(ii)** Remove the
+  ENDED STATE SCREEN — also coherent, and arguably the more literal reading
+  of "the shield's ended state … remove it entirely": after an early exit the
+  member could land straight on Home, which already renders the stake, its
+  destination, and the unsettled line. A dedicated confirmation screen that
+  repeats what Home shows a second later is exactly the kind of redundancy the
+  founder has been cutting.
+  Nothing is blocked by the ambiguity today: **E4's copy exists only in the
+  comp, not in shipped code** (verified 2026-08-13 — zero matches for "shows
+  on Home once it is pending" in `Tithe/`), and the Shield lane is not
+  dispatched. But reading (ii) changes the lane's shape, not just its copy, so
+  the lane must carry the founder's answer, not this interpretation. Asked.
