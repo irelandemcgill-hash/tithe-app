@@ -417,6 +417,32 @@ enum CopyBank {
         static let upcomingToday = "Today"
         // pending review
         static let upcomingTomorrow = "Tomorrow"
+
+        // ── Task B4 insight strings (2026-08-13, spec §8.16) ────────────────
+        // The ONE Home insight. The comp's `insight`/`insightSub` defaults,
+        // verbatim (the comp supersedes §8.16's own example headline "Your
+        // strongest hours are before noon." — extraction procedure: the comp
+        // is the design source of record). The headline is a fact about the
+        // member's pattern, never a judgment (§2.2); the sub-line's figure is
+        // COMPUTED by `LedgerNarrative` — these strings render at all only
+        // when the §8.16 honesty bars are met, and the module is otherwise
+        // absent (no placeholder).
+
+        /// The before-noon insight headline.
+        // pending review
+        static let insightBeforeNoonHeadline = "Your attention is clearest before noon."
+
+        /// The insight sub-line. Placeholder: the computed before-noon
+        /// duration ("18h 34m") via `LedgerNarrative.formatDuration`. The
+        /// sentence hardcodes "this month" because the computation is
+        /// month-window-only (the §8.13 module's own period gate).
+        // pending review
+        static let insightBeforeNoonDetailFormat = "%@ reclaimed before noon this month."
+
+        /// The insight's quiet route into Clarity (§8.16: "Tap routes to
+        /// Clarity"). Comp: a text button with a trailing arrow.
+        // pending review
+        static let insightSeePatternsCTA = "See patterns"
     }
 
     /// Rotating dashboard greetings selected via `randomDashboard()`.

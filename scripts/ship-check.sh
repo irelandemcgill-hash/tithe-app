@@ -410,7 +410,38 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #        line and nil where the unreadable sentence belongs).
 #     M9 makeInputs conflates isActive with isRunningFocusSession: killed by
 #        the P0-3 row (.fitnessConsequenceActive must resolve .idle).
-MIN_IOS_TESTS=830
+# 2026-08-13 home-rebuild B4 (the one honest Home insight, §8.16): +7 = 837
+#   7 HomeInsightTests — LedgerNarrative.beforeNoonInsight (pure: sessions
+#   in, Insight? out) and the HomeView.showsInsight mount gate:
+#     testBeforeNoonInsightRequiresAMeaningfulSplit — the plan's seed test:
+#       ≥10 sessions AND ≥60% before-noon share → headline + COMPUTED
+#       sub-line verbatim; a 2-session month → nil, no placeholder (§8.16).
+#     testInsightDetailCarriesTheComputedFigureNotAConstant — two months,
+#       two figures ("9h…" / "14h 30m…"); no constant satisfies both.
+#     testShareIsComputedOverTheMonthsWholeFocusTime — the denominator is
+#       before + after (the hero's own seconds): 5h/9h = 56% → nil, and the
+#       failure message names the wrong-denominator arithmetic; 6h/10h at
+#       exactly 10 sessions renders (both bars inclusive).
+#     testTenSessionsIsTheFloor — 9 sessions at a 100% share → nil; empty
+#       history → nil (§2.3: behavioral conclusions are never fabricated).
+#     testSessionsSpanningNoonSplitAtTheBoundary — 09:00–13:00 splits 3h/1h
+#       (36h figure printed); ten 11:00–13:00 sessions read 50% → nil. Kills
+#       whole-session classifiers in both directions.
+#     testInsightCountsOnlyThisMonthsRealSessions — .interrupted excluded,
+#       prior-month sessions excluded, and .week/.quarter periods → nil
+#       (the sentence says "this month"; §8.13's own period-gate rationale).
+#     testInsightNeverRendersOnARecordlessState — showsInsight == showsRecord
+#       across all 11 states, both directions: no insight in .empty or
+#       .unreadable, and B4 widens none of B3's page logic.
+#   Mutation-verified, four mutants, each reverted by inverse edit:
+#     M1 Insight.minimumSessions 10 → 3: killed twice (the 9-session floor
+#        row and the interrupted-sessions row both render).
+#     M2 share denominator → (total − beforeNoon): killed by the 5h/4h row
+#        (125% renders where 56% must not) and the 50%-spanning row.
+#     M3 showsInsight hardcoded true: killed by the .empty equality row.
+#     M4 detail fabricated as the constant "18h 34m reclaimed before noon
+#        this month.": killed on four rows — every computed figure disagrees.
+MIN_IOS_TESTS=837
 MIN_BACKEND_TESTS=18
 
 FAILED=0

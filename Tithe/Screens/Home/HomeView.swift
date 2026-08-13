@@ -134,6 +134,7 @@ struct HomeView: View {
     @State private var showLedgerFromReceipt = false
     @State private var showLedgerFromLine = false
     @State private var showSchedule = false
+    @State private var showClarityFromInsight = false
     @State private var showUpsellModal = false
     @AppStorage("tithe.upsell.dismissed") private var hasSeenUpsell = false
 
@@ -253,6 +254,24 @@ struct HomeView: View {
         case .empty, .unreadable: return false
         default:                  return true
         }
+    }
+
+    /// §8.16's mount gate (Task B4): the insight renders exactly where the
+    /// record does. The insight is a record-derived conclusion, and the two
+    /// record-less states are the two places a conclusion would be a
+    /// fabrication — `.empty` has nothing to conclude from and `.unreadable`
+    /// has nothing READABLE to conclude from (§2.3: behavioral conclusions
+    /// are on the never-fabricate list). Delegating to `showsRecord` rather
+    /// than re-listing states means B4 can never widen B3's page logic by
+    /// drifting out of sync with it; `HomeInsightTests` pins the equality in
+    /// both directions.
+    ///
+    /// (The comp's own `showRecord` also excludes the shield-failure state;
+    /// B3 deliberately diverged there — §8.19's inline-trouble rule keeps
+    /// the record during operational trouble — and the insight follows B3's
+    /// gate, not the comp's, per the task's do-not-widen/do-not-fork rule.)
+    static func showsInsight(for state: HomeState) -> Bool {
+        showsRecord(for: state)
     }
 
     // MARK: - Record models (pure)
@@ -531,6 +550,11 @@ struct HomeView: View {
                 // owner; this is the upcoming card's "View schedule" reach.
                 ScheduleMonthView()
             }
+            .navigationDestination(isPresented: $showClarityFromInsight) {
+                // §8.16: the insight's tap routes to Clarity — same R11
+                // contextual-entry idiom as the schedule reach above.
+                ClarityHomeView()
+            }
     }
 
     private var homeSurface: some View {
@@ -746,22 +770,43 @@ struct HomeView: View {
 
     /// The comp's reflective panel (#3A2A1E, rounded top — kept verbatim: the
     /// value is neither the ground family R8 remapped nor its derivative, the
-    /// `tabBarFill`/`cardWash` precedent). Today it holds only the contextual
-    /// upcoming session (§8.4, comp: inside the panel for the active state);
-    /// Task B4 mounts the one Clarity insight (§8.16) above it. Renders only
-    /// when it has content — an empty reflective surface is an empty module
-    /// (§8.2).
+    /// `tabBarFill`/`cardWash` precedent). It holds the one Clarity insight
+    /// (§8.16, Task B4) above the contextual upcoming session (§8.4, comp:
+    /// inside the panel for the active state) — the comp's own stacking, 44pt
+    /// between them. Renders only when it has content — an empty reflective
+    /// surface is an empty module (§8.2), and the insight's own absence is
+    /// the §8.16 rule, not a loading state.
+    ///
+    /// The insight passes through `showsInsight(for:)` (== `showsRecord`);
+    /// the upcoming card keeps B3's narrower `.active`/`.upcoming` gate.
+    /// Neither widens the other's states.
     @ViewBuilder
     private func actThree(for state: HomeState, now: Date) -> some View {
-        if let upcoming, state == .active || state == .upcoming {
+        let insight = Self.showsInsight(for: state) ? ledgerNarrative?.insight : nil
+        let upcomingContext = (state == .active || state == .upcoming) ? upcoming : nil
+        if insight != nil || upcomingContext != nil {
             VStack(alignment: .leading, spacing: 0) {
-                HomeUpcomingCard(
-                    name: Self.upcomingWhenLine(for: upcoming.start, now: now),
-                    whenLine: Self.upcomingTimeLine(start: upcoming.start, end: upcoming.end),
-                    appCount: upcoming.appCount,
-                    stake: upcoming.stake,
-                    viewSchedule: { showSchedule = true }
-                )
+                if let insight {
+                    HomeInsightCard(
+                        insight: insight,
+                        // Contextual entry, the R11 precedent the upcoming
+                        // card's "View schedule" set: Clarity's tab stays
+                        // the owner; §8.16's tap routes there from here.
+                        seePatterns: { showClarityFromInsight = true }
+                    )
+                }
+                if insight != nil, upcomingContext != nil {
+                    Spacer().frame(height: 44)   // comp: the panel's block gap
+                }
+                if let upcomingContext {
+                    HomeUpcomingCard(
+                        name: Self.upcomingWhenLine(for: upcomingContext.start, now: now),
+                        whenLine: Self.upcomingTimeLine(start: upcomingContext.start, end: upcomingContext.end),
+                        appCount: upcomingContext.appCount,
+                        stake: upcomingContext.stake,
+                        viewSchedule: { showSchedule = true }
+                    )
+                }
             }
             .padding(.top, 36)
             .padding(.horizontal, 26)

@@ -286,6 +286,34 @@ struct LedgerNarrative: Equatable {
         }
     }
 
+    // MARK: - Insight (UI spec §8.16, Slice B Task B4)
+
+    /// The one Home insight — a fact about the member's pattern, computed
+    /// from real session history or absent entirely. §8.16's closing rule is
+    /// the type's whole design: *"If Tithe does not have enough data for a
+    /// meaningful conclusion: Do not render the insight module. No
+    /// placeholder is required."* A behavioral conclusion is on §2.3's
+    /// never-fabricate list by name, so the bars below are inclusive floors
+    /// under an honest claim, not tuning knobs: fewer than ten counted
+    /// sessions is a handful, not a pattern, and a month that is not
+    /// MOSTLY before noon does not have its "clearest" hours there.
+    ///
+    /// Only this one insight ships in Slice B; the comp's second example
+    /// ("weekday sessions last 38 minutes longer") is a follow-on.
+    struct Insight: Equatable {
+        /// "Your attention is clearest before noon." — `CopyBank.Home`.
+        let headline: String
+        /// "18h 34m reclaimed before noon this month." — the computed
+        /// figure inside the bank's template, never a constant.
+        let detail: String
+
+        /// The honesty bars (§8.16 "enough data for a meaningful
+        /// conclusion", made concrete). Both inclusive: ten sessions and a
+        /// 60% share are exactly enough, nine and 59% are exactly not.
+        static let minimumSessions = 10
+        static let minimumBeforeNoonShare = 0.6
+    }
+
     // MARK: - Fields
 
     let periodLabel: String
@@ -348,6 +376,16 @@ struct LedgerNarrative: Equatable {
     ///      (a lifetime total printed under a monthly label).
     ///   3. Both.
     let monthlyStandard: MonthlyStandard?
+
+    /// The one Home insight (§8.16), or nil — which is the common case and
+    /// the honest one. Nil whenever the month clears neither or only one of
+    /// `Insight`'s two bars, whenever the period is not `.month` (the detail
+    /// sentence says "this month", so any other window would be a period
+    /// word that is not the period), and trivially for an empty history.
+    /// The record-less page states (`.empty`/`.unreadable`) are the VIEW's
+    /// gate — `HomeView.showsInsight(for:)` — because readability is a fact
+    /// about the consequence store, which this pure layer never reads.
+    let insight: Insight?
 
     // MARK: - Copy Templates
     //
@@ -611,8 +649,111 @@ struct LedgerNarrative: Equatable {
             // time, and reading the same canonical monthly figure per R7).
             monthlyStandard: period == .month
                 ? MonthlyStandard.make(standardHours: monthlyStandardHours, focusSeconds: focusSeconds)
-                : nil
+                : nil,
+            insight: beforeNoonInsight(
+                sessions: sessions, period: period, now: now, calendar: calendar
+            )
         )
+    }
+
+    // MARK: - Insight (pure — §8.16, Task B4)
+
+    /// The before-noon insight, or nil. Counts the SAME sessions the monthly
+    /// focus figure counts — the calendar month containing `now`, windowed by
+    /// `endedAt`, outcomes `.completed`/`.earlyExit` only — so the insight
+    /// can never describe a different month than the hero states.
+    ///
+    /// The share's denominator is the month's WHOLE counted focus time
+    /// (`durationSeconds` summed — literally `focusSeconds`' arithmetic).
+    /// share = beforeNoon ÷ (beforeNoon + afterNoon); computing it against
+    /// anything narrower (the afternoon alone, the session count) inflates a
+    /// middling month into a claim, which is the §2.3 fabrication class.
+    ///
+    /// Deliberately not `private`: `HomeInsightTests` exercises the bars,
+    /// the denominator, and the noon split through `compute`, but the
+    /// signature is the seam the plan names and the reviewer re-runs.
+    static func beforeNoonInsight(
+        sessions: [FocusSession],
+        period: Period,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> Insight? {
+        // The detail sentence says "this month" — under any other period the
+        // sentence would be a period word that is not the period (§8.13's
+        // own gate, same rationale).
+        guard period == .month else { return nil }
+
+        let window = Self.window(for: .month, containing: now, calendar: calendar)
+        let counted = sessions.filter {
+            window.contains($0.endedAt)
+                && ($0.outcome == .completed || $0.outcome == .earlyExit)
+        }
+        guard counted.count >= Insight.minimumSessions else { return nil }
+
+        let beforeNoon = counted.reduce(0.0) {
+            $0 + beforeNoonSeconds(of: $1, calendar: calendar)
+        }
+        let total = Double(counted.reduce(0) { $0 + $1.durationSeconds })
+        guard total > 0,
+              beforeNoon / total >= Insight.minimumBeforeNoonShare
+        else { return nil }
+
+        // Truncated, never rounded up — crediting 18h 34m 59s as 18h 35m
+        // would print time the member has not held (§2.3, the monthly
+        // standard's own truncation rule).
+        return Insight(
+            headline: CopyBank.Home.insightBeforeNoonHeadline,
+            detail: String(
+                format: CopyBank.Home.insightBeforeNoonDetailFormat,
+                formatDuration(seconds: Int(beforeNoon.rounded(.down)))
+            )
+        )
+    }
+
+    /// One session's seconds attributed to before-noon. Noon is a BOUNDARY,
+    /// not a bucket: a 09:00–13:00 session contributes 3h before and 1h
+    /// after, where any whole-session classifier would call it all one or
+    /// all the other and be wrong by hours in a month of spanning sessions.
+    ///
+    /// The clock placement comes from `startedAt`/`endedAt`; the seconds
+    /// credited are `durationSeconds` (the canonical focus figure) scaled by
+    /// the interval's before-noon fraction, so this attribution sums exactly
+    /// to the same total the hero renders. Multi-day intervals accumulate
+    /// each touched day's [start-of-day, noon) overlap; noon is resolved per
+    /// day through the calendar (never `dayStart + 12h`, which drifts an
+    /// hour on DST transition days).
+    private static func beforeNoonSeconds(
+        of session: FocusSession, calendar: Calendar
+    ) -> Double {
+        let start = session.startedAt
+        let end = session.endedAt
+        let length = end.timeIntervalSince(start)
+        guard length > 0 else {
+            // Degenerate record (zero or inverted interval): place the whole
+            // duration where the session ended — the one clock fact it has.
+            let noon = calendar.date(
+                bySettingHour: 12, minute: 0, second: 0, of: end
+            ) ?? end
+            return end < noon ? Double(session.durationSeconds) : 0
+        }
+
+        var overlap: TimeInterval = 0
+        var dayStart = calendar.startOfDay(for: start)
+        while dayStart < end {
+            let noon = calendar.date(
+                bySettingHour: 12, minute: 0, second: 0, of: dayStart
+            ) ?? dayStart
+            let overlapStart = max(start, dayStart)
+            let overlapEnd = min(end, noon)
+            if overlapEnd > overlapStart {
+                overlap += overlapEnd.timeIntervalSince(overlapStart)
+            }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: dayStart),
+                  next > dayStart
+            else { break }
+            dayStart = next
+        }
+        return Double(session.durationSeconds) * (overlap / length)
     }
 
     // MARK: - Reclaimed (pure)

@@ -1429,7 +1429,10 @@ final class DashboardLedgerOrderTests: XCTestCase {
             focusDeltaLine: nil,
             // No member-set standard: this fixture is about impact-line ORDER,
             // and the §8.13 module is absent for a member who never set a bar.
-            monthlyStandard: nil
+            monthlyStandard: nil,
+            // No insight either — one focus hour is under every §8.16 bar,
+            // and this fixture asserts order, not conclusions.
+            insight: nil
         )
     }
 
