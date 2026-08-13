@@ -163,3 +163,35 @@ pending." + "Back to shield"). Backdrop enum espresso (radial
   bug-blessing test); m2 sweep `first`'s own alert unconditionally (zero-length
   event edge); m3 forward-reference D19 at the FOUNDER-PENDING marker and the
   NotificationService timing caveat.
+
+## F. Terms Layouts intake (2026-08-13, "Tithe Terms Layouts" board → SetTermsA / SetTermsADark)
+
+The board is a wrapper; the screen is `SetTermsA.dc.html` (light) and
+`SetTermsADark.dc.html` (espresso). This is the **Session Setup** surface — the
+comp's answer to "Set the terms", and the most functionally dense screen in the
+program. Two steps in one component:
+
+**Path step** — full-bleed photo cards, one per method, order Future → Fitness →
+Philanthropy (✓ R3/§2.1), each showing name + destination ("Chase savings 4021",
+"Apple Health", "Red Cross") with the current one dotted in skye.
+**Terms step** — PINNED header (path selector chevron, destination, a 62pt
+amount, unit line, note, a drag slider with range labels, and for fitness a
+four-chip unit picker: Steps/Calories/Minutes/Workouts) over a SCROLLING body:
+"The window" (Starts / Ends / Length rows), a calendar-suggestion card ("Deep
+Work is on your calendar, 9:00 AM to 11:30 AM." + "Use this window"), a
+"Shield during calendar events" toggle with its calendar named, "Shielded"
+(app icons + count), "Recurring" (repeat toggle + seven day chips), and a
+pinned bottom CTA pair "Begin the session" / "Save for later".
+
+| # | Finding | Disposition |
+|---|---|---|
+| F1 | This CONSOLIDATES surfaces the app currently splits: session setup, the amount entry (Screen9-era), method choice, app selection entry, and schedule creation (repeat + days). Implementing it is a re-architecture of Session Setup, not a restyle | Needs its own plan/slices; do NOT dispatch as one lane |
+| F2 | The dollar slider uses an EXPONENTIAL curve (min 10, max 500, exp 2.2) with variable step (5/10/25 by band). The app today takes a typed amount. Slider-only removes exact entry — and money entry is founder-gated | FOUNDER: slider, typed, or both? |
+| F3 | Fitness units: Steps/Calories/Minutes/Workouts with bases 15000/500/45/3. The app's benchmarks exist (stepsBenchmark, caloriesBenchmark, activeMinutesBenchmark, workoutsBenchmark) — verify the comp's ranges/steps against what the code accepts, and that switching units doesn't silently re-baseline a member's configured goal | Lane must reconcile; report mismatches |
+| F4 | "Redirected only if the window ends early." — ✓ code-true for money paths. Fitness note "Carried until the steps are delivered." ✓ R2 vocabulary | Compliant |
+| F5 | "Shield during calendar events" + named calendar: the app has calendarSyncEnabled; naming the calendar ("Work calendar") requires reading the selected calendar's title — verify that exists | Lane check |
+| F6 | The calendar suggestion card reads a real upcoming event and offers its window. Under D19 the app already ingests upcoming events; this surfaces one as a suggestion — new but backed | Buildable |
+| F7 | "Save for later" — a saved-but-unstarted session. The app has presets (save-preset sheet). If "Save for later" ≠ preset, it is a NEW concept (a draft session) with no engine behind it | FOUNDER: preset, or new draft concept? |
+| F8 | Repeat + day chips inside setup = creating a recurring schedule from the session screen. The app has a separate schedule editor; this merges the two entry points | Founder/product: merge or keep separate? |
+| F9 | Destinations shown as concrete account names ("Chase savings 4021", "Red Cross") — the app must render the member's REAL linked destination or omit; never a placeholder name | Lane requirement (§2.3) |
+| F10 | Light AND espresso variants both supplied (SetTermsADark) — this screen ships adaptive, unlike the espresso-only flow screens | Both modes required |
