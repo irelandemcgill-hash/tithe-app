@@ -162,7 +162,7 @@ final class PermissionsSequenceTests: XCTestCase {
         // D18: the kicker is NOT rendered; the bank keeps it as the record.
         XCTAssertEqual(Bank.ScreenTime.kicker, "The one requirement")
         XCTAssertEqual(copy.headline, "Protect the time you set aside.")
-        XCTAssertEqual(copy.sub, "Tithe uses Screen Time access to shield the apps you choose during a session")
+        XCTAssertEqual(copy.sub, "Tithe uses Screen Time access to shield the apps you choose during a session.")
         XCTAssertEqual(copy.cta, "Allow Screen Time Access")
         XCTAssertEqual(
             copy.footnote,
@@ -299,7 +299,7 @@ final class PermissionsSequenceTests: XCTestCase {
         XCTAssertEqual(Bank.Done.headline, "That is everything Tithe needs.")
         XCTAssertEqual(Bank.Done.sub, "Set your session. Set your redirect. Begin.")
         XCTAssertEqual(Bank.Done.cta, "Set the terms")
-        XCTAssertEqual(Bank.Done.footnote, "You can change any of this later in your profile.")
+        XCTAssertEqual(Bank.Done.footnote, "You can change any of this later in Settings.")
     }
 }
 

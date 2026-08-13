@@ -709,7 +709,7 @@ enum CopyBank {
             /// retained as the register record.
             static let kicker = "The one requirement"
             static let headline = "Protect the time you set aside."
-            static let sub = "Tithe uses Screen Time access to shield the apps you choose during a session"
+            static let sub = "Tithe uses Screen Time access to shield the apps you choose during a session."  // period added: every sibling line on the flow is punctuated; comp's omission read as a slip (reviewer + founder-announced correction)
             static let cta = "Allow Screen Time Access"
             static let footnote = "Your information is confidential and protected by Apple. All of your information will stay on your iPhone."
             // Denied: no string here on purpose — the step reads
@@ -775,7 +775,7 @@ enum CopyBank {
             static let headline = "That is everything Tithe needs."
             static let sub = "Set your session. Set your redirect. Begin."
             static let cta = "Set the terms"
-            static let footnote = "You can change any of this later in your profile."
+            static let footnote = "You can change any of this later in Settings."  // A6: the tab is named Settings; comp said "profile" (founder-announced correction)
 
             static let rowScreenTime = "Screen Time"
             static let rowNotifications = "Notifications"
