@@ -2,6 +2,15 @@ import SwiftUI
 
 // MARK: - Screen 07 — Permission Priming (Dev-Handoff system)
 //
+// SUPERSEDED 2026-08-12 (flow-permissions lane): the .familyControls slot now
+// mounts PermissionsSequenceView (flow board "Tithe Permissions"), which
+// carries this screen's ask as step 1 and its 07b denied surface as the
+// step-1 alert (same FocusAuthorizationService flow, same
+// CopyBank.ScreenTimeFailure copy source). Nothing mounts this view anymore;
+// physical removal deferred to ios-clean. NOTE: 07b's "Continue without
+// blocking" affordance is founder-open (B10) — the comp hides Later on step 1,
+// so the sequence ships without it; this file remains the reference.
+//
 // Branded framing for the Family Controls system permission, on the mist
 // instrument ground: display title, body, a NoteBlock (radical transparency:
 // what it does / can't), ink Continue. Self-chromed. The iOS Screen Time consent

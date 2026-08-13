@@ -357,7 +357,39 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   monthly-standard and imagery. Sum of every lane's delta over base 746:
 #   746 + 10 + 20 + 32 + 6 = 814. The gate on this merge commit must land
 #   exactly here.
-MIN_IOS_TESTS=814
+# 2026-08-12 flow-permissions lane (board comp "Tithe Permissions", D6/D8/B2/B10): +14 = 828
+#   PermissionsSequenceTests (12) — the sequence's pure decisions, pinned away
+#   from the view:
+#     step order (Screen Time FIRST, then Notifications, then Health) and the
+#     Fitness gate (Health asked ONLY when the redirect is Fitness); Back and
+#     Later hidden on step 1 (Screen Time is mandatory) and Not now absent
+#     there too (B10: the comp's hidden Later is the whole expression of the
+#     old "Continue without blocking"); the D8 Health footnote VERBATIM (the
+#     code-true read set — steps, active minutes, calories, workouts); the D6
+#     Notifications register VERBATIM (props-default reminders register; the
+#     "no reminders / no streaks" footnote pinned dead); the step-1 props
+#     register; ONE denied copy source per step (Screen Time reuses
+#     CopyBank.ScreenTimeFailure.line(for:) across all four buckets); a B2
+#     "hold" tripwire over every line the sequence can render; and the done
+#     checklist reporting GRANT FACTS (Health row only when asked; the comp's
+#     "Shield only" mock never ships).
+#   PermissionsRoutingTests (2) — the orphaning: .healthKitPriming and
+#     .notifications left the routed flow when their asks moved into
+#     PermissionsSequenceView (fitness signIn → fitnessConfig; every path's
+#     last setup screen → paywall, and Back from the paywall mirrors it).
+#     CharityPickerRoutingTests' picker exit pin was UPDATED (notifications →
+#     paywall), count unchanged.
+#   Mutation-verified, eight mutants, each reverted by inverse edit — table in
+#   the lane report: always-ask-Health; step reorder; Later-on-step-1; D8
+#   footnote under-claim; inline denied-line duplicate; fabricated Health row;
+#   routing revert signIn→healthKitPriming; routing revert
+#   fitnessConfig→notifications. Every mutant killed by a named test.
+# MERGE NOTE (flow lanes, same day): sibling lanes (flow-splash +7 → their 815,
+#   flow-manifesto, flow-signin) branched from the same 814. A merge commit's
+#   floor is the SUM of every lane's delta off the shared 814 base — taking
+#   either branch's literal silently lowers the gate (flow-splash x Slice C
+#   precedent above).
+MIN_IOS_TESTS=828
 MIN_BACKEND_TESTS=18
 
 FAILED=0

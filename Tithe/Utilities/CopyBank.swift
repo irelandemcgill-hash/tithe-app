@@ -567,6 +567,105 @@ enum CopyBank {
     }
 
     // ============================================================
+    // MARK: 8.5 Permissions sequence (flow board "Tithe Permissions")
+    // ============================================================
+    // The onboarding permissions sequence: Screen Time, then Notifications,
+    // then Health (only when the redirect is Fitness), then the connected
+    // checklist. Comp: "Tithe Permissions.dc.html" (founder flow board,
+    // 2026-08-12 intake). Copy authority, in order of precedence:
+    //
+    //   1. Founder D-rulings (2026-08-12): D6 fixes the Notifications step to
+    //      the comp's PROPS-DEFAULT register (reminders promised; the
+    //      STEPS-fallback "no reminders / no streaks" register is dead for
+    //      this surface). D8 fixes the Health footnote verbatim and requires
+    //      it to stay in sync with the HealthKit read set
+    //      (HealthKitService.readTypes: steps, active minutes, calories,
+    //      workouts). B2 retires the word "hold" as product language.
+    //   2. The comp's props defaults (the founder-facing editor values —
+    //      the same authority D6 leaned on).
+    //   3. The comp's STEPS fallbacks, only where neither of the above
+    //      speaks and the line survives B2 (the Health denied line does;
+    //      the Screen Time and Notifications denied lines do not — the
+    //      Screen Time one reuses `ScreenTimeFailure.line(for:)`, ONE copy
+    //      source with the FC error-surface work, and the Notifications one
+    //      is redrafted in the D6 register because the fallback line both
+    //      contradicts D6 and says "holds").
+    //
+    // Voice notes, stated rather than hidden: the D8 footnote carries an em
+    // dash by founder ruling (ruling verbatim outranks the house em-dash
+    // ban); the Screen Time sub ends without a period (props verbatim);
+    // "profile" in the done footnote is the comp's word (the tab is named
+    // Settings) — flagged for founder, shipped verbatim.
+    // pending review
+    enum Permissions {
+
+        /// Top-right skip affordance, steps 2+ only (comp `laterLabel`).
+        static let later = "Later"
+
+        enum ScreenTime {
+            static let kicker = "The one requirement"
+            static let headline = "Protect the time you set aside."
+            static let sub = "Tithe uses Screen Time access to shield the apps you choose during a session"
+            static let cta = "Allow Screen Time Access"
+            static let footnote = "Your information is confidential and protected by Apple. All of your information will stay on your iPhone."
+            // Denied: no string here on purpose — the step reads
+            // `CopyBank.ScreenTimeFailure.line(for:)` so the permissions
+            // sequence, the re-auth gate, and the session-setup alert keep
+            // ONE copy source per failure bucket. The comp's own denied line
+            // ("A session cannot hold without this. Open Settings, then
+            // Screen Time, and turn on access for Tithe.") duplicates that
+            // meaning and says "hold" (retired, B2).
+        }
+
+        enum Notifications {
+            static let kicker = "The shield"
+            static let headline = "Don\u{2019}t leave it to willpower."
+            static let sub = "Allow notifications so Tithe can remind you when a session is coming up, keep you on track, and let you know when your time has paid off."
+            static let cta = "Turn On Notifications"
+            static let notNow = "Not now"
+            /// Redrafted for D6 (see the section note): states the condition
+            /// and the path back in the reminders register. The comp's
+            /// fallback line ("Without notifications the shield still holds,
+            /// but it will only appear once you open the app.") belongs to
+            /// the register D6 killed, and says "holds".
+            static let denied = "Notifications are off, so Tithe can't remind you before a session or tell you when your time has paid off. You can turn them on anytime in iPhone Settings."
+        }
+
+        enum Health {
+            static let kicker = "Fitness redirect"
+            static let headline = "Time spent moving is time well spent."
+            static let sub = "Connect Apple Health so Tithe can recognize your workouts and give you credit for showing up offline."
+            static let cta = "Connect Apple Health"
+            static let notNow = "Not now"
+            /// D8 RULED, verbatim — the code-true read set. Must stay in sync
+            /// with `HealthKitService.readTypes` (steps, active minutes,
+            /// calories, workouts) and the HealthKit entitlement; pinned by
+            /// PermissionsSequenceTests.
+            static let footnote = "Tithe reads steps, active minutes, calories, and workouts \u{2014} only what verifies your goal. Nothing else."
+            /// Comp STEPS line, kept: true in code (an unverified read
+            /// verdict keeps `chooseFitnessEarnBack` from arming the lock)
+            /// and it survives B2.
+            static let denied = "Fitness stays unavailable as a redirect. Future and Philanthropy still work."
+        }
+
+        enum Done {
+            static let headline = "That is everything Tithe needs."
+            static let sub = "Set your session. Set your redirect. Begin."
+            static let cta = "Set the terms"
+            static let footnote = "You can change any of this later in your profile."
+
+            static let rowScreenTime = "Screen Time"
+            static let rowNotifications = "Notifications"
+            static let rowHealth = "Apple Health"
+            /// Row states are the GRANT FACTS, not the comp's mock values —
+            /// the comp's "Shield only" state belongs to the register D6
+            /// killed, and a checklist that says On over a denial is a lie.
+            static let stateOn = "On"
+            static let stateOff = "Off"
+        }
+    }
+
+    // ============================================================
     // MARK: 9. Notifications
     // ============================================================
     // Inventory: section 9.5 + 9.6. Session summaries live in

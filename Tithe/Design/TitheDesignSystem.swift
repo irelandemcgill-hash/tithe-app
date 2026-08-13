@@ -49,6 +49,27 @@ enum TitheColors {
     static let espressoMid = Color(hex: "2D2824")     // espresso variant — dark mode surface
     static let espressoDeepest = Color(hex: "151210") // deepest — immersive session bg
 
+    // MARK: Flow-board comp roles (2026-08-12 flow lanes)
+    //
+    // The founder's flow-board comps (Tithe Splash / Permissions / Sign In /
+    // Manifesto, .dc.html intake) carry a cream family the palette above does
+    // not: #F5F1EA is the comps' ink-on-espresso cream and #EDE7D3 their
+    // secondary cream (the splash lane named the latter privately as
+    // `indicatorCream`; centralized here so the flow lanes share one value).
+    // #FAF8F0 is the comps' paper ground. MERGE ATTENTION: sibling flow lanes
+    // (flow-splash, flow-signin, flow-manifesto) may add the same roles —
+    // reconcile to one block on merge.
+    /// Comp cream ink on espresso grounds (flow comps' `--tithe` cream text).
+    static let flowCream = Color(hex: "F5F1EA")
+    /// Comp secondary cream (splash indicator, permissions last-CTA table).
+    static let flowCreamDark = Color(hex: "EDE7D3")
+    /// Comp paper ground (the flow comps' `--paper`).
+    static let flowPaper = Color(hex: "FAF8F0")
+    /// Alert ink on paper alert washes (comps' red-700).
+    static let flowAlertInkPaper = Color(hex: "8E1818")
+    /// Alert ink on espresso alert washes (comps' rose).
+    static let flowAlertInkEspresso = Color(hex: "F0B4B4")
+
     // MARK: Legacy Aliases (deprecated — migrate to canonical names)
     //
     // These map old green-palette names to new NVA names. Use the canonical
@@ -707,6 +728,44 @@ struct TitheTypography {
         static let tabLabel: CGFloat = 0.72
     }
 
+    // MARK: Flow-board comp ramp (2026-08-12 flow lanes — permissions first)
+    //
+    // The founder's flow comps set headlines in Neue Haas Bold 34/-0.03em and
+    // everything conversational — subs, CTA labels, footnotes, checklist rows —
+    // in Futura Cyrillic Book (`Face.accent`), which is why these roles are
+    // accent-faced rather than Roman. D13: the app already bundles both faces;
+    // no new fonts.
+    //
+    // The permissions device VIGNETTE depicts an iPhone lock screen; the comp
+    // sets that mock in -apple-system. In-app the mock renders in brand faces
+    // instead (medium for SF-semibold, roman for SF-regular): the type system's
+    // registry test forbids unregistered system-face text tokens, and the mock
+    // is a decorative illustration, not OS chrome. Divergence flagged in the
+    // lane report.
+
+    /// Flow headline — comp 700 34/1.06/-0.03em. Track at call site (-1.02).
+    static let flowHeadline = Font.custom(Face.bold, size: 34, relativeTo: .title)
+    /// Flow body / sub / CTA / checklist row — comp Futura 17.
+    static let flowBody = Font.custom(Face.accent, size: 17, relativeTo: .body)
+    /// Flow footnote — comp Futura 14/1.5.
+    static let flowFootnote = Font.custom(Face.accent, size: 14, relativeTo: .footnote)
+    /// Flow denied-alert line — comp Futura 14.5/1.5.
+    static let flowDenied = Font.custom(Face.accent, size: 14.5, relativeTo: .footnote)
+    /// Flow secondary action (Not now) — comp Futura 16.
+    static let flowSecondary = Font.custom(Face.accent, size: 16, relativeTo: .callout)
+    /// Flow checklist state label — comp 500 12/0.08em uppercase.
+    static let flowStateLabel = Font.custom(Face.medium, size: 12, relativeTo: .caption)
+    /// Vignette lock-screen date — comp SF 13.
+    static let flowMockDate = Font.custom(Face.roman, size: 13, relativeTo: .caption)
+    /// Vignette lock-screen clock — comp SF Display 600 52/-0.02em.
+    static let flowMockTime = Font.custom(Face.medium, size: 52, relativeTo: .largeTitle)
+    /// Vignette notification title — comp SF 600 12.5.
+    static let flowMockTitle = Font.custom(Face.medium, size: 12.5, relativeTo: .caption)
+    /// Vignette notification body — comp SF 12/1.35.
+    static let flowMockBody = Font.custom(Face.roman, size: 12, relativeTo: .caption)
+    /// Vignette notification meta ("now") — comp SF 11.
+    static let flowMockMeta = Font.custom(Face.roman, size: 11, relativeTo: .caption2)
+
     // MARK: - Token registry
     //
     // ⚠️ APPEND WHEN YOU ADD A TOKEN. The suite walks these arrays to prove no
@@ -749,6 +808,12 @@ struct TitheTypography {
         ("suedeLink", suedeLink), ("suedeTitleHero", suedeTitleHero),
         ("suedeQuestionTitle", suedeQuestionTitle), ("suedeSheetTitle", suedeSheetTitle),
         ("suedeAuditPill", suedeAuditPill), ("tabLabel", tabLabel),
+        ("flowHeadline", flowHeadline), ("flowBody", flowBody),
+        ("flowFootnote", flowFootnote), ("flowDenied", flowDenied),
+        ("flowSecondary", flowSecondary), ("flowStateLabel", flowStateLabel),
+        ("flowMockDate", flowMockDate), ("flowMockTime", flowMockTime),
+        ("flowMockTitle", flowMockTitle), ("flowMockBody", flowMockBody),
+        ("flowMockMeta", flowMockMeta),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not

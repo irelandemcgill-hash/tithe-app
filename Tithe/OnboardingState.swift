@@ -505,9 +505,13 @@ class OnboardingState: ObservableObject {
             return .howItWorks
         case .signIn:
             // Account created. Branch into the path-specific setup:
-            // savings/charity → amount, fitness → healthKit priming.
+            // savings/charity → amount, fitness → fitness config.
+            // (.healthKitPriming ORPHANED 2026-08-12, flow-permissions lane:
+            // the Health ask lives in PermissionsSequenceView at the
+            // .familyControls slot — MERGE ATTENTION: shared sequence table,
+            // flow-manifesto edits this switch's neighborhood concurrently.)
             if selectedMethod == .wellbeing {
-                return .healthKitPriming
+                return .fitnessConfig
             } else {
                 return .amount
             }
@@ -523,16 +527,22 @@ class OnboardingState: ObservableObject {
             }
             return .charityPicker
         case .charityPicker:
-            return .notifications
+            // .notifications ORPHANED 2026-08-12 (flow-permissions lane): the
+            // Notifications ask lives in PermissionsSequenceView at the
+            // .familyControls slot, so every path-specific setup now lands on
+            // the paywall directly.
+            return .paywall
         case .kycCollection:
             // After KYC (savings only): link the bank accounts
             return .linkAccounts
         case .linkAccounts:
-            // After account linking: skip healthKit + fitness → notifications
-            return .notifications
+            // After account linking: skip healthKit + fitness → paywall
+            // (.notifications orphaned, see .charityPicker above).
+            return .paywall
         case .fitnessConfig:
-            // After fitness config: skip to notifications
-            return .notifications
+            // After fitness config: skip to the paywall
+            // (.notifications orphaned, see .charityPicker above).
+            return .paywall
         default:
             // Linear advance
             guard let next = OnboardingScreen(rawValue: screen.rawValue + 1) else { return nil }
@@ -563,9 +573,13 @@ class OnboardingState: ObservableObject {
             return .theDeal
         case .charityPicker:
             return .amount
-        case .notifications:
-            // Going back from notifications: future → linkAccounts, fitness →
-            // fitnessConfig, cause → charityPicker (2026-08-03, matches forward flow)
+        case .paywall:
+            // Going back from the paywall: future → linkAccounts, fitness →
+            // fitnessConfig, cause → charityPicker. Mirrors the forward flow
+            // after .notifications was orphaned (2026-08-12, flow-permissions
+            // lane) — without this case the rawValue-1 default would land on
+            // the orphaned .notifications, whose defensive advance bounces
+            // the member forward again (the sign-in Back-bounce class).
             if selectedMethod == .future {
                 return .linkAccounts
             } else if selectedMethod == .wellbeing {
@@ -573,8 +587,24 @@ class OnboardingState: ObservableObject {
             } else {
                 return .charityPicker
             }
+        case .notifications:
+            // Dead branch — orphaned via routing (2026-08-12, flow-permissions
+            // lane); nothing routes here forward or back. Kept so a stray
+            // reference doesn't crash; mirrors the old back-map.
+            if selectedMethod == .future {
+                return .linkAccounts
+            } else if selectedMethod == .wellbeing {
+                return .fitnessConfig
+            } else {
+                return .charityPicker
+            }
+        case .fitnessConfig:
+            // Fitness path is appSelection → signIn → fitnessConfig
+            // (.healthKitPriming orphaned); back goes to signIn.
+            return .signIn
         case .healthKitPriming:
-            // Fitness path is appSelection → signIn → healthKitPriming; back goes to signIn.
+            // Dead branch — orphaned via routing (2026-08-12, flow-permissions
+            // lane). Kept so a stray reference doesn't crash.
             return .signIn
         case .celebration:
             // Skip back over the starting-schedule beat so it can't be re-entered —

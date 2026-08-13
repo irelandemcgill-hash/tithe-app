@@ -1,6 +1,13 @@
 import SwiftUI
 
 // MARK: - Screen 10 — HealthKit Priming (UI 2.0 "mist moment" screen)
+//
+// SUPERSEDED 2026-08-12 (flow-permissions lane): the Health ask now lives in
+// PermissionsSequenceView (step 3, shown only when the redirect is Fitness);
+// .healthKitPriming is orphaned via routing with a defensive advance in the
+// container. Same probe-based HealthKitService flow. Physical removal
+// deferred to ios-clean.
+//
 // Conditional: shown if fitness selected.
 // Branded priming for HealthKit read authorization. Denial advances gracefully.
 // Design: UI 2.0 mist setup template — self-chromed, AppColor/AppFont/Space tokens.

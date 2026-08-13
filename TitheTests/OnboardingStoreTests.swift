@@ -280,10 +280,13 @@ final class OnboardingStoreTests: XCTestCase {
 @MainActor
 final class CharityPickerRoutingTests: XCTestCase {
 
-    /// The .cause flow inserts charityPicker between amount and notifications.
+    /// The .cause flow inserts charityPicker between amount and what follows.
     /// Frozen-rawValue rule: the case is tail-appended, so FLOW position comes
     /// from nextScreen/previousScreen — which is exactly what these lock down.
-    func testCauseFlow_amountToCharityPickerToNotifications_andBack() {
+    /// UPDATED 2026-08-12 (flow-permissions lane): the picker's exit is now the
+    /// paywall — .notifications was orphaned when the Notifications ask moved
+    /// into PermissionsSequenceView (see PermissionsRoutingTests).
+    func testCauseFlow_amountToCharityPickerToPaywall_andBack() {
         let state = OnboardingState()
         state.selectedMethod = .cause
         state.currentScreen = .amount
@@ -292,11 +295,11 @@ final class CharityPickerRoutingTests: XCTestCase {
         XCTAssertEqual(state.currentScreen, .charityPicker,
                        ".cause: amount must route to the charity picker")
         state.advance()
-        XCTAssertEqual(state.currentScreen, .notifications)
+        XCTAssertEqual(state.currentScreen, .paywall)
 
         state.goBack()
         XCTAssertEqual(state.currentScreen, .charityPicker,
-                       "Back from notifications on .cause returns to the picker")
+                       "Back from the paywall on .cause returns to the picker")
         state.goBack()
         XCTAssertEqual(state.currentScreen, .amount)
     }
