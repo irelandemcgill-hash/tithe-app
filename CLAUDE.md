@@ -187,3 +187,26 @@ Key routing rules:
 - Save progress → invoke /context-save
 - Resume context → invoke /context-restore
 - Author a backlog-ready spec/issue → invoke /spec
+
+## Plan-first (founder standing rule, 2026-08-13)
+
+**Every change gets a written plan before any code — updates and tweaks
+included, not just features.** Invoke `/writing-plans`, save to
+`.planning/plans/YYYY-MM-DD-<name>.md`, then execute with
+`/subagent-driven-development`. The plan carries real code in every step, exact
+file paths, the tests, and the mutants; "No Placeholders" is enforced.
+
+Scope calibration — the rule is plan-first, not ceremony-first:
+- **A one-line copy fix or constant change** still gets a plan, but it is a
+  short one: the file, the old→new string, the pin that holds it, the mutant.
+  Write it in the register entry or a small plan file, then execute.
+- **Anything touching money, the session engine, consequences, or member data**
+  gets a full plan with reconnaissance first (read the real symbols; never plan
+  against assumed APIs — the Terms plan found three conflicts that way).
+- **A founder ruling is not a plan.** Record the ruling in
+  `.planning/SPEC-DELTA-REGISTER-2026-08-11.md`, then plan the work it implies.
+
+Plans live in `.planning/plans/`. The design program's plan
+(`2026-08-12-design-implementation.md`) also carries the house verification
+standard every lane inherits — gate lock, lane-private DerivedData, mutation
+verification, floor arithmetic. Read it before writing a new plan.
