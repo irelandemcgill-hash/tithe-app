@@ -121,3 +121,28 @@ the in-flight program). Board captions saying "Calendar" (tab) and "Begin"
   elsewhere (e.g. the sign-in panel kicker) are untouched; R6's eyebrow
   convention for genuinely drawn micro-labels stands.
 - **D10 RECONFIRMED: pricing correct as written.**
+
+## E. Shield surface intake (2026-08-13, "Tithe Shield" comp — C6 delivered)
+
+Comp on disk: `scratchpad/tithe-flow-design/Tithe Shield.dc.html`. It is the
+IN-APP session surface (per the founder: "in-app shield screen"), NOT the
+DeviceActivity ShieldConfiguration — no platform-constraint conflict. Three
+states: active shield (wordmark, uppercase session name, "Redirecting to
+Future" method line, 296pt 64-tick ring with mm:ss countdown + "time left",
+"Stay Focused" skye CTA, "Unlock Options" text action), the unlock bottom
+sheet ("End this window early?" / "These are the terms you set. Unlocking now
+redirects them." / stake + time-left cards / "Stay in the window" /
+"End early and redirect"), and the ended state ("This window ended early." +
+stake "to Future" + "Shields are down. The transfer shows on Home once it is
+pending." + "Back to shield"). Backdrop enum espresso (radial
+#342624→#1A1211→#0E0908) / photo (journaling-blue-sofa + 5-stop scrim).
+
+| # | Finding | Disposition |
+|---|---|---|
+| E1 | Maps to the EXISTING active-session cover + early-exit flow — which Slice B3 just relocated into `HomeView`. The lane MUST wait for Slice B's merge or it edits a surface mid-relocation | Sequencing: after B merge |
+| E2 | "to Future" lines are method-examples: render the member's ACTUAL method (R3 vocabulary), all three paths | Lane requirement |
+| E3 | The unlock sheet is the MONEY-method exit shape; fitness has the audited two-card decision (R1) and charity its settlement flow (P0-2). The comp RESTYLES the exit entry; consequence logic and method-specific flows are UNTOUCHED (founder-gated) — the sheet's "End early and redirect" routes into the existing exit machinery | Lane constraint, hard |
+| E4 | Ended copy "The transfer shows on Home once it is pending." promises the transfer-pending Home state — honestly UNREACHABLE until the self-transfer engine lands (TransferEngineGate). Shipping it verbatim promises what the app cannot show | FOUNDER or code-true rewrite (candidate: the unsettled-line vocabulary Home actually renders) |
+| E5 | New near-espresso families: ground #100B0A, radial #342624/#1A1211/#0E0908, sheet #241A16, scrims rgba(20,14,12,·)/rgba(16,11,10,·), overlay rgba(10,7,6,0.55) | R8-spirit per lane, judgments at site |
+| E6 | Photo backdrop variant → R9 slot (`shieldBackdrop`) if it ships; espresso is the comp default | Lane registers slot, espresso default ships |
+| E7 | "Stay Focused" CTA: an imperative, but names the member's own choice — judged not §2.2 cheering; flag for the founder's copy read regardless | Copy queue |
