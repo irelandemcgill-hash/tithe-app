@@ -95,3 +95,21 @@ the in-flight program). Board captions saying "Calendar" (tab) and "Begin"
   interpreted as confirmation — if the intent was "correct the numbers," this
   ruling reverses on receipt of the real figures.
 - **R10c** (same round): iOS 26 system pill accepted as satisfying R10a.
+
+### D-rulings, second round (founder, 2026-08-13)
+
+- **D14 RULED: onboarding RE-SEQUENCES to the board's order** — Splash →
+  Threshold (sign-in) → Manifesto → Permissions → setup. A dedicated lane after
+  the current flow wave merges; the Manifesto un-orphans onto the new edge.
+- **D15 RULED: build the on-track notification** — language goes to the founder
+  before it ships ("let's ensure we're using the right language"). Options
+  drafted; blocked on founder copy pick.
+- **D16 RULED: 10-minute heads-up for BOTH scheduled and calendar sessions.**
+  Changes the existing 5-minute scheduled reminder to 10; wires the dormant
+  calendar alert at 10. Lane dispatched.
+- **D17 RULED: manifesto closer renders at the beat copy's font size** (28pt,
+  sentence case retained). At that size it classifies as WCAG large text, where
+  the measured 3.4:1 worst case passes AA-large; the 0.56 board wash stands.
+- **D18 PENDING: kickers keep/drop** — visual delivered (kicker-visual
+  artifact); awaiting the founder's call.
+- **D10 RECONFIRMED: pricing correct as written.**
