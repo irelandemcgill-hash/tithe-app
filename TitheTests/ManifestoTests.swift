@@ -26,6 +26,7 @@ import SwiftUI
 //   M5 CTA never fills (morph dropped)                 -> the CTA-morph test
 //   M6 a beat slot registered unmounted                -> the contract test
 //      (and the registry's mount-inventory literal)
+//   M7 closer size reverted to the comp's 17px         -> the D17 size pin
 
 // MARK: - Copy (founder-authored; transcription must be exact)
 
@@ -75,7 +76,7 @@ final class ManifestoCopyTests: XCTestCase {
         }
     }
 
-    /// §2.1 / R3 (Future → Fitness → Philanthropy, every surface): on this
+    /// R3 (Future → Fitness → Philanthropy, every surface): on this
     /// surface the ruling lives in beat 5's three lines. Their ORDER is the
     /// pin — the verbatim test above would pass a shuffled assembly if each
     /// string survived, so the order is asserted separately and by name.
@@ -84,7 +85,7 @@ final class ManifestoCopyTests: XCTestCase {
         XCTAssertEqual(
             lines,
             ["Your future.", "Your fitness.", "A cause you believe in."],
-            "beat 5 IS the §2.1 method order (Future → Fitness → Philanthropy) — reordering is a rulings violation"
+            "beat 5 IS the R3 method order (Future → Fitness → Philanthropy) — reordering is a rulings violation"
         )
     }
 
@@ -289,12 +290,15 @@ final class ManifestoSlotContractTests: XCTestCase {
     /// it must clear AA-large (3:1) over the worst possible photograph — a
     /// pure white one — under the founder's 0.56 wash.
     ///
-    /// The 17pt closer at 0.84 white is the RECORDED JUDGMENT (see the ramp
-    /// declaration): it clears AA-large arithmetic but sits short of
-    /// AA-normal's 4.5:1 over that worst case, accepted against the dark
-    /// editorial rotation discipline. Both bounds are asserted so the
-    /// judgment stays true in code: if a palette or wash change lifts the
-    /// closer past 4.5:1, the documentation is stale and this test says so.
+    /// The closer renders at the SAME 28pt (founder ruling D17 — beat size,
+    /// sentence case, weight 400), so it is WCAG LARGE text too, and its
+    /// guarantee is the large-text threshold: at 0.84 white it measures
+    /// 3.426:1 over the worst case — AA-large PASSES. The tripwire stays
+    /// two-sided: if it ever falls below 3.0, the wash no longer clears
+    /// AA-large for the closer and D17's classification record at
+    /// `.manifestoWash` breaks; if it ever reaches 4.5, the closer clears
+    /// AA-normal outright and that record (plus the lane report) is stale
+    /// in the other direction.
     func testTheBeatCopyClearsAALargeOverTheWorstPhotograph() {
         func rgb(_ color: UIColor) -> (r: CGFloat, g: CGFloat, b: CGFloat) {
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
@@ -335,16 +339,29 @@ final class ManifestoSlotContractTests: XCTestCase {
         )
 
         // The closer: white at 0.84 composites over the ground before it
-        // contrasts against it. Both bounds are the documented judgment.
+        // contrasts against it. 28pt per D17 = WCAG large text, so 3:1 is
+        // its AA line — and both sides of the band stay pinned.
         let closerInk = over(white, alpha: 0.84, base: worstGround)
         let closerContrast = contrast(luminance(closerInk), groundLuminance)
         XCTAssertGreaterThanOrEqual(
             closerContrast, 3.0,
-            "the closer fell below even the large-text line — the judgment record at the ramp no longer holds"
+            "the D17 closer (28pt, large text) fails its AA-large line over the worst photograph — the wash no longer delivers the classification recorded at .manifestoWash"
         )
         XCTAssertLessThan(
             closerContrast, 4.5,
-            "the closer now CLEARS AA-normal over the worst case — good news, but the judgment record at manifestoWash and in the lane report is stale; update both"
+            "the closer now CLEARS AA-normal over the worst case — good news, but the D17 classification record at .manifestoWash and in the lane report is stale; update both"
+        )
+    }
+
+    /// D17 (founder ruling, delta register second round): the closer renders
+    /// at the BEAT copy size. The size is contract, not styling — it is what
+    /// makes the closer WCAG LARGE text, which is what the legibility test
+    /// above classifies it as; a quiet revert to the comp's 17px would make
+    /// that classification false while every contrast number still passed.
+    func testTheCloserRendersAtTheBeatSizePerD17() {
+        XCTAssertEqual(
+            ManifestoFlow.closerPointSize, 28,
+            "D17: the closer renders at the beat copy size (28pt) — the comp's 17px is superseded, and below 24pt the closer stops being WCAG large text"
         )
     }
 }

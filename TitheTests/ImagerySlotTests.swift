@@ -567,9 +567,11 @@ final class ImageryScrimTests: XCTestCase {
     ///
     /// `.manifestoWash` is EXCLUDED deliberately, not overlooked: its
     /// founder-set 0.56 sits below this floor by design, and its guarantee is
-    /// AA LARGE for the manifesto's 28pt beat copy — measured from the live
-    /// palette in `ManifestoTests.testTheBeatCopyClearsAALargeOverTheWorst
-    /// Photograph`, with the judgment recorded at the ramp's declaration.
+    /// AA LARGE for the manifesto's copy — the 28pt beat lines AND the
+    /// closer, which renders at the same 28pt per founder ruling D17 —
+    /// measured from the live palette in `ManifestoTests.testTheBeatCopy
+    /// ClearsAALargeOverTheWorstPhotograph`, with the judgment recorded at
+    /// the ramp's declaration.
     func testEveryTextBearingBandClearsTheAAFloor() {
         let floor = ImagerySlotContract.Scrim.legibilityFloor
         for scrim in scrims where scrim != .manifestoWash {

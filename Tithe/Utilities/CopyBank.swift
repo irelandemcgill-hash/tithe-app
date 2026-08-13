@@ -56,10 +56,10 @@ enum CopyBank {
         static let beat4Line2 = "You name the price."
         static let beat4Line3 = "You decide where the value goes."
 
-        /// Beat 5 — the three paths, in the §2.1 method order (Future →
-        /// Fitness → Philanthropy, founder ruling R3): these three lines ARE
-        /// that order on this surface, so reordering them is a rulings
-        /// violation, not a style choice. Pinned by ManifestoTests.
+        /// Beat 5 — the three paths, in the R3 method order (Future →
+        /// Fitness → Philanthropy): these three lines ARE that order on this
+        /// surface, so reordering them is a rulings violation, not a style
+        /// choice. Pinned by ManifestoTests.
         static let beat5Line1 = "Your future."
         static let beat5Line2 = "Your fitness."
         static let beat5Line3 = "A cause you believe in."

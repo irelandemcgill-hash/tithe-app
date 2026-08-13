@@ -375,7 +375,12 @@ extension ImagerySlotContract.Scrim {
             //      both are recolored to the canonical anchor #1E1515 =
             //      rgba(30,21,21,·) with every alpha preserved — the
             //      imagery-lane precedent (`editorialFade` did the same to
-            //      rgba(24,17,14,·)). Judgment call, not a ruling.
+            //      rgba(24,17,14,·)). Judgment call, not a ruling. What the
+            //      recolor DISCARDS: the comp's bottom edge deliberately
+            //      cooled toward a blue-grey slate family, and folding it to
+            //      warm espresso trades that cool cast for palette unity —
+            //      reversing it means a second gradient layer in the comp's
+            //      own colors, not just new numbers here.
             //   3. ONE RAMP, NOT TWO LAYERS — exact fold, not approximation.
             //      The comp's bottom gradient runs 0 → 0.55 linearly over the
             //      last 171px of its 874px canvas (703/874 = 0.804). Over-
@@ -392,13 +397,14 @@ extension ImagerySlotContract.Scrim {
             // 28pt white uppercase — WCAG large text — and white over the
             // 0.56 wash on white measures 4.1:1, clearing the 3:1 large-text
             // line with room (pinned from the live palette in
-            // ManifestoTests). The 17pt closer at 0.84 white measures ~3.4:1
-            // over that worst case — short of AA-normal's 4.5:1, accepted as
-            // the founder's explicit 0.56 against a rotation discipline of
-            // dark editorial imagery (the bundled defaults are solid espresso,
-            // where every figure clears AAA). Flagged in the lane report; if
-            // the founder wants worst-case AA-normal for the closer, the wash
-            // rises to 0.62 — one number, same reversal point as judgment 1.
+            // ManifestoTests). The closer renders at the SAME 28pt per
+            // founder ruling D17 (sentence case, weight 400), so it too is
+            // WCAG large text: at 0.84 white it measures ~3.4:1 over that
+            // worst case — at or above the 3:1 large-text line, below the
+            // 4.5:1 normal-text line, and both sides of that band are pinned
+            // so the classification cannot silently go stale. The wash stays
+            // 0.56 (D17); raising it to 0.62 remains the one-number reversal,
+            // same point as judgment 1.
             return [
                 ImageryScrimStop(location: 0.000, alpha: 0.56),
                 ImageryScrimStop(location: 0.804, alpha: 0.56),

@@ -121,7 +121,7 @@ enum ManifestoFlow {
             closer: nil,
             slot: .manifestoBeat4
         ),
-        // Beat 5's three lines ARE the §2.1 method order (Future → Fitness →
+        // Beat 5's three lines ARE the R3 method order (Future → Fitness →
         // Philanthropy) on this surface — reordering them is a rulings
         // violation. Pinned by ManifestoTests.
         ManifestoBeat(
@@ -158,6 +158,14 @@ enum ManifestoFlow {
     /// The back chevron does not exist on the first beat (comp:
     /// `prevOpacity: i === 0 ? 0 : 0.72`, plus `disabled`).
     static func isPrevHidden(at index: Int) -> Bool { index == 0 }
+
+    /// D17 (founder ruling, delta register second round): the closer renders
+    /// at the BEAT copy size — 28pt — keeping sentence case and weight 400.
+    /// Supersedes the comp's 17px. At 28pt the closer is WCAG LARGE text,
+    /// which is what the wash's legibility tripwire classifies it as (see
+    /// ManifestoTests). Lives here, not in the private metrics, so the pin
+    /// can reach it; the line-height ratio stays the comp's 1.5.
+    static let closerPointSize: CGFloat = 28
 
     // MARK: CTA morph
 
@@ -239,8 +247,9 @@ private enum ManifestoMetrics {
     static let lineGap: CGFloat = 14
     static let stanzaGap: CGFloat = 32
 
-    // Closer (comp: 17px, line-height 1.5, 32pt above).
-    static let closerSize: CGFloat = 17
+    // Closer (comp: 17px, line-height 1.5, 32pt above — the SIZE is
+    // superseded by D17's 28pt, which lives in `ManifestoFlow.closerPointSize`
+    // so the pin can reach it; the ratio and gap remain the comp's).
     static let closerLineHeightFactor: CGFloat = 0.5
     static let closerGap: CGFloat = 32
 
@@ -409,11 +418,12 @@ struct ManifestoView: View {
             }
 
             if let closer = beat.closer {
+                // D17: beat size (28pt), sentence case, weight 400 (roman).
                 Text(closer)
-                    .font(.custom(TitheTypography.Face.roman, size: ManifestoMetrics.closerSize, relativeTo: .body))
+                    .font(.custom(TitheTypography.Face.roman, size: ManifestoFlow.closerPointSize, relativeTo: .title2))
                     .foregroundColor(ManifestoPalette.closerInk)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(ManifestoMetrics.closerSize * ManifestoMetrics.closerLineHeightFactor)
+                    .lineSpacing(ManifestoFlow.closerPointSize * ManifestoMetrics.closerLineHeightFactor)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, ManifestoMetrics.closerGap)
             }
@@ -495,7 +505,11 @@ struct ManifestoView: View {
                     width: ManifestoMetrics.chromeControl,
                     height: ManifestoMetrics.chromeControl
                 )
+                // 17pt glyph in a 48pt frame — the frame is the target only
+                // with an explicit shape (SettingsView:1235 precedent).
+                .contentShape(Rectangle())
         }
+        .buttonStyle(PressOpacityStyle())
         .opacity(hidden ? 0 : ManifestoPalette.prevShownOpacity)
         .disabled(hidden)
         .accessibilityLabel("Previous")
@@ -511,7 +525,9 @@ struct ManifestoView: View {
                 .foregroundColor(ManifestoPalette.skipInk)
                 .padding(.horizontal, ManifestoMetrics.chromeSideInset)
                 .frame(height: ManifestoMetrics.chromeControl)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(PressOpacityStyle())
     }
 
     // MARK: Bottom stack (CTA + dots)
@@ -555,6 +571,7 @@ struct ManifestoView: View {
                     )
                 )
         }
+        .buttonStyle(PressOpacityStyle())
     }
 
     private var dots: some View {
@@ -572,7 +589,12 @@ struct ManifestoView: View {
                             width: ManifestoMetrics.dotTarget,
                             height: ManifestoMetrics.dotTarget
                         )
+                        // The 44pt frame is only a hit region if the shape
+                        // says so — without this the tappable area is the
+                        // drawn 5pt pill (SettingsView:1235 precedent).
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(PressOpacityStyle())
                 .accessibilityLabel(dot.label)
                 .accessibilityAddTraits(n == index ? .isSelected : [])
             }
