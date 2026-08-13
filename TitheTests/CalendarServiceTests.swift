@@ -624,6 +624,11 @@ final class CalendarServiceTests: XCTestCase {
         XCTAssertEqual(mockCenter.activities.count, 1,
                        "detection must hand the start to the DeviceActivityCenter machinery")
         XCTAssertTrue(mockCenter.activities[0].rawValue.hasPrefix(CalendarService.startActivityPrefix))
+        // Review minor: the pending-event key is CURRENT context (Redirect-
+        // RecommendationEngine consumes it) — a future event is not current,
+        // so a detection-only pass stages nothing there.
+        XCTAssertNil(AppGroup.defaults.data(forKey: AppGroup.Keys.calendarPendingEvent),
+                     "post-D19 the staged pending event is the start CANDIDATE, never a merely-detected future event")
     }
 
     /// (b) At the event time the SAME ingest pass starts the session through
@@ -856,6 +861,150 @@ final class CalendarServiceTests: XCTestCase {
         XCTAssertTrue(result.toCancel.isEmpty,
                       "stopping a live interval strands its shields — the interval's own end is the only safe teardown")
         XCTAssertTrue(result.toRegister.isEmpty)
+    }
+
+    // MARK: - D19 closeout (review on 5d9a260): I1, I2, minors
+
+    /// Review I1: a synced meeting inside a schedule's hours must not steal
+    /// the shield from the schedule window. `sessionIsActive` is FALSE while a
+    /// backgrounded schedule window shields (no in-app session exists), so the
+    /// isActive-only deference let the calendar interval take `ownerActivity`
+    /// at the meeting's start — and its end then ran clearAllSettings,
+    /// dropping the member's schedule shields hours early with no signal to
+    /// reopen the app. The predicate is the one the extension executes
+    /// (shared source file — the extension target itself is unreachable from
+    /// this suite).
+    func testCalendarStartDefersToARunningSessionAndAScheduleOwnedShield() {
+        // A running session always wins, whoever owns the store name.
+        XCTAssertTrue(ShieldIntervalArbitration.calendarStartDefers(
+            sessionIsActive: true, ownerActivity: nil))
+        // THE I1 scenario: schedule window shielding, app backgrounded —
+        // isActive false, owner is the schedule's activity. Defer, or the
+        // calendar end steals the teardown.
+        XCTAssertTrue(
+            ShieldIntervalArbitration.calendarStartDefers(
+                sessionIsActive: false,
+                ownerActivity: "tithe.schedule.5D3C0A9E-0000-0000-0000-000000000000"
+            ),
+            "stolen-ownership scenario: the calendar interval must defer to a schedule-owned shield, or its end clears the schedule's shields early"
+        )
+        // No session, no owner: the calendar interval engages — that is D19's
+        // whole point.
+        XCTAssertFalse(ShieldIntervalArbitration.calendarStartDefers(
+            sessionIsActive: false, ownerActivity: nil))
+        // A stale focus-session owner with no active session is audit-P1
+        // debris, not a live claim — engage.
+        XCTAssertFalse(ShieldIntervalArbitration.calendarStartDefers(
+            sessionIsActive: false, ownerActivity: "tithe.focus.session"))
+        // Another calendar owner: engage (recorded judgment in the policy —
+        // the longer window's own end governs; real sessions are the
+        // chokepoint's business).
+        XCTAssertFalse(ShieldIntervalArbitration.calendarStartDefers(
+            sessionIsActive: false,
+            ownerActivity: "tithe.calendar.session.1700000000.EK-OTHER"))
+    }
+
+    /// Review I2's interaction trace, pinned: the PADDED calendar interval's
+    /// end fires AFTER the real session ended (session sized now → event end;
+    /// interval padded to the platform minimum). At that moment the store is
+    /// governed by ownership: a live session's or schedule's name refuses the
+    /// mismatched calendar name; the calendar's own name may clear its own
+    /// shields; a missing owner (the session's teardown already emptied the
+    /// store and removed the key) falls to the legacy clear of an
+    /// already-cleared store — benign, and pinned as the documented reality.
+    func testAPaddedIntervalEndClearsNothingASessionOrScheduleOwns() {
+        let paddedCalendarName = "tithe.calendar.session.1700000000.EK-SHORT"
+        // Live session owns the store: the padded end must not touch it.
+        XCTAssertFalse(ShieldIntervalArbitration.intervalEndClears(
+            ownerActivity: "tithe.focus.session", endingActivity: paddedCalendarName))
+        // Schedule window owns the store (the I1 pairing): same refusal.
+        XCTAssertFalse(ShieldIntervalArbitration.intervalEndClears(
+            ownerActivity: "tithe.schedule.5D3C0A9E-0000-0000-0000-000000000000",
+            endingActivity: paddedCalendarName))
+        // Its own shields (no session ever started): the padded end is the
+        // legitimate teardown.
+        XCTAssertTrue(ShieldIntervalArbitration.intervalEndClears(
+            ownerActivity: paddedCalendarName, endingActivity: paddedCalendarName))
+        // Owner already removed by the session's own teardown: legacy clear of
+        // an emptied store.
+        XCTAssertTrue(ShieldIntervalArbitration.intervalEndClears(
+            ownerActivity: nil, endingActivity: paddedCalendarName))
+    }
+
+    /// Review I2: a sub-15-minute event registers an interval padded to the
+    /// platform minimum (DeviceActivity refuses shorter — pre-padding, short
+    /// events got neither shield nor dependable session, a coverage REGRESSION
+    /// from the pre-D19 early start), while the in-app session still sizes
+    /// now → the event's own end.
+    func testAShortEventRegistersThePlatformMinimumButTheSessionEndsWithTheEvent() async throws {
+        // The pure clamp: a 10-minute event pads to start + 15 min; a 30-minute
+        // event keeps its own end.
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let short = CalendarEventProxy(
+            eventIdentifier: "EK-SHORT", calendarTitle: "Standup",
+            startDate: now, endDate: now.addingTimeInterval(10 * 60)
+        )
+        let long = CalendarEventProxy(
+            eventIdentifier: "EK-LONG", calendarTitle: "Work",
+            startDate: now, endDate: now.addingTimeInterval(30 * 60)
+        )
+        XCTAssertEqual(CalendarService.registeredIntervalEnd(for: short),
+                       now.addingTimeInterval(15 * 60),
+                       "a 10-minute event must register the 15-minute platform minimum")
+        XCTAssertEqual(CalendarService.registeredIntervalEnd(for: long),
+                       long.endDate,
+                       "padding is a floor, never a stretch")
+
+        // The registered schedule carries the padded end (through the real
+        // registration path).
+        let service = makeService()
+        let futureShort = makeProxy(startingIn: 5 * 60, endingIn: 5 * 60 + 10 * 60)
+        await service.ingest(upcoming: [futureShort])
+        let registered = try XCTUnwrap(mockCenter.startMonitoringSchedules.last)
+        let calendar = Calendar.current
+        let components: Set<Calendar.Component> = [.era, .year, .month, .day, .hour, .minute, .second]
+        XCTAssertEqual(
+            registered.intervalEnd,
+            calendar.dateComponents(components, from: CalendarService.registeredIntervalEnd(for: futureShort)),
+            "the interval handed to the center must carry the padded end"
+        )
+
+        // And the SESSION is sized to the event's end, not the padding: a
+        // 10-minute event joined one minute in runs ~9 minutes.
+        let sessionStore = MockSessionStore()
+        let sessionService = SessionService(store: sessionStore, notificationService: MockNotificationService())
+        try stageBlockedApps()
+        let inWindowShort = makeProxy(startingIn: -60, endingIn: 9 * 60)
+        let started = await makeService(sessionService: sessionService).triggerIfAllowed(proxy: inWindowShort)
+        XCTAssertTrue(started)
+        XCTAssertTrue(
+            (8...9).contains(sessionService.durationMinutes),
+            "the session ends with the EVENT (expected ~9 min, got \(sessionService.durationMinutes)) — the padding widens only the extension's monitoring window"
+        )
+    }
+
+    /// Review minor: a calendar-prefixed activity name that fails to parse is
+    /// swept — only this code mints the prefix, so an unparseable name is
+    /// debris no future pass could ever match or expire, i.e. a permanent
+    /// registration leak. Foreign prefixes stay untouchable.
+    func testReconcileSweepsMalformedCalendarPrefixedNames() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let malformedNoTimestamp = "tithe.calendar.session.notanumber"
+        let malformedEmptyId = "tithe.calendar.session.1700000500."
+
+        let result = CalendarService.reconcileStarts(
+            upcoming: [],
+            registeredActivityNames: [
+                malformedNoTimestamp,
+                malformedEmptyId,
+                "tithe.schedule.SOME-UUID",  // foreign: never ours to sweep
+                "tithe.focus.session"
+            ],
+            now: now
+        )
+
+        XCTAssertEqual(result.toCancel.sorted(), [malformedNoTimestamp, malformedEmptyId].sorted(),
+                       "malformed calendar-prefixed names are ours and unexpirable — sweeping them is the only exit; foreign names stay untouched")
     }
 
     /// Turning calendar sync off sweeps the registered future starts the same

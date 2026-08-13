@@ -884,7 +884,39 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   own-alert sweep demoted to the coverage predicate; detection-time alert
 #   cancel restored; fired-start cancellation unleashed), each applied,
 #   observed killing the named tests, reverted by inverse edit.
-MIN_IOS_TESTS=939
+# 2026-08-13 calendar-timing review closeout (I1/I2 + minors): +4 = 943
+#   I1 the calendar interval no longer steals shield ownership from a live
+#      SCHEDULE window: sessionIsActive is false while a backgrounded schedule
+#      shields, so the isActive-only deference let a synced meeting take
+#      ownerActivity and its end clear the schedule's shields hours early.
+#      The deference/teardown predicates moved to ShieldIntervalArbitration in
+#      ManagedSettingsStore+Tithe.swift — a file compiled into BOTH the app and
+#      DeviceActivityMonitorExtension — so the extension executes exactly what
+#      the suite pins.
+#      1 testCalendarStartDefersToARunningSessionAndAScheduleOwnedShield
+#   I2 sub-15-minute events register an interval padded to the DeviceActivity
+#      minimum (max(end, start+15min)) — pre-padding they got neither shield
+#      nor dependable session, a coverage regression from the pre-D19 early
+#      start. The in-app session still sizes now -> event end; the padded
+#      interval's late end is inert by ownership arbitration.
+#      1 testAShortEventRegistersThePlatformMinimumButTheSessionEndsWithTheEvent
+#      1 testAPaddedIntervalEndClearsNothingASessionOrScheduleOwns (the traced
+#        interaction: session owner refuses the padded name; nil owner is the
+#        legacy clear of an already-emptied store)
+#   Minors: calendarPendingEvent staged from the start CANDIDATE, never a
+#      merely-detected future event (RedirectRecommendationEngine reads it as
+#      current context) — pinned inside the existing detection test; malformed
+#      calendar-prefixed names (ours alone, unexpirable) are swept:
+#      1 testReconcileSweepsMalformedCalendarPrefixedNames
+#   Mutation-verified: 4 new mutants + mutant G re-run as regression sentinel
+#   — table in the closeout report.
+# 2026-08-13 MERGE NOTE (11): integration is at 933 (D14 re-sequence's +6
+#   landed after this lane branched at b2fcc1b, base 927). This lane's delta
+#   is +16 (+12 D19, +4 closeout). A merge that takes either side's literal
+#   silently lowers the gate; the merged floor is the SUM of integration and
+#   this lane's delta: 933 + 16 = 949. The gate on the merge commit must land
+#   exactly there. On THIS branch the gate lands exactly 943 (927 + 16).
+MIN_IOS_TESTS=943
 MIN_BACKEND_TESTS=18
 
 FAILED=0

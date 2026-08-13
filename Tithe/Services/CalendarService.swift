@@ -258,6 +258,8 @@ final class CalendarService: ObservableObject {
     ///     contains a running moment has no session to start (its D16
     ///     heads-up still stages; the start-side sweep in `alertSweepIds`
     ///     handles the alert end of that edge).
+    /// And one deliberate inclusion: a calendar-prefixed name that fails to
+    /// parse is swept — see the malformed-name branch below.
     static func reconcileStarts(
         upcoming events: [CalendarEventProxy],
         registeredActivityNames: [String],
@@ -269,7 +271,19 @@ final class CalendarService: ObservableObject {
 
         let toCancel = registered
             .filter { name in
-                guard let parsed = registeredStart(fromActivityName: name) else { return false }
+                // Foreign prefixes (schedules, the session's own monitor) are
+                // never CalendarService's to touch.
+                guard name.hasPrefix(startActivityPrefix) else { return false }
+                guard let parsed = registeredStart(fromActivityName: name) else {
+                    // A calendar-prefixed name that does not parse can only be
+                    // ours — nothing else mints this prefix — and no future
+                    // pass could ever match or expire it, so leaving it is a
+                    // permanent registration leak (review minor). Swept, with
+                    // eyes open about the tension with the never-strand rule:
+                    // its start time is unknowable, so a mid-interval stop is
+                    // conceivable once, versus a leak that lasts forever.
+                    return true
+                }
                 return parsed.startDate > now && !wantedNames.contains(name)
             }
             .sorted()
@@ -304,23 +318,44 @@ final class CalendarService: ObservableObject {
         events.first { $0.startDate <= now && now < $0.endDate }
     }
 
+    /// DeviceActivity's documented minimum interval length. An interval
+    /// shorter than this is refused by the platform outright — which under
+    /// D19's first cut meant a sub-15-minute meeting got NEITHER shield NOR
+    /// session unless a rescan happened to land inside its short window
+    /// (review I2; pre-D19 such events WERE covered, by the early start).
+    static let minimumIntervalSeconds: TimeInterval = 15 * 60
+
+    /// The interval end actually registered for an event: the event's own end,
+    /// padded up to the platform minimum when the event is shorter (I2). The
+    /// in-app session still sizes now → event.endDate — the padding widens
+    /// only the extension-side monitoring window, and the padded interval's
+    /// LATE end is inert by ownership arbitration: if a real session took the
+    /// store, `intervalEndClears` refuses the mismatched name; if the session
+    /// already ended, its own teardown emptied the store and removed the owner
+    /// key, so the legacy clear hits an already-cleared store. The one real
+    /// cost, accepted and bounded: with the app never opened, a short event's
+    /// extension-applied shield holds until start + 15 minutes rather than the
+    /// event's end.
+    static func registeredIntervalEnd(for event: CalendarEventProxy) -> Date {
+        max(event.endDate, event.startDate.addingTimeInterval(minimumIntervalSeconds))
+    }
+
     /// Registers one event's wall-clock start with the DeviceActivityCenter —
     /// the identical Pattern-3 one-off shape `ShieldEnforcementService.
-    /// makeSchedule` uses (full date components on both edges, repeats: false).
-    /// The monitor extension's `intervalDidStart` engages the shield at the
-    /// event's start even if this app never runs again before then.
+    /// makeSchedule` uses (full date components on both edges, repeats: false),
+    /// with the end padded to the platform minimum for short events — see
+    /// `registeredIntervalEnd`.
     ///
-    /// Known platform limit, accepted: DeviceActivity rejects very short
-    /// intervals (sub-15-minute events can throw here). The failure is logged
-    /// and NOT fatal — the chokepoint start on the first rescan pass inside
-    /// the event's window still covers such events, exactly as it covers a
-    /// device that was off at the event's start.
+    /// A throw here (activity-count ceiling, malformed schedule) is logged and
+    /// NOT fatal — the chokepoint start on the first rescan pass inside the
+    /// event's window still covers the event, exactly as it covers a device
+    /// that was off at the event's start.
     private func registerStart(for event: CalendarEventProxy) {
         let calendar = Calendar.current
         let components: Set<Calendar.Component> = [.era, .year, .month, .day, .hour, .minute, .second]
         let schedule = DeviceActivitySchedule(
             intervalStart: calendar.dateComponents(components, from: event.startDate),
-            intervalEnd: calendar.dateComponents(components, from: event.endDate),
+            intervalEnd: calendar.dateComponents(components, from: Self.registeredIntervalEnd(for: event)),
             repeats: false
         )
         do {
@@ -382,14 +417,16 @@ final class CalendarService: ObservableObject {
             registerStart(for: event)
         }
 
-        guard let first = events.first else { return }
+        // D19: only an event whose window contains this moment may start — and
+        // only that event is staged as the pending one. Pre-D19 the FIRST
+        // fetched event was staged (it was also the one triggered); post-D19
+        // they diverge, and RedirectRecommendationEngine reads this key as
+        // "current context", which a future event is not (review minor).
+        guard let candidate = Self.startCandidate(in: events, now: now) else { return }
 
-        if let data = try? JSONEncoder().encode(first) {
+        if let data = try? JSONEncoder().encode(candidate) {
             AppGroup.defaults.set(data, forKey: AppGroup.Keys.calendarPendingEvent)
         }
-
-        // D19: only an event whose window contains this moment may start.
-        guard let candidate = Self.startCandidate(in: events, now: now) else { return }
 
         let started = await triggerIfAllowed(proxy: candidate, now: now)
         if started {

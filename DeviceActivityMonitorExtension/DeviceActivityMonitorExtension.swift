@@ -54,15 +54,22 @@ class TitheDeviceActivityMonitor: DeviceActivityMonitor {
 
         // D19: a calendar session's registered wall-clock start — the shield
         // engages the moment the event begins, even if the main app never runs
-        // before then. Same deference as a schedule: a running session owns
-        // the ManagedSettingsStore and is never overwritten; the in-app
+        // before then. It defers to a running session AND (review I1) to a
+        // shield a SCHEDULE window already owns — `sessionIsActive` is false
+        // while a backgrounded schedule window shields, and stealing ownership
+        // there meant this interval's end cleared the schedule's shields hours
+        // early. The predicate is shared with the app target so the test suite
+        // pins exactly what runs here (ShieldIntervalArbitration). The in-app
         // session for the event starts through the SessionService chokepoint
         // on the next rescan pass, which applies the same priority rule from
         // the app side. Calendar sessions use the member's default blocked
         // list, which is exactly the `tithe.session.blockedAppsData` fallback
         // below — no per-activity key needed.
         if activity.rawValue.hasPrefix(calendarPrefix),
-           defaults.bool(forKey: "tithe.session.isActive") {
+           ShieldIntervalArbitration.calendarStartDefers(
+               sessionIsActive: defaults.bool(forKey: "tithe.session.isActive"),
+               ownerActivity: defaults.string(forKey: "tithe.shield.ownerActivity")
+           ) {
             return
         }
 
@@ -86,12 +93,14 @@ class TitheDeviceActivityMonitor: DeviceActivityMonitor {
         guard let defaults = UserDefaults(suiteName: suiteName) else { return }
 
         // Only the owning activity may tear down shields — an unrelated scheduled
-        // window ending must not clear a manual session's shields. A missing owner
-        // key preserves legacy behavior (clear unconditionally).
-        if let owner = defaults.string(forKey: "tithe.shield.ownerActivity"),
-           owner != activity.rawValue {
-            return
-        }
+        // window ending must not clear a manual session's shields, and a padded
+        // calendar interval's late end (D19/I2) must not clear a session's or a
+        // schedule's. A missing owner key preserves legacy behavior (clear
+        // unconditionally). Shared predicate, pinned from the app's test suite.
+        guard ShieldIntervalArbitration.intervalEndClears(
+            ownerActivity: defaults.string(forKey: "tithe.shield.ownerActivity"),
+            endingActivity: activity.rawValue
+        ) else { return }
 
         // Lift shields — the owning interval ended
         ManagedSettingsStore(named: .titheSession).clearAllSettings()
