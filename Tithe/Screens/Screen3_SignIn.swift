@@ -50,6 +50,11 @@ import SwiftUI
 // REMOVED WITH THE MIST SURFACE: its kicker/title/NoteBlock prose ("No
 // account needed. Until now." etc.) — the comp threshold carries no prose;
 // those strings were pending CMO review and never approved.
+//
+// KNOWN DEVIATION: the comp's grain layer (line 33 — grain.svg at 180px,
+// opacity 0.14, mix-blend overlay) is not reproduced, matching
+// Screen1_Thesis, the other live slot surface; grain is a DS-wide texture
+// decision, not this lane's.
 
 // MARK: - The threshold register (pure, testable)
 
@@ -83,6 +88,23 @@ enum SignInThreshold {
         case .create:            return CopyBank.SignIn.createAccount
         case .signIn:            return CopyBank.SignIn.signInAction
         case .threshold, .about: return nil
+        }
+    }
+
+    /// The two panels wear DIFFERENT Back treatments, deliberately (comp
+    /// lines 70 and 78): the auth panel's Back is CENTRED and quiet (cream
+    /// at 0.7, no rule); the about panel's Back is LEADING, full cream,
+    /// with a 1px bottom rule at cream 0.4. Registered here so the
+    /// differentiation is a pinned fact, not a styling accident.
+    enum BackTreatment: Equatable {
+        case centeredQuiet
+        case leadingUnderlined
+    }
+    static func backTreatment(for pane: Pane) -> BackTreatment? {
+        switch pane {
+        case .create, .signIn: return .centeredQuiet
+        case .about:           return .leadingUnderlined
+        case .threshold:       return nil   // no panel; the chevron goes back instead
         }
     }
 
@@ -148,10 +170,15 @@ private enum ThresholdPalette {
     /// the editorialFade stops.)
     static let kicker = AppColor.cream72
 
-    /// Secondary panel text (trust line, Back, about body): comp alphas
-    /// 0.62–0.70 unified on the cream72 token, ~6.5:1 over the panel's worst
-    /// ground.
+    /// Secondary panel text (trust line, auth-panel Back, about body): comp
+    /// alphas 0.62–0.70 unified on the cream72 token, ~6.5:1 over the
+    /// panel's worst ground.
     static let secondary = AppColor.cream72
+
+    /// The about-panel Back's bottom rule: comp border-bottom 1px
+    /// rgba(237,231,211,0.4) — house cream, comp alpha preserved.
+    /// Decorative rule under full-cream text; not a contrast carrier.
+    static let backRule = AppColor.cream.opacity(0.40)
 
     /// Inline auth errors on the espresso panel. `TitheColors.rougeWarm`
     /// (~5:1 on flat espresso) drops under AA over the panel's worst
@@ -397,7 +424,7 @@ struct Screen3_SignIn: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
 
-                backToThreshold
+                backButton(.centeredQuiet)
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, ThresholdLayout.panelHPad)
@@ -453,7 +480,7 @@ struct Screen3_SignIn: View {
                     .lineSpacing(9)   // comp: 17px × 1.55 line-height
                     .fixedSize(horizontal: false, vertical: true)
 
-                backToThreshold
+                backButton(.leadingUnderlined)
             }
             .padding(.horizontal, ThresholdLayout.aboutPad)
             .padding(.vertical, ThresholdLayout.aboutVPad)
@@ -499,14 +526,35 @@ struct Screen3_SignIn: View {
         )
     }
 
-    private var backToThreshold: some View {
+    /// The two Back treatments the register names (`SignInThreshold
+    /// .backTreatment(for:)`, pinned in SignInThresholdTests): the auth
+    /// panel's is centred and quiet (comp line 70 — cream 0.7 → house
+    /// cream72); the about panel's is leading, FULL cream, with the comp's
+    /// 1px bottom rule at cream 0.4 (comp line 78 — its weight-500 unifies
+    /// on the bundled Book, same judgment as the threshold actions).
+    private func backButton(_ treatment: SignInThreshold.BackTreatment) -> some View {
         Button { pane = .threshold } label: {
-            Text(CopyBank.SignIn.back)
-                .font(AppFont.thresholdMinor)
-                .foregroundColor(ThresholdPalette.secondary)
-                .padding(.vertical, 6)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+            switch treatment {
+            case .centeredQuiet:
+                Text(CopyBank.SignIn.back)
+                    .font(AppFont.thresholdMinor)
+                    .foregroundColor(ThresholdPalette.secondary)
+                    .padding(.vertical, 6)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            case .leadingUnderlined:
+                Text(CopyBank.SignIn.back)
+                    .font(AppFont.thresholdMinor)
+                    .foregroundColor(ThresholdPalette.actionInk)
+                    .padding(.vertical, 6)
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(ThresholdPalette.backRule)
+                            .frame(height: 1)
+                    }
+                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
         }
         .buttonStyle(PressOpacityStyle())
         .accessibilityLabel("Back to sign-in options")

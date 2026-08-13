@@ -61,6 +61,21 @@ final class SignInThresholdTests: XCTestCase {
         }
     }
 
+    // MARK: - Back treatments (deliberately DIFFERENT per panel — comp 70 / 78)
+
+    func testTheTwoPanelsWearTheirOwnBackTreatments() {
+        // comp line 70: the auth panel's Back is centred and quiet (cream
+        // 0.7, no rule). comp line 78: the about panel's Back is leading,
+        // FULL cream, with a 1px bottom rule at cream 0.4. Collapsing them
+        // onto one treatment is the drift this pin exists to catch.
+        XCTAssertEqual(SignInThreshold.backTreatment(for: .create), .centeredQuiet)
+        XCTAssertEqual(SignInThreshold.backTreatment(for: .signIn), .centeredQuiet)
+        XCTAssertEqual(SignInThreshold.backTreatment(for: .about), .leadingUnderlined,
+                       "the about panel's Back is the comp's leading underlined form — not the auth panel's centred one")
+        XCTAssertNil(SignInThreshold.backTreatment(for: .threshold),
+                     "the threshold has no panel Back — the chevron goes back instead")
+    }
+
     // MARK: - Threshold actions
 
     func testTheThresholdActionLabelsArePinned() {

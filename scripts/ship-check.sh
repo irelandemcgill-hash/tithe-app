@@ -386,7 +386,18 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   signed-in Continue dropped dies on both routes; M6 the gradient knee moved
 #   to 0.50 dies on the knee pin AND the flat-wash pin (0.6456 != 0.56); M9
 #   signinBackdrop unmounted dies on the inventory literal and the contract pin.
-MIN_IOS_TESTS=822
+# 2026-08-13 flow-signin review closeout (minor 1 of 3): +1 = 823
+#   The about panel's Back had silently collapsed onto the auth panel's
+#   treatment; the comp differentiates them deliberately (line 70 centred
+#   quiet vs line 78 leading, full cream, 1px bottom rule at cream 0.4).
+#   The distinction now lives in the pure register
+#   (SignInThreshold.backTreatment(for:)) and the view renders from it.
+#    1 SignInThresholdTests — testTheTwoPanelsWearTheirOwnBackTreatments:
+#      the whole table (create/signIn centred-quiet, about leading-underlined,
+#      threshold nil).
+#   Mutation-verified: collapsing the about arm onto .centeredQuiet dies on
+#   the about row naming the comp's leading underlined form.
+MIN_IOS_TESTS=823
 MIN_BACKEND_TESTS=18
 
 FAILED=0
