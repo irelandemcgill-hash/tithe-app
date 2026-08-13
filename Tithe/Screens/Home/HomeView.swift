@@ -274,6 +274,28 @@ struct HomeView: View {
         showsRecord(for: state)
     }
 
+    /// §8.18: the one-line count under the empty hero — `.empty` and only
+    /// `.empty`. Extracted from the body (review closeout, Important-2) so
+    /// the header's one-switch claim holds: every state→module gate is a
+    /// pinned pure function, none is an inline condition the tests can't
+    /// reach. Named mutant: the arm widened to include `.idle` (a count line
+    /// fabricated for an account with history) dies in `HomeViewTests`.
+    static func showsEmptyCountLine(for state: HomeState) -> Bool {
+        state == .empty
+    }
+
+    /// §8.4's Act III gate: the contextual upcoming-session card renders for
+    /// `.active` (comp: inside the reflective panel) and `.upcoming` — the
+    /// two states with a next window worth contextualizing — and nowhere
+    /// else. Extracted from `actThree` (review closeout, Important-2), same
+    /// rationale as `showsEmptyCountLine`. Neither this gate nor
+    /// `showsInsight` widens the other (B4's do-not-widen rule). Named
+    /// mutant: an arm flipped (`.startingSoon` added, or `.upcoming`
+    /// dropped) dies in `HomeViewTests`.
+    static func showsUpcomingContext(for state: HomeState) -> Bool {
+        state == .active || state == .upcoming
+    }
+
     // MARK: - Record models (pure)
 
     /// Metric card model, or nil when there is no history (§8.18). The
@@ -585,6 +607,14 @@ struct HomeView: View {
                         VStack(alignment: .leading, spacing: 0) {
                             // ACT I — the slot, hero content INSIDE the
                             // content closure (band-enforced; forward-note).
+                            //
+                            // DIVERGENCE (recorded, not an omission): the
+                            // comp ("Tithe Tabs.dc.html", the `homeDate` top
+                            // bar row over the photo) is deliberately not
+                            // built. A date row at the photo's top edge sits
+                            // outside `placedContent`'s legibility band —
+                            // that open question is task #50; build it there
+                            // or not at all, never as a bare sibling here.
                             HomeHero {
                                 heroContent(for: Self.heroKind(for: state), now: now)
                                     .padding(.horizontal, 26)
@@ -592,7 +622,7 @@ struct HomeView: View {
                             }
                             .frame(height: max(geo.size.height * 0.92, 560))
 
-                            if state == .empty {
+                            if Self.showsEmptyCountLine(for: state) {
                                 // §8.18: one line below the hero, nothing else.
                                 HomeEmptyCountLine()
                                     .padding(.horizontal, 26)
@@ -778,12 +808,12 @@ struct HomeView: View {
     /// the §8.16 rule, not a loading state.
     ///
     /// The insight passes through `showsInsight(for:)` (== `showsRecord`);
-    /// the upcoming card keeps B3's narrower `.active`/`.upcoming` gate.
-    /// Neither widens the other's states.
+    /// the upcoming card keeps B3's narrower gate, now the pinned
+    /// `showsUpcomingContext(for:)`. Neither widens the other's states.
     @ViewBuilder
     private func actThree(for state: HomeState, now: Date) -> some View {
         let insight = Self.showsInsight(for: state) ? ledgerNarrative?.insight : nil
-        let upcomingContext = (state == .active || state == .upcoming) ? upcoming : nil
+        let upcomingContext = Self.showsUpcomingContext(for: state) ? upcoming : nil
         if insight != nil || upcomingContext != nil {
             VStack(alignment: .leading, spacing: 0) {
                 if let insight {

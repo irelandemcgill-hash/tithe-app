@@ -445,15 +445,10 @@ enum CopyBank {
         static let insightSeePatternsCTA = "See patterns"
     }
 
-    /// Rotating dashboard greetings selected via `randomDashboard()`.
-    /// Currently consumed by the `currentQuote` selection logic in DashboardView.
-    // approved
-    static let dashboardGreetings = [
-        "Ready when you are.",
-        "What will you protect today?",
-        "Your time. Your direction.",
-        "Whenever you are ready.",
-    ]
+    // `dashboardGreetings` + `randomDashboard()` deleted 2026-08-13 (home
+    // rebuild closeout): their one consumer was DashboardView's quote card,
+    // and B3 retired the dashboard. The pool lives in git history if a Home
+    // surface ever wants a greeting again.
 
     // ============================================================
     // MARK: 3. Active Session (block screen)
@@ -462,8 +457,8 @@ enum CopyBank {
     // 45s Combine rotation in ActiveSessionView and consumption by the
     // DashboardView quote card. NEITHER is true in current code —
     // ActiveSessionView has no timer/rotation, and the Dashboard quote card
-    // reads `dashboardGreetings` (DashboardView.swift:1466-1468), not this
-    // pool. The shield reads the separate Redesign.Shield.quotePool
+    // read `dashboardGreetings` (since deleted with the dashboard — see the
+    // note above), not this pool. The shield reads the separate Redesign.Shield.quotePool
     // (SessionService.swift:233). `blockScreenGreetings` currently has ZERO
     // live consumers — retained per the bank's do-not-delete convention.
     // (.planning/copy/inventory.md §3.2/§298 repeats the stale claims; the
@@ -1018,7 +1013,7 @@ enum CopyBank {
         }
 
         // MARK: Dashboard additions — accumulation + projection engine (task #83)
-        // deferred — supplements, does not replace, the existing dashboardGreetings above.
+        // deferred — was scoped to supplement the since-deleted dashboardGreetings pool.
         enum Dashboard {
 
             static func activeDefault(for method: TitheMethod) -> String {
@@ -1441,11 +1436,4 @@ enum CopyBank {
         sessionComplete.randomElement() ?? sessionComplete[0]
     }
 
-    /// Returns a random dashboard greeting. Reserved for surfaces that
-    /// choose to consume the dashboard greeting pool (DashboardView
-    /// currently selects via its own logic; this accessor is preserved
-    /// for parity with the other random pools).
-    static func randomDashboard() -> String {
-        dashboardGreetings.randomElement() ?? dashboardGreetings[0]
-    }
 }

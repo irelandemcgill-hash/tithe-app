@@ -114,6 +114,39 @@ final class HomeViewTests: XCTestCase {
         }
     }
 
+    /// §8.18: the one-line count under the empty hero renders for `.empty`
+    /// and NO other state. Named mutant: the `showsEmptyCountLine` arm
+    /// widened to `.idle` (a count line fabricated for an account with
+    /// history) dies on the idle row here.
+    func testEmptyCountLineRendersExactlyForEmpty() {
+        let all: [HomeState] = [.shieldFailure, .outstandingAction, .active,
+                                .startingSoon, .reclaimed, .transferPending,
+                                .transferSettled, .upcoming, .idle,
+                                .empty, .unreadable]
+        for state in all {
+            XCTAssertEqual(HomeView.showsEmptyCountLine(for: state), state == .empty,
+                           "\(state): the empty count line belongs to .empty alone — one line, one action (§8.18)")
+        }
+    }
+
+    /// §8.4: the Act III contextual upcoming card renders for `.active` and
+    /// `.upcoming` — the two states with a next window worth contextualizing
+    /// — and no other. Named mutants: `.startingSoon` added (its imminence
+    /// already owns the hero; a duplicate context card below it dies on that
+    /// row), or `.upcoming` dropped (the default entry loses its §8.4
+    /// context) — each dies here.
+    func testUpcomingContextRendersExactlyForActiveAndUpcoming() {
+        let all: [HomeState] = [.shieldFailure, .outstandingAction, .active,
+                                .startingSoon, .reclaimed, .transferPending,
+                                .transferSettled, .upcoming, .idle,
+                                .empty, .unreadable]
+        let shown: [HomeState] = [.active, .upcoming]
+        for state in all {
+            XCTAssertEqual(HomeView.showsUpcomingContext(for: state), shown.contains(state),
+                           "\(state): the upcoming context card is the .active/.upcoming gate and nothing wider (§8.4)")
+        }
+    }
+
     // MARK: - (b) Engine-gated inputs come from the gate and NOWHERE else
 
     /// B1's unreachability ruling, re-pinned through the wiring layer.

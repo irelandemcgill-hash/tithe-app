@@ -146,7 +146,6 @@
 		AAA00130 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00130 /* PaywallView.swift */; };
 		AAA00131 /* PlanCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00131 /* PlanCardView.swift */; };
 		AAA00132 /* UpsellModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00132 /* UpsellModalView.swift */; };
-		AAA00133 /* TrialBannerCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00133 /* TrialBannerCardView.swift */; };
 		AAA00140 /* ScheduleListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00140 /* ScheduleListView.swift */; };
 		AAA00141 /* ScheduleEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00141 /* ScheduleEditorView.swift */; };
 		AAA00150 /* CalendarEventProxy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00150 /* CalendarEventProxy.swift */; };
@@ -273,7 +272,6 @@
 		D7A1F30E4B9C82A1F6E50021 /* AuditDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000C /* AuditDetailView.swift */; };
 		D7A1F30E4B9C82A1F6E50022 /* AuditRetakeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000D /* AuditRetakeView.swift */; };
 		D7A1F30E4B9C82A1F6E50023 /* AuditCheckInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000E /* AuditCheckInView.swift */; };
-		D7A1F30E4B9C82A1F6E50024 /* DashboardAuditCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000F /* DashboardAuditCard.swift */; };
 		D7A1F30E4B9C82A1F6E50025 /* AudioService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50026 /* AudioService.swift */; };
 		D7A1F30E4B9C82A1F6E50027 /* AmbientPresenceBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50028 /* AmbientPresenceBackground.swift */; };
 		D7A1F30E4B9C82A1F6E5002A /* TitheLaunchDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */; };
@@ -532,7 +530,6 @@
 		BBB00130 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallView.swift; path = Tithe/Screens/Paywall/PaywallView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00131 /* PlanCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlanCardView.swift; path = Tithe/Screens/Paywall/PlanCardView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00132 /* UpsellModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UpsellModalView.swift; path = Tithe/Screens/Paywall/UpsellModalView.swift; sourceTree = SOURCE_ROOT; };
-		BBB00133 /* TrialBannerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TrialBannerCardView.swift; path = Tithe/Views/TrialBannerCardView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00140 /* ScheduleListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleListView.swift; path = Tithe/Screens/Schedules/ScheduleListView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00141 /* ScheduleEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScheduleEditorView.swift; path = Tithe/Screens/Schedules/ScheduleEditorView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00150 /* CalendarEventProxy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarEventProxy.swift; path = Tithe/Models/CalendarEventProxy.swift; sourceTree = SOURCE_ROOT; };
@@ -640,7 +637,6 @@
 		D7A1F30E4B9C82A1F6E5000C /* AuditDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditDetailView.swift; path = Tithe/Screens/AuditDetailView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E5000D /* AuditRetakeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditRetakeView.swift; path = Tithe/Screens/AuditRetakeView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E5000E /* AuditCheckInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditCheckInView.swift; path = Tithe/Screens/AuditCheckInView.swift; sourceTree = SOURCE_ROOT; };
-		D7A1F30E4B9C82A1F6E5000F /* DashboardAuditCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DashboardAuditCard.swift; path = Tithe/Screens/DashboardAuditCard.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50026 /* AudioService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioService.swift; path = Tithe/Services/AudioService.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50028 /* AmbientPresenceBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AmbientPresenceBackground.swift; path = Tithe/Screens/Community/AmbientPresenceBackground.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheLaunchDate.swift; path = Tithe/Models/TitheLaunchDate.swift; sourceTree = SOURCE_ROOT; };
@@ -909,7 +905,6 @@
 				D7A1F30E4B9C82A1F6E5000C /* AuditDetailView.swift */,
 				D7A1F30E4B9C82A1F6E5000D /* AuditRetakeView.swift */,
 				D7A1F30E4B9C82A1F6E5000E /* AuditCheckInView.swift */,
-				D7A1F30E4B9C82A1F6E5000F /* DashboardAuditCard.swift */,
 				D7A1F30E4B9C82A1F6E5002B /* FoundingAcknowledgmentView.swift */,
 				536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */,
 				BBB00065 /* PresetsManagementView.swift */,
@@ -1110,7 +1105,6 @@
 				97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */,
 				E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */,
 				BBB00097 /* ConsequenceConfirmationView.swift */,
-				BBB00133 /* TrialBannerCardView.swift */,
 				BBB00152 /* CalendarChooserView.swift */,
 				BE71B91B75912B154860A7AB /* StoreUnavailableView.swift */,
 			);
@@ -1667,7 +1661,6 @@
 				AAA00130 /* PaywallView.swift in Sources */,
 				AAA00131 /* PlanCardView.swift in Sources */,
 				AAA00132 /* UpsellModalView.swift in Sources */,
-				AAA00133 /* TrialBannerCardView.swift in Sources */,
 				AAA00140 /* ScheduleListView.swift in Sources */,
 				AAA00141 /* ScheduleEditorView.swift in Sources */,
 				AAA000S1 /* StartingScheduleFlowView.swift in Sources */,
@@ -1689,7 +1682,6 @@
 				D7A1F30E4B9C82A1F6E50021 /* AuditDetailView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50022 /* AuditRetakeView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50023 /* AuditCheckInView.swift in Sources */,
-				D7A1F30E4B9C82A1F6E50024 /* DashboardAuditCard.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50025 /* AudioService.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50027 /* AmbientPresenceBackground.swift in Sources */,
 				D7A1F30E4B9C82A1F6E5002A /* TitheLaunchDate.swift in Sources */,

@@ -441,7 +441,19 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #     M3 showsInsight hardcoded true: killed by the .empty equality row.
 #     M4 detail fabricated as the constant "18h 34m reclaimed before noon
 #        this month.": killed on four rows — every computed figure disagrees.
-MIN_IOS_TESTS=837
+# 2026-08-13 home-rebuild closeout (review Important-2): +2 = 839
+#   2 HomeViewTests — the last two inline state gates extracted as pinned
+#   pure funcs, so the header's one-switch claim is table-tested end to end:
+#     testEmptyCountLineRendersExactlyForEmpty — showsEmptyCountLine true
+#       for .empty alone across all 11 states (§8.18).
+#     testUpcomingContextRendersExactlyForActiveAndUpcoming — the Act III
+#       upcoming card's gate is .active/.upcoming and nothing wider (§8.4).
+#   Mutation-verified, one per gate, each reverted by inverse edit:
+#     M1 showsEmptyCountLine arm widened to include .idle: killed on the
+#        idle row (a count line fabricated for an account with history).
+#     M2 showsUpcomingContext .upcoming dropped (arm flipped): killed on
+#        the upcoming row (the default entry loses its §8.4 context).
+MIN_IOS_TESTS=839
 MIN_BACKEND_TESTS=18
 
 FAILED=0
