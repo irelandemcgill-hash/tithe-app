@@ -110,6 +110,10 @@ the in-flight program). Board captions saying "Calendar" (tab) and "Begin"
 - **D17 RULED: manifesto closer renders at the beat copy's font size** (28pt,
   sentence case retained). At that size it classifies as WCAG large text, where
   the measured 3.4:1 worst case passes AA-large; the 0.56 board wash stands.
-- **D18 PENDING: kickers keep/drop** — visual delivered (kicker-visual
-  artifact); awaiting the founder's call.
+- **D18 RULED: DROP the kickers** (2026-08-13, from the kicker visual). The
+  permissions steps render no eyebrow labels — the headline stands alone,
+  matching what the comps actually draw. Scope: the four permissions-step
+  kickers (comp-defined but never comp-drawn). Comp-DRAWN small-caps labels
+  elsewhere (e.g. the sign-in panel kicker) are untouched; R6's eyebrow
+  convention for genuinely drawn micro-labels stands.
 - **D10 RECONFIRMED: pricing correct as written.**
