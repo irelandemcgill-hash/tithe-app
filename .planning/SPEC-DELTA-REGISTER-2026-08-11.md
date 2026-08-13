@@ -195,3 +195,23 @@ pinned bottom CTA pair "Begin the session" / "Save for later".
 | F8 | Repeat + day chips inside setup = creating a recurring schedule from the session screen. The app has a separate schedule editor; this merges the two entry points | Founder/product: merge or keep separate? |
 | F9 | Destinations shown as concrete account names ("Chase savings 4021", "Red Cross") — the app must render the member's REAL linked destination or omit; never a placeholder name | Lane requirement (§2.3) |
 | F10 | Light AND espresso variants both supplied (SetTermsADark) — this screen ships adaptive, unlike the espresso-only flow screens | Both modes required |
+
+### F-rulings (founder, 2026-08-13)
+
+- **F2 RULED: the SLIDER is the amount control.** The comp's exponential curve
+  ($10–$500, exp 2.2, step 5/10/25 by band) replaces typed entry for money
+  paths. Implementation must keep the resulting figure exact and legible at the
+  62pt display, and the stored amount is what the slider yields — no hidden
+  rounding at write time that the screen didn't show.
+- **F7 RULED: "Save for later" IS the existing preset feature, renamed.**
+  Naming delegated to implementation ("as best fit"); the pick, one-line
+  reversible: member-facing CTA stays the comp's **"Save for later"**, and the
+  collection those saves land in is renamed from "Presets" to **"Saved terms"**
+  (matches the screen's own name, "Set the terms", and the comp's "window"
+  vocabulary for the time span). Every member-facing "preset" string follows;
+  the internal type names may stay `Preset*` (documented as the same thing).
+- **F8 RULED: repeat + day chips are a SECONDARY path to creating a recurring
+  saved window** — the schedule editor remains the primary surface and is NOT
+  replaced. The chips must create through the SAME `ScheduleService` path the
+  editor uses (no parallel engine), and a member who already has schedules is
+  the expected case.
