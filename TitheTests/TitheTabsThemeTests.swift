@@ -353,6 +353,19 @@ final class TitheTabsThemeTests: XCTestCase {
                        "an idle tab is icon-only (R10b) — its title must be EMPTY, not merely styled")
     }
 
+    /// The bridge's doc says the espresso tile fill is `cardFill`'s espresso
+    /// construction "EXACTLY" — this is what makes that word true in the
+    /// suite rather than only in prose (review M1). If the founder ever moves
+    /// one, this fails and forces the decision the R10a note promises: does
+    /// the tile follow the cards, or diverge deliberately?
+    func testTileFillEspressoIsExactlyCardFillEspresso() {
+        XCTAssertEqual(
+            resolved(TitheTabsTheme.tabActiveTileFill, .dark),
+            resolved(TitheTabsTheme.cardFill, .dark),
+            "R10a defines the espresso tile fill AS cardFill's espresso wash — they diverged"
+        )
+    }
+
     // MARK: - The R10a tile (selection indicator)
 
     /// Reads ONE pixel of `image` after flattening it over `background` — the
@@ -405,16 +418,30 @@ final class TitheTabsThemeTests: XCTestCase {
                           "the two mode variants render identically — registration failed")
         XCTAssertEqual(light.scale, 3,
                        "variant lost its raster scale — resolve traits must include displayScale")
+        XCTAssertEqual(dark.scale, 3,
+                       "dark variant lost its raster scale (review M2 — only light was pinned before)")
+
+        // Review M2: the 2× variants must be REGISTERED in their own right —
+        // 2× iPhones still ship, and a 2× device handed only 3× rasters gets
+        // whatever nearest-match resolution decides. Deleting the 2 from
+        // `makeSelectionIndicatorImage`'s scales loop must die here.
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let variant = asset.image(with: tileTraits(style, scale: 2))
+            XCTAssertEqual(variant.scale, 2,
+                           "\(style == .light ? "light" : "dark") 2× tile variant is not registered")
+            XCTAssertEqual(variant.size, CGSize(width: 64, height: 34),
+                           "\(style == .light ? "light" : "dark") 2× tile variant drifted from TabBar.tileSize")
+        }
     }
 
     /// Trait collections for resolving tile variants. `displayScale` is NOT
     /// optional here: `UIImageAsset` normalizes a variant resolved through a
     /// scale-free trait collection to scale 1, turning the 64×34pt tile into a
     /// 192×102pt one (this suite caught exactly that in review).
-    private func tileTraits(_ style: UIUserInterfaceStyle) -> UITraitCollection {
+    private func tileTraits(_ style: UIUserInterfaceStyle, scale: CGFloat = 3) -> UITraitCollection {
         UITraitCollection(traitsFrom: [
             UITraitCollection(userInterfaceStyle: style),
-            UITraitCollection(displayScale: 3),
+            UITraitCollection(displayScale: scale),
         ])
     }
 

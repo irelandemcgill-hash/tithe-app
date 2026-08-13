@@ -26,7 +26,13 @@ DEST="platform=iOS Simulator,name=$SIMULATOR"
 # first time and removes the shared-state failure class permanently. CI is
 # unaffected (fresh runner either way). Override with TITHE_DD if needed.
 DERIVED_DATA="${TITHE_DD:-$HOME/Library/Developer/Xcode/DerivedData/tithe-shipcheck}"
-XCB=(-derivedDataPath "$DERIVED_DATA")
+# COMPILATION_CACHE_ENABLE_CACHING=NO, deliberately (integration 9fe2e58).
+# -derivedDataPath does NOT isolate Xcode's shared compilation cache: a sibling
+# worktree's UNCOMMITTED sources can serve poisoned cache entries into this
+# gate's build — observed 2026-08-13 as a 554/5 false FAIL citing symbols from
+# a file that does not exist in the gated tree. The gate must compile only what
+# the gated tree contains.
+XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 
 # Test-count floors.
 #
@@ -238,7 +244,43 @@ XCB=(-derivedDataPath "$DERIVED_DATA")
 #   tile fill espresso alpha 0.07→0.08; tile stroke paper +1 unit (forced the
 #   exact/±1 tolerance split in the pixel test); idle title clear→tabIdle;
 #   title helper ignoring isSelected.
-MIN_IOS_TESTS=780
+# 2026-08-12 R10a/R10b review closeout (C1 + minors): +3 = 783
+#   1 TabShellAccessibilityTests.testEveryTabBarItemExposesANonEmptyAccessible-
+#     NameInBothSelectionStates — review C1's mandatory pin. The commit above
+#     claimed ".accessibilityLabel keeps VoiceOver names"; review PROVED the
+#     modifier never reaches the UITabBarItem (five placements, all inert), so
+#     with R10b's empty idle titles four of five tabs had NO accessible name
+#     (WCAG 4.1.2 on primary navigation). The fix is TabBarItemAccessibility-
+#     Writer (TitheTabShell.swift), which writes the live items directly; the
+#     pin hosts the REAL TitheTabShell in a UIHostingController (the review
+#     probe's shape) and asserts every UITabBarItem's accessible name in both
+#     selection states of an idle→active flip.
+#   1 TabShellAccessibilityTests.testTagAndIsSelectedIndexAgreeOnEveryTab —
+#     review M3: each tab's .tag(n) and its `isSelected: selectedTab == n`
+#     are independent literals; the table walks all five selections against
+#     the live bar and requires the R10b title to land on exactly the
+#     selected item.
+#   1 TitheTabsThemeTests.testTileFillEspressoIsExactlyCardFillEspresso —
+#     review M1: the bridge doc's "cardFill's espresso construction EXACTLY"
+#     made true in the suite, not just in prose.
+#   testAppearanceCarriesTheTraitAdaptiveTile also grew the review-M2
+#   assertions (2× variants registered, dark variant's scale) — lines, not
+#   tests.
+#   Mutation-verified (4 mutants, each killed — table in the DONE report):
+#   label-setting walk removed from TabBarItemLabelerView.apply() (four of
+#   five tabs lose their accessible name — the reviewer's probe result,
+#   reproduced by the pin); Clarity's isSelected index swapped 2→3 (M3 table
+#   fails in both directions); the 2 deleted from
+#   makeSelectionIndicatorImage's scales loop (nearest-match hands 2× traits
+#   the 3× raster); tabActiveTileFill espresso alpha 0.07→0.08 (kills M1's
+#   coupling assertion alongside the role pin).
+# 2026-08-12 MERGE NOTE (review I3): integration is at 814; this lane's delta
+#   off the 776 base is +7 (R10a/R10b +4, review closeout +3). A merge that
+#   takes either side's floor literal silently lowers the gate; the merged
+#   floor is the SUM of integration and this lane's delta: 814 + 7 = 821,
+#   never either literal. The gate run on the merge commit must land exactly
+#   there.
+MIN_IOS_TESTS=783
 MIN_BACKEND_TESTS=18
 
 FAILED=0

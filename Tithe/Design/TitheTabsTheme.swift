@@ -167,10 +167,14 @@ enum TitheTabsTheme {
     /// THEME `tabIdle`. The UNSELECTED tab item's ICON. (Until R10b it colored
     /// the idle label too; R10b made idle tabs icon-only — see
     /// `makeTabBarAppearance()` — so since then the glyph is the whole item.)
-    /// paper 66% → #69625F on the bar, 5.61:1 ✓ AA.
-    /// espresso 68% → #ADABA6 on the bar, 7.79:1 ✓ AAA.
+    /// paper 66% → #69625F on the bar, 5.62:1 ✓ AA.
+    /// espresso 68% → #ADABA6 on the bar, 7.81:1 ✓ AAA.
+    /// (Figures computed from the named composite hex; the Slice-A figures
+    /// 5.61/7.79 came from the unrounded composite — review correction.)
     /// Both clear AA as text and as a UI component, which matters MORE after
     /// R10b: with no word beside it, the glyph carries all of the meaning.
+    /// CAVEAT: iOS 26's glass bar overrides `iconColor` (see the iOS 26
+    /// register), so these figures govern iOS 17/18; the register governs 26.
     static let tabIdle = role(
         paper: Color(hex: "1E1515").opacity(0.66),
         espresso: Color(hex: "F1F1EB").opacity(0.68)
@@ -478,9 +482,14 @@ extension TitheTabsTheme {
         /// actually run. Conditional titles are ordinary SwiftUI, not a
         /// custom bar, and they carry the ruling on 17/18/26 alike.
         ///
-        /// ACCESSIBILITY: an empty title would strip idle tabs' VoiceOver
-        /// names, so every call site pairs this with an `.accessibilityLabel`
-        /// carrying the full title — the label is for eyes only.
+        /// ACCESSIBILITY (corrected by review C1, 2026-08-12): an empty title
+        /// strips an idle tab's VoiceOver name, and the `.accessibilityLabel`
+        /// this doc used to credit NEVER reaches the `UITabBarItem` (probed:
+        /// five placements, all inert). The names are carried by
+        /// `TabBarItemAccessibilityWriter` in TitheTabShell.swift, which
+        /// writes the live items directly and is pinned by
+        /// `TabShellAccessibilityTests`; the SwiftUI modifiers remain as
+        /// belt only.
         static func title(_ title: String, isSelected: Bool) -> String {
             isSelected ? title : ""
         }
@@ -624,7 +633,19 @@ extension TitheTabsTheme {
     /// R10b therefore ships a second, SwiftUI-level mechanism
     /// (`TabBar.title(_:isSelected:)`), and the R10a tile as ruled renders
     /// only on iOS 17/18 bars. Founder judges from the screenshot set in
-    /// .planning/review-shots/r10a-tile/.
+    /// .planning/review-shots/r10a-tile/; the diagnostic build's evidence
+    /// frames (each ignored field set to an unmissable value) are retained in
+    /// .planning/review-shots/r10a-tile/diagnostic/.
+    ///
+    /// VERIFICATION GAP (review I1, 2026-08-12): the drawn tile has NEVER
+    /// been rendered by an OS. iOS 26 ignores `selectionIndicatorImage`, and
+    /// this Mac carries ONLY the iOS 26.2 simulator runtime (`xcrun simctl
+    /// list runtimes`), so on iOS 17/18 — the only members that would draw
+    /// the ruled construction — the tile is verified as a raster (pixel pins
+    /// in the suite) and as carried-by-appearance, nothing more. Downloading
+    /// a runtime is a multi-GB system change and the founder's call. Closing
+    /// this needs ONE iOS 17/18 device or runtime; tracked as a pre-launch
+    /// item in .planning/PRE-SHIP-CHECKLIST.md.
     ///
     /// KNOWN INTERMITTENCE (same verification pass): on two relaunches that
     /// each followed an abnormal termination, the glass bar rendered ALL five
@@ -634,6 +655,28 @@ extension TitheTabsTheme {
     /// Evidence: anomaly-relaunch-idle-titles-visible-dark.png in the review
     /// set. Root cause not established; filed as an OS state-restoration
     /// artifact to re-check on future iOS 26 point releases.
+    ///
+    /// CLOSEOUT EXPERIMENT (review item 5, 2026-08-13): erase → clean
+    /// install of THIS build only → force-crash (SIGKILL, verified pid
+    /// chain) → relaunch, five times, on an UNCONTENDED iPhone 17 simulator:
+    /// the anomaly reproduced in ZERO of five post-crash relaunches — idle
+    /// tabs rendered icon-only every time (clean-install-baseline-dark.png,
+    /// clean-install-relaunch-{1..5}-dark.png in the review set). The
+    /// original sightings followed relaunches on a simulator carrying prior
+    /// builds, so this stays filed as an upgrade/restoration-boundary
+    /// artifact, NOT a clean-install defect; no workaround code. Two
+    /// confounds discovered while re-running it, for future verifiers:
+    /// the SHARED iPhone 17 simulator is concurrently used by other lanes
+    /// whose test hosts install over this same bundle id and legitimately
+    /// render five titled tabs (pre-R10b trees) — captures taken there are
+    /// indistinguishable from the anomaly; clean evidence needs a
+    /// lane-private device.
+    /// SIDE OBSERVATION (review M5; coordinator task #49): the review pass
+    /// flagged a Home-tab hard-exit observation alongside the intermittence.
+    /// Every hard exit in both passes was performed with HOME frontmost; in
+    /// the closeout pass all five Home-tab hard exits restored cleanly to
+    /// Home with correct chrome. Tracked by the coordinator as task #49 —
+    /// not investigated further in this lane.
     /// ─────────────────────────────────────────────────────────────────────
     ///
     /// Pure and separate from `applyTabBarAppearance()` so the suite can assert

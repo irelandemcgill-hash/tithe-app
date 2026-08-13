@@ -401,7 +401,7 @@ struct TitheApp: App {
                     PaywallView()
                         .environmentObject(subscriptionService)
                 } else {
-                    // Gate 4: Authenticated + entitled — TabView with Dashboard + Community
+                    // Gate 4: Authenticated + entitled — the five-tab shell.
                     //
                     // CHROME, not content: the bar's surface, hairline, item
                     // colors and label type come from `TitheTabsTheme`, installed
@@ -411,60 +411,31 @@ struct TitheApp: App {
                     // through the environment to every descendant (see its
                     // comment for the two known off-bar effects).
                     //
-                    // Symbols are named from `TitheTabsTheme.TabBar` so the comp's
-                    // glyph mapping lives with the comp's other values and the
-                    // suite can assert every one of them resolves.
-                    //
-                    // R10b (option C): each title goes through
-                    // `TabBar.title(_:isSelected:)`, so only the ACTIVE tab has
-                    // a title at all — the SwiftUI half of the ruling, and the
-                    // only half iOS 26's glass bar renders (it ignores the
-                    // appearance's clear idle-title color; see the iOS 26
-                    // register on `makeTabBarAppearance()`). The paired
-                    // `.accessibilityLabel` keeps every idle tab's VoiceOver
-                    // name — hiding is for eyes only.
-                    TabView(selection: $selectedTab) {
+                    // The TabView itself lives in `TitheTabShell` (review C1,
+                    // 2026-08-12): symbols, R10b conditional titles, tags, and
+                    // the writer that carries the five VoiceOver names onto the
+                    // live `UITabBarItem`s — extracted so the accessibility pin
+                    // in `TabShellAccessibilityTests` hosts the REAL shell.
+                    // This call site supplies only the five tab roots and the
+                    // app-level wiring below.
+                    TitheTabShell(selectedTab: $selectedTab) {
                         NavigationStack {
                             DashboardView(healthKit: healthKitService)
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.homeSymbol)
-                            Text(TitheTabsTheme.TabBar.title(
-                                CopyBank.Redesign.Navigation.dashboardTab,
-                                isSelected: selectedTab == 0))
-                        }
-                        .accessibilityLabel(CopyBank.Redesign.Navigation.dashboardTab)
-                        .tag(0)
-
+                    } schedule: {
                         // Schedule tab (designer boards, Schedule Active) —
                         // month-view home; ScheduleListView remains the
                         // secondary list surface reachable from settings.
                         NavigationStack {
                             ScheduleMonthView()
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.scheduleSymbol)
-                            Text(TitheTabsTheme.TabBar.title(
-                                CopyBank.Redesign.Navigation.scheduleTab,
-                                isSelected: selectedTab == 1))
-                        }
-                        .accessibilityLabel(CopyBank.Redesign.Navigation.scheduleTab)
-                        .tag(1)
-
+                    } clarity: {
                         // Clarity tab (boards: Clarity home) — audit entry,
                         // goals, patterns.
                         NavigationStack {
                             ClarityHomeView()
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.claritySymbol)
-                            Text(TitheTabsTheme.TabBar.title(
-                                CopyBank.Redesign.Navigation.clarityTab,
-                                isSelected: selectedTab == 2))
-                        }
-                        .accessibilityLabel(CopyBank.Redesign.Navigation.clarityTab)
-                        .tag(2)
-
+                    } community: {
                         // Community light V1 (Decision #17, founder GO 2026-07-15):
                         // the tab hosts the Tithe-authored editorial feed — day strip,
                         // pieces, aggregate module. It replaces the coming-soon state
@@ -474,29 +445,13 @@ struct TitheApp: App {
                         NavigationStack {
                             CommunityFeedView()
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.communitySymbol)
-                            Text(TitheTabsTheme.TabBar.title(
-                                CopyBank.Redesign.Navigation.communityTab,
-                                isSelected: selectedTab == 3))
-                        }
-                        .accessibilityLabel(CopyBank.Redesign.Navigation.communityTab)
-                        .tag(3)
-
+                    } profile: {
                         // Profile tab (boards: Profile main) — the single-scroll
                         // settings surface; the Dashboard gear route remains as
                         // a secondary entry.
                         NavigationStack {
                             SettingsView()
                         }
-                        .tabItem {
-                            Image(systemName: TitheTabsTheme.TabBar.settingsSymbol)
-                            Text(TitheTabsTheme.TabBar.title(
-                                CopyBank.Redesign.Navigation.profileTab,
-                                isSelected: selectedTab == 4))
-                        }
-                        .accessibilityLabel(CopyBank.Redesign.Navigation.profileTab)
-                        .tag(4)
                     }
                     .task {
                         // Invite deep links are PARKED for V1: the token stays in
