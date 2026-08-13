@@ -32,7 +32,11 @@ DEST="platform=iOS Simulator,name=$SIMULATOR"
 # first time and removes the shared-state failure class permanently. CI is
 # unaffected (fresh runner either way). Override with TITHE_DD if needed.
 DERIVED_DATA="${TITHE_DD:-$HOME/Library/Developer/Xcode/DerivedData/tithe-shipcheck}"
-XCB=(-derivedDataPath "$DERIVED_DATA")
+# COMPILATION_CACHE_ENABLE_CACHING=NO: -derivedDataPath does NOT isolate the
+# shared compilation cache — a concurrent worktree's uncommitted sources poisoned
+# a gate with symbols that exist nowhere in the gated tree (2026-08-13 incident:
+# 554/5 false FAIL citing a sibling lane's file). Hermetic verdicts require it.
+XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 
 # Test-count floors.
 #
