@@ -506,7 +506,53 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-13 MERGE NOTE (6): flow-manifesto (+17+1) branched at 07db6ea
 #   (base 814). Sum of all lane deltas over base 746:
 #   746 + 10 + 20 + 32 + 6 + 7 + 7 + 18 = 846. Gate must land exactly here.
-MIN_IOS_TESTS=846
+# 2026-08-12 flow-signin lane (02·Threshold — comp `Tithe Sign In.dc.html`): +8 = 822
+#   The sign-in surface restyled to the founder's threshold: the `signinBackdrop`
+#   R9 slot (mounted, `.signinThreshold` scrim), the two-route threshold, and the
+#   Apple-only panel. What the coverage exists to hold:
+#    7 SignInThresholdTests — the A8 GATE (`shippedAuthRoutes == [.apple]`,
+#      failing with the ruling's name if anyone ships the comp's email+password
+#      form without an A8 reversal); the panel kicker naming the route that
+#      opened it; the view-dependent Apple labels ("Create with Apple" /
+#      "Continue with Apple", F5) and the preserved signed-in "Continue";
+#      the threshold action labels; the about headline verbatim; and the
+#      D10-confirmed trial-terms line pinned verbatim ("Fourteen days, then
+#      $9.99 a month or $79.99 a year. All are invited. Not all will stay.").
+#    1 ImageryScrimTests — the `.signinThreshold` scrim held to the comp it
+#      transcribes: flat 0.56 wash, the 300pt bottom gradient's knee at
+#      1 − 300/874 = 0.6568, the composited foot 1−(0.44)(0.38) = 0.8328
+#      (alphas preserved; colour R8-spirit recolored at the site), and the
+#      photographic band's 0.74 boundary already holding the AA floor.
+#   Extended in place (count unchanged): the mount inventory is now
+#   [.welcomeBackdrop, .signinBackdrop]; the contract pins carry the signin
+#   block; the dissolve test pins the new scrim's nil; the floor/monotonic/
+#   clamp sweeps walk all three scrims; BrandFontTests characterizes the two
+#   new Futura threshold tokens via the existing table walk.
+#   Mutation-verified, seven mutants, each applied/observed/reverted by inverse
+#   edit: M1 email route shipped (the A8 mutant) dies naming A8; M2 "$8.99"
+#   dies on the D10 verbatim pin; M3 kicker arms swapped dies in both
+#   directions; M4 pane-blind Apple label dies on "Create with Apple"; M5
+#   signed-in Continue dropped dies on both routes; M6 the gradient knee moved
+#   to 0.50 dies on the knee pin AND the flat-wash pin (0.6456 != 0.56); M9
+#   signinBackdrop unmounted dies on the inventory literal and the contract pin.
+# 2026-08-13 flow-signin review closeout (minor 1 of 3): +1 = 823
+#   The about panel's Back had silently collapsed onto the auth panel's
+#   treatment; the comp differentiates them deliberately (line 70 centred
+#   quiet vs line 78 leading, full cream, 1px bottom rule at cream 0.4).
+#   The distinction now lives in the pure register
+#   (SignInThreshold.backTreatment(for:)) and the view renders from it.
+#    1 SignInThresholdTests — testTheTwoPanelsWearTheirOwnBackTreatments:
+#      the whole table (create/signIn centred-quiet, about leading-underlined,
+#      threshold nil).
+#   Mutation-verified: collapsing the about arm onto .centeredQuiet dies on
+#   the about row naming the comp's leading underlined form.
+# 2026-08-13 MERGE NOTE (7): flow-signin (+8+1) branched at 07db6ea (base
+#   814). Sum of all lane deltas over base 746:
+#   746 + 10 + 20 + 32 + 6 + 7 + 7 + 18 + 9 = 855. Gate must land exactly
+#   here. NOTE: the two flow lanes rewrote the same mount-inventory pin;
+#   the merge unioned it (testTheMountInventoryIsExactlyTheLiveSlots), so
+#   the summed count assumes ONE pin, not two — the union replaced both.
+MIN_IOS_TESTS=855
 MIN_BACKEND_TESTS=18
 
 FAILED=0

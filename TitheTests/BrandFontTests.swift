@@ -142,6 +142,8 @@ final class BrandFontTests: XCTestCase {
         (name: "Handoff.eyebrow", font: TitheTypography.Handoff.eyebrow, face: Face.accent, size: 11, style: .caption),
         (name: "Handoff.fieldLabel", font: TitheTypography.Handoff.fieldLabel, face: Face.accent, size: 12.5, style: .caption),
         (name: "Handoff.ctaLabel", font: TitheTypography.Handoff.ctaLabel, face: Face.medium, size: 13, style: .caption),
+        (name: "Handoff.thresholdAction", font: TitheTypography.Handoff.thresholdAction, face: Face.accent, size: 19, style: .body),
+        (name: "Handoff.thresholdMinor", font: TitheTypography.Handoff.thresholdMinor, face: Face.accent, size: 17, style: .callout),
     ]
 
     /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,

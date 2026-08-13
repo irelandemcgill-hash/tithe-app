@@ -805,6 +805,16 @@ struct TitheTypography {
         static let fieldLabel  = Font.custom(accentFace, size: 12.5, relativeTo: .caption)    // Futura — form / category labels
         static let ctaLabel    = Font.custom(mediumFace, size: 13,   relativeTo: .caption)    // track +2.34, UPPER — button labels
 
+        // ─ Sign-in threshold (comp `Tithe Sign In.dc.html`, flow board 02·Threshold) ─
+        // The comp sets this surface's actions in Futura Cyrillic at 19/18
+        // (pill / text action) and 17 (Back, about body). Only the Book weight
+        // is bundled (`FuturaCyrillicBook`), so the comp's weight-500 sign-in
+        // action unifies with the pill at Book 19 — one register instead of a
+        // fake bold. Sentence case, deliberately NOT the ctaLabel tracked-caps
+        // register: the comp draws these labels in sentence case.
+        static let thresholdAction = Font.custom(accentFace, size: 19, relativeTo: .body)     // Futura — threshold pill + sign-in action
+        static let thresholdMinor  = Font.custom(accentFace, size: 17, relativeTo: .callout)  // Futura — Back actions, about body
+
         /// Every fixed token in this ramp. APPEND WHEN YOU ADD A TOKEN — see the
         /// registry note on `TitheTypography.allTextTokens`.
         static let allTextTokens: [(name: String, font: Font)] = [
@@ -813,6 +823,7 @@ struct TitheTypography {
             ("labelStrong", labelStrong), ("bodyLarge", bodyLarge), ("body", body),
             ("bodyMedium", bodyMedium), ("bodySmall", bodySmall), ("eyebrow", eyebrow),
             ("fieldLabel", fieldLabel), ("ctaLabel", ctaLabel),
+            ("thresholdAction", thresholdAction), ("thresholdMinor", thresholdMinor),
         ]
 
         // ─ Tracking constants (pt) — apply with `.tracking()` so views hold no raw values ─

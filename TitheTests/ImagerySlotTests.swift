@@ -502,24 +502,36 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(welcome.scrim, .backdrop)
         XCTAssertEqual(welcome.defaultAssetName, "welcomeBackdrop-default")
         XCTAssertTrue(welcome.mounted, "Screen1_Thesis renders this slot — unmounting it blanks the welcome ground to plain espresso")
+
+        let signin = ImagerySlot.signinBackdrop.contract
+        XCTAssertEqual(signin.geometry, .fill)
+        XCTAssertEqual(signin.focalX, 0.50, accuracy: 0.0001,
+                       "the comp's image-slot declares no background-position — centre is the slot default")
+        XCTAssertEqual(signin.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(signin.scrim, .signinThreshold)
+        XCTAssertEqual(signin.defaultAssetName, "signinBackdrop-default")
+        XCTAssertTrue(signin.mounted, "Screen3_SignIn renders this slot — unmounting it blanks the threshold ground to plain espresso")
     }
 
     /// The mount inventory, as a single literal. A `mounted` flag is
     /// load-bearing in both directions — flipping `homeHero` on spends
     /// Firestore reads and downloads on an image no surface displays;
-    /// flipping `welcomeBackdrop` or a manifesto beat off strips a live
-    /// surface back to a plain ground — so changing any of them must be a
-    /// deliberate act with a surface attached, not a drive-by.
+    /// flipping `welcomeBackdrop`, `signinBackdrop`, or a manifesto beat off
+    /// strips a live surface back to a plain ground — so changing any of them
+    /// must be a deliberate act with a surface attached, not a drive-by.
     ///
-    /// (Updated 2026-08-12, flow-manifesto lane: the five beat slots joined
-    /// the inventory in the same change that mounted them on ManifestoView —
-    /// the deliberate-act-with-surface rule this pin exists to enforce.)
-    func testTheMountInventoryIsExactlyTheWelcomeAndManifestoSlots() {
+    /// (Merge-union 2026-08-13: the five beat slots joined via flow-manifesto,
+    /// `signinBackdrop` via flow-signin — each in the same change that mounted
+    /// it on its surface. The literal's ORDER mirrors the enum's declaration
+    /// order, which `allCases` follows; reorder the enum and this pin fails
+    /// for a reason that looks like a mount bug and is not.)
+    func testTheMountInventoryIsExactlyTheLiveSlots() {
         XCTAssertEqual(
             ImagerySlot.allCases.filter(\.isMounted),
             [.welcomeBackdrop,
              .manifestoBeat1, .manifestoBeat2, .manifestoBeat3,
-             .manifestoBeat4, .manifestoBeat5]
+             .manifestoBeat4, .manifestoBeat5,
+             .signinBackdrop]
         )
     }
 
@@ -555,7 +567,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
 
 final class ImageryScrimTests: XCTestCase {
 
-    private let scrims: [ImagerySlotContract.Scrim] = [.editorialFade, .backdrop, .manifestoWash]
+    private let scrims: [ImagerySlotContract.Scrim] = [.editorialFade, .backdrop, .manifestoWash, .signinThreshold]
 
     /// R9's central promise: "no rotated image can break text contrast."
     ///
@@ -699,6 +711,42 @@ final class ImageryScrimTests: XCTestCase {
         )
     }
 
+    /// The threshold scrim, held to the comp it transcribes
+    /// (`Tithe Sign In.dc.html`): a flat 0.56 wash plus the 300pt bottom
+    /// gradient (0.62 at the foot), R8-spirit recolored to the espresso
+    /// anchor with ALPHAS PRESERVED, and composited into one exact ramp —
+    /// see the derivation at the `.signinThreshold` case in ImagerySlot.swift.
+    func testTheSigninThresholdScrimEncodesTheCompsWashAndBottomGradient() {
+        let scrim = ImagerySlotContract.Scrim.signinThreshold
+
+        // The comp's flat wash: rgba(20,14,14,0.56) → alpha 0.56, everywhere
+        // above the gradient's knee.
+        XCTAssertEqual(scrim.alpha(at: 0.0), 0.56, accuracy: 1e-9)
+        XCTAssertEqual(scrim.alpha(at: 0.30), 0.56, accuracy: 1e-9,
+                       "the wash is FLAT above the knee — a shaped mid-band here is a different design")
+
+        // The knee: the comp's bottom gradient spans 300pt of the 874pt
+        // frame → starts at 1 − 300/874 = 0.6568.
+        XCTAssertEqual(scrim.ramp[1].location, 0.6568, accuracy: 1e-4)
+        XCTAssertEqual(scrim.alpha(at: 0.6568), 0.56, accuracy: 1e-9)
+
+        // The foot: wash ⊕ gradient = 1 − (1−0.56)(1−0.62) = 0.8328. Alphas
+        // preserved from the comp (0.56 / 0.62) — only the COLOUR was
+        // recolored per R8's spirit.
+        XCTAssertEqual(scrim.alpha(at: 1.0), 1.0 - (1.0 - 0.56) * (1.0 - 0.62), accuracy: 1e-9)
+
+        // Text is confined to the action band: the ramp crosses the AA floor
+        // at y ≈ 0.732, and the declared photographic band ends at 0.74 —
+        // everything below it holds the floor (the dense sweep in
+        // testEveryTextBearingBandClearsTheAAFloor walks this too; here the
+        // BOUNDARY is pinned so the band cannot quietly widen downward).
+        XCTAssertEqual(scrim.photographicBand, 0.0...0.74)
+        XCTAssertGreaterThanOrEqual(
+            scrim.alpha(at: 0.74), ImagerySlotContract.Scrim.legibilityFloor,
+            "the first text-bearing point must already hold the AA floor"
+        )
+    }
+
     func testOnlyTheDissolvingScrimCarriesADissolve() {
         XCTAssertNotNil(ImagerySlotContract.Scrim.editorialFade.dissolve)
         XCTAssertNil(
@@ -708,6 +756,10 @@ final class ImageryScrimTests: XCTestCase {
         XCTAssertNil(
             ImagerySlotContract.Scrim.manifestoWash.dissolve,
             "the manifesto's beat images run full-bleed to the screen edge — the comp masks nothing"
+        )
+        XCTAssertNil(
+            ImagerySlotContract.Scrim.signinThreshold.dissolve,
+            "the threshold photograph is full-bleed to every edge — the comp has no dissolve"
         )
         // comp: mask-image linear-gradient(180deg, #000 0%, #000 50%,
         //       rgba(0,0,0,0.5) 64%, rgba(0,0,0,0) 78%)
