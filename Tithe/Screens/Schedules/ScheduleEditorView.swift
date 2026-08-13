@@ -3,16 +3,46 @@ import FamilyControls
 
 struct ScheduleEditorView: View {
 
-    /// The editor's free-typed amount field clamps through the SAME policy as
-    /// every other amount surface. Named and static so it is directly
-    /// testable — the `.onChange` closure that calls it is not.
+    // MARK: - Amount clamping: load and input are NOT the same
+    //
+    // LOAD IS NOT CONSENT. Opening an existing schedule — even to change only
+    // its start time — must not silently rewrite a stake the member chose
+    // under an older policy. So the two paths clamp differently, and they are
+    // separate functions so neither can quietly acquire the other's behavior:
+    //
+    //   prefill (load)  → CAP ONLY. Never raises toward the floor.
+    //   typed (input)   → the full TitheAmountPolicy.clamp, both bounds.
+    //
+    // The distinction is structural, not a flag: the typed path lives in the
+    // field's own binding, so an assignment to `redirectAmount` from prefill
+    // cannot trip it. An `.onChange(of: redirectAmount)` CANNOT express this
+    // — it fires for load and input alike, which is exactly the bug this
+    // replaced (F2a review, Critical).
+
+    /// Prefill clamp — the CAP only, deliberately.
+    ///
+    /// Raising the floor $1 → $10 (F2a) would otherwise rewrite stored member
+    /// data on load: a $5 stake, typeable on any prior build, would become $10
+    /// the next time the member saved ANY edit. Worse, `FocusSchedule.init`
+    /// defaults `redirectAmount = 0` and both `HomeView` and
+    /// `StartingScheduleFlowView` use `> 0` as the "has a stake" sentinel, so
+    /// a no-stake schedule would acquire a $10 stake and start rendering it.
+    ///
+    /// A stored 0 stays 0. A stored 5 stays 5 until the member changes the
+    /// amount themselves. Only an over-cap value is brought down, because that
+    /// one cannot be honored.
+    static func clampPrefilledAmount(_ amount: Double) -> Double {
+        min(TitheAmountPolicy.cap, amount)
+    }
+
+    /// Input clamp — both bounds, because the member is choosing right now.
     ///
     /// History worth keeping: this was a hardcoded `min(max(v, 1), 100)`, a
     /// second cap literal that did NOT track `TitheAmountPolicy`. Raising the
-    /// policy cap to $200 (F2a) would have left this one field silently
-    /// truncating at $100, and its $1 floor sat below the $10 product floor.
-    /// Keep this delegating to the policy; do not reintroduce a literal.
-    static func clampRedirectAmount(_ amount: Double) -> Double {
+    /// policy cap to $200 would have left this one field silently truncating
+    /// at $100, and its $1 floor sat below the $10 product floor. Keep this
+    /// delegating to the policy; do not reintroduce a literal.
+    static func clampTypedAmount(_ amount: Double) -> Double {
         TitheAmountPolicy.clamp(amount)
     }
 
@@ -175,6 +205,15 @@ struct ScheduleEditorView: View {
 
     // MARK: - Redirect Section
 
+    /// The amount field's binding. Reads state as-is; clamps on the way IN,
+    /// which is the only moment the member is actually choosing a figure.
+    private var typedAmount: Binding<Double> {
+        Binding(
+            get: { redirectAmount },
+            set: { redirectAmount = Self.clampTypedAmount($0) }
+        )
+    }
+
     private var redirectSection: some View {
         sectionGroup(title: "REDIRECT") {
             VStack(spacing: 0) {
@@ -195,16 +234,16 @@ struct ScheduleEditorView: View {
                             .font(TitheTypography.bodySmall)
                             .foregroundColor(TitheColors.primaryText)
                         Spacer()
-                        TextField("Amount", value: $redirectAmount, format: .currency(code: "USD"))
+                        // Clamped in the BINDING, not in an .onChange on the
+                        // state — so only what the member types here is
+                        // clamped to both bounds. Prefill assigns straight to
+                        // `redirectAmount` and never passes through this.
+                        TextField("Amount", value: typedAmount, format: .currency(code: "USD"))
                             .font(TitheTypography.bodySmall)
                             .foregroundColor(TitheColors.primaryText)
                             .multilineTextAlignment(.trailing)
                             .keyboardType(.decimalPad)
                             .frame(width: 100)
-                            .onChange(of: redirectAmount) { _, newValue in
-                                let clamped = Self.clampRedirectAmount(newValue)
-                                if clamped != newValue { redirectAmount = clamped }
-                            }
                     }
                     .padding(.horizontal, TitheSpacing.lg)
                     .padding(.vertical, TitheSpacing.md)
@@ -275,7 +314,8 @@ struct ScheduleEditorView: View {
         startTime = schedule.startTime
         endTime = schedule.endTime
         redirectMethod = schedule.redirectMethod ?? "future"
-        redirectAmount = schedule.redirectAmount
+        // Cap only — see clampPrefilledAmount. Load is not consent.
+        redirectAmount = Self.clampPrefilledAmount(schedule.redirectAmount)
         if let data = schedule.appSelectionData,
            let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
             activitySelection = selection

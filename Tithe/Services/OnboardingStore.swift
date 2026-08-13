@@ -7,23 +7,35 @@ import Foundation
 /// re-ruled 2026-08-13). Both are product rules enforced at the choose
 /// surface and on load.
 ///
-/// NO SERVER CEILING MIRRORS THIS TODAY. The prior comment here claimed the
-/// backend enforced the same cap independently via `MAX_TRANSFER_AMOUNT` in
-/// backend/functions/index.js. That symbol was deleted with the whole Dwolla
-/// integration on 2026-08-06 (`7c93a00`), and no Cloud Function now accepts
-/// an amount at all — this cap is client-side only, and the drift in this
-/// comment is what produced F2a's false premise. The $200 ceiling lands
+/// NO SERVER SURFACE ENFORCES A CEILING TODAY. The prior comment here claimed
+/// the backend enforced the same cap independently via `MAX_TRANSFER_AMOUNT`
+/// in backend/functions/index.js. That symbol was deleted with the whole
+/// Dwolla integration on 2026-08-06 (`7c93a00`), and no callable accepts an
+/// amount as a parameter. Precisely: exactly ONE server surface reads an
+/// amount at all — `onConsequenceRecord` (backend/functions/index.js:694-718),
+/// a Firestore trigger that validates only POSITIVITY (`> 0`, no upper bound)
+/// on a client-written value and feeds the community aggregate
+/// `totalRedirectedAllTime`. It gates no money and refuses no stake.
+///
+/// So this cap is client-side only, and the drift in the comment it replaced
+/// is what produced F2a's false premise — which is why this one states the
+/// narrow truth rather than a comfortable absolute. The $200 ceiling lands
 /// server-side as a requirement of the verified self-transfer rail plan (D1,
 /// Decisions #23-#27); until that rail ships there is nothing to mirror.
 enum TitheAmountPolicy {
     static let floor: Double = 10
     static let cap: Double = 200
 
-    /// The one clamp. Every amount input routes through here — the onboarding
-    /// dial (via `OnboardingStore`) and the schedule editor's free-typed
-    /// field — so the range lives in exactly one place. The schedule editor
-    /// previously carried its own `min(max(v, 1), 100)` literal, which is how
-    /// a policy change could leave one surface silently truncating.
+    /// The one clamp for a member CHOOSING an amount: the onboarding dial's
+    /// VoiceOver adjust, `OnboardingStore`'s save/load, and the schedule
+    /// editor's typed field. The range lives in exactly one place, so the
+    /// schedule editor's old `min(max(v, 1), 100)` literal — which is how a
+    /// policy change could leave one surface silently truncating — cannot
+    /// recur.
+    ///
+    /// It is deliberately NOT universal: `ScheduleEditorView`'s PREFILL path
+    /// clamps the cap only, because raising the floor must not rewrite a stake
+    /// a member stored under an older policy. See `clampPrefilledAmount`.
     static func clamp(_ amount: Double) -> Double {
         min(cap, max(floor, amount))
     }

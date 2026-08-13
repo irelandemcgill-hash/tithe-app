@@ -106,8 +106,8 @@ struct Screen9_Amount: View {
                 // design lens).
                 .accessibilityAdjustableAction { direction in
                     switch direction {
-                    case .increment: amount = min(TitheAmountPolicy.cap, amount + 5)
-                    case .decrement: amount = max(TitheAmountPolicy.floor, amount - 5)
+                    case .increment: amount = TitheAmountPolicy.clamp(amount + 5)
+                    case .decrement: amount = TitheAmountPolicy.clamp(amount - 5)
                     @unknown default: break
                     }
                 }

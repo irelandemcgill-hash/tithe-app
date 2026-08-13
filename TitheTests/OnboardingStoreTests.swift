@@ -89,9 +89,12 @@ final class OnboardingStoreTests: XCTestCase {
     /// pin it against. The original F2a ruling required the backend's
     /// `MAX_TRANSFER_AMOUNT` to move in the same commit, but that symbol —
     /// and the entire Dwolla money rail it guarded — was deleted on
-    /// 2026-08-06 (`7c93a00`). No Cloud Function accepts an amount today, so
-    /// there is no server-side value this test could compare against, and a
-    /// pin that named one would assert something false.
+    /// 2026-08-06 (`7c93a00`). No callable accepts an amount as a parameter
+    /// today; the one server surface that reads an amount at all —
+    /// `onConsequenceRecord` (backend/functions/index.js:694-718) — validates
+    /// only positivity and feeds community stats, gating no money. So there
+    /// is no server-side CEILING this test could compare against, and a pin
+    /// that named one would assert something false.
     ///
     /// When the verified self-transfer rail (plan D1, Decisions #23-#27)
     /// lands, its $200 ceiling becomes a landing requirement, and this test
@@ -120,26 +123,60 @@ final class OnboardingStoreTests: XCTestCase {
         XCTAssertEqual(TitheAmountPolicy.clamp(1), 10, accuracy: 0.001)
     }
 
-    /// The schedule editor's own clamp, pinned separately from the policy so
-    /// that re-hardcoding a literal inside `clampRedirectAmount` fails here
-    /// even while `TitheAmountPolicy.clamp` stays correct.
+    /// The schedule editor's INPUT clamp, pinned separately from the policy so
+    /// that re-hardcoding a literal inside `clampTypedAmount` fails here even
+    /// while `TitheAmountPolicy.clamp` stays correct.
     ///
-    /// LIMIT, stated plainly: this pins the named helper, not the `.onChange`
-    /// closure that calls it. A literal written back inline in the view body,
+    /// LIMIT, stated plainly: this pins the named helper, not the field
+    /// binding that calls it. A literal written back inline in the view body,
     /// bypassing the helper entirely, would not be caught — testing a SwiftUI
-    /// closure needs a view model this screen does not have.
+    /// binding needs a view model this screen does not have. The ship-check
+    /// grep guard covers that residual hole.
     ///
-    /// $9 raising to $10 is a REAL BEHAVIOR CHANGE: the editor's previous
-    /// floor was $1, so a free-typed $9 stake used to persist below the
-    /// product floor that every other surface enforces.
-    func test_scheduleEditor_clampRedirectAmount_admitsTwoHundred_refusesNine() {
-        XCTAssertEqual(ScheduleEditorView.clampRedirectAmount(200), 200, accuracy: 0.001)
-        XCTAssertEqual(ScheduleEditorView.clampRedirectAmount(9), 10, accuracy: 0.001)
+    /// A typed $9 becoming $10 is a REAL BEHAVIOR CHANGE: the editor's
+    /// previous floor was $1, so a typed $9 stake used to persist below the
+    /// product floor that every other surface enforces. It applies to input
+    /// only — see the prefill test below.
+    func test_scheduleEditor_typedAmount_admitsTwoHundred_raisesNineToFloor() {
+        XCTAssertEqual(ScheduleEditorView.clampTypedAmount(200), 200, accuracy: 0.001)
+        XCTAssertEqual(ScheduleEditorView.clampTypedAmount(250), 200, accuracy: 0.001)
+        XCTAssertEqual(ScheduleEditorView.clampTypedAmount(9), 10, accuracy: 0.001)
 
         // The retired literal was min(max(v, 1), 100) — both of its bounds are
         // gone, and both directions are pinned here.
-        XCTAssertEqual(ScheduleEditorView.clampRedirectAmount(1), 10, accuracy: 0.001)
-        XCTAssertEqual(ScheduleEditorView.clampRedirectAmount(101), 101, accuracy: 0.001)
+        XCTAssertEqual(ScheduleEditorView.clampTypedAmount(1), 10, accuracy: 0.001)
+        XCTAssertEqual(ScheduleEditorView.clampTypedAmount(101), 101, accuracy: 0.001)
+    }
+
+    /// LOAD IS NOT CONSENT (F2a review, Critical). Opening an existing
+    /// schedule — even to change only its start time — must not rewrite a
+    /// stake the member chose under an older policy.
+    ///
+    /// A stored $5 is typeable on any build before F2a, when the editor's
+    /// floor was $1 (`ScheduleServiceTests` registers exactly such a
+    /// schedule). Routing prefill through the full clamp would silently
+    /// promote it to $10 on the next save of ANY field.
+    ///
+    /// A stored 0 is worse in kind: `FocusSchedule.init` defaults
+    /// `redirectAmount = 0`, and both `HomeView:480` and
+    /// `StartingScheduleFlowView:429` use `> 0` as the "has a stake"
+    /// sentinel — so a promoted 0 would give a no-stake schedule a $10 stake
+    /// and start rendering it on Home.
+    ///
+    /// Only the cap is applied on load, because an over-cap stake cannot be
+    /// honored.
+    func test_scheduleEditor_prefill_preservesStoredFiveAndZero_clampsCapOnly() {
+        // The two values that must survive prefill untouched.
+        XCTAssertEqual(ScheduleEditorView.clampPrefilledAmount(5), 5, accuracy: 0.001)
+        XCTAssertEqual(ScheduleEditorView.clampPrefilledAmount(0), 0, accuracy: 0.001)
+
+        // Sub-floor values are preserved generally, not just these two.
+        XCTAssertEqual(ScheduleEditorView.clampPrefilledAmount(1), 1, accuracy: 0.001)
+        XCTAssertEqual(ScheduleEditorView.clampPrefilledAmount(9.99), 9.99, accuracy: 0.001)
+
+        // In-range is untouched; only the cap is enforced on load.
+        XCTAssertEqual(ScheduleEditorView.clampPrefilledAmount(150), 150, accuracy: 0.001)
+        XCTAssertEqual(ScheduleEditorView.clampPrefilledAmount(250), 200, accuracy: 0.001)
     }
 
     /// The store round-trips a $200 stake intact. Before F2a this clamped to
