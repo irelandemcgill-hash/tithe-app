@@ -206,8 +206,28 @@ final class FakeNotificationCenter: NotificationCentering {
         }
     }
 
+    /// When true, pending-queue queries are QUEUED instead of answered — the
+    /// real center answers on a background queue later, and this is how a test
+    /// reproduces "a pass's snapshot comes back after a newer pass has run".
+    var defersPendingQueries = false
+    private var queuedQueries: [([UNNotificationRequest]) -> Void] = []
+
     func getPendingRequests(completionHandler: @escaping ([UNNotificationRequest]) -> Void) {
-        completionHandler(Array(pending.values))
+        if defersPendingQueries {
+            queuedQueries.append(completionHandler)
+        } else {
+            completionHandler(Array(pending.values))
+        }
+    }
+
+    /// Answers every queued query, in order, against the CURRENT pending queue
+    /// — exactly the stale-snapshot shape the generation guard exists for.
+    func flushQueuedQueries() {
+        let queries = queuedQueries
+        queuedQueries.removeAll()
+        for query in queries {
+            query(Array(pending.values))
+        }
     }
 
     func removeAllPendingRequests() {
@@ -306,9 +326,28 @@ final class SessionReminderLeadTests: XCTestCase {
         )
     }
 
-    /// A 00:05 schedule rolls the lead across midnight to 23:55 — the hour
-    /// rollover written for a 5-minute lead must still hold at 10.
+    /// A 00:05 Monday schedule rolls the lead across midnight to 23:55 SUNDAY
+    /// — the hour, the minute, AND the weekday. Review finding I3: the hour
+    /// rolled 0 -> 23 but the weekday stayed put, so this schedule reminded
+    /// 23h50m LATE (23:55 Monday), every week. The first version of this test
+    /// green-lit that bug by never asking about the weekday.
     func testScheduleReminderRollsTheLeadAcrossMidnight() throws {
+        let id = UUID()
+        service.scheduleScheduleReminder(
+            scheduleId: id, scheduleName: "", startHour: 0, startMinute: 5, weekday: 2
+        )
+
+        let request = try XCTUnwrap(fakeCenter.pending[scheduleReminderPrefix + id.uuidString])
+        let trigger = try XCTUnwrap(request.trigger as? UNCalendarNotificationTrigger)
+        XCTAssertEqual(trigger.dateComponents.hour, 23)
+        XCTAssertEqual(trigger.dateComponents.minute, 55)
+        XCTAssertEqual(trigger.dateComponents.weekday, 1,
+                       "a Monday 00:05 schedule's reminder belongs to Sunday night — same weekday means 23h50m late")
+    }
+
+    /// The wraparound end of the same rule: Gregorian weekdays run 1 (Sunday)
+    /// to 7 (Saturday), so a 00:05 SUNDAY schedule reminds Saturday 23:55.
+    func testScheduleReminderWrapsSundayMidnightToSaturday() throws {
         let id = UUID()
         service.scheduleScheduleReminder(
             scheduleId: id, scheduleName: "", startHour: 0, startMinute: 5, weekday: 1
@@ -318,6 +357,8 @@ final class SessionReminderLeadTests: XCTestCase {
         let trigger = try XCTUnwrap(request.trigger as? UNCalendarNotificationTrigger)
         XCTAssertEqual(trigger.dateComponents.hour, 23)
         XCTAssertEqual(trigger.dateComponents.minute, 55)
+        XCTAssertEqual(trigger.dateComponents.weekday, 7,
+                       "weekday 1 - 1 is not 0 — Sunday wraps to Saturday (7)")
     }
 
     /// The Reminders preference gates the schedule path.
@@ -435,17 +476,53 @@ final class SessionReminderLeadTests: XCTestCase {
         XCTAssertNotNil(fakeCenter.pending[calendarAlertPrefix + "EV-CURRENT"])
     }
 
-    /// cancelCalendarAlert removes exactly the named event's alert — the hook
-    /// CalendarService uses when a session actually starts.
-    func testCancelCalendarAlertRemovesOnlyThatEvent() {
+    /// A moved event keeps its identifier but must get a FRESH trigger: same
+    /// eventId, new start time, and the pending alert tracks the new time —
+    /// one alert, not two, and not the stale one.
+    func testAMovedEventGetsAFreshTrigger() throws {
+        service.syncCalendarSessionAlerts(events: [proxy(id: "EV1", startingIn: 30 * 60)])
+        service.syncCalendarSessionAlerts(events: [proxy(id: "EV1", startingIn: 50 * 60)])
+
+        XCTAssertEqual(fakeCenter.pending.count, 1)
+        let request = try XCTUnwrap(fakeCenter.pending[calendarAlertPrefix + "EV1"])
+        let trigger = try XCTUnwrap(request.trigger as? UNTimeIntervalNotificationTrigger)
+        XCTAssertEqual(trigger.timeInterval, 40 * 60, accuracy: 10,
+                       "the alert must track the meeting's NEW time, not fire at the old one")
+    }
+
+    /// An empty pass is a SWEEP, not a no-op: when nothing is upcoming any
+    /// more, every pending calendar alert goes. This is also the disable
+    /// path's whole mechanism (`CalendarService.disableCalendarSync` calls
+    /// sync with `[]`), so its effect is pinned here at the center.
+    func testAnEmptyPassSweepsEveryPendingAlert() {
         service.syncCalendarSessionAlerts(events: [
             proxy(id: "EV1", startingIn: 30 * 60),
             proxy(id: "EV2", startingIn: 40 * 60),
         ])
+        XCTAssertEqual(fakeCenter.pending.count, 2)
 
-        service.cancelCalendarAlert(eventId: "EV1")
+        service.syncCalendarSessionAlerts(events: [])
 
-        XCTAssertNil(fakeCenter.pending[calendarAlertPrefix + "EV1"])
-        XCTAssertNotNil(fakeCenter.pending[calendarAlertPrefix + "EV2"])
+        XCTAssertTrue(fakeCenter.pending.isEmpty,
+                      "no upcoming events means no pending alerts — an empty pass must clear everything")
+    }
+
+    /// The cross-pass race: the real center answers pending-queue queries on a
+    /// background queue, so an older pass's snapshot can come back AFTER a
+    /// newer pass has staged its alerts — and without the generation guard the
+    /// older pass sweeps the newer alerts as "stale" (its event set never
+    /// contained them). Both passes' snapshots are deferred and then answered
+    /// late; only the newest pass may act.
+    func testAStaleSnapshotCannotSweepANewerPassesAlerts() {
+        fakeCenter.defersPendingQueries = true
+        service.syncCalendarSessionAlerts(events: [proxy(id: "EV-OLD", startingIn: 30 * 60)])
+        service.syncCalendarSessionAlerts(events: [proxy(id: "EV-NEW", startingIn: 40 * 60)])
+
+        fakeCenter.flushQueuedQueries()
+
+        XCTAssertNotNil(fakeCenter.pending[calendarAlertPrefix + "EV-NEW"],
+                        "the older pass's late snapshot must not sweep the newer pass's alert")
+        XCTAssertNil(fakeCenter.pending[calendarAlertPrefix + "EV-OLD"],
+                     "the newest pass's sweep still acts — EV-OLD left the upcoming set")
     }
 }

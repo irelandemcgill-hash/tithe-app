@@ -351,17 +351,26 @@ final class NotificationService: ObservableObject {
         )
         content.sound = .default
 
-        // Compute the lead-minutes-before time
+        // Compute the lead-minutes-before time. When the lead crosses midnight
+        // the WEEKDAY moves with the hour — review finding I3: the hour rolled
+        // 0 -> 23 but the weekday stayed put, so a 00:05 Monday schedule
+        // reminded at 23:55 MONDAY, 23h50m late. Pre-existing at lead 5; D16's
+        // 10 doubled the exposed band. Gregorian weekdays are 1 (Sunday) to
+        // 7 (Saturday), so Sunday wraps back to Saturday.
         var reminderMinute = startMinute - Self.sessionReminderLeadMinutes
         var reminderHour = startHour
+        var reminderWeekday = weekday
         if reminderMinute < 0 {
             reminderMinute += 60
             reminderHour -= 1
-            if reminderHour < 0 { reminderHour = 23 }
+            if reminderHour < 0 {
+                reminderHour = 23
+                reminderWeekday = weekday == 1 ? 7 : weekday - 1
+            }
         }
 
         var triggerComponents = DateComponents()
-        triggerComponents.weekday = weekday
+        triggerComponents.weekday = reminderWeekday
         triggerComponents.hour = reminderHour
         triggerComponents.minute = reminderMinute
         let trigger = UNCalendarNotificationTrigger(dateMatching: triggerComponents, repeats: true)
@@ -389,28 +398,45 @@ final class NotificationService: ObservableObject {
     ///   - the Reminders preference gates the whole path — and when it is off,
     ///     alerts scheduled before the member turned it off are cleared too,
     ///     the same posture `scheduleWeeklySummary` takes for Summaries.
+    /// Monotonic pass counter for `syncCalendarSessionAlerts`. The pending
+    /// snapshot answers on a background queue, so an overlapping pass (a
+    /// foreground rescan racing the BG-task rescan) could act on a STALE
+    /// snapshot and sweep the newer pass's just-added alerts — the newer
+    /// events were not in the older pass's current set. Each pass takes a
+    /// generation at entry; a snapshot that comes back after a newer pass has
+    /// started aborts, leaving the newest pass's sweep as the one that acts.
+    /// Best-effort — the counter itself is unsynchronized (all writers are the
+    /// main actor today; only the read races) — but the stale-side failure it
+    /// guards is the destructive one, and it is pinned by test.
+    private var calendarAlertSyncGeneration = 0
+
     func syncCalendarSessionAlerts(events: [CalendarEventProxy]) {
         let prefix = "\(Identifier.calendarAlert)."
+        calendarAlertSyncGeneration += 1
+        let generation = calendarAlertSyncGeneration
 
         guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else {
             center.getPendingRequests { [weak self] requests in
+                guard let self, self.calendarAlertSyncGeneration == generation else { return }
                 let calendarAlerts = requests.map(\.identifier).filter { $0.hasPrefix(prefix) }
                 if !calendarAlerts.isEmpty {
-                    self?.center.removePendingRequests(withIdentifiers: calendarAlerts)
+                    self.center.removePendingRequests(withIdentifiers: calendarAlerts)
                 }
             }
             return
         }
 
         // Sweep stale alerts: pending calendar alerts whose event is no longer
-        // upcoming. Current identifiers are never in the stale set, so the
-        // async snapshot cannot race the synchronous re-adds below.
+        // upcoming. Current identifiers are never in the stale set, so this
+        // pass's snapshot cannot race this pass's own synchronous re-adds; the
+        // generation guard above handles the cross-PASS race.
         let currentIdentifiers = Set(events.map { prefix + $0.eventIdentifier })
         center.getPendingRequests { [weak self] requests in
+            guard let self, self.calendarAlertSyncGeneration == generation else { return }
             let stale = requests.map(\.identifier)
                 .filter { $0.hasPrefix(prefix) && !currentIdentifiers.contains($0) }
             if !stale.isEmpty {
-                self?.center.removePendingRequests(withIdentifiers: stale)
+                self.center.removePendingRequests(withIdentifiers: stale)
             }
         }
 
@@ -430,11 +456,11 @@ final class NotificationService: ObservableObject {
     /// DETECTION (`CalendarService.triggerIfAllowed` runs the session from now
     /// to the event's end, up to 15 minutes early), so on the happy path the
     /// session is already protecting the event when this alert would fire.
-    /// `CalendarService` therefore cancels the event's alert on a successful
-    /// start — the alert that survives to fire is the one for a session that
-    /// has NOT yet started (priority-locked behind a running session, or a
-    /// rescan that has not fired yet). "Starts in 10 minutes" is measured
-    /// against the event start in both bodies.
+    /// `CalendarService.ingest` therefore cancels the alert of EVERY event the
+    /// started session's window covers — the alert that survives to fire is
+    /// the one for a session that has NOT yet started (priority-locked behind
+    /// a running session, or a rescan that has not fired yet). "Starts in 10
+    /// minutes" is measured against the event start in both bodies.
     func scheduleCalendarAlert(eventId: String, sessionStartDate: Date) {
         guard UserDefaults.standard.bool(forKey: NotificationPreferenceKeys.notifRemindersEnabled) else { return }
 
@@ -462,9 +488,11 @@ final class NotificationService: ObservableObject {
     }
 
     /// Cancels the pending alert for a specific calendar event. Called by
-    /// `CalendarService` when the event's session actually STARTS — a member
-    /// whose apps are already shielded must not then be told the session
-    /// "starts in 10 minutes."
+    /// `CalendarService.ingest`, once per event the just-started session's
+    /// window covers — a member whose apps are already shielded must not then
+    /// be told a session "starts in 10 minutes" (review finding I1: the covered
+    /// SECOND event's alert can never come true, since the running session
+    /// spans its whole window).
     func cancelCalendarAlert(eventId: String) {
         center.removePendingRequests(withIdentifiers: ["\(Identifier.calendarAlert).\(eventId)"])
     }

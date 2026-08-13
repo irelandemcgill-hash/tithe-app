@@ -150,8 +150,20 @@ final class CalendarService: ObservableObject {
             AppGroup.defaults.set(true, forKey: AppGroup.Keys.calendarSyncEnabled)
             return .enabled
         }
-        AppGroup.defaults.set(false, forKey: AppGroup.Keys.calendarSyncEnabled)
+        disableCalendarSync()
         return .denied
+    }
+
+    /// The canonical off-switch: turns calendar sync off AND sweeps the pending
+    /// D16 heads-up alerts (review finding I2: the Settings toggle wrote the
+    /// flag directly, so an alert staged up to 10 minutes earlier fired for a
+    /// feature the member had just disabled — and rescanIfEnabled returns
+    /// before its sweep once the flag is off, so nothing else would ever clear
+    /// it). The denied branch of `enableCalendarSync` routes through here for
+    /// the same reason: sync revoked mid-flight leaves the same strays.
+    func disableCalendarSync() {
+        AppGroup.defaults.set(false, forKey: AppGroup.Keys.calendarSyncEnabled)
+        reminderScheduler.syncCalendarSessionAlerts(events: [])
     }
 
     // MARK: - Rescan (CAL-02)
@@ -175,8 +187,17 @@ final class CalendarService: ObservableObject {
     /// trigger wiring before this split.
     ///
     /// Order matters: alerts sync BEFORE the trigger, and a successful start
-    /// cancels its own event's alert inside `triggerIfAllowed` — see the
+    /// sweeps the alerts of every event its window covers, below — see the
     /// timing caveat on `NotificationService.scheduleCalendarAlert`.
+    ///
+    /// FOUNDER-PENDING (D16 outcome question): because the session starts at
+    /// detection and that start sweeps the covered alerts, the heads-up staged
+    /// here mostly survives to FIRE only when the start was refused (priority
+    /// lock) or the rescan has not run yet — and on a refusal, "starts in 10
+    /// minutes" is a promise the lock may not honor. Whether the calendar
+    /// heads-up should survive the happy path, and what its truth basis is on
+    /// refusals, is with the founder; the start-at-detection behavior itself
+    /// is NOT to be redesigned in this lane.
     func ingest(upcoming events: [CalendarEventProxy]) async {
         // D16: every upcoming event gets its 10-minute heads-up staged; alerts
         // for events that left the window are swept in the same call.
@@ -188,7 +209,22 @@ final class CalendarService: ObservableObject {
             AppGroup.defaults.set(data, forKey: AppGroup.Keys.calendarPendingEvent)
         }
 
-        await triggerIfAllowed(proxy: first)
+        let started = await triggerIfAllowed(proxy: first)
+        if started {
+            // The session runs NOW through `first.endDate` — shields are up.
+            // Sweep the heads-up of EVERY event whose start falls inside that
+            // window, not just the trigger's own (review finding I1: a second
+            // meeting starting mid-session had its alert fire while shielded,
+            // announcing a session that can never separately start — the
+            // running session already spans its window). An event starting AT
+            // or after the session's end keeps its alert: the session is over
+            // by then and that heads-up can still come true. A REFUSED start
+            // deliberately sweeps nothing — that member's session has not
+            // started, and the heads-up is the notice that it is waiting.
+            for event in events where event.startDate < first.endDate {
+                reminderScheduler.cancelCalendarAlert(eventId: event.eventIdentifier)
+            }
+        }
     }
 
     // MARK: - Priority Guard (CAL-03)
@@ -198,36 +234,38 @@ final class CalendarService: ObservableObject {
     /// (§4B: one shared guard, never duplicated). A calendar trigger that
     /// arrives while any session is in flight is refused there and simply
     /// dropped here; the next rescan re-evaluates.
-    func triggerIfAllowed(proxy: CalendarEventProxy) async {
+    ///
+    /// Returns whether a session actually started, so `ingest` — which knows
+    /// the FULL upcoming-event set — can sweep the D16 heads-up of every event
+    /// the new session's window covers. The alert lifecycle lives in `ingest`,
+    /// not here: this method sees one proxy and cannot judge coverage.
+    @discardableResult
+    func triggerIfAllowed(proxy: CalendarEventProxy) async -> Bool {
         // Duration runs from NOW to the event's end, not the event's own length:
         // the rescan can fire up to 15 minutes before the event starts, and a
         // session sized to the event length would end before the meeting does.
         let durationMinutes = Int(proxy.endDate.timeIntervalSinceNow / 60)
-        guard durationMinutes > 0 else { return }
+        guard durationMinutes > 0 else { return false }
 
         // Read blocked apps from AppGroup — calendar sessions use the user's default app list
-        if let appsData = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
-           let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: appsData) {
-            let started = sessionService?.startSession(
-                durationMinutes: durationMinutes,
-                activitySelection: selection,
-                source: .calendar
-            ) ?? false
-            // Clear the staged event only on a successful start. A refused start
-            // (priority lock) leaves it in place so the next rescan can retry;
-            // clearing on success keeps stale event metadata out of the shared
-            // container (it was previously written on every rescan and never removed).
-            if started {
-                AppGroup.defaults.removeObject(forKey: AppGroup.Keys.calendarPendingEvent)
-                // The session is running NOW — shields are up. A pending D16
-                // heads-up claiming the session "starts in 10 minutes" would be
-                // false the moment it fired, so a successful start takes the
-                // event's alert with it. A REFUSED start deliberately leaves the
-                // alert pending: that member's session has not started, and the
-                // heads-up is the notice that the calendar session is waiting.
-                reminderScheduler.cancelCalendarAlert(eventId: proxy.eventIdentifier)
-            }
+        guard let appsData = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+              let selection = try? JSONDecoder().decode(FamilyActivitySelection.self, from: appsData) else {
+            return false
         }
+
+        let started = sessionService?.startSession(
+            durationMinutes: durationMinutes,
+            activitySelection: selection,
+            source: .calendar
+        ) ?? false
+        // Clear the staged event only on a successful start. A refused start
+        // (priority lock) leaves it in place so the next rescan can retry;
+        // clearing on success keeps stale event metadata out of the shared
+        // container (it was previously written on every rescan and never removed).
+        if started {
+            AppGroup.defaults.removeObject(forKey: AppGroup.Keys.calendarPendingEvent)
+        }
+        return started
     }
 
     // MARK: - Background Rescan (CAL-04)

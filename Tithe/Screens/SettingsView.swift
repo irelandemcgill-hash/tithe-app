@@ -210,7 +210,11 @@ struct SettingsView: View {
                             }
                         }
                     } else {
-                        AppGroup.defaults.set(false, forKey: AppGroup.Keys.calendarSyncEnabled)
+                        // disableCalendarSync (not a bare flag write) so the
+                        // pending session heads-up alerts go with the feature —
+                        // a staged alert would otherwise fire within 10 minutes
+                        // for a sync the member just turned off (review I2).
+                        calendarService.disableCalendarSync()
                     }
                 }
 
