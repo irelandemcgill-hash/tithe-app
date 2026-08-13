@@ -926,6 +926,16 @@ struct TitheTypography {
         static func body(_ size: CGFloat) -> Font {
             .custom(Face.roman, size: size, relativeTo: style(for: size))
         }
+        /// Futura Cyrillic at the surface's px sizes. Added for Slice B (Home):
+        /// the founder's comp sets Home's caption tier and its tracked-cap
+        /// micro-labels in Futura Cyrillic, and founder ruling R6 keeps Futura
+        /// for micro-labels against the DS tokens' one-family note. Parametric
+        /// like its three siblings; the fixed-token registry above deliberately
+        /// does not enumerate parametric entry points (`HomeCopyTests` pins
+        /// that this resolves to the bundled accent face).
+        static func accent(_ size: CGFloat) -> Font {
+            .custom(Face.accent, size: size, relativeTo: style(for: size))
+        }
 
         static func style(for size: CGFloat) -> Font.TextStyle {
             switch size {

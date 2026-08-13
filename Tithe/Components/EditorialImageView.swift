@@ -6,10 +6,10 @@ import SwiftUI
 //  rotated image can break text contrast or shift layout."
 //
 // This is the only component sanctioned to render editorial photography, and
-// it has ONE live call site today: `Screen1_Thesis` mounts `.welcomeBackdrop`
-// as the welcome surface's full-bleed ground. (`homeHero` is registered but
-// unmounted — Slice B owns Home and mounts it there; see the registry notes
-// in `ImagerySlot.swift`.) It takes a SLOT, never an image, and it reads the
+// it has TWO live call sites today: `Screen1_Thesis` mounts `.welcomeBackdrop`
+// as the welcome surface's full-bleed ground, and `HomeView` (Slice B Task B3)
+// mounts `.homeHero` through the `HomeHero` wrapper — see the registry notes
+// in `ImagerySlot.swift`. It takes a SLOT, never an image, and it reads the
 // slot's contract for every visual decision — geometry, crop anchor, scrim,
 // dissolve. There is no per-image tuning anywhere, and no API for adding any:
 // that is what makes it safe for the founder to swap a photograph from the

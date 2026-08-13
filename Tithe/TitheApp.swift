@@ -460,8 +460,10 @@ struct TitheApp: App {
                     // This call site supplies only the five tab roots and the
                     // app-level wiring below.
                     TitheTabShell(selectedTab: $selectedTab) {
+                        // Home (Slice B, Task B3): HomeView renders the §8.21
+                        // resolver's answer — DashboardView retired with it.
                         NavigationStack {
-                            DashboardView(healthKit: healthKitService)
+                            HomeView(healthKit: healthKitService)
                         }
                     } schedule: {
                         // Schedule tab (designer boards, Schedule Active) —

@@ -793,8 +793,10 @@ final class LedgerNarrativeTests: XCTestCase {
             )
             // Asserted through the VIEW's accessor, not the formatter. The
             // defect is which field the hero reads, so routing it back through
-            // `focusHours` has to fail right here.
-            XCTAssertEqual(DashboardView.heroAnchorText(narrative), expected,
+            // `focusHours` has to fail right here. (The seam moved with the
+            // dashboard's retirement — Slice B Task B3: the Home metric card's
+            // anchor is `HomeView.metricAnchorText`, same body, same pin.)
+            XCTAssertEqual(HomeView.metricAnchorText(narrative), expected,
                            "the hero rendered a minute short of the figure it was given")
         }
     }
@@ -1397,9 +1399,12 @@ final class LedgerNarrativeTests: XCTestCase {
 
 // MARK: - DashboardLedgerOrderTests (task #36b)
 //
-// `ledgerImpactLines` was hoisted static for exactly this: the order is founder
+// `impactLines` was hoisted static for exactly this: the order is founder
 // ruling R3, reordering it is a one-line edit, and no rendering test in the
 // suite would notice. Precedent: `LedgerView.goalDescription`, `groupByDate`.
+// (Moved from `DashboardView.ledgerImpactLines` to `LedgerNarrative` at the
+// dashboard's retirement — Slice B Task B3; the seam and its pins survive
+// the surface that first rendered it.)
 
 final class DashboardLedgerOrderTests: XCTestCase {
 
@@ -1424,12 +1429,15 @@ final class DashboardLedgerOrderTests: XCTestCase {
             focusDeltaLine: nil,
             // No member-set standard: this fixture is about impact-line ORDER,
             // and the §8.13 module is absent for a member who never set a bar.
-            monthlyStandard: nil
+            monthlyStandard: nil,
+            // No insight either — one focus hour is under every §8.16 bar,
+            // and this fixture asserts order, not conclusions.
+            insight: nil
         )
     }
 
     func testImpactLinesHoldTheFutureFitnessPhilanthropyOrder() {
-        let lines = DashboardView.ledgerImpactLines(
+        let lines = LedgerNarrative.impactLines(
             from: narrative(savings: "SAVINGS", fitness: "FITNESS", charity: "CHARITY")
         )
 
@@ -1440,7 +1448,7 @@ final class DashboardLedgerOrderTests: XCTestCase {
     /// Order survives a missing middle — Fitness dropping out must not promote
     /// Philanthropy above Future.
     func testImpactLinesKeepTheOrderWhenOneLineIsAbsent() {
-        let lines = DashboardView.ledgerImpactLines(
+        let lines = LedgerNarrative.impactLines(
             from: narrative(savings: "SAVINGS", fitness: nil, charity: "CHARITY")
         )
 
@@ -1448,7 +1456,7 @@ final class DashboardLedgerOrderTests: XCTestCase {
     }
 
     func testImpactLinesAreEmptyWithoutANarrative() {
-        XCTAssertEqual(DashboardView.ledgerImpactLines(from: nil), [])
+        XCTAssertEqual(LedgerNarrative.impactLines(from: nil), [])
     }
 }
 

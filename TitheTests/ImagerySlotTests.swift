@@ -28,11 +28,11 @@ import UIKit
 @MainActor
 final class ImageryTruthOrderTests: XCTestCase {
 
-    /// The truth order is exercised through `welcomeBackdrop` because it is
-    /// the MOUNTED slot — the service deliberately spends nothing on
-    /// unmounted slots (see `testAnUnmountedSlotCostsZeroFetches`), so a
-    /// fixture keyed on `homeHero` would be testing the skip path, not the
-    /// chain.
+    /// The truth order is exercised through `welcomeBackdrop` — the first
+    /// mounted slot, and the fixture predates `homeHero`'s mount (Slice B
+    /// Task B3). The manifest carries no `homeHero` entry, so its resolution
+    /// falls through to the bundled default without a download and never
+    /// perturbs the chain under test.
     private let slot = ImagerySlot.welcomeBackdrop
     private let manifest: [String: Any] = [
         "welcomeBackdrop": "https://images.takeyourtithe.com/welcome-tennis-court.jpg"
@@ -317,10 +317,19 @@ final class ImageryTruthOrderTests: XCTestCase {
 
     // MARK: Mount gating
 
-    func testAnUnmountedSlotCostsZeroFetches() async {
-        // Precondition, stated rather than assumed: homeHero is registered
-        // but unmounted until Slice B mounts it on Home.
-        XCTAssertFalse(ImagerySlot.homeHero.isMounted)
+    /// HISTORY (Slice B Task B3): this test used `homeHero` as its unmounted
+    /// specimen — "a manifest URL for an unmounted slot must never be
+    /// downloaded" — and the mutant that resolves `allCases` regardless died
+    /// on it. `homeHero` is now MOUNTED (HomeView renders it), and the
+    /// registry has no unmounted slot left to observe, so the zero-fetch gate
+    /// (`for slot in ImagerySlot.allCases where slot.isMounted`) is
+    /// temporarily unpinnable — grep-verified at review instead. What remains
+    /// assertable is the inventory's cost: refresh downloads exactly the
+    /// mounted slots' URLs and publishes exactly their resolutions. RE-ARM
+    /// the zero-fetch form when the next unmounted slot registers.
+    func testRefreshFetchesExactlyTheMountedSlots() async {
+        XCTAssertTrue(ImagerySlot.homeHero.isMounted,
+                      "precondition: Slice B mounted homeHero — if this fails, restore the zero-fetch form of this test")
 
         let cache = FakeCache()
         var downloaded: [URL] = []
@@ -340,13 +349,15 @@ final class ImageryTruthOrderTests: XCTestCase {
         await service.refresh()
 
         XCTAssertEqual(
-            downloaded.map(\.absoluteString),
-            ["https://images.takeyourtithe.com/welcome-tennis-court.jpg"],
-            "a manifest URL for an unmounted slot must never be downloaded — an image no surface displays is a pure cost (the mutant that resolves allCases regardless dies here)"
+            Set(downloaded.map(\.absoluteString)),
+            ["https://images.takeyourtithe.com/home-hero-august.jpg",
+             "https://images.takeyourtithe.com/welcome-tennis-court.jpg"],
+            "refresh resolves every mounted slot's manifest URL — and nothing else"
         )
-        XCTAssertNil(
+        XCTAssertEqual(downloaded.count, 2, "one download per mounted slot, no repeats")
+        XCTAssertNotNil(
             service.resolutions[.homeHero],
-            "an unmounted slot publishes no resolution — there is no surface to consume one"
+            "a mounted slot publishes a resolution — HomeView consumes this one"
         )
         XCTAssertEqual(service.resolutions[.welcomeBackdrop]?.source, .remote)
     }
@@ -493,7 +504,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(home.focalY, 0.30, accuracy: 0.0001, "comp: background-position 52% 30%")
         XCTAssertEqual(home.scrim, .editorialFade)
         XCTAssertEqual(home.defaultAssetName, "homeHero-default")
-        XCTAssertFalse(home.mounted, "Home is Slice B's surface — it flips this flag when it mounts the slot")
+        XCTAssertTrue(home.mounted, "HomeView (Slice B Task B3) renders this slot through HomeHero → EditorialImageView — unmounting it strips the Home ground to plain espresso; the flag is a hand-maintained claim about that call site")
 
         let welcome = ImagerySlot.welcomeBackdrop.contract
         XCTAssertEqual(welcome.geometry, .fill)
@@ -514,21 +525,24 @@ final class ImagerySlotRegistryTests: XCTestCase {
     }
 
     /// The mount inventory, as a single literal. A `mounted` flag is
-    /// load-bearing in both directions — flipping `homeHero` on spends
-    /// Firestore reads and downloads on an image no surface displays;
-    /// flipping `welcomeBackdrop`, `signinBackdrop`, or a manifesto beat off
-    /// strips a live surface back to a plain ground — so changing any of them
-    /// must be a deliberate act with a surface attached, not a drive-by.
+/// load-bearing in both directions — a flag flipped on with no surface
+    /// spends Firestore reads and downloads on an image no one sees; a flag
+    /// flipped off strips a live surface back to a plain ground — so changing
+    /// any of them must be a deliberate act with a surface attached, not a
+    /// drive-by.
     ///
-    /// (Merge-union 2026-08-13: the five beat slots joined via flow-manifesto,
-    /// `signinBackdrop` via flow-signin — each in the same change that mounted
-    /// it on its surface. The literal's ORDER mirrors the enum's declaration
-    /// order, which `allCases` follows; reorder the enum and this pin fails
-    /// for a reason that looks like a mount bug and is not.)
+    /// (Merge-union 2026-08-13, final: homeHero via Slice B (HomeView through
+    /// HomeHero → EditorialImageView's content closure), welcomeBackdrop via
+    /// imagery-slots (Screen1_Thesis), the five beats via flow-manifesto
+    /// (ManifestoView), signinBackdrop via flow-signin (Screen3_SignIn) —
+    /// each mounted in the same change that put a surface behind it. ALL
+    /// EIGHT slots are live. The literal's ORDER mirrors the enum's
+    /// declaration order, which `allCases` follows; reorder the enum and this
+    /// pin fails for a reason that looks like a mount bug and is not.)
     func testTheMountInventoryIsExactlyTheLiveSlots() {
         XCTAssertEqual(
             ImagerySlot.allCases.filter(\.isMounted),
-            [.welcomeBackdrop,
+            [.homeHero, .welcomeBackdrop,
              .manifestoBeat1, .manifestoBeat2, .manifestoBeat3,
              .manifestoBeat4, .manifestoBeat5,
              .signinBackdrop]

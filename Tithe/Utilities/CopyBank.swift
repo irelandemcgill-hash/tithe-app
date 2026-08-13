@@ -360,15 +360,182 @@ enum CopyBank {
         static let unreadable = "We can't read your tithe history right now."
     }
 
-    /// Rotating dashboard greetings selected via `randomDashboard()`.
-    /// Currently consumed by the `currentQuote` selection logic in DashboardView.
-    // approved
-    static let dashboardGreetings = [
-        "Ready when you are.",
-        "What will you protect today?",
-        "Your time. Your direction.",
-        "Whenever you are ready.",
-    ]
+    /// Home tab (Slice B) — the §8.22 component set, extracted from the
+    /// founder's comp ("Tithe Tabs.dc.html", `homeState` branches). Every
+    /// string below is the comp's verbatim unless a ruling supersedes it:
+    ///
+    ///   • `primaryCTA` is founder ruling R5 ("Take Your Tithe" supersedes
+    ///     UI spec §8.3's "Set the terms"); the comp already carries it.
+    ///   • `pendingNote` is the comp's "We'll mark this settled once it's
+    ///     verified." — the comp supersedes UI spec §8.9's "We'll update this
+    ///     once it's verified." (extraction procedure: the comp is the design
+    ///     source of record).
+    ///   • The shield-failure (Repair) headline/body are NOT here — the plan
+    ///     reuses `CopyBank.ScreenTimeFailure`'s buckets for those; only the
+    ///     Home hero's CTA ("Restore access") is new.
+    ///   • The unreadable headline reuses `Ledger.unreadable`; the empty count
+    ///     line reuses `Reclaimed.emptyLine`; the standard module's label
+    ///     reuses `MonthlyStandard.rowLabel` — one copy source per sentence.
+    ///
+    /// Eyebrow-tier strings (`pendingEyebrow`, `redirectsHeading`,
+    /// `carriedLabel`, `settledLabel`) are stored sentence-case and rendered
+    /// uppercase via `textCase`, the bank's convention, so VoiceOver reads
+    /// words rather than letters. No middle dots (§8.2; `MiddleDotBanTests`
+    /// sweeps).
+    // pending review
+    enum Home {
+        // Idle (comp `hsIdle`, spec §8.3) — the default session entry.
+        static let idleHeadline = "Your time is still yours."
+        /// R5. The idle AND empty heroes' primary action; opens Session Setup.
+        static let primaryCTA = "Take Your Tithe"
+
+        // Empty (comp `hsEmpty`, spec §8.18).
+        static let emptyHeadline = "Start with what your attention is worth."
+
+        // Active session (comp `hsActive`, spec §8.5).
+        static let remainingCaption = "remaining"
+        static let viewTermsCTA = "View terms"
+        static let endEarlyCTA = "End early"
+
+        // Starting soon (comp `hsSoon`).
+        static let untilBeginsCaption = "until it begins"
+        static let startNowCTA = "Start now"
+
+        // Just reclaimed (comp `hsReclaimed`, spec §8.11 vocabulary).
+        static let reclaimedCaption = "reclaimed"
+        static let doneCTA = "Done"
+        static let protectMoreCTA = "Protect more time"
+
+        // Outstanding Future obligation (comp `hsEnded`, spec §8.8).
+        static let toFutureCaption = "to Future"
+        static let outstandingInstruction = "Complete the transfer you set."
+        static let completeTransferCTA = "Complete transfer"
+
+        // Transfer pending (comp `hsPending`, spec §8.9 — the one eyebrow
+        // that earns its space).
+        static let pendingEyebrow = "Transfer pending"
+        static let pendingNote = "We'll mark this settled once it's verified."
+        static let viewDetailsCTA = "View details"
+
+        // Transfer settled (comp `hsSettled`, spec §8.10 — recedes, no
+        // celebration).
+        static let settledCaption = "reached Future"
+        static let settledLabel = "Settled"
+
+        // Shield failure (comp `hsFailure`, §8.22 Repair). Headline/body come
+        // from `ScreenTimeFailure` at wiring time; this is the hero's CTA.
+        static let repairCTA = "Restore access"
+
+        // Unreadable record (comp `hsUnreadable`, spec §8.19). Headline is
+        // `Ledger.unreadable`, unchanged.
+        static let tryAgainCTA = "Try again"
+
+        // Terms component (spec §8.22 Terms / §8.4–8.5). Placeholder: the
+        // session's shielded-app count ("14").
+        static let termsAppsFormat = "%@ apps"
+        static let shieldedCaption = "shielded"
+        static let stakeCaption = "Future if ended early"
+
+        // Metric component (spec §8.11). Placeholder: the narrative's own
+        // period word, lowercased ("this month") — same construction as
+        // `Reclaimed.anchorLabel`, so the label cannot drift from the window
+        // the figure was computed over.
+        static let metricCaptionFormat = "reclaimed %@"
+
+        // Standing component (spec §8.7, ruling R2 — "Carried", never a red
+        // "Owed"; a state, not a judgment).
+        static let deliveredCaption = "delivered"
+        static let carriedLabel = "Carried"
+
+        // Destinations (spec §8.14–8.15).
+        static let redirectsHeading = "Where it redirects"
+
+        // Contextual upcoming session (comp Act III, spec §8.4).
+        static let upcomingStakeCaption = "Future"
+        static let viewScheduleCTA = "View schedule"
+
+        // ── Task B3 wiring strings (2026-08-12) ─────────────────────────────
+        // The comp's per-state heroes carry member-state sentences its template
+        // fills by hand ({{ activeHeadline }}, {{ recLine }}); no generator for
+        // those sentences exists in code, so the wiring renders only what it
+        // can compute. Everything below is a frame around a computed figure.
+
+        /// Active hero headline (spec §8.5). The comp's example is "Your
+        /// morning is protected until 11." — a generated witness sentence no
+        /// code can produce yet. This states the same fact from the session's
+        /// own clock. Placeholder: the scheduled end, short time style.
+        // pending review
+        static let activeHeadlineFormat = "Protected until %@."
+
+        /// Carried standing figures (spec §8.7). Placeholders: today's
+        /// delivered count, then the daily obligation WITH its unit — the
+        /// unit comes through `LedgerNarrative.movementPhrase`, the one unit
+        /// source, so "1,100 of 1,500 steps".
+        // pending review
+        static let carriedProgressFormat = "%@ of %@"
+
+        /// "2 days remaining" / "1 day remaining". Placeholders: count, noun.
+        // pending review
+        static let carriedWindowFormat = "%@ %@ remaining"
+        // pending review
+        static let windowDayNoun = "day"
+        // pending review
+        static let windowDaysNoun = "days"
+
+        /// Destination cards' timeframe line (spec §8.14 allows "all time /
+        /// this month" — the label must match the window, and the figures are
+        /// the LIFETIME per-currency totals from `LedgerNarrative.reclaimed`).
+        // pending review
+        static let destinationTimeframe = "all time"
+
+        /// Unsettled standing line — locked CMO copy, moved VERBATIM from
+        /// DashboardView's inline construction at retirement (Task B3; Ruling
+        /// A: not a badge, not a banner, not red — the standing visibility IS
+        /// the accountability). Placeholders: formatted amount; amount+count.
+        // approved (locked CMO copy, relocated unchanged)
+        static let unsettledFormat = "%@ unsettled"
+        // approved (locked CMO copy, relocated unchanged)
+        static let unsettledAcrossFormat = "%@ unsettled across %@ sessions"
+
+        /// Contextual upcoming session's relative-day words (spec §8.4).
+        /// Days beyond tomorrow render the weekday name from the calendar
+        /// (data, not copy).
+        // pending review
+        static let upcomingToday = "Today"
+        // pending review
+        static let upcomingTomorrow = "Tomorrow"
+
+        // ── Task B4 insight strings (2026-08-13, spec §8.16) ────────────────
+        // The ONE Home insight. The comp's `insight`/`insightSub` defaults,
+        // verbatim (the comp supersedes §8.16's own example headline "Your
+        // strongest hours are before noon." — extraction procedure: the comp
+        // is the design source of record). The headline is a fact about the
+        // member's pattern, never a judgment (§2.2); the sub-line's figure is
+        // COMPUTED by `LedgerNarrative` — these strings render at all only
+        // when the §8.16 honesty bars are met, and the module is otherwise
+        // absent (no placeholder).
+
+        /// The before-noon insight headline.
+        // pending review
+        static let insightBeforeNoonHeadline = "Your attention is clearest before noon."
+
+        /// The insight sub-line. Placeholder: the computed before-noon
+        /// duration ("18h 34m") via `LedgerNarrative.formatDuration`. The
+        /// sentence hardcodes "this month" because the computation is
+        /// month-window-only (the §8.13 module's own period gate).
+        // pending review
+        static let insightBeforeNoonDetailFormat = "%@ reclaimed before noon this month."
+
+        /// The insight's quiet route into Clarity (§8.16: "Tap routes to
+        /// Clarity"). Comp: a text button with a trailing arrow.
+        // pending review
+        static let insightSeePatternsCTA = "See patterns"
+    }
+
+    // `dashboardGreetings` + `randomDashboard()` deleted 2026-08-13 (home
+    // rebuild closeout): their one consumer was DashboardView's quote card,
+    // and B3 retired the dashboard. The pool lives in git history if a Home
+    // surface ever wants a greeting again.
 
     // ============================================================
     // MARK: 3. Active Session (block screen)
@@ -377,8 +544,8 @@ enum CopyBank {
     // 45s Combine rotation in ActiveSessionView and consumption by the
     // DashboardView quote card. NEITHER is true in current code —
     // ActiveSessionView has no timer/rotation, and the Dashboard quote card
-    // reads `dashboardGreetings` (DashboardView.swift:1466-1468), not this
-    // pool. The shield reads the separate Redesign.Shield.quotePool
+    // read `dashboardGreetings` (since deleted with the dashboard — see the
+    // note above), not this pool. The shield reads the separate Redesign.Shield.quotePool
     // (SessionService.swift:233). `blockScreenGreetings` currently has ZERO
     // live consumers — retained per the bank's do-not-delete convention.
     // (.planning/copy/inventory.md §3.2/§298 repeats the stale claims; the
@@ -1164,7 +1331,7 @@ enum CopyBank {
         }
 
         // MARK: Dashboard additions — accumulation + projection engine (task #83)
-        // deferred — supplements, does not replace, the existing dashboardGreetings above.
+        // deferred — was scoped to supplement the since-deleted dashboardGreetings pool.
         enum Dashboard {
 
             static func activeDefault(for method: TitheMethod) -> String {
@@ -1587,11 +1754,4 @@ enum CopyBank {
         sessionComplete.randomElement() ?? sessionComplete[0]
     }
 
-    /// Returns a random dashboard greeting. Reserved for surfaces that
-    /// choose to consume the dashboard greeting pool (DashboardView
-    /// currently selects via its own logic; this accessor is preserved
-    /// for parity with the other random pools).
-    static func randomDashboard() -> String {
-        dashboardGreetings.randomElement() ?? dashboardGreetings[0]
-    }
 }

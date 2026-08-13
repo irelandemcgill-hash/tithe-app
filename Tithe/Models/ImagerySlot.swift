@@ -24,13 +24,12 @@ import Foundation
 // (`Tithe Tabs.dc.html`) is the evidence for what else carries imagery, and
 // it carries LESS than the lane brief assumed. Every candidate, judged:
 //
-//   homeHero        REGISTERED — NOT MOUNTED. The comp's one full-bleed
-//                   editorial surface (`homeImage`, a six-option rotation —
-//                   the founder was already rotating this by hand in the
-//                   design tool, which is the whole argument for R9). Home is
-//                   owned by Slice B, which mounts this slot on that surface;
-//                   until Slice B flips `mounted`, the service spends zero
-//                   Firestore reads and zero downloads on it.
+//   homeHero        LIVE (mounted by Slice B Task B3). The comp's one
+//                   full-bleed editorial surface (`homeImage`, a six-option
+//                   rotation — the founder was already rotating this by hand
+//                   in the design tool, which is the whole argument for R9).
+//                   `HomeView` renders it through `HomeHero` →
+//                   `EditorialImageView`'s `content:` closure.
 //   signinBackdrop  LIVE. The sign-in threshold's full-bleed ground (founder
 //                   ruling D12: "Sign In full-bleed (woman-lamb-ledge) …
 //                   become[s an] R9 slot; scrim/geometry in the slot
@@ -228,7 +227,16 @@ struct ImagerySlotContract: Equatable {
             focalY: 0.30,
             defaultAssetName: "homeHero-default",
             scrim: .editorialFade,
-            mounted: false   // Home is Slice B's surface; it flips this.
+            // MOUNTED as of Slice B Task B3: `HomeView.body` renders this slot
+            // through `HomeHero` → `EditorialImageView(slot: .homeHero,
+            // content:)` — copy inside the `content:` closure, never as a
+            // sibling over a bare ground, so `placedContent`'s band
+            // enforcement holds. NOTE: this flag is a HAND-MAINTAINED CLAIM
+            // about that SwiftUI call site — nothing compiles the two
+            // together. If HomeView ever unmounts the slot, flip this back in
+            // the same change, or the service spends fetches on an image no
+            // surface displays; reviewers must grep-verify the call site.
+            mounted: true
         ),
         .welcomeBackdrop: ImagerySlotContract(
             geometry: .fill,
