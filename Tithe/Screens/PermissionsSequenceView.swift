@@ -151,9 +151,11 @@ enum PermissionsSequence {
     /// starts at step 1. A BACK entry (the member pressed Back on
     /// `.appSelection`) opens the DONE state — the reviewable checklist of
     /// live grant facts — never step 1: re-walking the asks would re-prompt
-    /// permissions the member already answered. `.theDeal` consequently
-    /// stays reachable only from before the sequence (the audit back-map),
-    /// consistent with the comp's forward-only step 1.
+    /// permissions the member already answered. (D14, 2026-08-13: the
+    /// skip-the-audit back-map that used to sit at this slot — `.theDeal` —
+    /// moved to `.signIn` with the re-sequencing; Back from this slot now
+    /// lands on the manifesto, and only defensively — the sequence manages
+    /// Back internally, consistent with the comp's forward-only step 1.)
     static func entryState(backEntry: Bool, stepCount: Int) -> EntryState {
         backEntry
             ? EntryState(stepIndex: max(stepCount - 1, 0), isDone: true)

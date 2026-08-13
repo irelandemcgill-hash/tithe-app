@@ -16,8 +16,12 @@ import SwiftUI
 // lane). The flow board sequences Splash → Threshold (sign-in) → Manifesto →
 // Permissions → setup, and the onboarding table now matches it: the
 // Threshold advances here, and "Set the terms" (onFinish → advance())
-// lands on the permissions sequence at `.familyControls`; Back returns to
-// the Threshold. The enum seat is unchanged — `.manifesto` stays
+// lands on the permissions sequence at `.familyControls`. The surface is a
+// ONE-WAY GATE: its chevron is beat-internal (hidden on beat 1) and
+// nothing here calls state.goBack(), so the member cannot return to the
+// Threshold — the table's manifesto → signIn Back edge is DEFENSIVE-ONLY
+// (see the .manifesto arm of previousScreen). The enum seat is unchanged
+// — `.manifesto` stays
 // tail-appended at rawValue 22 (frozen-rawValue rule); only the routing
 // functions moved. The sequence table of record lives above
 // `OnboardingState.nextScreen(after:)`.

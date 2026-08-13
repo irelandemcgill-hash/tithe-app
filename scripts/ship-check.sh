@@ -479,6 +479,9 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #      (tail append), self-chromed, no config progress bar. Flow WIRING is
 #      deliberately absent: NEEDS_CONTEXT (no sign-in -> permissions edge
 #      exists in the current flow) — see the lane report.
+#      [2026-08-13: the NEEDS_CONTEXT hold was superseded by founder ruling
+#      D14 — the manifesto is wired onto the sign-in -> permissions edge;
+#      see the flow-resequence entry (933) below. History kept as written.]
 #   Mutation-verified, 6 mutants (M1-M6 in the file header), each applied,
 #   observed killing the named test, reverted by inverse edit: the closer
 #   reverted to the comp's typo; beat-5 lines shuffled; skipTarget 0; the

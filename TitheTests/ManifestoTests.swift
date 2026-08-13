@@ -444,6 +444,10 @@ final class ResequenceRoutingTests: XCTestCase {
     /// per path. Asserts the audit is skipped over (signIn → theDeal), the
     /// cut .intent is skipped (howItWorks → tagline), and no dead branch
     /// (.notifications, .healthKitPriming, .kycCollection) is ever visited.
+    /// This pins the TABLE, not the UI: it includes defensive edges no UI
+    /// walks — the manifesto is a one-way gate (nothing on the surface
+    /// calls goBack()), so its manifesto → signIn row is exercised here
+    /// only programmatically.
     func testBackWalkMirrorsTheD14SpineForEveryPath() {
         let sharedTail: [OnboardingScreen] = [
             .appSelection, .familyControls, .manifesto, .signIn, .theDeal,
@@ -499,7 +503,7 @@ final class ResequenceRoutingTests: XCTestCase {
         state.currentScreen = .manifesto
         state.goBack()
         XCTAssertEqual(state.currentScreen, .signIn,
-                       "Back from the manifesto returns to the threshold — nil (the orphan's no-op) died with D14")
+                       "the TABLE's manifesto Back edge is the threshold — nil (the orphan's no-op) died with D14. DEFENSIVE-ONLY: the surface is a one-way gate and no UI calls goBack() here; this pins where a programmatic/debug caller lands")
         XCTAssertTrue(state.lastNavigationWasBack,
                       "the back flag is what suppresses the threshold's forward-arrival auto-skip — without it, Back would bounce")
     }

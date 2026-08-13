@@ -544,7 +544,10 @@ class OnboardingState: ObservableObject {
     //                                          audit, which manages its own
     //                                          internal navigation; the old
     //                                          .familyControls rationale)
-    //   manifesto         → signIn            (explicit — D14 un-orphan)
+    //   manifesto         → signIn            (explicit — D14 un-orphan;
+    //                                          DEFENSIVE-ONLY: the surface
+    //                                          is a one-way gate, no UI
+    //                                          walks this edge)
     //   familyControls    → manifesto         (explicit — supersedes the
     //                                          pre-D14 .theDeal mapping)
     //   appSelection      → familyControls    (explicit — I3: opens the
@@ -565,6 +568,12 @@ class OnboardingState: ObservableObject {
     // frozen-rawValue rule; each maps a stray entry somewhere sane):
     //   intent → cut (P7); kycCollection → amount; healthKitPriming and
     //   notifications → superseded by the permissions sequence (2026-08-12).
+    //
+    // LATENT EDGE, for completeness: advance() from .celebration falls to
+    // the default arm (rawValue+1 = 21, .charityPicker — a frozen-rawValue
+    // accident of the tail append). Unreachable today: the celebration
+    // surface exits via completeOnboarding(), never advance(). If a caller
+    // ever advances from .celebration, this is where it would land.
     //
     // Judgment, documented per the D14 lane brief: every screen between
     // .thesis and the audit stays BEFORE sign-in. The board draws Splash →
@@ -746,12 +755,17 @@ class OnboardingState: ObservableObject {
             // re-accepting would write duplicate schedules.
             return .paywall
         case .manifesto:
-            // D14: Back from the manifesto returns to the Threshold — the
-            // board edge, mirrored. (Explicit because the rawValue−1 default
-            // is .charityPicker, a frozen-rawValue accident of the tail
-            // append.) The threshold's forward-arrival skip does NOT re-fire
-            // on this entry: goBack() sets lastNavigationWasBack, which
-            // Screen3_SignIn's onAppear checks — no Back-bounce.
+            // D14: the Threshold is the manifesto's table predecessor.
+            // DEFENSIVE-ONLY (same posture as .familyControls above): the
+            // manifesto is a ONE-WAY GATE — it self-chromes, its chevron is
+            // beat-internal (hidden on beat 1), and no UI on the surface
+            // calls goBack(), so no member can walk this edge. It exists so
+            // a programmatic or debug caller lands somewhere sane rather
+            // than on the rawValue−1 default (.charityPicker, a
+            // frozen-rawValue accident of the tail append). If it ever IS
+            // walked, the threshold's forward-arrival skip does not re-fire:
+            // goBack() sets lastNavigationWasBack, which Screen3_SignIn's
+            // onAppear checks — no Back-bounce.
             return .signIn
         default:
             guard let prev = OnboardingScreen(rawValue: screen.rawValue - 1) else { return nil }
