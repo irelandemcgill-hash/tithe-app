@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		293F69476F514D48AEF0F1F2 /* TermsDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 687151602AA34E60AAAC6154 /* TermsDraft.swift */; };
+		BB600BF0A8C4426DBCD15F6C /* TermsDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1833730849DE4CB1B987A58E /* TermsDraftTests.swift */; };
 		AAASIT01 /* SignInThresholdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSIT01 /* SignInThresholdTests.swift */; };
 		HM100011 /* HomeStateResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100001 /* HomeStateResolver.swift */; };
 		HM100012 /* HomeStateResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100002 /* HomeStateResolverTests.swift */; };
@@ -395,6 +397,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		687151602AA34E60AAAC6154 /* TermsDraft.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TermsDraft.swift; sourceTree = "<group>"; };
+		1833730849DE4CB1B987A58E /* TermsDraftTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TermsDraftTests.swift; sourceTree = "<group>"; };
 		BBBSIT01 /* SignInThresholdTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SignInThresholdTests.swift; sourceTree = "<group>"; };
 		HM100001 /* HomeStateResolver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolver.swift; sourceTree = "<group>"; };
 		HM100002 /* HomeStateResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolverTests.swift; sourceTree = "<group>"; };
@@ -947,8 +951,17 @@
 				QZ200001 /* Quiz */,
 				HB200001 /* Habits */,
 				HM100000 /* Home */,
+				254E2A46D9D24BE483FFAECA /* Setup */,
 			);
 			path = Screens;
+			sourceTree = "<group>";
+		};
+		254E2A46D9D24BE483FFAECA /* Setup */ = {
+			isa = PBXGroup;
+			children = (
+				687151602AA34E60AAAC6154 /* TermsDraft.swift */,
+			);
+			path = Setup;
 			sourceTree = "<group>";
 		};
 		HM100000 /* Home */ = {
@@ -1234,6 +1247,7 @@
 				HM100005 /* HomeCopyTests.swift */,
 				HM100007 /* HomeViewTests.swift */,
 				HM100009 /* HomeInsightTests.swift */,
+				1833730849DE4CB1B987A58E /* TermsDraftTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1599,6 +1613,7 @@
 				HM100013 /* HomeComponents.swift in Sources */,
 				HM100014 /* HomeDestinations.swift in Sources */,
 				HM100016 /* HomeView.swift in Sources */,
+				293F69476F514D48AEF0F1F2 /* TermsDraft.swift in Sources */,
 				HM100018 /* HomeInsight.swift in Sources */,
 				AAA00001 /* TitheApp.swift in Sources */,
 				AAA00002 /* OnboardingState.swift in Sources */,
@@ -1802,6 +1817,7 @@
 				HM100015 /* HomeCopyTests.swift in Sources */,
 				HM100017 /* HomeViewTests.swift in Sources */,
 				HM100019 /* HomeInsightTests.swift in Sources */,
+				BB600BF0A8C4426DBCD15F6C /* TermsDraftTests.swift in Sources */,
 				AAA50001 /* AppGroupTests.swift in Sources */,
 				AAA50002 /* OnboardingStoreTests.swift in Sources */,
 				AAA50003 /* MigrationTests.swift in Sources */,
