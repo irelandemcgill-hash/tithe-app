@@ -946,7 +946,37 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-13 MERGE NOTE (12): calendar-timing (+12 D19 +4 closeout) branched
 #   at b2fcc1b (base 927); D14 (+6) landed on integration afterward.
 #   933 + 16 = 949. Gate on this merge commit must land exactly here.
-MIN_IOS_TESTS=949
+# 2026-08-13 amount-cap lane (founder ruling F2a, re-ruled): +5 = 954.
+#   The cap rises $100 → $200. Five pins, all mutation-verified:
+#      1 test_titheAmountPolicy_capIsTwoHundred_withNoServerMirrorToday
+#      1 test_titheAmountPolicy_clamp_admitsTwoHundred_andRaisesNineToFloor
+#      1 test_scheduleEditor_typedAmount_admitsTwoHundred_raisesNineToFloor
+#      1 test_scheduleEditor_prefill_preservesStoredFiveAndZero_clampsCapOnly
+#      1 test_saveLoad_titheAmount_atRaisedCap
+#   RULING PROVENANCE (review Important 3): the register entry this lane
+#   implements, .planning/SPEC-DELTA-REGISTER-2026-08-11.md:221-225, was
+#   CORRECTED at 22e9274 (on ui-ux-audit-polish). The pre-correction text on
+#   set-terms-era history still commands a client+server two-file pin. This
+#   lane implements the CORRECTED ruling; if you are reading the old entry,
+#   it is stale regardless of merge order.
+#   NOTE on the cap pin: F2a as first ruled required the backend's
+#   MAX_TRANSFER_AMOUNT to move in the same commit. That symbol, and the whole
+#   Dwolla rail it guarded, was deleted 2026-08-06 (7c93a00). No callable
+#   accepts an amount today; the one server surface that reads one at all,
+#   onConsequenceRecord (index.js:694-718), validates only positivity and
+#   feeds community stats — it enforces no ceiling. So the cap is client-only
+#   by ruling, not by oversight. The $200 server ceiling is a landing
+#   requirement of the self-transfer rail (D1); when it ships, the cap pin
+#   becomes a real two-file invariant.
+#   LOAD vs INPUT (review Critical): the editor clamps prefill to the CAP ONLY
+#   and typed input to BOTH bounds. Raising the floor must never rewrite a
+#   stored stake — a $5 schedule stays $5, a 0 (the no-stake sentinel behind
+#   HomeView:480) stays 0. Do not collapse the two clamps back into one.
+#   Mutants: cap→100 killed 4; editor literal min(max(v,1),100) restored
+#   killed the typed pin alone (policy pins stayed green, proving it is
+#   independently load-bearing); prefill routed through the full clamp killed
+#   the prefill pin alone. Table in the lane report.
+MIN_IOS_TESTS=954
 MIN_BACKEND_TESTS=18
 
 FAILED=0
@@ -1008,6 +1038,15 @@ xcodebuild build -scheme Tithe -configuration Release -destination "$DEST" "${XC
 build_status="${PIPESTATUS[0]}"
 if [ "$build_status" -ne 0 ] || grep -qE "error: " "$LOG_RELEASE"; then
   fail "release build has errors"
+fi
+
+# Amount-clamp literal guard (F2a review, Minor 7). The editor's clamps are
+# unit-tested through named helpers, but a literal written back INLINE in the
+# view body would bypass those helpers and go uncaught. This closes that hole.
+# `^[^/]*` skips comment lines, which quote the retired literal deliberately.
+note "Amount clamp literals"
+if grep -nE '^[^/]*min\(max\(' Tithe/Screens/Schedules/ScheduleEditorView.swift; then
+  fail "ScheduleEditorView contains an inline min(max(...)) amount literal — route through TitheAmountPolicy (F2a)"
 fi
 
 note "VERDICT"
