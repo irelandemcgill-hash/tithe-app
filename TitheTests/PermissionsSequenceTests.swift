@@ -310,6 +310,10 @@ final class PermissionsSequenceTests: XCTestCase {
 // Frozen-rawValue rule: both cases remain in the enum; FLOW position comes
 // from nextScreen/previousScreen — which is exactly what these lock down,
 // the same way CharityPickerRoutingTests locked the picker's insertion.
+// D14 (2026-08-13) moved the sequence's POSITION — it now sits after the
+// manifesto, and the method branch begins at .appSelection — but neither
+// orphaning reversed; the pins here are updated to the D14 neighborhood.
+// The full-spine walks live in ResequenceRoutingTests (ManifestoTests.swift).
 @MainActor
 final class PermissionsRoutingTests: XCTestCase {
 
@@ -328,17 +332,19 @@ final class PermissionsRoutingTests: XCTestCase {
     }
 
     func testFitnessPathSkipsTheOrphanedHealthPriming() {
+        // D14: the method branch begins at .appSelection (it lived at .signIn
+        // until the re-sequencing moved the threshold ahead of permissions).
         let state = OnboardingState()
         state.selectedMethod = .wellbeing
-        state.currentScreen = .signIn
+        state.currentScreen = .appSelection
 
         state.advance()
         XCTAssertEqual(state.currentScreen, .fitnessConfig,
-                       "fitness: signIn routes straight to fitness config — the Health ask already happened in the permissions sequence")
+                       "fitness: app selection routes straight to fitness config — the Health ask already happened in the permissions sequence")
 
         state.goBack()
-        XCTAssertEqual(state.currentScreen, .signIn,
-                       "and Back mirrors it without landing on the orphaned .healthKitPriming")
+        XCTAssertEqual(state.currentScreen, .appSelection,
+                       "and Back mirrors it without landing on the orphaned .healthKitPriming (or the pre-D14 .signIn)")
     }
 
     func testEveryPathLandsOnThePaywallPastTheOrphanedNotifications() {

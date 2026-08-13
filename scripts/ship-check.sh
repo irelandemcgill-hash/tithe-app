@@ -840,7 +840,31 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   (+5+8+9+7+2) branched at 36c2398 (base 808). Sum of all lane deltas
 #   over base 746: 746+10+20+32+6+7+7+18+9+22+19+31 = 927. Gate must land
 #   exactly here.
-MIN_IOS_TESTS=927
+# 2026-08-13 flow-resequence (founder ruling D14): +6 = 933
+#   6 ResequenceRoutingTests (in ManifestoTests.swift — the un-orphaning is
+#   the manifesto's story, and no file-system-synchronized groups makes a new
+#   file pbxproj surgery) — onboarding re-sequenced to the flow board's order:
+#   … audit → signIn → manifesto → familyControls (permissions) →
+#   appSelection → method setup → paywall.
+#     2 spine walks — the WHOLE forward and Back order as walked tables, all
+#       three method paths, so any single re-routed edge fails with the
+#       screen names in the message (Back walk also proves no dead branch —
+#       .notifications / .healthKitPriming / .kycCollection — is visited).
+#     1 signIn → manifesto (never straight to permissions), every method.
+#     1 manifesto advances to .familyControls (the pre-D14 hold-in-place
+#       orphan arm is the named mutant) and Backs to .signIn with the
+#       back flag set (the threshold's forward-skip suppressor).
+#     1 familyControls Back → manifesto, not the pre-D14 .theDeal.
+#     1 both audit exits (Continue via nextScreen, Skip via
+#       skipAlgorithmAudit's direct assignment) land on .signIn in lockstep.
+#   PermissionsRoutingTests updated in place (net 0): the fitness branch pin
+#   moved from signIn → fitnessConfig to appSelection → fitnessConfig; the
+#   paywall-is-never-skipped pin kept unchanged as the class of record.
+#   Mutation-verified (4 mutants, each applied/observed/reverted by inverse
+#   edit — table in the lane report): manifesto skipped, manifesto
+#   re-orphaned, familyControls Back → theDeal, fitnessConfig →
+#   .notifications (paywall skipped).
+MIN_IOS_TESTS=933
 MIN_BACKEND_TESTS=18
 
 FAILED=0

@@ -87,7 +87,10 @@ enum OnboardingScreen: Int, CaseIterable {
     case algorithmAudit    // multi-step audit flow
     case familyControls
     case appSelection
-    case signIn            // deferred (UX best practice): just before the money/stake setup
+    case signIn            // the Threshold (flow board 02) — D14 re-sequenced 2026-08-13:
+                           // directly after the audit, BEFORE the manifesto and the
+                           // permissions sequence (was: after appSelection, just before
+                           // the money/stake setup)
     case amount            // conditional: savings/charity only
     case kycCollection     // conditional: savings (.future) only — KYC for a verified Dwolla customer
     case linkAccounts      // conditional: savings (.future) only
@@ -105,15 +108,14 @@ enum OnboardingScreen: Int, CaseIterable {
                            // rawValue order and flow order intentionally disagree here.
     case manifesto         // five-beat manifesto (flow board 03) — APPENDED
                            // 2026-08-12 (flow-manifesto lane), tail per the frozen-
-                           // rawValue rule. ORPHANED VIA ROUTING (the .intent
-                           // precedent): the board places it between sign-in and
-                           // permissions, but the CURRENT flow has no such edge
-                           // (permissions precede sign-in; sign-in branches into
-                           // method setup), and creating one re-routes three
-                           // transitions — a flow ruling this lane does not own
-                           // (NEEDS_CONTEXT, options in the lane report). Reachable
-                           // today only via the DEBUG start override
-                           // (TITHE_START_SCREEN=22).
+                           // rawValue rule. WIRED 2026-08-13 (founder ruling D14,
+                           // flow-resequence lane): un-orphaned onto the board's
+                           // sign-in → permissions edge — signIn advances here,
+                           // "Set the terms" advances to .familyControls. Its
+                           // rawValue (22) stays frozen; the FLOW position lives
+                           // entirely in nextScreen/previousScreen, exactly like
+                           // .charityPicker. (The DEBUG start override
+                           // TITHE_START_SCREEN=22 still works for direct capture.)
 
     /// Screens that show the progress bar (howItWorks through notifications),
     /// minus two exceptions: sign-in is a photo brand moment (the design gives
@@ -468,11 +470,14 @@ class OnboardingState: ObservableObject {
         }
     }
 
-    /// Skips the algorithm audit and advances to the next step (Family Controls).
+    /// Skips the algorithm audit and advances to the next step — the
+    /// Threshold (sign-in), per D14. Must stay in lockstep with
+    /// `nextScreen(after: .algorithmAudit)`: the audit's Continue and its
+    /// Skip land on the same screen.
     func skipAlgorithmAudit() {
         lastNavigationWasBack = false
         withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
-            currentScreen = .familyControls
+            currentScreen = .signIn
         }
     }
 
@@ -505,6 +510,76 @@ class OnboardingState: ObservableObject {
     }
 
     // MARK: - Conditional Routing
+    //
+    // THE SEQUENCE TABLE (founder ruling D14, 2026-08-13 — the flow board's
+    // 01→05 order: Splash → Threshold → Manifesto → Permissions → setup).
+    // This comment is the document of record for the whole flow; the two
+    // functions below implement it. rawValues are FROZEN — order lives HERE,
+    // never in renumbering.
+    //
+    // Forward, all three method paths (selectedMethod is set on .redirect,
+    // which is why the permissions sequence — whose Health step gates on
+    // .wellbeing — can run after it):
+    //
+    //   thesis → problem → tagline → howItWorks → redirect → pathConcrete
+    //     → theDeal → algorithmAudit → signIn → manifesto → familyControls
+    //     (permissions sequence) → appSelection → [method setup] → paywall
+    //     → startingSchedule → celebration → complete
+    //
+    //   [method setup] by path:
+    //     future    (Your Future):     amount → linkAccounts
+    //     wellbeing (Your Wellbeing):  fitnessConfig
+    //     cause     (A Worthy Cause):  amount → charityPicker
+    //
+    // Back, from each screen (nil = no back):
+    //   thesis            → nil (entry; showsBackButton is false anyway)
+    //   problem           → thesis            (default rawValue−1)
+    //   tagline           → problem           (default)
+    //   howItWorks        → tagline           (explicit — skips the cut .intent)
+    //   redirect          → howItWorks        (default)
+    //   pathConcrete      → redirect          (default)
+    //   theDeal           → pathConcrete      (default)
+    //   algorithmAudit    → (self-managed; showsBackButton false)
+    //   signIn            → theDeal           (explicit — skips back over the
+    //                                          audit, which manages its own
+    //                                          internal navigation; the old
+    //                                          .familyControls rationale)
+    //   manifesto         → signIn            (explicit — D14 un-orphan)
+    //   familyControls    → manifesto         (explicit — supersedes the
+    //                                          pre-D14 .theDeal mapping)
+    //   appSelection      → familyControls    (explicit — I3: opens the
+    //                                          sequence's DONE checklist)
+    //   amount            → appSelection      (explicit — default −1 would
+    //                                          land on signIn, no longer its
+    //                                          predecessor)
+    //   fitnessConfig     → appSelection      (explicit — was signIn)
+    //   linkAccounts      → amount            (explicit — skips dead KYC)
+    //   charityPicker     → amount            (explicit)
+    //   paywall           → linkAccounts | fitnessConfig | charityPicker
+    //                                          (mirrors the forward branch)
+    //   startingSchedule  → (showsBackButton false — no re-entry, duplicate
+    //                                          schedules)
+    //   celebration       → paywall           (explicit — skips the schedule)
+    //
+    // Dead branches (orphaned via routing, cases retained under the
+    // frozen-rawValue rule; each maps a stray entry somewhere sane):
+    //   intent → cut (P7); kycCollection → amount; healthKitPriming and
+    //   notifications → superseded by the permissions sequence (2026-08-12).
+    //
+    // Judgment, documented per the D14 lane brief: every screen between
+    // .thesis and the audit stays BEFORE sign-in. The board draws Splash →
+    // Threshold directly, but its Splash is the BOOT overlay (not a flow
+    // screen) and it does not enumerate the welcome chain at all; Screen1_
+    // Thesis is the R9 welcome-slot surface and stays the entry. The one
+    // hard constraint is that .redirect precede .familyControls (the Health
+    // gate above); the welcome screens hold their existing relative order —
+    // re-ordering only, deletions are founder calls. Sign-in therefore
+    // slots into exactly the position permissions vacated: after the audit.
+    //
+    // currentScreen is IN-MEMORY ONLY (no OnboardingStore persistence, no
+    // didSet write-back — re-verified for D14): a relaunch mid-onboarding
+    // restarts at .thesis, so no persisted position can dangle across this
+    // re-sequencing.
 
     /// Determines the next screen, skipping conditional screens that don't apply.
     private func nextScreen(after screen: OnboardingScreen) -> OnboardingScreen? {
@@ -514,13 +589,31 @@ class OnboardingState: ObservableObject {
             // How it works. The .intent case stays in the enum (rawValues frozen);
             // it's orphaned via routing, physical removal deferred to ios-clean.
             return .howItWorks
+        case .algorithmAudit:
+            // D14: the audit's Continue lands on the Threshold — sign-in now
+            // precedes the manifesto and the permissions sequence. (Explicit
+            // because the rawValue+1 default is .familyControls, the pre-D14
+            // successor; skipAlgorithmAudit() mirrors this.)
+            return .signIn
         case .signIn:
-            // Account created. Branch into the path-specific setup:
-            // savings/charity → amount, fitness → fitness config.
-            // (.healthKitPriming ORPHANED 2026-08-12, flow-permissions lane:
-            // the Health ask lives in PermissionsSequenceView at the
-            // .familyControls slot — MERGE ATTENTION: shared sequence table,
-            // flow-manifesto edits this switch's neighborhood concurrently.)
+            // Account created (or the already-signed-in forward skip fired).
+            // D14: the Threshold advances into the manifesto — the board's
+            // sign-in → manifesto edge. The method branch that used to live
+            // here moved to .appSelection, where the setup now begins.
+            return .manifesto
+        case .manifesto:
+            // D14: "Set the terms" advances into the permissions sequence
+            // (mounted at the .familyControls slot) — the board's
+            // manifesto → permissions edge. Un-orphaned 2026-08-13; the
+            // hold-in-place orphan arm this replaces lived here 08-12→08-13.
+            return .familyControls
+        case .appSelection:
+            // Apps chosen; the permissions sequence and manifesto are behind
+            // us. Branch into the path-specific setup (selectedMethod was set
+            // on .redirect): savings/charity → amount, fitness → fitness
+            // config. (.healthKitPriming stays ORPHANED — 2026-08-12,
+            // flow-permissions lane: the Health ask lives in
+            // PermissionsSequenceView at the .familyControls slot.)
             if selectedMethod == .wellbeing {
                 return .fitnessConfig
             } else {
@@ -554,16 +647,6 @@ class OnboardingState: ObservableObject {
             // After fitness config: skip to the paywall
             // (.notifications orphaned, see .charityPicker above).
             return .paywall
-        case .manifesto:
-            // ORPHANED — nothing routes here in production (see the enum
-            // case's note; wiring is NEEDS_CONTEXT — D14 re-sequencing
-            // un-orphans it). Without this explicit case the default arm
-            // would return rawValue+1 = nil, and advance() treats nil as
-            // "flow finished" — a debug walk tapping "Set the terms" would
-            // silently COMPLETE onboarding. Returning the screen itself makes
-            // advance() hold in place, which is the honest orphan behavior;
-            // the D14 lane replaces this line with the real successor.
-            return .manifesto
         default:
             // Linear advance
             guard let next = OnboardingScreen(rawValue: screen.rawValue + 1) else { return nil }
@@ -597,17 +680,30 @@ class OnboardingState: ObservableObject {
             // rather than arithmetic, and so a future case insertion cannot
             // silently change where Back goes.
             return .familyControls
-        case .familyControls:
-            // Skip back over the algorithm audit (it manages its own internal
-            // navigation and ends/skips forward) — mirroring skipAlgorithmAudit().
-            // Without this, a user who skipped the audit gets dropped back into it.
-            // NOTE (I3): DEFENSIVE-ONLY since the permissions sequence took
-            // this slot — the sequence self-chromes and manages Back
-            // internally (steps walk back to step 1, whose Back is hidden by
-            // design), so nothing in its UI calls goBack() at .familyControls.
-            // .theDeal is therefore backward-unreachable from any current UI;
-            // the mapping stays so a stray caller lands somewhere sane.
+        case .signIn:
+            // D14: the Threshold's chevron skips back over the algorithm
+            // audit (it manages its own internal navigation and ends/skips
+            // forward) — the rationale that lived at .familyControls before
+            // the re-sequencing, inherited by sign-in with the position.
+            // Without this, a member who skipped the audit gets dropped back
+            // into it.
             return .theDeal
+        case .familyControls:
+            // D14: Back from the permissions sequence returns to the
+            // manifesto (supersedes the pre-D14 .theDeal mapping).
+            // NOTE (I3, still true): DEFENSIVE-ONLY — the sequence
+            // self-chromes and manages Back internally (steps walk back to
+            // step 1, whose Back is hidden by design), so nothing in its UI
+            // calls goBack() at .familyControls today; the mapping keeps a
+            // stray caller on the D14 edge rather than pre-audit.
+            return .manifesto
+        case .amount:
+            // D14: amount's predecessor is app selection (the method branch
+            // now begins there). Explicit because the rawValue−1 default is
+            // .signIn, no longer adjacent — Back must not re-cross the
+            // threshold. (The permissions DONE checklist is one more Back
+            // away, via .appSelection's own mapping.)
+            return .appSelection
         case .charityPicker:
             return .amount
         case .paywall:
@@ -636,24 +732,27 @@ class OnboardingState: ObservableObject {
                 return .charityPicker
             }
         case .fitnessConfig:
-            // Fitness path is appSelection → signIn → fitnessConfig
-            // (.healthKitPriming orphaned); back goes to signIn.
-            return .signIn
+            // D14: the fitness path is appSelection → fitnessConfig
+            // (.healthKitPriming orphaned); Back mirrors it. Was .signIn
+            // before the re-sequencing.
+            return .appSelection
         case .healthKitPriming:
             // Dead branch — orphaned via routing (2026-08-12, flow-permissions
-            // lane). Kept so a stray reference doesn't crash.
-            return .signIn
+            // lane). Kept so a stray reference doesn't crash; maps to the
+            // D14 neighborhood (mirrors .fitnessConfig, its old flow peer).
+            return .appSelection
         case .celebration:
             // Skip back over the starting-schedule beat so it can't be re-entered —
             // re-accepting would write duplicate schedules.
             return .paywall
         case .manifesto:
-            // ORPHANED (see nextScreen) — the default arm would return
-            // rawValue-1 = .charityPicker, a screen the manifesto has no flow
-            // relationship with. The surface manages its own beat-level back
-            // navigation; goBack() from it is a no-op until the wiring
-            // ruling lands.
-            return nil
+            // D14: Back from the manifesto returns to the Threshold — the
+            // board edge, mirrored. (Explicit because the rawValue−1 default
+            // is .charityPicker, a frozen-rawValue accident of the tail
+            // append.) The threshold's forward-arrival skip does NOT re-fire
+            // on this entry: goBack() sets lastNavigationWasBack, which
+            // Screen3_SignIn's onAppear checks — no Back-bounce.
+            return .signIn
         default:
             guard let prev = OnboardingScreen(rawValue: screen.rawValue - 1) else { return nil }
             return prev

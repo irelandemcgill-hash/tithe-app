@@ -88,17 +88,17 @@ struct OnboardingContainerView: View {
                 case .celebration:
                     Screen14_Celebration()
                 case .charityPicker:
-                    // .cause flow: amount → charityPicker → notifications
+                    // .cause flow: amount → charityPicker → paywall
                     // (build 23 — closes the nil-charity P0; see the screen's
-                    // header comment in Screen6_Redirect.swift).
+                    // header comment in Screen6_Redirect.swift. Exit updated
+                    // 2026-08-12 when .notifications was orphaned).
                     Screen9C_CharityPicker()
                 case .manifesto:
-                    // Five-beat manifesto (flow board 03). ORPHANED via
-                    // routing — flow wiring is NEEDS_CONTEXT (see the enum
-                    // case's note in OnboardingState.swift); reachable today
-                    // only via the DEBUG start override. onFinish routes
-                    // through advance(), whose .manifesto arm holds in place
-                    // until the wiring ruling lands.
+                    // Five-beat manifesto (flow board 03), on the board's
+                    // sign-in → permissions edge per founder ruling D14
+                    // (2026-08-13): signIn advances here; "Set the terms"
+                    // (onFinish → advance()) lands on the permissions
+                    // sequence at .familyControls.
                     ManifestoView(onFinish: { state.advance() })
                 }
             }

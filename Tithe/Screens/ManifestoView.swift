@@ -12,18 +12,15 @@ import SwiftUI
 // section D). Copy is founder-authored and transcribed exactly —
 // `CopyBank.Manifesto`; the beat-5 closer is the D3 RULED text.
 //
-// FLOW POSITION — NEEDS_CONTEXT, deliberately unwired. The flow board
-// sequences Splash → Threshold (sign-in) → Manifesto → Permissions, but in
-// the CURRENT onboarding the Screen Time permissions (familyControls /
-// appSelection) sit BEFORE sign-in and sign-in branches straight into the
-// method-specific setup (amount | healthKitPriming) — there is no
-// sign-in → permissions edge to slot into, and creating one re-routes
-// three transitions (signIn forward, healthKitPriming back, amount back).
-// That re-sequencing is above this lane's authority, so `.manifesto` is
-// appended at the enum tail ORPHANED via routing (the `.intent` /
-// `.charityPicker` precedent): nothing routes to it, and it is reachable
-// today only through the DEBUG start override (TITHE_START_SCREEN=22) for
-// founder walks. The wiring options are recorded in the lane report.
+// FLOW POSITION — WIRED per founder ruling D14 (2026-08-13, flow-resequence
+// lane). The flow board sequences Splash → Threshold (sign-in) → Manifesto →
+// Permissions → setup, and the onboarding table now matches it: the
+// Threshold advances here, and "Set the terms" (onFinish → advance())
+// lands on the permissions sequence at `.familyControls`; Back returns to
+// the Threshold. The enum seat is unchanged — `.manifesto` stays
+// tail-appended at rawValue 22 (frozen-rawValue rule); only the routing
+// functions moved. The sequence table of record lives above
+// `OnboardingState.nextScreen(after:)`.
 //
 // Divergences from the comp, each deliberate:
 //
@@ -283,9 +280,9 @@ private enum ManifestoMetrics {
 // MARK: - View
 
 struct ManifestoView: View {
-    /// Fired by the final beat's "Set the terms". The container decides
-    /// where that goes (today: `state.advance()` — see the NEEDS_CONTEXT
-    /// note in the file header).
+    /// Fired by the final beat's "Set the terms". The container routes it
+    /// through `state.advance()`, which lands on the permissions sequence
+    /// at `.familyControls` (D14 — see the file header).
     var onFinish: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

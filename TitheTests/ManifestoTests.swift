@@ -372,15 +372,164 @@ final class ManifestoOnboardingScreenTests: XCTestCase {
 
     /// The frozen-rawValue rule (navigation uses rawValue ± 1): new cases
     /// append at the tail only. `.manifesto` sits at 22, after
-    /// `.charityPicker` (21) — its flow position is a SEPARATE, pending
-    /// ruling (NEEDS_CONTEXT; see the enum case's note), which is exactly
-    /// why the seat and the wiring must not be conflated.
+    /// `.charityPicker` (21) — and STAYS there through D14: the re-sequencing
+    /// moved its FLOW position (sign-in → manifesto → permissions) entirely
+    /// inside nextScreen/previousScreen, which is exactly why the seat and
+    /// the wiring must not be conflated. The wiring pins live in
+    /// ResequenceRoutingTests below.
     func testManifestoIsFrozenAtTheTailAndSelfChromes() {
         XCTAssertEqual(OnboardingScreen.manifesto.rawValue, 22,
-                       "tail append after charityPicker (21) — rawValues are frozen")
+                       "tail append after charityPicker (21) — rawValues are frozen; D14 changed routing, never numbering")
         XCTAssertTrue(OnboardingScreen.manifesto.usesAppChrome,
                       "the surface draws its own chrome (chevron, Skip, dots) — a container overlay would double it")
         XCTAssertFalse(OnboardingScreen.manifesto.showsProgressBar,
                        "the manifesto's progress is its dots, not the config bar")
+    }
+}
+
+// MARK: - The D14 spine (founder ruling, 2026-08-13 — flow-resequence lane)
+//
+// Onboarding re-sequenced to the flow board's 01→05 order: Splash (boot
+// overlay, not a flow screen) → Threshold (sign-in) → Manifesto →
+// Permissions → setup. What is being defended, by name:
+//
+//   - The WHOLE SPINE, forward and Back, for all three method paths — as
+//     walked tables, so any single re-routed edge dies with the screen
+//     names in the failure.
+//   - The UN-ORPHANING: signIn advances to the manifesto (never straight
+//     to permissions — the manifesto-skipped mutant), and the manifesto
+//     advances to .familyControls (never holds in place — the re-orphan
+//     mutant) and Backs to the threshold (never nil).
+//   - Back from the permissions slot lands on the manifesto, not the
+//     pre-D14 .theDeal.
+//   - Both audit exits (Continue → advance(), Skip → skipAlgorithmAudit())
+//     land on the threshold, in lockstep.
+//
+// The paywall-is-never-skipped pin stays where it has always lived:
+// PermissionsRoutingTests.testEveryPathLandsOnThePaywallPastTheOrphaned-
+// Notifications. Mutation table in the lane report; every kill was run.
+@MainActor
+final class ResequenceRoutingTests: XCTestCase {
+
+    /// The forward spine, walked with advance() from the entry, per path.
+    /// (signIn's advance is what fires on auth success / the signed-in
+    /// forward skip; algorithmAudit's is its Continue.) The walk stops at
+    /// .celebration, whose exit is completeOnboarding(), not advance().
+    func testForwardWalkFollowsTheD14SpineForEveryPath() {
+        let shared: [OnboardingScreen] = [
+            .thesis, .problem, .tagline, .howItWorks, .redirect,
+            .pathConcrete, .theDeal, .algorithmAudit, .signIn, .manifesto,
+            .familyControls, .appSelection,
+        ]
+        let table: [(TitheMethod, [OnboardingScreen])] = [
+            (.future,    shared + [.amount, .linkAccounts, .paywall, .startingSchedule, .celebration]),
+            (.wellbeing, shared + [.fitnessConfig, .paywall, .startingSchedule, .celebration]),
+            (.cause,     shared + [.amount, .charityPicker, .paywall, .startingSchedule, .celebration]),
+        ]
+        for (method, expected) in table {
+            let state = OnboardingState()
+            state.selectedMethod = method
+            state.currentScreen = .thesis
+            var walked: [OnboardingScreen] = [state.currentScreen]
+            while state.currentScreen != .celebration && walked.count <= expected.count {
+                state.advance()
+                walked.append(state.currentScreen)
+            }
+            XCTAssertEqual(walked, expected,
+                           "\(method): the forward spine must be the D14 board order")
+        }
+    }
+
+    /// The Back spine, walked with goBack() from the paywall to the entry,
+    /// per path. Asserts the audit is skipped over (signIn → theDeal), the
+    /// cut .intent is skipped (howItWorks → tagline), and no dead branch
+    /// (.notifications, .healthKitPriming, .kycCollection) is ever visited.
+    func testBackWalkMirrorsTheD14SpineForEveryPath() {
+        let sharedTail: [OnboardingScreen] = [
+            .appSelection, .familyControls, .manifesto, .signIn, .theDeal,
+            .pathConcrete, .redirect, .howItWorks, .tagline, .problem, .thesis,
+        ]
+        let table: [(TitheMethod, [OnboardingScreen])] = [
+            (.future,    [.paywall, .linkAccounts, .amount] + sharedTail),
+            (.wellbeing, [.paywall, .fitnessConfig] + sharedTail),
+            (.cause,     [.paywall, .charityPicker, .amount] + sharedTail),
+        ]
+        for (method, expected) in table {
+            let state = OnboardingState()
+            state.selectedMethod = method
+            state.currentScreen = .paywall
+            var walked: [OnboardingScreen] = [state.currentScreen]
+            while state.currentScreen != .thesis && walked.count <= expected.count {
+                state.goBack()
+                walked.append(state.currentScreen)
+            }
+            XCTAssertEqual(walked, expected,
+                           "\(method): the Back spine must mirror the D14 board order")
+            state.goBack()
+            XCTAssertEqual(state.currentScreen, .thesis,
+                           "\(method): .thesis is the entry — goBack() there is a no-op")
+        }
+    }
+
+    /// The manifesto-skipped mutant: signIn wired straight to the
+    /// permissions sequence dies here, whatever the method.
+    func testSignInAdvancesToTheManifestoNeverStraightToPermissions() {
+        for method in TitheMethod.allCases {
+            let state = OnboardingState()
+            state.selectedMethod = method
+            state.currentScreen = .signIn
+            state.advance()
+            XCTAssertEqual(state.currentScreen, .manifesto,
+                           "\(method): the threshold advances into the manifesto — the board's sign-in → manifesto edge")
+            XCTAssertNotEqual(state.currentScreen, .familyControls,
+                              "\(method): skipping the manifesto is the mutant D14 forbids")
+        }
+    }
+
+    /// The re-orphan mutant: the pre-D14 hold-in-place arm (advance() from
+    /// .manifesto returning .manifesto) dies here, as does a Back wired
+    /// back to nil.
+    func testManifestoAdvancesToPermissionsAndBacksToTheThreshold() {
+        let state = OnboardingState()
+        state.currentScreen = .manifesto
+        state.advance()
+        XCTAssertEqual(state.currentScreen, .familyControls,
+                       "\u{201C}Set the terms\u{201D} lands on the permissions sequence — a manifesto that holds in place is the re-orphaned mutant")
+
+        state.currentScreen = .manifesto
+        state.goBack()
+        XCTAssertEqual(state.currentScreen, .signIn,
+                       "Back from the manifesto returns to the threshold — nil (the orphan's no-op) died with D14")
+        XCTAssertTrue(state.lastNavigationWasBack,
+                      "the back flag is what suppresses the threshold's forward-arrival auto-skip — without it, Back would bounce")
+    }
+
+    /// The stale-Back mutant: Back from the permissions slot re-targeted to
+    /// the pre-D14 .theDeal dies here. (Defensive edge — the sequence
+    /// manages Back internally — but the mapping must stay on the D14 edge.)
+    func testBackFromThePermissionsSlotLandsOnTheManifestoNotTheDeal() {
+        let state = OnboardingState()
+        state.currentScreen = .familyControls
+        state.goBack()
+        XCTAssertEqual(state.currentScreen, .manifesto,
+                       "Back from the permissions slot is the manifesto — .theDeal is the pre-D14 mapping")
+    }
+
+    /// Both audit exits land on the threshold, in lockstep: Continue routes
+    /// through advance() (the nextScreen table), Skip through
+    /// skipAlgorithmAudit() (a direct assignment that bypasses it). A
+    /// re-sequencing that updates one and not the other dies here.
+    func testBothAuditExitsLandOnTheThreshold() {
+        let continued = OnboardingState()
+        continued.currentScreen = .algorithmAudit
+        continued.advance()
+        XCTAssertEqual(continued.currentScreen, .signIn,
+                       "the audit's Continue lands on the threshold — sign-in now precedes manifesto and permissions")
+
+        let skipped = OnboardingState()
+        skipped.currentScreen = .algorithmAudit
+        skipped.skipAlgorithmAudit()
+        XCTAssertEqual(skipped.currentScreen, .signIn,
+                       "the audit's Skip lands on the same screen as its Continue — the two exits must never diverge")
     }
 }
