@@ -635,7 +635,60 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   (base 821). Sum of all lane deltas over base 746:
 #   746 + 10 + 20 + 32 + 6 + 7 + 7 + 18 + 9 + 22 = 877. Gate must land
 #   exactly here.
-MIN_IOS_TESTS=877
+# 2026-08-12 flow-permissions lane (board comp "Tithe Permissions", D6/D8/B2/B10): +14 = 828
+#   PermissionsSequenceTests (12) — the sequence's pure decisions, pinned away
+#   from the view:
+#     step order (Screen Time FIRST, then Notifications, then Health) and the
+#     Fitness gate (Health asked ONLY when the redirect is Fitness); Back and
+#     Later hidden on step 1 (Screen Time is mandatory) and Not now absent
+#     there too (B10: the comp's hidden Later is the whole expression of the
+#     old "Continue without blocking"); the D8 Health footnote VERBATIM (the
+#     code-true read set — steps, active minutes, calories, workouts); the D6
+#     Notifications register VERBATIM (props-default reminders register; the
+#     "no reminders / no streaks" footnote pinned dead); the step-1 props
+#     register; ONE denied copy source per step (Screen Time reuses
+#     CopyBank.ScreenTimeFailure.line(for:) across all four buckets); a B2
+#     "hold" tripwire over every line the sequence can render; and the done
+#     checklist reporting GRANT FACTS (Health row only when asked; the comp's
+#     "Shield only" mock never ships).
+#   PermissionsRoutingTests (2) — the orphaning: .healthKitPriming and
+#     .notifications left the routed flow when their asks moved into
+#     PermissionsSequenceView (fitness signIn → fitnessConfig; every path's
+#     last setup screen → paywall, and Back from the paywall mirrors it).
+#     CharityPickerRoutingTests' picker exit pin was UPDATED (notifications →
+#     paywall), count unchanged.
+#   Mutation-verified, eight mutants, each reverted by inverse edit — table in
+#   the lane report: always-ask-Health; step reorder; Later-on-step-1; D8
+#   footnote under-claim; inline denied-line duplicate; fabricated Health row;
+#   routing revert signIn→healthKitPriming; routing revert
+#   fitnessConfig→notifications. Every mutant killed by a named test.
+# 2026-08-13 flow-permissions review closeout (C1/I1/I3/M2): +5 = 833
+#   The step-1 lockout escape (C1): escapeLabel reveals a Not now ONLY once a
+#     denial is recorded — walked with .restricted, the supervised-device
+#     bucket the sim's auto-grant hid (mutant: escape removed → dies by name).
+#   Grant-fact checklist (I1): rows carry granted alongside the state word,
+#     coupled across the whole truth table; Screen Time reads the live
+#     service, never a hardcoded On (mutant: hardcode On → dies).
+#   Back entry (I3): entryState opens the DONE checklist, never step 1
+#     (mutant: back-entry → step 1 → dies), plus the named-case
+#     previousScreen(.appSelection) contract.
+#   Done register pinned incl. the "Ready" kicker (M2).
+#   Mutation-verified: three new mutants + M1 (health gating) re-run as the
+#   regression sentinel — table in the closeout report.
+# MERGE NOTE (flow lanes, same day; arithmetic corrected 2026-08-13 review):
+#   flow-splash's LITERAL is 815 because it was cut mid-flight off the 808
+#   base (808 + 7); its DELTA over the shared 814 base — which already
+#   contains Slice C's +6 that 815 also counts — is +7. A merge commit's
+#   floor is the shared base plus every lane's delta: e.g. flow-permissions x
+#   flow-splash lands at 814 + 19 + 7 = 840, NEVER either branch's literal —
+#   taking a literal silently lowers the gate (flow-splash x Slice C
+#   precedent above). flow-manifesto / flow-signin add their own deltas the
+#   same way.
+# 2026-08-13 MERGE NOTE (9): flow-permissions (+14+5) branched at 07db6ea
+#   (base 814). Sum of all lane deltas over base 746:
+#   746 + 10 + 20 + 32 + 6 + 7 + 7 + 18 + 9 + 22 + 19 = 896. Gate must
+#   land exactly here.
+MIN_IOS_TESTS=896
 MIN_BACKEND_TESTS=18
 
 FAILED=0

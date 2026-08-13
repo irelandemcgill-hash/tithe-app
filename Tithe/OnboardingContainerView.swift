@@ -31,7 +31,13 @@ struct OnboardingContainerView: View {
                         onSkip: { state.skipAlgorithmAudit() }
                     )
                 case .familyControls:
-                    Screen7_FamilyControlsPriming()
+                    // Flow board "Tithe Permissions" (2026-08-12): the three
+                    // permission asks + connected checklist in ONE sequence at
+                    // the old Screen7 slot. Screen7_FamilyControlsPriming,
+                    // Screen12_NotificationsPriming and Screen10_HealthKitPriming
+                    // are superseded surfaces (auth flows unchanged); the two
+                    // standalone cases below are orphaned via routing.
+                    PermissionsSequenceView()
                 case .appSelection:
                     Screen8_AppSelection()
                 case .signIn:
@@ -59,11 +65,22 @@ struct OnboardingContainerView: View {
                 case .linkAccounts:
                     Screen9B_LinkAccounts()
                 case .healthKitPriming:
-                    Screen10_HealthKitPriming()
+                    // ORPHANED via routing (2026-08-12, flow-permissions lane):
+                    // the Health ask moved into PermissionsSequenceView at the
+                    // .familyControls slot. Enum case retained (rawValues are
+                    // frozen — forward/back navigation uses rawValue ± 1); the
+                    // .kycCollection defensive pattern keeps a stray entry from
+                    // stranding a member. Screen file removal deferred to
+                    // ios-clean.
+                    Color.clear.onAppear { state.advance() }
                 case .fitnessConfig:
                     Screen11_FitnessConfig()
                 case .notifications:
-                    Screen12_NotificationsPriming()
+                    // ORPHANED via routing (2026-08-12, flow-permissions lane):
+                    // the Notifications ask moved into PermissionsSequenceView
+                    // at the .familyControls slot. Same retention rationale as
+                    // .healthKitPriming above.
+                    Color.clear.onAppear { state.advance() }
                 case .paywall:
                     Screen13_Paywall()
                 case .startingSchedule:

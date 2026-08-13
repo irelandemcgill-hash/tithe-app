@@ -2,6 +2,13 @@ import SwiftUI
 
 // MARK: - Screen +1 — Notifications Priming (Dev-Handoff system)
 //
+// SUPERSEDED 2026-08-12 (flow-permissions lane): the Notifications ask now
+// lives in PermissionsSequenceView (step 2), in the D6-ruled reminders
+// register — this screen's anti-gamify register ("A note when a session
+// starts…") is the one D6 retired for that surface. .notifications is
+// orphaned via routing with a defensive advance in the container. Physical
+// removal deferred to ios-clean.
+//
 // Branded priming for push (anti-gamify register). Mist ground, display title,
 // body, ink Allow. Self-chromed. Denial advances without retry. Copy: LOCKED.
 // NotificationService auth + the "What Tithe sends" sheet preserved.

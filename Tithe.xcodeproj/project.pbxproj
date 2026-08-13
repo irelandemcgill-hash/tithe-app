@@ -161,6 +161,8 @@
 		AAA00206 /* Screen6_Redirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00206 /* Screen6_Redirect.swift */; };
 		AAA00207 /* Screen7_FamilyControlsPriming.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00207 /* Screen7_FamilyControlsPriming.swift */; };
 		AAA00208 /* Screen8_AppSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00208 /* Screen8_AppSelection.swift */; };
+		AAA00230 /* PermissionsSequenceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00230 /* PermissionsSequenceView.swift */; };
+		AAA00231 /* PermissionsVignettes.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00231 /* PermissionsVignettes.swift */; };
 		AAA00209 /* Screen9_Amount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00209 /* Screen9_Amount.swift */; };
 		AAA00210 /* Screen10_HealthKitPriming.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00210 /* Screen10_HealthKitPriming.swift */; };
 		AAA00211 /* Screen11_FitnessConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00211 /* Screen11_FitnessConfig.swift */; };
@@ -224,6 +226,7 @@
 		AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50118 /* FitnessProgressFreshnessSeamTests.swift */; };
 		AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50119 /* FitnessExitDecisionCopyTests.swift */; };
 		AAA50131 /* MiddleDotBanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50131 /* MiddleDotBanTests.swift */; };
+		AAA50132 /* PermissionsSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50132 /* PermissionsSequenceTests.swift */; };
 		AAA50120 /* RedirectOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50120 /* RedirectOrderTests.swift */; };
 		AAA50121 /* SessionCompleteCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50121 /* SessionCompleteCopyTests.swift */; };
 		AAA50122 /* HealthReadVerificationFreshnessSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50122 /* HealthReadVerificationFreshnessSeamTests.swift */; };
@@ -551,6 +554,8 @@
 		BBB00208 /* Screen8_AppSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen8_AppSelection.swift; sourceTree = "<group>"; };
 		BBB00209 /* Screen9_Amount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen9_Amount.swift; sourceTree = "<group>"; };
 		BBB00210 /* Screen10_HealthKitPriming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen10_HealthKitPriming.swift; sourceTree = "<group>"; };
+		BBB00230 /* PermissionsSequenceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsSequenceView.swift; sourceTree = "<group>"; };
+		BBB00231 /* PermissionsVignettes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsVignettes.swift; sourceTree = "<group>"; };
 		BBB00211 /* Screen11_FitnessConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen11_FitnessConfig.swift; sourceTree = "<group>"; };
 		BBB00212 /* Screen12_NotificationsPriming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen12_NotificationsPriming.swift; sourceTree = "<group>"; };
 		BBB00213 /* Screen13_Paywall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen13_Paywall.swift; sourceTree = "<group>"; };
@@ -611,6 +616,7 @@
 		BBB50121 /* SessionCompleteCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCompleteCopyTests.swift; sourceTree = "<group>"; };
 		BBB50122 /* HealthReadVerificationFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/HealthReadVerificationFreshnessSeamTests.swift; sourceTree = "<group>"; };
 		BBB50123 /* FocusAuthorizationFailureSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/FocusAuthorizationFailureSeamTests.swift; sourceTree = "<group>"; };
+		BBB50132 /* PermissionsSequenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsSequenceTests.swift; sourceTree = "<group>"; };
 		BE71B91B75912B154860A7AB /* StoreUnavailableView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoreUnavailableView.swift; sourceTree = "<group>"; };
 		C2CA21D41C61DCCCAF6B15D7 /* NeueHaasDisplayRoman.ttf */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = NeueHaasDisplayRoman.ttf; sourceTree = "<group>"; };
 		C2D240F390B1B97B19277AF3 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -893,6 +899,8 @@
 				BBB000P1 /* Screen6B_PathConcrete.swift */,
 				BBB000D1 /* Screen6C_TheDeal.swift */,
 				BBB00207 /* Screen7_FamilyControlsPriming.swift */,
+				BBB00230 /* PermissionsSequenceView.swift */,
+				BBB00231 /* PermissionsVignettes.swift */,
 				BBB00208 /* Screen8_AppSelection.swift */,
 				BBB00209 /* Screen9_Amount.swift */,
 				BBB50025 /* Screen9B_LinkAccounts.swift */,
@@ -1156,6 +1164,7 @@
 				BBB50118 /* FitnessProgressFreshnessSeamTests.swift */,
 				BBB50119 /* FitnessExitDecisionCopyTests.swift */,
 				BBB50131 /* MiddleDotBanTests.swift */,
+				BBB50132 /* PermissionsSequenceTests.swift */,
 				BBB50120 /* RedirectOrderTests.swift */,
 				BBB50121 /* SessionCompleteCopyTests.swift */,
 				7D3F5A1C9E2B48D6A0F41503 /* SplashViewTests.swift */,
@@ -1583,6 +1592,8 @@
 				AAA000P1 /* Screen6B_PathConcrete.swift in Sources */,
 				AAA000D1 /* Screen6C_TheDeal.swift in Sources */,
 				AAA00207 /* Screen7_FamilyControlsPriming.swift in Sources */,
+				AAA00230 /* PermissionsSequenceView.swift in Sources */,
+				AAA00231 /* PermissionsVignettes.swift in Sources */,
 				AAA00208 /* Screen8_AppSelection.swift in Sources */,
 				AAA00209 /* Screen9_Amount.swift in Sources */,
 				AAA00262 /* LegalConsentView.swift in Sources */,
@@ -1781,6 +1792,7 @@
 				AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */,
 				AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */,
 				AAA50131 /* MiddleDotBanTests.swift in Sources */,
+				AAA50132 /* PermissionsSequenceTests.swift in Sources */,
 				AAA50120 /* RedirectOrderTests.swift in Sources */,
 				AAA50121 /* SessionCompleteCopyTests.swift in Sources */,
 				7D3F5A1C9E2B48D6A0F41504 /* SplashViewTests.swift in Sources */,
