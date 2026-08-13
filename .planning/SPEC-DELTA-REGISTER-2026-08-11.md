@@ -239,3 +239,38 @@ pinned bottom CTA pair "Begin the session" / "Save for later".
   artifact, 2026-08-13); awaiting the founder's picks.
 - **Imagery:** final photography deferred by the founder ("images to come
   later"); the interim blue-suede placeholder ships meanwhile (task #46 open).
+
+### F2a — PREMISE FALSIFIED, ruling paused (2026-08-13)
+
+The F2a ruling ("client and server move together") was recorded on a premise I
+supplied and that is **false**: there is no `MAX_TRANSFER_AMOUNT`, no
+server-side amount ceiling of any kind, and no transfer path to put one on.
+The Dwolla integration was deleted in `7c93a00` — the founder's own ruling of
+2026-08-06 — a week before F2a was ruled. Verified: zero hits in
+`backend/functions/index.js` and `backend/firestore.rules`; the only server
+read of an amount is `onConsequenceRecord`'s stats increment (`index.js:703`),
+bounded below (`> 0`) and not above; `SavingsConsequenceService.liveTransfer()`
+is a documented stub; the charity path settles on Every.org's own checkout, so
+Tithe's server never sees that amount either.
+
+**Where the false premise came from:** seven documents still describe the
+`$100` server cap as live, one of them (`.claude/agents/tithe-payments-eng.md`)
+handing future agents confident line-number anchors into deleted code. The
+Dwolla removal swept the code and left every document that described it.
+
+The invariant F2a exists to protect has no enforcement point today because
+nothing server-side ever accepts a stake. The ceiling belongs with the
+replacement rail (self-transfer, D1 / Decisions #23–#27) — `firestore.rules:48`
+already reserves `titheAmount`/`titheMethod` as server-authoritative for it.
+
+**Founder fork, pending:** (a) raise the client cap to $200 now and make the
+$200 ceiling a landing requirement of the self-transfer rail plan; (b) hold the
+cap at 100 until that rail exists; (c) raise, and separately bound the stats
+aggregator (a real but DIFFERENT gap — a forged client `amount` inflating
+community totals).
+
+Two items needing doing under any option, both found by the lane that refused
+to proceed: the doc drift above, and a SECOND hardcoded cap at
+`ScheduleEditorView.swift:199` (`min(max(newValue, 1), 100)`) that does not
+route through `TitheAmountPolicy` and carries floor 1 instead of 10 — it would
+have kept truncating at $100 after the policy moved.
