@@ -583,10 +583,18 @@ enum CopyBank {
     /// does not coach.
     // pending review
     enum Notifications {
-        /// Schedule reminder — fires 5 minutes before a recurring focus
-        /// schedule. States the fact; no coaching line.
-        static func scheduleReminderBody(timeString: String) -> String {
-            "Your \(timeString) focus session starts in 5 minutes."
+        /// Session reminder — ONE body for BOTH reminder paths (recurring
+        /// schedules and calendar-triggered sessions), fired
+        /// `NotificationService.sessionReminderLeadMinutes` before the start
+        /// (10 — founder ruling D16, which also retired the previous 5).
+        /// `leadMinutes` is a parameter so the interval has one source; both
+        /// call sites pass the constant. States the fact; no coaching line.
+        /// (The dormant calendar-alert body this replaces — "Focus session
+        /// starting for '…' in 5 minutes. You chose this." — carried a
+        /// coaching tail the notifications register forbids; it never shipped
+        /// to a member and is retired unfired.)
+        static func sessionReminderBody(timeString: String, leadMinutes: Int) -> String {
+            "Your \(timeString) focus session starts in \(leadMinutes) minutes."
         }
 
         /// Weekly summary — fires Sunday 7pm. States the fact and points

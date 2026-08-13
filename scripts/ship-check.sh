@@ -391,7 +391,39 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   3-lane base. Sum of all lane deltas over base 746:
 #   746 + 10 + 20 + 32 + 6 + 7 = 821. Gate on this merge commit must land
 #   exactly here.
-MIN_IOS_TESTS=821
+# 2026-08-13 session-reminders lane (founder ruling D16): +19 = 840
+#   The 10-minute heads-up for BOTH session types. The scheduled reminder moved
+#   5 -> 10 through ONE constant (NotificationService.sessionReminderLeadMinutes)
+#   and the dormant zero-caller scheduleCalendarAlert was wired at event
+#   ingestion (CalendarService.ingest, called from rescanIfEnabled) behind the
+#   same Reminders preference gate, with a stale-alert sweep and a cancel on
+#   successful session start.
+#   14 SessionReminderLeadTests (NotificationServiceTests.swift) — the constant
+#      pinned at 10 naming D16; the shared body verbatim; the schedule trigger
+#      at start-10 incl. the midnight rollover; the calendar alert's fire date,
+#      one-shot-ness, and shared body; the skip when the lead moment has
+#      passed; the Reminders gate on EACH path plus the alerts-cleared-when-
+#      off posture; stable-identifier dedup on both paths; the stale-event
+#      sweep; and cancelCalendarAlert's single-event scope. All against a
+#      NotificationCentering fake with the real center's replace-by-identifier
+#      pending semantics (unauthorized `add` errors in the test host, so the
+#      real center cannot pin these deterministically).
+#    5 CalendarServiceTests — rescan reaches the alert sync when calendar sync
+#      is on and not when off; ingest hands EVERY upcoming event to the sync
+#      (not just the first the trigger consumes); a successful calendar start
+#      cancels its own event's alert; a REFUSED start leaves it pending. The
+#      fetch -> ingest line stays review-only (an unsaved EKEvent has a nil
+#      eventIdentifier, so the fetch cannot be faked through EventStoreProtocol
+#      — same residual as the staging/trigger wiring before this lane).
+#   Mutation-verified, four mutants, each applied/observed/reverted by inverse
+#   edit: (A) lead 10 -> 5 dies on 7 tests incl. the constant pin naming D16
+#   and both paths' arithmetic; (B) the ingest -> syncCalendarSessionAlerts
+#   call removed dies on testRescanReachesTheAlertSync... and
+#   testIngestSchedulesTheHeadsUp...; (C) per-call unique identifier (the
+#   stacking-on-rescan bug) dies on 6 tests incl. the dedup pin; (D) both
+#   Reminders gates dropped on the calendar path dies on the gate test and the
+#   cleared-when-off test.
+MIN_IOS_TESTS=840
 MIN_BACKEND_TESTS=18
 
 FAILED=0

@@ -57,12 +57,25 @@ enum CalendarSyncEnableResult {
 
 // MARK: - CalendarService
 
+// MARK: - SessionReminderScheduling
+
+/// The slice of NotificationService the calendar path needs — the D16
+/// 10-minute heads-up wiring. A protocol so CalendarServiceTests can record
+/// the calls without touching the real notification center.
+protocol SessionReminderScheduling: AnyObject {
+    func syncCalendarSessionAlerts(events: [CalendarEventProxy])
+    func cancelCalendarAlert(eventId: String)
+}
+
+extension NotificationService: SessionReminderScheduling {}
+
 @MainActor
 final class CalendarService: ObservableObject {
 
     private let eventStore: EventStoreProtocol
     private weak var sessionService: SessionService?
     private var taskScheduler: BGTaskSchedulerProtocol
+    private let reminderScheduler: SessionReminderScheduling
 
     static let rescanTaskIdentifier = "tithe.calendar.rescan"
 
@@ -74,11 +87,13 @@ final class CalendarService: ObservableObject {
     init(
         eventStore: EventStoreProtocol = EKEventStore(),
         sessionService: SessionService? = nil,
-        taskScheduler: BGTaskSchedulerProtocol = BGTaskScheduler.shared
+        taskScheduler: BGTaskSchedulerProtocol = BGTaskScheduler.shared,
+        reminderScheduler: SessionReminderScheduling = NotificationService.shared
     ) {
         self.eventStore = eventStore
         self.sessionService = sessionService
         self.taskScheduler = taskScheduler
+        self.reminderScheduler = reminderScheduler
     }
 
     func configure(sessionService: SessionService) {
@@ -149,7 +164,24 @@ final class CalendarService: ObservableObject {
             scheduleNextRescan()
         }
         guard AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled) else { return }
-        let events = fetchUpcomingEvents(within: 15)
+        await ingest(upcoming: fetchUpcomingEvents(within: 15))
+    }
+
+    /// Everything that happens once upcoming calendar events are KNOWN — the
+    /// ingestion seam, split from `rescanIfEnabled` so tests can drive it with
+    /// proxies (an unsaved EKEvent has a nil `eventIdentifier`, so the fetch
+    /// itself cannot be faked through `EventStoreProtocol`). The fetch → ingest
+    /// line in `rescanIfEnabled` stays review-only, same as the staging and
+    /// trigger wiring before this split.
+    ///
+    /// Order matters: alerts sync BEFORE the trigger, and a successful start
+    /// cancels its own event's alert inside `triggerIfAllowed` — see the
+    /// timing caveat on `NotificationService.scheduleCalendarAlert`.
+    func ingest(upcoming events: [CalendarEventProxy]) async {
+        // D16: every upcoming event gets its 10-minute heads-up staged; alerts
+        // for events that left the window are swept in the same call.
+        reminderScheduler.syncCalendarSessionAlerts(events: events)
+
         guard let first = events.first else { return }
 
         if let data = try? JSONEncoder().encode(first) {
@@ -187,6 +219,13 @@ final class CalendarService: ObservableObject {
             // container (it was previously written on every rescan and never removed).
             if started {
                 AppGroup.defaults.removeObject(forKey: AppGroup.Keys.calendarPendingEvent)
+                // The session is running NOW — shields are up. A pending D16
+                // heads-up claiming the session "starts in 10 minutes" would be
+                // false the moment it fired, so a successful start takes the
+                // event's alert with it. A REFUSED start deliberately leaves the
+                // alert pending: that member's session has not started, and the
+                // heads-up is the notice that the calendar session is waiting.
+                reminderScheduler.cancelCalendarAlert(eventId: proxy.eventIdentifier)
             }
         }
     }
