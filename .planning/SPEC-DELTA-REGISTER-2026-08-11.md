@@ -215,3 +215,27 @@ pinned bottom CTA pair "Begin the session" / "Save for later".
   replaced. The chips must create through the SAME `ScheduleService` path the
   editor uses (no parallel engine), and a member who already has schedules is
   the expected case.
+
+### Founder rulings, 2026-08-13 (second batch)
+
+- **F2a RULED: the amount cap rises to $200.** `TitheAmountPolicy.cap` 100 → 200
+  AND the backend's `MAX_TRANSFER_AMOUNT` must move with it — a client that can
+  set a stake the server refuses is the failure this ruling exists to avoid.
+  Both in one lane, with a test pinning that the client cap never exceeds the
+  server's. The Terms slider's track then runs $10–$200 (F2's curve unchanged).
+- **G1 RULED: commission a replacement for the trial-ending notice** (Slice B
+  review Important 1 — the retired TrialBannerCardView notified on each of the
+  final days and carried the only in-Home path to plans; the surviving one-shot
+  modal does neither). Build a §22-compliant contextual module: renders only in
+  the final days of trial, states the fact without exhortation (§2.2), carries
+  one path to plans, and disappears when the trial ends or the member
+  subscribes. Copy to the founder before it ships.
+- **G2 RULED: persist the algorithm audit and build a save mechanism** (task
+  #51). The audit's closing sentence ("Your audit is saved. You can revisit it,
+  or run it again, whenever your patterns shift.") becomes true: the member's
+  platforms, ratings and commitments persist, restore on re-entry, and are
+  retrievable later. Deletion inventory: task #42 — the audit is member data.
+- **E4 / impact lines / Home date row:** visuals delivered (three-rulings
+  artifact, 2026-08-13); awaiting the founder's picks.
+- **Imagery:** final photography deferred by the founder ("images to come
+  later"); the interim blue-suede placeholder ships meanwhile (task #46 open).
