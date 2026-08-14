@@ -36,6 +36,20 @@ final class AuditResultStoreTests: XCTestCase {
                      "no saved audit is nil — never an empty result the UI would render as saved")
     }
 
+    /// `AuditResultStore.load()`'s doc comment claims nil covers TWO cases:
+    /// nothing was ever saved, AND the blob cannot be decoded. Only the first
+    /// half had a test — this one pins the second. Without it, a truncated or
+    /// half-written blob could decode to `.empty` (or worse, a garbage
+    /// partial value) and Task 3's restore would treat that as "isRestorable"
+    /// content, showing the member a saved-but-blank audit under a screen
+    /// that told them it was saved — the promise failing in a new costume.
+    func testACorruptBlobLoadsAsNilNotAnEmptyAudit() {
+        let defaults = Self.freshDefaults()
+        defaults.set(Data("not json".utf8), forKey: AppGroup.Keys.auditResult)
+        XCTAssertNil(AuditResultStore(defaults: defaults).load(),
+                     "a corrupt audit is no audit — never .empty, which restore would render as a saved blank")
+    }
+
     func testSavedResultLoadsBackIdentically() {
         let defaults = Self.freshDefaults()
         let store = AuditResultStore(defaults: defaults)
@@ -59,14 +73,18 @@ final class AuditResultStoreTests: XCTestCase {
     /// exact display strings — `AuditContent.platforms[].name` and
     /// `AuditContent.commitments[].title` — because `AuditFlowView` writes
     /// the member's choices into the store as the same strings it renders.
-    /// A copy rename here (softening a commitment, adding "(Twitter)" to a
-    /// platform) is invisible everywhere else: `selectedPlatforms.contains`
-    /// and `commitments.contains` just return false for the old value, the
-    /// filtered checklist silently drops the member's saved choice, and
-    /// `AuditFlowView`'s closing screen still says the audit is saved. No
-    /// error, no migration, no log line — a renamed copy string quietly
-    /// orphans a member's saved answers. This test exists so that rename
-    /// breaks the build instead of a member's data.
+    /// `ratings` is additionally keyed by statement POSITION, so a reorder of
+    /// `AuditContent.statements` silently re-labels every saved rating with
+    /// no length change and no error — the same orphaning shape one field
+    /// over. A copy rename here (softening a commitment, adding "(Twitter)"
+    /// to a platform, reordering two statements) is invisible everywhere
+    /// else: `selectedPlatforms.contains` and `commitments.contains` just
+    /// return false for the old value, the filtered checklist silently drops
+    /// the member's saved choice, and `AuditFlowView`'s closing screen still
+    /// says the audit is saved. No error, no migration, no log line — a
+    /// renamed or reordered copy string quietly orphans a member's saved
+    /// answers. This test exists so that change fails this test instead of
+    /// orphaning a member's data.
     func testPersistenceKeysAreFrozenToTheDisplayStringsMemberDataIsKeyedBy() {
         XCTAssertEqual(
             AuditContent.platforms.map(\.name),
@@ -82,6 +100,16 @@ final class AuditResultStoreTests: XCTestCase {
                 "Log out after each session",
             ],
             "AuditResult.commitments is keyed by these exact commitment titles — a rename orphans saved audits"
+        )
+        XCTAssertEqual(
+            AuditContent.statements,
+            [
+                "Plays the next video before you choose to keep watching.",
+                "Puts accounts you don't follow in front of you.",
+                "Notifies you to come back after you've left.",
+                "Keeps the feed loading so there's no end to reach.",
+            ],
+            "AuditResult.ratings is keyed by statement POSITION — a reorder or append re-labels saved ratings silently"
         )
     }
 

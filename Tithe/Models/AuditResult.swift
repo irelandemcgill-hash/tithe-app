@@ -5,8 +5,9 @@ import Foundation
 /// position is deliberately absent: where they were is not a result.
 ///
 /// MEMBER DATA — deletion inventory, task #42 (Delete Account blast radius).
-/// See `AppGroup.Keys.auditResult` for what purges this today and what does
-/// not yet.
+/// Nothing purges this key today — that wiring is a later task in the
+/// audit-persistence plan. See `AppGroup.Keys.auditResult` for the full
+/// status.
 struct AuditResult: Codable, Equatable {
     var selectedPlatforms: Set<String>
     /// platform name -> per-statement rating; -1 means unset, the same

@@ -135,10 +135,12 @@ enum AppGroup {
         ///
         /// MEMBER DATA — deletion inventory, task #42 (Delete Account blast
         /// radius). NOT YET PURGED as of this commit: `OnboardingStore.clear()`
-        /// and `OnboardingState.reset()` do not remove this key yet — that
-        /// wiring is a separate task in the audit-persistence plan. Until it
-        /// lands, deleting an account leaves a saved audit standing; the
-        /// marker exists so that gap is not missed.
+        /// and `OnboardingState.reset()` do not remove this key. Nothing
+        /// writes this key yet either — the save path is a later task in the
+        /// audit-persistence plan — so today Delete Account has nothing here
+        /// to leave standing. Once saving lands, this key becomes a real gap
+        /// until the purge wiring lands too; the marker exists so that
+        /// window is not missed.
         static let auditResult = "tithe.audit.result"
 
         // MARK: Donation
