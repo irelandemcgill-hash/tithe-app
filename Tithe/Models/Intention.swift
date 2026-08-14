@@ -30,10 +30,12 @@ struct Intention: Codable, Equatable {
     var windowStart: Date
     var windowEnd: Date
     /// Calendar/`DateComponents.weekday` convention, 1 = Sunday … 7 = Saturday,
-    /// matching `StartingSchedule.swift:58-59`, `HomeView.swift:66`,
-    /// `ScheduleOverviewRow.swift:104-107` and `TermsDraft.repeatDays`.
-    /// `Calendar.component(.weekday:)` never returns 0, so a 0-based set
-    /// produces a commitment no window can ever match.
+    /// matching `DayCoverage`, `HomeScheduleSlot.dayOfWeek`,
+    /// `ScheduleBoardCalendar.weekdayName`, `TermsDraft.repeatDays`, and
+    /// `ScheduleEditorView`'s day picker (`ForEach(1...7)`,
+    /// `weekdaySymbols[weekday - 1]`). `Calendar.component(.weekday:)` never
+    /// returns 0, so a 0-based set produces a commitment no window can ever
+    /// match.
     var days: Set<Int>
     var createdAt: Date
     /// Retired intentions are kept. Seeing what you wanted three months ago is
@@ -42,6 +44,14 @@ struct Intention: Codable, Equatable {
 
     var isActive: Bool { retiredAt == nil }
 
+    /// Order matters: the first guard an intention fails is the message a
+    /// disabled control shows, so earlier checks outrank later ones. Pinned by
+    /// `testTheStatementRefusalOutranksTheWindowRefusal` and
+    /// `testTheWindowRefusalOutranksTheDayRefusals` — nothing else in this
+    /// type enforces the order, so a reorder compiles clean and changes the
+    /// message silently. (`noDays` and `dayOutOfBand` are mutually exclusive —
+    /// an empty set contains nothing — so their relative order is
+    /// unobservable and unpinned.)
     var blocker: Blocker? {
         if statement.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .statementEmpty }
         if windowEnd <= windowStart { return .windowInverted }
@@ -62,7 +72,8 @@ struct Intention: Codable, Equatable {
 ///
 /// Raw values are PERSISTENCE KEYS inside a member's saved intention. Renaming
 /// a case orphans it silently; `testTerritoryRawValuesAreFrozenPersistenceKeys`
-/// exists to make that a build-time conversation.
+/// fails on a rename — the compiler will not, since nothing else references
+/// these cases by name.
 enum Territory: String, Codable, CaseIterable {
     case presence
     case deepWork

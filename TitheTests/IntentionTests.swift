@@ -34,6 +34,27 @@ final class IntentionTests: XCTestCase {
         XCTAssertNil(Intention.fixture().blocker)
     }
 
+    // MARK: Precedence
+    // The order decides which copy a disabled control shows. Nothing else
+    // pins it. (`noDays` and `dayOutOfBand` are mutually exclusive — an empty
+    // set contains nothing — so their relative order is unobservable and has
+    // no test.)
+
+    func testTheStatementRefusalOutranksTheWindowRefusal() {
+        let start = Date(timeIntervalSince1970: 36_000)
+        var draft = Intention.fixture(windowStart: start, windowEnd: start.addingTimeInterval(-60))
+        draft.statement = "  "
+        XCTAssertEqual(draft.blocker, .statementEmpty,
+                       "the member's sentence is reported first — reorder past .windowInverted and this fails")
+    }
+
+    func testTheWindowRefusalOutranksTheDayRefusals() {
+        let start = Date(timeIntervalSince1970: 36_000)
+        let draft = Intention.fixture(windowStart: start,
+                                      windowEnd: start.addingTimeInterval(-60), days: [])
+        XCTAssertEqual(draft.blocker, .windowInverted)
+    }
+
     // MARK: Lifecycle
 
     func testARetiredIntentionIsNotActive() {
