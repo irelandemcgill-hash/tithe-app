@@ -1,4 +1,25 @@
 # Tithe App Audit Report
+
+> **Correction appended 2026-08-13 — the findings below are NOT edited, and must not be.**
+> This is a dated audit; its findings are the record of what was true on 2026-07-02.
+> Two of them have since been overtaken by events, so a reader arriving today is warned
+> here rather than shown a rewritten finding:
+>
+> - The `ScheduleEditorView.redirectAmount` finding (below) cites a "server cap
+>   `MAX_TRANSFER_AMOUNT=100`". **That constant no longer exists** — the whole Dwolla
+>   integration was deleted in `7c93a00` on 2026-08-06 by founder ruling. There is no
+>   server-enforced amount ceiling today. The client range is now **$10–$200**
+>   (`TitheAmountPolicy`, founder ruling F2a, 2026-08-13), and the editor's second
+>   independent clamp cited here was retired in the same lane.
+> - Every Dwolla-specific control in "Verified controls" and "Decisions Required"
+>   (per-call cap, velocity limit, `initiateDwollaTransfer`) refers to code that has
+>   since been removed. The Plaid, Firestore-rules, Keychain, SSN and ATS findings are
+>   unaffected.
+>
+> Current authority for the amount range: `Tithe/Services/OnboardingStore.swift`
+> (`TitheAmountPolicy`). Open follow-on: task #54, the community-stats trigger reads a
+> client-written amount with no upper bound.
+
 **Date:** 2026-07-02
 **Auditor:** Claude Code
 **Stack:** SwiftUI (iOS 17.0 target, Swift 5 mode) · SwiftData (SchemaV1→V3 + lightweight migration plan) + App-Group `UserDefaults` stores + Keychain + Firestore (server-authoritative) · `ObservableObject`/`@StateObject` state (no `@Observable`) · SPM: firebase-ios-sdk 11.0.0, plaid-link-ios 5.6.1 · Targets: app + 3 Family Controls extensions + TitheTests · Backend in-repo: Firebase Functions (JS) + firestore.rules

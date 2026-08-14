@@ -363,7 +363,9 @@ Apple native Family Activity picker.
 ### 9. Amount
 > What's it worth?
 
-Current allowed range: $10–$100
+Current allowed range: $10–$200 (cap raised from $100 by founder ruling F2a,
+2026-08-13; `TitheAmountPolicy` is the single authority — read the bounds from
+it, never write either number as a literal).
 
 ### 9B. Link Accounts
 Future only. Plaid linking.

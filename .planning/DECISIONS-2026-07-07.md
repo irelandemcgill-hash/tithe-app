@@ -1,5 +1,12 @@
 # Decisions of record — 2026-07-07 (post seven-session synthesis)
 
+> **Correction appended 2026-08-13 — the rulings below are the record and stay as written.**
+> Where this document states the amount cap is **$100** and "already true end-to-end
+> (StakeDial 1…100 + server `MAX_TRANSFER_AMOUNT`)", both halves have since changed:
+> the server constant was deleted with Dwolla in `7c93a00` (2026-08-06), and the cap was
+> raised to **$200** by founder ruling F2a (2026-08-13). The cap now binds in the client
+> only, via `TitheAmountPolicy`.
+
 Founder instruction: *"For all of the flag checks, do a quality and security check… keep if
 high-value and better than what we had; investigate if high-risk or against brand guidelines,"*
 followed by *"Proceed with implementing all steps in priority order."* Each ruling below was

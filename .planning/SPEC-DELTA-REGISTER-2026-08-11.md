@@ -223,6 +223,14 @@ pinned bottom CTA pair "Begin the session" / "Save for later".
   set a stake the server refuses is the failure this ruling exists to avoid.
   Both in one lane, with a test pinning that the client cap never exceeds the
   server's. The Terms slider's track then runs $10–$200 (F2's curve unchanged).
+  > **SUPERSEDED IN PART, 2026-08-13 — read the falsification below before
+  > acting on this entry.** The second clause is false: there is no
+  > `MAX_TRANSFER_AMOUNT` and no server ceiling to move. The symbol was deleted
+  > with Dwolla in `7c93a00` (founder ruling 2026-08-06); I supplied it from
+  > stale documents and it framed this ruling on a premise that did not hold.
+  > The ruling itself stands and shipped — cap 200, client-only. See the F2a
+  > falsification entry and the re-ruling further down this section, and task
+  > #54 for the one server surface that reads an amount at all.
 - **G1 RULED: commission a replacement for the trial-ending notice** (Slice B
   review Important 1 — the retired TrialBannerCardView notified on each of the
   final days and carried the only in-Home path to plans; the surviving one-shot

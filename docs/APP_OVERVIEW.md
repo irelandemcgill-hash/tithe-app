@@ -457,7 +457,9 @@ thesis(0) → problem(1) → tagline(2) → [.intent SKIPPED] → howItWorks(4) 
    `AppGroup.Keys.blockedAppsData` directly (:55), bypassing `OnboardingState`.
 10. **`Screen3_SignIn` (11)** — Sign in with Apple → `AuthService.startSignInWithApple()`.
     Deferred to here, immediately before money setup.
-11. **`Screen9_Amount` (12)** — "What's it worth?"; `$10–$100` via `TitheAmountPolicy`.
+11. **`Screen9_Amount` (12)** — "What's it worth?"; `$10–$200` via `TitheAmountPolicy`
+    (cap raised from $100 by founder ruling F2a, 2026-08-13). The policy is the only
+    authority; no server surface enforces a ceiling today.
 12. **`Screen9B_LinkAccounts` (14, savings only)** — destination choice, Plaid Link, ACH
     consent. Both link steps are skippable; consequences then record as `.owed`.
 13. **`Screen12_NotificationsPriming` (17)** → **`Screen13_Paywall` (18)** → Starting

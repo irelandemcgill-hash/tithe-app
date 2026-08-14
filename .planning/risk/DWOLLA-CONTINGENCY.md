@@ -1,5 +1,14 @@
 # Dwolla Contingency — Alternative Rails for Me-to-Me Consumer ACH
 
+> **Correction appended 2026-08-13 — wholly historical, kept for its rail comparison.**
+> The contingency this document plans for happened: Dwolla was removed on 2026-08-06
+> (`7c93a00`, founder ruling). Its claim that the design is "small dollar, capped,
+> rate-limited" with a "server-enforced `MAX_TRANSFER_AMOUNT = 100`" describes controls
+> that no longer exist — that constant went with the integration, and **no server
+> surface enforces an amount ceiling today**. The client cap is $200
+> (`TitheAmountPolicy`, ruling F2a). The rail comparison below is still useful input for
+> the self-transfer path (D1); the enforcement claims are not.
+
 *Prepared 2026-07-06. Advisory only — this document does not authorize any rail switch, any
 account application, or any money movement. It is a decision aid for the founder. All external
 pricing/timeline claims below were checked via web search on 2026-07-06 and are cited inline;

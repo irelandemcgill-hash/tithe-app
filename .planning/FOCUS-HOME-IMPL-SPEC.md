@@ -57,7 +57,9 @@ Ground: `blue-50` + veil. Scroll padding `2px 22px 24px`. Tab bar pinned, `paper
 - **`dInMoved`** — full-bleed **`espresso-700`**. "It moved." display bold 24 uppercase; "Your attention redirected. $25 is moving to savings." 14/1.5 white 75%. Center: rate display bold **64** tracking -.04em. Secondary Button "Back to dashboard".
 
 ## 4. Copy + data rules from the design notes
-- **Rate range $10–$100, default $25**, propagated everywhere a rate is quoted.
+- **Rate range $10–$200, default $25**, propagated everywhere a rate is quoted.
+  (Cap raised from $100 by founder ruling F2a, 2026-08-13. `TitheAmountPolicy` is
+  the single authority — quote the range from it, never as a literal.)
 - Philanthropy = **Every.org**, user-chosen cause.
 - Hero pages three denominations: **hours → dollars → steps**.
 - Turn 9 adds required states: onboarding standard-setting, **Health refused**, **honour-system debt** (card failed, shield still held), and **first run** (honest zero, single action).

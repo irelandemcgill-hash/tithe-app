@@ -1,5 +1,28 @@
 # Payments (Plaid + Dwolla) — Config & Verified Facts
 
+> ## ⚠ HISTORICAL — Dwolla was removed on 2026-08-06
+>
+> **Correction added 2026-08-13.** Every statement below about `initiateDwollaTransfer`
+> and its transfer controls describes a code path that **no longer exists**. The whole
+> Dwolla integration, including the callable and its `MAX_TRANSFER_AMOUNT` constant, was
+> deleted in `7c93a00` by founder ruling (2026-08-06). This document is kept as the
+> record of what that rail did; it is **not** a description of the current backend.
+>
+> Two claims here have actively misled since:
+> - **"Per-call cap — `MAX_TRANSFER_AMOUNT` (currently $100), hard reject above"** —
+>   the symbol does not exist. **No server surface enforces an amount ceiling today.**
+>   The only backend surface that reads an amount is the community-stats trigger
+>   (`index.js:694-718`), which checks positivity only, has no upper bound, and gates
+>   no money (task #54).
+> - **"All server-side and authoritative even for stale clients"** — nothing below is
+>   authoritative for anything now. The tithe amount cap is **$200** and lives solely in
+>   the client's `TitheAmountPolicy` (founder ruling F2a, 2026-08-13). A real ceiling
+>   arrives with the self-transfer rail (D1), not before.
+>
+> I read the deleted constant out of this file and told the founder a backend ceiling
+> existed, which framed a ruling on a false premise. That is why this banner is here
+> rather than a quiet edit further down.
+
 _Env facts verified 2026-06-03 via `node e2e-money-path.js` (7/0, real sandbox calls, no mocks).
 The transfer controls, kill-switch, and customer-creation deferral below were added/hardened in
 **2026-07** and are **not yet re-verified end-to-end against a live sandbox** — re-run the e2e +
