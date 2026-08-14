@@ -179,6 +179,23 @@ final class OnboardingStoreTests: XCTestCase {
         XCTAssertEqual(ScheduleEditorView.clampPrefilledAmount(250), 200, accuracy: 0.001)
     }
 
+    /// LOAD IS NOT CONSENT, one layer down. `TextField(value:format:)` keeps
+    /// its own text state and may re-commit the parsed value through the
+    /// binding when editing ends even though the member typed nothing. That
+    /// write must not be mistaken for member input, or a stored sub-floor
+    /// stake would be raised to the floor by nothing more than a tap in and
+    /// a tap away — the same defect `e7ea4a6` fixed, one layer down.
+    func test_scheduleEditor_typedEdit_isIdempotent_soAFieldRewriteIsNotConsent() {
+        XCTAssertNil(ScheduleEditorView.amountAfterTypedEdit(incoming: 5, current: 5),
+                     "a field that re-commits the stored value is not member input")
+        XCTAssertNil(ScheduleEditorView.amountAfterTypedEdit(incoming: 0, current: 0),
+                     "the no-stake sentinel survives a focus round-trip")
+        XCTAssertEqual(ScheduleEditorView.amountAfterTypedEdit(incoming: 9, current: 5), 10,
+                       "changing the figure IS consent — the floor applies")
+        XCTAssertEqual(ScheduleEditorView.amountAfterTypedEdit(incoming: 250, current: 25), 200,
+                       "and so does the cap")
+    }
+
     /// The store round-trips a $200 stake intact. Before F2a this clamped to
     /// $100 on both write and read.
     func test_saveLoad_titheAmount_atRaisedCap() {

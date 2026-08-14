@@ -46,6 +46,20 @@ struct ScheduleEditorView: View {
         TitheAmountPolicy.clamp(amount)
     }
 
+    /// What a typed edit should store, or `nil` when the write is not an edit at all.
+    ///
+    /// LOAD IS NOT CONSENT, one layer down. `TextField(value:format:)` keeps its own
+    /// text state and can re-commit the parsed value when editing ends even though
+    /// the member typed nothing. Routing that through `clampTypedAmount` would apply
+    /// the floor to a stored sub-floor stake on nothing more than a tap in and a tap
+    /// away. Whether SwiftUI actually does this is version-dependent and this screen
+    /// has no UI-test harness to pin it — so the write is made idempotent instead,
+    /// and the question stops mattering.
+    static func amountAfterTypedEdit(incoming: Double, current: Double) -> Double? {
+        guard incoming != current else { return nil }
+        return clampTypedAmount(incoming)
+    }
+
     let schedule: SchemaV4.FocusSchedule?
 
     @Environment(\.modelContext) private var modelContext
@@ -210,7 +224,11 @@ struct ScheduleEditorView: View {
     private var typedAmount: Binding<Double> {
         Binding(
             get: { redirectAmount },
-            set: { redirectAmount = Self.clampTypedAmount($0) }
+            set: { incoming in
+                guard let edited = Self.amountAfterTypedEdit(incoming: incoming,
+                                                             current: redirectAmount) else { return }
+                redirectAmount = edited
+            }
         )
     }
 
