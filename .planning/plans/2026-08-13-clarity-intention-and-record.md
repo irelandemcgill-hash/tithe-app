@@ -17,6 +17,12 @@
 - **Authorities:** `.planning/TITHE-UI-SPEC-2026-08-11.md` §2.2 (the voice law — *acknowledge the act, never judge the person*), §2.3 (honest numbers only — *absence is preferable to false completeness*), §3 (core vocabulary and the avoid-list: **no language built around failure**).
 - **This slice creates no consequence.** Nothing here charges, carries, notifies or nudges. A window that was not started produces a record entry and nothing else.
 - **House verification standard:** TDD, test first, watch it fail for the right reason. Mutation-verify every pin, naming the mutant before applying it. Reverts by **inverse edit only** — `git checkout --`, `git reset --hard`, `git clean` are forbidden in this repo's worktrees. Lane-private `TITHE_DD`; `COMPILATION_CACHE_ENABLE_CACHING=NO` on every `xcodebuild`; the shared `iPhone 17` is for the gate only, `simctl create` your own device and delete it after; `CODE_SIGNING_ALLOWED=NO` on `build-for-testing`, then `test-without-building`.
+- **Set `TITHE_DD` as its own statement, never as a command prefix.** `VAR=x xcodebuild … -derivedDataPath "$VAR"` does **not** work: the prefix assignment reaches the child process's environment, but `"$VAR"` on the same command line is expanded by the *current* shell first, where it is still empty. `-derivedDataPath ""` makes xcodebuild silently fall back to Xcode's global DerivedData and create a stray multi-gigabyte tree. Found by Task 1's implementer; it is the cause of every stray tree swept on 2026-08-13. Use:
+  ```bash
+  export TITHE_DD="$HOME/Library/Developer/Xcode/DerivedData/tithe-clarity"
+  xcodebuild … -derivedDataPath "$TITHE_DD" …
+  ```
+  The Bash tool does not persist exported vars across separate calls, so re-export in each call that needs it.
 - **Two hazards this repo hit on 2026-08-13, both binding here:**
   1. **The silent green.** A test file absent from the target's Sources build phase compiles nothing and runs nothing while every command reports success. This project uses explicit `PBXBuildFile`/`PBXFileReference` entries — every new file needs `project.pbxproj` surgery. **Confirm your own new test names appear in your own run log before trusting a pass.**
   2. **Time-zone-dependent fixtures.** Any date fixture asserting a weekday, day boundary or calendar component pins its zone explicitly. A test that passes only where it was written is not a pin.
@@ -140,7 +146,7 @@ Add `Tithe/Models/Intention.swift` to the **app** target's Sources phase and `Ti
 
 ```bash
 cd /Users/irelandmcgill/Tithe/.claude/worktrees/<lane> && \
-TITHE_DD="$HOME/Library/Developer/Xcode/DerivedData/tithe-clarity" \
+export TITHE_DD="$HOME/Library/Developer/Xcode/DerivedData/tithe-clarity"
 xcodebuild build-for-testing -scheme Tithe \
   -destination "platform=iOS Simulator,name=<YOUR OWN DEVICE>" \
   -derivedDataPath "$TITHE_DD" COMPILATION_CACHE_ENABLE_CACHING=NO \
@@ -236,7 +242,7 @@ enum Territory: String, Codable, CaseIterable {
 - [ ] **Step 4: Run — expect 8 tests passing**
 
 ```bash
-TITHE_DD="$HOME/Library/Developer/Xcode/DerivedData/tithe-clarity" \
+export TITHE_DD="$HOME/Library/Developer/Xcode/DerivedData/tithe-clarity"
 xcodebuild test-without-building -scheme Tithe \
   -destination "platform=iOS Simulator,name=<YOUR OWN DEVICE>" \
   -only-testing:TitheTests/IntentionTests -derivedDataPath "$TITHE_DD" 2>&1 | tail -20
