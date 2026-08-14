@@ -39,9 +39,15 @@ final class TermsDraftTests: XCTestCase {
 
     // MARK: - Weekday convention
 
-    /// Pinned to Foundation itself rather than to a literal, so the convention
-    /// cannot drift: if someone re-bases the chips to 0 = Sunday, the value the
-    /// draft stores stops being the one `Calendar` produces and this fails.
+    /// NOT a pin on `TermsDraft` — this test references no app symbol at all.
+    /// It records Foundation's own weekday numbering (1 = Sunday) in one place,
+    /// pinned to UTC so the fact is machine-independent. Verified by
+    /// experiment: an explicit `TermsDraft` init that shifted `repeatDays` by
+    /// -1 left this test passing; only
+    /// `testRepeatDaysStayInTheOneToSevenBandCalendarCanMatch` below — which
+    /// asserts a DRAFT'S STORED days survive as Calendar-derived values —
+    /// caught the drift. Read this test as documentation of the convention
+    /// this file relies on, not as a guard on the app re-basing it.
     func testRepeatDaysUseTheCalendarWeekdayConvention() throws {
         // 1970-01-04 00:00 UTC was a Sunday.
         //
@@ -144,6 +150,18 @@ final class TermsDraftTests: XCTestCase {
                                        meetsShieldRequirement: false)
         XCTAssertEqual(draft.commitBlocker, .windowInverted,
                        "window inversion is reported before the empty selection — the button's copy depends on this order")
+    }
+
+    /// `.windowTooShort` was inserted between `.windowInverted` and
+    /// `.noAppsSelected` with nothing pinning ITS rank in the chain — swap it
+    /// below `.noAppsSelected` and the disabled-button copy silently changes
+    /// for a sub-minute empty draft, with no other test failing.
+    func testTheShortWindowBlockerOutranksTheSelectionBlocker() {
+        let start = Date(timeIntervalSince1970: 36_000)
+        let draft = TermsDraft.fixture(start: start, end: start.addingTimeInterval(59),
+                                       meetsShieldRequirement: false)
+        XCTAssertEqual(draft.commitBlocker, .windowTooShort,
+                       "a sub-minute window is reported before the empty selection — reorder past .noAppsSelected and this fails")
     }
 }
 
