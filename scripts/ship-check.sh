@@ -976,7 +976,61 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   killed the typed pin alone (policy pins stayed green, proving it is
 #   independently load-bearing); prefill routed through the full clamp killed
 #   the prefill pin alone. Table in the lane report.
-MIN_IOS_TESTS=954
+# 2026-08-13 audit-persistence lane (founder ruling G2, task #42): +11 = 965.
+#   AuditFlowView.swift:182 told members "Your audit is saved" while nothing
+#   saved anything. This lane makes it true: AuditResult (the value),
+#   AuditResultStore (App Group JSON, PresetStore shape), save-on-completion
+#   at the .noted transition with ratings normalized against deselected
+#   platforms, restore-on-re-entry gated to .intro only, and the deletion
+#   purge on the LIVE Delete Account path (OnboardingState.reset() — NOT
+#   OnboardingStore.clear(), which has zero production callers; a Task 1
+#   review caught the original plan pinning only the dead path). All 10 new
+#   tests in AuditResultStoreTests.swift + 1 in OnboardingStoreTests.swift,
+#   mutation-verified:
+#      1 testAResultRoundTripsEveryPieceOfMemberInput — 4-element rating
+#        fixture hitting the -1 unset sentinel AuditFlowView actually writes
+#      1 testAResultKnowsWhetherItHasAnythingToRestore — isRestorable's guard
+#        mutated to `{ true }` unconditionally; an empty result must never
+#        masquerade as a saved audit
+#      1 testAnEmptyStoreReturnsNilNotAnEmptyAudit — load()'s guard arm
+#        mutated to `?? AuditResult.empty`
+#      1 testACorruptBlobLoadsAsNilNotAnEmptyAudit — load()'s DECODE arm (the
+#        other half of the same nil contract) mutated to `?? .empty`; the
+#        guard-arm test alone stayed green against this exact mutant
+#      1 testSavedResultLoadsBackIdentically — save() mutated to encode
+#        `.empty` regardless of the argument; re-verified for this floor
+#        raise (no mutant recorded in the lane's own commits): applied,
+#        killed only this test, reverted by inverse edit
+#      1 testClearRemovesTheAudit — clear() mutated to a no-op; also
+#        re-verified for this floor raise, same protocol — kills this test
+#        AND testDeletingTheAccountPurgesTheSavedAudit (below), reverted
+#      1 testPersistenceKeysAreFrozenToTheDisplayStringsMemberDataIsKeyedBy —
+#        AuditResult is keyed by AuditContent's display strings AND
+#        statement POSITION; mutation-verified a platform rename, a
+#        two-element statement reorder, and a fifth-statement append, each
+#        independently caught
+#      1 testRestoreHappensOnlyAtTheStartAndOnlyWithRealContent — dropping
+#        `step == .intro` from shouldRestore fails on the mid-flow row
+#      1 testNormalizedRatingsDropsEntriesForDeselectedPlatforms — dropping
+#        the filter from normalizedRatings leaves a deselected platform's
+#        stale rating in the save
+#      1 testDeletingTheAccountPurgesTheSavedAudit — removing
+#        `AuditResultStore().clear()` from OnboardingState.reset(), the LIVE
+#        Delete Account path (SettingsView.swift:436), fails it naming task
+#        #42; this is the test the original task plan would have shipped
+#        WITHOUT, since it pinned OnboardingStore.clear() (zero production
+#        callers) instead
+#      1 test_clear_removesSavedAuditResult (OnboardingStoreTests.swift) —
+#        removing `AuditResultStore().clear()` from OnboardingStore.clear()
+#        fails it; kept in sync for that store's own test suite even though
+#        clear() itself is dead code (candidate task #42 finding — SEE ALSO
+#        SessionStore.clear() and PresetStore.clear(), same dead-code shape,
+#        reported but NOT fixed in this lane)
+#   The two-inventory deletion pin (testDeletingTheAccountPurgesTheSavedAudit
+#   / test_clear_removesSavedAuditResult) has its mutant applied separately
+#   to each of the two purge call sites, per house convention — a single
+#   shared mutant would not prove the LIVE path is covered.
+MIN_IOS_TESTS=965
 MIN_BACKEND_TESTS=18
 
 FAILED=0
