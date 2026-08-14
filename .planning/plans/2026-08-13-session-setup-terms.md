@@ -377,13 +377,33 @@ enum TermsAmountCurve {
     }
 
     /// The comp's step bands: $5 under 100, $10 under 250, $25 above.
+    /// CORRECTED 2026-08-13 — this sample originally clamped to the policy HERE,
+    /// which fails this plan's own test: clamping inside `snap` erases exactly
+    /// the above-cap band values `testTheStepBandsMatchTheCompAboveTheCurrentCap`
+    /// exists to pin (it produced `("100.0") is not equal to ("140.0")`). The
+    /// clamp belongs in `dollars(atFraction:)`, after `snap` returns.
     static func snap(_ raw: Double) -> Double {
         let band: Double = raw < 100 ? 5 : (raw < 250 ? 10 : 25)
-        let snapped = (raw / band).rounded() * band
-        return min(TitheAmountPolicy.cap, max(TitheAmountPolicy.floor, snapped))
+        return (raw / band).rounded() * band
     }
 }
 ```
+
+**Two things Task 2 found that later tasks must not undo:**
+
+1. **Any round-trip pin must survive a policy cap change without edits.** A test
+   that strides `floor...cap` by a fixed step passes only while every strided
+   value happens to land in one snap band — true at cap 100, false at 200, so it
+   would break on the F2a merge without a line of curve code changing. Generate
+   the sample set from *fractions* and assert `dollars → fraction → dollars` is
+   identity on the curve's own range. The property is about the curve; a pin that
+   encodes today's constants is a pin on the constants.
+2. **The plan's prescribed mutation (b) — widening the outer clamp to allow 500 —
+   is a no-op and proves nothing.** `fraction` is clamped to `0...1` before `raw`
+   is computed, so the upper bound is unreachable; and a cap that is a multiple
+   of its own snap band cannot be pushed above it by rounding either. It could
+   only demonstrate something for a cap that is *not* a band multiple (e.g. 205).
+   Do not "restore" it as a meaningful mutant.
 
 - [ ] **Step 4: Run — expect PASS (5 tests)**
 
