@@ -144,8 +144,14 @@ Pure. Given an occurrence, the sessions of that day, and the current time:
 
 1. `now < plannedEnd` → **`.pending`**. A window is not judgeable until it has passed.
 2. No session overlapping `plannedStart...plannedEnd` → **`.notStarted`**.
-3. Any overlapping session that ran to completion → **`.kept`**.
-4. Otherwise (overlapped, but every overlapping session ended early) → **`.endedEarly`**.
+3. Any overlapping session that **completed or was interrupted** → **`.kept`**.
+4. Otherwise (overlapped, but every overlapping session was ended early by the member) → **`.endedEarly`**.
+
+**`SessionOutcome` has three cases, not two** — `completed`, `earlyExit`, and **`interrupted`** ("system interruption (crash, call, restart)"). Found during planning; the rule above originally ignored it and would have folded `interrupted` into `.endedEarly`.
+
+That would have been a §2.2 violation of the plainest kind: recording a member as having ended their window early **because the app crashed or a phone call arrived**. They did the thing; the system failed. `interrupted` therefore resolves to `.kept`, and this is consistent with the threshold-free rule elsewhere — a member who showed up gets credit for showing up.
+
+Nothing is lost by summarising it this way: the underlying `FocusSession` still carries the true outcome, so if Review later wants to distinguish an interrupted window it can. The occurrence is the summary; the session is the detail.
 
 **Deliberately threshold-free.** No "counts as kept if ≥70% overlap." Any threshold is a number we would invent, sitting inside the one feature whose entire purpose is telling a member the truth about themselves (§2.3, *no number appears unless Tithe can truthfully compute it*). These three outcomes are directly observable.
 
