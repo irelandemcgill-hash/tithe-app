@@ -976,7 +976,17 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   killed the typed pin alone (policy pins stayed green, proving it is
 #   independently load-bearing); prefill routed through the full clamp killed
 #   the prefill pin alone. Table in the lane report.
-MIN_IOS_TESTS=954
+# 2026-08-13 typed-edit lane: +1 = 955
+#   test_scheduleEditor_typedEdit_isIdempotent_soAFieldRewriteIsNotConsent —
+#   the cap review's one open residual. TextField(value:format:) may re-commit
+#   its parsed value through the binding on focus loss even when the member
+#   typed nothing; amountAfterTypedEdit refuses to treat a write-back carrying
+#   the value already stored as an edit, so that write cannot be raised to the
+#   floor. Mutation-verified: dropping the guard (always clamp) fails both
+#   XCTAssertNil cases; inverting to guard incoming == current fails all four
+#   assertions (the two nil cases AND both changed-value cases, since flipping
+#   the condition flips the whole truth table).
+MIN_IOS_TESTS=955
 MIN_BACKEND_TESTS=18
 
 FAILED=0
