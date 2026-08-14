@@ -126,6 +126,21 @@ enum AppGroup {
         /// `OnboardingState.reset()`, which is the live account-deletion path.
         static let monthlyStandardHours = "tithe.standard.monthlyHours"
 
+        // MARK: Algorithm Audit (founder ruling G2, 2026-08-13)
+
+        /// Data (JSON-encoded AuditResult) — the member's saved algorithm-audit
+        /// answers (selected platforms, per-statement ratings, chosen
+        /// commitments). Written by `AuditResultStore`, the one door between
+        /// `AuditResult` and disk (`PresetStore` shape).
+        ///
+        /// MEMBER DATA — deletion inventory, task #42 (Delete Account blast
+        /// radius). NOT YET PURGED as of this commit: `OnboardingStore.clear()`
+        /// and `OnboardingState.reset()` do not remove this key yet — that
+        /// wiring is a separate task in the audit-persistence plan. Until it
+        /// lands, deleting an account leaves a saved audit standing; the
+        /// marker exists so that gap is not missed.
+        static let auditResult = "tithe.audit.result"
+
         // MARK: Donation
 
         /// Data (JSON-encoded DonationResult) — the most recent donation result.

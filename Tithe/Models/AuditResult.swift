@@ -3,6 +3,10 @@ import Foundation
 /// What the member told the algorithm audit. Persisted so the flow's closing
 /// sentence — "Your audit is saved" — is true (founder ruling G2). Navigation
 /// position is deliberately absent: where they were is not a result.
+///
+/// MEMBER DATA — deletion inventory, task #42 (Delete Account blast radius).
+/// See `AppGroup.Keys.auditResult` for what purges this today and what does
+/// not yet.
 struct AuditResult: Codable, Equatable {
     var selectedPlatforms: Set<String>
     /// platform name -> per-statement rating; -1 means unset, the same
