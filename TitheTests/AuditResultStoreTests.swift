@@ -145,6 +145,40 @@ final class AuditResultStoreTests: XCTestCase {
                        "TikTok was unchecked after being rated — its ratings must not survive the save")
     }
 
+    // MARK: - Deletion inventory (Task 4, task #42)
+
+    /// The LIVE path a member's Delete Account actually runs:
+    /// `SettingsView.swift:436` calls `authService.deleteAccount()` then
+    /// `onboardingState.reset()`. `OnboardingStore.clear()` has ZERO
+    /// production callers (its only call sites are
+    /// `TitheTests/OnboardingStoreTests.swift`), so a test that pinned only
+    /// `clear()` would prove nothing about what deleting an account actually
+    /// does — that is the exact mistake this task was rewritten to avoid.
+    ///
+    /// Uses the real App Group suite rather than an isolated one: neither
+    /// `OnboardingState` nor `OnboardingStore` has an injectable-defaults
+    /// seam the way `AuditResultStore` does (every `OnboardingStore` method
+    /// reaches `AppGroup.defaults` directly), and every other test in this
+    /// codebase that exercises `OnboardingState` (see `OnboardingStoreTests`,
+    /// `CharityPickerRoutingTests`) already does the same. Adding that seam
+    /// would mean threading an injected suite through ~15 `OnboardingStore`
+    /// methods and every `OnboardingState` property — out of scope for a
+    /// task whose job is purging one key. `AuditResultStore`'s own suite
+    /// injection is unaffected and still lets this test target the saved
+    /// audit precisely.
+    func testDeletingTheAccountPurgesTheSavedAudit() {
+        let auditStore = AuditResultStore()
+        auditStore.save(AuditResult(selectedPlatforms: ["X"], ratings: [:], commitments: [],
+                                    completedAt: Date()))
+
+        // reset() is what SettingsView:436 calls after deleteAccount(); clear()
+        // has no production callers, so pinning clear() alone pins nothing.
+        OnboardingState().reset()
+
+        XCTAssertNil(auditStore.load(),
+                     "task #42: Delete Account must leave no audit standing")
+    }
+
     // MARK: - Helpers
 
     private static func freshDefaults() -> UserDefaults {

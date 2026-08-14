@@ -337,6 +337,15 @@ struct OnboardingStore {
         // `OnboardingState.reset()`, which removes the same key via
         // `saveMonthlyStandardHours(nil)`; both must stay listed.
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.monthlyStandardHours)
+
+        // MEMBER DATA — deletion inventory, task #42 (Delete Account blast
+        // radius). The saved algorithm audit (founder ruling G2). THIS
+        // METHOD HAS ZERO PRODUCTION CALLERS — the live deletion path is
+        // `OnboardingState.reset()`, which purges the same data via
+        // `AuditResultStore().clear()`. Kept here anyway so this store's own
+        // inventory stays complete for its own test suite (this file's
+        // setUp/tearDown rely on `clear()` leaving a genuinely clean suite).
+        AuditResultStore().clear()
     }
 }
 

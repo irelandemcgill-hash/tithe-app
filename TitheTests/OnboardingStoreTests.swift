@@ -246,6 +246,21 @@ final class OnboardingStoreTests: XCTestCase {
         XCTAssertNil(store.loadCaloriesBenchmark())
     }
 
+    /// Task #42 (Delete Account blast radius): the algorithm audit (founder
+    /// ruling G2) is member data too. `clear()` itself has zero production
+    /// callers — the LIVE deletion path is `OnboardingState.reset()`, pinned
+    /// separately in `AuditResultStoreTests.testDeletingTheAccountPurgesTheSavedAudit`
+    /// (see that test's comment for why pinning `clear()` alone would not
+    /// have been enough). This test keeps `clear()`'s own inventory honest
+    /// regardless, since this file's setUp/tearDown — and any future test —
+    /// relies on `clear()` to leave a genuinely clean App Group suite.
+    func test_clear_removesSavedAuditResult() {
+        let auditStore = AuditResultStore()
+        auditStore.save(AuditResult(selectedPlatforms: ["X"], ratings: [:], commitments: [], completedAt: Date()))
+        store.clear()
+        XCTAssertNil(auditStore.load(), "clear() must purge the saved audit alongside every other member-data key")
+    }
+
     // MARK: - monthlyStandardHours (founder ruling R7, 2026-08-12)
     //
     // NEW COVERAGE. The app once shipped a Home progress bar against a

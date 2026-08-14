@@ -135,11 +135,12 @@ enum AppGroup {
         /// (`PresetStore` shape).
         ///
         /// MEMBER DATA — deletion inventory, task #42 (Delete Account blast
-        /// radius). NOT YET PURGED as of this commit: `OnboardingStore.clear()`
-        /// and `OnboardingState.reset()` do not remove this key, and this key
-        /// IS written as of this commit — a member who completes the audit and
-        /// then deletes their account has this data left standing until the
-        /// purge task lands.
+        /// radius). Purged by `OnboardingState.reset()`, the LIVE
+        /// account-deletion path (`SettingsView.swift:436` calls
+        /// `authService.deleteAccount()` then `reset()`), via
+        /// `AuditResultStore().clear()`. Mirrored in `OnboardingStore.clear()`,
+        /// which has zero production callers but is kept in sync so that
+        /// store's own inventory (used by its test suite) stays complete.
         static let auditResult = "tithe.audit.result"
 
         // MARK: Donation
