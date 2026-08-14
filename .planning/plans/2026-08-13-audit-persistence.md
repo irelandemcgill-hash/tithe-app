@@ -209,7 +209,7 @@ struct AuditResultStore {
 }
 ```
 
-- [ ] **Step 5: Run — expect PASS (5 tests total in the file)**
+- [ ] **Step 5: Run — expect PASS (6 tests total in the file once Step 6a's freeze test lands; 5 before it)**
 
 - [ ] **Step 6: Mutation-verify** — change `load()` to `?? AuditResult.empty` (never nil); expect `testAnEmptyStoreReturnsNilNotAnEmptyAudit` to fail. Revert.
 
@@ -226,7 +226,10 @@ The failure has a named trigger and no symptom: a copy editor renames `"X"` to
 `AuditFlowView.swift:28` drops that platform and `commitments.contains(c.title)`
 (`:162`) returns false — so the member's saved answers render as unchecked boxes.
 No error, no migration, no log line. **This repo revises copy constantly**, which
-is exactly why a rename must break a build instead of a member's data.
+is exactly why a rename must fail a named test instead of orphaning a member's
+data. (Say it that way in the test's own comment too — it fails the *suite*, not
+the build. A sentence overstating the strength of a guarantee, sitting inside the
+test that provides it, is this lane's own defect class in miniature.)
 
 ```swift
 func testAuditContentStringsAreFrozenPersistenceKeys() {
@@ -253,8 +256,16 @@ founder call. Record it as a follow-on task; do not do it here.
 - [ ] **Step 6b: Carry Task 1's two accepted minors.**
   1. Add the house deletion-inventory marker to `AuditResult`'s doc comment, which
      is currently the only type holding member data without one (compare
-     `AppGroup.swift:124-127`, `OnboardingStore.swift:334-338`):
-     `/// MEMBER DATA — deletion inventory, task #42. Purged by OnboardingState.reset(), the live account-deletion path.`
+     `AppGroup.swift:124-127`, `OnboardingStore.swift:334-338`). **Write it in the
+     tense the code is actually in.** An earlier draft of this step said "Purged
+     by `OnboardingState.reset()`" — that wiring is Task 4 and does not exist yet,
+     so shipping it would plant a false deletion guarantee *inside the deletion
+     inventory itself*, the artifact task #42 reads to determine Delete Account's
+     blast radius. A reader of an inventory has no second source to check it
+     against. Say `NOT YET PURGED as of this commit — that wiring is Task 4`, and
+     state it in **one** place with the other referring to it; two copies of a
+     purge claim is the same two-inventories-to-sync failure Task 4 was rewritten
+     to eliminate.
   2. Make the round-trip fixture representative: `AuditContent.statements.count`
      is **4**, not 3, and the `-1` unset sentinel is part of the documented
      contract but appears in no test. Change the fixture to
