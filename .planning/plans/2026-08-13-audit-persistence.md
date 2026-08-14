@@ -213,10 +213,58 @@ struct AuditResultStore {
 
 - [ ] **Step 6: Mutation-verify** — change `load()` to `?? AuditResult.empty` (never nil); expect `testAnEmptyStoreReturnsNilNotAnEmptyAudit` to fail. Revert.
 
+- [ ] **Step 6a: Freeze the persistence keys** (added 2026-08-13 from Task 1's review).
+
+`AuditResult` is keyed by **member-visible display strings**: `selectedPlatforms`
+holds `AuditContent.Platform.name`, rendered as UI at `AuditFlowView.swift:91`
+and `:116`; `ratings` is keyed by that same string; `commitments` holds
+`Commitment.title`, which are full sentences of copy ("Turn off their
+notifications"). This is the moment those strings become persisted data.
+
+The failure has a named trigger and no symptom: a copy editor renames `"X"` to
+`"X (Twitter)"`, or softens a commitment title. On next launch the filter at
+`AuditFlowView.swift:28` drops that platform and `commitments.contains(c.title)`
+(`:162`) returns false — so the member's saved answers render as unchecked boxes.
+No error, no migration, no log line. **This repo revises copy constantly**, which
+is exactly why a rename must break a build instead of a member's data.
+
+```swift
+func testAuditContentStringsAreFrozenPersistenceKeys() {
+    // These strings are dictionary keys and Set members inside a member's saved
+    // AuditResult. Renaming one silently orphans their answers — change this
+    // list only alongside a migration.
+    XCTAssertEqual(AuditContent.platforms.map(\.name),
+                   ["Instagram", "TikTok", "YouTube", "X", "Reddit"])
+    XCTAssertEqual(AuditContent.commitments.map(\.title), [
+        "Turn off their notifications", "Move them off the home screen",
+        "Grayscale during a session", "Log out after each session",
+    ])
+}
+```
+
+Verify both literal lists against `AuditContent` before pinning them — copy them
+from the source, do not trust this plan's transcription. Mutation-verify by
+renaming one platform and confirming the test names it.
+
+The larger fix — a stable `id` on `Platform`/`Commitment` separate from display
+text — is the correct end state but changes a shipped content type and is a
+founder call. Record it as a follow-on task; do not do it here.
+
+- [ ] **Step 6b: Carry Task 1's two accepted minors.**
+  1. Add the house deletion-inventory marker to `AuditResult`'s doc comment, which
+     is currently the only type holding member data without one (compare
+     `AppGroup.swift:124-127`, `OnboardingStore.swift:334-338`):
+     `/// MEMBER DATA — deletion inventory, task #42. Purged by OnboardingState.reset(), the live account-deletion path.`
+  2. Make the round-trip fixture representative: `AuditContent.statements.count`
+     is **4**, not 3, and the `-1` unset sentinel is part of the documented
+     contract but appears in no test. Change the fixture to
+     `["Instagram": [2, 0, 1, -1], "TikTok": [1, 1, 2, 3]]` — the sentinel is then
+     pinned for free.
+
 - [ ] **Step 7: Commit**
 
 ```bash
-git add Tithe/Services/AuditResultStore.swift Tithe/AppGroup.swift TitheTests/AuditResultStoreTests.swift Tithe.xcodeproj/project.pbxproj
+git add Tithe/Services/AuditResultStore.swift Tithe/AppGroup.swift Tithe/Models/AuditResult.swift TitheTests/AuditResultStoreTests.swift Tithe.xcodeproj/project.pbxproj
 git commit -m "feat(audit): AuditResultStore — App Group persistence for the saved audit"
 ```
 
@@ -297,28 +345,61 @@ git commit -m "feat(audit): save on completion, restore on re-entry — the clos
 
 **Files:** Modify `Tithe/Services/OnboardingStore.swift`, `Tithe/OnboardingState.swift`
 
-The audit is member data. Both purge paths must take it, the way the monthly standard did.
+The audit is member data. `SettingsView.swift:443` promises Delete Account removes
+"session history, and all associated data" — this task is what makes that true of
+the audit.
 
-- [ ] **Step 1: Write the failing test**
+> **REWRITTEN 2026-08-13 after Task 1's review. The original version of this task
+> would have passed while testing nothing that runs.** It asserted against
+> `OnboardingStore.clear()`, and mutated `clear()` to prove the pin. But
+> `clear()` has **zero production callers** — every call site is in
+> `TitheTests/OnboardingStoreTests.swift`. The live path a member actually
+> triggers is `OnboardingState.reset()` (`Tithe/OnboardingState.swift:486`),
+> called once, from `SettingsView.swift:436`, immediately after
+> `authService.deleteAccount()` — and `AuthService.deleteAccount()`
+> (`Tithe/Services/AuthService.swift:249`) touches **no App Group defaults at
+> all** (Firestore, SwiftData, Keychain, imagery cache only).
+> So the purge line on the live path would have shipped untested and unmutated,
+> held in place by nothing but a comment telling future editors that two
+> inventories must stay in sync. **A deletion guarantee maintained by comment is
+> the defect class this whole lane exists to close** — the same shape as "Your
+> audit is saved" with nothing saving it.
+
+**Step 1 — collapse the two inventories into one.** Rather than adding the key to
+both lists and hoping they stay in sync, make `OnboardingState.reset()` call
+`OnboardingStore(defaults:).clear()` and delete its parallel list. One inventory
+means a future key can only be forgotten once, and the test below then covers the
+live path by construction. Add defaults injection to `OnboardingState` the way
+`AuditResultStore` has it if it is not already there.
+
+If — and only if — collapsing turns out to be unsafe (e.g. `reset()` must clear
+something `clear()` must not, or ordering matters against SwiftData teardown),
+keep both lists, **say in your report exactly what forced that**, and write two
+tests and two mutants instead of one, naming `reset()` explicitly in both.
+
+- [ ] **Step 2: Write the failing test against the LIVE path**
 
 ```swift
-    func testClearingOnboardingPurgesTheSavedAudit() {
+    func testDeletingTheAccountPurgesTheSavedAudit() {
         let defaults = Self.freshDefaults()
         AuditResultStore(defaults: defaults).save(
             AuditResult(selectedPlatforms: ["X"], ratings: [:], commitments: [], completedAt: Date()))
-        OnboardingStore(defaults: defaults).clear()
+
+        // reset() is what SettingsView:436 calls after deleteAccount(); clear()
+        // has no production callers, so pinning clear() alone pins nothing.
+        OnboardingState(defaults: defaults).reset()
+
         XCTAssertNil(AuditResultStore(defaults: defaults).load(),
                      "task #42: Delete Account must leave no audit standing")
     }
 ```
 
-(If `OnboardingStore`'s initializer does not take defaults, add the injection the way `AuditResultStore` does — it is the same one-line pattern, and the store's existing tests prove it.)
-
-- [ ] **Step 2: Run — expect FAIL (the audit survives)**
-- [ ] **Step 3: Add `defaults.removeObject(forKey: AppGroup.Keys.auditResult)` to `OnboardingStore.clear()`'s inventory and the equivalent to `OnboardingState.reset()`, each with a `// task #42 — MEMBER DATA` comment beside its neighbors**
-- [ ] **Step 4: Run — expect PASS**
-- [ ] **Step 5: Mutation-verify** — remove the line from `clear()`; expect the new test to fail naming #42. Revert.
-- [ ] **Step 6: Commit**
+- [ ] **Step 3: Run — expect FAIL (the audit survives)**
+- [ ] **Step 4: Add `defaults.removeObject(forKey: AppGroup.Keys.auditResult)` to the single surviving inventory**, with a `// task #42 — MEMBER DATA` comment beside its neighbours.
+- [ ] **Step 5: Run — expect PASS**
+- [ ] **Step 6: Mutation-verify — remove the line and confirm the test fails naming #42.** The mutant must be applied to the code path `reset()` actually executes; if you kept two inventories, mutate each separately and show both failures. Revert by inverse edit.
+- [ ] **Step 7:** While you are here, check whether any of the *other* App Group keys in the inventory are missing from the live path — the same dead-`clear()` problem may already be hiding an older deletion gap. Report what you find; **fix nothing outside the audit key in this task** (that is task #42's own scope and may be legal-adjacent).
+- [ ] **Step 8: Commit**
 
 ---
 
@@ -338,3 +419,23 @@ The audit is member data. Both purge paths must take it, the way the monthly sta
 **Type consistency:** `AuditResult` / `AuditResultStore` / `AppGroup.Keys.auditResult` / `AuditFlowView.shouldRestore(step:saved:)` used identically in every task. `AuditResult.empty` is defined in Task 1 and used in Tasks 1 and 3.
 
 **Open item for the founder, not this plan:** the closing sentence also says "you can revisit it." Persistence makes revisiting *possible*; nothing in the app yet takes a member back to a saved audit. If they want a viewer, it is a separate plan.
+
+## Amendments from Task 1's review (2026-08-13)
+
+Task 1 was approved with zero criticals, but its review found two forward-looking
+defects **in this plan**, both now folded in above:
+
+1. **Task 4 was rewritten.** As originally written it asserted against, and
+   mutated, `OnboardingStore.clear()` — which has no production callers. The pin
+   would have been green while the code a member's Delete Account actually runs
+   shipped untested. Task 4 now targets `OnboardingState.reset()` and prefers
+   collapsing the two parallel deletion inventories into one.
+2. **Task 2 gained Step 6a**, freezing the platform and commitment strings, because
+   this plan makes display copy into persistence keys and a routine copy edit would
+   silently orphan a member's saved answers.
+
+Task 3 must also normalize on save: deselecting a platform after rating it leaves
+its `ratings` entry behind in memory (`AuditFlowView.swift:93`, `:244-247` mutate
+only the `Set`), and `orderedSelected` hides it, so an unnormalized save would
+persist input the member visibly withdrew. Filter with
+`ratings.filter { selectedPlatforms.contains($0.key) }` at the save site.
