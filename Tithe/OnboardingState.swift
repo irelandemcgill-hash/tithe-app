@@ -507,6 +507,13 @@ class OnboardingState: ObservableObject {
         // Account calls `authService.deleteAccount()` then `reset()`.
         // Anything member-typed that is not listed here survives deletion.
         OnboardingStore().saveMonthlyStandardHours(nil)
+
+        // The saved algorithm audit (founder ruling G2) — platforms, ratings,
+        // commitments the member gave in `AuditFlowView`. Purged through
+        // `AuditResultStore`, the one door between `AuditResult` and disk,
+        // rather than a bare key removal, so this line can't drift from the
+        // store's own notion of what "cleared" means (see its `clear()`).
+        AuditResultStore().clear()
     }
 
     // MARK: - Conditional Routing

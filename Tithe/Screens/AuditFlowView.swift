@@ -16,7 +16,10 @@ struct AuditFlowView: View {
     var onComplete: () -> Void
     var onSkip: () -> Void
 
-    private enum Step: Int { case intro, platforms, ratings, commitments, noted }
+    // Internal (not private) so `shouldRestore(step:saved:)` and its test can
+    // name it. Still nested — nothing outside this file has a reason to
+    // reference audit navigation steps.
+    enum Step: Int { case intro, platforms, ratings, commitments, noted }
     @State private var step: Step = .intro
 
     @State private var selectedPlatforms: Set<String> = []
@@ -40,7 +43,33 @@ struct AuditFlowView: View {
         }
         .transition(.opacity)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: step)
-        .onAppear(perform: applyDebugStepIfNeeded)
+        .onAppear {
+            // Explicit order in one closure — not two separate .onAppear
+            // modifiers — so the restore check below always reads `step`
+            // after any DEBUG override, never a stale value from race with
+            // SwiftUI's unspecified multi-onAppear ordering.
+            applyDebugStepIfNeeded()
+            restoreIfNeeded()
+        }
+    }
+
+    /// Whether an appearing audit should hydrate `@State` from the store.
+    /// Pure so the rule is pinned independent of SwiftUI's view lifecycle;
+    /// the view calls it. See `TitheTests/AuditResultStoreTests.swift`.
+    static func shouldRestore(step: Step, saved: AuditResult?) -> Bool {
+        step == .intro && (saved?.isRestorable ?? false)
+    }
+
+    /// The `ratings` dictionary as it should be saved: entries for platforms
+    /// no longer in `selectedPlatforms` are dropped. `toggle(&selectedPlatforms, _)`
+    /// (see Helpers below) only ever mutates the `Set` — a member who rates a
+    /// platform in A3 and then unchecks it back in A2 leaves that platform's
+    /// entry sitting in `ratings` in memory, invisible only because
+    /// `orderedSelected` filters it out of the UI. Saving `ratings` unfiltered
+    /// would persist input the member visibly withdrew. Pure so the rule is
+    /// pinned. See `TitheTests/AuditResultStoreTests.swift`.
+    static func normalizedRatings(_ ratings: [String: [Int]], selectedPlatforms: Set<String>) -> [String: [Int]] {
+        ratings.filter { selectedPlatforms.contains($0.key) }
     }
 
     private func go(_ to: Step) {
@@ -166,7 +195,19 @@ struct AuditFlowView: View {
             }
             .padding(.top, Space.md)
         } cta: {
-            SolidPill(title: "Save these") { go(.noted) }
+            SolidPill(title: "Save these") {
+                // Founder ruling G2: the next screen says "Your audit is
+                // saved." This is where that becomes true — the single
+                // transition into `.noted`. Position (step, ratingIndex) is
+                // deliberately not saved; it is navigation, not a result.
+                AuditResultStore().save(
+                    AuditResult(selectedPlatforms: selectedPlatforms,
+                                ratings: Self.normalizedRatings(ratings, selectedPlatforms: selectedPlatforms),
+                                commitments: commitments,
+                                completedAt: Date())
+                )
+                go(.noted)
+            }
             AuditSkipRow(onSkip: onSkip)
         }
     }
@@ -257,6 +298,14 @@ struct AuditFlowView: View {
         arr[statement] = value
         ratings[platform] = arr
         TitheHaptics.selection()
+    }
+
+    private func restoreIfNeeded() {
+        let saved = AuditResultStore().load()
+        guard Self.shouldRestore(step: step, saved: saved), let saved else { return }
+        selectedPlatforms = saved.selectedPlatforms
+        ratings = saved.ratings
+        commitments = saved.commitments
     }
 
     private func applyDebugStepIfNeeded() {
