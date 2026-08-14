@@ -24,11 +24,21 @@ final class TermsAmountCurveTests: XCTestCase {
         }
     }
 
+    /// Cap-agnostic by construction: samples come from the curve's own
+    /// FRACTION domain (0...1), not from arbitrary dollar values strided
+    /// over `floor...cap`. A dollar-strided version only round-trips by
+    /// accident — it holds at cap 100 because every strided multiple of 5
+    /// happens to land inside the $5 band, and breaks the moment a value
+    /// (e.g. 105, 115) lands in the $10 band instead, which happens as soon
+    /// as the cap passes 100. The inverse can only ever be asked to recover
+    /// values the curve itself produces, so that is what this samples.
     func testTheCurveAndItsInverseAgree() {
-        for v in stride(from: TitheAmountPolicy.floor, through: TitheAmountPolicy.cap, by: 5) {
-            let back = TermsAmountCurve.dollars(atFraction: TermsAmountCurve.fraction(forDollars: v))
-            XCTAssertEqual(back, v, accuracy: 0.001,
-                           "a value placed on the track must read back as itself: \(v) -> \(back)")
+        for i in 0...100 {
+            let f = Double(i) / 100
+            let dollars = TermsAmountCurve.dollars(atFraction: f)
+            let back = TermsAmountCurve.dollars(atFraction: TermsAmountCurve.fraction(forDollars: dollars))
+            XCTAssertEqual(back, dollars, accuracy: 0.001,
+                           "the inverse must return every value the curve can produce — \(dollars) did not survive the round trip")
         }
     }
 

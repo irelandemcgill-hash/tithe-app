@@ -36,6 +36,17 @@ enum TermsAmountCurve {
         // values above today's cap down to the cap, which is exactly what
         // `testTheStepBandsMatchTheCompAboveTheCurrentCap` exists to catch —
         // that test asserts `snap(312) == 300`, a value clamping would erase.
+        //
+        // MUTATION NOTE: widening this clamp's UPPER bound alone (e.g. to
+        // 500) does not fail any test and is not a useful verification
+        // mutant on its own. `fraction` is already clamped to `0...1` above,
+        // so `raw` can never exceed `TitheAmountPolicy.cap` before `snap`
+        // runs; and for a cap that is itself a multiple of its own snap band
+        // (10 divides both 100 and 200), `snap`'s rounding cannot push a
+        // boundary value back above the cap either. Don't "restore" that
+        // mutant as a regression check — it proves nothing here. What DOES
+        // matter about this line: the LOWER bound (`TitheAmountPolicy.floor`)
+        // is reachable and load-bearing at `atFraction: 0`.
         return min(TitheAmountPolicy.cap, max(TitheAmountPolicy.floor, snapped))
     }
 
