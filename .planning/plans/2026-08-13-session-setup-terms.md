@@ -53,6 +53,39 @@ Also settled: `TermsDraft.fixture` is **not** `private` — Task 5 reuses it, an
 takes `amount`, `fitnessGoal`, and `repeatDays` parameters. Do not declare a
 second fixture shape.
 
+### Two corrections found while closing Task 1 out
+
+**A Calendar test that pins the host, not the app.** The closeout was handed this
+pin and it failed as written:
+
+```
+XCTAssertEqual failed: ("7") is not equal to ("1")
+```
+
+`Calendar(identifier: .gregorian)` carries the **host's** time zone, so
+`Date(timeIntervalSince1970: 3 * 86_400)` is still Saturday anywhere west of
+UTC — it would have failed for every contributor in the Americas and in CI
+depending on the runner's zone. Fixed by pinning `calendar.timeZone` to UTC,
+which keeps the assertion on Foundation rather than a literal while making it
+machine-independent. **General rule for this lane: any date fixture that asserts
+a weekday, a day boundary, or a calendar component must pin its time zone
+explicitly.** A test that passes only in the zone it was written in is not a pin.
+
+**The weekday convention is documented, not enforced — Task 5 owns closing that.**
+After the 1-based fix the 0-vs-1 base survives in `TermsDraft` only as a doc
+comment; there is no executable conversion, so nothing structurally refuses a
+caller that hands the draft a `0` or an `8`. The two tests bind a *draft's stored
+days* to Calendar-derived values, which catches the mistake in practice, but
+`repeatDays` is still a `Set<Int>` that accepts anything.
+
+**Ruling: Task 5 adds the band guard**, since Task 5 is where these values become
+`FocusSchedule.dayOfWeek` and the failure becomes member-visible (a schedule that
+never fires and never errors). Refuse out-of-band days at the expansion boundary
+with a named blocker or a precondition — the implementer's call which — and pin
+both ends (0 and 8) plus a mutant. Do not add it to `TermsDraft`'s
+`CommitBlocker` retroactively; the case list is settled and Task 5 is the honest
+site.
+
 ## Three conflicts found in reconnaissance — read before Task 1
 
 1. **AMOUNT CAP — RESOLVED 2026-08-13, this entry's original premise was false.** This plan first said the cap was 100 and that `MAX_TRANSFER_AMOUNT` mirrored it server-side. **No such constant exists** — it was deleted with Dwolla in `7c93a00` (founder ruling 2026-08-06), so there was never a backend refusal to build against. The founder ruled the ceiling to **$200** (register F2a, option A); `TitheAmountPolicy` is now `floor 10 / cap 200` (`Tithe/Services/OnboardingStore.swift`), shipped on `amount-cap` and merged. Task 2 implements the curve over `TitheAmountPolicy.floor...cap` — **10…200**, never a literal. The comp's $500 track still exceeds the policy and the track still ends at the cap. Note that **no server surface enforces a ceiling today**; the only backend surface that reads an amount is the community-stats trigger (`backend/functions/index.js:694-718`), which validates positivity only and gates no money. A real ceiling arrives with the self-transfer rail (D1) — task #54.
