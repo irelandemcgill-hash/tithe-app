@@ -316,7 +316,33 @@ have kept truncating at $100 after the policy moved.
   ships with headline + figure + "to <method>" + "Back to shield", nothing
   else.
 
-  **AMBIGUITY FLAGGED — the Shield lane must not resolve this on its own.**
+  **E4 RE-RULED 2026-08-13 — READING (ii). The ended-state SCREEN goes, not
+  just the line.** Founder, verbatim: *"Reading B — remove the whole ended-state
+  screen. After ending a session early, the member lands on Home instead. Home
+  already shows the stake, its destination, and the unsettled line — so a
+  dedicated screen that repeats all that a second later is genuinely
+  redundant."*
+
+  Consequences for the Shield lane, which is now unblocked:
+  - The comp's third state (headline "This window ended early." + stake +
+    "to <method>" + "Shields are down…" + "Back to shield") is **not built**.
+    The lane ships two states: the active shield and the unlock sheet.
+  - After "End early and redirect", the exit routes through the existing
+    consequence machinery and the member lands on **Home**. The lane must
+    verify Home already renders the stake, its destination, and the unsettled
+    line at that moment — if any of the three is missing or delayed, say so
+    before deleting the screen, because the ruling's premise is that Home
+    already carries them.
+  - E3 is unchanged and still hard: consequence logic and the method-specific
+    exits (fitness's audited two-card decision, charity's settlement flow) are
+    founder-gated and untouched. This ruling removes a confirmation surface, it
+    does not change what ending early *does*.
+  - Nothing to delete in shipped code — verified 2026-08-13, zero matches for
+    the ended-state copy in `Tithe/`. This is a "do not build" ruling.
+
+  ---
+
+  **AMBIGUITY FLAGGED (resolved above; kept for the record) — the Shield lane must not resolve this on its own.**
   The founder's words were: *"The shield's ended state (E4) - remove it
   entirely. its redundant and unnecessary."* Two readings survive that
   sentence. **(i)** Remove the LINE — the reading recorded above, taken
