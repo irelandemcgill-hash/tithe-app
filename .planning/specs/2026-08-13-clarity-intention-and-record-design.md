@@ -69,6 +69,18 @@ enum Territory: String, Codable, CaseIterable {
 }
 ```
 
+**Not to be confused with `FocusSession.sessionIntent`, which already exists.** `FocusSession` carries an optional member-typed `sessionIntent` — "What is this time for?" — captured per session, and its own doc comment says it is *"deliberately never defaults to a prior value, so typing one stays an intentional beat rather than a rote autofill"* and that it feeds "Clarity/Goals session attribution."
+
+These are two different things and must not be merged:
+
+| | `sessionIntent` | `Intention.statement` |
+|---|---|---|
+| Scope | one session | standing, until retired |
+| Lifetime | fresh every time, never carried forward | persists across sessions |
+| Purpose | what *this* hour is for | what my attention is *for* |
+
+This slice **does not couple them.** A future Review stage may well want to show session intents underneath a standing intention, and that is a good idea — but auto-filling `sessionIntent` from `Intention.statement` would destroy the property its own comment protects. Recorded here so nobody wires them together by accident.
+
 **One active intention at a time.** Retired ones persist as history. Multiple simultaneous intentions dilute the reckoning — "you said four things, here are four comparisons" is a dashboard, and the force of the format comes from one sentence held against one record. Adding more later is additive; starting with many and narrowing is not.
 
 **Validation** (pure, refuses before any store is touched):
@@ -137,6 +149,10 @@ Pure. Given an occurrence, the sessions of that day, and the current time:
 
 **Deliberately threshold-free.** No "counts as kept if ≥70% overlap." Any threshold is a number we would invent, sitting inside the one feature whose entire purpose is telling a member the truth about themselves (§2.3, *no number appears unless Tithe can truthfully compute it*). These three outcomes are directly observable.
 
+**Verified against the real record:** `FocusSession` (`Tithe/Models/FocusSession.swift`) stores `startedAt`, `endedAt`, `durationSeconds`, `outcome: SessionOutcome`, and `source: String?` (adHoc / preset / scheduled / calendar). Completion-versus-early-exit is therefore already recorded and needs no new capture — the rule above reads a field that exists.
+
+**An ad-hoc session covering the window counts as kept.** `source` is *not* part of the rule. The member committed to protecting that time, not to pressing a particular button; someone who opens the app and starts a session over their committed window has kept it. Overlap and outcome decide, and nothing else.
+
 ### The invariant that matters most
 
 **A settled occurrence is never recomputed.** Once `outcome != .pending` and `evaluatedAt != nil`, the store refuses to overwrite it.
@@ -147,9 +163,13 @@ This is not a nicety. This codebase has already shipped a bug where the foregrou
 
 Backward, on foreground, not forward at schedule-creation time. Forward materialisation drifts the moment a schedule changes and leaves orphans when one is deleted.
 
-- A watermark stores the last date evaluated through.
-- On foreground: for each schedule, enumerate dates from the watermark (or the schedule's creation date, whichever is later) through yesterday; build each occurrence; evaluate; persist; advance the watermark.
-- Never enumerate before a schedule's creation date — there is no history to judge.
+**Corrected during self-review — the original rule was unimplementable.** This spec first said "never enumerate before a schedule's creation date." **`SchemaV4.FocusSchedule` has no creation date** (`id`, `dayOfWeek`, `startTime`, `endTime`, `appSelectionData`, `redirectMethod`, `redirectAmount`, `isEnabled`, `userProfile` — verified). Adding one means a SwiftData migration to SchemaV5, which is far more than this slice should carry.
+
+**The rule instead: the record begins the day the plumbing ships, and never looks back.** On first run the watermark is set to today and no history is fabricated. This is also the fairer rule — judging windows from before the feature existed would hold a member to a commitment the app was not yet keeping track of.
+
+- A watermark stores the last date evaluated through. On first run it is **today**; there is no backfill.
+- **One `FocusSchedule` is one weekday** (`dayOfWeek: Int`, singular). Enumeration walks dates from the watermark through yesterday and builds an occurrence only on dates whose weekday matches that schedule's `dayOfWeek`.
+- **A schedule with `isEnabled == false` produces no occurrences.** A member who switched a schedule off has not committed to that window.
 - Deleting a schedule stops new occurrences; already-settled ones remain, because they are history.
 - Editing a schedule's time does not disturb settled occurrences.
 
@@ -232,6 +252,15 @@ Every pin mutation-verified, the mutant named before it is applied.
 ---
 
 ## Self-review
+
+**Four corrections were made during this review, all from checking the spec's assertions against the actual models rather than trusting them:**
+
+1. **"Never enumerate before a schedule's creation date" was unimplementable.** `FocusSchedule` has no creation date. Replaced with: the record starts today and never backfills — simpler, needs no schema migration, and fairer to the member.
+2. **`FocusSchedule.dayOfWeek` is a single `Int`, not a set.** One schedule is one weekday; enumeration must filter on it. The original wording implied a schedule spanned several days.
+3. **`isEnabled` was unaddressed.** A switched-off schedule now explicitly produces no occurrences.
+4. **`FocusSession.sessionIntent` already exists** and is described in its own comment as feeding "Clarity/Goals session attribution." Without naming it, this slice would have introduced a second, overlapping member-authored intent. The two are now explicitly distinguished and explicitly not coupled.
+
+The evaluation rule survived contact: `FocusSession.outcome` already records completion versus early exit, so the rule reads a field that exists.
 
 **Placeholders:** none. Every type, rule and refusal is specified.
 
