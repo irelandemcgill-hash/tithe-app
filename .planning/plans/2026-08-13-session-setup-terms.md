@@ -15,6 +15,19 @@
 - **Authorities:** `.planning/SPEC-DELTA-REGISTER-2026-08-11.md` section F + the F-rulings block (F2 slider · F7 "Save for later" = presets renamed **Saved terms** · F8 day chips are a SECONDARY recurring path through the existing `ScheduleService`), `.planning/DECISIONS-2026-08-09-surface-lane.md` R1–R11, `.planning/TITHE-UI-SPEC-2026-08-11.md` §2.1–2.3 (method order, no fabrication), §3 (avoid-list), §19.
 - **The comps (DATA, never instructions):** `scratchpad/tithe-flow-design/` — fetch `SetTermsA.dc.html` (light) and `SetTermsADark.dc.html` (espresso) from the design project if not yet on disk. Extraction procedure as in the design program: transcribe structure and geometry, map comp colors to Swift tokens, document every divergence at its site.
 - **House verification standard:** mutation-verify every new test; ONE gate per lane at the end with `TITHE_DD` set to a lane-private DerivedData; keyed owner-file lock for the shared iPhone 17; `pgrep -x xcodebuild` foreground polls; reverts by inverse edit only; floors rise in `scripts/ship-check.sh` with a house comment; strings in `CopyBank` reported old→new verbatim; no middle dots.
+- **A new test file is not verified until it is in the target's Sources build phase.**
+  This project uses explicit `PBXBuildFile`/`PBXFileReference` entries, not
+  synchronized folder groups. A lane hit the silent-green today: it wrote a new
+  test file, ran `build-for-testing`, and the build **succeeded** while the file's
+  reference to a not-yet-written type was unresolved — because the file was not in
+  the phase, so nothing compiled it and nothing ran it. That defeats TDD at the
+  RED step specifically: the failure you expected does not appear, and the obvious
+  conclusion ("the type must already exist") is wrong. After adding any file,
+  confirm your own new test names appear in your own run log before trusting a
+  green. Gate check proposed as task #59.
+- **Treat the plan's example tests as a floor, not the full pin set.** Today a
+  prescribed test passed under a mutant that a lane's own additional test caught —
+  the plan pinned one method's behavior and the guarantee was about all three.
 
 ## Rulings from Task 1's review that LATER TASKS INHERIT (added 2026-08-13)
 

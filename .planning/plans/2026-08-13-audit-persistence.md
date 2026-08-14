@@ -450,3 +450,19 @@ its `ratings` entry behind in memory (`AuditFlowView.swift:93`, `:244-247` mutat
 only the `Set`), and `orderedSelected` hides it, so an unnormalized save would
 persist input the member visibly withdrew. Filter with
 `ratings.filter { selectedPlatforms.contains($0.key) }` at the save site.
+
+## House verification standard — additions 2026-08-13
+
+- **A new test file is not verified until it is in the target's Sources build phase.**
+  This project uses explicit `PBXBuildFile`/`PBXFileReference` entries, not
+  synchronized folder groups. A lane hit the silent-green today: it wrote a new
+  test file, ran `build-for-testing`, and the build **succeeded** while the file's
+  reference to a not-yet-written type was unresolved — because the file was not in
+  the phase, so nothing compiled it and nothing ran it. That defeats TDD at the
+  RED step specifically: the failure you expected does not appear, and the obvious
+  conclusion ("the type must already exist") is wrong. After adding any file,
+  confirm your own new test names appear in your own run log before trusting a
+  green. Gate check proposed as task #59.
+- **Treat the plan's example tests as a floor, not the full pin set.** Today a
+  prescribed test passed under a mutant that a lane's own additional test caught —
+  the plan pinned one method's behavior and the guarantee was about all three.
