@@ -86,6 +86,17 @@ both ends (0 and 8) plus a mutant. Do not add it to `TermsDraft`'s
 `CommitBlocker` retroactively; the case list is settled and Task 5 is the honest
 site.
 
+**And Task 4 owns the other half: pin the PRODUCER.** The re-review established by
+experiment that Task 1's surviving weekday pin catches a conversion introduced
+*inside* `TermsDraft` — it constructs the draft directly, so it exercises no
+producer, and `TermsDraft` has no callers yet. The failure the doc comment
+actually warns about is a **0-based chip picker writing `repeatDays`**, and
+nothing pins that today. When Task 4 builds the day chips, it must pin the
+chip → `repeatDays` mapping against a Calendar-derived value (zone pinned, per
+the standing rule above), not against a literal. Acceptance criterion, not a
+nice-to-have: without it, the convention is guarded on the consumer side and open
+on the producer side, which is the side a member actually touches.
+
 ## Three conflicts found in reconnaissance — read before Task 1
 
 1. **AMOUNT CAP — RESOLVED 2026-08-13, this entry's original premise was false.** This plan first said the cap was 100 and that `MAX_TRANSFER_AMOUNT` mirrored it server-side. **No such constant exists** — it was deleted with Dwolla in `7c93a00` (founder ruling 2026-08-06), so there was never a backend refusal to build against. The founder ruled the ceiling to **$200** (register F2a, option A); `TitheAmountPolicy` is now `floor 10 / cap 200` (`Tithe/Services/OnboardingStore.swift`), shipped on `amount-cap` and merged. Task 2 implements the curve over `TitheAmountPolicy.floor...cap` — **10…200**, never a literal. The comp's $500 track still exceeds the policy and the track still ends at the cap. Note that **no server surface enforces a ceiling today**; the only backend surface that reads an amount is the community-stats trigger (`backend/functions/index.js:694-718`), which validates positivity only and gates no money. A real ceiling arrives with the self-transfer rail (D1) — task #54.
