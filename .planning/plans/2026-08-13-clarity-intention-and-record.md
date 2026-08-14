@@ -347,17 +347,44 @@ struct IntentionStore {
         self.defaults = defaults
     }
 
-    func save(_ intention: Intention) {
-        guard let data = try? JSONEncoder().encode(intention) else { return }
+    /// Refuses a blocked intention and reports why. THE STORE IS THE
+    /// CHOKEPOINT, the way `startSession` is for Terms.
+    ///
+    /// `TermsDraft` is allowed to hold invalid intermediate states because it
+    /// is not `Codable` and never reaches disk — it converts at commit, and
+    /// the chokepoint guards it. `Intention` IS the persisted record, so an
+    /// unguarded save writes a commitment with no days, or an inverted window,
+    /// that Review can never match — and the member is shown a commitment that
+    /// cannot be measured, with no error anywhere.
+    @discardableResult
+    func save(_ intention: Intention) -> Intention.Blocker? {
+        if let blocker = intention.blocker { return blocker }
+        var kept = all().map { existing -> Intention in
+            // At most one un-retired intention. Saving a new active one retires
+            // whatever was standing; the retired copy is KEPT.
+            guard intention.isActive, existing.isActive else { return existing }
+            var retired = existing
+            retired.retiredAt = intention.createdAt
+            return retired
+        }
+        kept.append(intention)
+        guard let data = try? JSONEncoder().encode(kept) else { return nil }
         defaults.set(data, forKey: AppGroup.Keys.clarityIntention)
+        return nil
     }
 
-    /// nil when nothing was ever saved, and nil when the blob cannot be
-    /// decoded. A half-decoded intention rendered back as the member's own
-    /// words is worse than none — §2.3, absence over false completeness.
+    /// Every intention the member has ever authored, oldest first.
+    func all() -> [Intention] {
+        guard let data = defaults.data(forKey: AppGroup.Keys.clarityIntention) else { return [] }
+        return (try? JSONDecoder().decode([Intention].self, from: data)) ?? []
+    }
+
+    /// The standing intention: nil when none was ever saved, nil when the blob
+    /// cannot be decoded, and nil when every stored intention is retired. A
+    /// half-decoded intention rendered back as the member's own words is worse
+    /// than none — §2.3, absence over false completeness.
     func load() -> Intention? {
-        guard let data = defaults.data(forKey: AppGroup.Keys.clarityIntention) else { return nil }
-        return try? JSONDecoder().decode(Intention.self, from: data)
+        all().last(where: { $0.isActive })
     }
 
     func clear() {
