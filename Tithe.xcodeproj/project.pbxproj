@@ -12,6 +12,7 @@
 		AAA9AR01 /* AuditResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR01 /* AuditResult.swift */; };
 		AAA9AR03 /* AuditResultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR03 /* AuditResultStore.swift */; };
 		AAA9IN01 /* Intention.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN01 /* Intention.swift */; };
+		AAA9IN03 /* IntentionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN03 /* IntentionStore.swift */; };
 		AAA9IN02 /* IntentionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN02 /* IntentionTests.swift */; };
 		HM100011 /* HomeStateResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100001 /* HomeStateResolver.swift */; };
 		HM100012 /* HomeStateResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100002 /* HomeStateResolverTests.swift */; };
@@ -406,6 +407,7 @@
 		BBB9AR03 /* AuditResultStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuditResultStore.swift; sourceTree = "<group>"; };
 		BBB9IN01 /* Intention.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Intention.swift; sourceTree = "<group>"; };
 		BBB9IN02 /* IntentionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionTests.swift; sourceTree = "<group>"; };
+		BBB9IN03 /* IntentionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionStore.swift; sourceTree = "<group>"; };
 		HM100001 /* HomeStateResolver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolver.swift; sourceTree = "<group>"; };
 		HM100002 /* HomeStateResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolverTests.swift; sourceTree = "<group>"; };
 		HM100003 /* HomeComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeComponents.swift; sourceTree = "<group>"; };
@@ -1072,6 +1074,7 @@
 				BBB00062 /* SessionStore.swift */,
 				BBB00063 /* PresetStore.swift */,
 				BBB9AR03 /* AuditResultStore.swift */,
+				BBB9IN03 /* IntentionStore.swift */,
 				BBB00064 /* SessionPreferencesStore.swift */,
 				BBB00071 /* SessionService.swift */,
 				BBB00500 /* ShieldEnforcementService.swift */,
@@ -1613,6 +1616,7 @@
 				AAA9AR01 /* AuditResult.swift in Sources */,
 				AAA9AR03 /* AuditResultStore.swift in Sources */,
 				AAA9IN01 /* Intention.swift in Sources */,
+				AAA9IN03 /* IntentionStore.swift in Sources */,
 				HM100011 /* HomeStateResolver.swift in Sources */,
 				HM100013 /* HomeComponents.swift in Sources */,
 				HM100014 /* HomeDestinations.swift in Sources */,

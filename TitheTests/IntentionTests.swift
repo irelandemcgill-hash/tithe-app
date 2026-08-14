@@ -81,6 +81,88 @@ final class IntentionTests: XCTestCase {
         XCTAssertEqual(Territory.allCases.last, .rest,
                        "declaration order is the single source for display order (the TitheMethod.allCases precedent)")
     }
+
+    // MARK: Store
+
+    func testAnEmptyStoreHasNoStandingIntention() {
+        let store = IntentionStore(defaults: Self.freshDefaults())
+        XCTAssertNil(store.load(),
+                     "no intention is nil — never a blank one the UI would render as the member's own words")
+        XCTAssertTrue(store.all().isEmpty)
+    }
+
+    func testASavedIntentionLoadsBackIdentically() {
+        let defaults = Self.freshDefaults()
+        let store = IntentionStore(defaults: defaults)
+        let intention = Intention.fixture(statement: "I want my mornings back for deep work.",
+                                          territory: .deepWork)
+        XCTAssertNil(store.save(intention), "a valid intention is accepted")
+        XCTAssertEqual(store.load(), intention,
+                       "every part of what the member wrote survives the trip")
+    }
+
+    func testSavingANewIntentionRetiresTheStandingOneAndKeepsIt() {
+        let defaults = Self.freshDefaults()
+        let store = IntentionStore(defaults: defaults)
+        let first = Intention.fixture(statement: "I want my evenings back.",
+                                      createdAt: Date(timeIntervalSince1970: 1_000))
+        let second = Intention.fixture(statement: "I want my mornings back for deep work.",
+                                       territory: .deepWork,
+                                       createdAt: Date(timeIntervalSince1970: 2_000))
+        store.save(first)
+        store.save(second)
+
+        XCTAssertEqual(store.load()?.statement, second.statement,
+                       "the newest active intention is the standing one")
+        XCTAssertEqual(store.all().count, 2,
+                       "the retired intention is KEPT — seeing what you wanted three months ago is part of the self-knowledge")
+        XCTAssertEqual(store.all().first?.retiredAt, second.createdAt,
+                       "the previous intention was retired at the moment the new one was authored")
+    }
+
+    func testAStoreWhoseIntentionsAreAllRetiredHasNoStandingOne() {
+        let defaults = Self.freshDefaults()
+        let store = IntentionStore(defaults: defaults)
+        var retired = Intention.fixture()
+        retired.retiredAt = Date(timeIntervalSince1970: 5_000)
+        store.save(retired)
+        XCTAssertNil(store.load(), "a retired intention is history, not the standing commitment")
+        XCTAssertEqual(store.all().count, 1)
+    }
+
+    func testAnInvalidIntentionIsRefusedAndNothingIsWritten() {
+        let defaults = Self.freshDefaults()
+        let store = IntentionStore(defaults: defaults)
+        let unmeasurable = Intention.fixture(days: [])
+
+        XCTAssertEqual(store.save(unmeasurable), .noDays,
+                       "the store is the chokepoint — a commitment with no days can never be matched by any window")
+        XCTAssertTrue(store.all().isEmpty,
+                      "a refused intention leaves nothing behind")
+    }
+
+    func testACorruptBlobLeavesNoStandingIntention() {
+        let defaults = Self.freshDefaults()
+        defaults.set(Data("not json".utf8), forKey: AppGroup.Keys.clarityIntention)
+        XCTAssertNil(IntentionStore(defaults: defaults).load(),
+                     "a corrupt intention is no intention — never a blank one presented as theirs")
+    }
+
+    func testClearRemovesEveryIntention() {
+        let defaults = Self.freshDefaults()
+        let store = IntentionStore(defaults: defaults)
+        store.save(.fixture())
+        store.clear()
+        XCTAssertTrue(store.all().isEmpty,
+                      "clear() is the deletion path — a survivor here is member data left standing")
+    }
+
+    private static func freshDefaults() -> UserDefaults {
+        let name = "tithe.tests.intention.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
 }
 
 extension Intention {

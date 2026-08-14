@@ -352,6 +352,13 @@ enum AppGroup {
 
         /// Data (JSON-encoded [String]) — user-selected calendar IDs for sync.
         static let calendarSelectedIDs = "tithe.calendar.selectedCalendarIDs"
+
+        // MARK: Clarity (Slice 1)
+
+        /// Every intention the member has authored (Clarity Slice 1), most recent
+        /// last, with at most one un-retired. MEMBER DATA — NOT YET PURGED as of
+        /// this commit; that wiring is Task 6 of this lane.
+        static let clarityIntention = "tithe.clarity.intention"
     }
 }
 
