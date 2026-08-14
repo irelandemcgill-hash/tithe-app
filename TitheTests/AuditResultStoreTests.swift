@@ -113,6 +113,38 @@ final class AuditResultStoreTests: XCTestCase {
         )
     }
 
+    // MARK: - Restore gating (Task 3)
+
+    /// `AuditFlowView.shouldRestore` is the pinned rule for whether an
+    /// appearing audit should hydrate `@State` from the store. It must say
+    /// yes only at `.intro` (a mid-flow rebuild must never yank a member
+    /// backward into old answers) and only when the saved result is
+    /// `isRestorable` (an absent or empty save is not a saved audit).
+    func testRestoreHappensOnlyAtTheStartAndOnlyWithRealContent() {
+        let real = AuditResult(selectedPlatforms: ["X"], ratings: [:], commitments: [], completedAt: Date())
+        XCTAssertTrue(AuditFlowView.shouldRestore(step: .intro, saved: real))
+        XCTAssertFalse(AuditFlowView.shouldRestore(step: .ratings, saved: real),
+                       "hydrating mid-flow would yank a member backward into old answers")
+        XCTAssertFalse(AuditFlowView.shouldRestore(step: .intro, saved: nil))
+        XCTAssertFalse(AuditFlowView.shouldRestore(step: .intro, saved: .empty),
+                       "an empty saved result is not a saved audit")
+    }
+
+    // MARK: - Save-time ratings normalization (Task 3, plan amendments)
+
+    /// `AuditFlowView.normalizedRatings` is what the save site actually
+    /// writes. Deselecting a platform in A2 after rating it in A3 mutates
+    /// only `selectedPlatforms` (`toggle(&selectedPlatforms, _)`), leaving a
+    /// stale entry in `ratings` that `orderedSelected` merely hides from the
+    /// UI. An unnormalized save would persist input the member visibly
+    /// withdrew — this pins that it does not.
+    func testNormalizedRatingsDropsEntriesForDeselectedPlatforms() {
+        let ratings = ["Instagram": [2, 0, 1, -1], "TikTok": [1, 1, 2, 3]]
+        let normalized = AuditFlowView.normalizedRatings(ratings, selectedPlatforms: ["Instagram"])
+        XCTAssertEqual(normalized, ["Instagram": [2, 0, 1, -1]],
+                       "TikTok was unchecked after being rated — its ratings must not survive the save")
+    }
+
     // MARK: - Helpers
 
     private static func freshDefaults() -> UserDefaults {
