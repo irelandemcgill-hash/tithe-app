@@ -15,9 +15,9 @@
 | Lane | Commits ahead | State |
 |---|---|---|
 | `set-terms` | 9 | Tasks 1–3 done (draft, slider curve, destination logic). Layout tasks were blocked on comps; **comps arrived this session** and are on disk |
-| `clarity-intention` | 6 | Tasks 1–3 done and reviewed; Task 4 was mid-flight at the pause |
+| `clarity-intention` | 7 | **Tasks 1–4 done, 33 tests green.** Paused cleanly at Task 4: intention value + store (history kept, invalid refused, unreadable never overwritten), occurrence record + threshold-free outcome rule, and the merge invariant that makes settled history permanent. Tasks 5–8 remain: enumeration/DST/watermark, deletion on the live path, the capture card, the gate |
 
-**Safe pause point:** the Clarity lane's Task 4 was allowed to finish rather than being interrupted. Stopping an agent mid-mutation leaves deliberately broken code in the tree — that happened twice today when review agents died, once leaving a disabled guard in `IntentionStore` that had to be reversed by hand.
+**Safe pause point reached.** The Clarity lane's Task 4 was allowed to finish rather than being interrupted; the tree is clean, everything is committed, no simulator or build tree was left behind. Stopping an agent mid-mutation leaves deliberately broken code in the tree — that happened twice today when review agents died, once leaving a disabled guard in `IntentionStore` that had to be reversed by hand.
 
 ---
 
