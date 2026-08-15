@@ -18,17 +18,21 @@ struct ScheduledOccurrence: Codable, Equatable {
 
     /// A settled occurrence is never recomputed (Task 4 enforces it).
     var isSettled: Bool { outcome != .pending && evaluatedAt != nil }
-}
 
-/// Deliberately not named for failure (§3 avoid-list). `notStarted` describes
-/// what happened; "missed" would name a shortfall, which §2.2 forbids — its own
-/// worked example is "7,000 of 10,000 steps delivered", never "you only
-/// completed 7,000".
-enum Outcome: String, Codable {
-    case pending
-    case kept
-    case endedEarly
-    case notStarted
+    /// Deliberately not named for failure (§3 avoid-list). `notStarted`
+    /// describes what happened; "missed" would name a shortfall, which §2.2
+    /// forbids — its own worked example is "7,000 of 10,000 steps
+    /// delivered", never "you only completed 7,000".
+    ///
+    /// Nested rather than a bare top-level `Outcome` — this app is large
+    /// enough, and this lane will add enough more Clarity types, that a
+    /// generic top-level name is a collision waiting to happen.
+    enum Outcome: String, Codable {
+        case pending
+        case kept
+        case endedEarly
+        case notStarted
+    }
 }
 
 // MARK: - OccurrenceEvaluator
@@ -45,7 +49,7 @@ enum OccurrenceEvaluator {
     /// committed window counts. The member committed to protecting that time,
     /// not to pressing a particular button.
     static func outcome(plannedStart: Date, plannedEnd: Date,
-                        sessions: [FocusSession], now: Date) -> Outcome {
+                        sessions: [FocusSession], now: Date) -> ScheduledOccurrence.Outcome {
         guard now >= plannedEnd else { return .pending }
 
         // Strict inequalities: a session ending exactly as the window opens

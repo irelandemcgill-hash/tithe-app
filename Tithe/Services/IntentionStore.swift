@@ -61,7 +61,10 @@ struct IntentionStore {
         // Encoding this struct graph (String, Date, Set<Int>, a String-raw-value
         // enum, an optional Date) cannot fail — there is no NaN, no cycle, no
         // non-encodable type anywhere in it. Unlike decoding, which reads bytes
-        // that may have been corrupted by anything, this is an invariant.
+        // that may have been corrupted by anything, this is an invariant. The
+        // one way to break it: add a Double/Float field that can hold NaN or
+        // infinity — JSONEncoder's default nonConformingFloatEncodingStrategy
+        // is .throw. If you add a floating-point field here, revisit this try!.
         let data = try! JSONEncoder().encode(kept)
         defaults.set(data, forKey: AppGroup.Keys.clarityIntention)
         return .saved
