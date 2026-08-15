@@ -17,27 +17,60 @@ struct IntentionStore {
         self.defaults = defaults
     }
 
+    /// What happened to a save attempt. Three outcomes, because `nil` cannot
+    /// honestly express "I refused for a reason that is not the member's fault".
+    enum SaveOutcome: Equatable {
+        case saved
+        /// The intention itself cannot be measured — see `Intention.Blocker`.
+        case refused(Intention.Blocker)
+        /// The stored history could not be decoded, so writing would destroy it.
+        /// Following `SessionStore.swift:121`: a decode failure must never become
+        /// silent data loss.
+        case historyUnreadable
+    }
+
     /// Refuses a blocked intention and reports why. THE STORE IS THE
     /// CHOKEPOINT, the way `startSession` is for Terms: `Intention` is the
     /// persisted record, so an unguarded save writes a commitment no window can
     /// ever match, with no error anywhere.
-    @discardableResult
-    func save(_ intention: Intention) -> Intention.Blocker? {
-        if let blocker = intention.blocker { return blocker }
-        var kept = all().map { existing -> Intention in
-            guard intention.isActive, existing.isActive else { return existing }
-            var retired = existing
+    ///
+    /// No `@discardableResult`: every caller must look. A struct holds no
+    /// mutable state, so an unreadable blob is detected fresh on every call —
+    /// there is nowhere to cache a `loadFailed` flag, and no need to.
+    func save(_ intention: Intention) -> SaveOutcome {
+        if let blocker = intention.blocker { return .refused(blocker) }
+
+        let existing: [Intention]
+        if let data = defaults.data(forKey: AppGroup.Keys.clarityIntention) {
+            guard let decoded = try? JSONDecoder().decode([Intention].self, from: data) else {
+                TitheLog.general.error("IntentionStore.save refused — persisted intention history (\(data.count) bytes) failed to decode; writing would overwrite it with a single intention (SessionStore.swift:121 precedent)")
+                return .historyUnreadable
+            }
+            existing = decoded
+        } else {
+            existing = []
+        }
+
+        var kept = existing.map { existingIntention -> Intention in
+            guard intention.isActive, existingIntention.isActive else { return existingIntention }
+            var retired = existingIntention
             retired.retiredAt = intention.createdAt
             return retired
         }
         kept.append(intention)
-        guard let data = try? JSONEncoder().encode(kept) else { return nil }
+        // Encoding this struct graph (String, Date, Set<Int>, a String-raw-value
+        // enum, an optional Date) cannot fail — there is no NaN, no cycle, no
+        // non-encodable type anywhere in it. Unlike decoding, which reads bytes
+        // that may have been corrupted by anything, this is an invariant.
+        let data = try! JSONEncoder().encode(kept)
         defaults.set(data, forKey: AppGroup.Keys.clarityIntention)
-        return nil
+        return .saved
     }
 
     /// Every intention the member has ever authored, oldest first. An
-    /// unreadable blob reads as empty rather than crashing.
+    /// unreadable blob reads as empty rather than crashing. (`save` performs
+    /// its own, stricter decode check — reading "empty" here must never
+    /// license writing empty back over a blob that only failed to decode.)
     func all() -> [Intention] {
         guard let data = defaults.data(forKey: AppGroup.Keys.clarityIntention) else { return [] }
         return (try? JSONDecoder().decode([Intention].self, from: data)) ?? []

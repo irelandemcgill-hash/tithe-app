@@ -96,7 +96,7 @@ final class IntentionTests: XCTestCase {
         let store = IntentionStore(defaults: defaults)
         let intention = Intention.fixture(statement: "I want my mornings back for deep work.",
                                           territory: .deepWork)
-        XCTAssertNil(store.save(intention), "a valid intention is accepted")
+        XCTAssertEqual(store.save(intention), .saved, "a valid intention is accepted")
         XCTAssertEqual(store.load(), intention,
                        "every part of what the member wrote survives the trip")
     }
@@ -135,7 +135,7 @@ final class IntentionTests: XCTestCase {
         let store = IntentionStore(defaults: defaults)
         let unmeasurable = Intention.fixture(days: [])
 
-        XCTAssertEqual(store.save(unmeasurable), .noDays,
+        XCTAssertEqual(store.save(unmeasurable), .refused(.noDays),
                        "the store is the chokepoint — a commitment with no days can never be matched by any window")
         XCTAssertTrue(store.all().isEmpty,
                       "a refused intention leaves nothing behind")
@@ -155,6 +155,28 @@ final class IntentionTests: XCTestCase {
         store.clear()
         XCTAssertTrue(store.all().isEmpty,
                       "clear() is the deletion path — a survivor here is member data left standing")
+    }
+
+    func testAnUnreadableHistoryIsNeverOverwritten() {
+        let defaults = Self.freshDefaults()
+        defaults.set(Data("not json".utf8), forKey: AppGroup.Keys.clarityIntention)
+        let store = IntentionStore(defaults: defaults)
+
+        XCTAssertEqual(store.save(.fixture()), .historyUnreadable,
+                       "writing over a history we could not read would destroy it — SessionStore.swift:121")
+        XCTAssertEqual(defaults.data(forKey: AppGroup.Keys.clarityIntention),
+                       Data("not json".utf8),
+                       "the unreadable blob is left exactly as found")
+    }
+
+    func testAValidSaveReportsSaved() {
+        let store = IntentionStore(defaults: Self.freshDefaults())
+        XCTAssertEqual(store.save(.fixture()), .saved)
+    }
+
+    func testARefusedSaveNamesTheBlocker() {
+        let store = IntentionStore(defaults: Self.freshDefaults())
+        XCTAssertEqual(store.save(.fixture(days: [])), .refused(.noDays))
     }
 
     private static func freshDefaults() -> UserDefaults {
