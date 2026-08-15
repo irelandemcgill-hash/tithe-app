@@ -72,4 +72,89 @@ final class ScheduledOccurrenceTests: XCTestCase {
         occurrence.evaluatedAt = Date(timeIntervalSince1970: 50_000)
         XCTAssertTrue(occurrence.isSettled)
     }
+
+    // MARK: Merge — a settled occurrence is never rewritten
+
+    func testAnIncomingOccurrenceNeverOverwritesASettledOne() {
+        let id = UUID()
+        let day = Date(timeIntervalSince1970: 0)
+        let settled = ScheduledOccurrence(scheduleID: id, date: day,
+                                          plannedStart: Self.windowStart, plannedEnd: Self.windowEnd,
+                                          outcome: .kept, evaluatedAt: Date(timeIntervalSince1970: 50_000))
+        let contradicting = ScheduledOccurrence(scheduleID: id, date: day,
+                                                plannedStart: Self.windowStart, plannedEnd: Self.windowEnd,
+                                                outcome: .notStarted, evaluatedAt: Date(timeIntervalSince1970: 90_000))
+
+        let merged = OccurrenceMerge.merged(existing: [settled], incoming: [contradicting])
+
+        XCTAssertEqual(merged.count, 1)
+        XCTAssertEqual(merged.first?.outcome, .kept,
+                       "a record of what a member did must never acquire the ability to rewrite their history")
+    }
+
+    func testAnOccurrenceForANewDayIsAppended() {
+        let id = UUID()
+        let first = ScheduledOccurrence(scheduleID: id, date: Date(timeIntervalSince1970: 0),
+                                        plannedStart: Self.windowStart, plannedEnd: Self.windowEnd,
+                                        outcome: .kept, evaluatedAt: Date(timeIntervalSince1970: 50_000))
+        let second = ScheduledOccurrence(scheduleID: id, date: Date(timeIntervalSince1970: 86_400),
+                                         plannedStart: Self.windowStart, plannedEnd: Self.windowEnd,
+                                         outcome: .notStarted, evaluatedAt: Date(timeIntervalSince1970: 140_000))
+
+        XCTAssertEqual(OccurrenceMerge.merged(existing: [first], incoming: [second]).count, 2)
+    }
+
+    func testTwoSchedulesOnTheSameDayAreBothKept() {
+        let day = Date(timeIntervalSince1970: 0)
+        let morning = ScheduledOccurrence(scheduleID: UUID(), date: day,
+                                          plannedStart: Self.windowStart, plannedEnd: Self.windowEnd,
+                                          outcome: .kept, evaluatedAt: Date(timeIntervalSince1970: 50_000))
+        let evening = ScheduledOccurrence(scheduleID: UUID(), date: day,
+                                          plannedStart: Date(timeIntervalSince1970: 64_800),
+                                          plannedEnd: Date(timeIntervalSince1970: 72_000),
+                                          outcome: .notStarted, evaluatedAt: Date(timeIntervalSince1970: 80_000))
+
+        XCTAssertEqual(OccurrenceMerge.merged(existing: [morning], incoming: [evening]).count, 2,
+                       "identity is schedule AND day — two windows on one date are two records")
+    }
+
+    // MARK: Store
+
+    func testAnEmptyOccurrenceStoreReturnsNoRecords() {
+        XCTAssertTrue(ScheduledOccurrenceStore(defaults: Self.freshOccurrenceDefaults()).all().isEmpty,
+                      "no history is an empty list — an empty history is a valid state, unlike an unreadable one")
+    }
+
+    func testRecordedOccurrencesLoadBackIdentically() {
+        let defaults = Self.freshOccurrenceDefaults()
+        let store = ScheduledOccurrenceStore(defaults: defaults)
+        let occurrence = ScheduledOccurrence(scheduleID: UUID(), date: Date(timeIntervalSince1970: 0),
+                                             plannedStart: Self.windowStart, plannedEnd: Self.windowEnd,
+                                             outcome: .kept, evaluatedAt: Date(timeIntervalSince1970: 50_000))
+        store.record([occurrence])
+        XCTAssertEqual(store.all(), [occurrence])
+    }
+
+    func testAnUnreadableRecordIsNeverOverwritten() {
+        let defaults = Self.freshOccurrenceDefaults()
+        defaults.set(Data("not json".utf8), forKey: AppGroup.Keys.clarityOccurrences)
+        let store = ScheduledOccurrenceStore(defaults: defaults)
+
+        XCTAssertTrue(store.all().isEmpty, "an unreadable history reads as empty")
+
+        store.record([ScheduledOccurrence(scheduleID: UUID(), date: Date(timeIntervalSince1970: 0),
+                                          plannedStart: Self.windowStart, plannedEnd: Self.windowEnd,
+                                          outcome: .kept, evaluatedAt: Date(timeIntervalSince1970: 50_000))])
+
+        XCTAssertEqual(defaults.data(forKey: AppGroup.Keys.clarityOccurrences),
+                       Data("not json".utf8),
+                       "refusing to write over an unreadable record follows SessionStore.swift:121 and IntentionStore — a decode failure must never become data loss")
+    }
+
+    private static func freshOccurrenceDefaults() -> UserDefaults {
+        let name = "tithe.tests.occurrences.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
 }

@@ -359,6 +359,10 @@ enum AppGroup {
         /// last, with at most one un-retired. MEMBER DATA — NOT YET PURGED as of
         /// this commit; that wiring is Task 6 of this lane.
         static let clarityIntention = "tithe.clarity.intention"
+
+        /// What happened to each committed window (Clarity Slice 1). MEMBER DATA —
+        /// NOT YET PURGED as of this commit; that wiring is Task 6 of this lane.
+        static let clarityOccurrences = "tithe.clarity.occurrences"
     }
 }
 
