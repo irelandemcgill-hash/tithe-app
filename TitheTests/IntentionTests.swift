@@ -185,6 +185,36 @@ final class IntentionTests: XCTestCase {
         defaults.removePersistentDomain(forName: name)
         return defaults
     }
+
+    // MARK: Deletion — task #42
+
+    /// `IntentionStore` and `ScheduledOccurrenceStore` have no defaults-injection
+    /// seam invoked here on purpose: `OnboardingState` has none of its own
+    /// (every property's `didSet` reaches `AppGroup.defaults` directly), and
+    /// every other test in this codebase that exercises `OnboardingState`
+    /// (`AuditResultStoreTests.testDeletingTheAccountPurgesTheSavedAudit`,
+    /// `OnboardingStoreTests`, `CharityPickerRoutingTests`) already targets the
+    /// real App Group suite for the same reason. Threading an injected suite
+    /// through every `OnboardingState` property would be out of scope for a
+    /// task whose job is purging three keys.
+    func testDeletingTheAccountPurgesTheIntentionAndTheRecord() {
+        IntentionStore().save(.fixture())
+        ScheduledOccurrenceStore().record([
+            ScheduledOccurrence(scheduleID: UUID(), date: Date(timeIntervalSince1970: 0),
+                                plannedStart: Date(timeIntervalSince1970: 32_400),
+                                plannedEnd: Date(timeIntervalSince1970: 39_600),
+                                outcome: .kept, evaluatedAt: Date(timeIntervalSince1970: 50_000))
+        ])
+
+        // reset() is what SettingsView:436 calls after deleteAccount().
+        // clear() has no production callers, so pinning it alone pins nothing.
+        OnboardingState().reset()
+
+        XCTAssertNil(IntentionStore().load(),
+                     "task #42: Delete Account must leave no intention standing")
+        XCTAssertTrue(ScheduledOccurrenceStore().all().isEmpty,
+                      "task #42: Delete Account must leave no record of a member's windows standing")
+    }
 }
 
 extension Intention {
