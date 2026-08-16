@@ -41,6 +41,25 @@ struct LinkedAccountStore {
         load(role: .destination)
     }
 
+    // MARK: - Witness Consent (Slice 2)
+
+    /// Records the backend-reported Transactions consent on the stored account.
+    ///
+    /// Takes a `WitnessConsentReport` — a value that exists only by decoding a
+    /// backend response — never a bare Bool, so no view can flip this fact
+    /// from flow completion alone (spec position 3.2). Thin load→copy→save
+    /// over Keychain behavior pinned in KeychainServiceTests; the pure copy
+    /// and decode semantics are pinned in LinkedAccountConsentTests.
+    ///
+    /// - Returns: `true` when an account existed for the role and the update
+    ///   persisted; `false` when there is nothing to update or the save failed.
+    @discardableResult
+    func recordWitnessConsent(_ report: WitnessConsentReport,
+                              role: KeychainService.AccountKey) -> Bool {
+        guard let account = load(role: role) else { return false }
+        return save(account.granting(witnessConsent: report.witnessConsentGranted), role: role)
+    }
+
     // MARK: - Legacy API (backward compatibility)
 
     /// Saves the account to the legacy Keychain key.

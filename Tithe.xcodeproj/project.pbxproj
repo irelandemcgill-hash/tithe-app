@@ -14,6 +14,7 @@
 		AAA9IN01 /* Intention.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN01 /* Intention.swift */; };
 		AAA9IN03 /* IntentionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN03 /* IntentionStore.swift */; };
 		AAA9IN02 /* IntentionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN02 /* IntentionTests.swift */; };
+		AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9WC03 /* LinkedAccountConsentTests.swift */; };
 		AAAPURG1 /* AppGroupPurge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBPURG1 /* AppGroupPurge.swift */; };
 		AAAPURG2 /* AppGroupPurgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBPURG2 /* AppGroupPurgeTests.swift */; };
 		AAA9SO01 /* ScheduledOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO01 /* ScheduledOccurrence.swift */; };
@@ -416,6 +417,7 @@
 		BBB9AR03 /* AuditResultStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuditResultStore.swift; sourceTree = "<group>"; };
 		BBB9IN01 /* Intention.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Intention.swift; sourceTree = "<group>"; };
 		BBB9IN02 /* IntentionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionTests.swift; sourceTree = "<group>"; };
+		BBB9WC03 /* LinkedAccountConsentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkedAccountConsentTests.swift; sourceTree = "<group>"; };
 		BBB9IN03 /* IntentionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionStore.swift; sourceTree = "<group>"; };
 		BBBPURG1 /* AppGroupPurge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroupPurge.swift; sourceTree = "<group>"; };
 		BBBPURG2 /* AppGroupPurgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroupPurgeTests.swift; sourceTree = "<group>"; };
@@ -1276,6 +1278,7 @@
 				HM100009 /* HomeInsightTests.swift */,
 				BBB9AR02 /* AuditResultStoreTests.swift */,
 				BBB9IN02 /* IntentionTests.swift */,
+				BBB9WC03 /* LinkedAccountConsentTests.swift */,
 				BBB9SO02 /* ScheduledOccurrenceTests.swift */,
 				WTNC0004 /* WitnessRuleTests.swift */,
 				BBBPURG2 /* AppGroupPurgeTests.swift */,
@@ -1860,6 +1863,7 @@
 				HM100019 /* HomeInsightTests.swift in Sources */,
 				AAA9AR02 /* AuditResultStoreTests.swift in Sources */,
 				AAA9IN02 /* IntentionTests.swift in Sources */,
+				AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */,
 				AAAPURG2 /* AppGroupPurgeTests.swift in Sources */,
 				AAA9SO02 /* ScheduledOccurrenceTests.swift in Sources */,
 				AAA50001 /* AppGroupTests.swift in Sources */,
