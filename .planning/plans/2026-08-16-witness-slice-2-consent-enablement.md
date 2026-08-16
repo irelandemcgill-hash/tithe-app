@@ -106,19 +106,42 @@ attestation — never in `products`, which would lock those members out entirely
 
 ### Task 2 — the re-link token can ask an existing Item for the same consent (backend)
 
-**What:** `buildRelinkTokenRequest` gains a variant that requests the Transactions
-consent on an already-connected Item (spec §2: update-mode plumbing already exists for
-`ITEM_LOGIN_REQUIRED`; this adds the product-consent reason). The user-doc mechanism
-the webhook already uses (`plaidRelinkReason`, index.js:1595) gains the value
-`"TRANSACTIONS_CONSENT"` — written **not by a webhook** but by the callable path the
-client invokes when the member accepts the prompt (§6.1).
+> **CORRECTED 2026-08-16 after the mandated docs verification.** The original sketch
+> assumed the product would ride `products` in update mode. Plaid's live docs say
+> otherwise, and the verified mechanics are better than the sketch:
+>
+> - The field is **`additional_consented_products: ["transactions"]`** (with
+>   `access_token`) — "list of additional Plaid product(s) you wish to collect
+>   consent for … **these products will not be billed until you start using them**."
+>   Billing therefore starts at Slice 3's first sync call, not at consent — the
+>   slice boundary and the billing boundary coincide.
+> - Members "may not need to log in to their financial institution" for a
+>   product-consent update — the streamlined flow, cheaper than a full re-auth.
+> - **`days_requested` cannot be changed once Transactions is added to an Item**,
+>   so pinning `transactions: { days_requested: 30 }` in the consent request is the
+>   *only* opportunity to hold the privacy floor. Omitting it risks the 90-day
+>   default attaching permanently at first sync.
+> - The `plaidRelinkReason: "TRANSACTIONS_CONSENT"` user-doc write from the sketch
+>   is **dropped** — that mechanism exists for webhook-initiated re-auth; the D1
+>   prompt is client-initiated (at the next obligation), so the client simply calls
+>   the callable with a flag. No server-side prompting state is needed.
 
-- [ ] **Verify first** (standing context): current Plaid update-mode + additional-product
-      request shape against the live docs; correct this plan visibly if it differs.
-- [ ] **RED:** pins for the new variant — access_token present · transactions requested ·
-      `days_requested: 30` · the plain re-auth variant (`ITEM_LOGIN_REQUIRED`) unchanged
-      *(mutant: collapse both variants into one — kills the unchanged-re-auth pin)*.
-- [ ] **GREEN**, callable-level pin, mutation pass, as Task 1.
+**What (as corrected):** two named builders in `linkTokenRequest.js` —
+`buildRelinkTokenRequest(userId, accessToken, env)` extracting today's re-auth shape
+unchanged, and `buildTransactionsConsentTokenRequest(userId, accessToken, env)` adding
+`additional_consented_products: ["transactions"]` + `transactions: { days_requested: 30 }`.
+`createRelinkToken` chooses the consent variant when the client passes
+`data.requestTransactionsConsent === true`. Two named functions, not a boolean inside
+one builder: a routine re-auth must never carry a consent request the member didn't
+ask for — consent-by-ambush would break D1's "consent has a visible purpose."
+
+- [x] **Verify first** — done, this correction is the record.
+- [ ] **RED:** pins — consent variant carries access_token · `additional_consented_products`
+      is exactly `["transactions"]` · `days_requested: 30` · consent never rides
+      `products` · the plain re-auth variant carries **no** consent fields
+      *(mutant: collapse the two variants — kills the plain-variant pin)*.
+- [ ] **GREEN**, callable-level pin (`requestTransactionsConsent` flag routes to the
+      variant; absent flag preserves today's request byte-for-byte), mutation pass.
 
 ### Task 3 — consent is a recorded fact, not an inferred one (iOS)
 
