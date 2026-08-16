@@ -64,3 +64,57 @@ end of the pass (`content_size medium`). Persistent sim settings survive
 across sessions and read as app bugs to anyone who opens the sim later —
 the 2026-07-19 "giant text" alarm was a leftover AX5 setting from the
 build-14 accessibility screenshots.
+
+## Green that proves nothing (added 2026-08-13, from a day of concurrent lanes)
+
+Every failure below **passed**. That is the point: the dangerous defect in a
+verification system is not a red that should be green — it is a green that
+proves nothing. Each of these was found by someone checking the check.
+
+**1. A test file outside the target's Sources build phase.** It compiles
+nothing, runs nothing, and every command reports success. This project uses
+explicit `PBXBuildFile`/`PBXFileReference` entries — there are no synchronized
+folder groups — so every new file needs `project.pbxproj` surgery.
+*Countermeasure:* at the RED step a **succeeding build is the failure signal**,
+and the failure you want is a Swift compile error in the test file. `Build input
+file cannot be found` aborts before your tests compile and proves nothing about
+their membership. Always confirm your own new test names appear in your own run
+log. Proposed gate check: task #59.
+
+**2. `plutil -lint` passing on a project file with a dropped Sources entry.**
+The file is well-formed, so the lint is happy; the entry is simply missing.
+*Countermeasure:* after any `project.pbxproj` merge or edit, **count entries per
+file** (expect 4 for a source added to one target: build file, file reference,
+group child, Sources phase) rather than trusting the lint. Two lanes registering
+new files now collide on this file every time.
+
+**3. A test floor set too low.** A floor that is too low **never fails a gate**
+— it silently stops catching removed tests. On a merge the floor is the **sum of
+both sides' deltas over the merge-base**, never either side's literal. A lane
+that branched before an earlier merge carries a stale baseline in its own
+worktree: witness read 987 while integration read 1004, and the correct answer
+was 1025. *Countermeasure:* compute each delta from the test diff against the
+merge-base, then confirm the merged tree **executes exactly the new floor**.
+
+**4. An inert mutant.** A prescribed mutation that cannot change behaviour makes
+its test look verified when nothing has proven it can fail. One lane found that
+`<` → `<=` could not break a watermark guarantee, because the guarantee came
+from *advancing before appending* rather than from the comparison.
+*Countermeasure:* a plan's mutants are a floor, not the pin set. If a mutant is
+inert, say so and write the one that does kill it — never substitute an easier
+mutant that happens to fail.
+
+**5. `git status --porcelain` on an untracked file.** It reports `??`
+regardless of contents, so a "clean revert" check passes no matter what the
+revert actually did. *Countermeasure:* for a file not yet committed, diff the
+content against a pre-mutation copy.
+
+**6. Another writer in the worktree.** This is the one that makes all the others
+worse. Mutation verification means deliberately breaking code, watching a named
+test die, and reversing by hand. If anything other than the implementer can
+revert an edit mid-test, **a mutation can disappear on its own and the test goes
+green for the wrong reason — indistinguishable from a passing pin.**
+*Countermeasure:* one writer per worktree, always. Before touching a lane, check
+for a live build and recent file mtimes. Never `git checkout --`,
+`git reset --hard`, or `git clean` in a worktree; every revert is an inverse
+edit, verified.
