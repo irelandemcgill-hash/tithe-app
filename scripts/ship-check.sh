@@ -1043,7 +1043,33 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
 #   merge-base 954 — typed-edit +1, audit-persistence +11 — never either
 #   side's literal. 954 + 1 + 11 = 966.
-MIN_IOS_TESTS=966
+# 2026-08-13 clarity-intention lane (Clarity Slice 1, founder ruling: Clarity is
+#   the behaviour-design layer): +38 = 1004. Two new suites, IntentionTests (21)
+#   and ScheduledOccurrenceTests (17).
+#   Intention + IntentionStore: the member's own sentence plus a window/weekday
+#   commitment. Store keeps FULL history (a single slot would have overwritten a
+#   retired intention the moment a new one was authored — caught in review before
+#   any code was written), refuses an intention no window can ever match, and
+#   REFUSES TO WRITE over a history it could not decode (SessionStore.swift:121
+#   precedent). Mutants: single-slot overwrite killed the history pin; dropping
+#   the blocker guard killed the refusal pin; the unreadable-history guard
+#   removal killed both assertions of its own pin.
+#   ScheduledOccurrence + OccurrenceEvaluator: threshold-free outcome rule.
+#   .interrupted resolves to .kept — a crash or an incoming call is not the
+#   member ending early, and recording it as such would blame them for something
+#   they did not do (§2.2). OccurrenceMerge: settled history is NEVER rewritten
+#   (the P0-3 shape). OccurrenceReconciler: enumeration excludes the watermark
+#   day by ADVANCING BEFORE APPENDING — a prescribed `<`/`<=` mutant proved inert
+#   and was replaced with the check-then-advance mutant that actually kills it.
+#   Spring-forward produces NO occurrence (§2.3 absence over invention);
+#   Calendar.date(from:) does not return nil for a skipped clock time, so the
+#   hour re-read is load-bearing and must not be simplified away.
+#   Deletion purges all of it on OnboardingState.reset() — the LIVE
+#   account-deletion path, not OnboardingStore.clear(), which has zero
+#   production callers (task #42).
+#   The capture card (373ae0e) was REVERTED in 4758caf by founder ruling: both
+#   its CTAs were no-ops with no screen to route to. It adds no tests.
+MIN_IOS_TESTS=1004
 MIN_BACKEND_TESTS=18
 
 FAILED=0
