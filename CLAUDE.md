@@ -20,7 +20,11 @@
 > cadence learnings from prior sessions. Honor it alongside the rules below.
 >
 > **`.planning/STATUS.md` is the single source of truth for project state** — current build,
-> deploy state, launch gates, and what's next. Read it to answer "where are we." The GSD phase
+> deploy state, launch gates, and what's next. Read it to answer "where are we." Its sibling
+> **`.planning/.continue-here.md`** (hidden dotfile) is the per-session agent handoff — lane,
+> task N of M, pause point. STATUS.md says where the *launch* is; `.continue-here.md` says where
+> the *work* is paused. Read both at session start, update both at session end. **Never write a
+> new status/overview doc — edit STATUS.md in place.** The GSD phase
 > tracker (`phases/`, `ROADMAP.md`, `STATE.md`) is **retired as the working model** (kept
 > reconciled so `/gsd:progress` reads true, but not the model — don't resume plan/execute on it).
 
