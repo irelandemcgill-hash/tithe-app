@@ -234,6 +234,7 @@ git commit -m "feat(witness): the observed credit and the match it produces"
 
     private func matches(_ candidate: WitnessCandidate) -> Bool {
         WitnessRule.settles(candidate: candidate,
+                            destinationAccountID: "acct-1",
                             obligationAmount: Self.obligation,
                             incurredAt: Self.incurred)
     }
@@ -241,6 +242,14 @@ git commit -m "feat(witness): the observed credit and the match it produces"
     func testACreditOfTheRightAmountInsideTheWindowSettles() {
         XCTAssertTrue(matches(.fixture(amount: -25,
                                        date: Self.incurred.addingTimeInterval(3_600))))
+    }
+
+    func testACreditIntoADifferentAccountNeverSettles() {
+        // Plaid returns transactions for EVERY account on the Item. A member
+        // whose checking and savings are at the same bank has both here.
+        XCTAssertFalse(matches(.fixture(accountID: "some-other-account", amount: -25,
+                                        date: Self.incurred.addingTimeInterval(3_600))),
+                       "money arriving in checking is not the member paying into savings")
     }
 
     func testADebitOfTheRightAmountNeverSettles() {
@@ -311,9 +320,15 @@ enum WitnessRule {
     /// silently at others.
     static func settles(
         candidate: WitnessCandidate,
+        destinationAccountID: String,
         obligationAmount: Double,
         incurredAt: Date
     ) -> Bool {
+        // Plaid returns transactions for EVERY account on the Item. A member
+        // whose checking and savings are at the same bank has both here, so a
+        // credit arriving in CHECKING of the right amount would otherwise
+        // settle an obligation the member never paid into savings.
+        guard candidate.accountID == destinationAccountID else { return false }
         guard candidate.isMoneyIn else { return false }
         guard abs(candidate.magnitude - obligationAmount) < 0.005 else { return false }
         guard candidate.date >= incurredAt else { return false }
@@ -323,10 +338,11 @@ enum WitnessRule {
 }
 ```
 
-- [ ] **Step 4: Run — expect 12 tests in the file (4 from Task 1 + 8 new).**
+- [ ] **Step 4: Run — expect 13 tests in the file (4 from Task 1 + 9 new).**
 
 - [ ] **Step 5: Mutation-verify**, naming each mutant first:
   1. Drop the `isMoneyIn` guard → `testADebitOfTheRightAmountNeverSettles` must fail.
+  1a. Drop the `accountID == destinationAccountID` guard → `testACreditIntoADifferentAccountNeverSettles` must fail.
   2. Widen the amount tolerance to `< 1.0` → `testAnAmountThatDoesNotMatchToTheCentNeverSettles` must fail on the `-24.99` case.
   3. Change `candidate.date >= incurredAt` to `>= incurredAt.addingTimeInterval(-86_400)` → `testACreditBeforeTheObligationExistedNeverSettles` must fail.
   4. Change `<= deadline` to `< deadline` → `testTheWindowBoundaryIsInclusive` must fail.
@@ -360,6 +376,7 @@ git commit -m "feat(witness): the matching rule — direction, amount, window"
                                             date: Self.incurred.addingTimeInterval(90_000))
 
         let match = WitnessRule.firstMatch(among: [late, early],
+                                           destinationAccountID: "acct-1",
                                            obligationID: "ob-1",
                                            obligationAmount: Self.obligation,
                                            incurredAt: Self.incurred,
@@ -374,6 +391,7 @@ git commit -m "feat(witness): the matching rule — direction, amount, window"
                                                  date: Self.incurred.addingTimeInterval(3_600))
 
         XCTAssertNil(WitnessRule.firstMatch(among: [candidate],
+                                            destinationAccountID: "acct-1",
                                             obligationID: "ob-2",
                                             obligationAmount: Self.obligation,
                                             incurredAt: Self.incurred,
@@ -381,8 +399,27 @@ git commit -m "feat(witness): the matching rule — direction, amount, window"
                      "one transfer settles one obligation — otherwise a single $25 movement clears a whole backlog")
     }
 
+    func testThePostedFormOfAnAlreadySpentPendingSightingCannotSettleAnother() {
+        // The pending sighting "pending-1" already settled ob-1. Its posted form
+        // arrives under a DIFFERENT transactionID — checking only that id would
+        // let one transfer settle a second obligation.
+        let posted = WitnessCandidate.fixture(transactionID: "posted-1",
+                                              pendingTransactionID: "pending-1",
+                                              amount: -25,
+                                              date: Self.incurred.addingTimeInterval(3_600))
+
+        XCTAssertNil(WitnessRule.firstMatch(among: [posted],
+                                            destinationAccountID: "acct-1",
+                                            obligationID: "ob-2",
+                                            obligationAmount: Self.obligation,
+                                            incurredAt: Self.incurred,
+                                            alreadySpent: ["pending-1"]),
+                     "the same transfer, seen twice, still settles once")
+    }
+
     func testNoQualifyingCandidateProducesNoMatch() {
         XCTAssertNil(WitnessRule.firstMatch(among: [.fixture(amount: 25)],
+                                            destinationAccountID: "acct-1",
                                             obligationID: "ob-1",
                                             obligationAmount: Self.obligation,
                                             incurredAt: Self.incurred,
@@ -393,7 +430,9 @@ git commit -m "feat(witness): the matching rule — direction, amount, window"
         let pending = WitnessCandidate.fixture(amount: -25,
                                                date: Self.incurred.addingTimeInterval(3_600),
                                                isPending: true)
-        XCTAssertEqual(WitnessRule.firstMatch(among: [pending], obligationID: "ob-1",
+        XCTAssertEqual(WitnessRule.firstMatch(among: [pending],
+                                              destinationAccountID: "acct-1",
+                                              obligationID: "ob-1",
                                               obligationAmount: Self.obligation,
                                               incurredAt: Self.incurred,
                                               alreadySpent: [])?.wasPending,
@@ -462,14 +501,27 @@ git commit -m "feat(witness): the matching rule — direction, amount, window"
     /// single $25 movement would clear an entire backlog of $25 stakes.
     static func firstMatch(
         among candidates: [WitnessCandidate],
+        destinationAccountID: String,
         obligationID: String,
         obligationAmount: Double,
         incurredAt: Date,
         alreadySpent: Set<String>
     ) -> WitnessMatch? {
         candidates
-            .filter { !alreadySpent.contains($0.transactionID) }
-            .filter { settles(candidate: $0, obligationAmount: obligationAmount, incurredAt: incurredAt) }
+            .filter { candidate in
+                // Both ids, not just one. When a PENDING sighting settled an
+                // obligation and its POSTED form arrives, the posted row carries
+                // a different transactionID — checking only that id would let the
+                // same transfer settle a second obligation.
+                if alreadySpent.contains(candidate.transactionID) { return false }
+                if let pendingID = candidate.pendingTransactionID,
+                   alreadySpent.contains(pendingID) { return false }
+                return true
+            }
+            .filter { settles(candidate: $0,
+                              destinationAccountID: destinationAccountID,
+                              obligationAmount: obligationAmount,
+                              incurredAt: incurredAt) }
             .min(by: { $0.date < $1.date })
             .map {
                 WitnessMatch(obligationID: obligationID,
@@ -494,11 +546,12 @@ git commit -m "feat(witness): the matching rule — direction, amount, window"
     }
 ```
 
-- [ ] **Step 4: Run — expect 19 tests in the file (12 + 7 new).**
+- [ ] **Step 4: Run — expect 21 tests in the file (13 + 8 new).**
 
 - [ ] **Step 5: Mutation-verify**, naming each mutant first:
   1. `.min(by:)` → `.first` → `testTheEarliestQualifyingCreditWins` must fail.
-  2. Remove the `alreadySpent` filter → `testATransactionThatAlreadySettledSomethingCannotSettleAnother` must fail.
+  2. Remove the `alreadySpent` `transactionID` check → `testATransactionThatAlreadySettledSomethingCannotSettleAnother` must fail.
+  2a. Remove ONLY the `pendingTransactionID` half of the `alreadySpent` filter → `testThePostedFormOfAnAlreadySpentPendingSightingCannotSettleAnother` must fail while the plain-id test stays green (the two halves are independently load-bearing).
   3. In `reconcile`, return `.updated` instead of `.withdrawn` on an amount mismatch → `testAPostedAmountThatNoLongerMatchesWithdrawsTheMatch` must fail.
   4. In `reconcile`, drop the `pendingTransactionID == existing.transactionID` guard → `testAPostedTransactionUnrelatedToTheMatchLeavesItAlone` must fail.
 
