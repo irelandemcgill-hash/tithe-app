@@ -356,12 +356,13 @@ enum AppGroup {
         // MARK: Clarity (Slice 1)
 
         /// Every intention the member has authored (Clarity Slice 1), most recent
-        /// last, with at most one un-retired. MEMBER DATA — NOT YET PURGED as of
-        /// this commit; that wiring is Task 6 of this lane.
+        /// last, with at most one un-retired. MEMBER DATA — purged on Delete
+        /// Account by `OnboardingState.reset()` (task #42, Task 6 of this lane).
         static let clarityIntention = "tithe.clarity.intention"
 
         /// What happened to each committed window (Clarity Slice 1). MEMBER DATA —
-        /// NOT YET PURGED as of this commit; that wiring is Task 6 of this lane.
+        /// purged on Delete Account by `OnboardingState.reset()` (task #42, Task 6
+        /// of this lane).
         static let clarityOccurrences = "tithe.clarity.occurrences"
 
         /// Last date the occurrence record was evaluated through (Clarity Slice 1).
