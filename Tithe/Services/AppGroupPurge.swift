@@ -49,14 +49,14 @@ enum AppGroupPurge {
     /// This distinction is not cosmetic. Per Foundation's own header,
     /// `UserDefaults.registrationDomain` "is automatically included as the
     /// final entry of all search lists" — process-wide, not suite-scoped. A
-    /// brand-new suite
-    /// that has never had anything written to it still reports those six keys
-    /// via `dictionaryRepresentation()`, because the whole process (including
-    /// XCTest's host app) runs `TitheApp.init()` once before any code under
-    /// test executes. Verifying emptiness against the raw merged view would
-    /// therefore report a freshly-purged suite as "not empty" forever — a false
-    /// completeness failure with no real member data behind it. Exposed so
-    /// tests (and any future completeness gate) can assert real emptiness.
+    /// brand-new suite that has never had anything written to it still
+    /// reports those six keys via `dictionaryRepresentation()`, because the
+    /// whole process (including XCTest's host app) runs `TitheApp.init()`
+    /// once before any code under test executes. Verifying emptiness against
+    /// the raw merged view would therefore report a freshly-purged suite as
+    /// "not empty" forever — a false completeness failure with no real
+    /// member data behind it. Exposed so tests (and any future completeness
+    /// gate) can assert real emptiness.
     static func remainingTitheKeys(in defaults: UserDefaults) -> [String] {
         let registeredOnly = Set(defaults.volatileDomain(forName: UserDefaults.registrationDomain).keys)
         return visibleTitheKeys(in: defaults).filter { !registeredOnly.contains($0) }
