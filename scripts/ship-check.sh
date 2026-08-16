@@ -1069,7 +1069,37 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   production callers (task #42).
 #   The capture card (373ae0e) was REVERTED in 4758caf by founder ruling: both
 #   its CTAs were no-ops with no screen to route to. It adds no tests.
-MIN_IOS_TESTS=1004
+# 2026-08-13 witness lane (Slice 1 of the Witness — founder ruling H: the member
+#   moves their own money; Tithe verifies read-only and never initiates,
+#   transmits, holds, or instructs): +21 = 987.
+#   NOTE this lane branched BEFORE the clarity-intention merge, so its baseline
+#   is 966, not integration's 1004. On merge the floor is the SUM of both
+#   deltas over the merge-base: 966 + 38 (clarity) + 21 (witness) = 1025.
+#   WitnessRule decides whether a credit observed in the member's linked savings
+#   account IS the transfer that settles a specific obligation. Pure — no
+#   network, no persistence, no UI.
+#   Pinned, each mutation-verified:
+#     - Plaid's sign convention is INVERTED: negative is money IN. Flipping it
+#       would witness a WITHDRAWAL as a payment.
+#     - accountID must equal the destination. Plaid returns transactions for
+#       EVERY account on the Item, so a credit into CHECKING of the right amount
+#       would otherwise settle a savings obligation the member never paid.
+#     - cent-exact amount; window [incurredAt, +windowDays], boundary inclusive;
+#       windowDays = 7 is FOUNDER-TUNABLE in one place.
+#     - earliest qualifying credit wins.
+#     - alreadySpent checks BOTH transactionID and pendingTransactionID —
+#       proven independently load-bearing in both directions, because the posted
+#       form of a spent pending sighting carries a different id and would
+#       otherwise settle a second obligation.
+#     - pending->posted reconcile: .updated / .withdrawn / .unchanged, so one
+#       transfer is never witnessed twice, and a posted amount that contradicts
+#       the sighting withdraws the match (the integrity-bound pattern
+#       SettlementService already uses).
+# MERGE 2026-08-13: floors are the SUM of both lanes' deltas over the
+#   merge-base 966 — clarity-intention +38, witness +21 — never either
+#   side's literal. 966 + 38 + 21 = 1025. The witness lane branched
+#   BEFORE the clarity merge, which is why its own floor read 987.
+MIN_IOS_TESTS=1025
 MIN_BACKEND_TESTS=18
 
 FAILED=0
