@@ -358,3 +358,58 @@ have kept truncating at $100 after the policy moved.
   on Home once it is pending" in `Tithe/`), and the Shield lane is not
   dispatched. But reading (ii) changes the lane's shape, not just its copy, so
   the lane must carry the founder's answer, not this interpretation. Asked.
+
+## H. The transfer rail — RULED 2026-08-13: Tithe witnesses, it never moves
+
+The largest open question in the program is closed. Founder ruling, verbatim:
+
+> The user moves their own money (a transfer between their own checking and their
+> own savings, made through their own bank) and Tithe verifies the transfer
+> afterward, read-only, through Plaid data the user consented to share. Tithe
+> never initiates a transfer, never transmits funds, never holds funds, and never
+> instructs a financial institution. The app's role is reduced to witnessing that
+> a transfer the user chose to make actually occurred.
+
+**Mechanism:** Plaid **Transactions** plus the **Transactions Refresh** add-on
+(`/transactions/sync`, `/transactions/refresh`, `SYNC_UPDATES_AVAILABLE`).
+
+### What this settles
+
+- Dwolla is not coming back, and no processor replaces it. Tithe is never a party
+  to the movement of funds.
+- The consequence is **real** — the member's own money genuinely moves — without
+  Tithe touching it.
+- Every claim in the product must now be written to this shape: Tithe *witnessed*
+  a transfer; it did not make one.
+
+### Verified state of the integration as of this ruling
+
+| Fact | Detail |
+|---|---|
+| Link token requests | `products: ["auth"]`, `required_if_supported_products: ["identity"]` (`index.js:131-132`). **Transactions is not requested.** Adding it changes the Link token and therefore requires a **new Link flow and fresh consent**, including for already-linked members. |
+| Accounts linked | **One** — the destination. `LinkedAccount` holds `institutionName`, `accountName`, `accountMask`, `accountType` ("checking"/"savings"). The source account is not linked and need not be. |
+| Webhooks handled | `ITEM` and `AUTH` only; `index.js` explicitly ignores every other `webhook_type`. **`SYNC_UPDATES_AVAILABLE` would be dropped today.** |
+| Transfer callables | None. Verified — nothing in `index.js` executes a payment. |
+
+### Design position taken into brainstorming (not yet ruled)
+
+**Witness the destination side only, with minimal history.** A transfer into
+savings is observable as a *credit arriving in the account already linked*. The
+checking side is not needed, so it should not be requested. Combined with the
+smallest workable `transactions.days_requested`, this keeps the data Tithe sees
+close to the question it is asking.
+
+This matters beyond tidiness: Transactions returns up to 24 months of a member's
+complete financial life — every merchant, category and location. Ingesting that
+to confirm one $25 credit would contradict the posture this product has held
+everywhere else, and it lands directly on three open items: the privacy
+nutrition label (undeclared), task #42 (deletion leaves member data standing),
+and the counsel escalations.
+
+### Open, and blocking the design
+
+**What happens when the witness cannot confirm?** Transactions post over 1–3 days;
+a member may bank somewhere Plaid cannot reach; an Item can disconnect; a match
+can be ambiguous. Whether an unconfirmed obligation stays open, settles on the
+member's word with the witness as corroboration, or settles only on the witness,
+decides what Tithe *is*. Founder question outstanding.
