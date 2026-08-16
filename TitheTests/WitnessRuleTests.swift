@@ -33,6 +33,73 @@ final class WitnessRuleTests: XCTestCase {
         XCTAssertTrue(match.wasPending,
                       "a match on a pending sighting is provisional — the posted form can still contradict it")
     }
+
+    // MARK: The window
+
+    func testTheWindowIsSevenDaysAndLivesInOnePlace() {
+        XCTAssertEqual(WitnessRule.windowDays, 7,
+                       "founder-tunable: covers 'I'll do it this weekend' without widening the collision surface")
+    }
+
+    // MARK: Matching one candidate
+
+    /// The obligation: $25, incurred at t=1_000_000.
+    private static let incurred = Date(timeIntervalSince1970: 1_000_000)
+    private static let obligation = 25.0
+
+    private func matches(_ candidate: WitnessCandidate) -> Bool {
+        WitnessRule.settles(candidate: candidate,
+                            destinationAccountID: "acct-1",
+                            obligationAmount: Self.obligation,
+                            incurredAt: Self.incurred)
+    }
+
+    func testACreditOfTheRightAmountInsideTheWindowSettles() {
+        XCTAssertTrue(matches(.fixture(amount: -25,
+                                       date: Self.incurred.addingTimeInterval(3_600))))
+    }
+
+    func testACreditIntoADifferentAccountNeverSettles() {
+        // Plaid returns transactions for EVERY account on the Item. A member
+        // whose checking and savings are at the same bank has both here.
+        XCTAssertFalse(matches(.fixture(accountID: "some-other-account", amount: -25,
+                                        date: Self.incurred.addingTimeInterval(3_600))),
+                       "money arriving in checking is not the member paying into savings")
+    }
+
+    func testADebitOfTheRightAmountNeverSettles() {
+        XCTAssertFalse(matches(.fixture(amount: 25,
+                                        date: Self.incurred.addingTimeInterval(3_600))),
+                       "money leaving the account is not the member paying their stake")
+    }
+
+    func testAnAmountThatDoesNotMatchToTheCentNeverSettles() {
+        XCTAssertFalse(matches(.fixture(amount: -24.99,
+                                        date: Self.incurred.addingTimeInterval(3_600))))
+        XCTAssertFalse(matches(.fixture(amount: -30,
+                                        date: Self.incurred.addingTimeInterval(3_600))))
+    }
+
+    func testACreditBeforeTheObligationExistedNeverSettles() {
+        XCTAssertFalse(matches(.fixture(amount: -25,
+                                        date: Self.incurred.addingTimeInterval(-60))),
+                       "a transfer made before the stake was incurred cannot be payment for it")
+    }
+
+    func testACreditBeyondTheWindowNeverSettles() {
+        let justPast = Self.incurred.addingTimeInterval(Double(WitnessRule.windowDays) * 86_400 + 1)
+        XCTAssertFalse(matches(.fixture(amount: -25, date: justPast)))
+    }
+
+    func testTheWindowBoundaryIsInclusive() {
+        let lastMoment = Self.incurred.addingTimeInterval(Double(WitnessRule.windowDays) * 86_400)
+        XCTAssertTrue(matches(.fixture(amount: -25, date: lastMoment)),
+                      "the final day of the window still counts — a member who pays on day seven has paid")
+    }
+
+    func testACreditAtTheExactMomentOfTheObligationSettles() {
+        XCTAssertTrue(matches(.fixture(amount: -25, date: Self.incurred)))
+    }
 }
 
 extension WitnessCandidate {
