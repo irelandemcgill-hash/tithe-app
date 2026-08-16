@@ -109,7 +109,11 @@ const plaidConfig = new Configuration({
 
 const plaidClient = new PlaidApi(plaidConfig);
 
-const { buildLinkTokenRequest } = require("./linkTokenRequest.js");
+const {
+  buildLinkTokenRequest,
+  buildRelinkTokenRequest,
+  buildTransactionsConsentTokenRequest,
+} = require("./linkTokenRequest.js");
 
 /**
  * Create a Plaid Link token for the iOS app.
@@ -344,8 +348,15 @@ exports.verifyAccountOwnership = onCall(
 );
 
 /**
- * Create a Plaid Link token in "update mode" for re-authenticating a stale bank connection.
- * Called when ITEM_LOGIN_REQUIRED error is received (bank revoked access, password changed, etc.).
+ * Create a Plaid Link token in "update mode" for an existing connection.
+ *
+ * Two variants, chosen by the client (shapes live in linkTokenRequest.js,
+ * pure and table-tested — witness Slice 2, Task 2):
+ *  · default — routine re-authentication (ITEM_LOGIN_REQUIRED: bank revoked
+ *    access, password changed, etc.). Carries no consent request.
+ *  · data.requestTransactionsConsent === true — asks the Item for the
+ *    Transactions consent (additional_consented_products, 30-day floor),
+ *    invoked from the D1 prompt at the member's next obligation.
  *
  * Callable — Firebase Auth verified automatically.
  * Response: { linkToken: string }
@@ -375,18 +386,10 @@ exports.createRelinkToken = onCall(
 
       const accessToken = relinkItem.data().accessToken;
 
-      // Create link token in update mode — user re-authenticates with their bank
-      const tokenRequest = {
-        user: { client_user_id: userId },
-        client_name: "Tithe",
-        country_codes: ["US"],
-        language: "en",
-        access_token: accessToken,
-      };
-
-      if (process.env.PLAID_REDIRECT_URI) {
-        tokenRequest.redirect_uri = process.env.PLAID_REDIRECT_URI;
-      }
+      const tokenRequest =
+        request.data && request.data.requestTransactionsConsent === true
+          ? buildTransactionsConsentTokenRequest(userId, accessToken, process.env)
+          : buildRelinkTokenRequest(userId, accessToken, process.env);
 
       const response = await plaidClient.linkTokenCreate(tokenRequest);
       return { linkToken: response.data.link_token };

@@ -13,9 +13,14 @@
 //   · days_requested is exactly 30 — the privacy floor. The consent copy says
 //     "30 days" because this number says 30. Plaid's default is 90.
 
-const { buildLinkTokenRequest } = require("../linkTokenRequest.js");
+const {
+  buildLinkTokenRequest,
+  buildRelinkTokenRequest,
+  buildTransactionsConsentTokenRequest,
+} = require("../linkTokenRequest.js");
 
 const UID = "user-link-1";
+const ACCESS = "access-item-1";
 
 describe("buildLinkTokenRequest", () => {
   test("requests transactions as required-if-supported, never as required", () => {
@@ -61,6 +66,102 @@ describe("buildLinkTokenRequest", () => {
     });
     expect(configured.redirect_uri).toBe("https://takeyourtithe.com/plaid");
     expect(configured.webhook).toBe("https://example.com/hook");
+  });
+});
+
+describe("buildRelinkTokenRequest — plain re-auth, unchanged from index.js:379-389", () => {
+  test("carries the access token and the standard fields", () => {
+    const req = buildRelinkTokenRequest(UID, ACCESS, {});
+    expect(req.access_token).toBe(ACCESS);
+    expect(req.user).toEqual({ client_user_id: UID });
+    expect(req.client_name).toBe("Tithe");
+    expect(req.country_codes).toEqual(["US"]);
+    expect(req.language).toBe("en");
+  });
+
+  test("a routine re-auth carries NO consent request — consent-by-ambush would break D1", () => {
+    // Mutant that must die: collapse the two variants into one builder that
+    // always asks. A member re-authenticating after a password change must not
+    // be asked to expand what Tithe can see.
+    const req = buildRelinkTokenRequest(UID, ACCESS, {});
+    expect(req).not.toHaveProperty("additional_consented_products");
+    expect(req).not.toHaveProperty("transactions");
+    expect(req).not.toHaveProperty("products");
+  });
+
+  test("includes redirect_uri only when configured — preserved behavior", () => {
+    expect(buildRelinkTokenRequest(UID, ACCESS, {})).not.toHaveProperty("redirect_uri");
+    expect(
+      buildRelinkTokenRequest(UID, ACCESS, { PLAID_REDIRECT_URI: "https://takeyourtithe.com/plaid" })
+        .redirect_uri
+    ).toBe("https://takeyourtithe.com/plaid");
+  });
+});
+
+describe("buildTransactionsConsentTokenRequest — the consent variant (Plaid docs verified 2026-08-16)", () => {
+  test("asks for Transactions consent via additional_consented_products, never products", () => {
+    // Plaid: "list of additional Plaid product(s) you wish to collect consent
+    // for … these products will not be billed until you start using them."
+    // Billing starts at Slice 3's first sync, not here.
+    const req = buildTransactionsConsentTokenRequest(UID, ACCESS, {});
+    expect(req.additional_consented_products).toEqual(["transactions"]);
+    expect(req).not.toHaveProperty("products");
+  });
+
+  test("pins the 30-day floor at consent time — the only opportunity there is", () => {
+    // Plaid: "Once Transactions has been added to an Item, this value cannot
+    // be updated." Omit it here and the 90-day default attaches permanently.
+    const req = buildTransactionsConsentTokenRequest(UID, ACCESS, {});
+    expect(req.transactions).toEqual({ days_requested: 30 });
+  });
+
+  test("is update mode — the access token rides the request", () => {
+    const req = buildTransactionsConsentTokenRequest(UID, ACCESS, {});
+    expect(req.access_token).toBe(ACCESS);
+    expect(req.user).toEqual({ client_user_id: UID });
+  });
+});
+
+describe("createRelinkToken (callable, both variants)", () => {
+  const admin = require("firebase-admin");
+  const fns = require("../index.js");
+  const plaidMocks = require("plaid").__plaidApiMocks;
+  const db = admin.__fakeDb;
+
+  const seedItem = () =>
+    db
+      .collection("users")
+      .doc(UID)
+      .collection("plaidItems")
+      .doc("item-1")
+      .set({ accessToken: ACCESS, createdAt: 1 });
+
+  beforeEach(() => {
+    db.__reset();
+    plaidMocks.linkTokenCreate.mockClear();
+  });
+
+  test("without the flag, the request is today's re-auth shape — no consent fields", async () => {
+    await seedItem();
+    await fns.createRelinkToken.run({ data: {}, auth: { uid: UID }, rawRequest: {} });
+    const sent = plaidMocks.linkTokenCreate.mock.calls[0][0];
+    expect(sent.access_token).toBe(ACCESS);
+    expect(sent).not.toHaveProperty("additional_consented_products");
+    expect(sent).not.toHaveProperty("transactions");
+  });
+
+  test("with requestTransactionsConsent, the consent variant is sent", async () => {
+    await seedItem();
+    const res = await fns.createRelinkToken.run({
+      data: { requestTransactionsConsent: true },
+      auth: { uid: UID },
+      rawRequest: {},
+    });
+    expect(res).toEqual({ linkToken: "mock-link-token" });
+    const sent = plaidMocks.linkTokenCreate.mock.calls[0][0];
+    expect(sent.access_token).toBe(ACCESS);
+    expect(sent.additional_consented_products).toEqual(["transactions"]);
+    expect(sent.transactions).toEqual({ days_requested: 30 });
   });
 });
 

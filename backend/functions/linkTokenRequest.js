@@ -49,4 +49,65 @@ function buildLinkTokenRequest(userId, env) {
   return request;
 }
 
-module.exports = { buildLinkTokenRequest };
+/**
+ * Update-mode request for a routine re-authentication (ITEM_LOGIN_REQUIRED).
+ *
+ * Extracted unchanged from createRelinkToken (index.js:379-389). Deliberately
+ * carries NO consent fields: a member re-authenticating after a password
+ * change must never be asked, in the same breath, to expand what Tithe can
+ * see. Consent has its own moment (ruling D1) and its own builder below.
+ *
+ * @param {string} userId       Firebase auth uid → Plaid client_user_id.
+ * @param {string} accessToken  The existing Item's access token (update mode).
+ * @param {object} env          Environment (process.env in production code).
+ * @returns {object} The linkTokenCreate request body.
+ */
+function buildRelinkTokenRequest(userId, accessToken, env) {
+  const request = {
+    user: { client_user_id: userId },
+    client_name: "Tithe",
+    country_codes: ["US"],
+    language: "en",
+    access_token: accessToken,
+  };
+
+  if (env.PLAID_REDIRECT_URI) {
+    request.redirect_uri = env.PLAID_REDIRECT_URI;
+  }
+
+  return request;
+}
+
+/**
+ * Update-mode request asking an existing Item for the Transactions consent —
+ * the witness's yes, for members who linked before Transactions was requested.
+ *
+ * Mechanics verified against Plaid's live docs 2026-08-16 (plan Task 2
+ * correction):
+ *
+ *  · `additional_consented_products` gathers consent WITHOUT activating or
+ *    billing the product — "these products will not be billed until you start
+ *    using them." Billing therefore begins at Slice 3's first sync call,
+ *    never at this consent moment.
+ *
+ *  · `days_requested` CANNOT be changed once Transactions is added to an
+ *    Item, so the 30-day privacy floor is pinned here — the only opportunity.
+ *    Omitting it would let the 90-day default attach permanently.
+ *
+ * @param {string} userId       Firebase auth uid → Plaid client_user_id.
+ * @param {string} accessToken  The existing Item's access token (update mode).
+ * @param {object} env          Environment (process.env in production code).
+ * @returns {object} The linkTokenCreate request body.
+ */
+function buildTransactionsConsentTokenRequest(userId, accessToken, env) {
+  const request = buildRelinkTokenRequest(userId, accessToken, env);
+  request.additional_consented_products = ["transactions"];
+  request.transactions = { days_requested: 30 };
+  return request;
+}
+
+module.exports = {
+  buildLinkTokenRequest,
+  buildRelinkTokenRequest,
+  buildTransactionsConsentTokenRequest,
+};
