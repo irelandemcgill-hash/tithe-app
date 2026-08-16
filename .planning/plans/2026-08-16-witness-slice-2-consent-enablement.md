@@ -144,9 +144,10 @@ account stored before this field exists decodes as `false` — which is true.
 one account · 30 days · match-and-discard) — new members at `Screen9B_LinkAccounts`,
 existing members behind the §6.1 prompt.
 
-**HARD STOP before this task:** two founder inputs from spec §6 —
-(1) the existing-member prompt moment (proposal: at the next obligation that needs
-witnessing); (2) copy signoff. **Draft copy for signoff:**
+**HARD STOP before this task — status as of 2026-08-16 (`DECISIONS-2026-08-16-witness-slice-2.md`):**
+(1) prompt moment **RATIFIED: at the next obligation that needs witnessing**;
+(2) copy **NOT approved — founder will revise; this task holds until the lines land.**
+The draft that was declined, kept for reference:
 
 > Tithe can see, never touch.
 > One account — the savings destination you choose. Read-only, the last 30 days.
