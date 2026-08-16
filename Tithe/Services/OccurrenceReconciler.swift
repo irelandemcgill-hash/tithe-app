@@ -24,6 +24,13 @@ enum OccurrenceReconciler {
         var cursor = calendar.startOfDay(for: after)
         let end = calendar.startOfDay(for: through)
 
+        // ADVANCE BEFORE APPENDING. `after` (the watermark) is already evaluated
+        // — this loop must never consider it again. Advancing `cursor` to the
+        // next day before ever checking/appending it is what excludes the
+        // watermark day, not the `<` on the loop condition above. Reordering
+        // this to check-then-advance would silently re-judge settled history:
+        // it would evaluate `cursor == after` on the first pass and, if that
+        // day's weekday matches, re-append a day that was already recorded.
         while cursor < end {
             guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
             cursor = next
