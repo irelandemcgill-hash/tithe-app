@@ -514,6 +514,12 @@ class OnboardingState: ObservableObject {
         // rather than a bare key removal, so this line can't drift from the
         // store's own notion of what "cleared" means (see its `clear()`).
         AuditResultStore().clear()
+
+        // task #42 — MEMBER DATA. Clarity Slice 1: the member's standing
+        // intention and the record of what happened to their committed windows.
+        IntentionStore().clear()
+        ScheduledOccurrenceStore().clear()
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.clarityOccurrenceWatermark)
     }
 
     // MARK: - Conditional Routing

@@ -352,6 +352,25 @@ enum AppGroup {
 
         /// Data (JSON-encoded [String]) — user-selected calendar IDs for sync.
         static let calendarSelectedIDs = "tithe.calendar.selectedCalendarIDs"
+
+        // MARK: Clarity (Slice 1)
+
+        /// Every intention the member has authored (Clarity Slice 1), most recent
+        /// last, with at most one un-retired. MEMBER DATA — purged on Delete
+        /// Account by `OnboardingState.reset()` (task #42, Task 6 of this lane).
+        static let clarityIntention = "tithe.clarity.intention"
+
+        /// What happened to each committed window (Clarity Slice 1). MEMBER DATA —
+        /// purged on Delete Account by `OnboardingState.reset()` (task #42, Task 6
+        /// of this lane).
+        static let clarityOccurrences = "tithe.clarity.occurrences"
+
+        /// Last date the occurrence record was evaluated through (Clarity Slice 1).
+        /// On first run this is set to TODAY — the record begins when the feature
+        /// ships and never backfills. `SchemaV4.FocusSchedule` has no creation date,
+        /// and judging windows from before the feature existed would hold a member to
+        /// a commitment the app was not yet keeping.
+        static let clarityOccurrenceWatermark = "tithe.clarity.occurrenceWatermark"
     }
 }
 

@@ -11,6 +11,13 @@
 		AAA9AR02 /* AuditResultStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR02 /* AuditResultStoreTests.swift */; };
 		AAA9AR01 /* AuditResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR01 /* AuditResult.swift */; };
 		AAA9AR03 /* AuditResultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR03 /* AuditResultStore.swift */; };
+		AAA9IN01 /* Intention.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN01 /* Intention.swift */; };
+		AAA9IN03 /* IntentionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN03 /* IntentionStore.swift */; };
+		AAA9IN02 /* IntentionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN02 /* IntentionTests.swift */; };
+		AAA9SO01 /* ScheduledOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO01 /* ScheduledOccurrence.swift */; };
+		AAA9SO02 /* ScheduledOccurrenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO02 /* ScheduledOccurrenceTests.swift */; };
+		AAA9SO03 /* ScheduledOccurrenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO03 /* ScheduledOccurrenceStore.swift */; };
+		AAA9SO04 /* OccurrenceReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO04 /* OccurrenceReconciler.swift */; };
 		HM100011 /* HomeStateResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100001 /* HomeStateResolver.swift */; };
 		HM100012 /* HomeStateResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100002 /* HomeStateResolverTests.swift */; };
 		HM100013 /* HomeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100003 /* HomeComponents.swift */; };
@@ -402,6 +409,13 @@
 		BBB9AR02 /* AuditResultStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuditResultStoreTests.swift; sourceTree = "<group>"; };
 		BBB9AR01 /* AuditResult.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuditResult.swift; sourceTree = "<group>"; };
 		BBB9AR03 /* AuditResultStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuditResultStore.swift; sourceTree = "<group>"; };
+		BBB9IN01 /* Intention.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Intention.swift; sourceTree = "<group>"; };
+		BBB9IN02 /* IntentionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionTests.swift; sourceTree = "<group>"; };
+		BBB9IN03 /* IntentionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionStore.swift; sourceTree = "<group>"; };
+		BBB9SO01 /* ScheduledOccurrence.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduledOccurrence.swift; sourceTree = "<group>"; };
+		BBB9SO02 /* ScheduledOccurrenceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduledOccurrenceTests.swift; sourceTree = "<group>"; };
+		BBB9SO03 /* ScheduledOccurrenceStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduledOccurrenceStore.swift; sourceTree = "<group>"; };
+		BBB9SO04 /* OccurrenceReconciler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OccurrenceReconciler.swift; sourceTree = "<group>"; };
 		HM100001 /* HomeStateResolver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolver.swift; sourceTree = "<group>"; };
 		HM100002 /* HomeStateResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolverTests.swift; sourceTree = "<group>"; };
 		HM100003 /* HomeComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeComponents.swift; sourceTree = "<group>"; };
@@ -1049,6 +1063,8 @@
 				944B53474DEA8E0AEA5B8949 /* LedgerNarrative.swift */,
 				BBB9IM01 /* ImagerySlot.swift */,
 				BBB9AR01 /* AuditResult.swift */,
+				BBB9IN01 /* Intention.swift */,
+				BBB9SO01 /* ScheduledOccurrence.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -1067,6 +1083,9 @@
 				BBB00062 /* SessionStore.swift */,
 				BBB00063 /* PresetStore.swift */,
 				BBB9AR03 /* AuditResultStore.swift */,
+				BBB9IN03 /* IntentionStore.swift */,
+				BBB9SO03 /* ScheduledOccurrenceStore.swift */,
+				BBB9SO04 /* OccurrenceReconciler.swift */,
 				BBB00064 /* SessionPreferencesStore.swift */,
 				BBB00071 /* SessionService.swift */,
 				BBB00500 /* ShieldEnforcementService.swift */,
@@ -1243,6 +1262,8 @@
 				HM100007 /* HomeViewTests.swift */,
 				HM100009 /* HomeInsightTests.swift */,
 				BBB9AR02 /* AuditResultStoreTests.swift */,
+				BBB9IN02 /* IntentionTests.swift */,
+				BBB9SO02 /* ScheduledOccurrenceTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1606,6 +1627,11 @@
 				AAA9IM01 /* ImagerySlot.swift in Sources */,
 				AAA9AR01 /* AuditResult.swift in Sources */,
 				AAA9AR03 /* AuditResultStore.swift in Sources */,
+				AAA9IN01 /* Intention.swift in Sources */,
+				AAA9IN03 /* IntentionStore.swift in Sources */,
+				AAA9SO01 /* ScheduledOccurrence.swift in Sources */,
+				AAA9SO03 /* ScheduledOccurrenceStore.swift in Sources */,
+				AAA9SO04 /* OccurrenceReconciler.swift in Sources */,
 				HM100011 /* HomeStateResolver.swift in Sources */,
 				HM100013 /* HomeComponents.swift in Sources */,
 				HM100014 /* HomeDestinations.swift in Sources */,
@@ -1814,6 +1840,8 @@
 				HM100017 /* HomeViewTests.swift in Sources */,
 				HM100019 /* HomeInsightTests.swift in Sources */,
 				AAA9AR02 /* AuditResultStoreTests.swift in Sources */,
+				AAA9IN02 /* IntentionTests.swift in Sources */,
+				AAA9SO02 /* ScheduledOccurrenceTests.swift in Sources */,
 				AAA50001 /* AppGroupTests.swift in Sources */,
 				AAA50002 /* OnboardingStoreTests.swift in Sources */,
 				AAA50003 /* MigrationTests.swift in Sources */,
