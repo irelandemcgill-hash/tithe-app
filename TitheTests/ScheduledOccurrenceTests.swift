@@ -157,4 +157,73 @@ final class ScheduledOccurrenceTests: XCTestCase {
         defaults.removePersistentDomain(forName: name)
         return defaults
     }
+
+    // MARK: Enumeration
+
+    /// Every calendar test pins its zone. A test that passes only in the zone
+    /// it was written in is not a pin — this lane shipped one earlier today.
+    private static func utc() -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    func testEnumerationYieldsOnlyDatesMatchingTheSchedulesWeekday() {
+        let calendar = Self.utc()
+        // 1970-01-01 was a Thursday (weekday 5).
+        let from = Date(timeIntervalSince1970: 0)
+        let through = Date(timeIntervalSince1970: 14 * 86_400)
+
+        let thursdays = OccurrenceReconciler.datesNeedingOccurrences(
+            scheduleDayOfWeek: 5, after: from, through: through, calendar: calendar)
+
+        XCTAssertEqual(thursdays.count, 2,
+                       "two Thursdays fall strictly after day 0 and on or before day 14")
+        for day in thursdays {
+            XCTAssertEqual(calendar.component(.weekday, from: day), 5)
+        }
+    }
+
+    func testEnumerationExcludesTheWatermarkDayItself() {
+        let calendar = Self.utc()
+        let thursday = Date(timeIntervalSince1970: 0)
+        XCTAssertTrue(OccurrenceReconciler.datesNeedingOccurrences(
+            scheduleDayOfWeek: 5, after: thursday, through: thursday, calendar: calendar).isEmpty,
+            "the watermark day is already evaluated — re-enumerating it would re-judge settled history")
+    }
+
+    // MARK: Daylight saving
+
+    func testAWindowThatDoesNotExistOnASpringForwardDayProducesNoOccurrence() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        // 2026-03-08: clocks jump 02:00 -> 03:00 in America/New_York.
+        var components = DateComponents()
+        components.year = 2026; components.month = 3; components.day = 8
+        let day = calendar.date(from: components)!
+
+        // A window nominally at 02:30, which does not exist on this date.
+        let nominalStart = calendar.date(from: DateComponents(hour: 2, minute: 30))!
+        let nominalEnd = calendar.date(from: DateComponents(hour: 2, minute: 45))!
+
+        XCTAssertNil(OccurrenceReconciler.plannedWindow(
+            on: day, startTime: nominalStart, endTime: nominalEnd, calendar: calendar),
+            "§2.3 absence over invention — a window that could not have happened is not one a member failed to keep")
+    }
+
+    func testANormalDayProducesAWindowAtTheScheduledTime() {
+        let calendar = Self.utc()
+        var components = DateComponents()
+        components.year = 2026; components.month = 6; components.day = 10
+        let day = calendar.date(from: components)!
+        let nominalStart = calendar.date(from: DateComponents(hour: 9, minute: 0))!
+        let nominalEnd = calendar.date(from: DateComponents(hour: 11, minute: 0))!
+
+        let window = OccurrenceReconciler.plannedWindow(
+            on: day, startTime: nominalStart, endTime: nominalEnd, calendar: calendar)
+
+        XCTAssertNotNil(window)
+        XCTAssertEqual(calendar.component(.hour, from: window!.start), 9)
+        XCTAssertEqual(calendar.component(.hour, from: window!.end), 11)
+    }
 }

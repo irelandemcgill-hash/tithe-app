@@ -17,6 +17,7 @@
 		AAA9SO01 /* ScheduledOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO01 /* ScheduledOccurrence.swift */; };
 		AAA9SO02 /* ScheduledOccurrenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO02 /* ScheduledOccurrenceTests.swift */; };
 		AAA9SO03 /* ScheduledOccurrenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO03 /* ScheduledOccurrenceStore.swift */; };
+		AAA9SO04 /* OccurrenceReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO04 /* OccurrenceReconciler.swift */; };
 		HM100011 /* HomeStateResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100001 /* HomeStateResolver.swift */; };
 		HM100012 /* HomeStateResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100002 /* HomeStateResolverTests.swift */; };
 		HM100013 /* HomeComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100003 /* HomeComponents.swift */; };
@@ -414,6 +415,7 @@
 		BBB9SO01 /* ScheduledOccurrence.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduledOccurrence.swift; sourceTree = "<group>"; };
 		BBB9SO02 /* ScheduledOccurrenceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduledOccurrenceTests.swift; sourceTree = "<group>"; };
 		BBB9SO03 /* ScheduledOccurrenceStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduledOccurrenceStore.swift; sourceTree = "<group>"; };
+		BBB9SO04 /* OccurrenceReconciler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OccurrenceReconciler.swift; sourceTree = "<group>"; };
 		HM100001 /* HomeStateResolver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolver.swift; sourceTree = "<group>"; };
 		HM100002 /* HomeStateResolverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeStateResolverTests.swift; sourceTree = "<group>"; };
 		HM100003 /* HomeComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeComponents.swift; sourceTree = "<group>"; };
@@ -1083,6 +1085,7 @@
 				BBB9AR03 /* AuditResultStore.swift */,
 				BBB9IN03 /* IntentionStore.swift */,
 				BBB9SO03 /* ScheduledOccurrenceStore.swift */,
+				BBB9SO04 /* OccurrenceReconciler.swift */,
 				BBB00064 /* SessionPreferencesStore.swift */,
 				BBB00071 /* SessionService.swift */,
 				BBB00500 /* ShieldEnforcementService.swift */,
@@ -1628,6 +1631,7 @@
 				AAA9IN03 /* IntentionStore.swift in Sources */,
 				AAA9SO01 /* ScheduledOccurrence.swift in Sources */,
 				AAA9SO03 /* ScheduledOccurrenceStore.swift in Sources */,
+				AAA9SO04 /* OccurrenceReconciler.swift in Sources */,
 				HM100011 /* HomeStateResolver.swift in Sources */,
 				HM100013 /* HomeComponents.swift in Sources */,
 				HM100014 /* HomeDestinations.swift in Sources */,

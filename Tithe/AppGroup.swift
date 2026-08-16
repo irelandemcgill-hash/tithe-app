@@ -363,6 +363,13 @@ enum AppGroup {
         /// What happened to each committed window (Clarity Slice 1). MEMBER DATA —
         /// NOT YET PURGED as of this commit; that wiring is Task 6 of this lane.
         static let clarityOccurrences = "tithe.clarity.occurrences"
+
+        /// Last date the occurrence record was evaluated through (Clarity Slice 1).
+        /// On first run this is set to TODAY — the record begins when the feature
+        /// ships and never backfills. `SchemaV4.FocusSchedule` has no creation date,
+        /// and judging windows from before the feature existed would hold a member to
+        /// a commitment the app was not yet keeping.
+        static let clarityOccurrenceWatermark = "tithe.clarity.occurrenceWatermark"
     }
 }
 
