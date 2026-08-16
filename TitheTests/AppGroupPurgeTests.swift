@@ -72,4 +72,25 @@ final class AppGroupPurgeTests: XCTestCase {
         AppGroupPurge.everything(in: defaults)
         XCTAssertTrue(AppGroupPurge.remainingTitheKeys(in: defaults).isEmpty)
     }
+
+    /// The live deletion path end-to-end. `SettingsView` calls
+    /// `authService.deleteAccount()` then `onboardingState.reset()`; this pins
+    /// the second half.
+    ///
+    /// It also pins the ORDERING: `OnboardingState`'s didSet observers write
+    /// back to the store, so a purge placed before the assignments would be
+    /// partially undone and this test would fail.
+    func testResetLeavesNoTitheKeyBehind() {
+        AppGroup.defaults.set("history", forKey: AppGroup.Keys.sessionHistory)
+        AppGroup.defaults.set("presets", forKey: AppGroup.Keys.presets)
+        AppGroup.defaults.set("Ally Savings", forKey: AppGroup.Keys.destinationName)
+        AppGroup.defaults.set("payload", forKey: AppGroup.Keys.schedulePrefix + UUID().uuidString)
+        AppGroup.defaults.set("x", forKey: "tithe.some.future.feature")
+
+        OnboardingState().reset()
+
+        let leftovers = AppGroupPurge.remainingTitheKeys(in: AppGroup.defaults)
+        XCTAssertTrue(leftovers.isEmpty,
+                      "task #42: the dialog promises 'session history, and all associated data' — leftovers: \(leftovers)")
+    }
 }

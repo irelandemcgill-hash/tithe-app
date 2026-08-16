@@ -497,29 +497,17 @@ class OnboardingState: ObservableObject {
         selectedCharity = nil             // didSet clears DonationStore
         isOnboardingComplete = false
 
-        // The monthly standard (R7) has no @Published mirror here — it is read
-        // straight from OnboardingStore by Settings and by LedgerNarrative — so
-        // it needs an explicit clear rather than a didSet write-back. Passing
-        // nil removes the key, returning the member to unset.
+        // FOUNDER RULING (2026-08-13): nothing survives account deletion.
         //
-        // MEMBER DATA — deletion inventory, task #42 (Delete Account blast
-        // radius). This is the LIVE deletion path: SettingsView's Delete
-        // Account calls `authService.deleteAccount()` then `reset()`.
-        // Anything member-typed that is not listed here survives deletion.
-        OnboardingStore().saveMonthlyStandardHours(nil)
-
-        // The saved algorithm audit (founder ruling G2) — platforms, ratings,
-        // commitments the member gave in `AuditFlowView`. Purged through
-        // `AuditResultStore`, the one door between `AuditResult` and disk,
-        // rather than a bare key removal, so this line can't drift from the
-        // store's own notion of what "cleared" means (see its `clear()`).
-        AuditResultStore().clear()
-
-        // task #42 — MEMBER DATA. Clarity Slice 1: the member's standing
-        // intention and the record of what happened to their committed windows.
-        IntentionStore().clear()
-        ScheduledOccurrenceStore().clear()
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.clarityOccurrenceWatermark)
+        // MUST BE LAST. The assignments above have didSet observers that write
+        // back to the store; sweeping before them would be partially undone,
+        // and it would look correct in review.
+        //
+        // No list of keys, deliberately — a hand-maintained inventory drifted
+        // and left session history standing while the deletion dialog named it
+        // (task #42). This reads the live suite instead, so keys nobody
+        // remembered and runtime-constructed schedule keys go too.
+        AppGroupPurge.everything()
     }
 
     // MARK: - Conditional Routing
