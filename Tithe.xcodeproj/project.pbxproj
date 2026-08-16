@@ -21,6 +21,8 @@
 		HM100018 /* HomeInsight.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100008 /* HomeInsight.swift */; };
 		HM100019 /* HomeInsightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HM100009 /* HomeInsightTests.swift */; };
 		AAA9IM04 /* ImagerySlotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM04 /* ImagerySlotTests.swift */; };
+		WTNC0001 /* WitnessCandidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTNC0002 /* WitnessCandidate.swift */; };
+		WTNC0003 /* WitnessRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTNC0004 /* WitnessRuleTests.swift */; };
 		AAA9IM03 /* EditorialImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM03 /* EditorialImageView.swift */; };
 		AAA9IM02 /* ImageryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM02 /* ImageryService.swift */; };
 		AAA9IM01 /* ImagerySlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM01 /* ImagerySlot.swift */; };
@@ -415,6 +417,8 @@
 		BBB9IM03 /* EditorialImageView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EditorialImageView.swift; sourceTree = "<group>"; };
 		BBB9IM02 /* ImageryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImageryService.swift; sourceTree = "<group>"; };
 		BBB9IM01 /* ImagerySlot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImagerySlot.swift; sourceTree = "<group>"; };
+		WTNC0002 /* WitnessCandidate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WitnessCandidate.swift; sourceTree = "<group>"; };
+		WTNC0004 /* WitnessRuleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WitnessRuleTests.swift; sourceTree = "<group>"; };
 		01A62F558E917A5A38D1557B /* SessionLiveActivityController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SessionLiveActivityController.swift; path = Tithe/Services/SessionLiveActivityController.swift; sourceTree = SOURCE_ROOT; };
 		02C9DE145F2D4BC33245CDA7 /* NotificationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotificationService.swift; path = Tithe/Services/NotificationService.swift; sourceTree = SOURCE_ROOT; };
 		074231F80F634C271D66B0A7 /* CommunityPieceReaderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommunityPieceReaderView.swift; sourceTree = "<group>"; };
@@ -1049,6 +1053,7 @@
 				944B53474DEA8E0AEA5B8949 /* LedgerNarrative.swift */,
 				BBB9IM01 /* ImagerySlot.swift */,
 				BBB9AR01 /* AuditResult.swift */,
+				WTNC0002 /* WitnessCandidate.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -1243,6 +1248,7 @@
 				HM100007 /* HomeViewTests.swift */,
 				HM100009 /* HomeInsightTests.swift */,
 				BBB9AR02 /* AuditResultStoreTests.swift */,
+				WTNC0004 /* WitnessRuleTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1601,6 +1607,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				WTNC0001 /* WitnessCandidate.swift in Sources */,
 				AAA9IM03 /* EditorialImageView.swift in Sources */,
 				AAA9IM02 /* ImageryService.swift in Sources */,
 				AAA9IM01 /* ImagerySlot.swift in Sources */,
@@ -1806,6 +1813,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				WTNC0003 /* WitnessRuleTests.swift in Sources */,
 				AAA9IM04 /* ImagerySlotTests.swift in Sources */,
 				AAAMF002 /* ManifestoTests.swift in Sources */,
 				AAASIT01 /* SignInThresholdTests.swift in Sources */,
