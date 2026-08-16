@@ -5,8 +5,10 @@ import Foundation
 /// What happened to one committed window on one date. A RECORD, never a
 /// consequence: nothing here charges, carries, notifies or nudges.
 ///
-/// MEMBER DATA — deletion inventory, task #42. NOT YET PURGED as of this
-/// commit; that wiring is Task 6 of this lane.
+/// MEMBER DATA — deletion inventory, task #42. Purged on account deletion by
+/// `OnboardingState.reset()` (the live path, called from `SettingsView` right
+/// after `authService.deleteAccount()`); `OnboardingStore.clear()` carries the
+/// same purge for its own test suite, though it has no production caller.
 struct ScheduledOccurrence: Codable, Equatable {
     var scheduleID: UUID
     /// Start-of-day for the date this occurrence belongs to.

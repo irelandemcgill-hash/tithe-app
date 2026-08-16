@@ -12,8 +12,10 @@ import Foundation
 /// protect it. It does NOT hold shielded apps or the stake — those belong to
 /// Terms, and a member changing either has not changed their intention.
 ///
-/// MEMBER DATA — deletion inventory, task #42. NOT YET PURGED as of this
-/// commit; that wiring is Task 6 of this lane.
+/// MEMBER DATA — deletion inventory, task #42. Purged on account deletion by
+/// `OnboardingState.reset()` (the live path, called from `SettingsView` right
+/// after `authService.deleteAccount()`); `OnboardingStore.clear()` carries the
+/// same purge for its own test suite, though it has no production caller.
 struct Intention: Codable, Equatable {
 
     /// Why an intention cannot be committed. `nil` means every guard is
