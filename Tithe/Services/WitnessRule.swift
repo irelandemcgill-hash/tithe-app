@@ -41,4 +41,66 @@ enum WitnessRule {
         let deadline = incurredAt.addingTimeInterval(Double(windowDays) * 86_400)
         return candidate.date <= deadline
     }
+
+    /// What a posted transaction does to an existing match.
+    enum Reconciliation: Equatable {
+        /// The same transfer, now settled. Replaces the provisional match.
+        case updated(WitnessMatch)
+        /// The posted form contradicts the sighting — the obligation
+        /// re-surfaces.
+        case withdrawn
+        /// Unrelated to this match.
+        case unchanged
+    }
+
+    /// The earliest qualifying credit, or nil.
+    ///
+    /// `alreadySpent` carries the transaction ids that have settled other
+    /// obligations. One transfer settles one obligation — without this, a
+    /// single $25 movement would clear an entire backlog of $25 stakes.
+    static func firstMatch(
+        among candidates: [WitnessCandidate],
+        destinationAccountID: String,
+        obligationID: String,
+        obligationAmount: Double,
+        incurredAt: Date,
+        alreadySpent: Set<String>
+    ) -> WitnessMatch? {
+        candidates
+            .filter { candidate in
+                // BOTH ids, not just one. When a PENDING sighting settled an
+                // obligation and its POSTED form arrives, the posted row carries
+                // a different transactionID — checking only that id would let the
+                // same transfer settle a second obligation.
+                if alreadySpent.contains(candidate.transactionID) { return false }
+                if let pendingID = candidate.pendingTransactionID,
+                   alreadySpent.contains(pendingID) { return false }
+                return true
+            }
+            .filter { settles(candidate: $0,
+                              destinationAccountID: destinationAccountID,
+                              obligationAmount: obligationAmount,
+                              incurredAt: incurredAt) }
+            .min(by: { $0.date < $1.date })
+            .map {
+                WitnessMatch(obligationID: obligationID,
+                             transactionID: $0.transactionID,
+                             amount: $0.magnitude,
+                             wasPending: $0.isPending)
+            }
+    }
+
+    /// Resolves a posted transaction against a match made while it was pending.
+    ///
+    /// Plaid sets `pending_transaction_id` on the posted form. Ignoring it
+    /// would witness one transfer twice: once pending, once posted.
+    static func reconcile(existing: WitnessMatch, posted: WitnessCandidate) -> Reconciliation {
+        guard posted.pendingTransactionID == existing.transactionID else { return .unchanged }
+        guard posted.isMoneyIn,
+              abs(posted.magnitude - existing.amount) < 0.005 else { return .withdrawn }
+        return .updated(WitnessMatch(obligationID: existing.obligationID,
+                                     transactionID: posted.transactionID,
+                                     amount: posted.magnitude,
+                                     wasPending: false))
+    }
 }

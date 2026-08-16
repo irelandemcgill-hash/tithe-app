@@ -100,6 +100,114 @@ final class WitnessRuleTests: XCTestCase {
     func testACreditAtTheExactMomentOfTheObligationSettles() {
         XCTAssertTrue(matches(.fixture(amount: -25, date: Self.incurred)))
     }
+
+    // MARK: Choosing among candidates
+
+    func testTheEarliestQualifyingCreditWins() {
+        let early = WitnessCandidate.fixture(transactionID: "early", amount: -25,
+                                             date: Self.incurred.addingTimeInterval(3_600))
+        let late = WitnessCandidate.fixture(transactionID: "late", amount: -25,
+                                            date: Self.incurred.addingTimeInterval(90_000))
+
+        let match = WitnessRule.firstMatch(among: [late, early],
+                                           destinationAccountID: "acct-1",
+                                           obligationID: "ob-1",
+                                           obligationAmount: Self.obligation,
+                                           incurredAt: Self.incurred,
+                                           alreadySpent: [])
+
+        XCTAssertEqual(match?.transactionID, "early",
+                       "the member's first qualifying transfer is the one that settled it")
+    }
+
+    func testATransactionThatAlreadySettledSomethingCannotSettleAnother() {
+        let candidate = WitnessCandidate.fixture(transactionID: "txn-1", amount: -25,
+                                                 date: Self.incurred.addingTimeInterval(3_600))
+
+        XCTAssertNil(WitnessRule.firstMatch(among: [candidate],
+                                            destinationAccountID: "acct-1",
+                                            obligationID: "ob-2",
+                                            obligationAmount: Self.obligation,
+                                            incurredAt: Self.incurred,
+                                            alreadySpent: ["txn-1"]),
+                     "one transfer settles one obligation — otherwise a single $25 movement clears a whole backlog")
+    }
+
+    func testThePostedFormOfAnAlreadySpentPendingSightingCannotSettleAnother() {
+        // The pending sighting "pending-1" already settled ob-1. Its posted form
+        // arrives under a DIFFERENT transactionID — checking only that id would
+        // let one transfer settle a second obligation.
+        let posted = WitnessCandidate.fixture(transactionID: "posted-1",
+                                              pendingTransactionID: "pending-1",
+                                              amount: -25,
+                                              date: Self.incurred.addingTimeInterval(3_600))
+
+        XCTAssertNil(WitnessRule.firstMatch(among: [posted],
+                                            destinationAccountID: "acct-1",
+                                            obligationID: "ob-2",
+                                            obligationAmount: Self.obligation,
+                                            incurredAt: Self.incurred,
+                                            alreadySpent: ["pending-1"]),
+                     "the same transfer, seen twice, still settles once")
+    }
+
+    func testNoQualifyingCandidateProducesNoMatch() {
+        XCTAssertNil(WitnessRule.firstMatch(among: [.fixture(amount: 25)],
+                                            destinationAccountID: "acct-1",
+                                            obligationID: "ob-1",
+                                            obligationAmount: Self.obligation,
+                                            incurredAt: Self.incurred,
+                                            alreadySpent: []))
+    }
+
+    func testAMatchOnAPendingSightingIsMarkedProvisional() {
+        let pending = WitnessCandidate.fixture(amount: -25,
+                                               date: Self.incurred.addingTimeInterval(3_600),
+                                               isPending: true)
+        XCTAssertEqual(WitnessRule.firstMatch(among: [pending],
+                                              destinationAccountID: "acct-1",
+                                              obligationID: "ob-1",
+                                              obligationAmount: Self.obligation,
+                                              incurredAt: Self.incurred,
+                                              alreadySpent: [])?.wasPending,
+                       true)
+    }
+
+    // MARK: Pending becomes posted — one sighting, not two
+
+    func testThePostedFormOfAKnownSightingUpdatesTheMatchRatherThanDuplicatingIt() {
+        let existing = WitnessMatch(obligationID: "ob-1", transactionID: "pending-1",
+                                    amount: 25, wasPending: true)
+        let posted = WitnessCandidate.fixture(transactionID: "posted-1",
+                                              pendingTransactionID: "pending-1",
+                                              amount: -25, isPending: false)
+
+        XCTAssertEqual(WitnessRule.reconcile(existing: existing, posted: posted),
+                       .updated(WitnessMatch(obligationID: "ob-1", transactionID: "posted-1",
+                                             amount: 25, wasPending: false)),
+                       "the same transfer, now settled — it must not read as a second payment")
+    }
+
+    func testAPostedAmountThatNoLongerMatchesWithdrawsTheMatch() {
+        let existing = WitnessMatch(obligationID: "ob-1", transactionID: "pending-1",
+                                    amount: 25, wasPending: true)
+        let posted = WitnessCandidate.fixture(transactionID: "posted-1",
+                                              pendingTransactionID: "pending-1",
+                                              amount: -19, isPending: false)
+
+        XCTAssertEqual(WitnessRule.reconcile(existing: existing, posted: posted), .withdrawn,
+                       "the obligation re-surfaces — the same integrity-bound pattern SettlementService already uses")
+    }
+
+    func testAPostedTransactionUnrelatedToTheMatchLeavesItAlone() {
+        let existing = WitnessMatch(obligationID: "ob-1", transactionID: "pending-1",
+                                    amount: 25, wasPending: true)
+        let unrelated = WitnessCandidate.fixture(transactionID: "posted-9",
+                                                 pendingTransactionID: "pending-9",
+                                                 amount: -25, isPending: false)
+
+        XCTAssertEqual(WitnessRule.reconcile(existing: existing, posted: unrelated), .unchanged)
+    }
 }
 
 extension WitnessCandidate {
