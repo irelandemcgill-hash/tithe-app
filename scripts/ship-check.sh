@@ -1099,7 +1099,34 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   merge-base 966 — clarity-intention +38, witness +21 — never either
 #   side's literal. 966 + 38 + 21 = 1025. The witness lane branched
 #   BEFORE the clarity merge, which is why its own floor read 987.
-MIN_IOS_TESTS=1025
+# 2026-08-13 deletion-purge lane (task #42, founder ruling: nothing survives
+#   account deletion): +6 = 1031.
+#   SettingsView:445 promised "session history, and all associated data" while
+#   OnboardingState.reset() cleared ~15 of 68 App Group keys by hand-written
+#   enumeration — its own comment admitted "anything member-typed that is not
+#   listed here survives deletion." The RED run named 15 survivors, including
+#   tithe.session.history (the phrase in the dialog), tithe.preset.presets,
+#   tithe.onboarding.destinationName, all three tithe.ledger.* keys reset()
+#   never touched, and a runtime-built tithe.schedule.<uuid> key.
+#   AppGroupPurge sweeps every tithe.-prefixed key read from the LIVE suite,
+#   never from a list. An enumeration cannot be right here twice over: it drifts,
+#   and it cannot NAME dynamic tithe.schedule.<id> keys at all.
+#   Pins, each mutation-verified:
+#     - an INVENTED key (tithe.some.future.feature) is purged. Regressing to an
+#       enumeration kills this and the dynamic-key pin together.
+#     - non-tithe. keys survive: a UserDefaults suite inherits global-domain
+#       values, so an unfiltered sweep would reach outside the app's own data.
+#     - reset() end-to-end leaves ZERO tithe. keys. Moving the sweep to the
+#       first line of reset() resurrected exactly the 7 keys backed by didSet
+#       observers — the ordering is load-bearing, not stylistic, and that list
+#       is the proof.
+#   remainingTitheKeys() subtracts the REGISTRATION domain. A fresh empty suite
+#   reports 6 tithe.* keys (audio, haptics, 4 notification toggles) that
+#   TitheApp/NotificationService register process-wide; without that filter the
+#   emptiness assertion could never pass even against correct code — a red that
+#   proves nothing. The removal sweep stays unfiltered: removeObject on a
+#   non-persisted key is a harmless no-op.
+MIN_IOS_TESTS=1031
 MIN_BACKEND_TESTS=18
 
 FAILED=0
