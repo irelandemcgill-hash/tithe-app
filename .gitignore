@@ -36,3 +36,7 @@ Archives/
 
 # Claude Code subagent/session worktrees — never commit
 .claude/worktrees/
+
+# Design comps: durable on disk, deliberately not in git (47MB of HTML + screenshots).
+# Source of record is the claude.ai/design boards; this is the working copy lanes read.
+scratchpad/
