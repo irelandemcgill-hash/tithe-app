@@ -167,14 +167,6 @@ private struct AuditHistoryRow: View {
 
 struct ClarityHomeView: View {
     @State private var showAudit = false
-    @Environment(\.colorScheme) private var colorScheme
-
-    /// Pull-based, like `auditService.fetchAuditHistory()` above and
-    /// `DashboardHabitCard`'s own queries — `IntentionStore` is not
-    /// observable, so this re-reads on every render rather than caching.
-    private var intention: Intention? {
-        IntentionStore().load()
-    }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -215,12 +207,6 @@ struct ClarityHomeView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(TitheColors.surface)
                 .cornerRadius(TitheRadius.md)
-
-                // Intention capture (Clarity Slice 1, Task 7). Appended, not
-                // inserted — added alongside the existing three, per scope.
-                // Same container/tokens/rhythm as the two VStack cards above:
-                // no new corner radius, no new shadow, no new geometry.
-                intentionCard
             }
             .padding(.horizontal, TitheSpacing.xxl)
             .padding(.top, TitheSpacing.md)
@@ -232,80 +218,5 @@ struct ClarityHomeView: View {
         .fullScreenCover(isPresented: $showAudit) {
             AuditRetakeView()
         }
-    }
-
-    // MARK: - Intention capture card (Clarity Slice 1, Task 7)
-    //
-    // No comp exists for this card — it borrows the exact container, tokens,
-    // and spacing rhythm the audit-entry and patterns cards above already
-    // use. A designed version is a separate conversation with the founder.
-
-    @ViewBuilder
-    private var intentionCard: some View {
-        VStack(alignment: .leading, spacing: TitheSpacing.sm) {
-            if let intention {
-                // The member's own sentence — primary, never paraphrased,
-                // never truncated. Same slot/style the title occupies below
-                // in the empty state; `.fixedSize` lets it wrap in full.
-                Text(intention.statement)
-                    .font(TitheTypography.headlineSmall)
-                    .foregroundColor(TitheColors.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(commitmentSummary(for: intention))
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                // Binding rule (brand review): present UNCONDITIONALLY, never
-                // gated on how the member's record looks. A revise/retire
-                // affordance that only appears when someone is falling behind
-                // IS the judgment — it says "you are not meeting your goal"
-                // without using the words. Review inherits this rule too.
-                //
-                // STAGED: no editor/retirement screen exists yet (no comp) —
-                // wiring is a follow-up task. The affordance is real and
-                // always shown; only its destination is pending.
-                Button {
-                } label: {
-                    Text("Revise or retire")
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(
-                            colorScheme == .dark
-                                ? TitheColors.skye.opacity(TitheOpacity.heavy)
-                                : TitheColors.rouge
-                        )
-                }
-                .padding(.top, TitheSpacing.sm)
-            } else {
-                Text("What do you want your attention to build?")
-                    .font(TitheTypography.headlineSmall)
-                    .foregroundColor(TitheColors.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("One sentence, a window, and the days you'll protect it.")
-                    .font(TitheTypography.bodySmall)
-                    .foregroundColor(TitheColors.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                // STAGED: no capture screen exists yet (no comp) — wiring is
-                // a follow-up task. The CTA is real and always shown; only
-                // its destination is pending.
-                SolidPill(title: "Name it") { }
-                    .padding(.top, TitheSpacing.sm)
-            }
-        }
-        .padding(TitheSpacing.xl)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TitheColors.surface)
-        .cornerRadius(TitheRadius.md)
-    }
-
-    /// "Mon, Wed, Fri, 9:00 AM – 10:30 AM" — reuses the app-wide
-    /// `Date.formattedTimeRange(to:)` (StartingSchedule.swift) rather than a
-    /// new formatter, and `Calendar.current.shortWeekdaySymbols`, the same
-    /// Sunday-first indexing `ScheduleEditorView`'s day picker uses.
-    private func commitmentSummary(for intention: Intention) -> String {
-        let dayNames = intention.days.sorted().map { Calendar.current.shortWeekdaySymbols[$0 - 1] }
-        let timeRange = intention.windowStart.formattedTimeRange(to: intention.windowEnd)
-        return "\(dayNames.joined(separator: ", ")), \(timeRange)"
     }
 }
