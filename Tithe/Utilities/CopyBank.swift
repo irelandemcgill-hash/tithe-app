@@ -1754,4 +1754,34 @@ enum CopyBank {
         sessionComplete.randomElement() ?? sessionComplete[0]
     }
 
+
+    // ============================================================
+    // MARK: 12. Witness Consent (Slice 2, Task 4)
+    // ============================================================
+    // Founder-authored 2026-08-16, transcribed EXACTLY — D2 (revised) in
+    // .planning/DECISIONS-2026-08-16-witness-slice-2.md. A paraphrase is a
+    // rulings violation, not a style choice; WitnessConsentCopyTests pins
+    // every line verbatim. Each sentence is a promise the code keeps:
+    // "30 days" because days_requested is pinned at 30 (linkTokenRequest.js);
+    // "cannot move your money" because no transfer callable exists, ever
+    // (Ruling H); "discard the rest" binds Slice 3's match-and-discard.
+    // approved
+
+    enum WitnessConsent {
+        /// The headline of the consent moment.
+        static let headline = "Tithe looks. It never touches."
+
+        /// What access is being granted.
+        static let access = "Tithe gets read-only access to the financial account you link."
+
+        /// The window and the two refusals.
+        static let window = "We look back 30 days to verify your transfer. We cannot move your money, and we do not keep your transaction history."
+
+        /// What is kept.
+        static let retention = "Once the transfer is matched, we keep that match and discard the rest."
+
+        /// The action. Sentence case per the active-UI-label convention.
+        static let cta = "Link savings or brokerage account"
+    }
+
 }

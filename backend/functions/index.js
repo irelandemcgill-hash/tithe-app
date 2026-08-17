@@ -109,8 +109,18 @@ const plaidConfig = new Configuration({
 
 const plaidClient = new PlaidApi(plaidConfig);
 
+const {
+  buildLinkTokenRequest,
+  buildRelinkTokenRequest,
+  buildTransactionsConsentTokenRequest,
+} = require("./linkTokenRequest.js");
+
 /**
  * Create a Plaid Link token for the iOS app.
+ *
+ * The request shape lives in linkTokenRequest.js (pure, table-tested):
+ * auth required; identity + transactions required-if-supported; transactions
+ * capped at the 30-day privacy floor. Witness Slice 2, Task 1.
  *
  * Callable — Firebase Auth verified automatically.
  * Response: { linkToken: string }
@@ -125,24 +135,7 @@ exports.createLinkToken = onCall(
     const userId = request.auth.uid;
 
     try {
-      const tokenRequest = {
-        user: { client_user_id: userId },
-        client_name: "Tithe",
-        products: ["auth"],
-        required_if_supported_products: ["identity"],
-        country_codes: ["US"],
-        language: "en",
-      };
-
-      // Only include redirect_uri if configured in Plaid Dashboard
-      if (process.env.PLAID_REDIRECT_URI) {
-        tokenRequest.redirect_uri = process.env.PLAID_REDIRECT_URI;
-      }
-
-      // Register webhook URL so Plaid sends item status events
-      if (process.env.PLAID_WEBHOOK_URL) {
-        tokenRequest.webhook = process.env.PLAID_WEBHOOK_URL;
-      }
+      const tokenRequest = buildLinkTokenRequest(userId, process.env);
 
       const response = await plaidClient.linkTokenCreate(tokenRequest);
 
@@ -154,11 +147,12 @@ exports.createLinkToken = onCall(
   }
 );
 
-// NOTE: The legacy Plaid-based `initiateTransfer` export was removed (2026-05-31).
-// The live money-movement path is Dwolla me-to-me (`initiateDwollaTransfer` below),
-// which the iOS app calls. The old Plaid `transferCreate` function was never called
-// by the client and is intentionally deleted to remove a dead, auth'd money-path
-// endpoint. If a Plaid-direct transfer is ever needed again, restore from git history.
+// NOTE: The legacy Plaid-based `initiateTransfer` export was removed (2026-05-31),
+// and the Dwolla me-to-me rail that replaced it was itself deleted entirely on
+// 2026-08-06 (`7c93a00`) after being priced out. Under Ruling H (2026-08-13) Tithe
+// moves no money at all: the member transfers between their own accounts and Tithe
+// witnesses it afterward, read-only, via Plaid Transactions (see
+// .planning/specs/2026-08-13-witness-design.md). No transfer callable exists, ever.
 
 /**
  * Exchange a public token for an access token and store it securely.
@@ -354,8 +348,15 @@ exports.verifyAccountOwnership = onCall(
 );
 
 /**
- * Create a Plaid Link token in "update mode" for re-authenticating a stale bank connection.
- * Called when ITEM_LOGIN_REQUIRED error is received (bank revoked access, password changed, etc.).
+ * Create a Plaid Link token in "update mode" for an existing connection.
+ *
+ * Two variants, chosen by the client (shapes live in linkTokenRequest.js,
+ * pure and table-tested — witness Slice 2, Task 2):
+ *  · default — routine re-authentication (ITEM_LOGIN_REQUIRED: bank revoked
+ *    access, password changed, etc.). Carries no consent request.
+ *  · data.requestTransactionsConsent === true — asks the Item for the
+ *    Transactions consent (additional_consented_products, 30-day floor),
+ *    invoked from the D1 prompt at the member's next obligation.
  *
  * Callable — Firebase Auth verified automatically.
  * Response: { linkToken: string }
@@ -385,18 +386,10 @@ exports.createRelinkToken = onCall(
 
       const accessToken = relinkItem.data().accessToken;
 
-      // Create link token in update mode — user re-authenticates with their bank
-      const tokenRequest = {
-        user: { client_user_id: userId },
-        client_name: "Tithe",
-        country_codes: ["US"],
-        language: "en",
-        access_token: accessToken,
-      };
-
-      if (process.env.PLAID_REDIRECT_URI) {
-        tokenRequest.redirect_uri = process.env.PLAID_REDIRECT_URI;
-      }
+      const tokenRequest =
+        request.data && request.data.requestTransactionsConsent === true
+          ? buildTransactionsConsentTokenRequest(userId, accessToken, process.env)
+          : buildRelinkTokenRequest(userId, accessToken, process.env);
 
       const response = await plaidClient.linkTokenCreate(tokenRequest);
       return { linkToken: response.data.link_token };

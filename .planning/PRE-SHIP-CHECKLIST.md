@@ -90,6 +90,16 @@ iOS 26.2 simulator runtime. Today it is verified as a raster (pixel pins in
 - [ ] Every data type collected is declared in the App Store privacy nutrition label,
       and nothing undeclared is collected. **Plaid Transactions-level access must be
       reflected before submission.**
+      **Staged 2026-08-16 (witness Slice 2, Task 5)** — `Tithe/PrivacyInfo.xcprivacy` now
+      declares 9 types incl. the new **Other Financial Info** (transaction access; Payment
+      Info already covered the linked-account identifiers). The founder-run ASC questionnaire
+      must declare, all as *linked to identity, not used for tracking, App Functionality*:
+      Name · Email Address · User ID · Physical Address · Crash Data ·
+      Product Interaction (also Analytics) · Other Data Types · **Payment Info** ·
+      **Other Financial Info** ← the one ASC almost certainly lacks today.
+      ASC wording for Other Financial Info if asked: read-only transaction data from the
+      member's linked savings account, used solely to verify the member's own transfer
+      (match-and-discard server-side; only the matched transaction's id/amount/date is kept).
 - [ ] Calendar usage string is accurate and the denial path is graceful.
       Key: `NSCalendarsFullAccessUsageDescription` (`Tithe/Info.plist:32`).
 - [ ] HealthKit usage strings are accurate and the denial paths are graceful.
