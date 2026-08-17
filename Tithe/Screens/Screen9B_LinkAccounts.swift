@@ -248,7 +248,31 @@ struct Screen9B_LinkAccounts: View {
             .padding(.horizontal, Space.xl)
             .padding(.top, Space.lg)
 
-            Spacer().frame(height: 40)
+            Spacer().frame(height: 28)
+
+            // The consent moment — founder's lines of record (CopyBank §12,
+            // D2 revised). The witness observes this account read-only; the
+            // copy states the four facts the code keeps. Strings come from
+            // CopyBank ONLY — WitnessConsentCopyTests pins them verbatim.
+            VStack(alignment: .leading, spacing: 10) {
+                Text(CopyBank.WitnessConsent.headline)
+                    .font(AppFont.labelStrong)
+                    .foregroundColor(AppColor.ink)
+                ForEach([CopyBank.WitnessConsent.access,
+                         CopyBank.WitnessConsent.window,
+                         CopyBank.WitnessConsent.retention], id: \.self) { line in
+                    Text(line)
+                        .font(AppFont.bodySmall)
+                        .foregroundColor(AppColor.ink62)
+                        .multilineTextAlignment(.leading)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Space.xl)
+
+            Spacer().frame(height: 28)
 
             if let account = state.linkedDestinationAccount {
                 linkedAccountBadge(account)
@@ -264,7 +288,9 @@ struct Screen9B_LinkAccounts: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 44)
             } else {
-                linkAccountButton(label: "Connect \(state.destinationType == .savings ? "Savings" : "Investment") Account") {
+                // The founder's CTA of record (D2) — deliberately not the
+                // adaptive "Connect Savings/Investment Account" label.
+                linkAccountButton(label: CopyBank.WitnessConsent.cta) {
                     destinationLinkError = nil
                     bankService.linkingPurpose = .destination
                     Task { await bankService.fetchLinkToken() }
