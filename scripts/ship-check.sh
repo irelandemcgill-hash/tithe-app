@@ -1126,7 +1126,14 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   emptiness assertion could never pass even against correct code — a red that
 #   proves nothing. The removal sweep stays unfiltered: removeObject on a
 #   non-persisted key is a harmless no-op.
-MIN_IOS_TESTS=1031
+# 2026-08-17 keychain-purge (FINDING-2026-08-16-keychain-survives-deletion): +4 = 1035
+#   DeleteAccountKeychainPurgeTests — the deletion path's local bank-data sweep
+#   (AuthService.purgeLocalBankData) clears both role keys, the legacy key, and
+#   the App Group copy; the legacy-only clear left the linked bank account on
+#   the device after Delete Account. Merge note: witness-slice-2 branched
+#   before this lane and carries its own +6 (1031→1037); on merge the floor is
+#   the sum of both deltas over the merge-base → 1041, not either literal.
+MIN_IOS_TESTS=1035
 MIN_BACKEND_TESTS=18
 
 FAILED=0

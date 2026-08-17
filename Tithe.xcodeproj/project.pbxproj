@@ -16,6 +16,7 @@
 		AAA9IN02 /* IntentionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN02 /* IntentionTests.swift */; };
 		AAAPURG1 /* AppGroupPurge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBPURG1 /* AppGroupPurge.swift */; };
 		AAAPURG2 /* AppGroupPurgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBPURG2 /* AppGroupPurgeTests.swift */; };
+		AAAKCPG1 /* DeleteAccountKeychainPurgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBKCPG1 /* DeleteAccountKeychainPurgeTests.swift */; };
 		AAA9SO01 /* ScheduledOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO01 /* ScheduledOccurrence.swift */; };
 		AAA9SO02 /* ScheduledOccurrenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO02 /* ScheduledOccurrenceTests.swift */; };
 		AAA9SO03 /* ScheduledOccurrenceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO03 /* ScheduledOccurrenceStore.swift */; };
@@ -419,6 +420,7 @@
 		BBB9IN03 /* IntentionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionStore.swift; sourceTree = "<group>"; };
 		BBBPURG1 /* AppGroupPurge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroupPurge.swift; sourceTree = "<group>"; };
 		BBBPURG2 /* AppGroupPurgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroupPurgeTests.swift; sourceTree = "<group>"; };
+		BBBKCPG1 /* DeleteAccountKeychainPurgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeleteAccountKeychainPurgeTests.swift; sourceTree = "<group>"; };
 		BBB9SO01 /* ScheduledOccurrence.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduledOccurrence.swift; sourceTree = "<group>"; };
 		BBB9SO02 /* ScheduledOccurrenceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduledOccurrenceTests.swift; sourceTree = "<group>"; };
 		BBB9SO03 /* ScheduledOccurrenceStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduledOccurrenceStore.swift; sourceTree = "<group>"; };
@@ -1279,6 +1281,7 @@
 				BBB9SO02 /* ScheduledOccurrenceTests.swift */,
 				WTNC0004 /* WitnessRuleTests.swift */,
 				BBBPURG2 /* AppGroupPurgeTests.swift */,
+				BBBKCPG1 /* DeleteAccountKeychainPurgeTests.swift */,
 			);
 			path = TitheTests;
 			sourceTree = "<group>";
@@ -1861,6 +1864,7 @@
 				AAA9AR02 /* AuditResultStoreTests.swift in Sources */,
 				AAA9IN02 /* IntentionTests.swift in Sources */,
 				AAAPURG2 /* AppGroupPurgeTests.swift in Sources */,
+				AAAKCPG1 /* DeleteAccountKeychainPurgeTests.swift in Sources */,
 				AAA9SO02 /* ScheduledOccurrenceTests.swift in Sources */,
 				AAA50001 /* AppGroupTests.swift in Sources */,
 				AAA50002 /* OnboardingStoreTests.swift in Sources */,
