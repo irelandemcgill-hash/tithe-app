@@ -6,7 +6,7 @@
 > tracker. If another doc disagrees with this one about *current state*, this one wins — and
 > fix the other doc.
 
-**Last updated:** 2026-08-17 · **Launch target:** ⚠️ **Aug 10 SLIPPED — no new date set** (founder ruling 2026-08-06 after the whole-product audit found 7 P0s; see [`AUDIT-2026-08-06.md`](AUDIT-2026-08-06.md)) · **Branch:** `ui-ux-audit-polish` (**pushed — synced with origin @ `5efddb0`**, 74 commits pushed 2026-08-16 after nine days local-only; **`main` is 266 behind and untouched — nothing from this branch has ever landed there**)
+**Last updated:** 2026-08-17 · **Launch target:** ⚠️ **Aug 10 SLIPPED — no new date set** (founder ruling 2026-08-06 after the whole-product audit found 7 P0s; see [`AUDIT-2026-08-06.md`](AUDIT-2026-08-06.md)) · **Branch:** `ui-ux-audit-polish` (**pushed — synced with origin @ `55570d1`**, incl. the witness-slice-2 merge `11c9968`; **`main` is 266 behind and untouched — nothing from this branch has ever landed there**)
 
 > **Reconciliation note, 2026-08-16.** Two competing status docs had accumulated against this
 > file's own "never a competing second copy" rule. `STATUS-2026-08-13-launch-gap.md` has been
