@@ -262,6 +262,14 @@ class FakeCollectionRef extends FakeQuery {
   get id() {
     return this.path.split("/").pop();
   }
+  /** The parent DOCUMENT ref, or null for a root collection — mirrors the
+   *  real SDK so `itemDoc.ref.parent.parent` (the webhook's user lookup)
+   *  works against the fake. */
+  get parent() {
+    const segments = this.path.split("/");
+    if (segments.length < 2) return null;
+    return new FakeDocRef(this._store, segments.slice(0, -1).join("/"));
+  }
   doc(id) {
     const docId = id === undefined ? `auto-id-${this._store._nextAutoId()}` : normalizePath(id);
     return new FakeDocRef(this._store, `${this.path}/${docId}`);
@@ -273,11 +281,39 @@ class FakeCollectionRef extends FakeQuery {
   }
 }
 
+class FakeCollectionGroupQuery extends FakeQuery {
+  /** Matches documents in ANY collection named `groupId`, at any depth —
+   *  the real collectionGroup semantics the plaidWebhook lookup relies on. */
+  _matchingEntries() {
+    const matches = [];
+    for (const [path, data] of this._store.docs) {
+      const segments = path.split("/");
+      if (segments.length < 2) continue;
+      if (segments[segments.length - 2] !== this._collectionPath) continue;
+      if (this._filters.every((f) => matchesFilter(data, f))) matches.push([path, data]);
+    }
+    matches.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return matches.slice(0, this._limit);
+  }
+  where(field, op, value) {
+    const q = new FakeCollectionGroupQuery(this._store, this._collectionPath,
+      [...this._filters, { field, op, value }], this._limit);
+    return q;
+  }
+  limit(n) {
+    return Object.assign(
+      new FakeCollectionGroupQuery(this._store, this._collectionPath, this._filters, n));
+  }
+}
+
 class FakeFirestore {
   constructor() {
     this.docs = new Map();
     this._getErrors = new Map();
     this._autoIdCounter = 0;
+  }
+  collectionGroup(groupId) {
+    return new FakeCollectionGroupQuery(this, normalizePath(groupId), [], undefined);
   }
   doc(path) {
     const normalized = normalizePath(path);

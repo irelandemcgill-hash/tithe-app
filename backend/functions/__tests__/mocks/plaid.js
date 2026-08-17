@@ -17,6 +17,7 @@ const __plaidApiMocks = {
   processorTokenCreate: jest.fn(async () => ({ data: { processor_token: "mock-processor-token" } })),
   itemRemove: jest.fn(async () => ({ data: {} })),
   sandboxPublicTokenCreate: jest.fn(async () => ({ data: { public_token: "mock-public-token" } })),
+  webhookVerificationKeyGet: jest.fn(async () => ({ data: { key: null } })),
 };
 
 class Configuration {

@@ -1549,9 +1549,39 @@ exports.plaidWebhook = onRequest(
 
     console.log(`[plaidWebhook] Received: ${webhook_type} / ${webhook_code} for item ${item_id}`);
 
-    // Handle ITEM and AUTH webhooks — ignore others gracefully
-    if (webhook_type !== "ITEM" && webhook_type !== "AUTH") {
+    // Handle ITEM, AUTH and TRANSACTIONS webhooks — ignore others gracefully
+    if (webhook_type !== "ITEM" && webhook_type !== "AUTH" && webhook_type !== "TRANSACTIONS") {
       console.log(`[plaidWebhook] Ignoring webhook_type: ${webhook_type}`);
+      res.status(200).json({ received: true });
+      return;
+    }
+
+    // TRANSACTIONS — the witness's push signal (Slice 3, Task 2).
+    // SYNC_UPDATES_AVAILABLE marks the item as having fresh data; the next
+    // witnessCheck drains it via the cursor. THE HANDLER READS NO
+    // TRANSACTIONS — it flips one hint flag and leaves. Legacy-flow codes
+    // (INITIAL_UPDATE etc.) are acknowledged and ignored: the pipe is
+    // cursor-driven, so they carry no information it needs.
+    if (webhook_type === "TRANSACTIONS") {
+      try {
+        if (webhook_code === "SYNC_UPDATES_AVAILABLE") {
+          const itemQuery = await db.collectionGroup("plaidItems")
+            .where("itemId", "==", item_id)
+            .limit(1)
+            .get();
+          if (!itemQuery.empty) {
+            await itemQuery.docs[0].ref.update({ syncReady: true });
+            console.log(`[plaidWebhook] syncReady=true for item ${item_id}`);
+          } else {
+            console.warn(`[plaidWebhook] No user found for item_id: ${item_id}`);
+          }
+        } else {
+          console.log(`[plaidWebhook] Ignoring TRANSACTIONS/${webhook_code}`);
+        }
+      } catch (err) {
+        console.error(`[plaidWebhook] Error processing TRANSACTIONS/${webhook_code}:`, err.message);
+        // Still return 200 — Plaid retries on non-2xx.
+      }
       res.status(200).json({ received: true });
       return;
     }
