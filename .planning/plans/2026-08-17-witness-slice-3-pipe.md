@@ -71,9 +71,18 @@ obligation (`amount` and `method` are verified; incurred time and settlement sta
 are not). **Task 4's callable takes the obligation's parameters FROM THE CLIENT**, so
 this verification only decides what the stored match can cross-reference.
 
-- [ ] Find the Swift writer of the consequences mirror; enumerate its fields with
-      file:line evidence into the closeout notes. If `settledAt`/incurred time are
-      absent server-side, note it for Slice 4's design — do not add fields here.
+- [x] **VERIFIED 2026-08-17 — the assumption was wrong, and the design survives it:**
+      no call site in `Tithe/`, `TitheWatch/`, or the extensions writes
+      `users/{uid}/consequences` today. The rules comment ("ConsequenceService
+      writes these", firestore.rules:66) is stale — current `ConsequenceService.swift`
+      holds no Firestore write. Consequences live in SwiftData ONLY.
+      Consequence for this lane: `witnessCheck` MUST take the obligation's
+      parameters from the client (already the design, §4) — the server cannot
+      discover obligations. Consequence beyond this lane, **flagged for founder**:
+      `onConsequenceRecord` (index.js:687) triggers on a collection nothing
+      populates, so the community stats shards' `redirectDelta` may never have
+      been fed by consequences — the public "given to date" pipeline may be
+      dormant. Verify before trusting any community total. Not this lane's fix.
 
 ### Task 1 — the Node witness rule, pin-for-pin with Swift
 
