@@ -9,11 +9,31 @@ The re-link consent prompt surfaces when an obligation needs witnessing — the
 moment consent has a visible purpose. Members without pending obligations are
 never interrupted. (The spec's default proposal, ratified.)
 
-## D2 — Consent copy: REVISE BEFORE BUILDING
+## D2 — Consent copy: RESOLVED — founder's lines delivered 2026-08-16
 
-The drafted four-sentence copy is **not** approved. Task 4 of the plan
-**holds** until the founder supplies or edits the lines. Tasks 1–3 proceed —
-they are copy-free (token request, re-link variant, consent record).
+The founder supplied the copy verbatim (working session, same day), replacing
+the declined draft. The lines of record:
 
-The four *facts* the final copy must still carry are unchanged (spec §4):
-read-only · one account · 30 days · match-and-discard.
+> **Tithe looks. It never touches.**
+>
+> Tithe gets read-only access to the bank account you link.
+>
+> We look back 30 days to verify your transfer. We cannot move your money,
+> and we do not keep your transaction history.
+>
+> Once the transfer is matched, we keep that match and discard the rest.
+>
+> CTA: **Link savings or brokerage account**
+
+Fact check against spec §4 — all four present: read-only ("looks / never
+touches", "read-only access") · one account ("the bank account you link") ·
+30 days ("we look back 30 days") · match-and-discard ("keep that match and
+discard the rest"). Task 4 is UNBLOCKED.
+
+**Recorded observation (not a block):** the CTA names "savings or brokerage."
+Brokerage/investment destinations are institutions where Plaid transaction
+visibility can be limited or absent — those members land on the attestation
+path, permanently marked, per Ruling C. Consistent with the existing
+destination surface (LinkedAccountStore documents "savings/investment
+account"); flagged so Slice 4's attestation work counts brokerage among its
+expected populations, not an edge case.
