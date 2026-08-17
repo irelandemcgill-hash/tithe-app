@@ -12,11 +12,14 @@ never interrupted. (The spec's default proposal, ratified.)
 ## D2 — Consent copy: RESOLVED — founder's lines delivered 2026-08-16
 
 The founder supplied the copy verbatim (working session, same day), replacing
-the declined draft. The lines of record:
+the declined draft. **Revised by the founder minutes later, before any code
+carried it:** "the bank account you link" → "the financial account you link"
+(squares the access line with the savings-or-brokerage CTA). The lines of
+record, as revised:
 
 > **Tithe looks. It never touches.**
 >
-> Tithe gets read-only access to the bank account you link.
+> Tithe gets read-only access to the financial account you link.
 >
 > We look back 30 days to verify your transfer. We cannot move your money,
 > and we do not keep your transaction history.
@@ -26,7 +29,7 @@ the declined draft. The lines of record:
 > CTA: **Link savings or brokerage account**
 
 Fact check against spec §4 — all four present: read-only ("looks / never
-touches", "read-only access") · one account ("the bank account you link") ·
+touches", "read-only access") · one account ("the financial account you link") ·
 30 days ("we look back 30 days") · match-and-discard ("keep that match and
 discard the rest"). Task 4 is UNBLOCKED.
 
