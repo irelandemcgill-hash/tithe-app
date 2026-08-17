@@ -22,6 +22,7 @@ const __plaidApiMocks = {
     data: { added: [], modified: [], removed: [], next_cursor: "cursor-0", has_more: false },
   })),
   transactionsRefresh: jest.fn(async () => ({ data: { request_id: "mock-refresh" } })),
+  itemGet: jest.fn(async () => ({ data: { item: { consented_products: [] } } })),
 };
 
 class Configuration {
