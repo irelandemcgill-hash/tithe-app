@@ -143,12 +143,25 @@ engine touches no Firestore.
 
 ### Task 4 — witnessCheck: refresh, sync, match, discard
 
-**What:** the callable — auth'd; takes `{obligationID, amount, incurredAt,
-windowDays}`; consented-item guard; `/transactions/refresh` (on-demand,
-`PRODUCTS_NOT_SUPPORTED` → `refreshUnsupported`, continue to sync anyway); sync via
-Task 3; match via Task 1; persist cursor always + match if found to
-`users/{uid}/witness/{obligationID}`; return
-`match | noMatch | notConsented | refreshUnsupported`.
+> **CORRECTED 2026-08-17 before RED — two deviations from the sketch:**
+> - **The callable does NOT accept `windowDays`.** A client-supplied window
+>   would let a compromised client widen the collision surface until an
+>   unrelated same-amount transfer matched. The window is the SERVER'S law:
+>   `WINDOW_DAYS` in witnessRule.js, founder-tunable, in both languages.
+> - **The consent guard's authority is Plaid's `consented_products`**
+>   (verified verbatim from /item/get docs: products "the user has consented
+>   to ... via Data Transparency Messaging"). Guard order: the plaidItem
+>   doc's `transactionsConsented` flag short-circuits; when absent, ONE
+>   /item/get asks Plaid, and a true answer is written back to the doc —
+>   a backend-reported fact, exactly spec position 3.2's authority. No flag,
+>   no consent, ZERO transaction calls.
+
+**What (as corrected):** the callable — auth'd; takes `{obligationID, amount,
+incurredAt}`; consent guard as above; `/transactions/refresh` best-effort
+(`PRODUCTS_NOT_SUPPORTED` → flagged, sync continues); sync via Task 3; match via
+Task 1 with the spent-set loaded from `users/{uid}/witness/*`; persist cursor
+always + the match if found to `users/{uid}/witness/{obligationID}`; return
+`{outcome: "match"|"noMatch"|"notConsented", refreshUnsupported: bool, match?}`.
 
 - [ ] **RED, the §3.3 pin FIRST:** after a full match cycle, enumerate the fake
       Firestore — the ONLY new documents are the witness match and the cursor
