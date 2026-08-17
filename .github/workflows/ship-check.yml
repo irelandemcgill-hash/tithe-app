@@ -3,6 +3,17 @@ name: ship-check
 on:
   push:
     branches: [main, ui-ux-audit-polish]
+    # Docs-only pushes must not bill two xcodebuild passes at macOS 10x.
+    # A run is skipped only when EVERY changed file matches — any code file
+    # in the push still triggers the full gate. Added 2026-08-17 after the
+    # Actions quota ran dry on Aug 13 and every run since died unstarted
+    # on the billing wall (runner never assigned, 0 steps).
+    paths-ignore:
+      - '.planning/**'
+      - '**.md'
+      - 'docs/**'
+      - 'substack-drafts/**'
+      - 'tithe-intelligence-briefs/**'
   pull_request:
   workflow_dispatch:
 
