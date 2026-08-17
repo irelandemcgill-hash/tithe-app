@@ -18,6 +18,10 @@ const __plaidApiMocks = {
   itemRemove: jest.fn(async () => ({ data: {} })),
   sandboxPublicTokenCreate: jest.fn(async () => ({ data: { public_token: "mock-public-token" } })),
   webhookVerificationKeyGet: jest.fn(async () => ({ data: { key: null } })),
+  transactionsSync: jest.fn(async () => ({
+    data: { added: [], modified: [], removed: [], next_cursor: "cursor-0", has_more: false },
+  })),
+  transactionsRefresh: jest.fn(async () => ({ data: { request_id: "mock-refresh" } })),
 };
 
 class Configuration {
