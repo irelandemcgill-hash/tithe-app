@@ -115,10 +115,24 @@ this verification only decides what the stored match can cross-reference.
 
 ### Task 3 — the sync engine: cursor, pagination, candidate filter
 
-**What:** `transactionsSync.js` — `syncCandidates(plaidClient, item, accountId)`:
-loop `/transactions/sync` from the stored cursor until `!has_more`, filter to the
-destination account's credits, return `{candidates, nextCursor, removedIds}`.
-Candidates exist only in memory.
+> **DOCS VERIFIED 2026-08-17 (the mandated check) — two mechanics the sketch lacked:**
+> - `removed` entries are OBJECTS: `{transaction_id, account_id}` — not bare ids.
+> - **`TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION`**: if the underlying data
+>   mutates mid-drain, "the entire pagination request loop must be restarted
+>   beginning with the cursor for the first page" — the ORIGINAL stored cursor,
+>   not the failed page's. Bounded restarts, then throw.
+> - Cursor persistence rule, quoted: store the cursor "only after successfully
+>   processing all pages for a complete update batch" — the engine RETURNS the
+>   final cursor and the caller persists it after the drain; the engine never
+>   writes Firestore.
+
+**What (as corrected):** `transactionsSync.js` — `syncCandidates(plaidClient,
+accessToken, storedCursor, destinationAccountID)`: loop `/transactions/sync` until
+`!has_more`, restart from the ORIGINAL cursor on mid-drain mutation (bounded),
+filter added+modified to the destination account's credits, map to the rule's
+candidate shape (dates = UTC midnight epoch of Plaid's `date`), return
+`{candidates, nextCursor, removedIds}`. Candidates exist only in memory; the
+engine touches no Firestore.
 
 - [ ] **RED:** multi-page pagination drains to `!has_more` *(mutant: read one page —
       the silent-truncation killer)* · cursor threads through pages and returns the
