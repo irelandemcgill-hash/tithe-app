@@ -147,6 +147,135 @@ exports.createLinkToken = onCall(
   }
 );
 
+const { firstMatch } = require("./witnessRule.js");
+const { syncCandidates } = require("./transactionsSync.js");
+
+/**
+ * witnessCheck — the witness's one act. Slice 3, Task 4.
+ *
+ * The member says "I made the transfer for this obligation"; Tithe looks,
+ * read-only, and answers match | noMatch | notConsented. Ruling H holds:
+ * nothing here moves, holds, or instructs — and nothing here SETTLES either;
+ * wiring a match to ConsequenceRecord is Slice 4, pinned out of this slice.
+ *
+ * The §3.3 property, enforced by witnessCheck.test.js as an enumeration of
+ * the database: after a full cycle the only new document is the match
+ * (users/{uid}/witness/{obligationID}); candidates die in this function.
+ *
+ * Trust boundary: the client supplies WHAT to check (obligationID, amount,
+ * incurredAt — the member's own obligation) but never HOW: the matching
+ * window is the server's law (witnessRule.WINDOW_DAYS), and consent is
+ * Plaid's fact (consented_products via /item/get, written back to the item
+ * doc once true — the backend-reported authority of Slice 2's spec §3.2).
+ *
+ * Response: { outcome: "match"|"noMatch"|"notConsented",
+ *             refreshUnsupported: bool, match? }
+ */
+exports.witnessCheck = onCall(
+  { region: "us-central1" },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", "Sign-in required");
+    }
+    const userId = request.auth.uid;
+
+    const { obligationID, amount, incurredAt } = request.data ?? {};
+    if (typeof obligationID !== "string" || obligationID.length === 0) {
+      throw new HttpsError("invalid-argument", "obligationID is required");
+    }
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+      throw new HttpsError("invalid-argument", "amount must be a positive number");
+    }
+    if (typeof incurredAt !== "number" || !Number.isFinite(incurredAt)) {
+      throw new HttpsError("invalid-argument", "incurredAt must be an epoch-seconds number");
+    }
+    // Deliberately NOT read: request.data.windowDays. See trust boundary above.
+
+    try {
+      const itemsSnap = await db
+        .collection("users").doc(userId).collection("plaidItems").get();
+      const itemDoc = newestPlaidItem(itemsSnap);
+      if (!itemDoc) {
+        return { outcome: "notConsented", refreshUnsupported: false };
+      }
+      const item = itemDoc.data();
+
+      // Consent guard — no consent, no transaction calls, full stop.
+      let consented = item.transactionsConsented === true;
+      if (!consented) {
+        const itemResp = await plaidClient.itemGet({ access_token: item.accessToken });
+        const consentedProducts = itemResp.data.item?.consented_products ?? [];
+        if (consentedProducts.includes("transactions")) {
+          // Plaid reported it; the doc now carries the fact (spec 3.2).
+          await itemDoc.ref.update({ transactionsConsented: true });
+          consented = true;
+        }
+      }
+      if (!consented) {
+        return { outcome: "notConsented", refreshUnsupported: false };
+      }
+      if (!item.accountId) {
+        throw new HttpsError("failed-precondition",
+          "The linked item has no destination account id");
+      }
+
+      // Refresh — best-effort latency collapse; never a reason to fail.
+      let refreshUnsupported = false;
+      try {
+        await plaidClient.transactionsRefresh({ access_token: item.accessToken });
+      } catch (err) {
+        if (err?.response?.data?.error_code === "PRODUCTS_NOT_SUPPORTED") {
+          refreshUnsupported = true;
+        } else {
+          console.warn("[witnessCheck] refresh failed (continuing to sync):", err.message);
+        }
+      }
+
+      const { candidates, nextCursor } = await syncCandidates(
+        plaidClient, item.accessToken, item.transactionsCursor ?? null, item.accountId);
+
+      // One transfer settles one obligation — the spent-set is PERSISTED.
+      const witnessSnap = await db
+        .collection("users").doc(userId).collection("witness").get();
+      const alreadySpent = new Set();
+      witnessSnap.forEach((d) => {
+        const w = d.data();
+        if (w.transactionID) alreadySpent.add(w.transactionID);
+        if (w.pendingTransactionID) alreadySpent.add(w.pendingTransactionID);
+      });
+
+      const match = firstMatch(
+        candidates, item.accountId, obligationID, amount, incurredAt, alreadySpent);
+
+      // The cursor persists ONLY after the full drain (Plaid's own rule),
+      // and regardless of outcome — progress is not conditional on a match.
+      if (nextCursor) {
+        await itemDoc.ref.update({ transactionsCursor: nextCursor });
+      }
+
+      if (!match) {
+        return { outcome: "noMatch", refreshUnsupported };
+      }
+
+      const matched = candidates.find((c) => c.transactionID === match.transactionID);
+      await db.collection("users").doc(userId).collection("witness")
+        .doc(obligationID).set({
+          transactionID: match.transactionID,
+          pendingTransactionID: matched?.pendingTransactionID ?? null,
+          amount: match.amount,
+          wasPending: match.wasPending,
+          matchedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+      return { outcome: "match", refreshUnsupported, match };
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      console.error("[witnessCheck] error:", error.message);
+      throw new HttpsError("internal", "Witness check failed");
+    }
+  }
+);
+
 // NOTE: The legacy Plaid-based `initiateTransfer` export was removed (2026-05-31),
 // and the Dwolla me-to-me rail that replaced it was itself deleted entirely on
 // 2026-08-06 (`7c93a00`) after being priced out. Under Ruling H (2026-08-13) Tithe
@@ -1549,9 +1678,39 @@ exports.plaidWebhook = onRequest(
 
     console.log(`[plaidWebhook] Received: ${webhook_type} / ${webhook_code} for item ${item_id}`);
 
-    // Handle ITEM and AUTH webhooks — ignore others gracefully
-    if (webhook_type !== "ITEM" && webhook_type !== "AUTH") {
+    // Handle ITEM, AUTH and TRANSACTIONS webhooks — ignore others gracefully
+    if (webhook_type !== "ITEM" && webhook_type !== "AUTH" && webhook_type !== "TRANSACTIONS") {
       console.log(`[plaidWebhook] Ignoring webhook_type: ${webhook_type}`);
+      res.status(200).json({ received: true });
+      return;
+    }
+
+    // TRANSACTIONS — the witness's push signal (Slice 3, Task 2).
+    // SYNC_UPDATES_AVAILABLE marks the item as having fresh data; the next
+    // witnessCheck drains it via the cursor. THE HANDLER READS NO
+    // TRANSACTIONS — it flips one hint flag and leaves. Legacy-flow codes
+    // (INITIAL_UPDATE etc.) are acknowledged and ignored: the pipe is
+    // cursor-driven, so they carry no information it needs.
+    if (webhook_type === "TRANSACTIONS") {
+      try {
+        if (webhook_code === "SYNC_UPDATES_AVAILABLE") {
+          const itemQuery = await db.collectionGroup("plaidItems")
+            .where("itemId", "==", item_id)
+            .limit(1)
+            .get();
+          if (!itemQuery.empty) {
+            await itemQuery.docs[0].ref.update({ syncReady: true });
+            console.log(`[plaidWebhook] syncReady=true for item ${item_id}`);
+          } else {
+            console.warn(`[plaidWebhook] No user found for item_id: ${item_id}`);
+          }
+        } else {
+          console.log(`[plaidWebhook] Ignoring TRANSACTIONS/${webhook_code}`);
+        }
+      } catch (err) {
+        console.error(`[plaidWebhook] Error processing TRANSACTIONS/${webhook_code}:`, err.message);
+        // Still return 200 — Plaid retries on non-2xx.
+      }
       res.status(200).json({ received: true });
       return;
     }
