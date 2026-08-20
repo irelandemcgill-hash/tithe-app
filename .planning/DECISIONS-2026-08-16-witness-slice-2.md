@@ -40,3 +40,36 @@ path, permanently marked, per Ruling C. Consistent with the existing
 destination surface (LinkedAccountStore documents "savings/investment
 account"); flagged so Slice 4's attestation work counts brokerage among its
 expected populations, not an edge case.
+
+
+## D2 revision 2 — the comp is the copy of record (2026-08-20)
+
+The founder delivered a full redesign of the link-account screen as a Claude
+Design comp (project 1a5a0c37, "Tithe Link Account.dc.html") and directed its
+implementation. The comp REVISES the consent copy — comps are transcribed
+exactly, so these are the new lines of record:
+
+- Title: **"Link Your Financial Account"** (centered; was "Link your savings
+  account.")
+- The consent block becomes three icon rows. Row headlines:
+  1. "Tithe looks. It never touches."  (unchanged)
+  2. **"A 30 day look back"**          (new)
+  3. **"The match is all we keep"**    (new)
+  Body lines under each are UNCHANGED — all four required facts survive.
+- CTA: **"Link financial account"** (sentence case, Medium — replaces
+  "Link savings or brokerage account"; also ends the house-chrome uppercase
+  treatment on this button, resolving the open question from the Aug 20
+  simulator walk).
+- "I'll do this later" unchanged.
+
+Also specified by the comp, implemented with it: the account card with
+linked ("Ending ####") / pending ("Transfer pending") / unreadable ("Cannot
+be read", red) / none states — pending/unreadable are Slice 5 wiring, the
+card ships with the states supported; two-segment step indicator; 56pt pill
+CTA espresso #1E1515 on the --paper #FAF8F0 canvas (2026 token file).
+
+**Open for the designer/founder, recorded not ruled:** the comp's canvas is
+--paper #FAF8F0 and ink #1E1515 (the 2026 tokens); the app's current global
+tokens are bone #F1F1EB and ink #271B1B. This screen follows the comp
+exactly; whether paper/espresso become the global app surface is a separate
+retheme decision.
