@@ -230,52 +230,62 @@ struct Screen9B_LinkAccounts: View {
 
     private var linkDestinationContent: some View {
         VStack(spacing: 0) {
-            let label = state.destinationType.label
-            // Leading-aligned headline + sub, natural wrapping — matches the
-            // KYC sibling (Screen9A) pattern.
-            VStack(alignment: .leading, spacing: 12) {
-                AppText.displayTitle("Link your \(label) account.")
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text("This is where your tithe lands when you break focus early.")
-                    .font(AppFont.body)
-                    .foregroundColor(AppColor.ink62)
-                    .multilineTextAlignment(.leading)
-                    .lineSpacing(5)
-                    .fixedSize(horizontal: false, vertical: true)
+            // ── Comp: "Tithe Link Account.dc.html" (D2r2, 2026-08-20) ──
+            // Two-segment step indicator: checking (done) · destination
+            // (fills when the account links).
+            HStack(spacing: 8) {
+                Capsule().fill(AppColor.ink).frame(height: 3)
+                Capsule()
+                    .fill(state.linkedDestinationAccount != nil
+                          ? AppColor.ink : AppColor.ink.opacity(0.16))
+                    .frame(height: 3)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.xl)
-            .padding(.top, Space.lg)
+            .padding(.top, 4)
 
-            Spacer().frame(height: 28)
+            Spacer().frame(height: 26)
 
-            // The consent moment — founder's lines of record (CopyBank §12,
-            // D2 revised). The witness observes this account read-only; the
-            // copy states the four facts the code keeps. Strings come from
-            // CopyBank ONLY — WitnessConsentCopyTests pins them verbatim.
-            VStack(alignment: .leading, spacing: 10) {
-                Text(CopyBank.WitnessConsent.headline)
-                    .font(AppFont.labelStrong)
+            // Centered title block — Bold 32, tight tracking, balanced wrap.
+            VStack(spacing: 12) {
+                Text(CopyBank.WitnessConsent.title)
+                    .font(Font.custom(TitheTypography.Face.bold, size: 32, relativeTo: .title))
+                    .tracking(-0.96)
+                    .multilineTextAlignment(.center)
                     .foregroundColor(AppColor.ink)
-                ForEach([CopyBank.WitnessConsent.access,
-                         CopyBank.WitnessConsent.window,
-                         CopyBank.WitnessConsent.retention], id: \.self) { line in
-                    Text(line)
-                        .font(AppFont.bodySmall)
-                        .foregroundColor(AppColor.ink62)
-                        .multilineTextAlignment(.leading)
-                        .lineSpacing(4)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text("This is where your tithe lands when you break focus early.")
+                    .font(AppFont.bodyLarge)
+                    .foregroundColor(AppColor.ink62)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 34)
+
+            Spacer().frame(height: 34)
+
+            // The consent moment — three icon rows, the comp's structure.
+            // Strings come from CopyBank ONLY; WitnessConsentCopyTests pins
+            // every headline and body verbatim (D2r2).
+            VStack(alignment: .leading, spacing: 24) {
+                witnessRow(icon: "eye",
+                           title: CopyBank.WitnessConsent.headline,
+                           body: CopyBank.WitnessConsent.access)
+                witnessRow(icon: "clock.arrow.circlepath",
+                           title: CopyBank.WitnessConsent.windowTitle,
+                           body: CopyBank.WitnessConsent.window)
+                witnessRow(icon: "checkmark",
+                           title: CopyBank.WitnessConsent.retentionTitle,
+                           body: CopyBank.WitnessConsent.retention)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.xl)
 
-            Spacer().frame(height: 28)
+            Spacer().frame(height: 30)
 
             if let account = state.linkedDestinationAccount {
-                linkedAccountBadge(account)
+                witnessAccountCard(account, status: .linked)
+                    .padding(.horizontal, Space.xl)
             } else if isVerifyingDestination {
                 // Live destination linking holds here until the Dwolla funding
                 // source is confirmed — the account isn't "linked" until then.
@@ -288,13 +298,21 @@ struct Screen9B_LinkAccounts: View {
                 }
                 .frame(maxWidth: .infinity, minHeight: 44)
             } else {
-                // The founder's CTA of record (D2) — deliberately not the
-                // adaptive "Connect Savings/Investment Account" label.
-                linkAccountButton(label: CopyBank.WitnessConsent.cta) {
+                // The comp's pill CTA — 56pt capsule, espresso on paper-cream,
+                // sentence case (D2r2 ends the uppercase chrome here).
+                Button {
                     destinationLinkError = nil
                     bankService.linkingPurpose = .destination
                     Task { await bankService.fetchLinkToken() }
+                } label: {
+                    Text(CopyBank.WitnessConsent.cta)
+                        .font(Font.custom(TitheTypography.Face.medium, size: 17, relativeTo: .body))
+                        .foregroundColor(Color(hex: "F5F1EA"))  // comp btnFg
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(Capsule().fill(TitheColors.espressoDeep))
                 }
+                .buttonStyle(.plain)
+                .padding(.horizontal, Space.xl)
                 .onChange(of: bankService.linkState) { _, newState in
                     if case .ready = newState {
                         if bankService.mode == .mock {
@@ -414,6 +432,76 @@ struct Screen9B_LinkAccounts: View {
 
     // MARK: - Reusable Components
 
+    // MARK: - Witness Consent Comp Components (D2r2)
+
+    /// One consent row from the comp: 22pt stroke icon · Medium 17 headline ·
+    /// Roman 15 body at 62% ink.
+    private func witnessRow(icon: String, title: String, body: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 19, weight: .light))
+                .foregroundColor(AppColor.ink.opacity(0.8))
+                .frame(width: 22, height: 22)
+                .padding(.top, 1)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(AppFont.labelStrong)
+                    .foregroundColor(AppColor.ink)
+                Text(body)
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink62)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    /// The comp's account-card states. `linked` is wired today; `pending`
+    /// and `unreadable` are Slice 5's witness surfaces — the words are
+    /// already pinned in CopyBank so they cannot drift before wiring.
+    enum WitnessCardStatus { case linked, pending, unreadable }
+
+    /// The linked-account card from the comp: blue 34pt tile, name, tail.
+    private func witnessAccountCard(_ account: LinkedAccount,
+                                    status: WitnessCardStatus) -> some View {
+        let tail: String
+        let tailColor: Color
+        switch status {
+        case .linked:
+            tail = CopyBank.WitnessConsent.tailLinked(account.accountMask)
+            tailColor = AppColor.ink.opacity(0.66)
+        case .pending:
+            tail = CopyBank.WitnessConsent.tailPending
+            tailColor = AppColor.ink.opacity(0.66)
+        case .unreadable:
+            tail = CopyBank.WitnessConsent.tailUnreadable
+            tailColor = AppColor.oxblood  // #D32929 — the comp's unreadable red
+        }
+        return HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 9)
+                .fill(AppColor.babyBlue)
+                .frame(width: 34, height: 34)
+                .overlay(
+                    Image(systemName: "building.columns")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(TitheColors.espressoDeep)
+                )
+                .accessibilityHidden(true)
+            Text("\(account.institutionName) \(account.accountType.capitalized)")
+                .font(AppFont.bodyLarge)
+                .foregroundColor(AppColor.ink)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Text(tail)
+                .font(AppFont.bodySmall)
+                .foregroundColor(tailColor)
+                .monospacedDigit()
+        }
+        .padding(EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18))
+        .background(RoundedRectangle(cornerRadius: 16).fill(AppColor.ink.opacity(0.07)))
+    }
+
     private func linkedAccountBadge(_ account: LinkedAccount) -> some View {
         AccountCard(
             name: "\(account.institutionName) \(account.accountType.capitalized)",
@@ -494,7 +582,7 @@ struct Screen9B_LinkAccounts: View {
     }
 
     private var skipButton: some View {
-        QuietAction(title: "I'll do this later") {
+        QuietAction(title: CopyBank.WitnessConsent.later) {
             state.advance()
         }
         .frame(maxWidth: .infinity)

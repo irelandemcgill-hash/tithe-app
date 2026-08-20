@@ -1768,20 +1768,42 @@ enum CopyBank {
     // approved
 
     enum WitnessConsent {
-        /// The headline of the consent moment.
+        // D2 revision 2 (2026-08-20): the founder's Claude Design comp
+        // ("Tithe Link Account.dc.html", project 1a5a0c37) is the copy of
+        // record — three icon rows, each headline + body. Transcribed EXACTLY.
+
+        /// The screen title, centered per the comp.
+        static let title = "Link Your Financial Account"
+
+        /// Row 1 headline — the consent moment's thesis.
         static let headline = "Tithe looks. It never touches."
 
-        /// What access is being granted.
+        /// Row 1 body — what access is being granted.
         static let access = "Tithe gets read-only access to the financial account you link."
 
-        /// The window and the two refusals.
+        /// Row 2 headline.
+        static let windowTitle = "A 30 day look back"
+
+        /// Row 2 body — the window and the two refusals.
         static let window = "We look back 30 days to verify your transfer. We cannot move your money, and we do not keep your transaction history."
 
-        /// What is kept.
+        /// Row 3 headline.
+        static let retentionTitle = "The match is all we keep"
+
+        /// Row 3 body — what is kept.
         static let retention = "Once the transfer is matched, we keep that match and discard the rest."
 
-        /// The action. Sentence case per the active-UI-label convention.
-        static let cta = "Link savings or brokerage account"
+        /// The action. Sentence case, Medium, pill — NOT the uppercase house
+        /// chrome; the comp resolved that question (D2r2).
+        static let cta = "Link financial account"
+
+        /// The deferral beneath the CTA.
+        static let later = "I'll do this later"
+
+        // The account card's right-aligned tails — comp states, exact words.
+        static func tailLinked(_ last4: String) -> String { "Ending \(last4)" }
+        static let tailPending = "Transfer pending"
+        static let tailUnreadable = "Cannot be read"
     }
 
 }
