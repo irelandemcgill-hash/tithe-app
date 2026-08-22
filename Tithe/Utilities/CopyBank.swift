@@ -1784,4 +1784,25 @@ enum CopyBank {
         static let cta = "Link savings or brokerage account"
     }
 
+    // ============================================================
+    // MARK: 13. The Commitment (Slice 4, S4-2)
+    // ============================================================
+    // Replaces the ACH debit authorization. First person — the member's
+    // promise, which the session gate later holds them to. The number is
+    // WitnessRule.windowDays so the sentence can never drift from the code.
+    // FOUNDER GATE: draft of record until the founder rules the wording;
+    // counsel sees the final. CommitmentCopyTests pins it verbatim.
+    // pending review
+
+    enum Commitment {
+        static func statement(amount: Int) -> String {
+            "When I end a session early, I move $\(amount) from my checking to my savings within \(WitnessRule.windowDays) days. Tithe looks for the transfer. It never makes it."
+        }
+
+        /// The completion screen's one-line restatement — the member is the mover.
+        static func moves(amount: Int, destination: String) -> String {
+            "When focus breaks, you move $\(amount) from checking to \(destination)."
+        }
+    }
+
 }

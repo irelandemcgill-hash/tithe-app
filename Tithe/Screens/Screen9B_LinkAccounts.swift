@@ -27,9 +27,9 @@ struct Screen9B_LinkAccounts: View {
     /// Whether a Plaid Link sheet is actively presented.
     @State private var showingPlaidLink = false
 
-    /// Nacha/Dwolla require the user to authorize debits of their account. Captured
-    /// on the complete step, where the source/destination accounts and amount are known.
-    @State private var hasAuthorizedDebit = false
+    /// The member's own commitment (S4-2), captured on the complete step, where
+    /// the source/destination accounts and amount are known.
+    @State private var hasCommitted = false
 
     /// Set when the destination funding source could not be created (most often a
     /// non-ACH-routable brokerage/investment account). Surfaced on the destination
@@ -334,14 +334,10 @@ struct Screen9B_LinkAccounts: View {
 
     // MARK: - Complete
 
-    /// The exact ACH debit authorization shown to and accepted by the user. Written
-    /// verbatim to `tithe.poa.authorizationText` — the key SettlementService and
-    /// ConsequenceService already send to Dwolla on every transfer.
-    private var achAuthorizationText: String {
-        let amount = Int(state.titheAmount)
-        let source = state.linkedAccount?.displayName ?? "my linked checking account"
-        let destination = state.linkedDestinationAccount?.displayName ?? "my linked \(state.destinationType.label) account"
-        return "I authorize Tithe to debit \(source) $\(amount) each time I end a focus session early, and to transfer that amount to \(destination). This authorization stays in effect until I revoke it by removing my linked account in Settings or emailing support@takeyourtithe.com."
+    /// The commitment (S4-2). Written verbatim to `tithe.commitment.text` on
+    /// acceptance; the session gate enforces it.
+    private var commitmentText: String {
+        CopyBank.Commitment.statement(amount: Int(state.titheAmount))
     }
 
     private var completeContent: some View {
@@ -370,14 +366,9 @@ struct Screen9B_LinkAccounts: View {
 
             Spacer().frame(height: 24)
 
-            // The settlement line: only the $ amount carries the lone oxblood
-            // accent (the money moment); the rest stays ink.
-            (Text("When focus breaks, ")
+            // The settlement line: the member's own restatement of the commitment.
+            Text(CopyBank.Commitment.moves(amount: Int(state.titheAmount), destination: state.destinationType.label))
                 .foregroundColor(AppColor.ink62)
-             + Text("$\(Int(state.titheAmount))")
-                .foregroundColor(AppColor.oxblood)
-             + Text(" moves\nfrom checking to \(state.destinationType.label).")
-                .foregroundColor(AppColor.ink62))
                 .font(AppFont.body)
                 .multilineTextAlignment(.center)
                 .lineSpacing(5)
@@ -386,11 +377,11 @@ struct Screen9B_LinkAccounts: View {
             Spacer().frame(height: 28)
 
             TitheConsentRow(
-                isOn: $hasAuthorizedDebit,
-                accessibilityLabel: achAuthorizationText,
+                isOn: $hasCommitted,
+                accessibilityLabel: commitmentText,
                 onSuede: true
             ) {
-                Text(achAuthorizationText)
+                Text(commitmentText)
                     .font(AppFont.bodySmall)
                     .foregroundColor(AppColor.ink62)
                     .lineSpacing(4)
@@ -477,18 +468,16 @@ struct Screen9B_LinkAccounts: View {
                 }
 
             case .complete:
-                SolidPill(title: "Continue", isEnabled: hasAuthorizedDebit) {
-                    let authText = achAuthorizationText
-                    // Persist the exact authorization shown — consumed by SettlementService
-                    // and ConsequenceService on every transfer — plus an auditable
+                SolidPill(title: "Continue", isEnabled: hasCommitted) {
+                    // Persist the exact commitment shown, plus an auditable
                     // server-side consent record (IP + timestamp).
-                    UserDefaults.standard.set(authText, forKey: "tithe.poa.authorizationText")
-                    UserDefaults.standard.set(Date(), forKey: "tithe.poa.authorizationAcceptedAt")
-                    Task { await bankService.recordConsent(type: "ach_authorization", text: authText) }
+                    UserDefaults.standard.set(commitmentText, forKey: "tithe.commitment.text")
+                    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "tithe.commitment.acceptedAt")
+                    Task { await bankService.recordConsent(type: "ach_authorization", text: commitmentText) }
                     state.advance()
                 }
                 .padding(.horizontal, Space.xl)
-                .animation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion), value: hasAuthorizedDebit)
+                .animation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion), value: hasCommitted)
             }
         }
     }

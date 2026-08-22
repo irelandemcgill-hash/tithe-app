@@ -18,6 +18,7 @@
 		WCTS0001 /* WitnessConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCTS0002 /* WitnessConsentTests.swift */; };
 		SWTT0001 /* SettlementWitnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SWTT0002 /* SettlementWitnessTests.swift */; };
 		SGTT0001 /* SessionGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SGTT0002 /* SessionGateTests.swift */; };
+		CMCT0001 /* CommitmentCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CMCT0002 /* CommitmentCopyTests.swift */; };
 		OBPT0001 /* ObligationPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = OBPT0002 /* ObligationPolicyTests.swift */; };
 		AAAPURG1 /* AppGroupPurge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBPURG1 /* AppGroupPurge.swift */; };
 		AAAPURG2 /* AppGroupPurgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBPURG2 /* AppGroupPurgeTests.swift */; };
@@ -429,6 +430,7 @@
 		WCTS0002 /* WitnessConsentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WitnessConsentTests.swift; sourceTree = "<group>"; };
 		SWTT0002 /* SettlementWitnessTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettlementWitnessTests.swift; sourceTree = "<group>"; };
 		SGTT0002 /* SessionGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionGateTests.swift; sourceTree = "<group>"; };
+		CMCT0002 /* CommitmentCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommitmentCopyTests.swift; sourceTree = "<group>"; };
 		OBPT0002 /* ObligationPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ObligationPolicyTests.swift; sourceTree = "<group>"; };
 		BBB9IN03 /* IntentionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionStore.swift; sourceTree = "<group>"; };
 		BBBPURG1 /* AppGroupPurge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroupPurge.swift; sourceTree = "<group>"; };
@@ -1301,6 +1303,7 @@
 				WCTS0002 /* WitnessConsentTests.swift */,
 				SWTT0002 /* SettlementWitnessTests.swift */,
 				SGTT0002 /* SessionGateTests.swift */,
+				CMCT0002 /* CommitmentCopyTests.swift */,
 				OBPT0002 /* ObligationPolicyTests.swift */,
 				BBB9SO02 /* ScheduledOccurrenceTests.swift */,
 				WTNC0004 /* WitnessRuleTests.swift */,
@@ -1895,6 +1898,7 @@
 				WCTS0001 /* WitnessConsentTests.swift in Sources */,
 				SWTT0001 /* SettlementWitnessTests.swift in Sources */,
 				SGTT0001 /* SessionGateTests.swift in Sources */,
+				CMCT0001 /* CommitmentCopyTests.swift in Sources */,
 				OBPT0001 /* ObligationPolicyTests.swift in Sources */,
 				AAAPURG2 /* AppGroupPurgeTests.swift in Sources */,
 				AAA9SO02 /* ScheduledOccurrenceTests.swift in Sources */,
