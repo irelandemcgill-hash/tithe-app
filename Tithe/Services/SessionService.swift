@@ -71,6 +71,11 @@ final class SessionService: ObservableObject {
     /// reads this value; only its change matters.
     @Published private(set) var fitnessProgressRevision: Int = 0
 
+    /// Why the last start attempt was refused. Slice 5's surface reads this
+    /// to say so; nil after a successful start.
+    enum StartRefusal: Equatable { case lifecycleInProgress, obligationOutstanding }
+    @Published private(set) var lastStartRefusal: StartRefusal?
+
     // MARK: - Private State
 
     private var timerCancellable: AnyCancellable?
@@ -118,6 +123,10 @@ final class SessionService: ObservableObject {
     private let consequenceService: ConsequenceServiceProtocol
     private let shieldService: ShieldEnforcementProtocol
 
+    /// The teeth (S4-1). Injected so the gate is a pure input; the default
+    /// asks ObligationPolicy about the ledger.
+    private let obligationGate: () -> Bool
+
     /// Optional reference to CommunityService for writing session events to Firestore.
     /// Wired in TitheApp.init() in Plan 03. Guards at call sites prevent crashes when nil.
     var communityService: CommunityService?
@@ -142,12 +151,14 @@ final class SessionService: ObservableObject {
         store: SessionStoreProtocol = SessionStore(),
         notificationService: NotificationServiceProtocol = NotificationService.shared,
         consequenceService: ConsequenceServiceProtocol = NoOpConsequenceService(),
-        shieldService: ShieldEnforcementProtocol = ShieldEnforcementService()
+        shieldService: ShieldEnforcementProtocol = ShieldEnforcementService(),
+        obligationGate: @escaping () -> Bool = { ObligationPolicy.gatesNextSession(records: ConsequenceStore().outstandingOwed(), now: Date()) }
     ) {
         self.store = store
         self.notificationService = notificationService
         self.consequenceService = consequenceService
         self.shieldService = shieldService
+        self.obligationGate = obligationGate
         #if DEBUG
         applyDebugSessionPhaseIfNeeded()
         #endif
@@ -199,12 +210,21 @@ final class SessionService: ObservableObject {
         switch phase {
         case .idle, .setup, .completed, .earlyExit,
              .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
-            return true
+            break
         case .active, .earlyExitPending, .earlyExitConfirm,
              .fitnessExitDecision, .fitnessConsequenceActive:
             TitheLog.session.info("Session start (\(source.rawValue)) deferred — a session lifecycle is already in progress")
+            lastStartRefusal = .lifecycleInProgress
             return false
         }
+        // The teeth: an outstanding obligation holds the terms the member set.
+        if obligationGate() {
+            TitheLog.session.info("Session start (\(source.rawValue)) refused — an obligation is outstanding")
+            lastStartRefusal = .obligationOutstanding
+            return false
+        }
+        lastStartRefusal = nil
+        return true
     }
 
     /// Starts the session timer with the given parameters and applies shield enforcement.
