@@ -213,6 +213,17 @@ exports.witnessCheck = onCall(
       }
       const item = itemDoc.data();
 
+      // Item disconnected — the Plaid webhook already told us (ITEM_ERROR /
+      // ITEM_LOGIN_REQUIRED) and flagged the user doc. Report the precise
+      // reason as a capability and touch NOTHING at Plaid: itemGet,
+      // transactionsRefresh, and transactionsSync would all fail with the
+      // same ITEM_LOGIN_REQUIRED anyway.
+      const userSnap = await db.doc(`users/${userId}`).get();
+      const userFacts = userSnap.exists ? userSnap.data() : {};
+      if (userFacts.plaidNeedsRelink === true && userFacts.plaidRelinkItemId === item.itemId) {
+        return { outcome: "notConsented", refreshUnsupported: false, capability: "itemDisconnected" };
+      }
+
       // Consent guard — no consent, no transaction calls, full stop.
       let consented = item.transactionsConsented === true;
       if (!consented) {
@@ -262,11 +273,18 @@ exports.witnessCheck = onCall(
           const verdict = reconcile(
             { obligationID, transactionID: existing.transactionID, amount: existing.amount, wasPending: true },
             posted);
-          // Always persist the cursor after the drain, regardless of outcome.
-          if (nextCursor) await itemDoc.ref.update({ transactionsCursor: nextCursor });
+          // The witness-doc mutation lands FIRST, the cursor LAST — always
+          // persisted after the drain, regardless of outcome, but only once
+          // the doc write has actually landed. A failure between the two
+          // then leaves the cursor un-advanced, so the batch simply
+          // re-drains next check; the doc writes below are idempotent on
+          // retry. Reversed, a doc-write failure AFTER the cursor moved
+          // would strand a wasPending doc forever — its posted form is
+          // gone from the next drain.
           if (verdict.kind === "withdrawn") {
             // §3.3 still holds: this REMOVES a document, it never adds one.
             await witnessRef.delete();
+            if (nextCursor) await itemDoc.ref.update({ transactionsCursor: nextCursor });
             return { outcome: "withdrawn", refreshUnsupported, capability };
           }
           if (verdict.kind === "updated") {
@@ -277,6 +295,7 @@ exports.witnessCheck = onCall(
               wasPending: false,
               matchedAt: admin.firestore.FieldValue.serverTimestamp(),
             });
+            if (nextCursor) await itemDoc.ref.update({ transactionsCursor: nextCursor });
             return { outcome: "updated", refreshUnsupported, capability, match: verdict.match };
           }
           // kind === "unchanged" is unreachable here: `posted` was found by
@@ -299,13 +318,13 @@ exports.witnessCheck = onCall(
       const match = firstMatch(
         candidates, item.accountId, obligationID, amount, incurredAt, alreadySpent);
 
-      // The cursor persists ONLY after the full drain (Plaid's own rule),
-      // and regardless of outcome — progress is not conditional on a match.
-      if (nextCursor) {
-        await itemDoc.ref.update({ transactionsCursor: nextCursor });
-      }
-
       if (!match) {
+        // No witness-doc write on this path — the cursor persists
+        // immediately (Plaid's own rule: only after the full drain, but
+        // regardless of outcome — progress is not conditional on a match).
+        if (nextCursor) {
+          await itemDoc.ref.update({ transactionsCursor: nextCursor });
+        }
         return { outcome: "noMatch", refreshUnsupported, capability };
       }
 
@@ -318,6 +337,14 @@ exports.witnessCheck = onCall(
           wasPending: match.wasPending,
           matchedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
+
+      // Witness-doc mutation FIRST, cursor LAST — see the reconcile branch
+      // above for why: a failed cursor persist here just means the batch
+      // re-drains next check, while a failed witness write AFTER the
+      // cursor moved would silently lose the match forever.
+      if (nextCursor) {
+        await itemDoc.ref.update({ transactionsCursor: nextCursor });
+      }
 
       return { outcome: "match", refreshUnsupported, capability, match };
     } catch (error) {

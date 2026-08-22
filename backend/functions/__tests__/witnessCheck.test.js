@@ -279,4 +279,40 @@ describe("Slice 4 deltas — refresh flag, capability, reconcile", () => {
     expect(doc.transactionID).toBe("post-1");
     expect(doc.wasPending).toBe(false);
   });
+
+  test("an item flagged for relink reports capability itemDisconnected and touches no Plaid endpoint", async () => {
+    // Mutant that must die: ignore the relink flag.
+    await seedConsentedItem();
+    await db.doc(`users/${UID}`).set({
+      email: "wc@test", plaidNeedsRelink: true, plaidRelinkItemId: "item-1",
+    });
+    const res = await call();
+    expect(res.outcome).toBe("notConsented");
+    expect(res.capability).toBe("itemDisconnected");
+    expect(plaidMocks.itemGet).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsRefresh).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
+  });
+
+  test("reconcile persists the witness-doc mutation before the cursor — a failed write leaves the cursor un-advanced", async () => {
+    // Mutant that must die: restore the old order (cursor before the doc
+    // write). A doc-write failure must never leave the batch's progress
+    // marker advanced past the row it failed to record.
+    await seedConsentedItem();
+    plaidMocks.transactionsSync.mockResolvedValueOnce({
+      data: { added: [settlingTxn({ transaction_id: "pend-1", pending: true })],
+              modified: [], removed: [], next_cursor: "c-1", has_more: false },
+    });
+    expect((await call()).outcome).toBe("match");
+    expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-1");
+
+    plaidMocks.transactionsSync.mockResolvedValueOnce({
+      data: { added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1",
+                                    amount: -19, pending: false })],
+              modified: [], removed: [], next_cursor: "c-2", has_more: false },
+    });
+    db.__failNextWrite(`users/${UID}/witness/ob-1`, new Error("boom"));
+    await expect(call()).rejects.toMatchObject({ code: "internal" });
+    expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-1");
+  });
 });
