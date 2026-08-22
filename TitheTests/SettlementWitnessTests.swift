@@ -1,0 +1,113 @@
+import XCTest
+@testable import Tithe
+
+/// The witness is the savings rail (Slice 4, Task 8). Everything through
+/// the closure-injected seam; no network, no Keychain.
+@MainActor
+final class SettlementWitnessTests: XCTestCase {
+
+    private var store: ConsequenceStore!
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    override func setUp() {
+        super.setUp()
+        let suite = UserDefaults(suiteName: "SettlementWitnessTests-\(UUID().uuidString)")!
+        store = ConsequenceStore(defaults: suite)   // the store's injectable defaults, as ConsequenceStoreTests uses
+    }
+
+    private func owed() -> ConsequenceRecord {
+        let r = ConsequenceRecord(id: UUID(), triggeredAt: t0, method: .future,
+                                  amountOrGoal: 25, goalType: nil, outcome: .owed)
+        store.append(r)
+        return r
+    }
+
+    private func service(now: Date? = nil,
+                         witness: @escaping (ConsequenceRecord, Bool) async throws -> WitnessCheckResponse)
+    -> SettlementService {
+        SettlementService(consequenceStore: store, now: { now ?? self.t0.addingTimeInterval(3_600) },
+                          hasLinkedAccount: { true }, onWitnessCheck: witness)
+    }
+
+    func testAMatchSettlesTheRecordAndRecordsTheWitness() async {
+        let r = owed()
+        let match = WitnessMatch(obligationID: r.id.uuidString, transactionID: "txn-1", amount: 25, wasPending: false)
+        let s = service { _, refresh in
+            XCTAssertTrue(refresh, "the manual check is the billed one")
+            return WitnessCheckResponse(outcome: .match(match), refreshUnsupported: false, capability: .available)
+        }
+        let result = await s.settle(record: r, userId: "u1")
+        guard case .settled(let settled) = result else { return XCTFail("\(result)") }
+        XCTAssertEqual(settled.witnessedTransactionID, "txn-1")
+        XCTAssertNotNil(store.loadAll()[0].settledAt)
+    }
+
+    func testNoMatchClaimsAndStaysPending_GateLifted() async {
+        let r = owed()
+        let s = service { _, _ in WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available) }
+        let result = await s.settle(record: r, userId: "u1")
+        XCTAssertEqual(result, .pendingWitness)
+        let stored = store.loadAll()[0]
+        XCTAssertNotNil(stored.claimedAt)
+        XCTAssertNil(stored.settledAt, "never settled on a word alone")
+        XCTAssertFalse(ObligationPolicy.gatesNextSession(records: [stored], now: t0.addingTimeInterval(3_600)))
+    }
+
+    func testNotConsentedWithAvailableCapabilityDoesNotSettleOrAttest() async {
+        let r = owed()
+        let s = service { _, _ in WitnessCheckResponse(outcome: .notConsented, refreshUnsupported: false, capability: .notConsented) }
+        let result = await s.settle(record: r, userId: "u1")
+        XCTAssertEqual(result, .needsRelink)   // the D1 prompt path
+        XCTAssertNil(store.loadAll()[0].settledAt)
+    }
+
+    func testAttestIsRefusedWhereTheWitnessCanOperate() {
+        let r = owed()
+        let s = service { _, _ in fatalError("not called") }
+        XCTAssertEqual(s.attest(record: r, capability: .available), .attestationRefused)
+        XCTAssertNil(store.loadAll()[0].settledAt)
+    }
+
+    func testAttestSettlesUnverifiedWhereItCannot() {
+        let r = owed()
+        let s = service { _, _ in fatalError("not called") }
+        guard case .attested(let a) = s.attest(record: r, capability: .refreshUnsupported) else { return XCTFail() }
+        XCTAssertNotNil(a.attestedAt)
+        XCTAssertFalse(ObligationPolicy.countsTowardPublicTotal(a, now: t0.addingTimeInterval(3_600)))
+    }
+
+    func testMaintenanceLapsesAnExpiredClaimAndAutoChecksALiveOne() async {
+        let expired = owed()
+        store.update(id: expired.id) { ObligationPolicy.claim($0, now: self.t0) }
+        let live = ConsequenceRecord(id: UUID(), triggeredAt: t0.addingTimeInterval(6 * 86_400), method: .future,
+                                     amountOrGoal: 25, goalType: nil, outcome: .owed)
+        store.append(live)
+        store.update(id: live.id) { ObligationPolicy.claim($0, now: self.t0.addingTimeInterval(6 * 86_400)) }
+
+        var checked: [(UUID, Bool)] = []
+        let now = t0.addingTimeInterval(Double(WitnessRule.windowDays) * 86_400 + 60)
+        let s = service(now: now) { record, refresh in
+            checked.append((record.id, refresh))
+            return WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available)
+        }
+        await s.runWitnessMaintenance()
+
+        let records = Dictionary(uniqueKeysWithValues: store.loadAll().map { ($0.id, $0) })
+        XCTAssertNotNil(records[expired.id]?.lapsedAt, "the closed window lapsed")
+        XCTAssertNil(records[expired.id]?.claimedAt)
+        // Mutant that must die: auto-check with refresh:true — every foreground bills.
+        XCTAssertEqual(checked.map { $0.0 }, [live.id])
+        XCTAssertEqual(checked.map { $0.1 }, [false])
+    }
+
+    func testWithdrawnRevertsASettledRecord() async {
+        let r = owed()
+        store.update(id: r.id) { ObligationPolicy.apply(WitnessMatch(obligationID: r.id.uuidString, transactionID: "pend-1", amount: 25, wasPending: true), to: $0, now: self.t0) }
+        let s = service { _, _ in WitnessCheckResponse(outcome: .withdrawn, refreshUnsupported: false, capability: .available) }
+        await s.runWitnessMaintenance()
+        // Maintenance re-checks verified-while-pending records too; withdrawn reverts.
+        let stored = store.loadAll()[0]
+        XCTAssertNil(stored.settledAt)
+        XCTAssertEqual(ObligationPolicy.state(of: stored, now: t0), .outstanding)
+    }
+}

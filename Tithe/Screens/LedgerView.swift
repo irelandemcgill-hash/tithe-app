@@ -715,6 +715,19 @@ private struct FulfillSheet: View {
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .insufficientFunds(available: available) }
             case .failed, .notEligible:
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .generic }
+            case .attested(let updated):
+                // Unreachable from this sheet (it calls settle, never attest),
+                // but an attestation IS a settlement for the member.
+                onSettled(updated)
+            case .pendingWitness, .attestationRefused:
+                // Ruling H (Slice 4, Task 8). A claim the witness has not yet
+                // confirmed is neither a fulfillment nor a failure, and the
+                // real surfaces for it — pending / verified / attested and the
+                // refusal — are Slice 5 comps, founder-gated. Until they land
+                // this sheet must not claim a settlement it does not have, and
+                // must not offer "try again" on a live claim: that would
+                // re-bill a Refresh. So it stops working and stays put.
+                TitheLog.session.info("LedgerView settle: witness outcome with no Slice 4 surface — Slice 5 owns it")
             }
         }
     }
