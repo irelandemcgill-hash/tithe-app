@@ -23,46 +23,105 @@ struct WitnessCheckResponse: Equatable {
         /// The item has not granted the Transactions consent — the caller
         /// routes to the D1 prompt or the attestation path (Slice 4).
         case notConsented
+        /// A previously pending match's posted form disagreed with it but
+        /// still qualifies — the match is reconciled to the posted
+        /// transaction (Slice 4's reconcile).
+        case updated(WitnessMatch)
+        /// A previously pending match's posted form disagreed and no longer
+        /// qualifies — the obligation re-surfaces (Slice 4's reconcile).
+        case withdrawn
         /// Anything else, named. Treated by all callers as "not settled".
         case unknown(String)
     }
 
     let outcome: Outcome
     let refreshUnsupported: Bool
+    /// What the client may offer for this obligation right now (Task 2's
+    /// Ruling C attestation gate). Absent or unrecognized decodes to
+    /// `.available` — the SAFE default, because `.available` means
+    /// attestation is NOT offered; defaulting to a restrictive-sounding case
+    /// here would be the mistake that leaks attestation to members whose
+    /// bank can still be witnessed normally.
+    let capability: WitnessCapability
 
     /// Decode the callable's raw result (`HTTPSCallableResult.data`).
     static func decode(_ raw: Any?) -> WitnessCheckResponse {
         guard let dict = raw as? [String: Any],
               let outcomeString = dict["outcome"] as? String else {
-            return WitnessCheckResponse(outcome: .unknown(""), refreshUnsupported: false)
+            return WitnessCheckResponse(outcome: .unknown(""), refreshUnsupported: false, capability: .available)
         }
         let refreshUnsupported = dict["refreshUnsupported"] as? Bool ?? false
+        let capability = (dict["capability"] as? String).flatMap(WitnessCapability.init(rawValue:)) ?? .available
 
         switch outcomeString {
         case "match":
-            guard let payload = dict["match"] as? [String: Any],
-                  let obligationID = payload["obligationID"] as? String,
-                  let transactionID = payload["transactionID"] as? String,
-                  let amount = payload["amount"] as? Double,
-                  let wasPending = payload["wasPending"] as? Bool else {
+            guard let match = decodeMatch(dict["match"]) else {
                 // The server said match but the payload cannot be read —
                 // never invent the value that settles an obligation.
                 return WitnessCheckResponse(outcome: .unknown(outcomeString),
-                                            refreshUnsupported: refreshUnsupported)
+                                            refreshUnsupported: refreshUnsupported, capability: capability)
             }
-            let match = WitnessMatch(obligationID: obligationID,
-                                     transactionID: transactionID,
-                                     amount: amount,
-                                     wasPending: wasPending)
             return WitnessCheckResponse(outcome: .match(match),
-                                        refreshUnsupported: refreshUnsupported)
+                                        refreshUnsupported: refreshUnsupported, capability: capability)
         case "noMatch":
-            return WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: refreshUnsupported)
+            return WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: refreshUnsupported, capability: capability)
         case "notConsented":
-            return WitnessCheckResponse(outcome: .notConsented, refreshUnsupported: refreshUnsupported)
+            return WitnessCheckResponse(outcome: .notConsented, refreshUnsupported: refreshUnsupported, capability: capability)
+        case "withdrawn":
+            return WitnessCheckResponse(outcome: .withdrawn, refreshUnsupported: refreshUnsupported, capability: capability)
+        case "updated":
+            guard let match = decodeMatch(dict["match"]) else {
+                // Same discipline as "match": a malformed payload is unknown,
+                // never a fabricated settlement.
+                return WitnessCheckResponse(outcome: .unknown(outcomeString),
+                                            refreshUnsupported: refreshUnsupported, capability: capability)
+            }
+            return WitnessCheckResponse(outcome: .updated(match),
+                                        refreshUnsupported: refreshUnsupported, capability: capability)
         default:
             return WitnessCheckResponse(outcome: .unknown(outcomeString),
-                                        refreshUnsupported: refreshUnsupported)
+                                        refreshUnsupported: refreshUnsupported, capability: capability)
         }
+    }
+
+    /// The match-payload decode shared by `"match"` and `"updated"`. A
+    /// partial or malformed payload returns nil so the caller falls back to
+    /// `.unknown` — it never fabricates the value that settles an
+    /// obligation.
+    private static func decodeMatch(_ raw: Any?) -> WitnessMatch? {
+        guard let payload = raw as? [String: Any],
+              let obligationID = payload["obligationID"] as? String,
+              let transactionID = payload["transactionID"] as? String,
+              let amount = payload["amount"] as? Double,
+              let wasPending = payload["wasPending"] as? Bool else {
+            return nil
+        }
+        return WitnessMatch(obligationID: obligationID,
+                            transactionID: transactionID,
+                            amount: amount,
+                            wasPending: wasPending)
+    }
+}
+
+// MARK: - WitnessCheckService
+
+import FirebaseFunctions
+
+/// The callable wrapper. Thin: builds the payload (pinned) and decodes the
+/// answer (pinned). No UI, no persistence — SettlementService owns those.
+struct WitnessCheckService {
+    static func payload(for record: ConsequenceRecord, refresh: Bool) -> [String: Any] {
+        [
+            "obligationID": record.id.uuidString,
+            "amount": record.amountOrGoal,
+            "incurredAt": record.triggeredAt.timeIntervalSince1970,
+            "refresh": refresh,
+        ]
+    }
+
+    func check(obligation record: ConsequenceRecord, refresh: Bool) async throws -> WitnessCheckResponse {
+        let callable = Functions.functions().httpsCallable("witnessCheck")
+        let result = try await callable.call(Self.payload(for: record, refresh: refresh))
+        return WitnessCheckResponse.decode(result.data)
     }
 }
