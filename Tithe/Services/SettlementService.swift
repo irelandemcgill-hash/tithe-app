@@ -144,8 +144,16 @@ final class SettlementService: ObservableObject {
     private func settleSavings(record: ConsequenceRecord, userId: String) async -> SettleResult {
         guard hasLinkedAccount() else { return .needsRelink }
         let stamp = now()
-        let claimed = ObligationPolicy.claim(record, now: stamp)
-        consequenceStore.update(id: record.id) { _ in claimed }
+        // Fresh-transform: mutate the record as the store holds it NOW. The
+        // caller's `record` is a snapshot that may already be stale, and a
+        // wholesale `{ _ in claimed }` replacement would silently discard any
+        // field a concurrent writer changed since they read it.
+        var claimed = ObligationPolicy.claim(record, now: stamp)
+        consequenceStore.update(id: record.id) { fresh in
+            let updated = ObligationPolicy.claim(fresh, now: stamp)
+            claimed = updated
+            return updated
+        }
 
         let response: WitnessCheckResponse
         do {
@@ -161,12 +169,19 @@ final class SettlementService: ObservableObject {
     private func apply(_ response: WitnessCheckResponse, to record: ConsequenceRecord, now stamp: Date) -> SettleResult {
         switch response.outcome {
         case .match(let match), .updated(let match):
-            let settled = ObligationPolicy.apply(match, to: record, now: stamp)
-            consequenceStore.update(id: record.id) { _ in settled }
-            return .settled(settled)
+            // Fresh-transform: `record` was read before the awaited check, so
+            // apply the settlement to the record as it exists now.
+            var settled: ConsequenceRecord?
+            consequenceStore.update(id: record.id) { fresh in
+                let updated = ObligationPolicy.apply(match, to: fresh, now: stamp)
+                settled = updated
+                return updated
+            }
+            // update() no-ops if the id vanished (defensive) — return a
+            // coherent record either way so the caller's UI can proceed.
+            return .settled(settled ?? ObligationPolicy.apply(match, to: record, now: stamp))
         case .withdrawn:
-            let reverted = ObligationPolicy.withdraw(record)
-            consequenceStore.update(id: record.id) { _ in reverted }
+            consequenceStore.update(id: record.id) { ObligationPolicy.withdraw($0) }
             return .pendingWitness   // the obligation re-surfaces; the caller re-reads state
         case .noMatch:
             return .pendingWitness
@@ -179,11 +194,23 @@ final class SettlementService: ObservableObject {
 
     /// Ruling C. Refused where the witness can operate.
     func attest(record: ConsequenceRecord, capability: WitnessCapability) -> SettleResult {
-        guard let attested = ObligationPolicy.attest(record, capability: capability, now: now()) else {
+        let stamp = now()
+        // The policy owns the refusal — a nil here IS the refusal, never
+        // inferred locally.
+        guard let snapshotAttested = ObligationPolicy.attest(record, capability: capability, now: stamp) else {
             return .attestationRefused
         }
-        consequenceStore.update(id: record.id) { _ in attested }
-        return .attested(attested)
+        // Fresh-transform: same policy call, applied to the stored record. The
+        // `??` is unreachable — the policy's refusal depends on `capability`
+        // alone, which no concurrent writer can change — but it keeps this
+        // total without a force-unwrap.
+        var attested: ConsequenceRecord?
+        consequenceStore.update(id: record.id) { fresh in
+            let updated = ObligationPolicy.attest(fresh, capability: capability, now: stamp) ?? snapshotAttested
+            attested = updated
+            return updated
+        }
+        return .attested(attested ?? snapshotAttested)
     }
 
     /// Foreground maintenance: lapse closed windows, then the FREE auto-check

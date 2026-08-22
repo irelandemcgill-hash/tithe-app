@@ -587,6 +587,12 @@ private struct FulfillSheet: View {
 
     @State private var isWorking = false
     @State private var failure: FulfillFailure?
+    /// Ruling H (Slice 4): the member claimed and the witness has not confirmed
+    /// yet. The window is open and the claim already spent the ONE billed
+    /// check, so the CTA must not stay live — a second tap would run another
+    /// `refresh: true` check on the same open window. Latched until the sheet
+    /// is dismissed; the real pending surface is Slice 5.
+    @State private var awaitingWitness = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -658,7 +664,7 @@ private struct FulfillSheet: View {
             // After a failure the label becomes "try again" — same action,
             // honest about what a second tap does.
             Button {
-                guard !isWorking else { return }
+                guard !isWorking, !awaitingWitness else { return }
                 runSettle()
             } label: {
                 ZStack {
@@ -679,21 +685,25 @@ private struct FulfillSheet: View {
                 .background(TitheColors.interactive)
                 .cornerRadius(TitheRadius.none)
             }
-            .disabled(isWorking)
+            .disabled(isWorking || awaitingWitness)
+            .opacity(awaitingWitness ? 0.5 : 1)
             .padding(.horizontal, TitheSpacing.xl)
             .padding(.bottom, TitheSpacing.xl)
-            // While the transfer runs the visual label hides behind the
-            // spinner but VoiceOver kept reading the stale CTA — say what is
-            // actually happening on the money surface (a11y batch item 2).
-            .accessibilityLabel(isWorking ? "Moving money" : ctaLabel)
-            .accessibilityHint("Final action. Moves money now.")
+            // While the check runs the visual label hides behind the spinner
+            // but VoiceOver kept reading the stale CTA — say what is actually
+            // happening on the money surface (a11y batch item 2).
+            .accessibilityLabel(isWorking ? "Checking for your transfer" : ctaLabel)
+            .accessibilityHint(awaitingWitness
+                               ? "Nothing further to do here. Close this sheet."
+                               : "Final action.")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(TitheColors.background)
     }
 
     private var ctaLabel: String {
-        failure == nil ? "fulfill" : "try again"
+        if awaitingWitness { return "watching for your transfer" }
+        return failure == nil ? "fulfill" : "try again"
     }
 
     // MARK: - Settle
@@ -720,6 +730,9 @@ private struct FulfillSheet: View {
                 // but an attestation IS a settlement for the member.
                 onSettled(updated)
             case .pendingWitness, .attestationRefused:
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
+                    awaitingWitness = true
+                }
                 // Ruling H (Slice 4, Task 8). A claim the witness has not yet
                 // confirmed is neither a fulfillment nor a failure, and the
                 // real surfaces for it — pending / verified / attested and the

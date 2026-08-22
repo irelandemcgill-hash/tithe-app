@@ -110,4 +110,70 @@ final class SettlementWitnessTests: XCTestCase {
         XCTAssertNil(stored.settledAt)
         XCTAssertEqual(ObligationPolicy.state(of: stored, now: t0), .outstanding)
     }
+
+    // MARK: - Fresh-transform (fix round 1, finding 1)
+    //
+    // Every store write must transform the record as it exists NOW, never
+    // replace it with a snapshot the service captured earlier. `transferStatus`
+    // is the canary: no ObligationPolicy transition touches it, so if it
+    // survives, the write was a mutation and not a wholesale replacement.
+
+    /// A concurrent writer landing DURING the awaited witness call — e.g.
+    /// `ConsequenceService.checkPendingTransfers()` on the same foreground —
+    /// must not be clobbered by the settlement that follows.
+    func testAConcurrentWriteDuringTheBilledCheckSurvivesTheSettlement() async {
+        let r = owed()
+        let match = WitnessMatch(obligationID: r.id.uuidString, transactionID: "txn-1", amount: 25, wasPending: false)
+        let s = service { record, _ in
+            self.store.update(id: record.id) { $0.updatingTransferStatus("reconciled", outcome: $0.outcome) }
+            return WitnessCheckResponse(outcome: .match(match), refreshUnsupported: false, capability: .available)
+        }
+        let result = await s.settle(record: r, userId: "u1")
+        guard case .settled = result else { return XCTFail("\(result)") }
+        let stored = store.loadAll()[0]
+        XCTAssertEqual(stored.transferStatus, "reconciled", "a write landing during the check is not clobbered")
+        XCTAssertEqual(stored.witnessedTransactionID, "txn-1")
+        XCTAssertNotNil(stored.settledAt)
+    }
+
+    /// The caller's `record` is a snapshot that may already be stale by the
+    /// time they tap. The claim must transform the stored record, not replace it.
+    func testTheClaimDoesNotClobberAWriteSinceTheCallersSnapshot() async {
+        let r = owed()
+        store.update(id: r.id) { $0.updatingTransferStatus("reconciled", outcome: $0.outcome) }
+        let s = service { _, _ in
+            WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available)
+        }
+        let result = await s.settle(record: r, userId: "u1")
+        XCTAssertEqual(result, .pendingWitness)
+        let stored = store.loadAll()[0]
+        XCTAssertEqual(stored.transferStatus, "reconciled", "the claim is a mutation, not a replacement")
+        XCTAssertNotNil(stored.claimedAt)
+    }
+
+    /// Same discipline on the Ruling C path.
+    func testAttestDoesNotClobberAWriteSinceTheCallersSnapshot() {
+        let r = owed()
+        store.update(id: r.id) { $0.updatingTransferStatus("reconciled", outcome: $0.outcome) }
+        let s = service { _, _ in fatalError("not called") }
+        guard case .attested = s.attest(record: r, capability: .refreshUnsupported) else { return XCTFail() }
+        let stored = store.loadAll()[0]
+        XCTAssertEqual(stored.transferStatus, "reconciled", "the attestation is a mutation, not a replacement")
+        XCTAssertNotNil(stored.attestedAt)
+    }
+
+    /// And on the integrity-bound revert, whose write also follows an await.
+    func testWithdrawDoesNotClobberAConcurrentWrite() async {
+        let r = owed()
+        store.update(id: r.id) { ObligationPolicy.apply(WitnessMatch(obligationID: r.id.uuidString, transactionID: "pend-1", amount: 25, wasPending: true), to: $0, now: self.t0) }
+        let s = service { record, _ in
+            self.store.update(id: record.id) { $0.updatingTransferStatus("reconciled", outcome: $0.outcome) }
+            return WitnessCheckResponse(outcome: .withdrawn, refreshUnsupported: false, capability: .available)
+        }
+        await s.runWitnessMaintenance()
+        let stored = store.loadAll()[0]
+        XCTAssertEqual(stored.transferStatus, "reconciled", "the revert is a mutation, not a replacement")
+        XCTAssertNil(stored.settledAt)
+        XCTAssertEqual(ObligationPolicy.state(of: stored, now: t0), .outstanding)
+    }
 }
