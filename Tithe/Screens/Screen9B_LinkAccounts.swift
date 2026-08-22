@@ -473,7 +473,7 @@ struct Screen9B_LinkAccounts: View {
                     // server-side consent record (IP + timestamp).
                     UserDefaults.standard.set(commitmentText, forKey: "tithe.commitment.text")
                     UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "tithe.commitment.acceptedAt")
-                    Task { await bankService.recordConsent(type: "ach_authorization", text: commitmentText) }
+                    Task { await bankService.recordConsent(type: "commitment", text: commitmentText) }
                     state.advance()
                 }
                 .padding(.horizontal, Space.xl)

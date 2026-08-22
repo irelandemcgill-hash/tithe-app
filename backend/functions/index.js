@@ -1177,8 +1177,12 @@ exports.keepAliveReviewer = onSchedule(
  * Platform Agreement / federal e-signature expectations call for). Written via the
  * Admin SDK, so it does not depend on client Firestore rules.
  *
- * Used for Dwolla ToS acceptance (Screen9A) and ACH debit authorization (Screen9B).
- * Data: { type: "dwolla_tos" | "ach_authorization", version?: string, text?: string }
+ * Used for the member's COMMITMENT (Screen9B) — their own promise, in their own
+ * words, which under Ruling H is what Screen9B captures now that Tithe never
+ * moves money and there is no debit to authorize. The two legacy types are still
+ * accepted for records already written by shipped clients.
+ * Data: { type: "commitment" | "dwolla_tos" | "ach_authorization",
+ *         version?: string, text?: string }
  */
 exports.recordConsent = onCall(
   { region: "us-central1" },
@@ -1190,7 +1194,7 @@ exports.recordConsent = onCall(
     const uid = request.auth.uid;
     const { type, version, text } = request.data || {};
 
-    if (type !== "dwolla_tos" && type !== "ach_authorization") {
+    if (type !== "commitment" && type !== "dwolla_tos" && type !== "ach_authorization") {
       throw new HttpsError("invalid-argument", "Unknown consent type");
     }
 
