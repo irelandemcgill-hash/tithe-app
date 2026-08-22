@@ -75,9 +75,14 @@ final class SettlementWitnessTests: XCTestCase {
         let firstClaim = store.loadAll()[0].claimedAt
         XCTAssertEqual(firstClaim, t0.addingTimeInterval(3_600))
 
-        // A later tap, still inside the open window.
+        // A later tap, still inside the open window — and deliberately handed
+        // the ORIGINAL pre-claim snapshot. LedgerView's `records` @State
+        // reloads only on onAppear/scenePhase, so a swipe-dismissed sheet
+        // leaves the row holding exactly this stale record; the next tap hands
+        // it straight back to settle. The guard must read the store, not the
+        // argument, or the stale snapshot bills again.
         clock = t0.addingTimeInterval(7_200)
-        let second = await s.settle(record: store.loadAll()[0], userId: "u1")
+        let second = await s.settle(record: r, userId: "u1")
         XCTAssertEqual(second, .pendingWitness)
 
         // Mutant that must die: flip the guard (or drop it) and the second tap

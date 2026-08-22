@@ -157,18 +157,26 @@ final class SettlementService: ObservableObject {
         // second tap on a record already `.pendingWitness` re-checks FREE and
         // leaves the claim's first moment alone: the window runs from the
         // obligation, and a re-tap must not look like a fresh claim.
-        let alreadyPending = ObligationPolicy.state(of: record, now: stamp) == .pendingWitness
+        //
+        // Read the STORE, never the argument. LedgerView's `records` @State
+        // reloads only on onAppear/scenePhase, so a swipe-dismissed sheet
+        // leaves the row holding the pre-claim snapshot and the next tap hands
+        // that stale record straight back here. Deriving the guard from the
+        // argument would see `.outstanding` and bill again — the exact
+        // re-bill this guard exists to stop.
+        let current = consequenceStore.loadAll().first { $0.id == record.id } ?? record
+        let alreadyPending = ObligationPolicy.state(of: current, now: stamp) == .pendingWitness
 
         let claimed: ConsequenceRecord
         if alreadyPending {
-            claimed = record
+            claimed = current
         } else {
             // Fresh-transform: mutate the record as the store holds it NOW. The
             // caller's `record` is a snapshot that may already be stale, and a
             // wholesale `{ _ in claimed }` replacement would silently discard any
             // field a concurrent writer changed since they read it.
-            var stamped = ObligationPolicy.claim(record, now: stamp)
-            consequenceStore.update(id: record.id) { fresh in
+            var stamped = ObligationPolicy.claim(current, now: stamp)
+            consequenceStore.update(id: current.id) { fresh in
                 let updated = ObligationPolicy.claim(fresh, now: stamp)
                 stamped = updated
                 return updated
