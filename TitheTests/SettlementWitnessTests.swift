@@ -142,6 +142,12 @@ final class SettlementWitnessTests: XCTestCase {
         let stored = store.loadAll()[0]
         XCTAssertNil(stored.settledAt)
         XCTAssertEqual(ObligationPolicy.state(of: stored, now: t0), .outstanding)
+
+        // FIX 3: and when the member's own tap surfaces the withdrawal, the
+        // result NAMES it. `.pendingWitness` would be a lie — nothing is
+        // pending; the obligation is owed and unclaimed again.
+        let direct = await s.settle(record: stored, userId: "u1")
+        XCTAssertEqual(direct, .withdrawn)
     }
 
     // MARK: - Fresh-transform (fix round 1, finding 1)

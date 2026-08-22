@@ -47,6 +47,11 @@ final class SettlementService: ObservableObject {
         /// The member claimed; the witness saw nothing yet; the window is open
         /// and the gate is lifted. Never "settled".
         case pendingWitness
+        /// The witness took a match back: the pending row it settled on never
+        /// posted in that form. The record has already been reverted to owed
+        /// and unclaimed, so this is neither a settlement nor a rail failure —
+        /// it is the integrity-bound revert, named so the UI can say it.
+        case withdrawn
         /// Ruling C: settled unverified where the witness could not operate.
         case attested(ConsequenceRecord)
         /// Attestation was requested where the witness CAN operate. Never shown
@@ -198,7 +203,7 @@ final class SettlementService: ObservableObject {
             return .settled(settled ?? ObligationPolicy.apply(match, to: record, now: stamp))
         case .withdrawn:
             consequenceStore.update(id: record.id) { ObligationPolicy.withdraw($0) }
-            return .pendingWitness   // the obligation re-surfaces; the caller re-reads state
+            return .withdrawn        // the obligation re-surfaces; the caller re-reads state
         case .noMatch:
             return .pendingWitness
         case .notConsented:

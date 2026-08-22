@@ -723,7 +723,15 @@ private struct FulfillSheet: View {
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .needsRelink }
             case .insufficientFunds(let available):
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .insufficientFunds(available: available) }
-            case .failed, .notEligible:
+            case .failed, .notEligible, .withdrawn:
+                // `.withdrawn` is the integrity-bound revert: the witness saw a
+                // pending row and its posted form contradicted it, so the
+                // obligation is owed again and unclaimed. Deliberately NOT the
+                // `awaitingWitness` latch — there is nothing to wait for, and a
+                // genuine re-transfer needs a fresh billed check, so the CTA
+                // stays live and reads "try again". The neutral line already in
+                // the enum says the true thing: it didn't go through, and it
+                // stays in the ledger.
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .generic }
             case .attested(let updated):
                 // Unreachable from this sheet (it calls settle, never attest),
