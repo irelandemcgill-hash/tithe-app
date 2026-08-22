@@ -177,120 +177,33 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
 
     // MARK: - Savings Path
 
-    /// Triggers the savings transfer flow.
+    /// Triggers the savings "break" — the early exit that incurs the obligation.
     ///
-    /// When `savingsService` is injected (production mode):
-    ///   - If no bank account is linked, records .owed without attempting transfer.
-    ///   - If a linked account exists, initiates transfer via SavingsConsequenceService.
-    ///
-    /// When no `savingsService` is present (closure/test mode):
-    ///   - Calls the injected `onTriggerSavings` closure directly (bypasses bank account guard).
-    ///   - This preserves backward compatibility with existing closure-injected tests.
+    /// Ruling H (Slice 4): Tithe never moves money. It records the obligation
+    /// and later *witnesses* the member's own transfer; it never initiates,
+    /// transmits, holds, or instructs one. This collapses to a single path
+    /// regardless of injection mode: call the notification hook (kept as the
+    /// test-dispatch hook so existing dispatcher tests keep their meaning),
+    /// record `.owed`, done. `savingsService` is intentionally unused here —
+    /// the property and init parameter stay for other code paths (e.g.
+    /// `checkPendingTransfers`), but this function no longer branches on it,
+    /// reads `linkedAccountStore`, or reads the POA authorization text.
     func triggerSavings(amount: Double, userId: String) async {
         consequencePhase = .executing
 
-        // Closure path: no savingsService injected — use legacy closure (no bank account guard)
-        guard let savingsService = savingsService else {
-            await onTriggerSavings(amount)
-            let record = ConsequenceRecord(
-                id: UUID(),
-                triggeredAt: Date(),
-                method: .future,
-                amountOrGoal: amount,
-                goalType: nil,
-                outcome: .pending
-            )
-            consequenceStore.append(record)
-            lastOutcome = .pending
-            consequencePhase = .confirmed(.pending)
-            return
-        }
+        await onTriggerSavings(amount)
 
-        // Service path: check for linked bank account first
-        guard linkedAccountStore.load() != nil else {
-            TitheLog.savings.warning("No linked bank account — recording savings consequence as .owed")
-            let record = ConsequenceRecord(
-                id: UUID(),
-                triggeredAt: Date(),
-                method: .future,
-                amountOrGoal: amount,
-                goalType: nil,
-                outcome: .owed
-            )
-            consequenceStore.append(record)
-            lastOutcome = .owed
-            consequencePhase = .confirmed(.owed)
-            return
-        }
-
-        consequencePhase = .confirmingSavings
-
-        // Use the session dedup UUID as sessionId; fall back to a fresh UUID if not set
-        let sessionId = AppGroup.defaults.string(forKey: AppGroup.Keys.consequenceTriggeredSessionId) ?? UUID().uuidString
-
-        // Compliance: never debit on a generic/absent authorization. If the POA text
-        // the user accepted is missing, record the obligation as .owed (it stands and
-        // can be settled later once authorization is re-established) rather than
-        // debiting on boilerplate text, which would be a non-compliant ACH authorization.
-        guard let authorizationText = UserDefaults.standard.string(forKey: "tithe.poa.authorizationText"),
-              !authorizationText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            TitheLog.savings.warning("Missing debit authorization — recording savings consequence as .owed")
-            let record = ConsequenceRecord(
-                id: UUID(),
-                triggeredAt: Date(),
-                method: .future,
-                amountOrGoal: amount,
-                goalType: nil,
-                outcome: .owed
-            )
-            consequenceStore.append(record)
-            lastOutcome = .owed
-            consequencePhase = .confirmed(.owed)
-            return
-        }
-
-        let transferResult = await savingsService.initiateTransfer(
-            userId: userId,
-            amount: amount,
-            sessionId: sessionId,
-            authorizationText: authorizationText
-        )
-
-        // ACH transfers do not actually complete at initiation — Dwolla holds them
-        // in "pending" for hours or days before settling. The user-facing record
-        // reflects this: `.pending` outcome with a "pending" transferStatus until
-        // `checkPendingTransfers()` reconciles the terminal state on a future
-        // app foreground. A `false` success means the request itself failed; that
-        // is recorded as `.owed` with no transferId to poll.
-        // A "pending" record with no transferId is UNRECONCILABLE: checkPendingTransfers
-        // filters on `transferId != nil`, so nothing ever polls it — it is not
-        // outstanding, not settleable, never surfaced as an error, and sits pending
-        // forever. Only claim pending when there is something to poll; otherwise the
-        // honest state is `.owed`, which stays visible in the ledger and can be
-        // settled. (audit P1)
-        let hasPollableTransfer = transferResult.success && transferResult.transferId != nil
-        let outcome: ConsequenceOutcome = hasPollableTransfer ? .pending : .owed
-        if transferResult.success && transferResult.transferId == nil {
-            TitheLog.savings.error("transfer reported success with no transferId — recording .owed rather than an unpollable pending")
-        }
         let record = ConsequenceRecord(
             id: UUID(),
             triggeredAt: Date(),
             method: .future,
             amountOrGoal: amount,
             goalType: nil,
-            outcome: outcome,
-            transferId: transferResult.transferId,
-            transferStatus: hasPollableTransfer ? "pending" : "failed",
-            // task #1: persist the attempted sessionId so a later settle of a
-            // response-loss `.owed` record (success at Dwolla, reply lost →
-            // transferId nil here) replays the SAME idempotency key instead of
-            // double-debiting under a fresh "settle-" key.
-            transferSessionId: sessionId
+            outcome: .owed
         )
         consequenceStore.append(record)
-        lastOutcome = outcome
-        consequencePhase = .confirmed(outcome)
+        lastOutcome = .owed
+        consequencePhase = .confirmed(.owed)
     }
 
     // MARK: - Transfer Reconciliation
