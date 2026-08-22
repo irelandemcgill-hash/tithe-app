@@ -53,6 +53,39 @@ final class SettlementWitnessTests: XCTestCase {
         XCTAssertFalse(ObligationPolicy.gatesNextSession(records: [stored], now: t0.addingTimeInterval(3_600)))
     }
 
+    /// FIX 1 — the durable no-re-bill guard. The member's tap is what spends
+    /// the ONE billed check for the window. A second tap on a record that is
+    /// already `.pendingWitness` must reach the witness FREE (refresh: false)
+    /// and must not re-stamp the claim: the claim's moment is a fact of the
+    /// window, not something a second tap rewrites. The UI's `awaitingWitness`
+    /// latch dies with the sheet; this guard is what survives it.
+    func testASecondSettleOnAPendingRecordDoesNotReBillAndKeepsTheFirstClaim() async {
+        let r = owed()
+        var clock = t0.addingTimeInterval(3_600)
+        var refreshes: [Bool] = []
+        let s = SettlementService(consequenceStore: store, now: { clock },
+                                  hasLinkedAccount: { true },
+                                  onWitnessCheck: { _, refresh in
+            refreshes.append(refresh)
+            return WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available)
+        })
+
+        let first = await s.settle(record: r, userId: "u1")
+        XCTAssertEqual(first, .pendingWitness)
+        let firstClaim = store.loadAll()[0].claimedAt
+        XCTAssertEqual(firstClaim, t0.addingTimeInterval(3_600))
+
+        // A later tap, still inside the open window.
+        clock = t0.addingTimeInterval(7_200)
+        let second = await s.settle(record: store.loadAll()[0], userId: "u1")
+        XCTAssertEqual(second, .pendingWitness)
+
+        // Mutant that must die: flip the guard (or drop it) and the second tap
+        // bills again and re-stamps the claim.
+        XCTAssertEqual(refreshes, [true, false], "only the first tap is billed")
+        XCTAssertEqual(store.loadAll()[0].claimedAt, firstClaim, "the claim keeps its first moment")
+    }
+
     func testNotConsentedWithAvailableCapabilityDoesNotSettleOrAttest() async {
         let r = owed()
         let s = service { _, _ in WitnessCheckResponse(outcome: .notConsented, refreshUnsupported: false, capability: .notConsented) }

@@ -140,24 +140,40 @@ final class SettlementService: ObservableObject {
 
     /// Ruling H: the member moved their own money; Tithe looks. The member's
     /// tap is the claim (lifts the gate for the window) and the billed
-    /// manual check (refresh: true).
+    /// manual check (refresh: true) — ONCE. A tap on a record already
+    /// `.pendingWitness` re-checks free and does not re-claim.
     private func settleSavings(record: ConsequenceRecord, userId: String) async -> SettleResult {
         guard hasLinkedAccount() else { return .needsRelink }
         let stamp = now()
-        // Fresh-transform: mutate the record as the store holds it NOW. The
-        // caller's `record` is a snapshot that may already be stale, and a
-        // wholesale `{ _ in claimed }` replacement would silently discard any
-        // field a concurrent writer changed since they read it.
-        var claimed = ObligationPolicy.claim(record, now: stamp)
-        consequenceStore.update(id: record.id) { fresh in
-            let updated = ObligationPolicy.claim(fresh, now: stamp)
-            claimed = updated
-            return updated
+
+        // The durable no-re-bill guard. The claim already spent the ONE billed
+        // check for this window, and the UI latch that hides the CTA dies with
+        // the sheet — so the fact that survives is the record's own state. A
+        // second tap on a record already `.pendingWitness` re-checks FREE and
+        // leaves the claim's first moment alone: the window runs from the
+        // obligation, and a re-tap must not look like a fresh claim.
+        let alreadyPending = ObligationPolicy.state(of: record, now: stamp) == .pendingWitness
+
+        let claimed: ConsequenceRecord
+        if alreadyPending {
+            claimed = record
+        } else {
+            // Fresh-transform: mutate the record as the store holds it NOW. The
+            // caller's `record` is a snapshot that may already be stale, and a
+            // wholesale `{ _ in claimed }` replacement would silently discard any
+            // field a concurrent writer changed since they read it.
+            var stamped = ObligationPolicy.claim(record, now: stamp)
+            consequenceStore.update(id: record.id) { fresh in
+                let updated = ObligationPolicy.claim(fresh, now: stamp)
+                stamped = updated
+                return updated
+            }
+            claimed = stamped
         }
 
         let response: WitnessCheckResponse
         do {
-            response = try await onWitnessCheck(claimed, true)
+            response = try await onWitnessCheck(claimed, !alreadyPending)
         } catch {
             return .failed(error.localizedDescription)
         }
