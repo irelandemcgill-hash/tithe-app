@@ -88,4 +88,59 @@ enum ObligationPolicy {
     static func countsTowardPublicTotal(_ record: ConsequenceRecord, now: Date) -> Bool {
         state(of: record, now: now) == .verified && record.witnessedTransactionID != nil
     }
+
+    // MARK: - Transitions (each returns a NEW record; slot into
+    // ConsequenceStore.update(id:mutate:))
+
+    private static func copy(_ r: ConsequenceRecord,
+                             outcome: ConsequenceOutcome? = nil,
+                             settledAt: Date?? = nil,
+                             claimedAt: Date?? = nil,
+                             witnessedTransactionID: String?? = nil,
+                             witnessWasPending: Bool?? = nil,
+                             attestedAt: Date?? = nil,
+                             lapsedAt: Date?? = nil) -> ConsequenceRecord {
+        ConsequenceRecord(
+            id: r.id, triggeredAt: r.triggeredAt, method: r.method,
+            amountOrGoal: r.amountOrGoal, goalType: r.goalType,
+            secondaryGoalType: r.secondaryGoalType, secondaryAmountOrGoal: r.secondaryAmountOrGoal,
+            outcome: outcome ?? r.outcome,
+            transferId: r.transferId, transferStatus: r.transferStatus,
+            settledAt: settledAt ?? r.settledAt,
+            transferSessionId: r.transferSessionId,
+            claimedAt: claimedAt ?? r.claimedAt,
+            witnessedTransactionID: witnessedTransactionID ?? r.witnessedTransactionID,
+            witnessWasPending: witnessWasPending ?? r.witnessWasPending,
+            attestedAt: attestedAt ?? r.attestedAt,
+            lapsedAt: lapsedAt ?? r.lapsedAt)
+    }
+
+    /// "I've made the transfer." A word — it never settles.
+    static func claim(_ record: ConsequenceRecord, now: Date) -> ConsequenceRecord {
+        copy(record, claimedAt: .some(now))
+    }
+
+    /// A witnessed match settles the obligation.
+    static func apply(_ match: WitnessMatch, to record: ConsequenceRecord, now: Date) -> ConsequenceRecord {
+        copy(record, outcome: .completed, settledAt: .some(now),
+             witnessedTransactionID: .some(match.transactionID),
+             witnessWasPending: .some(match.wasPending))
+    }
+
+    /// The window closed with nothing seen: back to outstanding, gate re-engaged.
+    static func lapse(_ record: ConsequenceRecord, now: Date) -> ConsequenceRecord {
+        copy(record, claimedAt: .some(nil), lapsedAt: .some(now))
+    }
+
+    /// The posted form contradicted the match: the integrity-bound revert.
+    static func withdraw(_ record: ConsequenceRecord) -> ConsequenceRecord {
+        copy(record, outcome: .owed, settledAt: .some(nil), claimedAt: .some(nil),
+             witnessedTransactionID: .some(nil), witnessWasPending: .some(nil))
+    }
+
+    /// Ruling C. Returns nil — refused — where the witness can operate.
+    static func attest(_ record: ConsequenceRecord, capability: WitnessCapability, now: Date) -> ConsequenceRecord? {
+        guard canAttest(capability) else { return nil }
+        return copy(record, outcome: .completed, settledAt: .some(now), attestedAt: .some(now))
+    }
 }

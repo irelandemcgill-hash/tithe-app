@@ -141,3 +141,65 @@ final class ObligationPolicyEligibilityTests: XCTestCase {
         XCTAssertFalse(ObligationPolicy.countsTowardPublicTotal(outstanding, now: t))
     }
 }
+
+final class ObligationPolicyTransitionTests: XCTestCase {
+    typealias S = ObligationPolicyStateTests
+
+    private func owed() -> ConsequenceRecord {
+        ConsequenceRecord(id: UUID(), triggeredAt: S.t0, method: .future,
+                          amountOrGoal: 25, goalType: nil, outcome: .owed)
+    }
+    private func match(for r: ConsequenceRecord, pending: Bool) -> WitnessMatch {
+        WitnessMatch(obligationID: r.id.uuidString, transactionID: "txn-1", amount: 25, wasPending: pending)
+    }
+
+    func testClaimStampsClaimedAtAndNothingElse() {
+        let before = owed()
+        let after = ObligationPolicy.claim(before, now: S.t0.addingTimeInterval(S.day))
+        XCTAssertEqual(after.claimedAt, S.t0.addingTimeInterval(S.day))
+        XCTAssertNil(after.settledAt, "a claim is a word; it never settles")
+        XCTAssertEqual(after.id, before.id)
+        XCTAssertNil(before.claimedAt, "immutable copy — the original is untouched")
+    }
+
+    func testApplyingAMatchSettlesAndRecordsTheWitness() {
+        let r = ObligationPolicy.claim(owed(), now: S.t0)
+        let settled = ObligationPolicy.apply(match(for: r, pending: true), to: r, now: S.t0.addingTimeInterval(S.day))
+        XCTAssertEqual(settled.settledAt, S.t0.addingTimeInterval(S.day))
+        XCTAssertEqual(settled.witnessedTransactionID, "txn-1")
+        XCTAssertEqual(settled.witnessWasPending, true)
+        XCTAssertEqual(settled.outcome, .completed)
+        XCTAssertEqual(ObligationPolicy.state(of: settled, now: S.t0.addingTimeInterval(2 * S.day)), .verified)
+    }
+
+    func testLapseClearsTheClaimAndStampsLapsedAt() {
+        let r = ObligationPolicy.claim(owed(), now: S.t0)
+        let lapsed = ObligationPolicy.lapse(r, now: S.t0.addingTimeInterval(8 * S.day))
+        XCTAssertNil(lapsed.claimedAt)
+        XCTAssertEqual(lapsed.lapsedAt, S.t0.addingTimeInterval(8 * S.day))
+        XCTAssertEqual(ObligationPolicy.state(of: lapsed, now: S.t0.addingTimeInterval(8 * S.day)), .outstanding)
+    }
+
+    func testWithdrawRevertsASettlementToOutstanding() {
+        // The integrity-bound pattern: the posted form contradicted the match.
+        let r = ObligationPolicy.claim(owed(), now: S.t0)
+        let settled = ObligationPolicy.apply(match(for: r, pending: true), to: r, now: S.t0)
+        let withdrawn = ObligationPolicy.withdraw(settled)
+        XCTAssertNil(withdrawn.settledAt)
+        XCTAssertNil(withdrawn.witnessedTransactionID)
+        XCTAssertNil(withdrawn.claimedAt)
+        XCTAssertEqual(withdrawn.outcome, .owed)
+        XCTAssertEqual(ObligationPolicy.state(of: withdrawn, now: S.t0), .outstanding)
+    }
+
+    func testAttestSettlesOnlyWhereTheWitnessCannotOperate() {
+        let r = owed()
+        // Mutant that must die: attest regardless of capability.
+        XCTAssertNil(ObligationPolicy.attest(r, capability: .available, now: S.t0))
+        let attested = ObligationPolicy.attest(r, capability: .refreshUnsupported, now: S.t0)
+        XCTAssertEqual(attested?.attestedAt, S.t0)
+        XCTAssertEqual(attested?.settledAt, S.t0)
+        XCTAssertNil(attested?.witnessedTransactionID, "an attestation is not a witness")
+        XCTAssertEqual(ObligationPolicy.state(of: attested!, now: S.t0), .attested)
+    }
+}
