@@ -294,6 +294,25 @@ describe("Slice 4 deltas — refresh flag, capability, reconcile", () => {
     expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
   });
 
+  test("a consented item with no destination account reports noDestination, not an error", async () => {
+    // The member linked, consented, and never picked the savings account the
+    // obligation is supposed to land in. That is a STRUCTURAL fact about the
+    // witness — the thing Ruling C's attestation exists for — so it comes back
+    // as a capability the client can act on, never as a thrown callable error
+    // the sheet can only render as "that didn't go through".
+    // Mutant that must die: throw failed-precondition here.
+    await db.doc(ITEM_PATH).set({
+      accessToken: "access-1", itemId: "item-1", transactionsConsented: true,
+      // accountId deliberately absent
+    });
+    const res = await call();
+    expect(res).toEqual({ outcome: "notConsented", refreshUnsupported: false, capability: "noDestination" });
+    // And nothing was spent at Plaid to learn it.
+    expect(plaidMocks.itemGet).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsRefresh).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
+  });
+
   test("reconcile persists the witness-doc mutation before the cursor — a failed write leaves the cursor un-advanced", async () => {
     // Mutant that must die: restore the old order (cursor before the doc
     // write). A doc-write failure must never leave the batch's progress
