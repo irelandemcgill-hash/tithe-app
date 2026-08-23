@@ -16,6 +16,7 @@
 		AAA9IN02 /* IntentionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN02 /* IntentionTests.swift */; };
 		AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9WC03 /* LinkedAccountConsentTests.swift */; };
 		WCTS0001 /* WitnessConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCTS0002 /* WitnessConsentTests.swift */; };
+		OBSF0001 /* ObligationSurfaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = OBSF0002 /* ObligationSurfaceTests.swift */; };
 		SWTT0001 /* SettlementWitnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SWTT0002 /* SettlementWitnessTests.swift */; };
 		SGTT0001 /* SessionGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SGTT0002 /* SessionGateTests.swift */; };
 		CMCT0001 /* CommitmentCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CMCT0002 /* CommitmentCopyTests.swift */; };
@@ -41,6 +42,7 @@
 		WCKS0001 /* WitnessCheckService.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCKS0002 /* WitnessCheckService.swift */; };
 		WCNP0001 /* WitnessConsentPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCNP0002 /* WitnessConsentPrompt.swift */; };
 		OBPL0001 /* ObligationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = OBPL0002 /* ObligationPolicy.swift */; };
+		OBSU0001 /* ObligationSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = OBSU0002 /* ObligationSurface.swift */; };
 		WTNC0003 /* WitnessRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTNC0004 /* WitnessRuleTests.swift */; };
 		WCKT0001 /* WitnessCheckServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCKT0002 /* WitnessCheckServiceTests.swift */; };
 		AAA9IM03 /* EditorialImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM03 /* EditorialImageView.swift */; };
@@ -428,6 +430,7 @@
 		BBB9IN02 /* IntentionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionTests.swift; sourceTree = "<group>"; };
 		BBB9WC03 /* LinkedAccountConsentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkedAccountConsentTests.swift; sourceTree = "<group>"; };
 		WCTS0002 /* WitnessConsentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WitnessConsentTests.swift; sourceTree = "<group>"; };
+		OBSF0002 /* ObligationSurfaceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ObligationSurfaceTests.swift; sourceTree = "<group>"; };
 		SWTT0002 /* SettlementWitnessTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettlementWitnessTests.swift; sourceTree = "<group>"; };
 		SGTT0002 /* SessionGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionGateTests.swift; sourceTree = "<group>"; };
 		CMCT0002 /* CommitmentCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommitmentCopyTests.swift; sourceTree = "<group>"; };
@@ -625,6 +628,7 @@
 		WCKS0002 /* WitnessCheckService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WitnessCheckService.swift; path = Tithe/Services/WitnessCheckService.swift; sourceTree = SOURCE_ROOT; };
 		WCNP0002 /* WitnessConsentPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WitnessConsentPrompt.swift; path = Tithe/Services/WitnessConsentPrompt.swift; sourceTree = SOURCE_ROOT; };
 		OBPL0002 /* ObligationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationPolicy.swift; path = Tithe/Services/ObligationPolicy.swift; sourceTree = SOURCE_ROOT; };
+		OBSU0002 /* ObligationSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationSurface.swift; path = Tithe/Services/ObligationSurface.swift; sourceTree = SOURCE_ROOT; };
 		BBB00251 /* StartingSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StartingSchedule.swift; path = Tithe/Models/StartingSchedule.swift; sourceTree = SOURCE_ROOT; };
 		BBB00252 /* StartingScheduleBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StartingScheduleBuilder.swift; path = Tithe/Services/StartingScheduleBuilder.swift; sourceTree = SOURCE_ROOT; };
 		BBB00262 /* LegalConsentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalConsentView.swift; sourceTree = "<group>"; };
@@ -1164,6 +1168,7 @@
 				WCKS0002 /* WitnessCheckService.swift */,
 				WCNP0002 /* WitnessConsentPrompt.swift */,
 				OBPL0002 /* ObligationPolicy.swift */,
+				OBSU0002 /* ObligationSurface.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -1301,6 +1306,7 @@
 				BBB9IN02 /* IntentionTests.swift */,
 				BBB9WC03 /* LinkedAccountConsentTests.swift */,
 				WCTS0002 /* WitnessConsentTests.swift */,
+				OBSF0002 /* ObligationSurfaceTests.swift */,
 				SWTT0002 /* SettlementWitnessTests.swift */,
 				SGTT0002 /* SessionGateTests.swift */,
 				CMCT0002 /* CommitmentCopyTests.swift */,
@@ -1769,6 +1775,7 @@
 				WCKS0001 /* WitnessCheckService.swift in Sources */,
 				WCNP0001 /* WitnessConsentPrompt.swift in Sources */,
 				OBPL0001 /* ObligationPolicy.swift in Sources */,
+				OBSU0001 /* ObligationSurface.swift in Sources */,
 				AAA00251 /* StartingSchedule.swift in Sources */,
 				AAA00252 /* StartingScheduleBuilder.swift in Sources */,
 				AAA00094 /* ConsequenceService.swift in Sources */,
@@ -1896,6 +1903,7 @@
 				AAA9IN02 /* IntentionTests.swift in Sources */,
 				AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */,
 				WCTS0001 /* WitnessConsentTests.swift in Sources */,
+				OBSF0001 /* ObligationSurfaceTests.swift in Sources */,
 				SWTT0001 /* SettlementWitnessTests.swift in Sources */,
 				SGTT0001 /* SessionGateTests.swift in Sources */,
 				CMCT0001 /* CommitmentCopyTests.swift in Sources */,
