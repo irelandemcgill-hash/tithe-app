@@ -166,10 +166,12 @@ class FakeDocRef {
     return this._snapshot();
   }
   async set(data, options) {
+    this._store._maybeThrowWriteError(this.path);
     this._store._applySet(this.path, data, options);
     return { writeTime: FakeTimestamp.now() };
   }
   async create(data) {
+    this._store._maybeThrowWriteError(this.path);
     if (this._store.docs.has(this.path)) {
       throw grpcError(6, `6 ALREADY_EXISTS: Document already exists: ${this.path}`);
     }
@@ -177,6 +179,7 @@ class FakeDocRef {
     return { writeTime: FakeTimestamp.now() };
   }
   async update(data) {
+    this._store._maybeThrowWriteError(this.path);
     if (!this._store.docs.has(this.path)) {
       throw grpcError(5, `5 NOT_FOUND: No document to update: ${this.path}`);
     }
@@ -184,6 +187,7 @@ class FakeDocRef {
     return { writeTime: FakeTimestamp.now() };
   }
   async delete() {
+    this._store._maybeThrowWriteError(this.path);
     this._store.docs.delete(this.path);
     return { writeTime: FakeTimestamp.now() };
   }
@@ -310,6 +314,7 @@ class FakeFirestore {
   constructor() {
     this.docs = new Map();
     this._getErrors = new Map();
+    this._writeErrors = new Map();
     this._autoIdCounter = 0;
   }
   collectionGroup(groupId) {
@@ -429,6 +434,13 @@ class FakeFirestore {
       throw err;
     }
   }
+  _maybeThrowWriteError(path) {
+    if (this._writeErrors.has(path)) {
+      const err = this._writeErrors.get(path);
+      this._writeErrors.delete(path); // fire once
+      throw err;
+    }
+  }
   _nextAutoId() {
     this._autoIdCounter += 1;
     return this._autoIdCounter;
@@ -438,6 +450,7 @@ class FakeFirestore {
   __reset() {
     this.docs.clear();
     this._getErrors.clear();
+    this._writeErrors.clear();
     this._autoIdCounter = 0;
   }
   __setDoc(path, data) {
@@ -461,6 +474,12 @@ class FakeFirestore {
   /** Next .get() on this exact doc/collection path throws `error` (fires once). */
   __failNextGet(path, error) {
     this._getErrors.set(normalizePath(path), error);
+  }
+  /** Next .set()/.create()/.update()/.delete() on this exact doc path throws
+   *  `error` (fires once) — for testing write-ordering (partial-failure)
+   *  behavior. Mirrors __failNextGet. */
+  __failNextWrite(path, error) {
+    this._writeErrors.set(normalizePath(path), error);
   }
 }
 

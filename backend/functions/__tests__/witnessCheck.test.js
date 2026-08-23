@@ -213,3 +213,125 @@ describe("boundaries this slice refuses to cross", () => {
     expect(second.outcome).toBe("noMatch");
   });
 });
+
+describe("Slice 4 deltas — refresh flag, capability, reconcile", () => {
+  test("refresh:false drains the cursor without calling transactionsRefresh", async () => {
+    // The free auto-check. Mutant that must die: refresh regardless of the flag.
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn()] });
+    const res = await call({ refresh: false });
+    expect(res.outcome).toBe("match");
+    expect(plaidMocks.transactionsRefresh).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsSync).toHaveBeenCalled();
+  });
+
+  test("the default still refreshes (the billed manual check)", async () => {
+    await seedConsentedItem();
+    onePage();
+    await call();
+    expect(plaidMocks.transactionsRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  test("every response carries the capability the client must not infer", async () => {
+    await seedConsentedItem();
+    onePage();
+    expect((await call()).capability).toBe("available");
+
+    plaidMocks.transactionsRefresh.mockRejectedValue(Object.assign(new Error("x"),
+      { response: { data: { error_code: "PRODUCTS_NOT_SUPPORTED" } } }));
+    onePage();
+    expect((await call()).capability).toBe("refreshUnsupported");
+  });
+
+  test("no consent reports capability notConsented; no item reports noDestination", async () => {
+    await db.doc(ITEM_PATH).set({ accessToken: "access-1", itemId: "item-1", accountId: DEST });
+    expect((await call()).capability).toBe("notConsented");
+    db.__reset();
+    db.doc(`users/${UID}`).set({ email: "wc@test" });
+    expect((await call()).capability).toBe("noDestination");
+  });
+
+  test("a pending match whose posted form disagrees is WITHDRAWN — and the doc is removed", async () => {
+    // §3.3 still holds: withdrawal removes a document, it never adds one.
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "pend-1", pending: true })] });
+    expect((await call()).outcome).toBe("match");
+    const before = new Set(db.docs.keys());
+
+    onePage({ added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1",
+                                    amount: -19, pending: false })] });
+    const res = await call();
+    expect(res.outcome).toBe("withdrawn");
+    expect(res.match).toBeUndefined();
+    expect(db.docs.has(`users/${UID}/witness/ob-1`)).toBe(false);
+    expect([...db.docs.keys()].filter((p) => !before.has(p))).toEqual([]);
+  });
+
+  test("a pending match whose posted form agrees is UPDATED to the posted id", async () => {
+    await seedConsentedItem();
+    onePage({ added: [settlingTxn({ transaction_id: "pend-1", pending: true })] });
+    await call();
+    onePage({ added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1",
+                                    pending: false })] });
+    const res = await call();
+    expect(res.outcome).toBe("updated");
+    const doc = (await db.doc(`users/${UID}/witness/ob-1`).get()).data();
+    expect(doc.transactionID).toBe("post-1");
+    expect(doc.wasPending).toBe(false);
+  });
+
+  test("an item flagged for relink reports capability itemDisconnected and touches no Plaid endpoint", async () => {
+    // Mutant that must die: ignore the relink flag.
+    await seedConsentedItem();
+    await db.doc(`users/${UID}`).set({
+      email: "wc@test", plaidNeedsRelink: true, plaidRelinkItemId: "item-1",
+    });
+    const res = await call();
+    expect(res.outcome).toBe("notConsented");
+    expect(res.capability).toBe("itemDisconnected");
+    expect(plaidMocks.itemGet).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsRefresh).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
+  });
+
+  test("a consented item with no destination account reports noDestination, not an error", async () => {
+    // The member linked, consented, and never picked the savings account the
+    // obligation is supposed to land in. That is a STRUCTURAL fact about the
+    // witness — the thing Ruling C's attestation exists for — so it comes back
+    // as a capability the client can act on, never as a thrown callable error
+    // the sheet can only render as "that didn't go through".
+    // Mutant that must die: throw failed-precondition here.
+    await db.doc(ITEM_PATH).set({
+      accessToken: "access-1", itemId: "item-1", transactionsConsented: true,
+      // accountId deliberately absent
+    });
+    const res = await call();
+    expect(res).toEqual({ outcome: "notConsented", refreshUnsupported: false, capability: "noDestination" });
+    // And nothing was spent at Plaid to learn it.
+    expect(plaidMocks.itemGet).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsRefresh).not.toHaveBeenCalled();
+    expect(plaidMocks.transactionsSync).not.toHaveBeenCalled();
+  });
+
+  test("reconcile persists the witness-doc mutation before the cursor — a failed write leaves the cursor un-advanced", async () => {
+    // Mutant that must die: restore the old order (cursor before the doc
+    // write). A doc-write failure must never leave the batch's progress
+    // marker advanced past the row it failed to record.
+    await seedConsentedItem();
+    plaidMocks.transactionsSync.mockResolvedValueOnce({
+      data: { added: [settlingTxn({ transaction_id: "pend-1", pending: true })],
+              modified: [], removed: [], next_cursor: "c-1", has_more: false },
+    });
+    expect((await call()).outcome).toBe("match");
+    expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-1");
+
+    plaidMocks.transactionsSync.mockResolvedValueOnce({
+      data: { added: [settlingTxn({ transaction_id: "post-1", pending_transaction_id: "pend-1",
+                                    amount: -19, pending: false })],
+              modified: [], removed: [], next_cursor: "c-2", has_more: false },
+    });
+    db.__failNextWrite(`users/${UID}/witness/ob-1`, new Error("boom"));
+    await expect(call()).rejects.toMatchObject({ code: "internal" });
+    expect((await db.doc(ITEM_PATH).get()).data().transactionsCursor).toBe("c-1");
+  });
+});

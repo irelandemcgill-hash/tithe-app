@@ -587,6 +587,12 @@ private struct FulfillSheet: View {
 
     @State private var isWorking = false
     @State private var failure: FulfillFailure?
+    /// Ruling H (Slice 4): the member claimed and the witness has not confirmed
+    /// yet. The window is open and the claim already spent the ONE billed
+    /// check, so the CTA must not stay live — a second tap would run another
+    /// `refresh: true` check on the same open window. Latched until the sheet
+    /// is dismissed; the real pending surface is Slice 5.
+    @State private var awaitingWitness = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -658,7 +664,7 @@ private struct FulfillSheet: View {
             // After a failure the label becomes "try again" — same action,
             // honest about what a second tap does.
             Button {
-                guard !isWorking else { return }
+                guard !isWorking, !awaitingWitness else { return }
                 runSettle()
             } label: {
                 ZStack {
@@ -679,21 +685,25 @@ private struct FulfillSheet: View {
                 .background(TitheColors.interactive)
                 .cornerRadius(TitheRadius.none)
             }
-            .disabled(isWorking)
+            .disabled(isWorking || awaitingWitness)
+            .opacity(awaitingWitness ? 0.5 : 1)
             .padding(.horizontal, TitheSpacing.xl)
             .padding(.bottom, TitheSpacing.xl)
-            // While the transfer runs the visual label hides behind the
-            // spinner but VoiceOver kept reading the stale CTA — say what is
-            // actually happening on the money surface (a11y batch item 2).
-            .accessibilityLabel(isWorking ? "Moving money" : ctaLabel)
-            .accessibilityHint("Final action. Moves money now.")
+            // While the check runs the visual label hides behind the spinner
+            // but VoiceOver kept reading the stale CTA — say what is actually
+            // happening on the money surface (a11y batch item 2).
+            .accessibilityLabel(isWorking ? "Checking for your transfer" : ctaLabel)
+            .accessibilityHint(awaitingWitness
+                               ? "Nothing further to do here. Close this sheet."
+                               : "Final action.")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(TitheColors.background)
     }
 
     private var ctaLabel: String {
-        failure == nil ? "fulfill" : "try again"
+        if awaitingWitness { return "watching for your transfer" }
+        return failure == nil ? "fulfill" : "try again"
     }
 
     // MARK: - Settle
@@ -713,8 +723,32 @@ private struct FulfillSheet: View {
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .needsRelink }
             case .insufficientFunds(let available):
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .insufficientFunds(available: available) }
-            case .failed, .notEligible:
+            case .failed, .notEligible, .withdrawn:
+                // `.withdrawn` is the integrity-bound revert: the witness saw a
+                // pending row and its posted form contradicted it, so the
+                // obligation is owed again and unclaimed. Deliberately NOT the
+                // `awaitingWitness` latch — there is nothing to wait for, and a
+                // genuine re-transfer needs a fresh billed check, so the CTA
+                // stays live and reads "try again". The neutral line already in
+                // the enum says the true thing: it didn't go through, and it
+                // stays in the ledger.
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .generic }
+            case .attested(let updated):
+                // Unreachable from this sheet (it calls settle, never attest),
+                // but an attestation IS a settlement for the member.
+                onSettled(updated)
+            case .pendingWitness, .attestationRefused:
+                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
+                    awaitingWitness = true
+                }
+                // Ruling H (Slice 4, Task 8). A claim the witness has not yet
+                // confirmed is neither a fulfillment nor a failure, and the
+                // real surfaces for it — pending / verified / attested and the
+                // refusal — are Slice 5 comps, founder-gated. Until they land
+                // this sheet must not claim a settlement it does not have, and
+                // must not offer "try again" on a live claim: that would
+                // re-bill a Refresh. So it stops working and stays put.
+                TitheLog.session.info("LedgerView settle: witness outcome with no Slice 4 surface — Slice 5 owns it")
             }
         }
     }

@@ -147,29 +147,40 @@ exports.createLinkToken = onCall(
   }
 );
 
-const { firstMatch } = require("./witnessRule.js");
+const { firstMatch, reconcile } = require("./witnessRule.js");
 const { syncCandidates } = require("./transactionsSync.js");
 
 /**
- * witnessCheck — the witness's one act. Slice 3, Task 4.
+ * witnessCheck — the witness's one act. Slice 3, Task 4; extended Slice 4,
+ * Task 6 with the `refresh` flag, `capability`, and pending→posted reconcile.
  *
  * The member says "I made the transfer for this obligation"; Tithe looks,
- * read-only, and answers match | noMatch | notConsented. Ruling H holds:
- * nothing here moves, holds, or instructs — and nothing here SETTLES either;
- * wiring a match to ConsequenceRecord is Slice 4, pinned out of this slice.
+ * read-only, and answers match | noMatch | notConsented | updated | withdrawn.
+ * Ruling H holds: nothing here moves, holds, or instructs — and nothing here
+ * SETTLES either; wiring a match to ConsequenceRecord is out of this slice.
  *
  * The §3.3 property, enforced by witnessCheck.test.js as an enumeration of
  * the database: after a full cycle the only new document is the match
  * (users/{uid}/witness/{obligationID}); candidates die in this function.
+ * A withdrawal REMOVES that document — it never adds one.
  *
  * Trust boundary: the client supplies WHAT to check (obligationID, amount,
  * incurredAt — the member's own obligation) but never HOW: the matching
  * window is the server's law (witnessRule.WINDOW_DAYS), and consent is
  * Plaid's fact (consented_products via /item/get, written back to the item
  * doc once true — the backend-reported authority of Slice 2's spec §3.2).
+ * `refresh` (default true) is the one client-controlled knob: false skips
+ * the billed transactionsRefresh call for the free auto-check while the
+ * cursor-driven sync still runs.
  *
- * Response: { outcome: "match"|"noMatch"|"notConsented",
- *             refreshUnsupported: bool, match? }
+ * `capability` is computed here, from facts the function already has, and
+ * carried on EVERY response — the client must never infer it.
+ *
+ * Response: { outcome: "match"|"noMatch"|"notConsented"|"updated"|"withdrawn",
+ *             refreshUnsupported: bool,
+ *             capability: "available"|"notConsented"|"refreshUnsupported"|
+ *                         "noDestination"|"itemDisconnected",
+ *             match? }
  */
 exports.witnessCheck = onCall(
   { region: "us-central1" },
@@ -179,7 +190,7 @@ exports.witnessCheck = onCall(
     }
     const userId = request.auth.uid;
 
-    const { obligationID, amount, incurredAt } = request.data ?? {};
+    const { obligationID, amount, incurredAt, refresh = true } = request.data ?? {};
     if (typeof obligationID !== "string" || obligationID.length === 0) {
       throw new HttpsError("invalid-argument", "obligationID is required");
     }
@@ -192,13 +203,26 @@ exports.witnessCheck = onCall(
     // Deliberately NOT read: request.data.windowDays. See trust boundary above.
 
     try {
+      let capability = "available";
+
       const itemsSnap = await db
         .collection("users").doc(userId).collection("plaidItems").get();
       const itemDoc = newestPlaidItem(itemsSnap);
       if (!itemDoc) {
-        return { outcome: "notConsented", refreshUnsupported: false };
+        return { outcome: "notConsented", refreshUnsupported: false, capability: "noDestination" };
       }
       const item = itemDoc.data();
+
+      // Item disconnected — the Plaid webhook already told us (ITEM_ERROR /
+      // ITEM_LOGIN_REQUIRED) and flagged the user doc. Report the precise
+      // reason as a capability and touch NOTHING at Plaid: itemGet,
+      // transactionsRefresh, and transactionsSync would all fail with the
+      // same ITEM_LOGIN_REQUIRED anyway.
+      const userSnap = await db.doc(`users/${userId}`).get();
+      const userFacts = userSnap.exists ? userSnap.data() : {};
+      if (userFacts.plaidNeedsRelink === true && userFacts.plaidRelinkItemId === item.itemId) {
+        return { outcome: "notConsented", refreshUnsupported: false, capability: "itemDisconnected" };
+      }
 
       // Consent guard — no consent, no transaction calls, full stop.
       let consented = item.transactionsConsented === true;
@@ -212,27 +236,74 @@ exports.witnessCheck = onCall(
         }
       }
       if (!consented) {
-        return { outcome: "notConsented", refreshUnsupported: false };
+        return { outcome: "notConsented", refreshUnsupported: false, capability: "notConsented" };
       }
       if (!item.accountId) {
-        throw new HttpsError("failed-precondition",
-          "The linked item has no destination account id");
+        return { outcome: "notConsented", refreshUnsupported: false, capability: "noDestination" };
       }
 
-      // Refresh — best-effort latency collapse; never a reason to fail.
+      // Refresh — best-effort latency collapse; never a reason to fail. The
+      // caller may skip it entirely (refresh:false) for the free auto-check.
       let refreshUnsupported = false;
-      try {
-        await plaidClient.transactionsRefresh({ access_token: item.accessToken });
-      } catch (err) {
-        if (err?.response?.data?.error_code === "PRODUCTS_NOT_SUPPORTED") {
-          refreshUnsupported = true;
-        } else {
-          console.warn("[witnessCheck] refresh failed (continuing to sync):", err.message);
+      if (refresh) {
+        try {
+          await plaidClient.transactionsRefresh({ access_token: item.accessToken });
+        } catch (err) {
+          if (err?.response?.data?.error_code === "PRODUCTS_NOT_SUPPORTED") {
+            refreshUnsupported = true;
+            capability = "refreshUnsupported";
+          } else {
+            console.warn("[witnessCheck] refresh failed (continuing to sync):", err.message);
+          }
         }
       }
 
       const { candidates, nextCursor } = await syncCandidates(
         plaidClient, item.accessToken, item.transactionsCursor ?? null, item.accountId);
+
+      // Reconcile, BEFORE firstMatch: a stored match made while pending may
+      // have its posted form arrive in this same drain. Resolve it first —
+      // the posted row must never also be treated as a fresh candidate.
+      const witnessRef = db.collection("users").doc(userId).collection("witness").doc(obligationID);
+      const existingSnap = await witnessRef.get();
+      if (existingSnap.exists && existingSnap.data().wasPending) {
+        const existing = existingSnap.data();
+        const posted = candidates.find((c) => c.pendingTransactionID === existing.transactionID);
+        if (posted) {
+          const verdict = reconcile(
+            { obligationID, transactionID: existing.transactionID, amount: existing.amount, wasPending: true },
+            posted);
+          // The witness-doc mutation lands FIRST, the cursor LAST — always
+          // persisted after the drain, regardless of outcome, but only once
+          // the doc write has actually landed. A failure between the two
+          // then leaves the cursor un-advanced, so the batch simply
+          // re-drains next check; the doc writes below are idempotent on
+          // retry. Reversed, a doc-write failure AFTER the cursor moved
+          // would strand a wasPending doc forever — its posted form is
+          // gone from the next drain.
+          if (verdict.kind === "withdrawn") {
+            // §3.3 still holds: this REMOVES a document, it never adds one.
+            await witnessRef.delete();
+            if (nextCursor) await itemDoc.ref.update({ transactionsCursor: nextCursor });
+            return { outcome: "withdrawn", refreshUnsupported, capability };
+          }
+          if (verdict.kind === "updated") {
+            await witnessRef.set({
+              transactionID: verdict.match.transactionID,
+              pendingTransactionID: posted.pendingTransactionID ?? null,
+              amount: verdict.match.amount,
+              wasPending: false,
+              matchedAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+            if (nextCursor) await itemDoc.ref.update({ transactionsCursor: nextCursor });
+            return { outcome: "updated", refreshUnsupported, capability, match: verdict.match };
+          }
+          // kind === "unchanged" is unreachable here: `posted` was found by
+          // matching pendingTransactionID === existing.transactionID, which
+          // is the exact condition reconcile() checks before ever returning
+          // "unchanged". Falls through to the normal path below regardless.
+        }
+      }
 
       // One transfer settles one obligation — the spent-set is PERSISTED.
       const witnessSnap = await db
@@ -247,14 +318,14 @@ exports.witnessCheck = onCall(
       const match = firstMatch(
         candidates, item.accountId, obligationID, amount, incurredAt, alreadySpent);
 
-      // The cursor persists ONLY after the full drain (Plaid's own rule),
-      // and regardless of outcome — progress is not conditional on a match.
-      if (nextCursor) {
-        await itemDoc.ref.update({ transactionsCursor: nextCursor });
-      }
-
       if (!match) {
-        return { outcome: "noMatch", refreshUnsupported };
+        // No witness-doc write on this path — the cursor persists
+        // immediately (Plaid's own rule: only after the full drain, but
+        // regardless of outcome — progress is not conditional on a match).
+        if (nextCursor) {
+          await itemDoc.ref.update({ transactionsCursor: nextCursor });
+        }
+        return { outcome: "noMatch", refreshUnsupported, capability };
       }
 
       const matched = candidates.find((c) => c.transactionID === match.transactionID);
@@ -267,7 +338,15 @@ exports.witnessCheck = onCall(
           matchedAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 
-      return { outcome: "match", refreshUnsupported, match };
+      // Witness-doc mutation FIRST, cursor LAST — see the reconcile branch
+      // above for why: a failed cursor persist here just means the batch
+      // re-drains next check, while a failed witness write AFTER the
+      // cursor moved would silently lose the match forever.
+      if (nextCursor) {
+        await itemDoc.ref.update({ transactionsCursor: nextCursor });
+      }
+
+      return { outcome: "match", refreshUnsupported, capability, match };
     } catch (error) {
       if (error instanceof HttpsError) throw error;
       console.error("[witnessCheck] error:", error.message);
@@ -1098,8 +1177,12 @@ exports.keepAliveReviewer = onSchedule(
  * Platform Agreement / federal e-signature expectations call for). Written via the
  * Admin SDK, so it does not depend on client Firestore rules.
  *
- * Used for Dwolla ToS acceptance (Screen9A) and ACH debit authorization (Screen9B).
- * Data: { type: "dwolla_tos" | "ach_authorization", version?: string, text?: string }
+ * Used for the member's COMMITMENT (Screen9B) — their own promise, in their own
+ * words, which under Ruling H is what Screen9B captures now that Tithe never
+ * moves money and there is no debit to authorize. The two legacy types are still
+ * accepted for records already written by shipped clients.
+ * Data: { type: "commitment" | "dwolla_tos" | "ach_authorization",
+ *         version?: string, text?: string }
  */
 exports.recordConsent = onCall(
   { region: "us-central1" },
@@ -1111,7 +1194,7 @@ exports.recordConsent = onCall(
     const uid = request.auth.uid;
     const { type, version, text } = request.data || {};
 
-    if (type !== "dwolla_tos" && type !== "ach_authorization") {
+    if (type !== "commitment" && type !== "dwolla_tos" && type !== "ach_authorization") {
       throw new HttpsError("invalid-argument", "Unknown consent type");
     }
 

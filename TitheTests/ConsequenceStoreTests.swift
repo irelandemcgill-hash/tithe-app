@@ -374,3 +374,49 @@ final class ConsequenceStoreTests: XCTestCase {
         XCTAssertEqual(result.isUnreadable, store.isUnreadable, "same answer as the standalone flag")
     }
 }
+
+// MARK: - Witness facts (Slice 4, Task 1)
+
+final class ConsequenceRecordWitnessFactsTests: XCTestCase {
+
+    private func baseRecord() -> ConsequenceRecord {
+        ConsequenceRecord(id: UUID(), triggeredAt: Date(timeIntervalSince1970: 1_000_000),
+                          method: .future, amountOrGoal: 25, goalType: nil, outcome: .owed)
+    }
+
+    func testARecordStoredBeforeTheWitnessDecodesWithNoWitnessFacts() throws {
+        // The ledger blob written by every prior build has none of these keys.
+        // Mutant that must die: decode() instead of decodeIfPresent() on any
+        // new key — every existing member's ledger would fail to decode.
+        let legacyJSON = Data("""
+        {"id":"00000000-0000-0000-0000-000000000001","triggeredAt":1000000,
+         "method":"Your Future","amountOrGoal":25,"outcome":"owed"}
+        """.utf8)
+        let record = try JSONDecoder().decode(ConsequenceRecord.self, from: legacyJSON)
+        XCTAssertNil(record.claimedAt)
+        XCTAssertNil(record.witnessedTransactionID)
+        XCTAssertNil(record.witnessWasPending)
+        XCTAssertNil(record.attestedAt)
+        XCTAssertNil(record.lapsedAt)
+    }
+
+    func testTheWitnessFactsRoundTrip() throws {
+        let stamped = ConsequenceRecord(
+            id: UUID(), triggeredAt: Date(timeIntervalSince1970: 1_000_000),
+            method: .future, amountOrGoal: 25, goalType: nil, outcome: .owed,
+            claimedAt: Date(timeIntervalSince1970: 1_000_100),
+            witnessedTransactionID: "txn-1", witnessWasPending: true,
+            attestedAt: nil, lapsedAt: Date(timeIntervalSince1970: 1_700_000))
+        let data = try JSONEncoder().encode(stamped)
+        let decoded = try JSONDecoder().decode(ConsequenceRecord.self, from: data)
+        XCTAssertEqual(decoded, stamped)
+        XCTAssertEqual(decoded.witnessedTransactionID, "txn-1")
+        XCTAssertEqual(decoded.witnessWasPending, true)
+    }
+
+    func testTheMemberwiseDefaultsAreNil() {
+        let record = baseRecord()
+        XCTAssertNil(record.claimedAt)
+        XCTAssertNil(record.attestedAt)
+    }
+}

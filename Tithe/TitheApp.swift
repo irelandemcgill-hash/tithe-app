@@ -159,16 +159,16 @@ struct TitheApp: App {
         _consequenceService = StateObject(wrappedValue: consequenceSvc)
         _sessionService = StateObject(wrappedValue: sessionSvc)
 
-        // SettlementService shares the real Dwolla rail (savingsSvc) and
-        // donation rail (donationSvc) with ConsequenceService. They split
-        // responsibilities by trigger: ConsequenceService for fresh
-        // session-driven consequences, SettlementService for ledger-driven
-        // fulfillment of owed obligations. They share the App Group state
-        // (settlingRecordId + awaitingDonation timestamps), so the deep-link
-        // return path in ConsequenceService can route to settlement.
+        // SettlementService shares the donation rail (donationSvc) with
+        // ConsequenceService. They split responsibilities by trigger:
+        // ConsequenceService for fresh session-driven consequences,
+        // SettlementService for ledger-driven fulfillment of owed obligations.
+        // They share the App Group state (settlingRecordId + awaitingDonation
+        // timestamps), so the deep-link return path in ConsequenceService can
+        // route to settlement. Under Ruling H the savings rail is the witness,
+        // not a transfer — SettlementService takes no savings service.
         let settlementSvc = SettlementService(
             consequenceStore: consequenceStore,
-            savingsService: savingsSvc,
             donationService: donationSvc
         )
         _settlementService = StateObject(wrappedValue: settlementSvc)
@@ -756,6 +756,9 @@ struct TitheApp: App {
                     // succeeds quickly but settlement takes hours-to-days; every
                     // foreground polls for terminal status and updates the record.
                     Task { await consequenceService.checkPendingTransfers() }
+                    // Witness maintenance (Slice 4): lapse closed windows, then the
+                    // free auto-check for live claims. Never bills a Refresh.
+                    Task { await settlementService.runWitnessMaintenance() }
                     // Pick up an imagery rotation the founder made in the console
                     // (R9). Debounced inside the service to one manifest read per
                     // 30 minutes, so this is safe on every foreground and is

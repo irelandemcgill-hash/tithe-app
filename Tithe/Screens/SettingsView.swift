@@ -781,8 +781,8 @@ struct SettingsView: View {
                 onboardingState.linkedAccount = nil
                 onboardingState.linkedDestinationAccount = nil
                 destinationRelinkError = nil
-                UserDefaults.standard.removeObject(forKey: "tithe.poa.authorizationText")
-                UserDefaults.standard.removeObject(forKey: "tithe.poa.authorizationAcceptedAt")
+                UserDefaults.standard.removeObject(forKey: "tithe.commitment.text")
+                UserDefaults.standard.removeObject(forKey: "tithe.commitment.acceptedAt")
                 bankService.reset()
             }
         }

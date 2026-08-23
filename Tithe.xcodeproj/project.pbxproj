@@ -16,6 +16,10 @@
 		AAA9IN02 /* IntentionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IN02 /* IntentionTests.swift */; };
 		AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9WC03 /* LinkedAccountConsentTests.swift */; };
 		WCTS0001 /* WitnessConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCTS0002 /* WitnessConsentTests.swift */; };
+		SWTT0001 /* SettlementWitnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SWTT0002 /* SettlementWitnessTests.swift */; };
+		SGTT0001 /* SessionGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SGTT0002 /* SessionGateTests.swift */; };
+		CMCT0001 /* CommitmentCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CMCT0002 /* CommitmentCopyTests.swift */; };
+		OBPT0001 /* ObligationPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = OBPT0002 /* ObligationPolicyTests.swift */; };
 		AAAPURG1 /* AppGroupPurge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBPURG1 /* AppGroupPurge.swift */; };
 		AAAPURG2 /* AppGroupPurgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBPURG2 /* AppGroupPurgeTests.swift */; };
 		AAA9SO01 /* ScheduledOccurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9SO01 /* ScheduledOccurrence.swift */; };
@@ -36,6 +40,7 @@
 		WTNR0001 /* WitnessRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTNR0002 /* WitnessRule.swift */; };
 		WCKS0001 /* WitnessCheckService.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCKS0002 /* WitnessCheckService.swift */; };
 		WCNP0001 /* WitnessConsentPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCNP0002 /* WitnessConsentPrompt.swift */; };
+		OBPL0001 /* ObligationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = OBPL0002 /* ObligationPolicy.swift */; };
 		WTNC0003 /* WitnessRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTNC0004 /* WitnessRuleTests.swift */; };
 		WCKT0001 /* WitnessCheckServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCKT0002 /* WitnessCheckServiceTests.swift */; };
 		AAA9IM03 /* EditorialImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM03 /* EditorialImageView.swift */; };
@@ -423,6 +428,10 @@
 		BBB9IN02 /* IntentionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionTests.swift; sourceTree = "<group>"; };
 		BBB9WC03 /* LinkedAccountConsentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkedAccountConsentTests.swift; sourceTree = "<group>"; };
 		WCTS0002 /* WitnessConsentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WitnessConsentTests.swift; sourceTree = "<group>"; };
+		SWTT0002 /* SettlementWitnessTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettlementWitnessTests.swift; sourceTree = "<group>"; };
+		SGTT0002 /* SessionGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionGateTests.swift; sourceTree = "<group>"; };
+		CMCT0002 /* CommitmentCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommitmentCopyTests.swift; sourceTree = "<group>"; };
+		OBPT0002 /* ObligationPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ObligationPolicyTests.swift; sourceTree = "<group>"; };
 		BBB9IN03 /* IntentionStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentionStore.swift; sourceTree = "<group>"; };
 		BBBPURG1 /* AppGroupPurge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroupPurge.swift; sourceTree = "<group>"; };
 		BBBPURG2 /* AppGroupPurgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGroupPurgeTests.swift; sourceTree = "<group>"; };
@@ -615,6 +624,7 @@
 		WTNR0002 /* WitnessRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WitnessRule.swift; path = Tithe/Services/WitnessRule.swift; sourceTree = SOURCE_ROOT; };
 		WCKS0002 /* WitnessCheckService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WitnessCheckService.swift; path = Tithe/Services/WitnessCheckService.swift; sourceTree = SOURCE_ROOT; };
 		WCNP0002 /* WitnessConsentPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WitnessConsentPrompt.swift; path = Tithe/Services/WitnessConsentPrompt.swift; sourceTree = SOURCE_ROOT; };
+		OBPL0002 /* ObligationPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationPolicy.swift; path = Tithe/Services/ObligationPolicy.swift; sourceTree = SOURCE_ROOT; };
 		BBB00251 /* StartingSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StartingSchedule.swift; path = Tithe/Models/StartingSchedule.swift; sourceTree = SOURCE_ROOT; };
 		BBB00252 /* StartingScheduleBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StartingScheduleBuilder.swift; path = Tithe/Services/StartingScheduleBuilder.swift; sourceTree = SOURCE_ROOT; };
 		BBB00262 /* LegalConsentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalConsentView.swift; sourceTree = "<group>"; };
@@ -1153,6 +1163,7 @@
 				WTNR0002 /* WitnessRule.swift */,
 				WCKS0002 /* WitnessCheckService.swift */,
 				WCNP0002 /* WitnessConsentPrompt.swift */,
+				OBPL0002 /* ObligationPolicy.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -1290,6 +1301,10 @@
 				BBB9IN02 /* IntentionTests.swift */,
 				BBB9WC03 /* LinkedAccountConsentTests.swift */,
 				WCTS0002 /* WitnessConsentTests.swift */,
+				SWTT0002 /* SettlementWitnessTests.swift */,
+				SGTT0002 /* SessionGateTests.swift */,
+				CMCT0002 /* CommitmentCopyTests.swift */,
+				OBPT0002 /* ObligationPolicyTests.swift */,
 				BBB9SO02 /* ScheduledOccurrenceTests.swift */,
 				WTNC0004 /* WitnessRuleTests.swift */,
 				WCKT0002 /* WitnessCheckServiceTests.swift */,
@@ -1753,6 +1768,7 @@
 				WTNR0001 /* WitnessRule.swift in Sources */,
 				WCKS0001 /* WitnessCheckService.swift in Sources */,
 				WCNP0001 /* WitnessConsentPrompt.swift in Sources */,
+				OBPL0001 /* ObligationPolicy.swift in Sources */,
 				AAA00251 /* StartingSchedule.swift in Sources */,
 				AAA00252 /* StartingScheduleBuilder.swift in Sources */,
 				AAA00094 /* ConsequenceService.swift in Sources */,
@@ -1880,6 +1896,10 @@
 				AAA9IN02 /* IntentionTests.swift in Sources */,
 				AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */,
 				WCTS0001 /* WitnessConsentTests.swift in Sources */,
+				SWTT0001 /* SettlementWitnessTests.swift in Sources */,
+				SGTT0001 /* SessionGateTests.swift in Sources */,
+				CMCT0001 /* CommitmentCopyTests.swift in Sources */,
+				OBPT0001 /* ObligationPolicyTests.swift in Sources */,
 				AAAPURG2 /* AppGroupPurgeTests.swift in Sources */,
 				AAA9SO02 /* ScheduledOccurrenceTests.swift in Sources */,
 				AAA50001 /* AppGroupTests.swift in Sources */,

@@ -1126,8 +1126,22 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   emptiness assertion could never pass even against correct code — a red that
 #   proves nothing. The removal sweep stays unfiltered: removeObject on a
 #   non-persisted key is a harmless no-op.
-MIN_IOS_TESTS=1031
-MIN_BACKEND_TESTS=18
+# 2026-08-22 witness-slice-4 lane (Slice 4 of the Witness — the consequence
+#   moment under Ruling H: the commitment, the teeth, the check, attestation).
+#   Floors measured BY EXECUTION on lane tip 75e20b0 (base 494ee27 carried
+#   1031/18, which were already below the executed counts of the merged
+#   Slices 2-3 — recorded here, not re-derived): iOS 1093 executed
+#   (4 skipped at runtime), backend 99.
+#   iOS +62: ObligationPolicy (state from facts, one clock, the gate, Ruling C,
+#   public-total rule, transitions), SessionGate (both entry points refuse),
+#   ConsequenceRecord witness facts, WitnessCheckService decode,
+#   SettlementWitness (claim/check/apply/attest/maintenance, fresh-transform,
+#   no re-bill), CommitmentCopy (pinned verbatim; founder gate on wording).
+#   backend +81: witnessCheck refresh flag, capability, reconcile
+#   updated/withdrawn, write-before-cursor, noDestination, recordConsent
+#   accept-set; plus Slices 2-3 tests never floored.
+MIN_IOS_TESTS=1093
+MIN_BACKEND_TESTS=99
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }

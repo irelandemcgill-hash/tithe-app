@@ -503,4 +503,97 @@ final class ConsequenceServiceTests: XCTestCase {
         XCTAssertNil(AppGroup.defaults.string(forKey: AppGroup.Keys.settlingRecordId),
                      "a settle attempt must not outlive the session that followed it")
     }
+
+    // MARK: - Ruling H: the break owes; it never moves (Slice 4, Task 5)
+    //
+    // Tithe never moves money on an early exit. `triggerSavings` collapses to
+    // ONE path regardless of injection mode: call the notification hook,
+    // record `.owed`, done. `savingsService.initiateTransfer` — the only
+    // thing that could ever move money — is never reached from the break.
+
+    /// Closure/test-injection path (the file's default `service` fixture).
+    /// Mirrors `testTriggerFutureRoutsToSavings` but pins the outcome, which
+    /// that routing test never did — pre-Ruling-H this path recorded
+    /// `.pending`, encoding "a transfer is in flight" for a break that never
+    /// initiates one.
+    func testSavingsBreak_recordsOwedNeverPending_closurePath() async {
+        await service.trigger(
+            method: .future,
+            titheAmount: 25.0,
+            fitnessGoal: nil,
+            sessionScheduledEnd: Date(),
+            userId: "u1"
+        )
+
+        let records = consequenceStore.loadAll()
+        XCTAssertEqual(records.count, 1)
+        XCTAssertEqual(records[0].method, .future)
+        XCTAssertEqual(records[0].outcome, .owed,
+                       "Visible .owed — settleable from the ledger — never silent .pending (Ruling H)")
+        XCTAssertTrue(records[0].isOutstanding)
+        XCTAssertNil(records[0].settledAt)
+        XCTAssertEqual(dispatcher.savingsCallCount, 1, "the dispatch hook still fires")
+    }
+
+    /// Service-injection path with a REAL `SavingsConsequenceService` and a
+    /// legacy POA authorization string present — the exact condition that
+    /// used to route into `initiateTransfer`. `LinkedAccountStore` reads the
+    /// real Keychain with no injectable seam (confirmed: `KeychainService` is
+    /// static, no test double), so this test does not seed a linked account —
+    /// it doesn't need to. The collapsed `triggerSavings` no longer reads
+    /// `linkedAccountStore` or the authorization string at all; the account
+    /// state is irrelevant to the outcome now.
+    ///
+    /// The discriminating signal is `onTriggerSavings` firing exactly once
+    /// even though a `savingsService` IS injected: the OLD branching
+    /// (`guard let savingsService = savingsService else { closure path }`)
+    /// would have taken the SERVICE branch the instant a savingsService is
+    /// present and never called the closure at all, regardless of Keychain
+    /// state. `savingsService.transferState` staying `.idle` corroborates
+    /// that `initiateTransfer` — the only call that could move money — never
+    /// ran (it would have flipped to `.initiating` then `.completed`/`.failed`).
+    ///
+    /// Mutant that must die: restore the `guard let savingsService = savingsService
+    /// else { ... }` branch (routing an injected savingsService into the old
+    /// linked-account/authorization/initiateTransfer chain instead of always
+    /// calling the closure). Under that mutant `savingsCallCount` stays 0.
+    func testSavingsBreak_initiatesNoTransfer_servicePath() async {
+        // Even WITH an authorization text present — the text no longer
+        // authorizes anything Tithe does.
+        UserDefaults.standard.set("legacy text", forKey: "tithe.poa.authorizationText")
+        defer { UserDefaults.standard.removeObject(forKey: "tithe.poa.authorizationText") }
+
+        let store = consequenceStore!
+        let d = dispatcher!
+        let savings = await MainActor.run { SavingsConsequenceService(mode: .mock) }
+        let svc = await MainActor.run {
+            ConsequenceService(
+                consequenceStore: store,
+                savingsService: savings,
+                onTriggerSavings: { amount in
+                    d.savingsCallCount += 1
+                    d.lastSavingsAmount = amount
+                }
+            )
+        }
+
+        await svc.trigger(
+            method: .future,
+            titheAmount: 25.0,
+            fitnessGoal: nil,
+            sessionScheduledEnd: Date(),
+            userId: "u1"
+        )
+
+        let records = store.loadAll()
+        XCTAssertEqual(records.count, 1)
+        XCTAssertEqual(records[0].method, .future)
+        XCTAssertEqual(records[0].outcome, .owed)
+        XCTAssertTrue(records[0].isOutstanding)
+        XCTAssertNil(records[0].settledAt)
+        XCTAssertEqual(d.savingsCallCount, 1,
+                       "the collapsed path calls the hook even with a savingsService injected")
+        let transferState = await MainActor.run { savings.transferState }
+        XCTAssertEqual(transferState, .idle, "Tithe never initiates a transfer")
+    }
 }

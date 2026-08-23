@@ -1,0 +1,223 @@
+import XCTest
+@testable import Tithe
+
+/// The witness is the savings rail (Slice 4, Task 8). Everything through
+/// the closure-injected seam; no network, no Keychain.
+@MainActor
+final class SettlementWitnessTests: XCTestCase {
+
+    private var store: ConsequenceStore!
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    override func setUp() {
+        super.setUp()
+        let suite = UserDefaults(suiteName: "SettlementWitnessTests-\(UUID().uuidString)")!
+        store = ConsequenceStore(defaults: suite)   // the store's injectable defaults, as ConsequenceStoreTests uses
+    }
+
+    private func owed() -> ConsequenceRecord {
+        let r = ConsequenceRecord(id: UUID(), triggeredAt: t0, method: .future,
+                                  amountOrGoal: 25, goalType: nil, outcome: .owed)
+        store.append(r)
+        return r
+    }
+
+    private func service(now: Date? = nil,
+                         witness: @escaping (ConsequenceRecord, Bool) async throws -> WitnessCheckResponse)
+    -> SettlementService {
+        SettlementService(consequenceStore: store, now: { now ?? self.t0.addingTimeInterval(3_600) },
+                          hasLinkedAccount: { true }, onWitnessCheck: witness)
+    }
+
+    func testAMatchSettlesTheRecordAndRecordsTheWitness() async {
+        let r = owed()
+        let match = WitnessMatch(obligationID: r.id.uuidString, transactionID: "txn-1", amount: 25, wasPending: false)
+        let s = service { _, refresh in
+            XCTAssertTrue(refresh, "the manual check is the billed one")
+            return WitnessCheckResponse(outcome: .match(match), refreshUnsupported: false, capability: .available)
+        }
+        let result = await s.settle(record: r, userId: "u1")
+        guard case .settled(let settled) = result else { return XCTFail("\(result)") }
+        XCTAssertEqual(settled.witnessedTransactionID, "txn-1")
+        XCTAssertNotNil(store.loadAll()[0].settledAt)
+    }
+
+    func testNoMatchClaimsAndStaysPending_GateLifted() async {
+        let r = owed()
+        let s = service { _, _ in WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available) }
+        let result = await s.settle(record: r, userId: "u1")
+        XCTAssertEqual(result, .pendingWitness)
+        let stored = store.loadAll()[0]
+        XCTAssertNotNil(stored.claimedAt)
+        XCTAssertNil(stored.settledAt, "never settled on a word alone")
+        XCTAssertFalse(ObligationPolicy.gatesNextSession(records: [stored], now: t0.addingTimeInterval(3_600)))
+    }
+
+    /// FIX 1 — the durable no-re-bill guard. The member's tap is what spends
+    /// the ONE billed check for the window. A second tap on a record that is
+    /// already `.pendingWitness` must reach the witness FREE (refresh: false)
+    /// and must not re-stamp the claim: the claim's moment is a fact of the
+    /// window, not something a second tap rewrites. The UI's `awaitingWitness`
+    /// latch dies with the sheet; this guard is what survives it.
+    func testASecondSettleOnAPendingRecordDoesNotReBillAndKeepsTheFirstClaim() async {
+        let r = owed()
+        var clock = t0.addingTimeInterval(3_600)
+        var refreshes: [Bool] = []
+        let s = SettlementService(consequenceStore: store, now: { clock },
+                                  hasLinkedAccount: { true },
+                                  onWitnessCheck: { _, refresh in
+            refreshes.append(refresh)
+            return WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available)
+        })
+
+        let first = await s.settle(record: r, userId: "u1")
+        XCTAssertEqual(first, .pendingWitness)
+        let firstClaim = store.loadAll()[0].claimedAt
+        XCTAssertEqual(firstClaim, t0.addingTimeInterval(3_600))
+
+        // A later tap, still inside the open window — and deliberately handed
+        // the ORIGINAL pre-claim snapshot. LedgerView's `records` @State
+        // reloads only on onAppear/scenePhase, so a swipe-dismissed sheet
+        // leaves the row holding exactly this stale record; the next tap hands
+        // it straight back to settle. The guard must read the store, not the
+        // argument, or the stale snapshot bills again.
+        clock = t0.addingTimeInterval(7_200)
+        let second = await s.settle(record: r, userId: "u1")
+        XCTAssertEqual(second, .pendingWitness)
+
+        // Mutant that must die: flip the guard (or drop it) and the second tap
+        // bills again and re-stamps the claim.
+        XCTAssertEqual(refreshes, [true, false], "only the first tap is billed")
+        XCTAssertEqual(store.loadAll()[0].claimedAt, firstClaim, "the claim keeps its first moment")
+    }
+
+    func testNotConsentedWithAvailableCapabilityDoesNotSettleOrAttest() async {
+        let r = owed()
+        let s = service { _, _ in WitnessCheckResponse(outcome: .notConsented, refreshUnsupported: false, capability: .notConsented) }
+        let result = await s.settle(record: r, userId: "u1")
+        XCTAssertEqual(result, .needsRelink)   // the D1 prompt path
+        XCTAssertNil(store.loadAll()[0].settledAt)
+    }
+
+    func testAttestIsRefusedWhereTheWitnessCanOperate() {
+        let r = owed()
+        let s = service { _, _ in fatalError("not called") }
+        XCTAssertEqual(s.attest(record: r, capability: .available), .attestationRefused)
+        XCTAssertNil(store.loadAll()[0].settledAt)
+    }
+
+    func testAttestSettlesUnverifiedWhereItCannot() {
+        let r = owed()
+        let s = service { _, _ in fatalError("not called") }
+        guard case .attested(let a) = s.attest(record: r, capability: .refreshUnsupported) else { return XCTFail() }
+        XCTAssertNotNil(a.attestedAt)
+        XCTAssertFalse(ObligationPolicy.countsTowardPublicTotal(a, now: t0.addingTimeInterval(3_600)))
+    }
+
+    func testMaintenanceLapsesAnExpiredClaimAndAutoChecksALiveOne() async {
+        let expired = owed()
+        store.update(id: expired.id) { ObligationPolicy.claim($0, now: self.t0) }
+        let live = ConsequenceRecord(id: UUID(), triggeredAt: t0.addingTimeInterval(6 * 86_400), method: .future,
+                                     amountOrGoal: 25, goalType: nil, outcome: .owed)
+        store.append(live)
+        store.update(id: live.id) { ObligationPolicy.claim($0, now: self.t0.addingTimeInterval(6 * 86_400)) }
+
+        var checked: [(UUID, Bool)] = []
+        let now = t0.addingTimeInterval(Double(WitnessRule.windowDays) * 86_400 + 60)
+        let s = service(now: now) { record, refresh in
+            checked.append((record.id, refresh))
+            return WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available)
+        }
+        await s.runWitnessMaintenance()
+
+        let records = Dictionary(uniqueKeysWithValues: store.loadAll().map { ($0.id, $0) })
+        XCTAssertNotNil(records[expired.id]?.lapsedAt, "the closed window lapsed")
+        XCTAssertNil(records[expired.id]?.claimedAt)
+        // Mutant that must die: auto-check with refresh:true — every foreground bills.
+        XCTAssertEqual(checked.map { $0.0 }, [live.id])
+        XCTAssertEqual(checked.map { $0.1 }, [false])
+    }
+
+    func testWithdrawnRevertsASettledRecord() async {
+        let r = owed()
+        store.update(id: r.id) { ObligationPolicy.apply(WitnessMatch(obligationID: r.id.uuidString, transactionID: "pend-1", amount: 25, wasPending: true), to: $0, now: self.t0) }
+        let s = service { _, _ in WitnessCheckResponse(outcome: .withdrawn, refreshUnsupported: false, capability: .available) }
+        await s.runWitnessMaintenance()
+        // Maintenance re-checks verified-while-pending records too; withdrawn reverts.
+        let stored = store.loadAll()[0]
+        XCTAssertNil(stored.settledAt)
+        XCTAssertEqual(ObligationPolicy.state(of: stored, now: t0), .outstanding)
+
+        // FIX 3: and when the member's own tap surfaces the withdrawal, the
+        // result NAMES it. `.pendingWitness` would be a lie — nothing is
+        // pending; the obligation is owed and unclaimed again.
+        let direct = await s.settle(record: stored, userId: "u1")
+        XCTAssertEqual(direct, .withdrawn)
+    }
+
+    // MARK: - Fresh-transform (fix round 1, finding 1)
+    //
+    // Every store write must transform the record as it exists NOW, never
+    // replace it with a snapshot the service captured earlier. `transferStatus`
+    // is the canary: no ObligationPolicy transition touches it, so if it
+    // survives, the write was a mutation and not a wholesale replacement.
+
+    /// A concurrent writer landing DURING the awaited witness call — e.g.
+    /// `ConsequenceService.checkPendingTransfers()` on the same foreground —
+    /// must not be clobbered by the settlement that follows.
+    func testAConcurrentWriteDuringTheBilledCheckSurvivesTheSettlement() async {
+        let r = owed()
+        let match = WitnessMatch(obligationID: r.id.uuidString, transactionID: "txn-1", amount: 25, wasPending: false)
+        let s = service { record, _ in
+            self.store.update(id: record.id) { $0.updatingTransferStatus("reconciled", outcome: $0.outcome) }
+            return WitnessCheckResponse(outcome: .match(match), refreshUnsupported: false, capability: .available)
+        }
+        let result = await s.settle(record: r, userId: "u1")
+        guard case .settled = result else { return XCTFail("\(result)") }
+        let stored = store.loadAll()[0]
+        XCTAssertEqual(stored.transferStatus, "reconciled", "a write landing during the check is not clobbered")
+        XCTAssertEqual(stored.witnessedTransactionID, "txn-1")
+        XCTAssertNotNil(stored.settledAt)
+    }
+
+    /// The caller's `record` is a snapshot that may already be stale by the
+    /// time they tap. The claim must transform the stored record, not replace it.
+    func testTheClaimDoesNotClobberAWriteSinceTheCallersSnapshot() async {
+        let r = owed()
+        store.update(id: r.id) { $0.updatingTransferStatus("reconciled", outcome: $0.outcome) }
+        let s = service { _, _ in
+            WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available)
+        }
+        let result = await s.settle(record: r, userId: "u1")
+        XCTAssertEqual(result, .pendingWitness)
+        let stored = store.loadAll()[0]
+        XCTAssertEqual(stored.transferStatus, "reconciled", "the claim is a mutation, not a replacement")
+        XCTAssertNotNil(stored.claimedAt)
+    }
+
+    /// Same discipline on the Ruling C path.
+    func testAttestDoesNotClobberAWriteSinceTheCallersSnapshot() {
+        let r = owed()
+        store.update(id: r.id) { $0.updatingTransferStatus("reconciled", outcome: $0.outcome) }
+        let s = service { _, _ in fatalError("not called") }
+        guard case .attested = s.attest(record: r, capability: .refreshUnsupported) else { return XCTFail() }
+        let stored = store.loadAll()[0]
+        XCTAssertEqual(stored.transferStatus, "reconciled", "the attestation is a mutation, not a replacement")
+        XCTAssertNotNil(stored.attestedAt)
+    }
+
+    /// And on the integrity-bound revert, whose write also follows an await.
+    func testWithdrawDoesNotClobberAConcurrentWrite() async {
+        let r = owed()
+        store.update(id: r.id) { ObligationPolicy.apply(WitnessMatch(obligationID: r.id.uuidString, transactionID: "pend-1", amount: 25, wasPending: true), to: $0, now: self.t0) }
+        let s = service { record, _ in
+            self.store.update(id: record.id) { $0.updatingTransferStatus("reconciled", outcome: $0.outcome) }
+            return WitnessCheckResponse(outcome: .withdrawn, refreshUnsupported: false, capability: .available)
+        }
+        await s.runWitnessMaintenance()
+        let stored = store.loadAll()[0]
+        XCTAssertEqual(stored.transferStatus, "reconciled", "the revert is a mutation, not a replacement")
+        XCTAssertNil(stored.settledAt)
+        XCTAssertEqual(ObligationPolicy.state(of: stored, now: t0), .outstanding)
+    }
+}

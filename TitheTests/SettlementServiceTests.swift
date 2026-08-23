@@ -3,18 +3,23 @@ import XCTest
 
 // MARK: - SettlementServiceTests
 //
-// Verifies the savings-path settlement flow:
+// Verifies the settlement flow:
 //   - eligibility gates (non-outstanding / fitness records get .notEligible)
 //   - missing linked account short-circuits to .needsRelink
-//   - successful transfer marks settled (settledAt stamped, outcome flips to
-//     .completed, transferStatus = "pending") and the record drops out of
-//     outstandingOwed()
-//   - SavingsConsequenceService failure states translate cleanly into the
-//     SettleResult equivalents
+//   - a WITNESSED match marks settled (settledAt stamped, outcome flips to
+//     .completed, witnessedTransactionID recorded) and the record drops out
+//     of outstandingOwed()
+//   - non-settling witness answers translate cleanly into SettleResult
+//     equivalents and leave the obligation outstanding
+//   - the charity deep-link round trip
 //   - now() injection is honored deterministically
 //
-// Tests use closure injection (`onInitiateSavingsTransfer`) so they do not
-// touch the real Dwolla backend, the real Keychain, or the real App Group.
+// Retargeted for Ruling H (Slice 4, Task 8): Tithe never moves money. The
+// savings rail is the witness — the member moves their own money and the
+// service looks for it. The Dwolla initiate seam these tests used to drive
+// (`onInitiateSavingsTransfer`, `authorizationText`, `savingsService`) no
+// longer exists; the witness seam (`onWitnessCheck`) replaces it. Tests use
+// closure injection so they touch no network, no Keychain, no App Group.
 
 final class SettlementServiceTests: XCTestCase {
 
@@ -53,31 +58,25 @@ final class SettlementServiceTests: XCTestCase {
         )
     }
 
-    /// A linked account in production also captured a POA authorization at link
-    /// time (`Screen9B_LinkAccounts` writes it). The settlement service reads it
-    /// as a hard ACH-compliance pre-flight, so the mocked bank state must supply
-    /// it — otherwise the savings path short-circuits to `.needsRelink` before
-    /// reaching the transfer rail. Tests that want to exercise the missing-auth
-    /// branch can override this closure to return nil/empty.
-    private static let mockAuthorizationText =
-        "I authorize Tithe to debit my linked account for focus-session consequences."
+    /// The witness answered "nothing seen" — the default for tests whose
+    /// subject is not the witness answer itself.
+    private static func noMatch() -> WitnessCheckResponse {
+        WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available)
+    }
 
     @MainActor
     private func makeService(
         hasLinkedAccount: @escaping () -> Bool = { true },
-        authorizationText: @escaping () -> String? = { mockAuthorizationText },
         now: @escaping () -> Date = Date.init,
-        savingsOutcome: @escaping (Double, String, String, String) async -> SettlementService.SavingsTransferOutcome
+        witness: @escaping (ConsequenceRecord, Bool) async throws -> WitnessCheckResponse
     ) -> SettlementService {
         SettlementService(
             consequenceStore: store,
-            savingsService: nil,
             donationService: nil,
             appGroupDefaults: appGroupDefaults,
             now: now,
             hasLinkedAccount: hasLinkedAccount,
-            authorizationText: authorizationText,
-            onInitiateSavingsTransfer: savingsOutcome
+            onWitnessCheck: witness
         )
     }
 
@@ -88,12 +87,11 @@ final class SettlementServiceTests: XCTestCase {
     ) -> SettlementService {
         SettlementService(
             consequenceStore: store,
-            savingsService: nil,
             donationService: nil,
             appGroupDefaults: appGroupDefaults,
             now: now,
             hasLinkedAccount: { true },
-            onInitiateSavingsTransfer: nil,
+            onWitnessCheck: nil,
             onOpenDonationFlow: openOutcome
         )
     }
@@ -124,9 +122,9 @@ final class SettlementServiceTests: XCTestCase {
         )
         store.append(completed)
 
-        let service = makeService { _, _, _, _ in
-            XCTFail("Transfer should not be initiated for a non-outstanding record")
-            return .failed("unreachable")
+        let service = makeService { _, _ in
+            XCTFail("The witness should not be consulted for a non-outstanding record")
+            return Self.noMatch()
         }
         let result = await service.settle(record: completed, userId: "user")
         XCTAssertEqual(result, .notEligible)
@@ -134,7 +132,7 @@ final class SettlementServiceTests: XCTestCase {
 
     @MainActor
     func testSettleOnFitnessRecordReturnsNotEligible() async {
-        // Even if outcome is .owed, fitness has no money rail to retry.
+        // Even if outcome is .owed, fitness has no money rail to witness.
         // Construct one anyway to verify the method-based guard.
         let fitness = ConsequenceRecord(
             id: UUID(),
@@ -144,7 +142,7 @@ final class SettlementServiceTests: XCTestCase {
             goalType: .steps,
             outcome: .owed
         )
-        let service = makeService { _, _, _, _ in .success(transferId: "txn-x") }
+        let service = makeService { _, _ in Self.noMatch() }
         let result = await service.settle(record: fitness, userId: "user")
         XCTAssertEqual(result, .notEligible)
     }
@@ -219,11 +217,10 @@ final class SettlementServiceTests: XCTestCase {
 
         let service = SettlementService(
             consequenceStore: store,
-            savingsService: nil,
             donationService: nil,
             appGroupDefaults: appGroupDefaults,
             hasLinkedAccount: { true },
-            onInitiateSavingsTransfer: nil,
+            onWitnessCheck: nil,
             onOpenDonationFlow: nil
         )
 
@@ -243,31 +240,36 @@ final class SettlementServiceTests: XCTestCase {
         let owed = makeOwedSavings(amount: 12)
         store.append(owed)
 
-        let service = makeService(hasLinkedAccount: { false }) { _, _, _, _ in
-            XCTFail("Transfer should not be initiated when no account is linked")
-            return .failed("unreachable")
+        let service = makeService(hasLinkedAccount: { false }) { _, _ in
+            XCTFail("The witness should not be consulted when no account is linked")
+            return Self.noMatch()
         }
         let result = await service.settle(record: owed, userId: "user")
         XCTAssertEqual(result, .needsRelink)
 
-        // The record must remain outstanding — no partial state.
+        // The record must remain outstanding — no partial state, not even a claim.
         XCTAssertEqual(store.outstandingOwed().count, 1)
         XCTAssertNil(store.outstandingOwed().first?.settledAt)
+        XCTAssertNil(store.outstandingOwed().first?.claimedAt)
     }
 
-    // MARK: - Successful Savings Settlement
+    // MARK: - Successful Savings Settlement (the witness)
 
+    /// Retargeted from the Dwolla initiate path. Ruling H: a settlement is a
+    /// SIGHTING, not a transfer — the record is settled by the transaction the
+    /// witness actually saw, and its id is recorded on the record.
     @MainActor
-    func testSettleSavingsSuccessMarksRecordSettledAndUpdatesStore() async {
+    func testSettleSavingsWitnessedMatchMarksRecordSettledAndUpdatesStore() async {
         let owed = makeOwedSavings(amount: 25)
         store.append(owed)
 
         let frozenNow = Date(timeIntervalSince1970: 1_800_000_000)
-        let service = makeService(now: { frozenNow }) { amount, _, sessionId, _ in
-            XCTAssertEqual(amount, 25, "Service must pass the record's amount through")
-            XCTAssertTrue(sessionId.hasPrefix("settle-"),
-                          "Settlement sessionId must namespace-distinguish from a fresh-session id")
-            return .success(transferId: "txn-settle-1")
+        let match = WitnessMatch(obligationID: owed.id.uuidString,
+                                 transactionID: "txn-settle-1", amount: 25, wasPending: false)
+        let service = makeService(now: { frozenNow }) { record, refresh in
+            XCTAssertEqual(record.amountOrGoal, 25, "The record's amount rides through to the witness")
+            XCTAssertTrue(refresh, "The member's tap is the BILLED manual check")
+            return WitnessCheckResponse(outcome: .match(match), refreshUnsupported: false, capability: .available)
         }
         let result = await service.settle(record: owed, userId: "user-123")
 
@@ -281,14 +283,15 @@ final class SettlementServiceTests: XCTestCase {
         XCTAssertEqual(settledRecord.outcome, .completed)
         XCTAssertEqual(settledRecord.settledAt, frozenNow,
                        "settledAt is stamped from the injected clock")
-        XCTAssertEqual(settledRecord.transferId, "txn-settle-1")
-        XCTAssertEqual(settledRecord.transferStatus, "pending",
-                       "ACH starts pending — checkPendingTransfers reconciles later")
+        XCTAssertEqual(settledRecord.witnessedTransactionID, "txn-settle-1",
+                       "The sighting that settled it is recorded on the record")
+        XCTAssertEqual(settledRecord.witnessWasPending, false)
 
         // The store reflects the same state.
         let reloaded = store.loadAll().first(where: { $0.id == owed.id })
         XCTAssertEqual(reloaded?.outcome, .completed)
         XCTAssertEqual(reloaded?.settledAt, frozenNow)
+        XCTAssertEqual(reloaded?.witnessedTransactionID, "txn-settle-1")
 
         // outstandingOwed / outstandingTotal reflect the fulfillment.
         XCTAssertTrue(store.outstandingOwed().isEmpty)
@@ -302,7 +305,11 @@ final class SettlementServiceTests: XCTestCase {
         store.append(target)
         store.append(other)
 
-        let service = makeService { _, _, _, _ in .success(transferId: "txn-z") }
+        let match = WitnessMatch(obligationID: target.id.uuidString,
+                                 transactionID: "txn-z", amount: 10, wasPending: false)
+        let service = makeService { _, _ in
+            WitnessCheckResponse(outcome: .match(match), refreshUnsupported: false, capability: .available)
+        }
         _ = await service.settle(record: target, userId: "user")
 
         let remaining = store.outstandingOwed()
@@ -311,14 +318,20 @@ final class SettlementServiceTests: XCTestCase {
         XCTAssertEqual(store.outstandingTotal(), 20, accuracy: 0.001)
     }
 
-    // MARK: - Failure State Translation
+    // MARK: - Non-Settling Witness Answers
 
+    /// Retargeted from the Dwolla `.needsRelink` transfer outcome. Ruling H's
+    /// equivalent: the item has not granted the Transactions consent, so the
+    /// witness cannot look — route to the D1 consent prompt and leave the
+    /// obligation standing.
     @MainActor
-    func testSettleSavingsNeedsRelinkFromTransferReturnsNeedsRelink() async {
+    func testSettleSavingsNotConsentedReturnsNeedsRelink() async {
         let owed = makeOwedSavings()
         store.append(owed)
 
-        let service = makeService { _, _, _, _ in .needsRelink }
+        let service = makeService { _, _ in
+            WitnessCheckResponse(outcome: .notConsented, refreshUnsupported: false, capability: .notConsented)
+        }
         let result = await service.settle(record: owed, userId: "user")
         XCTAssertEqual(result, .needsRelink)
 
@@ -327,97 +340,23 @@ final class SettlementServiceTests: XCTestCase {
         XCTAssertNil(store.outstandingOwed().first?.settledAt)
     }
 
+    /// Retargeted from the Dwolla `.failed(String)` transfer outcome to the
+    /// witness call throwing. Ruling H: an unreachable witness never settles;
+    /// the message propagates to the UI and the obligation stands.
     @MainActor
-    func testSettleSavingsInsufficientFundsSurfacesAvailableBalance() async {
-        let owed = makeOwedSavings(amount: 30)
-        store.append(owed)
-
-        let service = makeService { _, _, _, _ in .insufficientFunds(available: 17.42) }
-        let result = await service.settle(record: owed, userId: "user")
-
-        XCTAssertEqual(result, .insufficientFunds(available: 17.42))
-        XCTAssertEqual(store.outstandingOwed().count, 1, "Insufficient-funds keeps obligation outstanding")
-    }
-
-    @MainActor
-    func testSettleSavingsGenericFailurePropagatesMessage() async {
+    func testSettleSavingsWitnessErrorPropagatesMessage() async {
         let owed = makeOwedSavings()
         store.append(owed)
 
-        let service = makeService { _, _, _, _ in .failed("network down") }
+        let service = makeService { _, _ in
+            throw NSError(domain: "witness", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "network down"])
+        }
         let result = await service.settle(record: owed, userId: "user")
 
         XCTAssertEqual(result, .failed("network down"))
         XCTAssertEqual(store.outstandingOwed().count, 1)
-    }
-
-    // MARK: - Settle sessionId selection (task #1 — duplicate-transfer window)
-
-    /// Response-loss case: the initiate attempt's outcome is unknown client-side
-    /// (transferId nil, transferSessionId persisted) — settle must replay the
-    /// ORIGINAL sessionId so the Dwolla idempotency key / server short-circuit
-    /// dedupe instead of double-debiting.
-    @MainActor
-    func testSettleReusesOriginalSessionIdWhenTransferOutcomeUnknown() async {
-        let originalSessionId = UUID().uuidString
-        let owed = ConsequenceRecord(
-            id: UUID(), triggeredAt: Date(), method: .future, amountOrGoal: 10,
-            goalType: nil, outcome: .owed,
-            transferId: nil, transferStatus: "failed",
-            transferSessionId: originalSessionId
-        )
-        store.append(owed)
-
-        var capturedSessionId: String?
-        let service = makeService { _, _, sessionId, _ in
-            capturedSessionId = sessionId
-            return .success(transferId: "T-replayed")
-        }
-        _ = await service.settle(record: owed, userId: "user")
-
-        XCTAssertEqual(capturedSessionId, originalSessionId,
-                       "Unknown-outcome settle must reuse the original idempotency scope")
-    }
-
-    /// Rail-failed case: a real transfer existed and terminally failed
-    /// (transferId non-nil). Reusing its key would replay the dead transfer
-    /// forever — settle must mint the fresh "settle-" key.
-    @MainActor
-    func testSettleMintsFreshKeyWhenRailTerminallyFailed() async {
-        let owed = ConsequenceRecord(
-            id: UUID(), triggeredAt: Date(), method: .future, amountOrGoal: 10,
-            goalType: nil, outcome: .owed,
-            transferId: "T-dead", transferStatus: "failed",
-            transferSessionId: UUID().uuidString
-        )
-        store.append(owed)
-
-        var capturedSessionId: String?
-        let service = makeService { _, _, sessionId, _ in
-            capturedSessionId = sessionId
-            return .success(transferId: "T-fresh")
-        }
-        _ = await service.settle(record: owed, userId: "user")
-
-        XCTAssertEqual(capturedSessionId, "settle-\(owed.id.uuidString)",
-                       "A terminally failed transfer must never have its key replayed")
-    }
-
-    /// Legacy/no-attempt records (transferSessionId nil) keep the pre-task-#1
-    /// behavior exactly.
-    @MainActor
-    func testSettleFallsBackToSettleKeyForLegacyRecords() async {
-        let owed = makeOwedSavings()
-        store.append(owed)
-
-        var capturedSessionId: String?
-        let service = makeService { _, _, sessionId, _ in
-            capturedSessionId = sessionId
-            return .success(transferId: "T1")
-        }
-        _ = await service.settle(record: owed, userId: "user")
-
-        XCTAssertEqual(capturedSessionId, "settle-\(owed.id.uuidString)")
+        XCTAssertNil(store.outstandingOwed().first?.settledAt)
     }
 
     /// Backward compatibility: records persisted before task #1 have no

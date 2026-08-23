@@ -172,6 +172,22 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
     /// and pre-task-#1 records (backward-compatible decodeIfPresent).
     let transferSessionId: String?
 
+    // MARK: - Witness facts (Slice 4). State is DERIVED from these by
+    // ObligationPolicy; there is no stored state enum, so a record can never
+    // be in a state its facts do not support. All optional, all
+    // decodeIfPresent — the settledAt discipline.
+    /// The member's "I've made the transfer". Lifts the gate provisionally.
+    let claimedAt: Date?
+    /// The witnessed credit that settled this obligation.
+    let witnessedTransactionID: String?
+    /// Whether that credit was still pending when matched — a posted form can
+    /// later contradict it (withdraw).
+    let witnessWasPending: Bool?
+    /// Ruling C: self-reported where the witness could not operate. Permanent.
+    let attestedAt: Date?
+    /// The last window close that found nothing. Gate re-engaged.
+    let lapsedAt: Date?
+
     // MARK: - CodingKeys (backward-compatible — new fields use decodeIfPresent)
 
     enum CodingKeys: String, CodingKey {
@@ -187,6 +203,11 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         case transferStatus
         case settledAt
         case transferSessionId
+        case claimedAt
+        case witnessedTransactionID
+        case witnessWasPending
+        case attestedAt
+        case lapsedAt
     }
 
     // MARK: - Decodable (backward compatible)
@@ -205,6 +226,11 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         transferStatus = try container.decodeIfPresent(String.self, forKey: .transferStatus)
         settledAt = try container.decodeIfPresent(Date.self, forKey: .settledAt)
         transferSessionId = try container.decodeIfPresent(String.self, forKey: .transferSessionId)
+        claimedAt = try container.decodeIfPresent(Date.self, forKey: .claimedAt)
+        witnessedTransactionID = try container.decodeIfPresent(String.self, forKey: .witnessedTransactionID)
+        witnessWasPending = try container.decodeIfPresent(Bool.self, forKey: .witnessWasPending)
+        attestedAt = try container.decodeIfPresent(Date.self, forKey: .attestedAt)
+        lapsedAt = try container.decodeIfPresent(Date.self, forKey: .lapsedAt)
     }
 
     // MARK: - Memberwise init
@@ -221,7 +247,12 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         transferId: String? = nil,
         transferStatus: String? = nil,
         settledAt: Date? = nil,
-        transferSessionId: String? = nil
+        transferSessionId: String? = nil,
+        claimedAt: Date? = nil,
+        witnessedTransactionID: String? = nil,
+        witnessWasPending: Bool? = nil,
+        attestedAt: Date? = nil,
+        lapsedAt: Date? = nil
     ) {
         self.id = id
         self.triggeredAt = triggeredAt
@@ -235,6 +266,11 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
         self.transferStatus = transferStatus
         self.settledAt = settledAt
         self.transferSessionId = transferSessionId
+        self.claimedAt = claimedAt
+        self.witnessedTransactionID = witnessedTransactionID
+        self.witnessWasPending = witnessWasPending
+        self.attestedAt = attestedAt
+        self.lapsedAt = lapsedAt
     }
 
     // MARK: - Outstanding
@@ -273,7 +309,12 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
             transferId: transferId,
             transferStatus: newStatus,
             settledAt: clearSettled ? nil : settledAt,
-            transferSessionId: transferSessionId
+            transferSessionId: transferSessionId,
+            claimedAt: claimedAt,
+            witnessedTransactionID: witnessedTransactionID,
+            witnessWasPending: witnessWasPending,
+            attestedAt: attestedAt,
+            lapsedAt: lapsedAt
         )
     }
 
@@ -297,7 +338,12 @@ struct ConsequenceRecord: Codable, Identifiable, Equatable {
             transferId: newTransferId ?? transferId,
             transferStatus: newStatus ?? transferStatus,
             settledAt: date,
-            transferSessionId: transferSessionId
+            transferSessionId: transferSessionId,
+            claimedAt: claimedAt,
+            witnessedTransactionID: witnessedTransactionID,
+            witnessWasPending: witnessWasPending,
+            attestedAt: attestedAt,
+            lapsedAt: lapsedAt
         )
     }
 }
