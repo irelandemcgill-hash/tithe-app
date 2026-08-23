@@ -104,3 +104,41 @@ Plaid Items existed, and the iOS call sites had already been removed.
   behind when the Dwolla callables were deleted.
 
 Verified: backend jest 18/18, iOS 577/577.
+
+## 2026-08-23 — Witness Slices 2 + 3 + 4 backend, one stamp
+
+**Run by:** Claude Code, founder-authorized ("merge and continue to deploy", 2026-08-23).
+`firebase deploy --only functions,firestore:rules --project tithe-app-192e5` from
+`ui-ux-audit-polish` at the merge `9d7aefa` + date bump (HEAD at stamp time).
+
+- **`witnessCheck` (NEW callable)** — the pipe and the settlement signal. Drains the
+  member's linked destination account via Transactions Sync (cursor-driven, `MAX_DRAIN_PAGES`),
+  runs the Node port of `WitnessRule` under the two-language parity contract, keeps ONE match
+  and discards the rest (§3.3, enforced by DB enumeration). Slice 4 additions: `refresh` flag
+  (default true → `transactionsRefresh`, billed; `false` skips it for free foreground
+  maintenance), `capability` on every response (`available | notConsented |
+  refreshUnsupported | noDestination | itemDisconnected`), pending→posted reconcile
+  (`updated` rewrites the stored match; `withdrawn` deletes it), witness-doc mutation
+  BEFORE cursor persist.
+- **`createLinkToken` / `createRelinkToken`** — Transactions consent at the 30-day floor
+  (`days_requested: 30`, immutable once added); relink consent variant.
+- **`exchangePublicToken`** — writes `witnessConsentGranted` only from Plaid's
+  `consented_products` report (spec 3.2).
+- **`plaidWebhook`** — now handles `SYNC_UPDATES_AVAILABLE` (sets the fresh-data signal)
+  and ITEM error states (`plaidNeedsRelink` + `plaidRelinkItemId`, read by witnessCheck
+  as `itemDisconnected`). URL unchanged.
+- **`recordConsent`** — accepts `type: "commitment"` (Ruling S4-2; the member's first-person
+  commitment replaces the ACH authorization). Legacy `dwolla_tos` / `ach_authorization`
+  still accepted for already-written records; unknown types refused.
+- **Firestore rules** — `imagery/{docId}` public read, no client write (founder ruling R9,
+  2026-08-12; the only unauthenticated read in the file, scoped, not wildcard).
+- Ruling H holds: no function in this deploy initiates, transmits, holds, or instructs
+  money movement. `ObligationPolicy.witnessLaunchDate` in the app = 2026-08-23T10:46:40Z
+  (this deploy); obligations incurred before it never gate.
+
+Verified pre-deploy on the merge: ship-check PASS — iOS 1093/0 (4 skipped), backend 99/99,
+Release build green. Post-deploy: `witnessCheck` present in `functions:list`.
+
+**Founder follow-ups:** commitment wording ruling (+ counsel) — draft is live in the
+app code, not yet in a shipped build; Slice 5 surfaces; first real-member witness
+verification against Plaid production (sandbox only so far).
