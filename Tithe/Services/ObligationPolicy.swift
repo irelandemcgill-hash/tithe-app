@@ -44,7 +44,7 @@ enum ObligationPolicy {
     /// Obligations incurred before the witness shipped never gate (spec §10).
     /// Set to the merge day of this slice; a surprise lockout on upgrade is
     /// the wrong first impression of the mechanic.
-    static let witnessLaunchDate = Date(timeIntervalSince1970: 1_787_400_000) // 2026-08-22T12:00:00Z
+    static let witnessLaunchDate = Date(timeIntervalSince1970: 1_787_482_000) // 2026-08-23T10:46:40Z — the Slice 2+3+4 deploy moment
 
     /// ONE clock: the rule's window, measured from the moment incurred. The
     /// member's claim extends nothing.
