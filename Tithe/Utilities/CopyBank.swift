@@ -1809,4 +1809,52 @@ enum CopyBank {
         }
     }
 
+    // MARK: 14. Obligation surfaces (Slice 5, spec §5)
+    //
+    // The lifecycle's member-facing lines. First person or second person,
+    // the member is always the mover; the window number always comes from
+    // WitnessRule. Pinned verbatim in ObligationCopyTests.
+    enum Obligation {
+        static func putInstruction(amount: Int, destination: String) -> String {
+            "Put $\(amount) from checking into your \(destination)."
+        }
+        static func giveInstruction(amount: Int, cause: String) -> String {
+            "Give $\(amount) to \(cause) within \(WitnessRule.windowDays) days."
+        }
+        static let linkInstruction = "Link the account you put it into so Tithe can look."
+        static var lapsedLine: String { "The \(WitnessRule.windowDays) days passed. The transfer is still owed." }
+        static let withdrawnNotice = "Your bank reversed the transfer. It\u{2019}s still owed."
+        static let checkFailedNotice = "Couldn\u{2019}t check just now."
+        static let watchingLine = "Watching for your transfer."
+        static let refusalNotice = "Settle what you owe first."
+        static let claimCTA = "I\u{2019}ve made the transfer"
+        static let linkCTA = "Link account"
+        static let giveCTA = "Give now"
+        static let attestCTA = "Confirm on my word"
+        static let attestedCaption = "on your word"
+
+        /// Why the witness cannot look, in the member's terms — shown on the
+        /// pending card only when a check just returned a non-available
+        /// capability. `.available` deliberately renders nothing: the witness
+        /// works, there is nothing to explain and nothing to attest.
+        static func capabilityLine(_ capability: WitnessCapability) -> String {
+            switch capability {
+            case .available: return ""
+            case .notConsented: return "Tithe isn\u{2019}t allowed to look yet."
+            case .refreshUnsupported: return "Your bank doesn\u{2019}t let Tithe look right away."
+            case .noDestination: return "No account to watch."
+            case .itemDisconnected: return "Your bank disconnected."
+            }
+        }
+        static func reachedCaption(destination: String) -> String { "reached \(destination)" }
+        static func andMore(_ n: Int) -> String { "and \(n) more" }
+
+        /// ExitConfirmView's settlement line for savings — replaces the false
+        /// Dwolla-era "Settles in 1 to 3 business days" (the comment there
+        /// said to write this line with the screen; this is the screen's slice).
+        static func breakMomentLine(destination: String) -> String {
+            "You put it into your \(destination) within \(WitnessRule.windowDays) days. Tithe looks for the transfer."
+        }
+    }
+
 }
