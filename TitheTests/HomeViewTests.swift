@@ -1,6 +1,11 @@
 import XCTest
 @testable import Tithe
 
+private func obligationFixtureRecord() -> ConsequenceRecord {
+    ConsequenceRecord(id: UUID(), triggeredAt: Date(timeIntervalSince1970: 1_800_000_000),
+                      method: .future, amountOrGoal: 25, goalType: nil, outcome: .owed)
+}
+
 // MARK: - HomeViewTests — the B3 wiring's pure seams (Slice B Task B3)
 //
 // HomeView's body is SwiftUI and review-only per the house convention; what
@@ -10,7 +15,7 @@ import XCTest
 //   (a) the view renders a state the resolver didn't answer — `heroKind(for:)`
 //       is the 1:1 state→component mapping; one arm answering a different
 //       component dies on the table below.
-//   (b) an engine-gated input read from anywhere but `TransferEngineGate` —
+//   (b) an obligation input fabricated from any live signal —
 //       `makeInputs` is the ONE place live state becomes `HomeInputs`, and
 //       the grid below holds the three transfer fields to the gate's
 //       constants across every combination of the OTHER live signals, so a
@@ -149,13 +154,12 @@ final class HomeViewTests: XCTestCase {
 
     // MARK: - (b) Engine-gated inputs come from the gate and NOWHERE else
 
-    /// B1's unreachability ruling, re-pinned through the wiring layer.
-    /// `makeInputs` takes NO transfer parameters — the three fields can only
-    /// come from inside, and inside must be `TransferEngineGate`. The grid
-    /// varies every OTHER live signal, so a mutant that wires any of them
-    /// (shield, phase, debt, unreadable, history) into a transfer field hits
-    /// a row where that signal is true and dies on the equality below.
-    func testEngineGatedInputsReadOnlyTheGateAcrossEveryLiveSignal() {
+    /// Slice 5 rewires B1's ruling: `makeInputs` carries the obligation
+    /// surface through VERBATIM (default `.none`), and no other live signal
+    /// (shield, phase, debt, unreadable, history) may fabricate a transfer
+    /// state. The grid varies every other signal; a mutant wiring any of
+    /// them into the obligation field hits a row where it is true and dies.
+    func testObligationInputIsAPurePassthroughAcrossEveryLiveSignal() {
         let upcoming = HomeUpcomingSession(
             start: tuesdayMorning.addingTimeInterval(30 * 60),
             end: tuesdayMorning.addingTimeInterval(3 * 3_600),
@@ -182,30 +186,31 @@ final class HomeViewTests: XCTestCase {
                                     reclaimedIsEmpty: emptyHistory,
                                     now: tuesdayMorning
                                 )
-                                XCTAssertEqual(inputs.pendingTransferAction,
-                                               TransferEngineGate.pendingTransferAction,
-                                               "§8.8's input must be the gate's constant — no live signal may reach it")
-                                XCTAssertEqual(inputs.transferPending,
-                                               TransferEngineGate.transferPending,
-                                               "§8.9's input must be the gate's constant")
-                                XCTAssertEqual(inputs.transferSettled,
-                                               TransferEngineGate.transferSettled,
-                                               "§8.10's input must be the gate's constant")
+                                XCTAssertEqual(inputs.obligation, .none,
+                                               "the transfer input is the obligation surface passed through — no live signal may fabricate one")
                             }
                         }
                     }
                 }
             }
         }
-        // And B1's M3-equivalent, through this layer: with every operational
-        // signal at rest, the gated inputs must resolve to the default entry,
-        // never a transfer state.
+        // And through this layer: with every operational signal at rest and
+        // no obligation, Home is the default entry — and a passed surface
+        // arrives verbatim.
         let atRest = HomeView.makeInputs(
             isShieldAuthorized: true, phase: .idle, upcoming: nil, debt: nil,
             ledgerUnreadable: false, reclaimedIsEmpty: false, now: tuesdayMorning
         )
         XCTAssertEqual(HomeStateResolver.resolve(atRest), .idle,
-                       "engine-gated states must be unreachable from production wiring today")
+                       "no obligation, everything at rest → default entry")
+        let surfaced = HomeView.makeInputs(
+            isShieldAuthorized: true, phase: .idle, upcoming: nil, debt: nil,
+            ledgerUnreadable: false, reclaimedIsEmpty: false,
+            obligation: .outstanding(obligationFixtureRecord(), othersCount: 0),
+            now: tuesdayMorning
+        )
+        XCTAssertEqual(HomeStateResolver.resolve(surfaced), .outstandingAction,
+                       "the surface passes through and drives §8.8")
     }
 
     /// The rest of the source map, held to its documented sources: the state

@@ -366,7 +366,7 @@ enum CopyBank {
     ///
     ///   • `primaryCTA` is founder ruling R5 ("Take Your Tithe" supersedes
     ///     UI spec §8.3's "Set the terms"); the comp already carries it.
-    ///   • `pendingNote` is the comp's "We'll mark this settled once it's
+    ///   • the pending note was the comp's "We'll mark this settled once it's
     ///     verified." — the comp supersedes UI spec §8.9's "We'll update this
     ///     once it's verified." (extraction procedure: the comp is the design
     ///     source of record).
@@ -406,20 +406,15 @@ enum CopyBank {
         static let doneCTA = "Done"
         static let protectMoreCTA = "Protect more time"
 
-        // Outstanding Future obligation (comp `hsEnded`, spec §8.8).
-        static let toFutureCaption = "to Future"
         static let outstandingInstruction = "Complete the transfer you set."
-        static let completeTransferCTA = "Complete transfer"
 
         // Transfer pending (comp `hsPending`, spec §8.9 — the one eyebrow
         // that earns its space).
         static let pendingEyebrow = "Transfer pending"
-        static let pendingNote = "We'll mark this settled once it's verified."
         static let viewDetailsCTA = "View details"
 
         // Transfer settled (comp `hsSettled`, spec §8.10 — recedes, no
         // celebration).
-        static let settledCaption = "reached Future"
         static let settledLabel = "Settled"
 
         // Shield failure (comp `hsFailure`, §8.22 Repair). Headline/body come

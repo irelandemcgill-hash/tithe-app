@@ -65,6 +65,11 @@ final class SettlementService: ObservableObject {
     private let appGroupDefaults: UserDefaults
     private let now: () -> Date
     private let hasLinkedAccount: () -> Bool
+    /// Slice 5: the destination-link fact, for surfaces that route to linking.
+    var hasLinkedDestination: Bool { hasLinkedAccount() }
+    /// Slice 5: the capability of the LAST witness check this service ran —
+    /// view state for the render that follows a check, never persisted.
+    private(set) var lastWitnessCapability: WitnessCapability?
     private let onWitnessCheck: (ConsequenceRecord, Bool) async throws -> WitnessCheckResponse
     private let onOpenDonationFlow: ((Double) async -> Bool)?
 
@@ -192,6 +197,7 @@ final class SettlementService: ObservableObject {
         // The billed check happened (throwing paths never reach here);
         // stamp it so no re-render can spend a second one this foreground.
         if !alreadyPending { stampBilledCheck(claimed) }
+        lastWitnessCapability = response.capability
         return apply(response, to: claimed, now: stamp)
     }
 
@@ -253,6 +259,7 @@ final class SettlementService: ObservableObject {
     func attestWithLiveCapability(record: ConsequenceRecord, userId: String) async -> SettleResult {
         do {
             let response = try await onWitnessCheck(record, false)
+            lastWitnessCapability = response.capability
             if case .match = response.outcome {
                 return await settle(record: record, userId: userId)
             }

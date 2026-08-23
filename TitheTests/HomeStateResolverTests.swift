@@ -1,6 +1,15 @@
 import XCTest
 @testable import Tithe
 
+private func obligationRecord(settledAt: Date? = nil, claimedAt: Date? = nil,
+                              witnessedTransactionID: String? = nil,
+                              attestedAt: Date? = nil) -> ConsequenceRecord {
+    ConsequenceRecord(id: UUID(), triggeredAt: Date(timeIntervalSince1970: 1_800_000_000),
+                      method: .future, amountOrGoal: 25, goalType: nil, outcome: .owed,
+                      settledAt: settledAt, claimedAt: claimedAt,
+                      witnessedTransactionID: witnessedTransactionID, attestedAt: attestedAt)
+}
+
 /// SEAM: every input that can be true at once → exactly one Home layout.
 /// Spec §8.21 fixes the precedence; the comp's `homeState` enum names the
 /// ten layouts. A resolver bug here is a member seeing the wrong screen —
@@ -10,22 +19,28 @@ final class HomeStateResolverTests: XCTestCase {
     func testPrecedenceHoldsForEveryPairwiseConflict() {
         // Rows: (inputs, expected state). Build inputs where BOTH candidates
         // are true; assert the higher-precedence one wins.
+        let outstanding = ObligationSurface.outstanding(obligationRecord(), othersCount: 0)
+        let lapsed = ObligationSurface.lapsed(obligationRecord(), othersCount: 0)
+        let pending = ObligationSurface.pending(obligationRecord(claimedAt: Date()))
+        let recede = ObligationSurface.settledRecede(obligationRecord(settledAt: Date()), attested: false)
         let rows: [(HomeInputs, HomeState, String)] = [
-            (.init(shieldFailure: true, pendingTransferAction: true), .shieldFailure,
+            (.init(shieldFailure: true, obligation: outstanding), .shieldFailure,
              "critical failure outranks an outstanding action"),
-            (.init(pendingTransferAction: true, sessionActive: true), .outstandingAction,
-             "a member action outranks the active session display"),
+            (.init(obligation: outstanding, sessionActive: true), .active,
+             "Slice 5: a gating obligation never displaces the RUNNING session — it gates the NEXT one; the End-early control must survive"),
+            (.init(obligation: lapsed, sessionActive: true), .active,
+             "a window closing mid-session (foreground maintenance) must not eat the active cover"),
+            (.init(obligation: outstanding, startingSoonMinutes: 5), .outstandingAction,
+             "a member action outranks starting-soon"),
             (.init(sessionActive: true, startingSoonMinutes: 5), .active,
              "active outranks starting-soon"),
             (.init(startingSoonMinutes: 5, justReclaimed: true), .startingSoon,
              "starting-soon outranks the just-reclaimed state"),
-            (.init(justReclaimed: true, transferPending: true), .reclaimed,
+            (.init(obligation: pending, justReclaimed: true), .reclaimed,
              "just-reclaimed outranks transfer-verification"),
-            (.init(transferPending: true, transferSettled: true), .transferPending,
-             "awaiting verification outranks the settled celebration"),
-            (.init(transferPending: true, upcomingSession: .stub), .transferPending,
+            (.init(obligation: pending, upcomingSession: .stub), .transferPending,
              "verification outranks the upcoming-session card"),
-            (.init(transferSettled: true, upcomingSession: .stub), .transferSettled,
+            (.init(obligation: recede, upcomingSession: .stub), .transferSettled,
              "a newly settled transfer outranks the upcoming-session card"),
             (.init(upcomingSession: .stub), .upcoming,
              "an upcoming session outranks the default entry"),
@@ -61,24 +76,18 @@ final class HomeStateResolverTests: XCTestCase {
         XCTAssertEqual(r, .idle, "standing does not change the page state")
     }
 
-    func testEngineGatedTransferStatesAreUnreachableFromProductionInputsToday() {
-        // The self-transfer engine (§8.8–§8.10's real data) is not built.
-        // Production wiring reads the three transfer inputs ONLY through
-        // TransferEngineGate — constants, false. This pins that: flip a gate
-        // constant and this test fails, which is the tripwire that the engine
-        // landed (or that someone faked its output). Absence, not fabrication.
-        XCTAssertFalse(TransferEngineGate.pendingTransferAction,
-                       "outstanding-action input is a false constant until the engine lands")
-        XCTAssertFalse(TransferEngineGate.transferPending,
-                       "transfer-pending input is a false constant until the engine lands")
-        XCTAssertFalse(TransferEngineGate.transferSettled,
-                       "transfer-settled input is a false constant until the engine lands")
-        let production = HomeInputs(
-            pendingTransferAction: TransferEngineGate.pendingTransferAction,
-            transferPending: TransferEngineGate.transferPending,
-            transferSettled: TransferEngineGate.transferSettled
-        )
-        XCTAssertEqual(HomeStateResolver.resolve(production), .idle,
-                       "with every other input at rest, gated inputs must not surface a transfer state")
+    func testTheSurfaceDrivesTheTransferStates() {
+        // The tripwire fired: the engine landed (Slice 4) and TransferEngineGate
+        // is gone. The three transfer states now come from ObligationSurface
+        // and nowhere else.
+        XCTAssertEqual(HomeStateResolver.resolve(.init(obligation: .outstanding(obligationRecord(), othersCount: 0))),
+                       .outstandingAction)
+        XCTAssertEqual(HomeStateResolver.resolve(.init(obligation: .lapsed(obligationRecord(), othersCount: 0))),
+                       .outstandingAction, "lapsed renders the outstanding card — plain fact, same card (S5-4)")
+        XCTAssertEqual(HomeStateResolver.resolve(.init(obligation: .pending(obligationRecord(claimedAt: Date())))),
+                       .transferPending)
+        XCTAssertEqual(HomeStateResolver.resolve(.init(obligation: .settledRecede(obligationRecord(settledAt: Date()), attested: true))),
+                       .transferSettled)
+        XCTAssertEqual(HomeStateResolver.resolve(.init(obligation: .none)), .idle)
     }
 }
