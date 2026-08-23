@@ -574,7 +574,7 @@ private extension ConsequenceRecord {
 /// consciousness about which obligation is being closed, not to ask permission.
 ///
 /// The sheet owns the settle call and renders rail-failure outcomes inline
-/// (`needsRelink` / `insufficientFunds` / `failed`) rather than dismissing
+/// (`needsRelink` / `failed`) rather than dismissing
 /// silently. Success (`settled`) and the charity hand-off (`awaitingDonation`)
 /// report back to the parent via closures so it can toast + reload or dismiss.
 private struct FulfillSheet: View {
@@ -605,18 +605,12 @@ private struct FulfillSheet: View {
     /// the locked Ruling B confirmation copy ("it's in your ledger").
     private enum FulfillFailure: Equatable {
         case needsRelink
-        case insufficientFunds(available: Double)
         case generic
 
         var message: String {
             switch self {
             case .needsRelink:
                 return "your bank connection needs renewing in settings before this can move. it stays in your ledger."
-            case .insufficientFunds(let available):
-                let avail = available.truncatingRemainder(dividingBy: 1) == 0
-                    ? String(format: "$%.0f", available)
-                    : String(format: "$%.2f", available)
-                return "only \(avail) available right now. it stays in your ledger."
             case .generic:
                 return "that didn't go through. it stays in your ledger."
             }
@@ -721,8 +715,6 @@ private struct FulfillSheet: View {
                 onAwaitingDonation()
             case .needsRelink:
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .needsRelink }
-            case .insufficientFunds(let available):
-                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .insufficientFunds(available: available) }
             case .failed, .notEligible, .withdrawn:
                 // `.withdrawn` is the integrity-bound revert: the witness saw a
                 // pending row and its posted form contradicted it, so the

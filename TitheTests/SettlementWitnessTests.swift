@@ -221,3 +221,95 @@ final class SettlementWitnessTests: XCTestCase {
         XCTAssertEqual(ObligationPolicy.state(of: stored, now: t0), .outstanding)
     }
 }
+
+/// Slice 5, Task 3: attest only off a live capability; billed checks stamped.
+@MainActor
+final class SettlementLiveAttestTests: XCTestCase {
+
+    private var store: ConsequenceStore!
+    private var suite: UserDefaults!
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    override func setUp() {
+        super.setUp()
+        let name = "SettlementLiveAttestTests-\(UUID().uuidString)"
+        suite = UserDefaults(suiteName: name)!
+        store = ConsequenceStore(defaults: suite)
+    }
+
+    private func owed() -> ConsequenceRecord {
+        let r = ConsequenceRecord(id: UUID(), triggeredAt: t0, method: .future,
+                                  amountOrGoal: 25, goalType: nil, outcome: .owed)
+        store.append(r)
+        return r
+    }
+
+    private func service(witness: @escaping (ConsequenceRecord, Bool) async throws -> WitnessCheckResponse)
+    -> SettlementService {
+        SettlementService(consequenceStore: store, appGroupDefaults: suite,
+                          now: { self.t0.addingTimeInterval(3_600) },
+                          hasLinkedAccount: { true }, onWitnessCheck: witness)
+    }
+
+    func testAttestWithLiveCapabilityRunsAFreeCheckFirst() async {
+        let r = owed()
+        var sawRefresh: Bool?
+        let s = service { _, refresh in
+            sawRefresh = refresh
+            return WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .noDestination)
+        }
+        let result = await s.attestWithLiveCapability(record: r, userId: "u1")
+        XCTAssertEqual(sawRefresh, false, "the attest pre-check is never billed")
+        guard case .attested = result else { return XCTFail("\(result)") }
+        XCTAssertNotNil(store.loadAll()[0].attestedAt)
+    }
+
+    func testAttestRefusedWhenLiveCapabilityIsAvailable() async {
+        // Ruling C: a cached capability must be impossible by construction —
+        // only the response of the check just run decides.
+        let r = owed()
+        let s = service { _, _ in
+            WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available)
+        }
+        let result = await s.attestWithLiveCapability(record: r, userId: "u1")
+        XCTAssertEqual(result, .attestationRefused)
+        XCTAssertNil(store.loadAll()[0].attestedAt)
+    }
+
+    func testAttestFailsClosedWhenTheCheckThrows() async {
+        struct Boom: Error {}
+        let r = owed()
+        let s = service { _, _ in throw Boom() }
+        let result = await s.attestWithLiveCapability(record: r, userId: "u1")
+        guard case .failed = result else { return XCTFail("\(result)") }
+        XCTAssertNil(store.loadAll()[0].attestedAt)
+    }
+
+    func testAttestPreCheckThatFindsTheMatchSettlesInstead() async {
+        // The witness wins over the word whenever it can.
+        let r = owed()
+        let match = WitnessMatch(obligationID: r.id.uuidString, transactionID: "txn-9", amount: 25, wasPending: false)
+        let s = service { _, _ in
+            WitnessCheckResponse(outcome: .match(match), refreshUnsupported: false, capability: .notConsented)
+        }
+        let result = await s.attestWithLiveCapability(record: r, userId: "u1")
+        guard case .settled(let settled) = result else { return XCTFail("\(result)") }
+        XCTAssertEqual(settled.witnessedTransactionID, "txn-9")
+        XCTAssertNil(store.loadAll()[0].attestedAt)
+    }
+
+    func testBilledCheckStampsAndMaintenanceClears() async {
+        let r = owed()
+        let s = service { _, _ in
+            WitnessCheckResponse(outcome: .noMatch, refreshUnsupported: false, capability: .available)
+        }
+        XCTAssertFalse(s.hasRecentBilledCheck(r))
+        _ = await s.settle(record: r, userId: "u1")          // billed claim
+        XCTAssertTrue(s.hasRecentBilledCheck(r), "the billed check stamps the record")
+        let pending = store.loadAll()[0]
+        _ = await s.settle(record: pending, userId: "u1")    // free re-check
+        XCTAssertTrue(s.hasRecentBilledCheck(r), "a free re-check neither stamps nor clears")
+        await s.runWitnessMaintenance()                      // the foreground boundary
+        XCTAssertFalse(s.hasRecentBilledCheck(r), "maintenance clears the stamps")
+    }
+}
