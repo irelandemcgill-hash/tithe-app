@@ -1795,13 +1795,17 @@ enum CopyBank {
     // pending review
 
     enum Commitment {
-        static func statement(amount: Int) -> String {
-            "When I end a session early, I move $\(amount) from my checking to my savings within \(WitnessRule.windowDays) days. Tithe looks for the transfer. It never makes it."
+        /// Founder ruling 2026-08-23: destination-aware ("savings" / "investments"
+        /// — `DestinationType.label`), the warmth in the verb: "put … into" builds
+        /// something; "move … to" only relocates. Both variants pinned; counsel
+        /// sees both.
+        static func statement(amount: Int, destination: String) -> String {
+            "When I end a session early, I put $\(amount) from my checking into my \(destination) within \(WitnessRule.windowDays) days. Tithe looks for the transfer. It never makes it."
         }
 
-        /// The completion screen's one-line restatement — the member is the mover.
+        /// The completion screen's one-line restatement — same verb, the member is the mover.
         static func moves(amount: Int, destination: String) -> String {
-            "When focus breaks, you move $\(amount) from checking to \(destination)."
+            "When focus breaks, you put $\(amount) from checking into \(destination)."
         }
     }
 

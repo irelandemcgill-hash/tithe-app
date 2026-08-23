@@ -337,7 +337,7 @@ struct Screen9B_LinkAccounts: View {
     /// The commitment (S4-2). Written verbatim to `tithe.commitment.text` on
     /// acceptance; the session gate enforces it.
     private var commitmentText: String {
-        CopyBank.Commitment.statement(amount: Int(state.titheAmount))
+        CopyBank.Commitment.statement(amount: Int(state.titheAmount), destination: state.destinationType.label)
     }
 
     private var completeContent: some View {
