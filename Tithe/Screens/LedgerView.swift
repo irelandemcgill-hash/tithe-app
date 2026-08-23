@@ -426,6 +426,12 @@ private struct LedgerRowView: View {
     let record: ConsequenceRecord
     let onFulfillTap: () -> Void
 
+    /// Slice 5: the row speaks the lifecycle. Derived per render — the same
+    /// policy Home reads, never a stored state.
+    private var witnessState: ObligationState {
+        ObligationPolicy.state(of: record, now: Date())
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: TitheSpacing.md) {
             // Method label (left)
@@ -466,10 +472,36 @@ private struct LedgerRowView: View {
                         .foregroundColor(TitheColors.secondaryText)
                 }
 
+                // Slice 5 — the lifecycle's row captions: a closed window
+                // states the fact plainly; a live claim shows the watching
+                // line; an attested settlement carries "on your word".
+                if record.method != .wellbeing {
+                    switch witnessState {
+                    case .lapsed:
+                        Text(CopyBank.Obligation.lapsedLine)
+                            .font(TitheTypography.captionLarge)
+                            .foregroundColor(TitheColors.secondaryText)
+                    case .pendingWitness:
+                        Text(CopyBank.Obligation.watchingLine)
+                            .font(TitheTypography.captionLarge)
+                            .foregroundColor(TitheColors.secondaryText)
+                    case .attested:
+                        Text(CopyBank.Obligation.attestedCaption)
+                            .font(TitheTypography.captionLarge)
+                            .foregroundColor(TitheColors.secondaryText)
+                    case .notAnObligation, .outstanding, .verified:
+                        EmptyView()
+                    }
+                }
+
                 // Fulfill affordance — only on outstanding (owed + unsettled)
                 // money-method records. Tap opens the FulfillSheet. Locked
                 // CMO copy: `fulfill` lowercase.
-                if record.isOutstanding && record.method != .wellbeing {
+                // Hidden while `.pendingWitness`: the claim is live and the
+                // watching caption above owns the row — a second tap here
+                // would only re-open the billed path (Slice 5).
+                if record.isOutstanding && record.method != .wellbeing
+                    && witnessState != .pendingWitness {
                     Button(action: onFulfillTap) {
                         Text("fulfill")
                             .font(TitheTypography.captionLarge)
@@ -490,7 +522,7 @@ private struct LedgerRowView: View {
                     }
                     .padding(.top, 2)
                     .accessibilityLabel("Fulfill \(amountText)")
-                    .accessibilityHint("Moves money to settle this obligation")
+                    .accessibilityHint("Records the transfer you made to settle this obligation")
                 }
             }
         }
