@@ -44,7 +44,19 @@ enum ObligationPolicy {
     /// Obligations incurred before the witness shipped never gate (spec §10).
     /// Set to the merge day of this slice; a surprise lockout on upgrade is
     /// the wrong first impression of the mechanic.
-    static let witnessLaunchDate = Date(timeIntervalSince1970: 1_787_482_000) // 2026-08-23T10:46:40Z — the Slice 2+3+4 deploy moment
+    static let witnessLaunchDate: Date = {
+        #if DEBUG
+        // Verification-only (the TITHE_START_SCREEN convention): lets the
+        // seven-card capture seed states that need history older than the
+        // real launch (a lapsed window needs 7 elapsed days). Absent in
+        // every test and in release. Removed by the ios-clean pass.
+        if let raw = ProcessInfo.processInfo.environment["TITHE_WITNESS_LAUNCH_EPOCH"],
+           let epoch = TimeInterval(raw) {
+            return Date(timeIntervalSince1970: epoch)
+        }
+        #endif
+        return Date(timeIntervalSince1970: 1_787_482_000) // 2026-08-23T10:46:40Z — the Slice 2+3+4 deploy moment
+    }()
 
     /// ONE clock: the rule's window, measured from the moment incurred. The
     /// member's claim extends nothing.
