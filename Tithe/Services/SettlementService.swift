@@ -41,7 +41,6 @@ final class SettlementService: ObservableObject {
         case settled(ConsequenceRecord)
         case awaitingDonation
         case needsRelink
-        case insufficientFunds(available: Double)
         case failed(String)
         case notEligible
         /// The member claimed; the witness saw nothing yet; the window is open
@@ -66,6 +65,11 @@ final class SettlementService: ObservableObject {
     private let appGroupDefaults: UserDefaults
     private let now: () -> Date
     private let hasLinkedAccount: () -> Bool
+    /// Slice 5: the destination-link fact, for surfaces that route to linking.
+    var hasLinkedDestination: Bool { hasLinkedAccount() }
+    /// Slice 5: the capability of the LAST witness check this service ran —
+    /// view state for the render that follows a check, never persisted.
+    private(set) var lastWitnessCapability: WitnessCapability?
     private let onWitnessCheck: (ConsequenceRecord, Bool) async throws -> WitnessCheckResponse
     private let onOpenDonationFlow: ((Double) async -> Bool)?
 
@@ -190,6 +194,10 @@ final class SettlementService: ObservableObject {
         } catch {
             return .failed(error.localizedDescription)
         }
+        // The billed check happened (throwing paths never reach here);
+        // stamp it so no re-render can spend a second one this foreground.
+        if !alreadyPending { stampBilledCheck(claimed) }
+        lastWitnessCapability = response.capability
         return apply(response, to: claimed, now: stamp)
     }
 
@@ -222,6 +230,45 @@ final class SettlementService: ObservableObject {
     }
 
     /// Ruling C. Refused where the witness can operate.
+    // MARK: Slice 5 — the billed-check stamp and the live-capability attest
+
+    /// One billed check per record per foreground, as a persisted fact the UI
+    /// can read after any re-render. Cleared at the foreground boundary
+    /// (`runWitnessMaintenance` runs first on every `.active`).
+    static func billedCheckKey(_ id: String) -> String { "tithe.witness.lastBilledCheck.\(id)" }
+
+    func hasRecentBilledCheck(_ record: ConsequenceRecord) -> Bool {
+        appGroupDefaults.object(forKey: Self.billedCheckKey(record.id.uuidString)) != nil
+    }
+
+    private func stampBilledCheck(_ record: ConsequenceRecord) {
+        appGroupDefaults.set(now(), forKey: Self.billedCheckKey(record.id.uuidString))
+    }
+
+    private func clearBilledCheckStamps() {
+        appGroupDefaults.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix("tithe.witness.lastBilledCheck.") }
+            .forEach(appGroupDefaults.removeObject(forKey:))
+    }
+
+    /// Ruling C, made structural: attestation is decided by the capability of
+    /// a check run RIGHT NOW — never one remembered from an earlier render or
+    /// foreground. A cached `.notConsented` surviving a relink must be
+    /// impossible by construction. The pre-check is free (refresh: false),
+    /// and if it finds the transfer, the witness wins over the word.
+    func attestWithLiveCapability(record: ConsequenceRecord, userId: String) async -> SettleResult {
+        do {
+            let response = try await onWitnessCheck(record, false)
+            lastWitnessCapability = response.capability
+            if case .match = response.outcome {
+                return await settle(record: record, userId: userId)
+            }
+            return attest(record: record, capability: response.capability)
+        } catch {
+            return .failed("attest check failed")
+        }
+    }
+
     func attest(record: ConsequenceRecord, capability: WitnessCapability) -> SettleResult {
         let stamp = now()
         // The policy owns the refusal — a nil here IS the refusal, never
@@ -247,6 +294,7 @@ final class SettlementService: ObservableObject {
     /// settlement (so a posted form can still withdraw).
     func runWitnessMaintenance() async {
         let stamp = now()
+        clearBilledCheckStamps()   // the foreground boundary for the one-billed-check rule
         for record in consequenceStore.loadAll() where record.method == .future {
             switch ObligationPolicy.state(of: record, now: stamp) {
             case .lapsed:

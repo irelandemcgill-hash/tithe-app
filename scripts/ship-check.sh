@@ -1140,7 +1140,17 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   backend +81: witnessCheck refresh flag, capability, reconcile
 #   updated/withdrawn, write-before-cursor, noDestination, recordConsent
 #   accept-set; plus Slices 2-3 tests never floored.
-MIN_IOS_TESTS=1093
+# 2026-08-24 witness-slice-5 lane (Slice 5 of the Witness — surfaces: the
+#   three parked hero comps wired to the real lifecycle; lapsed/charity/
+#   unlinked/attested cards; the gate's refusal-by-absence; the honest
+#   break-moment line; ledger lifecycle captions).
+#   Floors by EXECUTION on lane tip: iOS 1115 (4 skipped at runtime),
+#   backend 99 (untouched this lane).
+#   iOS +22 net: ObligationSurface (12), ObligationCopy (4), live-attest +
+#   billed-stamp (5+1 in witness suites), resolver/HomeView rewires; minus
+#   nothing floored — SavingsConsequenceServiceTests deleted was NEVER
+#   registered (0 pbxproj entries; green-by-absence, not a floor change).
+MIN_IOS_TESTS=1115
 MIN_BACKEND_TESTS=99
 
 FAILED=0

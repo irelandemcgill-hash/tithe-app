@@ -24,31 +24,17 @@ enum FitnessStandingKind: Equatable {
     case none, carried, settled
 }
 
-/// ENGINE GATE — the self-transfer engine (the real data behind §8.8
-/// outstanding action, §8.9 transfer pending, §8.10 transfer settled) is
-/// not built. Until it lands, the three transfer inputs are these
-/// CONSTANTS, false, and production wiring (HomeView, Task B3) reads them
-/// from here and nowhere else. The states exist and are table-tested via
-/// the resolver; they are honestly UNREACHABLE in production today. This
-/// is absence, not fabrication — do not replace a constant with a store
-/// read until the engine actually computes the value.
-enum TransferEngineGate {
-    /// Member must complete a transfer (§8.8). False constant until the engine lands.
-    static let pendingTransferAction = false
-    /// Attested, awaiting verification (§8.9). False constant until the engine lands.
-    static let transferPending = false
-    /// Newly verified (§8.10). False constant until the engine lands.
-    static let transferSettled = false
-}
+// The engine landed (Slice 4): TransferEngineGate's three false constants
+// are gone, replaced by the one derived value ObligationSurface.resolve
+// computes from the store. Absence became presence the honest way — the
+// constants' own comment demanded exactly this replacement.
 
 struct HomeInputs {
     var shieldFailure = false
-    var pendingTransferAction = false   // member must complete a transfer (§8.8)
+    var obligation: ObligationSurface = .none   // §8.8–§8.10, the real lifecycle (Slice 5)
     var sessionActive = false
     var startingSoonMinutes: Int? = nil
     var justReclaimed = false
-    var transferPending = false          // attested, awaiting verification (§8.9)
-    var transferSettled = false          // newly verified (§8.10)
     var upcomingSession: UpcomingStub? = nil
     var fitnessStanding: FitnessStandingKind = .none
     var ledgerUnreadable = false
@@ -58,12 +44,20 @@ struct HomeInputs {
 enum HomeStateResolver {
     static func resolve(_ i: HomeInputs) -> HomeState {
         if i.shieldFailure { return .shieldFailure }          // 1
-        if i.pendingTransferAction { return .outstandingAction } // 2
+        // 2 — but a gating obligation never displaces the RUNNING session:
+        // it gates the NEXT one, and foreground maintenance can lapse a
+        // window mid-session. The End-early control must survive (Slice 5).
+        switch i.obligation {
+        case .outstanding, .lapsed:
+            if !i.sessionActive { return .outstandingAction }
+        case .pending, .settledRecede, .none:
+            break
+        }
         if i.sessionActive { return .active }                 // 3
         if i.startingSoonMinutes != nil { return .startingSoon } // 4
         if i.justReclaimed { return .reclaimed }              // 5
-        if i.transferPending { return .transferPending }      // 6a
-        if i.transferSettled { return .transferSettled }      // 6b
+        if case .pending = i.obligation { return .transferPending }      // 6a
+        if case .settledRecede = i.obligation { return .transferSettled } // 6b
         if i.upcomingSession != nil { return .upcoming }      // 7
         if i.ledgerUnreadable { return .unreadable }          // record trouble
         if i.noHistory { return .empty }                      // record empty

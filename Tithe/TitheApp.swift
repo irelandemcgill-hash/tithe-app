@@ -386,7 +386,11 @@ struct TitheApp: App {
     /// session cover. Always false in release. Removed by the ios-clean pass.
     private var debugSessionPhaseActive: Bool {
         #if DEBUG
+        // TITHE_OBLIGATION_STATE joins TITHE_SESSION_PHASE (Slice 5): both
+        // seed real records/state for framebuffer capture; both bypass the
+        // sign-in gate the same way. DEBUG-only via the surrounding #if.
         return ProcessInfo.processInfo.environment["TITHE_SESSION_PHASE"] != nil
+            || ProcessInfo.processInfo.environment["TITHE_OBLIGATION_STATE"] != nil
         #else
         return false
         #endif

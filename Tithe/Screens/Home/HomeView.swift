@@ -103,6 +103,7 @@ struct HomeView: View {
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @EnvironmentObject var subscriptionService: SubscriptionService
+    @EnvironmentObject var settlementService: SettlementService
     @ObservedObject var healthKit: HealthKitService
 
     @Environment(\.modelContext) private var modelContext
@@ -136,6 +137,11 @@ struct HomeView: View {
     @State private var showSchedule = false
     @State private var showClarityFromInsight = false
     @State private var showUpsellModal = false
+    // Slice 5 — the obligation surface's working state and one-render notices.
+    @State private var obligationRecords: [ConsequenceRecord] = []
+    @State private var obligationNotice: String?
+    @State private var lastCheckCapability: WitnessCapability?
+    @State private var obligationWorking = false
     @AppStorage("tithe.upsell.dismissed") private var hasSeenUpsell = false
 
     /// Set by ReceiptView before returnToIdle; consumed in the phase onChange
@@ -201,16 +207,15 @@ struct HomeView: View {
         debt: FitnessDebt?,
         ledgerUnreadable: Bool,
         reclaimedIsEmpty: Bool,
+        obligation: ObligationSurface = .none,
         now: Date = Date()
     ) -> HomeInputs {
         HomeInputs(
             shieldFailure: !isShieldAuthorized,
-            pendingTransferAction: TransferEngineGate.pendingTransferAction,
+            obligation: obligation,
             sessionActive: phase.isRunningFocusSession,
             startingSoonMinutes: minutesToImminent(upcoming, now: now),
             justReclaimed: phase == .completed,
-            transferPending: TransferEngineGate.transferPending,
-            transferSettled: TransferEngineGate.transferSettled,
             upcomingSession: upcoming.map { _ in .stub },
             fitnessStanding: (debt.map { now < $0.endDate } ?? false) ? .carried : .none,
             ledgerUnreadable: ledgerUnreadable,
@@ -593,6 +598,7 @@ struct HomeView: View {
                     debt: storedDebt,
                     ledgerUnreadable: ledgerUnreadable,
                     reclaimedIsEmpty: ledgerNarrative.map(\.reclaimed.isEmpty) ?? false,
+                    obligation: obligationSurface(now: now),
                     now: now
                 )
                 let state = HomeStateResolver.resolve(inputs)
@@ -621,6 +627,18 @@ struct HomeView: View {
                                     .padding(.bottom, 30)
                             }
                             .frame(height: max(geo.size.height * 0.92, 560))
+
+                            if let notice = obligationNotice {
+                                // One-render notice (Slice 5): withdrawn /
+                                // check-failed / start-refusal. Cleared on
+                                // the next refresh, never a modal.
+                                Text(notice)
+                                    .font(HomeType.captionSmall)
+                                    .foregroundStyle(HomeOnPhoto.inkNote)
+                                    .padding(.horizontal, 26)
+                                    .padding(.top, 18)
+                                    .accessibilityLabel(notice)
+                            }
 
                             if Self.showsEmptyCountLine(for: state) {
                                 // §8.18: one line below the hero, nothing else.
@@ -661,17 +679,24 @@ struct HomeView: View {
             )
 
         case .outstanding:
-            // ENGINE PAYLOAD SEAM (§8.8): honestly unreachable — the state
-            // exists behind TransferEngineGate's false constants. The stake
-            // shown is the member's own configured amount (the value a real
-            // obligation would carry); the engine must replace these reads
-            // with its computed obligation when it lands.
-            HomeOutstandingHero(
-                reclaimedValue: LedgerNarrative.formatDuration(
-                    seconds: sessionService.lastSessionDurationSeconds),
-                stake: configuredStakeText,
-                completeTransfer: { showLedgerFromLine = true }
-            )
+            // §8.8, live (Slice 5): the record is the payload — never the
+            // configured stake, never the last session's duration.
+            let surface = obligationSurface(now: now)
+            if let (record, lapsed, others) = obligationCard(surface) {
+                let unlinked = record.method == .future && !settlementService.hasLinkedDestination
+                HomeOutstandingHero(
+                    reclaimedValue: nil,
+                    stake: String(format: "$%.0f", record.amountOrGoal),
+                    note: obligationNote(record: record, lapsed: lapsed, unlinked: unlinked, others: others),
+                    ctaTitle: unlinked ? CopyBank.Obligation.linkCTA
+                             : record.method == .cause ? CopyBank.Obligation.giveCTA
+                             : CopyBank.Obligation.claimCTA,
+                    completeTransfer: { obligationPrimaryAction(record: record, unlinked: unlinked) }
+                )
+                .opacity(obligationWorking ? 0.5 : 1)
+                .disabled(obligationWorking
+                          || (record.method == .future && !unlinked && settlementService.hasRecentBilledCheck(record)))
+            }
 
         case .active:
             HomeActiveHero(
@@ -708,18 +733,31 @@ struct HomeView: View {
             )
 
         case .pending:
-            // ENGINE PAYLOAD SEAM (§8.9): unreachable until the engine lands;
-            // same configured-stake read as `.outstanding`, same replacement
-            // obligation on the engine.
-            HomeStatusHero(
-                amount: configuredStakeText,
-                viewDetails: { showLedgerFromLine = true }
-            )
+            // §8.9, live (Slice 5). The capability line renders only for the
+            // render that follows a check — never from anything stored.
+            if case .pending(let record) = obligationSurface(now: now) {
+                let capability = lastCheckCapability.flatMap { $0 == .available ? nil : $0 }
+                HomeStatusHero(
+                    amount: String(format: "$%.0f", record.amountOrGoal),
+                    note: capability.map(CopyBank.Obligation.capabilityLine) ?? CopyBank.Obligation.watchingLine,
+                    secondaryTitle: capability != nil ? CopyBank.Obligation.attestCTA : nil,
+                    secondaryAction: { obligationAttest(record: record) },
+                    viewDetails: { showLedgerFromLine = true }
+                )
+                .opacity(obligationWorking ? 0.5 : 1)
+                .disabled(obligationWorking)
+            }
 
         case .settled:
-            // ENGINE PAYLOAD SEAM (§8.10): unreachable until the engine
-            // lands; Done will clear the engine's just-settled marker then.
-            HomeSettledHero(amount: configuredStakeText, done: {})
+            // §8.10, live (Slice 5): recedes after a day, or on Done.
+            if case .settledRecede(let record, let attested) = obligationSurface(now: now) {
+                HomeSettledHero(
+                    amount: String(format: "$%.0f", record.amountOrGoal),
+                    caption: attested ? CopyBank.Obligation.attestedCaption
+                            : CopyBank.Obligation.reachedCaption(destination: onboardingState.destinationType.label),
+                    done: { dismissRecede(record) }
+                )
+            }
 
         case .upcoming:
             // §8.4: no permanent hero for a future session — the default
@@ -884,6 +922,103 @@ struct HomeView: View {
         return scheduledEnd.formatted(date: .omitted, time: .shortened)
     }
 
+    // MARK: - Slice 5: the obligation surface's derivations and actions
+
+    /// The surface for this render — the pure resolver's answer, minus a
+    /// settled card the member already dismissed.
+    private func obligationSurface(now: Date) -> ObligationSurface {
+        let surface = ObligationSurface.resolve(records: obligationRecords, now: now)
+        if case .settledRecede(let r, _) = surface,
+           AppGroup.defaults.bool(forKey: "tithe.witness.recedeDismissed.\(r.id.uuidString)") {
+            return .none
+        }
+        return surface
+    }
+
+    /// Unpacks the two gating cases into one card payload.
+    private func obligationCard(_ surface: ObligationSurface) -> (ConsequenceRecord, Bool, Int)? {
+        switch surface {
+        case .outstanding(let r, let others): return (r, false, others)
+        case .lapsed(let r, let others): return (r, true, others)
+        default: return nil
+        }
+    }
+
+    private func obligationNote(record: ConsequenceRecord, lapsed: Bool, unlinked: Bool, others: Int) -> String {
+        var note: String
+        if lapsed { note = CopyBank.Obligation.lapsedLine }
+        else if unlinked { note = CopyBank.Obligation.linkInstruction }
+        else if record.method == .cause {
+            note = CopyBank.Obligation.giveInstruction(
+                amount: Int(record.amountOrGoal),
+                cause: onboardingState.selectedCharity?.name ?? "your cause")
+        } else {
+            note = CopyBank.Obligation.putInstruction(
+                amount: Int(record.amountOrGoal),
+                destination: onboardingState.destinationType.label)
+        }
+        if others > 0 { note += " " + CopyBank.Obligation.andMore(others) }
+        return note
+    }
+
+    private func obligationPrimaryAction(record: ConsequenceRecord, unlinked: Bool) {
+        TitheHaptics.action()
+        if unlinked {
+            // S5-8: linking is the fix, not a word. The Ledger's row keeps
+            // the second path; onboarding's Screen9B owns the link flow.
+            showLedgerFromLine = true
+            return
+        }
+        guard !obligationWorking else { return }
+        obligationWorking = true
+        obligationNotice = nil
+        let userId = authService.currentUser?.uid ?? ""
+        Task { @MainActor in
+            let result = await settlementService.settle(record: record, userId: userId)
+            applyObligationResult(result)
+        }
+    }
+
+    private func obligationAttest(record: ConsequenceRecord) {
+        guard !obligationWorking else { return }
+        obligationWorking = true
+        let userId = authService.currentUser?.uid ?? ""
+        Task { @MainActor in
+            let result = await settlementService.attestWithLiveCapability(record: record, userId: userId)
+            applyObligationResult(result)
+        }
+    }
+
+    @MainActor
+    private func applyObligationResult(_ result: SettlementService.SettleResult) {
+        obligationWorking = false
+        switch result {
+        case .settled, .attested, .notEligible:
+            break   // the store re-resolve renders the truth
+        case .pendingWitness:
+            // The capability of the check that just ran — shown for this
+            // render only (Ruling C: nothing survives a foreground).
+            lastCheckCapability = settlementService.lastWitnessCapability
+        case .withdrawn:
+            obligationNotice = CopyBank.Obligation.withdrawnNotice
+        case .needsRelink:
+            obligationNotice = CopyBank.Obligation.linkInstruction
+        case .failed:
+            obligationNotice = CopyBank.Obligation.checkFailedNotice
+        case .attestationRefused:
+            // The witness can operate; the card simply keeps watching.
+            lastCheckCapability = .available
+        case .awaitingDonation:
+            break   // the charity round trip owns its own surface
+        }
+        refresh()
+    }
+
+    private func dismissRecede(_ record: ConsequenceRecord) {
+        AppGroup.defaults.set(true, forKey: "tithe.witness.recedeDismissed.\(record.id.uuidString)")
+        refresh()
+    }
+
     private func beginSetupFlow() {
         TitheHaptics.action()
         sessionService.beginSetup()
@@ -899,6 +1034,7 @@ struct HomeView: View {
         ledgerUnreadable = store.isUnreadable
         unsettledTotal = store.outstandingTotal()
         unsettledCount = store.outstandingDollarCount()
+        obligationRecords = store.loadAll()   // the surface's one input (Slice 5)
 
         storedDebt = FitnessDebtManager.loadStoredDebt()
         if storedDebt != nil {

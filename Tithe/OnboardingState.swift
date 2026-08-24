@@ -320,6 +320,65 @@ class OnboardingState: ObservableObject {
         if env["TITHE_SESSION_PHASE"] != nil {
             isOnboardingComplete = true
         }
+        // Slice 5 verification: seed ONE obligation record in the named
+        // lifecycle state so each Home card can be captured without walking
+        // a real session. Same convention as TITHE_START_SCREEN; DEBUG-only.
+        // States: outstanding | lapsed | pending | verified | attested |
+        // charity | unlinked. Records seed through the SAME store the app
+        // reads — real decode path, no display fakes.
+        if let seed = env["TITHE_OBLIGATION_STATE"] {
+            isOnboardingComplete = true
+            let store = ConsequenceStore()
+            let now = Date()
+            let day: TimeInterval = 86_400
+            func record(triggeredAt: Date, method: TitheMethod = .future,
+                        settledAt: Date? = nil, claimedAt: Date? = nil,
+                        witnessedTransactionID: String? = nil,
+                        attestedAt: Date? = nil) -> ConsequenceRecord {
+                ConsequenceRecord(id: UUID(), triggeredAt: triggeredAt, method: method,
+                                  amountOrGoal: titheAmount, goalType: nil, outcome: .owed,
+                                  settledAt: settledAt, claimedAt: claimedAt,
+                                  witnessedTransactionID: witnessedTransactionID,
+                                  attestedAt: attestedAt)
+            }
+            switch seed {
+            case "outstanding":
+                store.append(record(triggeredAt: now.addingTimeInterval(-3_600)))
+            case "lapsed":
+                store.append(record(triggeredAt: now.addingTimeInterval(-8 * day),
+                                    claimedAt: now.addingTimeInterval(-8 * day + 3_600)))
+            case "pending":
+                // Hours, not days: a seed older than witnessLaunchDate is
+                // grandfathered and correctly refuses to surface.
+                store.append(record(triggeredAt: now.addingTimeInterval(-7_200),
+                                    claimedAt: now.addingTimeInterval(-3_600)))
+            case "verified":
+                store.append(record(triggeredAt: now.addingTimeInterval(-10_800),
+                                    settledAt: now.addingTimeInterval(-3_600),
+                                    claimedAt: now.addingTimeInterval(-7_200),
+                                    witnessedTransactionID: "seed-txn"))
+            case "attested":
+                store.append(record(triggeredAt: now.addingTimeInterval(-10_800),
+                                    settledAt: now.addingTimeInterval(-3_600),
+                                    attestedAt: now.addingTimeInterval(-3_600)))
+            case "charity":
+                store.append(record(triggeredAt: now.addingTimeInterval(-3_600), method: .cause))
+            case "unlinked":
+                store.append(record(triggeredAt: now.addingTimeInterval(-3_600)))
+                LinkedAccountStore().clear()
+            default:
+                break
+            }
+            // Every seed except "unlinked" wants the linked-account fact in
+            // place — a wiped sim otherwise renders the link-routing card for
+            // all of them. Keychain seed mirrors Screen9B's mock link.
+            if seed != "unlinked" {
+                LinkedAccountStore().save(LinkedAccount(
+                    institutionName: "Ally Bank", accountName: "Ally Bank Savings",
+                    accountMask: "7731", accountType: "savings",
+                    witnessConsentGranted: true))
+            }
+        }
     }
     #endif
 

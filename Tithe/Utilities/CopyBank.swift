@@ -366,7 +366,7 @@ enum CopyBank {
     ///
     ///   • `primaryCTA` is founder ruling R5 ("Take Your Tithe" supersedes
     ///     UI spec §8.3's "Set the terms"); the comp already carries it.
-    ///   • `pendingNote` is the comp's "We'll mark this settled once it's
+    ///   • the pending note was the comp's "We'll mark this settled once it's
     ///     verified." — the comp supersedes UI spec §8.9's "We'll update this
     ///     once it's verified." (extraction procedure: the comp is the design
     ///     source of record).
@@ -406,20 +406,15 @@ enum CopyBank {
         static let doneCTA = "Done"
         static let protectMoreCTA = "Protect more time"
 
-        // Outstanding Future obligation (comp `hsEnded`, spec §8.8).
-        static let toFutureCaption = "to Future"
         static let outstandingInstruction = "Complete the transfer you set."
-        static let completeTransferCTA = "Complete transfer"
 
         // Transfer pending (comp `hsPending`, spec §8.9 — the one eyebrow
         // that earns its space).
         static let pendingEyebrow = "Transfer pending"
-        static let pendingNote = "We'll mark this settled once it's verified."
         static let viewDetailsCTA = "View details"
 
         // Transfer settled (comp `hsSettled`, spec §8.10 — recedes, no
         // celebration).
-        static let settledCaption = "reached Future"
         static let settledLabel = "Settled"
 
         // Shield failure (comp `hsFailure`, §8.22 Repair). Headline/body come
@@ -1806,6 +1801,54 @@ enum CopyBank {
         /// The completion screen's one-line restatement — same verb, the member is the mover.
         static func moves(amount: Int, destination: String) -> String {
             "When focus breaks, you put $\(amount) from checking into \(destination)."
+        }
+    }
+
+    // MARK: 14. Obligation surfaces (Slice 5, spec §5)
+    //
+    // The lifecycle's member-facing lines. First person or second person,
+    // the member is always the mover; the window number always comes from
+    // WitnessRule. Pinned verbatim in ObligationCopyTests.
+    enum Obligation {
+        static func putInstruction(amount: Int, destination: String) -> String {
+            "Put $\(amount) from checking into your \(destination)."
+        }
+        static func giveInstruction(amount: Int, cause: String) -> String {
+            "Give $\(amount) to \(cause) within \(WitnessRule.windowDays) days."
+        }
+        static let linkInstruction = "Link the account you put it into so Tithe can look."
+        static var lapsedLine: String { "The \(WitnessRule.windowDays) days passed. The transfer is still owed." }
+        static let withdrawnNotice = "Your bank reversed the transfer. It\u{2019}s still owed."
+        static let checkFailedNotice = "Couldn\u{2019}t check just now."
+        static let watchingLine = "Watching for your transfer."
+        static let refusalNotice = "Settle what you owe first."
+        static let claimCTA = "I\u{2019}ve made the transfer"
+        static let linkCTA = "Link account"
+        static let giveCTA = "Give now"
+        static let attestCTA = "Confirm on my word"
+        static let attestedCaption = "on your word"
+
+        /// Why the witness cannot look, in the member's terms — shown on the
+        /// pending card only when a check just returned a non-available
+        /// capability. `.available` deliberately renders nothing: the witness
+        /// works, there is nothing to explain and nothing to attest.
+        static func capabilityLine(_ capability: WitnessCapability) -> String {
+            switch capability {
+            case .available: return ""
+            case .notConsented: return "Tithe isn\u{2019}t allowed to look yet."
+            case .refreshUnsupported: return "Your bank doesn\u{2019}t let Tithe look right away."
+            case .noDestination: return "No account to watch."
+            case .itemDisconnected: return "Your bank disconnected."
+            }
+        }
+        static func reachedCaption(destination: String) -> String { "reached \(destination)" }
+        static func andMore(_ n: Int) -> String { "and \(n) more" }
+
+        /// ExitConfirmView's settlement line for savings — replaces the false
+        /// Dwolla-era "Settles in 1 to 3 business days" (the comment there
+        /// said to write this line with the screen; this is the screen's slice).
+        static func breakMomentLine(destination: String) -> String {
+            "You put it into your \(destination) within \(WitnessRule.windowDays) days. Tithe looks for the transfer."
         }
     }
 

@@ -49,13 +49,9 @@ struct ExitConfirmView: View {
     private var settleCopy: String {
         switch onboardingState.selectedMethod {
         case .future:
-            // Left as-is deliberately (founder, 2026-07-31). Under self-transfer
-            // Tithe initiates nothing, so "settles in 1 to 3 business days" is not
-            // true either — but the honest sentence depends on the self-transfer
-            // flow (open bank → move → attest → Plaid verifies), and that UI does
-            // not exist yet. Savings is dark at launch. Write this line with the
-            // screen, not before it.
-            return "Settles to your linked account in 1 to 3 business days. You'll get a confirmation when it does."
+            // Slice 5 (S5-9): the honest line the 2026-07-31 comment deferred
+            // until the witness flow existed. The member is the mover.
+            return CopyBank.Obligation.breakMomentLine(destination: onboardingState.destinationType.label)
         case .cause:
             // Was "Goes to your chosen cause in 1 to 3 business days." Nothing takes
             // days: Every.org resolves through the deep link during the session, and

@@ -430,42 +430,50 @@ struct HomeReclaimedHero: View {
 /// unreachable in production until the self-transfer engine lands
 /// (`TransferEngineGate` in HomeStateResolver.swift).
 struct HomeOutstandingHero: View {
-    let reclaimedValue: String    // e.g. "1h 13m"
+    /// The session tie ("1h 13m") — nil when the obligation outlived the
+    /// session that incurred it (a lapsed record days later): the time block
+    /// simply doesn't render rather than showing a stale figure (Slice 5).
+    let reclaimedValue: String?
     let stake: String             // e.g. "$25"
+    /// The instruction line — destination-, method-, and state-aware
+    /// (CopyBank.Obligation, Slice 5).
+    let note: String
+    /// The claim / give / link CTA title (CopyBank.Obligation, Slice 5).
+    let ctaTitle: String
     var completeTransfer: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(reclaimedValue)
-                .font(HomeType.displayTime)
-                .tracking(HomeType.displayTimeTracking)
-                .foregroundStyle(HomeOnPhoto.ink)
-            Spacer().frame(height: 9)
-            Text(CopyBank.Home.reclaimedCaption)
-                .font(HomeType.caption)
-                .foregroundStyle(HomeOnPhoto.inkBody)
-            Spacer().frame(height: 24)
+            if let reclaimedValue {
+                Text(reclaimedValue)
+                    .font(HomeType.displayTime)
+                    .tracking(HomeType.displayTimeTracking)
+                    .foregroundStyle(HomeOnPhoto.ink)
+                Spacer().frame(height: 9)
+                Text(CopyBank.Home.reclaimedCaption)
+                    .font(HomeType.caption)
+                    .foregroundStyle(HomeOnPhoto.inkBody)
+                Spacer().frame(height: 24)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Text(stake)
                     .font(HomeType.cardStake)
                     .tracking(HomeType.cardStakeTracking)
                     .foregroundStyle(HomeOnPhoto.ink)
-                Spacer().frame(height: 5)
-                Text(CopyBank.Home.toFutureCaption)
-                    .font(HomeType.captionSmall)
-                    .foregroundStyle(HomeOnPhoto.inkTile)
                 Spacer().frame(height: 14)
-                Text(CopyBank.Home.outstandingInstruction)
+                Text(note)
                     .font(HomeType.captionSmall)
                     .foregroundStyle(HomeOnPhoto.inkNote)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer().frame(height: 16)
                 Button(action: completeTransfer) {
-                    Text(CopyBank.Home.completeTransferCTA)
+                    Text(ctaTitle)
                         .font(HomeType.ctaCompact)
                         .foregroundStyle(HomeOnPhoto.ctaInk)
                         .frame(maxWidth: .infinity, minHeight: HomeComponentMetrics.cardButtonHeight)
                 }
                 .background(HomeOnPhoto.ctaFill, in: Capsule())
+                .accessibilityLabel(ctaTitle)
             }
             .padding(20)
             .background(
@@ -486,6 +494,13 @@ struct HomeOutstandingHero: View {
 /// "reached" Future (§8.9 / §2.3).
 struct HomeStatusHero: View {
     let amount: String            // e.g. "$25"
+    /// The watching line, or a capability line when a check just explained
+    /// why the witness cannot look (CopyBank.Obligation, Slice 5).
+    let note: String
+    /// "Confirm on my word" — present only when a live check returned a
+    /// non-available capability (Ruling C). Nil hides the button entirely.
+    var secondaryTitle: String? = nil
+    var secondaryAction: () -> Void = {}
     var viewDetails: () -> Void = {}
 
     var body: some View {
@@ -496,15 +511,22 @@ struct HomeStatusHero: View {
                 .font(HomeType.displayTime)
                 .tracking(HomeType.displayTimeTracking)
                 .foregroundStyle(HomeOnPhoto.ink)
-            Spacer().frame(height: 9)
-            Text(CopyBank.Home.toFutureCaption)
-                .font(HomeType.caption)
-                .foregroundStyle(HomeOnPhoto.inkBody)
             Spacer().frame(height: 14)
-            Text(CopyBank.Home.pendingNote)
+            Text(note)
                 .font(HomeType.captionSmall)
                 .foregroundStyle(HomeOnPhoto.inkNote)
                 .fixedSize(horizontal: false, vertical: true)
+            if let secondaryTitle {
+                Spacer().frame(height: 12)
+                Button(action: secondaryAction) {
+                    Text(secondaryTitle)
+                        .font(HomeType.ctaCompact)
+                        .foregroundStyle(HomeOnPhoto.ctaInk)
+                        .frame(maxWidth: .infinity, minHeight: HomeComponentMetrics.cardButtonHeight)
+                }
+                .background(HomeOnPhoto.ctaFill, in: Capsule())
+                .accessibilityLabel(secondaryTitle)
+            }
             Spacer().frame(height: 8)
             HomeTextButton(title: CopyBank.Home.viewDetailsCTA, action: viewDetails)
         }
@@ -516,6 +538,9 @@ struct HomeStatusHero: View {
 /// green, no celebration; the outline Done returns Home to the default entry.
 struct HomeSettledHero: View {
     let amount: String
+    /// "reached savings" / "reached investments" / "on your word" —
+    /// never a claim the witness has not verified (§8.9, Slice 5).
+    let caption: String
     var done: () -> Void = {}
 
     var body: some View {
@@ -525,7 +550,7 @@ struct HomeSettledHero: View {
                 .tracking(HomeType.displayTimeTracking)
                 .foregroundStyle(HomeOnPhoto.inkStrong)
             Spacer().frame(height: 9)
-            Text(CopyBank.Home.settledCaption)
+            Text(caption)
                 .font(HomeType.caption)
                 .foregroundStyle(HomeOnPhoto.inkQuiet)
             Spacer().frame(height: 12)
