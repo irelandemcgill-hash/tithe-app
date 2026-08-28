@@ -120,7 +120,7 @@ final class LedgerViewTests: XCTestCase {
 
     func testConsequenceOutcomeLedgerLabels() {
         XCTAssertEqual(ConsequenceOutcome.completed.ledgerLabel, "Completed")
-        XCTAssertEqual(ConsequenceOutcome.owed.ledgerLabel, "Owed")
+        XCTAssertEqual(ConsequenceOutcome.owed.ledgerLabel, "Outstanding")   // design law 2026-08-28: "owed" banned
         XCTAssertEqual(ConsequenceOutcome.pending.ledgerLabel, "In progress")
         XCTAssertEqual(ConsequenceOutcome.expired.ledgerLabel, "Expired")
     }
@@ -185,7 +185,7 @@ final class LedgerViewTests: XCTestCase {
     /// is an unpaid obligation with no window resolving it.
     func testMoneyRowsKeepTheOwedVocabularyAndTone() {
         for method in [TitheMethod.future, .cause] {
-            XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .owed, isSettled: false), "Owed")
+            XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .owed, isSettled: false), "Outstanding")
             XCTAssertEqual(LedgerView.outcomeTone(method: method, outcome: .owed, isSettled: false), .owed)
             XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .pending, isSettled: false), "In progress")
             XCTAssertEqual(LedgerView.outcomeTone(method: method, outcome: .pending, isSettled: false), .neutral)

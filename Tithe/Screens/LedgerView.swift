@@ -902,7 +902,7 @@ extension ConsequenceOutcome {
     var ledgerLabel: String {
         switch self {
         case .completed: return "Completed"
-        case .owed:      return "Owed"
+        case .owed:      return "Outstanding"   // design law 2026-08-28: "owed" banned member-facing
         case .pending:   return "In progress"
         case .expired:   return "Expired"
         }

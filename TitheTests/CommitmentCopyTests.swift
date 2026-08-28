@@ -9,32 +9,27 @@ import XCTest
 /// which Tithe is the one who moves the money.
 final class CommitmentCopyTests: XCTestCase {
 
-    func testTheSavingsStatementIsPinnedVerbatim() {
+    func testTheStatementIsPinnedVerbatim() {
+        // Prototype-locked (design handoff 2026-08-28): universal — no amount,
+        // no destination, no deadline in the pledge; the 7-day fact lives on
+        // the lapsed surface.
         XCTAssertEqual(CopyBank.Commitment.statement(amount: 25, destination: "savings"),
-            "When I end a session early, I put $25 from my checking into my savings within 7 days. Tithe looks for the transfer. It never makes it.")
+            "I will move the money myself when a Tithe is due.")
+        XCTAssertEqual(CopyBank.Commitment.statement(amount: 10, destination: "investments"),
+            "I will move the money myself when a Tithe is due.")
     }
 
-    func testTheInvestmentsStatementIsPinnedVerbatim() {
-        XCTAssertEqual(CopyBank.Commitment.statement(amount: 25, destination: "investments"),
-            "When I end a session early, I put $25 from my checking into my investments within 7 days. Tithe looks for the transfer. It never makes it.")
-    }
-
-    func testTheWindowInTheCopyIsTheRulesWindow() {
-        // The number in the sentence is the number in the code.
-        XCTAssertTrue(CopyBank.Commitment.statement(amount: 25, destination: "savings")
-            .contains("within \(WitnessRule.windowDays) days"))
+    func testTheWatchLineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Commitment.watchLine,
+            "Tithe watches for the transfer and records it when it arrives. It cannot move money on your behalf.")
     }
 
     func testTheMemberIsTheAgentNeverTithe() {
-        for destination in ["savings", "investments"] {
-            let s = CopyBank.Commitment.statement(amount: 25, destination: destination).lowercased()
-            XCTAssertFalse(s.contains("authorize"), destination)
-            XCTAssertFalse(s.contains("debit"), destination)
-            XCTAssertFalse(s.contains("tithe to transfer"), destination)
-            XCTAssertFalse(s.contains("tithe moves"), destination)
-            XCTAssertTrue(s.hasPrefix("when i end a session early, i put"), destination)
-            XCTAssertTrue(s.hasSuffix("tithe looks for the transfer. it never makes it."), destination)
+        let s = CopyBank.Commitment.statement(amount: 25, destination: "savings").lowercased()
+        for banned in ["authorize", "debit", "tithe moves", "owed", "window"] {
+            XCTAssertFalse(s.contains(banned), banned)
         }
+        XCTAssertTrue(s.hasPrefix("i will move the money myself"))
     }
 
     func testTheMovesLineUsesTheSameVerbAsTheCommitment() {
@@ -53,12 +48,12 @@ final class ObligationCopyTests: XCTestCase {
         XCTAssertEqual(CopyBank.Obligation.giveInstruction(amount: 25, cause: "Direct Relief"),
                        "Give $25 to Direct Relief within 7 days.")
         XCTAssertEqual(CopyBank.Obligation.linkInstruction,
-                       "Link the account you put it into so Tithe can look.")
-        XCTAssertEqual(CopyBank.Obligation.lapsedLine, "The 7 days passed. The transfer is still owed.")
-        XCTAssertEqual(CopyBank.Obligation.withdrawnNotice, "Your bank reversed the transfer. It\u{2019}s still owed.")
+                       "Link the account you put it into, so Tithe can see it arrive.")
+        XCTAssertEqual(CopyBank.Obligation.lapsedLine, "The 7 days passed. The transfer hasn\u{2019}t moved.")
+        XCTAssertEqual(CopyBank.Obligation.withdrawnNotice, "Your bank reversed the transfer. It stays open until you move it.")
         XCTAssertEqual(CopyBank.Obligation.checkFailedNotice, "Couldn\u{2019}t check just now.")
-        XCTAssertEqual(CopyBank.Obligation.watchingLine, "Watching for your transfer.")
-        XCTAssertEqual(CopyBank.Obligation.refusalNotice, "Settle what you owe first.")
+        XCTAssertEqual(CopyBank.Obligation.watchingLine, "Tithe is watching for it.")
+        XCTAssertEqual(CopyBank.Obligation.refusalNotice, "Your Tithe is due. Reclaiming starts again once you move it.")
         XCTAssertEqual(CopyBank.Obligation.claimCTA, "I\u{2019}ve made the transfer")
         XCTAssertEqual(CopyBank.Obligation.linkCTA, "Link account")
         XCTAssertEqual(CopyBank.Obligation.giveCTA, "Give now")
@@ -72,8 +67,13 @@ final class ObligationCopyTests: XCTestCase {
         XCTAssertTrue(CopyBank.Obligation.giveInstruction(amount: 1, cause: "x")
             .contains("within \(WitnessRule.windowDays) days"))
         XCTAssertTrue(CopyBank.Obligation.lapsedLine.hasPrefix("The \(WitnessRule.windowDays) days"))
-        XCTAssertTrue(CopyBank.Obligation.breakMomentLine(destination: "savings")
-            .contains("within \(WitnessRule.windowDays) days"))
+        // Banned vocabulary (design law, 2026-08-28) never returns.
+        for line in [CopyBank.Obligation.lapsedLine, CopyBank.Obligation.withdrawnNotice,
+                     CopyBank.Obligation.refusalNotice, CopyBank.Obligation.watchingLine] {
+            XCTAssertFalse(line.lowercased().contains("owed"), line)
+            XCTAssertFalse(line.lowercased().contains("window"), line)
+        }
+
     }
 
     func testCapabilityLinesNeverBlameTheMember() {
@@ -85,8 +85,10 @@ final class ObligationCopyTests: XCTestCase {
     }
 
     func testTheBreakMomentIsHonest() {
+        // Prototype exitConfirm (locked): "Into your savings, moved by you.
+        // Carried until you deliver it."
         XCTAssertEqual(CopyBank.Obligation.breakMomentLine(destination: "savings"),
-                       "You put it into your savings within 7 days. Tithe looks for the transfer.")
+                       "Into your savings, moved by you. Carried until you deliver it.")
         let s = CopyBank.Obligation.breakMomentLine(destination: "savings").lowercased()
         XCTAssertFalse(s.contains("settles"))
         XCTAssertFalse(s.contains("business days"))

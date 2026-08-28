@@ -1790,13 +1790,17 @@ enum CopyBank {
     // pending review
 
     enum Commitment {
-        /// Founder ruling 2026-08-23: destination-aware ("savings" / "investments"
-        /// — `DestinationType.label`), the warmth in the verb: "put … into" builds
-        /// something; "move … to" only relocates. Both variants pinned; counsel
-        /// sees both.
+        /// Prototype-locked (design handoff 2026-08-28, supersedes the 08-23
+        /// draft): universal — no amount, destination, or deadline inside the
+        /// pledge. The 7-day fact lives on the lapsed surface; the watch/refusal
+        /// facts live in `watchLine`. Parameters kept for call-site stability.
         static func statement(amount: Int, destination: String) -> String {
-            "When I end a session early, I put $\(amount) from my checking into my \(destination) within \(WitnessRule.windowDays) days. Tithe looks for the transfer. It never makes it."
+            _ = (amount, destination)
+            return "I will move the money myself when a Tithe is due."
         }
+
+        /// Shown with the commitment: what Tithe does, and cannot do.
+        static let watchLine = "Tithe watches for the transfer and records it when it arrives. It cannot move money on your behalf."
 
         /// The completion screen's one-line restatement — same verb, the member is the mover.
         static func moves(amount: Int, destination: String) -> String {
@@ -1816,12 +1820,12 @@ enum CopyBank {
         static func giveInstruction(amount: Int, cause: String) -> String {
             "Give $\(amount) to \(cause) within \(WitnessRule.windowDays) days."
         }
-        static let linkInstruction = "Link the account you put it into so Tithe can look."
-        static var lapsedLine: String { "The \(WitnessRule.windowDays) days passed. The transfer is still owed." }
-        static let withdrawnNotice = "Your bank reversed the transfer. It\u{2019}s still owed."
+        static let linkInstruction = "Link the account you put it into, so Tithe can see it arrive."
+        static var lapsedLine: String { "The \(WitnessRule.windowDays) days passed. The transfer hasn\u{2019}t moved." }
+        static let withdrawnNotice = "Your bank reversed the transfer. It stays open until you move it."
         static let checkFailedNotice = "Couldn\u{2019}t check just now."
-        static let watchingLine = "Watching for your transfer."
-        static let refusalNotice = "Settle what you owe first."
+        static let watchingLine = "Tithe is watching for it."
+        static let refusalNotice = "Your Tithe is due. Reclaiming starts again once you move it."
         static let claimCTA = "I\u{2019}ve made the transfer"
         static let linkCTA = "Link account"
         static let giveCTA = "Give now"
@@ -1848,7 +1852,7 @@ enum CopyBank {
         /// Dwolla-era "Settles in 1 to 3 business days" (the comment there
         /// said to write this line with the screen; this is the screen's slice).
         static func breakMomentLine(destination: String) -> String {
-            "You put it into your \(destination) within \(WitnessRule.windowDays) days. Tithe looks for the transfer."
+            "Into your \(destination), moved by you. Carried until you deliver it."
         }
     }
 
