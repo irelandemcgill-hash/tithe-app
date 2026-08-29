@@ -191,6 +191,7 @@
 		AAAMF001 /* ManifestoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBMF001 /* ManifestoView.swift */; };
 		AAAMF002 /* ManifestoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBMF002 /* ManifestoTests.swift */; };
 		AAACL001 /* CoreLoopPhaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL001 /* CoreLoopPhaseTests.swift */; };
+		AAACL002 /* CoreLoopDesignTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL002 /* CoreLoopDesignTokenTests.swift */; };
 		AAAOF001 /* OnboardingFunnelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBOF001 /* OnboardingFunnelTests.swift */; };
 		AAA00203 /* Screen3_SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00203 /* Screen3_SignIn.swift */; };
 		AAA00204 /* Screen4_Tagline.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00204 /* Screen4_Tagline.swift */; };
@@ -611,6 +612,7 @@
 		BBBMF001 /* ManifestoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManifestoView.swift; sourceTree = "<group>"; };
 		BBBMF002 /* ManifestoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ManifestoTests.swift; sourceTree = "<group>"; };
 		BBBCL001 /* CoreLoopPhaseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopPhaseTests.swift; sourceTree = "<group>"; };
+		BBBCL002 /* CoreLoopDesignTokenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopDesignTokenTests.swift; sourceTree = "<group>"; };
 		BBBOF001 /* OnboardingFunnelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingFunnelTests.swift; sourceTree = "<group>"; };
 		DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkFailureCopyTests.swift; sourceTree = "<group>"; };
 		BBB00203 /* Screen3_SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_SignIn.swift; sourceTree = "<group>"; };
@@ -1298,6 +1300,7 @@
 				BBB9IM04 /* ImagerySlotTests.swift */,
 				BBBMF002 /* ManifestoTests.swift */,
 				BBBCL001 /* CoreLoopPhaseTests.swift */,
+				BBBCL002 /* CoreLoopDesignTokenTests.swift */,
 				BBBOF001 /* OnboardingFunnelTests.swift */,
 				DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */,
 				BBBSIT01 /* SignInThresholdTests.swift */,
@@ -1896,6 +1899,7 @@
 				AAA9IM04 /* ImagerySlotTests.swift in Sources */,
 				AAAMF002 /* ManifestoTests.swift in Sources */,
 				AAACL001 /* CoreLoopPhaseTests.swift in Sources */,
+				AAACL002 /* CoreLoopDesignTokenTests.swift in Sources */,
 				AAAOF001 /* OnboardingFunnelTests.swift in Sources */,
 				D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */,
 				AAASIT01 /* SignInThresholdTests.swift in Sources */,

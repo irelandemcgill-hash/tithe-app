@@ -954,6 +954,159 @@ struct TitheTypography {
     }
 }
 
+// MARK: - Core Loop Dark Tokens (2026-08-29, core-loop rebuild — spec §5)
+//
+// The core-loop rebuild's dark screens (shield, the exit chain — commitUnlock/
+// exitPending/exitConfirm — sessionComplete) get their own fixed (non-adaptive)
+// palette, locked by the plan's Global Constraints. Deliberately its own
+// namespace rather than folded into `TitheColors`: these grounds are ALWAYS
+// dark the way `TitheColors.immersive*` are always dark for the existing active
+// session, but the exact hex values here carry a different provenance (this
+// slice's design spec, not the rouge/skye brand ramp) and are a fresh source of
+// truth, not a restyle of `immersive*`. Extend THIS enum for later core-loop
+// tasks — never start a second dark palette (§8: never a second design system).
+enum TitheDark {
+
+    /// Page ground.
+    static let ground = Color(hex: "1A1211")
+    /// Card / tile surface, one step up from `ground`.
+    static let tile = Color(hex: "241A18")
+
+    // Ink opacity ladder — ONE base color at four alphas (1.0 / 0.80 / 0.70 /
+    // 0.62). Use the named rung instead of hand-rolling `.opacity()` at the
+    // call site, so the ladder can't drift out of the four locked steps.
+    /// Full-strength ink — headlines, primary numerals. Alpha 1.0.
+    static let ink = Color(hex: "F5F1EA")
+    /// Secondary text. Alpha 0.80.
+    static let ink80 = ink.opacity(0.80)
+    /// Tertiary / supporting text. Alpha 0.70.
+    static let ink70 = ink.opacity(0.70)
+    /// Quaternary — the most-receded text still meant to read. Alpha 0.62.
+    static let ink62 = ink.opacity(0.62)
+
+    /// Hairline borders and dividers — ink at 15%. Its own named rung (not
+    /// one of the four ladder steps above) built the same way.
+    static let hairline = ink.opacity(0.15)
+
+    /// Accent blue — selection, progress fills, links.
+    static let blue = Color(hex: "A8C8E6")
+    /// Text/icon color on the `blue` accent fill.
+    static let inkOnBlue = Color(hex: "1E1515")
+    /// Gold — the one warm accent on these screens.
+    static let gold = Color(hex: "E3C87E")
+    /// Slate — secondary dark surface / alternate ground.
+    static let slate = Color(hex: "1F2A31")
+}
+
+// MARK: - Core Loop Type Scale (Helvetica Neue only, CL-2)
+//
+// The core-loop rebuild's dark screens drop the bundled Neue Haas + Futura
+// family entirely per CL-2: "Helvetica Neue single-family for everything,
+// including tracked-cap micro labels." This is a DELIBERATE parallel scale
+// scoped to those screens — it does NOT retire `TitheTypography` (still the
+// type layer everywhere else) and lives in its own namespace precisely so the
+// two never silently merge (§8: never a second design system means never a
+// second *dark* system either — this IS the one dark type scale).
+//
+// Every role scales via `Font.custom(_:size:relativeTo:)` per the Dynamic Type
+// contract (spec §5): display figures relativeTo `.largeTitle`; eyebrows floor
+// at the 11pt equivalent. The layout-fitting AX cap for display figures is
+// per-screen work (later tasks) — this token only fixes the scaling curve, not
+// the ceiling.
+enum TitheType {
+
+    /// Helvetica Neue PostScript names actually installed on iOS — no
+    /// bundling needed, unlike the Neue Haas / Futura faces. `UIFont.familyName`
+    /// resolves both to "Helvetica Neue" (with the space) regardless of
+    /// weight; `CoreLoopDesignTokenTests` pins that as the CL-2 regression
+    /// guard.
+    enum Face {
+        static let regular = "HelveticaNeue"
+        static let medium = "HelveticaNeue-Medium"
+    }
+
+    /// Hero elapsed/remaining numerals (shield §4.4, sessionComplete §4.8) —
+    /// 68pt. Apply `.monospacedDigit()` at the call site for the tabular
+    /// figures the comp specifies — `Font.custom` alone can't bake that in.
+    static let display68 = Font.custom(Face.regular, size: 68, relativeTo: .largeTitle)
+
+    /// Screen headline, standard weight — 32pt.
+    static let title32 = Font.custom(Face.regular, size: 32, relativeTo: .title)
+
+    /// Screen headline, slightly larger — 34pt.
+    static let title34 = Font.custom(Face.regular, size: 34, relativeTo: .title)
+
+    /// The single weighted consequence line (commitUnlock/exitPending) — 38pt.
+    static let statement38 = Font.custom(Face.regular, size: 38, relativeTo: .largeTitle)
+
+    /// Body copy — 17pt.
+    static let body17 = Font.custom(Face.regular, size: 17, relativeTo: .body)
+
+    /// Supporting / fine-print copy — 12pt.
+    static let caption = Font.custom(Face.regular, size: 12, relativeTo: .caption)
+
+    /// Tracked-uppercase eyebrow label — medium weight, 11pt. Apply
+    /// `.tracking(Tracking.eyebrow11)` and `.textCase(.uppercase)` at the call
+    /// site — `Font` can't carry either.
+    static let eyebrow11 = Font.custom(Face.medium, size: 11, relativeTo: .caption)
+
+    /// Tracking (pt) for `eyebrow11` — 0.18em × 11pt, expressed as kerning.
+    enum Tracking {
+        static let eyebrow11: CGFloat = 11 * 0.18
+    }
+}
+
+// MARK: - Thirds (safe-area layout fractions)
+//
+// The core-loop comps place key content at two horizontal lines, expressed as
+// fractions of the design reference frame's height (874pt) rather than fixed
+// pixels — §8 refusal: never hardcode thirds pixels. Multiply a screen's own
+// safe-area (or content) height by these fractions at the call site so the
+// lines hold proportionally across device sizes.
+enum Thirds {
+    /// Upper third line.
+    static let upper: CGFloat = 291.0 / 874.0
+    /// Lower third line.
+    static let lower: CGFloat = 583.0 / 874.0
+}
+
+#if DEBUG
+/// Draws two 1px lines at `Thirds.upper`/`Thirds.lower` of the view's own
+/// height, for visually checking a screen against the comp's grid on-device.
+/// DEBUG-only by construction — never compiled into a release build.
+private struct ThirdsOverlay: ViewModifier {
+    func body(content: Content) -> some View {
+        content.overlay(
+            GeometryReader { proxy in
+                let height = proxy.size.height
+                let width = proxy.size.width
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: height * Thirds.upper))
+                    path.addLine(to: CGPoint(x: width, y: height * Thirds.upper))
+                    path.move(to: CGPoint(x: 0, y: height * Thirds.lower))
+                    path.addLine(to: CGPoint(x: width, y: height * Thirds.lower))
+                }
+                .stroke(Color.red.opacity(0.7), lineWidth: 1)
+                .allowsHitTesting(false)
+            }
+        )
+    }
+}
+#endif
+
+extension View {
+    /// DEBUG-only overlay drawing 1px lines at `Thirds.upper`/`Thirds.lower`.
+    /// A no-op in release builds.
+    @ViewBuilder
+    func showThirds() -> some View {
+        #if DEBUG
+        self.modifier(ThirdsOverlay())
+        #else
+        self
+        #endif
+    }
+}
+
 // MARK: - Spacing Tokens
 
 enum TitheSpacing {
@@ -1122,6 +1275,29 @@ enum TitheHaptics {
         case warning
         /// A failure the user must notice.
         case error
+
+        // MARK: Core Loop events (2026-08-29, core-loop rebuild — spec §5)
+        //
+        // Four distinct named events for the exit chain and its confirm
+        // gestures: `.commit` above already covers "beginning a session"; the
+        // three below are new. Each is a genuinely distinct UIKit generator
+        // sequence — not a relabeled `.commit`/`.consequence` — so the exit
+        // chain has its own felt vocabulary.
+
+        /// Crossing a phase boundary in the exit chain (commitUnlock →
+        /// exitPending → exitConfirm). A single `.rigid` impact — sharper and
+        /// more textured than `.commit`'s `.heavy`, so a gate crossing never
+        /// feels like starting a session.
+        case gateCross
+        /// A hold-to-confirm gesture (`HoldToConfirm`) reaching its completion
+        /// threshold. A two-beat soft-then-medium impact — a "release"
+        /// sensation distinct from a single discrete tap or press.
+        case holdComplete
+        /// The money moment lands (exitConfirm, §4.7) — the Tithe amount is
+        /// confirmed and moving. A `.rigid` impact followed by a `.warning`
+        /// notification: weighty like `.consequence`, but built on `.rigid`
+        /// rather than `.heavy` so the two remain distinguishable.
+        case moneyConfirm
     }
 
     /// Read the gate fresh at every call (the Settings toggle writes
@@ -1151,6 +1327,18 @@ enum TitheHaptics {
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
         case .error:
             UINotificationFeedbackGenerator().notificationOccurred(.error)
+        case .gateCross:
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        case .holdComplete:
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }
+        case .moneyConfirm:
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            }
         }
     }
 
@@ -1163,6 +1351,9 @@ enum TitheHaptics {
     static func success() { play(.success) }
     static func warning() { play(.warning) }
     static func error() { play(.error) }
+    static func gateCross() { play(.gateCross) }
+    static func holdComplete() { play(.holdComplete) }
+    static func moneyConfirm() { play(.moneyConfirm) }
 }
 
 // MARK: - Haptic Preferences
