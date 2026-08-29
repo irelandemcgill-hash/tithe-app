@@ -217,13 +217,7 @@ struct Screen9B_LinkAccounts: View {
             }
 
             if let sourceLinkError {
-                Spacer().frame(height: 16)
-                Text(sourceLinkError)
-                    .font(AppFont.bodySmall)
-                    .foregroundColor(AppColor.oxblood)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .padding(.horizontal, Space.xl)
+                linkErrorLine(sourceLinkError)
             }
         }
     }
@@ -311,13 +305,7 @@ struct Screen9B_LinkAccounts: View {
             }
 
             if let destinationLinkError {
-                Spacer().frame(height: 16)
-                Text(destinationLinkError)
-                    .font(AppFont.bodySmall)
-                    .foregroundColor(AppColor.oxblood)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(4)
-                    .padding(.horizontal, Space.xl)
+                linkErrorLine(destinationLinkError)
             }
 
             // Show checking confirmation above
@@ -424,6 +412,21 @@ struct Screen9B_LinkAccounts: View {
             action: action
         )
         .padding(.horizontal, Space.xl)
+    }
+
+    /// The shared error-line rendering (rule of three: the source step, the
+    /// destination step, and the token-fetch `.error` arm all needed the same
+    /// bodySmall/oxblood/centered treatment before this extraction).
+    private func linkErrorLine(_ message: String) -> some View {
+        VStack(spacing: 0) {
+            Spacer().frame(height: 16)
+            Text(message)
+                .font(AppFont.bodySmall)
+                .foregroundColor(AppColor.oxblood)
+                .multilineTextAlignment(.center)
+                .lineSpacing(4)
+                .padding(.horizontal, Space.xl)
+        }
     }
 
     // MARK: - Bottom Actions
