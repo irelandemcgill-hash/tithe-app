@@ -140,6 +140,7 @@
 		AAA50113 /* DeepLinkDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50113 /* DeepLinkDispatcher.swift */; };
 		AAA00071 /* SessionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00071 /* SessionService.swift */; };
 		AAA00072 /* SessionSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00072 /* SessionSetupView.swift */; };
+		AAACL006 /* SessionSetupPeripherals.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL006 /* SessionSetupPeripherals.swift */; };
 		AAA00073 /* ActiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00073 /* ActiveSessionView.swift */; };
 		AAA00074 /* SessionCompleteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00074 /* SessionCompleteView.swift */; };
 		AAA00080 /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
@@ -194,6 +195,7 @@
 		AAACL001 /* CoreLoopPhaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL001 /* CoreLoopPhaseTests.swift */; };
 		AAACL002 /* CoreLoopDesignTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL002 /* CoreLoopDesignTokenTests.swift */; };
 		AAACL003 /* CoreLoopControlsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL003 /* CoreLoopControlsTests.swift */; };
+		AAACL005 /* CoreLoopCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL005 /* CoreLoopCopyTests.swift */; };
 		AAAOF001 /* OnboardingFunnelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBOF001 /* OnboardingFunnelTests.swift */; };
 		AAA00203 /* Screen3_SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00203 /* Screen3_SignIn.swift */; };
 		AAA00204 /* Screen4_Tagline.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00204 /* Screen4_Tagline.swift */; };
@@ -560,6 +562,7 @@
 		BBB50113 /* DeepLinkDispatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DeepLinkDispatcher.swift; path = Tithe/Models/DeepLinkDispatcher.swift; sourceTree = SOURCE_ROOT; };
 		BBB00071 /* SessionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionService.swift; path = Tithe/Services/SessionService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00072 /* SessionSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSetupView.swift; path = Tithe/Screens/SessionSetupView.swift; sourceTree = SOURCE_ROOT; };
+		BBBCL006 /* SessionSetupPeripherals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSetupPeripherals.swift; path = Tithe/Screens/SessionSetupPeripherals.swift; sourceTree = SOURCE_ROOT; };
 		BBB00073 /* ActiveSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ActiveSessionView.swift; path = Tithe/Screens/ActiveSessionView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00074 /* SessionCompleteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionCompleteView.swift; path = Tithe/Screens/SessionCompleteView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00080 /* TitheDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheDesignSystem.swift; sourceTree = "<group>"; };
@@ -617,6 +620,7 @@
 		BBBCL001 /* CoreLoopPhaseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopPhaseTests.swift; sourceTree = "<group>"; };
 		BBBCL002 /* CoreLoopDesignTokenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopDesignTokenTests.swift; sourceTree = "<group>"; };
 		BBBCL003 /* CoreLoopControlsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopControlsTests.swift; sourceTree = "<group>"; };
+		BBBCL005 /* CoreLoopCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopCopyTests.swift; sourceTree = "<group>"; };
 		BBBOF001 /* OnboardingFunnelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingFunnelTests.swift; sourceTree = "<group>"; };
 		DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkFailureCopyTests.swift; sourceTree = "<group>"; };
 		BBB00203 /* Screen3_SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_SignIn.swift; sourceTree = "<group>"; };
@@ -995,6 +999,7 @@
 				536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */,
 				BBB00065 /* PresetsManagementView.swift */,
 				BBB00072 /* SessionSetupView.swift */,
+				BBBCL006 /* SessionSetupPeripherals.swift */,
 				BBB00073 /* ActiveSessionView.swift */,
 				BBB00074 /* SessionCompleteView.swift */,
 				939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */,
@@ -1307,6 +1312,7 @@
 				BBBCL001 /* CoreLoopPhaseTests.swift */,
 				BBBCL002 /* CoreLoopDesignTokenTests.swift */,
 				BBBCL003 /* CoreLoopControlsTests.swift */,
+				BBBCL005 /* CoreLoopCopyTests.swift */,
 				BBBOF001 /* OnboardingFunnelTests.swift */,
 				DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */,
 				BBBSIT01 /* SignInThresholdTests.swift */,
@@ -1771,6 +1777,7 @@
 				AAA00071 /* SessionService.swift in Sources */,
 				AAA00500 /* ShieldEnforcementService.swift in Sources */,
 				AAA00072 /* SessionSetupView.swift in Sources */,
+				AAACL006 /* SessionSetupPeripherals.swift in Sources */,
 				AAA00073 /* ActiveSessionView.swift in Sources */,
 				AAA00074 /* SessionCompleteView.swift in Sources */,
 				AAA00090 /* ManagedSettingsStore+Tithe.swift in Sources */,
@@ -1908,6 +1915,7 @@
 				AAACL001 /* CoreLoopPhaseTests.swift in Sources */,
 				AAACL002 /* CoreLoopDesignTokenTests.swift in Sources */,
 				AAACL003 /* CoreLoopControlsTests.swift in Sources */,
+				AAACL005 /* CoreLoopCopyTests.swift in Sources */,
 				AAAOF001 /* OnboardingFunnelTests.swift in Sources */,
 				D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */,
 				AAASIT01 /* SignInThresholdTests.swift in Sources */,

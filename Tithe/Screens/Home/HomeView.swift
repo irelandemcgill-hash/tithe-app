@@ -104,6 +104,7 @@ struct HomeView: View {
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @EnvironmentObject var subscriptionService: SubscriptionService
     @EnvironmentObject var settlementService: SettlementService
+    @EnvironmentObject var calendarService: CalendarService
     @ObservedObject var healthKit: HealthKitService
 
     @Environment(\.modelContext) private var modelContext
@@ -1174,6 +1175,7 @@ private extension HomeView {
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
             .environmentObject(focusAuthService)
+            .environmentObject(calendarService)
     }
 
     var activeCover: some View {
@@ -1318,5 +1320,6 @@ private extension HomeView {
             .environmentObject(SessionService())
             .environmentObject(FocusAuthorizationService())
             .environmentObject(SubscriptionService())
+            .environmentObject(CalendarService())
     }
 }

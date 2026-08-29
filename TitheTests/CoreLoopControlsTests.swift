@@ -222,4 +222,87 @@ final class CoreLoopControlsTests: XCTestCase {
         XCTAssertEqual(DialModel.formatCenter(minutes: 72), "1:12")
         XCTAssertEqual(DialModel.formatCenter(minutes: 47), "0:47")
     }
+
+    // MARK: - StakeSliderModel — sessionSetup's drag curve (Task 6 brief, spec §2 CL-9/§4.1)
+    //
+    // CL-9 locks the stake slider at $10 floor, $200 cap, exponent 2.2. These
+    // tests drive `StakeSliderModel` directly — no view, no simulator — the
+    // same posture as the gate models above.
+
+    /// The floor: a fraction of 0 (or below) must read exactly $10, not a
+    /// rounded-down curve value.
+    func testStakeSliderModelFloorAtZeroFraction() {
+        let m = StakeSliderModel(min: 10, max: 200, exponent: 2.2)
+        XCTAssertEqual(m.value(forFraction: 0), 10)
+    }
+
+    /// The cap: a fraction of 1 (or above) must read exactly $200 — the
+    /// mutant this pin exists to kill is the cap silently drifting to the
+    /// prototype's stale $500 mock (brief Step 5).
+    func testStakeSliderModelCapAtOneFraction() {
+        let m = StakeSliderModel(min: 10, max: 200, exponent: 2.2)
+        XCTAssertEqual(m.value(forFraction: 1), 200)
+    }
+
+    /// The exact exponential midpoint, pinned against the RAW (unrounded)
+    /// curve so the pin is exact rather than "within a rounding error" — the
+    /// mutant this exists to kill is the exponent silently drifting from 2.2
+    /// to 1.0 (linear), per the brief's Step 5 mutation.
+    func testStakeSliderModelMidpointMatchesExponentialCurve() {
+        let m = StakeSliderModel(min: 10, max: 200, exponent: 2.2)
+        let expected = 10 + 190 * pow(0.5, 2.2)
+        XCTAssertEqual(m.rawValue(forFraction: 0.5), expected, accuracy: 0.01)
+    }
+
+    /// Strict monotonicity over 100 samples, driven against the RAW curve —
+    /// not the whole-dollar-rounded `value(forFraction:)`, which genuinely
+    /// collapses several adjacent fractions to the same dollar near the
+    /// compressed low end of a $190 range (e.g. f=0.01...0.07 all round to
+    /// $10): that collapse is the curve behaving correctly, not a bug, so
+    /// pinning strict monotonicity on the rounded output would be pinning an
+    /// artifact of dollar granularity rather than the curve itself.
+    func testStakeSliderModelRawCurveIsStrictlyMonotonic() {
+        let m = StakeSliderModel(min: 10, max: 200, exponent: 2.2)
+        var previous = m.rawValue(forFraction: 0)
+        for i in 1...100 {
+            let fraction = Double(i) / 100
+            let value = m.rawValue(forFraction: fraction)
+            XCTAssertGreaterThan(value, previous, "curve must strictly increase at fraction \(fraction)")
+            previous = value
+        }
+    }
+
+    /// Fractions outside 0...1 clamp to the endpoints rather than
+    /// extrapolating past them or producing NaN.
+    func testStakeSliderModelClampsOutOfRangeFractions() {
+        let m = StakeSliderModel(min: 10, max: 200, exponent: 2.2)
+        XCTAssertEqual(m.value(forFraction: -0.5), 10)
+        XCTAssertEqual(m.value(forFraction: 1.5), 200)
+    }
+
+    /// `fraction(forValue:)` is the inverse of `value(forFraction:)` at the
+    /// endpoints, and clamps an out-of-range stored value into range rather
+    /// than producing a NaN (a value below `min` would otherwise raise a
+    /// negative base to a fractional power).
+    func testStakeSliderModelFractionForValueRoundTripsAtEndpointsAndClamps() {
+        let m = StakeSliderModel(min: 10, max: 200, exponent: 2.2)
+        XCTAssertEqual(m.fraction(forValue: 10), 0)
+        XCTAssertEqual(m.fraction(forValue: 200), 1)
+        XCTAssertEqual(m.fraction(forValue: 5), 0, "below-floor values clamp to the floor fraction")
+        XCTAssertEqual(m.fraction(forValue: 500), 1, "above-cap values clamp to the cap fraction")
+    }
+
+    /// The default initializer resolves to the exact CL-9 constants — pins
+    /// the "injectable only so tests can exercise other values" default
+    /// against silent drift. Asserted against LITERAL values (not
+    /// `TitheAmountPolicy.floor`/`.cap` themselves) so a regression to the
+    /// underlying policy constant — e.g. the brief's cap-drift mutant,
+    /// $200 → $500 — actually fails this test instead of trivially agreeing
+    /// with whatever the policy says.
+    func testStakeSliderModelDefaultsMatchCL9() {
+        let m = StakeSliderModel()
+        XCTAssertEqual(m.min, 10)
+        XCTAssertEqual(m.max, 200)
+        XCTAssertEqual(m.exponent, 2.2)
+    }
 }

@@ -2,43 +2,103 @@ import SwiftUI
 import SwiftData
 import FamilyControls
 
-// MARK: - SessionSetupView (UI 2.0 — "01 Cover · set the session", pearl ground)
+// MARK: - SessionSetupView ("Set the terms" — core-loop rebuild, SetTermsADark)
 //
-// Manual session configuration on the pearl cover: duration + apps are chosen on
-// the light upper area (ink), and the lower graphite area carries the "X MINUTES
-// FOR FOCUS." champagne display, the consequence row, and the champagne CreamPill
-// "Begin". All configuration logic is unchanged — duration, FamilyActivityPicker,
-// App Group persistence, auth gating, and startSession. The custom-duration wheel
-// moved to a sheet so the cover stays a fixed single screen (the pearl gradient
-// maps to fixed positions). Presented via fullScreenCover from DashboardView.
+// Task 6 of the core-loop rebuild (spec §4.1, `.planning/specs/2026-08-29-
+// core-loop-rebuild-design.md`). The BODY is rebuilt pixel-faithful to the
+// SetTermsADark prototype — flat dark ground, path pill header, a stake
+// slider hero, a scrollable "terms" list, a pinned CTA over a bottom fade —
+// but every service call, state binding, method-awareness branch, calendar
+// integration, and app-selection wiring from the old pearl-cover layout is
+// KEPT: `sessionService.startSession`, `FamilyActivityPicker`, the App Group
+// blocked-apps round-trip, `SessionPreferencesStore`, the Screen Time
+// authorization alert chain, and `RedirectRecommendationEngine`'s inline
+// suggestion card all survive unchanged in substance, only restyled onto the
+// new dark tokens (`TitheDark`/`TitheType`, CL-2).
+//
+// New this task: a draggable stake slider (`StakeSliderModel`, CL-9 — $10
+// floor/$200 cap/exp 2.2) replaces onboarding's fixed per-session dollar
+// amount with a per-session adjustable one (mirrors `Screen9_Amount`'s own
+// read-on-appear/write-on-continue convention against
+// `onboardingState.titheAmount`); the fitness path gets the equivalent
+// per-unit slider behind a 4-up Steps/Calories/Minutes/Workouts row, writing
+// through the same `OnboardingStore` benchmarks `CompoundFitnessGoal.
+// fromOnboarding()` already reads. The calendar suggestion card reads the
+// LIVE `AppGroup.Keys.calendarPendingEvent` value `CalendarService.ingest`
+// already populates — never a mock event.
+//
+// CONTROLLER RULING A: `onContinue` is an injectable closure defaulting to
+// the original start action (save duration, start the session, dismiss).
+// HomeView keeps presenting this view directly via `fullScreenCover`; a
+// future SetupFlowView (Task 7) injects step-advance instead of replacing
+// this default.
 
 struct SessionSetupView: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
+    @EnvironmentObject var calendarService: CalendarService
     @Environment(\.dismiss) var dismiss
-    @Environment(\.modelContext) private var modelContext
+    @Environment(\.modelContext) var modelContext
+
+    /// CONTROLLER RULING A — defaults to nil, which means "run the original
+    /// start action" (see `beginSession()`). Task 7's SetupFlowView injects a
+    /// step-advance closure here instead of changing this view's default.
+    var onContinue: (() -> Void)?
 
     // MARK: - Local State
 
-    @State private var durationMinutes: Int = 25
-    @State private var activitySelection = FamilyActivitySelection()
-    @State private var showPicker: Bool = false
-    @State private var showWheelSheet: Bool = false
-    @State private var pickerHours: Int = 0
-    @State private var pickerMinutes: Int = 25
+    // NOTE on access: several properties below that would otherwise be
+    // `private` are left at the default `internal` level instead — this
+    // screen's peripheral sections (calendar suggestion, redirect
+    // recommendation card, duration wheel sheet, etc.) live in
+    // `SessionSetupPeripherals.swift` as an `extension SessionSetupView`
+    // (file-size discipline, coding-style "<800 lines"), and Swift's
+    // `private`/`fileprivate` both stop at the file boundary even for
+    // extensions of the same type. `internal` is still app-module-only, not
+    // a public API — this is a file-split concession, not a widened surface.
+
+    @State var durationMinutes: Int = 25
+    @State var activitySelection = FamilyActivitySelection()
+    @State var showPicker: Bool = false
+    @State var showWheelSheet: Bool = false
+    @State var pickerHours: Int = 0
+    @State var pickerMinutes: Int = 25
     /// The permission prompt currently on screen, or nil for none. Replaces a
     /// `Bool` so that explain → failed is a change of identity, not a re-arm.
     @State private var authPrompt: AuthPromptPresentation? = nil
 
     // Redirect recommendation card — computed once on appear, nil = no card.
-    @State private var recommendation: RedirectRecommendation? = nil
-    @State private var recommendationApplied: Bool = false
+    @State var recommendation: RedirectRecommendation? = nil
+    @State var recommendationApplied: Bool = false
 
-    private let presetDurations = [15, 25, 45, 60]
+    /// The stake slider's drag position, 0...1 — shared by the money case and
+    /// whichever fitness unit is currently selected (`StakeSliderModel`,
+    /// spec §2 CL-9). Seeded on appear from the member's stored amount /
+    /// fitness benchmark; written back on "Start reclaiming" (`beginSession`)
+    /// the same read-on-appear/write-on-continue shape `Screen9_Amount` uses
+    /// against `onboardingState.titheAmount`.
+    @State private var stakeFraction: Double = 0
 
-    private var hasApps: Bool {
+    /// Which fitness metric the 4-up row currently has selected — spec §4.1's
+    /// unit row. Seeded from `CompoundFitnessGoal.fromOnboarding()`.
+    @State private var fitnessUnit: FitnessGoalType = .steps
+
+    /// The live calendar suggestion, read from `AppGroup.Keys.
+    /// calendarPendingEvent` (the same value `CalendarService.ingest`
+    /// populates for its own event-time-start machinery) — never the
+    /// prototype's mock event.
+    @State var calendarSuggestion: CalendarEventProxy? = nil
+    @State var usedCalendarSuggestion: Bool = false
+
+    /// Mirrors `AppGroup.Keys.calendarSyncEnabled` — the toggle writes
+    /// through `CalendarService.enableCalendarSync()`/`disableCalendarSync()`,
+    /// never the flag directly (same discipline `CalendarService`'s own doc
+    /// comment requires of every call site).
+    @State var shieldDuringCalendarEvents: Bool = false
+
+    var hasApps: Bool {
         BlockedApps.hasSomethingToShield(activitySelection)
     }
 
@@ -46,10 +106,7 @@ struct SessionSetupView: View {
     ///
     /// BUG FIX (2026-07-27): this previously required `applicationTokens`
     /// specifically, while `hasApps` above — which drives the summary line the
-    /// member reads — also accepts `categoryTokens`. A member who shielded a
-    /// whole CATEGORY ("Social") and no individual apps saw their selection
-    /// acknowledged on screen and then found Begin still dead, with nothing
-    /// explaining why. Both now agree on `hasApps`.
+    /// member reads — also accepts `categoryTokens`. Both now agree on `hasApps`.
     ///
     /// SIMULATOR: Apple's Screen Time daemon never grants on a simulator, so
     /// `FamilyActivityPicker` always returns an empty selection and Begin
@@ -64,34 +121,113 @@ struct SessionSetupView: View {
         #endif
     }
 
-    private var dateString: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "EEE d MMM"
-        return formatter.string(from: Date()).uppercased()
+    // MARK: - Method-awareness (kept from the old cover; restyled below)
+
+    private var isFitness: Bool { onboardingState.selectedMethod == .wellbeing }
+
+    /// The short redirect label ("Future" / "Fitness" / "Philanthropy") —
+    /// the same source `HomeDestinationsSection` uses, so this pill can never
+    /// drift from that surface's naming.
+    private var pathShortLabel: String {
+        CopyBank.Redesign.Onboarding.redirectLabel(for: onboardingState.selectedMethod ?? .future)
+    }
+
+    /// The path pill's second line — the member's ACTUAL linked account /
+    /// chosen charity / fitness target, never the prototype's mock strings
+    /// ("Chase savings 4021", "Red Cross") per spec §8.
+    private var pathDestination: String {
+        switch onboardingState.selectedMethod ?? .future {
+        case .future:
+            return onboardingState.linkedDestinationAccount?.displayName
+                ?? onboardingState.destinationType.accountLabel
+        case .cause:
+            return onboardingState.selectedCharity?.name ?? "your chosen cause"
+        case .wellbeing:
+            return "Apple Health"
+        }
+    }
+
+    // MARK: - Stake slider (CL-9)
+
+    private func sliderModel(for unit: FitnessGoalType) -> StakeSliderModel {
+        switch unit {
+        case .steps:
+            return StakeSliderModel(min: Double(FitnessGoalPolicy.stepsFloor), max: Double(FitnessGoalPolicy.stepsCap), exponent: 2.2)
+        case .activeCalories:
+            return StakeSliderModel(min: Double(FitnessGoalPolicy.caloriesFloor), max: Double(FitnessGoalPolicy.caloriesCap), exponent: 2.2)
+        case .exerciseMinutes:
+            return StakeSliderModel(min: Double(FitnessGoalPolicy.minutesFloor), max: Double(FitnessGoalPolicy.minutesCap), exponent: 2.2)
+        case .specificWorkout:
+            return StakeSliderModel(min: Double(FitnessGoalPolicy.workoutsFloor), max: Double(FitnessGoalPolicy.workoutsCap), exponent: 2.2)
+        }
+    }
+
+    private var activeSliderModel: StakeSliderModel {
+        isFitness ? sliderModel(for: fitnessUnit) : StakeSliderModel()
+    }
+
+    private var activeValue: Double {
+        activeSliderModel.value(forFraction: stakeFraction)
+    }
+
+    private func fitnessUnitNoun(_ unit: FitnessGoalType) -> String {
+        switch unit {
+        case .steps: return "steps"
+        case .activeCalories: return "calories"
+        case .exerciseMinutes: return "active minutes"
+        case .specificWorkout: return "workouts"
+        }
+    }
+
+    private func currentFitnessTarget(for unit: FitnessGoalType) -> Double {
+        let store = OnboardingStore()
+        switch unit {
+        case .steps: return Double(store.loadStepsBenchmark() ?? FitnessGoalPolicy.stepsFloor)
+        case .activeCalories: return Double(store.loadCaloriesBenchmark() ?? FitnessGoalPolicy.caloriesFloor)
+        case .exerciseMinutes: return Double(store.loadActiveMinutesBenchmark() ?? FitnessGoalPolicy.minutesFloor)
+        case .specificWorkout: return Double(store.loadWorkoutsBenchmark() ?? FitnessGoalPolicy.workoutsFloor)
+        }
+    }
+
+    private func initialStakeFraction() -> Double {
+        if isFitness {
+            return sliderModel(for: fitnessUnit).fraction(forValue: currentFitnessTarget(for: fitnessUnit))
+        }
+        return StakeSliderModel().fraction(forValue: onboardingState.titheAmount)
     }
 
     // MARK: - Body
 
     var body: some View {
-        ZStack {
-            AppGradient.pearl.ignoresSafeArea()
+        ZStack(alignment: .bottom) {
+            TitheDark.ground.ignoresSafeArea()
 
-            // Scroll container (2026-07-08 AX5 sweep, F2): the fixed cover was
-            // an inescapable trap at the largest type size — presented as a
-            // fullScreenCover with no drag-dismiss, and BOTH Begin and Cancel
-            // sat below the fold. House pattern (ExitConfirmView): minHeight
-            // pins the content to the viewport at standard sizes so the Spacer
-            // keeps the cover's fixed composition (basedOnSize = no scroll, no
-            // bounce there); at accessibility sizes the content grows past the
-            // viewport and simply scrolls.
-            GeometryReader { geo in
+            VStack(spacing: 0) {
+                headerBlock
                 ScrollView(showsIndicators: false) {
-                    setupContent
-                        .frame(minHeight: geo.size.height)
+                    VStack(alignment: .leading, spacing: 0) {
+                        timeToReclaimSection
+                        consequenceLine
+                        if let recommendation {
+                            recommendationCard(recommendation)
+                                .padding(.top, 18)
+                                .transition(.opacity)
+                        }
+                        calendarSuggestionBlock
+                        calendarShieldToggleRow
+                        shieldedSection
+                        recurringSection
+                        // Clearance so the last row isn't hidden under the
+                        // pinned CTA + its fade.
+                        Color.clear.frame(height: 116)
+                    }
+                    .padding(.horizontal, 24)
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
+
+            bottomCTAOverlay
         }
+        .showThirds()
         .familyActivityPicker(isPresented: $showPicker, selection: $activitySelection)
         .sheet(isPresented: $showWheelSheet) { durationWheelSheet }
         .onChange(of: activitySelection) { _, newSelection in
@@ -99,33 +235,13 @@ struct SessionSetupView: View {
                 AppGroup.defaults.set(encoded, forKey: AppGroup.Keys.blockedAppsData)
             }
         }
-        .onAppear {
-            // The member's saved preference, not the service's last-known
-            // value — sessionService.durationMinutes still holds its default
-            // (25) until a session actually starts, which is how the home
-            // card's "45" opened setup reading "25" (founder, build-26 walk).
-            // Setup is now the ONLY door into a session, so it owns both
-            // reading and (on Begin) saving the preference.
-            durationMinutes = SessionPreferencesStore().loadDuration()
-                ?? sessionService.durationMinutes
-            if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
-               let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
-                activitySelection = saved
-            }
-            loadRecommendationIfNeeded()
-        }
+        .onAppear(perform: loadStateOnAppear)
         // The alert used to fire and forget: tapping Enable Access dismissed it,
-        // the request threw, and nothing observed the result — so a member whose
-        // grant kept failing got this same alert on every Begin with no reason
-        // and no other move. It now carries the reason and the next step that
-        // matches the cause.
-        //
-        // Driven by one optional value rather than a Bool, on the house
-        // item-presentation idiom (`LedgerView.fulfillTarget`, `id = UUID()` per
-        // instance). Each presentation carries a fresh identity, so the
-        // explain → failed transition is a NEW alert rather than a second `true`
-        // written onto a Bool that is still animating its dismissal — the state
-        // in which SwiftUI drops re-presentation.
+        // the request threw, and nothing observed the result. It now carries
+        // the reason and the next step that matches the cause. Driven by one
+        // optional value rather than a Bool (`LedgerView.fulfillTarget` idiom)
+        // so the explain → failed transition is a NEW alert rather than a
+        // second `true` written onto a Bool that is still animating dismissal.
         .alert(
             "Screen Time Access Required",
             isPresented: Binding(
@@ -144,10 +260,8 @@ struct SessionSetupView: View {
                 }
             }
             if case .failed = presentation.prompt {
-                // Lands on Tithe's own Settings page, not the pane the bucket's
-                // hint names — iOS exposes no public deep link to Screen Time,
-                // Content & Privacy Restrictions, or Apple Account. The hint text
-                // is the remedy; this button only shortens the walk to Settings.
+                // Lands on Tithe's own Settings page — iOS exposes no public
+                // deep link to Screen Time / Content & Privacy Restrictions.
                 Button(CopyBank.ScreenTimeGate.openSettingsCTA) {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
@@ -160,350 +274,354 @@ struct SessionSetupView: View {
         }
     }
 
-    private var setupContent: some View {
-            VStack(alignment: .leading, spacing: 0) {
-                // Top chrome — wordmark + date (ink on the light upper area).
-                HStack {
-                    // TitheLogo (tightly-cropped) renders at header size; the official
-                    // Wordmark SVG collapses to nothing at 16pt (see PageHeader).
-                    Image("TitheLogo")
-                        .renderingMode(.template)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(height: 14)
-                        .foregroundColor(AppColor.ink)
-                        .accessibilityLabel("Tithe")
-                    Spacer()
-                    AppText.eyebrow(dateString, color: AppColor.ink40)
-                }
-                .padding(.top, Space.top)
-
-                // Config (light area).
-                durationSection
-                    .padding(.top, Space.xl)
-                appSelectionSection
-                    .padding(.top, Space.lg)
-
-                // Redirect recommendation — one sentence, one CTA, quiet
-                // dismiss. Inline and never blocking: sits below the config
-                // controls, above the cover display.
-                if let recommendation {
-                    recommendationCard(recommendation)
-                        .padding(.top, Space.lg)
-                        .transition(.opacity)
-                }
-
-                Spacer(minLength: Space.lg)
-
-                // Cover display (lower graphite area) — champagne hero.
-                // Dynamic-Type management (AppDesignSystem Rule #10): uncapped,
-                // the 46pt display face tripled at AX5 and broke mid-word
-                // (MINU/TES). The cap alone still left ~89pt — "MINUTES" is a
-                // single word that must fit the measure, and a bare scale
-                // factor never engages while wrapping is legal. lineLimit(2)
-                // makes the scale factor operative (ExitConfirmView's numeral
-                // device); the 0.5 floor covers 3-digit custom durations. At
-                // standard sizes all three are no-ops — the hero is two lines
-                // at 46pt exactly as shipped.
-                Text("\(durationMinutes) minutes\nfor focus.".uppercased())
-                    .font(AppFont.displayHero)
-                    .tracking(AppFont.Track.displayHero)
-                    .foregroundColor(AppColor.ink)        // ink on baby-blue ground
-                    .fixedSize(horizontal: false, vertical: true)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.5)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-
-                consequenceRow
-                    .padding(.top, Space.lg)
-
-                // Primary — champagne CreamPill on the dark ground.
-                CreamPill(title: "Begin", isEnabled: canStart) {
-                    guard focusAuthService.isAuthorized else {
-                        // A prior failure keeps its explanation; a first ask gets
-                        // the reason the permission is needed.
-                        authPrompt = AuthPromptPresentation(
-                            FocusAuthorizationPrompt.next(
-                                isAuthorized: false,
-                                lastFailure: focusAuthService.lastFailure
-                            ) ?? .explain
-                        )
-                        return
-                    }
-                    TitheHaptics.commit()
-                    focusAuthService.resetStrikes()
-                    // The chosen duration becomes the saved preference — the
-                    // dashboard card's chips used to own this write.
-                    SessionPreferencesStore().saveDuration(durationMinutes)
-                    sessionService.startSession(durationMinutes: durationMinutes, activitySelection: activitySelection)
-                    dismiss()
-                }
-                .padding(.top, Space.lg)
-
-                QuietAction(title: "Cancel", surface: .light) {
-                    // `.setup` had no exit path: dismissing left the phase parked
-                    // there forever. Both the hard paywall (TitheApp) and the
-                    // behaviour-audit prompt are keyed on `phase == .idle`, so an
-                    // unentitled member could tap Begin → Cancel and never see the
-                    // paywall again until a cold launch. reconcile() also no-ops in
-                    // `.setup`, so nothing else recovered it. (audit P1)
-                    sessionService.returnToIdle()
-                    dismiss()
-                }
-                    .frame(maxWidth: .infinity)
-                    .padding(.bottom, Space.xxl)
-            }
-            .padding(.horizontal, Space.xl)
-    }
-
-    // MARK: - Duration
-
-    private var durationSection: some View {
-        VStack(alignment: .leading, spacing: Space.sm) {
-            AppText.eyebrow("Duration")
-            HStack(spacing: Space.xs) {
-                ForEach(presetDurations, id: \.self) { minutes in
-                    durationPill(minutes)
-                }
-                customPill
-            }
+    private func loadStateOnAppear() {
+        // The member's saved preference, not the service's last-known value —
+        // sessionService.durationMinutes still holds its default (25) until a
+        // session actually starts. Setup is the ONLY door into a session, so
+        // it owns both reading and (on Begin) saving the preference.
+        durationMinutes = SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes
+        if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+           let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+            activitySelection = saved
         }
-    }
-
-    private func durationPill(_ minutes: Int) -> some View {
-        let on = durationMinutes == minutes
-        return Button {
-            durationMinutes = minutes
-            TitheHaptics.selection()
-        } label: {
-            Text("\(minutes)m")
-                .font(AppFont.ctaLabel)
-                .tracking(AppFont.Track.ctaLabel)
-                .foregroundColor(on ? AppColor.cream : AppColor.ink)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .background(on ? AppColor.ink : Color.clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(on ? Color.clear : AppColor.ink.opacity(0.30), lineWidth: 1))
-                .contentShape(Capsule())
+        loadRecommendationIfNeeded()
+        if let goal = CompoundFitnessGoal.fromOnboarding() {
+            fitnessUnit = goal.primary.type
         }
-        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
-        .accessibilityLabel("\(minutes) minutes")
-        .accessibilityAddTraits(on ? .isSelected : [])
+        stakeFraction = initialStakeFraction()
+        shieldDuringCalendarEvents = AppGroup.defaults.bool(forKey: AppGroup.Keys.calendarSyncEnabled)
+        loadCalendarSuggestionIfNeeded()
     }
 
-    private var customPill: some View {
-        let isPreset = presetDurations.contains(durationMinutes)
-        return Button {
-            pickerHours = durationMinutes / 60
-            pickerMinutes = durationMinutes % 60
-            showWheelSheet = true
-        } label: {
-            Text(isPreset ? "Custom" : "\(durationMinutes)m")
-                .font(AppFont.ctaLabel)
-                .tracking(AppFont.Track.ctaLabel)
-                .foregroundColor(isPreset ? AppColor.ink : AppColor.cream)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .background(isPreset ? Color.clear : AppColor.ink, in: Capsule())
-                .overlay(Capsule().strokeBorder(isPreset ? AppColor.ink.opacity(0.30) : Color.clear, lineWidth: 1))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
-        .accessibilityLabel("Custom duration")
-    }
+    // MARK: - Header (close + path pill + hero, spec §4.1)
 
-    private var durationWheelSheet: some View {
-        VStack(spacing: Space.lg) {
-            AppText.eyebrow("Custom duration").padding(.top, Space.xl)
-            HStack(spacing: 0) {
-                Picker("Hours", selection: $pickerHours) {
-                    ForEach(0...8, id: \.self) { Text("\($0) hr").tag($0) }
-                }
-                .pickerStyle(.wheel).frame(width: 120, height: 150).clipped()
-                Picker("Minutes", selection: $pickerMinutes) {
-                    ForEach(0..<60, id: \.self) { Text("\($0) min").tag($0) }
-                }
-                .pickerStyle(.wheel).frame(width: 120, height: 150).clipped()
-            }
-            .onChange(of: pickerHours) { _, _ in syncCustomDuration() }
-            .onChange(of: pickerMinutes) { _, _ in syncCustomDuration() }
-
-            SolidPill(title: "Set") { showWheelSheet = false }
-                .padding(.horizontal, Space.xl)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-        .background(AppColor.mist.ignoresSafeArea())
-        .presentationDetents([.height(320)])
-    }
-
-    private func syncCustomDuration() {
-        let total = pickerHours * 60 + pickerMinutes
-        if total > 0 { durationMinutes = min(total, 480) }
-    }
-
-    // MARK: - App Selection
-
-    private var appSelectionSection: some View {
-        VStack(alignment: .leading, spacing: Space.sm) {
-            AppText.eyebrow("Apps to block")
-            Button { showPicker = true } label: {
-                HStack(spacing: Space.sm) {
-                    Image(systemName: "app.badge.checkmark")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(AppColor.ink62)
-                    Text(hasApps ? selectionSummary : "Select apps to block")
-                        .font(AppFont.body)
-                        .foregroundColor(hasApps ? AppColor.ink : AppColor.ink62)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(AppColor.ink40)
-                        .accessibilityHidden(true)
-                }
-                .padding(.vertical, 14)
-                .frame(minHeight: 44)
-                .overlay(alignment: .top) { Rectangle().fill(AppColor.ink.opacity(0.14)).frame(height: 1) }
-                .overlay(alignment: .bottom) { Rectangle().fill(AppColor.ink.opacity(0.14)).frame(height: 1) }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
-            .accessibilityLabel(hasApps ? selectionSummary : "Select apps to block")
-            .accessibilityHint("Opens app picker")
-        }
-    }
-
-    private var selectionSummary: String {
-        let appCount = activitySelection.applicationTokens.count
-        let catCount = activitySelection.categoryTokens.count
-        var parts: [String] = []
-        if appCount > 0 { parts.append("\(appCount) app\(appCount == 1 ? "" : "s")") }
-        if catCount > 0 { parts.append("\(catCount) categor\(catCount == 1 ? "y" : "ies")") }
-        return parts.joined(separator: ", ") + " selected"
-    }
-
-    // MARK: - Recommendation Card
-
-    /// One sentence + one CTA + a quiet dismiss. Applying writes the
-    /// recommended method through OnboardingState (the same App Group write
-    /// Settings makes) and confirms in-card; dismissing snoozes the card for
-    /// the rest of the day.
-    private func recommendationCard(_ rec: RedirectRecommendation) -> some View {
-        typealias Copy = RedirectRecommendationEngine.Copy
-        return VStack(alignment: .leading, spacing: Space.xs) {
-            HStack(alignment: .center) {
-                AppText.eyebrow(Copy.cardKicker, color: AppColor.ink40)
-                Spacer()
-                Button(action: dismissRecommendation) {
+    private var headerBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Button(action: closeSetup) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(AppColor.ink40)
-                        // 44pt target around the 11pt glyph; visual size unchanged.
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundColor(TitheDark.ink62)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
-                .accessibilityLabel("Dismiss suggestion")
-                .accessibilityHint("Hides this suggestion for the rest of the day")
-            }
-
-            Text(recommendationApplied ? Copy.appliedConfirmation(for: rec.method) : rec.rationale)
-                .font(AppFont.body)
-                .foregroundColor(AppColor.ink)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if !recommendationApplied {
-                Button {
-                    applyRecommendation(rec)
-                } label: {
-                    Text(Copy.ctaLabel(for: rec.method).uppercased())
-                        .font(AppFont.ctaLabel)
-                        .tracking(AppFont.Track.ctaLabel)
-                        .foregroundColor(AppColor.ink)
-                        .padding(.horizontal, Space.md)
-                        .frame(minHeight: 36)
-                        .overlay(Capsule().strokeBorder(AppColor.ink.opacity(0.30), lineWidth: 1))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
-                .padding(.top, Space.xxs)
-                .accessibilityLabel(Copy.ctaLabel(for: rec.method))
-            }
-        }
-        .padding(.horizontal, Space.md)
-        .padding(.vertical, Space.sm)
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                .strokeBorder(AppColor.hair, lineWidth: 1)
-        )
-        .accessibilityElement(children: .contain)
-    }
-
-    /// Computed once per appearance. Nothing renders when the engine returns
-    /// nil or the card was dismissed earlier today.
-    private func loadRecommendationIfNeeded() {
-        guard recommendation == nil,
-              !recommendationApplied,
-              !RedirectRecommendationEngine.CardDismissal.isDismissedToday() else { return }
-        recommendation = RedirectRecommendationEngine(modelContext: modelContext).recommendation()
-    }
-
-    /// Deliberate, user-initiated method change — identical to the write
-    /// Settings makes (OnboardingState persists to AppGroup.Keys.selectedMethod).
-    private func applyRecommendation(_ rec: RedirectRecommendation) {
-        TitheHaptics.selection()
-        onboardingState.selectedMethod = rec.method
-        withAnimation { recommendationApplied = true }
-    }
-
-    private func dismissRecommendation() {
-        RedirectRecommendationEngine.CardDismissal.recordDismissal()
-        withAnimation { recommendation = nil }
-    }
-
-    // MARK: - Consequence row (hairline-bracketed, cream on the dark cover)
-
-    private var consequenceRow: some View {
-        VStack(alignment: .leading, spacing: Space.xxs) {
-            Rectangle().fill(AppColor.hair).frame(height: 1)
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    AppText.eyebrow("If you step away", color: AppColor.ink40)
-                    Text(coverConsequence)
-                        .font(AppFont.bodyLarge)
-                        .foregroundColor(AppColor.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                .accessibilityLabel("Close")
                 Spacer()
             }
-            .padding(.vertical, 12)
-            Rectangle().fill(AppColor.hair).frame(height: 1)
+            .padding(.leading, 12)
+
+            HStack(alignment: .firstTextBaseline) {
+                Text(pathShortLabel.uppercased())
+                    .font(TitheType.eyebrow11)
+                    .tracking(TitheType.Tracking.eyebrow11)
+                    .foregroundColor(TitheDark.ink)
+                Spacer()
+                Text(pathDestination)
+                    .font(TitheType.caption)
+                    .foregroundColor(TitheDark.ink62)
+                    .lineLimit(1)
+            }
+
+            heroSection.padding(.top, 14)
         }
-        .accessibilityElement(children: .combine)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 22)
+        .overlay(alignment: .bottom) { Rectangle().fill(TitheDark.hairline).frame(height: 1) }
     }
 
-    private var coverConsequence: String {
-        guard let method = onboardingState.selectedMethod else {
-            return "Set up your tithe in Settings."
+    private var heroBigValueText: String {
+        isFitness ? Int(activeValue).formatted() : "$\(Int(activeValue))"
+    }
+
+    private var heroSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .lastTextBaseline, spacing: 9) {
+                Text(heroBigValueText)
+                    .font(TitheType.stakeFigure62)
+                    .tracking(TitheType.Tracking.stakeFigure62)
+                    .monospacedDigit()
+                    .foregroundColor(TitheDark.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                if isFitness {
+                    Text(fitnessUnitNoun(fitnessUnit))
+                        .font(TitheType.body17)
+                        .foregroundColor(TitheDark.ink62)
+                }
+            }
+
+            Text(CopyBank.SetTerms.heroBodyLine)
+                .font(TitheType.body17)
+                .foregroundColor(TitheDark.ink70)
+
+            stakeSliderTrack.padding(.top, 10)
+
+            HStack {
+                Text(rangeLowText)
+                    .font(TitheType.eyebrow11)
+                    .tracking(TitheType.Tracking.eyebrow11)
+                    .foregroundColor(TitheDark.ink62)
+                Spacer()
+                Text(rangeHighText)
+                    .font(TitheType.eyebrow11)
+                    .tracking(TitheType.Tracking.eyebrow11)
+                    .foregroundColor(TitheDark.ink62)
+            }
+
+            if isFitness {
+                fitnessUnitRow.padding(.top, 10)
+            }
         }
-        let amount = Int(onboardingState.titheAmount)
-        switch method {
-        case .future: return "$\(amount) to your Future"
-        case .cause:  return "$\(amount) to \(onboardingState.selectedCharity?.name ?? "your cause")"
-        case .wellbeing:
-            // Build 25: reflect the member-chosen PRIMARY metric (was hardcoded
-            // steps — a workouts member read "8,000 steps", build-24 walk Fail #2).
-            guard let goal = CompoundFitnessGoal.fromOnboarding() else { return "Your fitness goal stands" }
-            let unit: String
-            switch goal.primary.type {
-            case .steps: unit = "steps"
-            case .activeCalories: unit = "calories"
-            case .exerciseMinutes: unit = "active minutes"
-            case .specificWorkout: unit = "workouts"
+    }
+
+    private var rangeLowText: String {
+        isFitness ? Int(activeSliderModel.min).formatted() : CopyBank.SetTerms.rangeLowMoney
+    }
+    private var rangeHighText: String {
+        isFitness ? Int(activeSliderModel.max).formatted() : CopyBank.SetTerms.rangeHighMoney
+    }
+
+    /// A minimal drag track — no dependency on `StakeDial` (Screen9_Amount's
+    /// private helper): this one drives `stakeFraction` (0...1) rather than a
+    /// bound dollar value, so `StakeSliderModel`'s curve — not a linear
+    /// range — determines the amount.
+    private var stakeSliderTrack: some View {
+        GeometryReader { geo in
+            let width = max(geo.size.width, 1)
+            let knobCenter = min(width, max(0, width * stakeFraction))
+            ZStack(alignment: .leading) {
+                Capsule().fill(TitheDark.hairline).frame(height: 3)
+                Capsule().fill(TitheDark.ink).frame(width: knobCenter, height: 3)
+                Circle()
+                    .fill(TitheDark.ink)
+                    .frame(width: 22, height: 22)
+                    .offset(x: knobCenter - 11)
             }
-            let base = "\(Int(goal.primary.target).formatted()) \(unit)"
-            if let secondary = goal.secondary {
-                return "\(base) + \(Int(secondary.target)) active minutes"
+            .frame(maxHeight: .infinity, alignment: .center)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        stakeFraction = min(1, max(0, value.location.x / width))
+                    }
+            )
+        }
+        .frame(height: 34)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Stake amount")
+        .accessibilityValue(heroBigValueText)
+        .accessibilityAdjustableAction { direction in
+            let step = 0.02
+            switch direction {
+            case .increment: stakeFraction = min(1, stakeFraction + step)
+            case .decrement: stakeFraction = max(0, stakeFraction - step)
+            @unknown default: break
             }
-            return base
+        }
+    }
+
+    private var fitnessUnitRow: some View {
+        HStack(spacing: 7) {
+            unitButton(.steps, label: CopyBank.SetTerms.unitSteps)
+            unitButton(.activeCalories, label: CopyBank.SetTerms.unitCalories)
+            unitButton(.exerciseMinutes, label: CopyBank.SetTerms.unitMinutes)
+            unitButton(.specificWorkout, label: CopyBank.SetTerms.unitWorkouts)
+        }
+    }
+
+    private func unitButton(_ unit: FitnessGoalType, label: String) -> some View {
+        let on = fitnessUnit == unit
+        return Button {
+            fitnessUnit = unit
+            stakeFraction = sliderModel(for: unit).fraction(forValue: currentFitnessTarget(for: unit))
+            TitheHaptics.selection()
+        } label: {
+            Text(label.uppercased())
+                .font(TitheType.eyebrow11)
+                .tracking(TitheType.Tracking.eyebrow11)
+                .foregroundColor(on ? TitheDark.inkOnBlue : TitheDark.ink62)
+                .frame(maxWidth: .infinity, minHeight: 32)
+                .background(on ? TitheDark.blue : Color.clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(on ? Color.clear : TitheDark.hairline, lineWidth: 1))
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    // MARK: - Time to reclaim (spec §4.1)
+
+    func sectionEyebrow(_ text: String) -> some View {
+        Text(text.uppercased())
+            .font(TitheType.eyebrow11)
+            .tracking(TitheType.Tracking.eyebrow11)
+            .foregroundColor(TitheDark.ink62)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 24)
+            .padding(.bottom, 4)
+    }
+
+    private func infoRow(label: String, value: String) -> some View {
+        HStack {
+            Text(label).font(TitheType.body17).foregroundColor(TitheDark.ink)
+            Spacer()
+            Text(value).font(TitheType.body17).monospacedDigit().foregroundColor(TitheDark.ink)
+        }
+        .padding(.vertical, 17)
+        .overlay(alignment: .bottom) { Rectangle().fill(TitheDark.hairline).frame(height: 1) }
+    }
+
+    private var endsTimeText: String {
+        let end = Date().addingTimeInterval(TimeInterval(durationMinutes * 60))
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        return formatter.string(from: end)
+    }
+
+    private var lengthText: String {
+        let hours = durationMinutes / 60
+        let minutes = durationMinutes % 60
+        if hours > 0 && minutes > 0 { return "\(hours)h \(minutes)m" }
+        if hours > 0 { return "\(hours)h" }
+        return "\(minutes)m"
+    }
+
+    private var timeToReclaimSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            sectionEyebrow(CopyBank.SetTerms.timeToReclaimEyebrow)
+            infoRow(label: CopyBank.SetTerms.dateRowLabel, value: "Today")
+            infoRow(label: CopyBank.SetTerms.startsRowLabel, value: "Now")
+            infoRow(label: CopyBank.SetTerms.endsRowLabel, value: endsTimeText)
+            Button(action: openLengthEditor) {
+                HStack {
+                    Text(CopyBank.SetTerms.lengthRowLabel).font(TitheType.body17).foregroundColor(TitheDark.ink62)
+                    Spacer()
+                    Text(lengthText).font(TitheType.body17).monospacedDigit().foregroundColor(TitheDark.ink)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(TitheDark.ink62)
+                        .accessibilityHidden(true)
+                }
+                .padding(.vertical, 17)
+                .overlay(alignment: .bottom) { Rectangle().fill(TitheDark.hairline).frame(height: 1) }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+            .accessibilityLabel("\(CopyBank.SetTerms.lengthRowLabel), \(lengthText)")
+            .accessibilityHint("Opens duration picker")
+        }
+    }
+
+    private func openLengthEditor() {
+        pickerHours = durationMinutes / 60
+        pickerMinutes = durationMinutes % 60
+        showWheelSheet = true
+    }
+
+    // MARK: - Consequence line (spec §4.1)
+
+    private var consequenceText: String {
+        if isFitness {
+            return CopyBank.SetTerms.fitnessConsequenceLine(unit: fitnessUnitNoun(fitnessUnit))
+        }
+        return CopyBank.SetTerms.moneyConsequenceLine(amount: Int(activeValue), path: pathShortLabel)
+    }
+
+    private var consequenceLine: some View {
+        Text(consequenceText)
+            .font(TitheType.body17)
+            .foregroundColor(TitheDark.ink62)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 16)
+    }
+
+    // MARK: - CTA (pinned over a bottom fade, spec §4.1)
+
+    private var ctaButton: some View {
+        Button(action: beginSession) {
+            Text(CopyBank.SetTerms.ctaLabel)
+                .font(TitheType.body17)
+                .foregroundColor(canStart ? TitheDark.ground : TitheDark.ink70)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .background(canStart ? TitheDark.ink : TitheDark.ink.opacity(0.3), in: Capsule())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
+        .disabled(!canStart)
+    }
+
+    private var bottomCTAOverlay: some View {
+        VStack(spacing: 0) {
+            LinearGradient(
+                colors: [TitheDark.ground.opacity(0), TitheDark.ground],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 40)
+            .allowsHitTesting(false)
+
+            ctaButton
+                .padding(.horizontal, 24)
+                .padding(.bottom, 34)
+                .background(TitheDark.ground)
+        }
+    }
+
+    // MARK: - Actions
+
+    private func closeSetup() {
+        // `.setup` had no exit path: dismissing left the phase parked there
+        // forever (audit P1). Both the hard paywall and the behaviour-audit
+        // prompt key on `phase == .idle`, so an unentitled member could tap
+        // Begin → close and never see the paywall again until a cold launch.
+        sessionService.returnToIdle()
+        dismiss()
+    }
+
+    /// Persists the member's dragged stake choice — mirrors `Screen9_Amount`'s
+    /// own write-on-continue (`state.titheAmount = amount`) for the money
+    /// case; the fitness case writes through the same `OnboardingStore`
+    /// benchmarks `CompoundFitnessGoal.fromOnboarding()` reads, plus the
+    /// selected primary unit.
+    private func persistStakeSelection() {
+        if isFitness {
+            let target = Int(activeValue)
+            let store = OnboardingStore()
+            switch fitnessUnit {
+            case .steps: store.saveStepsBenchmark(target)
+            case .activeCalories: store.saveCaloriesBenchmark(target)
+            case .exerciseMinutes: store.saveActiveMinutesBenchmark(target)
+            case .specificWorkout: store.saveWorkoutsBenchmark(target)
+            }
+            store.savePrimaryGoalType(fitnessUnit)
+        } else {
+            onboardingState.titheAmount = activeValue
+        }
+    }
+
+    private func beginSession() {
+        guard focusAuthService.isAuthorized else {
+            // A prior failure keeps its explanation; a first ask gets the
+            // reason the permission is needed.
+            authPrompt = AuthPromptPresentation(
+                FocusAuthorizationPrompt.next(
+                    isAuthorized: false,
+                    lastFailure: focusAuthService.lastFailure
+                ) ?? .explain
+            )
+            return
+        }
+        TitheHaptics.commit()
+        focusAuthService.resetStrikes()
+        // The chosen duration becomes the saved preference — the dashboard
+        // card's chips used to own this write.
+        SessionPreferencesStore().saveDuration(durationMinutes)
+        persistStakeSelection()
+
+        if let onContinue {
+            onContinue()
+        } else {
+            sessionService.startSession(durationMinutes: durationMinutes, activitySelection: activitySelection)
+            dismiss()
         }
     }
 }
@@ -532,4 +650,5 @@ private struct AuthPromptPresentation: Identifiable {
         .environmentObject(SessionService())
         .environmentObject(OnboardingState())
         .environmentObject(FocusAuthorizationService())
+        .environmentObject(CalendarService())
 }

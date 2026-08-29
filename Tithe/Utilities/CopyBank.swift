@@ -1890,4 +1890,86 @@ enum CopyBank {
         static let exchangeFailed = "The connection couldn't be completed. Try again, or choose a different bank."
     }
 
+    // ============================================================
+    // MARK: 16. SetTerms (sessionSetup rebuild — SetTermsADark, core-loop Task 6)
+    // ============================================================
+    // Verbatim-locked against spec §4.1 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`) — pins enforce every string below in
+    // `CoreLoopCopyTests`. Two lines are TEMPLATES rather than fixed strings
+    // (the dollar amount / path name, and the fitness unit noun, are live
+    // session data — never the prototype's mock "$25"/"steps"); the pin on
+    // those checks the template's exact wording around the substitution, not a
+    // literal output.
+    //
+    // D10 register applies here too: banned outright — failure, fail,
+    // winning, losing, punishment, fine(s), streak, discipline, guilt, owed,
+    // window. Swept in `CoreLoopCopyTests`.
+    // pending review
+
+    enum SetTerms {
+        /// Hero body line under the stake figure / fitness value — spec §4.1,
+        /// verbatim from the prototype's own `valueNote` (the one line that
+        /// carries across both the money and fitness cases unchanged).
+        static let heroBodyLine = "What's your attention worth?"
+
+        /// Slider end labels for the money case ($10 floor / $200 cap, CL-9).
+        static let rangeLowMoney = "$10"
+        static let rangeHighMoney = "$200"
+
+        /// "Time to reclaim" section — eyebrow + its four row labels.
+        static let timeToReclaimEyebrow = "Time to reclaim"
+        static let dateRowLabel = "Date"
+        static let startsRowLabel = "Starts"
+        static let endsRowLabel = "Ends"
+        static let lengthRowLabel = "Length"
+
+        /// Calendar suggestion block — eyebrow, CTA. The body itself is
+        /// composed from the live `CalendarEventProxy` at the call site
+        /// (SessionSetupView), never a fixed string here — the prototype's
+        /// own mock ("Deep Work is on your calendar, 9:00 AM to 11:30 AM.")
+        /// is exactly the kind of string §8 refuses to ship.
+        static let calendarSuggestionEyebrow = "From your calendar"
+        static let useThisTimeCTA = "Use this time"
+
+        /// "Shielded" section — eyebrow. The row's own value ("N apps") is
+        /// live data, composed at the call site.
+        static let shieldedEyebrow = "Shielded"
+        static let shieldDuringCalendarEvents = "Shield during calendar events"
+
+        /// "Recurring" section — eyebrow + its one row, both states. No
+        /// recurring-session feature exists yet this slice (a future task's
+        /// scope) — the row always reads `doesNotRepeat`, which is simply
+        /// true today rather than a placeholder standing in for a mock.
+        static let recurringEyebrow = "Recurring"
+        static let repeatsRowLabel = "Repeats"
+        static let doesNotRepeat = "Does not repeat"
+
+        /// The pinned CTA — spec §4.1, 56px, bottom-fade-pinned.
+        static let ctaLabel = "Start reclaiming"
+
+        /// Money consequence line — TEMPLATE pin (spec §4.1): "End early and
+        /// $X redirects to your {path}." `path` is the short redirect label
+        /// (`CopyBank.Redesign.Onboarding.redirectLabel(for:)` — "Future" /
+        /// "Philanthropy"), never a mock destination string.
+        static func moneyConsequenceLine(amount: Int, path: String) -> String {
+            "End early and $\(amount) redirects to your \(path)."
+        }
+
+        /// Fitness consequence line — TEMPLATE pin (spec §4.1): "End early
+        /// and the remaining {unit} carry forward." `unit` is the live
+        /// fitness noun ("steps" / "calories" / "active minutes" /
+        /// "workouts") the same switch `SessionSetupView.coverConsequence`
+        /// already used.
+        static func fitnessConsequenceLine(unit: String) -> String {
+            "End early and the remaining \(unit) carry forward."
+        }
+
+        /// Fitness 4-up unit row labels — spec §4.1 order (Steps / Calories /
+        /// Minutes / Workouts).
+        static let unitSteps = "Steps"
+        static let unitCalories = "Calories"
+        static let unitMinutes = "Minutes"
+        static let unitWorkouts = "Workouts"
+    }
+
 }

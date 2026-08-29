@@ -1048,6 +1048,14 @@ enum TitheType {
     /// The single weighted consequence line (commitUnlock/exitPending) — 38pt.
     static let statement38 = Font.custom(Face.regular, size: 38, relativeTo: .largeTitle)
 
+    /// sessionSetup's stake figure (spec §4.1) — 62pt tabular, tracked at
+    /// −0.035em (`Tracking.stakeFigure62` below). Its own role rather than a
+    /// scaled `display68`/`dialFigure58`: the setup hero answers to its own
+    /// header layout, not the dial's fixed ring or the shield's full-screen
+    /// display. Apply `.monospacedDigit()` at the call site for the
+    /// `font-variant-numeric:tabular-nums` the comp specifies.
+    static let stakeFigure62 = Font.custom(Face.regular, size: 62, relativeTo: .largeTitle)
+
     /// Body copy — 17pt.
     static let body17 = Font.custom(Face.regular, size: 17, relativeTo: .body)
 
@@ -1062,6 +1070,8 @@ enum TitheType {
     /// Tracking (pt) for `eyebrow11` — 0.18em × 11pt, expressed as kerning.
     enum Tracking {
         static let eyebrow11: CGFloat = 11 * 0.18
+        /// Tracking (pt) for `stakeFigure62` — −0.035em × 62pt (spec §4.1).
+        static let stakeFigure62: CGFloat = -0.035 * 62
     }
 }
 

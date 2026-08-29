@@ -538,3 +538,72 @@ struct SwipeDeck<Content: View>: View {
         abs(value.translation.width) > abs(value.translation.height)
     }
 }
+
+// MARK: - StakeSliderModel (sessionSetup's drag slider curve, spec §2 CL-9 / §4.1)
+
+/// Pure curve math backing sessionSetup's stake slider: a 0...1 drag fraction
+/// maps to a dollar amount (or, reused unchanged for the fitness 4-up row, a
+/// native-unit target) on an exponential curve — CL-9 locks the money case at
+/// `min: 10, max: 200, exponent: 2.2`. A plain value type, same posture as
+/// `SlideCommitModel`/`HoldConfirmModel`/`DialModel` above: no view, no
+/// `Double` state beyond its own three constants, so `CoreLoopControlsTests`
+/// pins the curve directly.
+///
+/// `min`/`max` shadow Swift's global `min`/`max` functions inside this type's
+/// own methods — disambiguated there with the `Swift.` prefix, same tension
+/// `SlideCommitModel.threshold` sidesteps by not needing the global at all.
+struct StakeSliderModel {
+    /// Floor of the range (spec: $10 — `TitheAmountPolicy.floor`).
+    let min: Double
+    /// Ceiling of the range (spec: $200 — `TitheAmountPolicy.cap`; CL-9 locks
+    /// this against the prototype's own stale $500 mock).
+    let max: Double
+    /// Curve exponent — CL-9 locks this at 2.2. A higher exponent compresses
+    /// the low end of the drag range more tightly (most of the track reads as
+    /// "cheap", with the top of the track accelerating quickly to the cap).
+    let exponent: Double
+
+    init(min: Double = TitheAmountPolicy.floor, max: Double = TitheAmountPolicy.cap, exponent: Double = 2.2) {
+        self.min = min
+        self.max = max
+        self.exponent = exponent
+    }
+
+    /// The unrounded curve value for a fraction — exposed separately from
+    /// `value(forFraction:)` so a test can pin the exact exponential midpoint
+    /// (`10 + 190 * pow(0.5, 2.2)`) without whole-dollar rounding noise, and
+    /// so the curve's strict monotonicity can be verified independent of
+    /// where two adjacent whole-dollar amounts happen to collide (inevitable
+    /// at the compressed low end of a $190 range sampled at 100 points — see
+    /// `CoreLoopControlsTests.testStakeSliderModelRawCurveIsStrictlyMonotonic`).
+    /// Fraction is clamped to 0...1 first so an out-of-range caller degrades
+    /// to an endpoint rather than extrapolating past it.
+    func rawValue(forFraction fraction: Double) -> Double {
+        let clamped = Swift.min(1, Swift.max(0, fraction))
+        return min + (max - min) * pow(clamped, exponent)
+    }
+
+    /// Dollar (or native-unit) value for a 0...1 slider fraction, rounded to
+    /// the nearest whole unit — the same `.rounded()` convention
+    /// `StakeDial`'s drag handler uses (Screen9_Amount.swift). The floor and
+    /// cap are returned exactly (not `rawValue`'s clamped-then-curved
+    /// result) so `value(forFraction: 0) == min` and `value(forFraction: 1)
+    /// == max` hold precisely rather than "to within rounding".
+    func value(forFraction fraction: Double) -> Double {
+        if fraction <= 0 { return min }
+        if fraction >= 1 { return max }
+        return rawValue(forFraction: fraction).rounded()
+    }
+
+    /// Inverse of `value(forFraction:)` — the slider fraction that reproduces
+    /// a given amount, e.g. to seed the knob position from a stored value on
+    /// appear. The amount clamps into `min...max` first so an out-of-range
+    /// stored value (an older policy's cap, say) degenerates to an endpoint
+    /// fraction instead of a NaN from a negative base or an out-of-domain
+    /// `pow`.
+    func fraction(forValue value: Double) -> Double {
+        guard max > min else { return 0 }
+        let clamped = Swift.min(max, Swift.max(min, value))
+        return pow((clamped - min) / (max - min), 1 / exponent)
+    }
+}
