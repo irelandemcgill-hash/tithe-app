@@ -54,6 +54,45 @@ import Foundation
 //                   ManifestoView, which stacks all five through
 //                   `EditorialImageView` and cross-fades between them.
 //
+//   commitPathFuture        REGISTERED, not yet mounted (Core Loop Rebuild
+//   commitPathFitness       Task 5 — this lane only adds the slot + contract +
+//   commitPathPhilanthropy  bundled default; Task 7 mounts all three on
+//                   `CommitPathsView`, spec §4.2, CL-6's sanctioned exception
+//                   to the swipe-deck rule: three full-bleed photo bands, one
+//                   per redirection path). `mounted: false` is honest — no
+//                   `EditorialImageView(slot: .commitPathFuture, …)` call site
+//                   exists yet, and flipping the flag first would spend a
+//                   Firestore read and a download on an image no surface
+//                   shows, the same discipline `homeHero` held until Slice B
+//                   Task B3 actually mounted it. Scrim is `.pathBand` (shared
+//                   by all three, same as the five manifesto beats share
+//                   `.manifestoWash`) — see that case below for the derivation
+//                   of the LEFT-TO-RIGHT ramp axis this treatment needed.
+//
+//   commitReviewGround  REGISTERED, not yet mounted (Task 5); Task 7 mounts
+//                   it on `CommitReviewView` (spec §4.3, CL-7 — the "Your
+//                   Tithe" triplet) behind the bottom 340pt photo band under
+//                   the FactCells and SlideToCommit. Scrim `.reviewMaskFade`
+//                   carries no color wash at all (see that case below) — the
+//                   comp's own treatment is a bare alpha mask plus a flat
+//                   0.85 render opacity, folded into one dissolve ramp.
+//
+//   sessionCompleteGround  REGISTERED, not yet mounted (Task 5); Task 11
+//                   mounts it on `SessionCompleteView` (spec §4.8 —
+//                   "{duration} reclaimed.") as the full-bleed ground behind
+//                   the editorial-statement layout. Scrim `.bottomUpFade`.
+//
+//   shieldPhotoGround  REGISTERED, not yet mounted (Task 5); Task 8 mounts it
+//                   on `ActiveSessionView` (spec §4.4, CL-5/CL-8) behind the
+//                   dial, gated on the photo-ground setting — the comp's
+//                   `isEspresso`/`isPhoto` toggle; the espresso radial stays
+//                   the default. Scrim `.shieldPhoto`, the 5-stop ramp from
+//                   `Tithe Commit Flow.dc.html`'s embedded `isShield` branch
+//                   (the design bundle's source-of-truth triad — P/CF/STD;
+//                   see that case below for why the standalone `Tithe
+//                   Shield.dc.html` file's slightly different alphas are
+//                   NOT what this pins).
+//
 //   splashBackdrop  NOT ADDED — there is no splash surface to hold it.
 //                   The app uses Xcode's generated launch screen
 //                   (INFOPLIST_KEY_UILaunchScreen_Generation = YES); there
@@ -98,6 +137,36 @@ enum ImagerySlot: String, CaseIterable {
     /// Appended after the beats (merge-union order); the mount-inventory pin
     /// mirrors this declaration order.
     case signinBackdrop
+
+    /// The three full-bleed photo bands on `commitPaths` (comp `Tithe Commit
+    /// Flow.dc.html`, `isPaths` branch; spec §4.2, CL-6's sanctioned exception
+    /// to the swipe-deck rule). Comp defaults, by `pathData`: Future ->
+    /// whiskey-cash (pos 50% 46%), Fitness -> tennis-court (pos 50% 52%),
+    /// Philanthropy -> woman-lamb-ledge (pos 52% 34%). Appended after
+    /// `signinBackdrop` (Core Loop Rebuild Task 5, this slice); the mount-
+    /// inventory pin and the order pin both mirror this declaration order.
+    case commitPathFuture
+    case commitPathFitness
+    case commitPathPhilanthropy
+
+    /// The bottom 340pt photo band on `commitReview` ("Your Tithe" triplet,
+    /// CL-7, spec §4.3). Comp default: poolside-towel (pos 50% 72%,
+    /// `Tithe Commit Flow.dc.html`'s `isReview` branch).
+    case commitReviewGround
+
+    /// The full-bleed ground behind `sessionComplete` ("{duration}
+    /// reclaimed.", spec §4.8). Comp default: tennis-court — the SAME image
+    /// `commitPathFitness` defaults to; that is the prototype's own choice
+    /// (`Tithe Prototype.dc.html`'s `sessionComplete` node literal), not a
+    /// placeholder-shortage substitution.
+    case sessionCompleteGround
+
+    /// The full-bleed photograph behind the active-session dial when the
+    /// photo-ground setting is on (spec §4.4, CL-5/CL-8; the comp's
+    /// `isEspresso`/`isPhoto` toggle — espresso radial is the default,
+    /// this slot is "behind the setting"). Comp default: journaling-blue-sofa
+    /// (pos 50% 40%).
+    case shieldPhotoGround
 
     /// The manifest field name the founder edits in the Firebase console.
     /// Deliberately the same string as the case name so the console shows
@@ -157,6 +226,56 @@ struct ImagerySlotContract: Equatable {
         /// ONE ramp — see the `.signinThreshold` case of `ramp` for the
         /// derivation, and for the R8-spirit recolor judgment.
         case signinThreshold
+
+        /// `commitPaths`'s three photo bands (spec §4.2): a horizontal
+        /// scrim, 0.84 -> 0.16 LEFT-TO-RIGHT, shared by all three slots the
+        /// same way `.manifestoWash` is shared by the five beats. Every scrim
+        /// declared before this one paints top-to-bottom; see `rampAxis`
+        /// below for the one-property extension this needed rather than
+        /// forcing a horizontal gradient through a vertical-only ramp.
+        case pathBand
+
+        /// `commitReviewGround`'s bottom-photo treatment (spec §4.3, CL-7):
+        /// no color wash at all — the comp's own markup is a bare CSS
+        /// `mask-image` on the photo layer plus a flat `opacity:0.85` on that
+        /// same layer, nothing composited on top of it. See `dissolve` for
+        /// how the two fold into one ramp, and `photographicBand` for why
+        /// this case declares NO legibility guarantee (there is no wash to
+        /// guarantee anything with — text on this band leans on its own
+        /// FactCell surfaces, a component-level concern, not this slot's).
+        case reviewMaskFade
+
+        /// `sessionCompleteGround`'s treatment (spec §4.8): a bottom-up wash,
+        /// heaviest (0.95) where the statement headline sits low on the
+        /// frame, opening to 0.34 at the top so the photograph is visible
+        /// there. See `ramp` for the CSS `linear-gradient(to top, …)` ->
+        /// top-based-location conversion.
+        case bottomUpFade
+
+        /// The active session's photo-ground treatment (spec §4.4, CL-5/CL-8)
+        /// when the photo setting is on. See `ramp` for the R8-spirit recolor
+        /// and for WHICH of the two comps' slightly different 5-stop alphas
+        /// this pins, and `photographicBand` for the honest statement about
+        /// what is and is not yet legibility-verified here.
+        case shieldPhoto
+
+        /// The axis a scrim's `ramp` is painted along. Every case before
+        /// `.pathBand` (Core Loop Rebuild Task 5) painted top-to-bottom, so
+        /// `alpha(at:)`'s `location` parameter was always a vertical
+        /// fraction. `.pathBand` is CSS `linear-gradient(90deg, …)` —
+        /// literally left-to-right — and rather than approximate it as a
+        /// vertical scrim (which would put the dark end at the wrong edge
+        /// and light-wash the actual text corner), this ONE property lets
+        /// the existing `ImageryScrimStop`/`alpha(at:)` machinery stay
+        /// exactly what it is — a pure `0...1 -> Double` sampler — while
+        /// telling the component which physical edge `location: 0` means.
+        enum RampAxis: Equatable {
+            /// `location: 0` is the top of the slot's frame, `1` the bottom.
+            case topToBottom
+            /// `location: 0` is the left edge of the slot's frame, `1` the
+            /// right.
+            case leftToRight
+        }
     }
 
     let geometry: Geometry
@@ -202,6 +321,19 @@ struct ImagerySlotContract: Equatable {
     /// │  Each imageset folder carries an INTERIM-PLACEHOLDER.md marker;    │
     /// │  delete it when the final art lands. Tracked as task #46 and in    │
     /// │  .planning/PRE-SHIP-CHECKLIST.md (Family 5).                       │
+    /// │                                                                   │
+    /// │  The SIX Core Loop Rebuild slots (`commitPathFuture` through       │
+    /// │  `shieldPhotoGround`, Task 5, 2026-08-29) are a DIFFERENT case:     │
+    /// │  their bundled defaults are the actual prototype images (whiskey-  │
+    /// │  cash, tennis-court, woman-lamb-ledge, poolside-towel, journaling- │
+    /// │  blue-sofa — extracted from the design handoff bundle's own        │
+    /// │  `assets/img/`, not the founder's blue-suede placeholder), so they │
+    /// │  carry NO INTERIM-PLACEHOLDER.md marker. They are still not        │
+    /// │  guaranteed final art — spec §6 tracks the real pipeline           │
+    /// │  candidates due at the submission build (~Sept 12–18) as a         │
+    /// │  dashboard gate — but "prototype dev default" and "founder said    │
+    /// │  this specific photo is a stand-in" are different claims, and only │
+    /// │  the second gets the marker file.                                  │
     /// └───────────────────────────────────────────────────────────────────┘
     let defaultAssetName: String
 
@@ -285,6 +417,63 @@ struct ImagerySlotContract: Equatable {
             scrim: .signinThreshold,
             mounted: true    // Screen3_SignIn, via EditorialImageView.
         ),
+        // The three commitPaths bands (Core Loop Rebuild Task 5, spec §4.2).
+        // `mounted: false` — Task 7 mounts these on CommitPathsView; flipping
+        // the flag before that call site exists would spend a fetch on an
+        // image no surface displays (same discipline homeHero held pre-
+        // Slice-B). Focal points are the comp's own `pathData` positions.
+        .commitPathFuture: ImagerySlotContract(
+            geometry: .fill,
+            // comp: background-position: 50% 46% (pathData.Future.pos)
+            focalX: 0.50, focalY: 0.46,
+            defaultAssetName: "commitPathFuture-default",
+            scrim: .pathBand,
+            mounted: false
+        ),
+        .commitPathFitness: ImagerySlotContract(
+            geometry: .fill,
+            // comp: background-position: 50% 52% (pathData.Fitness.pos)
+            focalX: 0.50, focalY: 0.52,
+            defaultAssetName: "commitPathFitness-default",
+            scrim: .pathBand,
+            mounted: false
+        ),
+        .commitPathPhilanthropy: ImagerySlotContract(
+            geometry: .fill,
+            // comp: background-position: 52% 34% (pathData.Philanthropy.pos)
+            focalX: 0.52, focalY: 0.34,
+            defaultAssetName: "commitPathPhilanthropy-default",
+            scrim: .pathBand,
+            mounted: false
+        ),
+        .commitReviewGround: ImagerySlotContract(
+            geometry: .fill,
+            // comp: background-position: 50% 72% (isReview's bottom photo)
+            focalX: 0.50, focalY: 0.72,
+            defaultAssetName: "commitReviewGround-default",
+            scrim: .reviewMaskFade,
+            mounted: false    // Task 7 mounts this on CommitReviewView.
+        ),
+        .sessionCompleteGround: ImagerySlotContract(
+            geometry: .fill,
+            // The comp's sessionComplete node passes no crop position to its
+            // <image-slot> — plain centre, same default the beats and the
+            // sign-in threshold use when the comp is silent on this.
+            focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "sessionCompleteGround-default",
+            scrim: .bottomUpFade,
+            mounted: false    // Task 11 mounts this on SessionCompleteView.
+        ),
+        .shieldPhotoGround: ImagerySlotContract(
+            geometry: .fill,
+            // comp: background-position: 50% 40% (Tithe Commit Flow.dc.html's
+            // isShield branch and the standalone Tithe Shield.dc.html agree
+            // on this position even where their scrim alphas diverge).
+            focalX: 0.50, focalY: 0.40,
+            defaultAssetName: "shieldPhotoGround-default",
+            scrim: .shieldPhoto,
+            mounted: false    // Task 8 mounts this on ActiveSessionView.
+        ),
     ]
 }
 
@@ -324,6 +513,18 @@ extension ImagerySlotContract.Scrim {
     /// invalidating this number.
     static let legibilityFloor: Double = 0.62
 
+    /// Which physical edge `ramp`'s `location: 0` refers to. Defaults to
+    /// `.topToBottom` for every case declared before `.pathBand` — see
+    /// `RampAxis`'s own doc comment for why this exists at all.
+    var rampAxis: RampAxis {
+        switch self {
+        case .pathBand: return .leftToRight
+        case .editorialFade, .backdrop, .manifestoWash, .signinThreshold,
+             .reviewMaskFade, .bottomUpFade, .shieldPhoto:
+            return .topToBottom
+        }
+    }
+
     /// The fraction of the slot's height that is deliberately allowed BELOW
     /// the floor, because no text is laid out there.
     ///
@@ -341,8 +542,6 @@ extension ImagerySlotContract.Scrim {
         case .manifestoWash:  return nil   // beat copy is centered mid-screen,
                                            // chrome top, CTA/dots bottom —
                                            // no band is free of content.
-        case .editorialFade: return 0.14...0.46
-        case .backdrop:      return nil   // text may sit anywhere; no dip.
         // The threshold lays TEXT only into its bottom action stack (the
         // outline pill + sign-in row begin ~154pt above the bottom of the
         // comp's 874pt frame, y ≈ 0.82; the panel and about sheets bring
@@ -354,6 +553,38 @@ extension ImagerySlotContract.Scrim {
         // ~4.1:1 (composite ground rgb(129,124,124), luminance 0.205 →
         // 1.05/0.255). Documented rather than exempted silently.
         case .signinThreshold: return 0.0...0.74
+
+        // The comp lays FUTURE/FITNESS/PHILANTHROPY bottom-LEFT — the opaque
+        // (x=0) end of this left-to-right ramp — so the exempt zone is the
+        // far side, where only the 9px selected dot (a graphic, not text)
+        // sits. Ramp crosses 0.62 at x = (0.84-0.62)/(0.84-0.42) * 0.54 ≈
+        // 0.283 (see `ramp`'s `.pathBand` case for the three stops).
+        case .pathBand: return 0.283...1.0
+
+        // No wash exists here at all (see `ramp`, below) — there is nothing
+        // for a "photographic band" to exempt FROM, so the whole slot is
+        // exempt. Legibility for anything the founder later lays over this
+        // band is a component-level concern (its own translucent surface),
+        // not a guarantee this scrim can make.
+        case .reviewMaskFade: return 0.0...1.0
+
+        // The comp's statement headline starts on the LOWER third line
+        // (spec §4.8, y=583/874 ≈ 0.667), well inside the safe zone below.
+        // Ramp crosses 0.62 at y = (0.62-0.34)/(0.66-0.34) * 0.56 = 0.49
+        // (see `ramp`'s `.bottomUpFade` case) — everything from there down
+        // holds the floor; the open top is where the photograph shows.
+        case .bottomUpFade: return 0.0...0.49
+
+        // Two crossings — the wash dips below the floor in the MIDDLE of the
+        // frame (where the CountdownDial sits) and recovers before the
+        // bottom button stack. See `ramp`'s `.shieldPhoto` case for the
+        // derivation (≈0.028 and ≈0.7024) and — stated honestly, the same way
+        // `.manifestoWash` states its AA-large-only guarantee — for why the
+        // session-name/pathLabel header text ALSO falls inside this dip and
+        // is NOT covered by an AA-normal guarantee here; that verification
+        // is Task 8's (`ActiveSessionView`), against its own live type, the
+        // way `ManifestoTests` verifies `.manifestoWash`'s large-text case.
+        case .shieldPhoto: return 0.028...0.7024
         }
     }
 
@@ -485,6 +716,74 @@ extension ImagerySlotContract.Scrim {
                 ImageryScrimStop(location: 0.6568, alpha: 0.56),
                 ImageryScrimStop(location: 1.00, alpha: 0.8328),
             ]
+        case .pathBand:
+            // `Tithe Commit Flow.dc.html`'s `isPaths` branch, verbatim:
+            // `linear-gradient(90deg, rgba(16,11,10,0.84) 0%, rgba(16,11,10,
+            // 0.42) 54%, rgba(16,11,10,0.16) 100%)`. `rampAxis` above is what
+            // tells the component `location: 0` is the LEFT edge here, not
+            // the top — the alphas themselves need no R8-spirit recolor,
+            // rgb(16,11,10) already rounds to the canonical espresso anchor's
+            // family within the file's existing tolerance.
+            return [
+                ImageryScrimStop(location: 0.00, alpha: 0.84),
+                ImageryScrimStop(location: 0.54, alpha: 0.42),
+                ImageryScrimStop(location: 1.00, alpha: 0.16),
+            ]
+        case .reviewMaskFade:
+            // No color wash — see the case's own doc comment. A flat
+            // zero-alpha "ramp" is the honest representation: this scrim
+            // contributes nothing to legibility, so `alpha(at:)` should never
+            // be read as a contrast guarantee for this case. All of this
+            // slot's shaping lives in `dissolve`, below.
+            return [
+                ImageryScrimStop(location: 0.00, alpha: 0.0),
+                ImageryScrimStop(location: 1.00, alpha: 0.0),
+            ]
+        case .bottomUpFade:
+            // `Tithe Prototype.dc.html`'s sessionComplete overlay, verbatim:
+            // `linear-gradient(to top, rgba(20,14,12,0.95) 0%, rgba(20,14,12,
+            // 0.66) 44%, rgba(20,14,12,0.34) 100%)`. CSS `to top` places its
+            // 0% stop at the BOTTOM of the box; converting to this file's
+            // top-based `location` convention (0 = top, 1 = bottom, same as
+            // every other case here): CSS 0%/bottom -> location 1.00 (alpha
+            // 0.95), CSS 44%-up-from-bottom -> location 1 − 0.44 = 0.56
+            // (alpha 0.66), CSS 100%/top -> location 0.00 (alpha 0.34).
+            // rgb(20,14,12) already sits within the canonical espresso
+            // anchor's family — no recolor needed.
+            return [
+                ImageryScrimStop(location: 0.00, alpha: 0.34),
+                ImageryScrimStop(location: 0.56, alpha: 0.66),
+                ImageryScrimStop(location: 1.00, alpha: 0.95),
+            ]
+        case .shieldPhoto:
+            // TWO comps in the design bundle carry a shield photo-ground
+            // scrim, and they disagree slightly:
+            //
+            //   • `Tithe Commit Flow.dc.html`'s embedded `isShield` branch
+            //     (reached from `Tithe Prototype.dc.html` via `<dc-import
+            //     name="Tithe Commit Flow">`, i.e. what the PROTOTYPE actually
+            //     renders): rgba(20,14,12,0.64) 0%, 0.4 34%, 0.46 58%, 0.8
+            //     84%, 0.93 100%.
+            //   • the standalone `Tithe Shield.dc.html` file (NOT one of the
+            //     bundle's named source-of-truth triad — P / CF / STD; see
+            //     the design doc's founder ruling that "the prototype
+            //     supersedes all older comps"): 0.62/0.38/0.44/0.78/0.92 —
+            //     close, but not identical.
+            //
+            // This pins the PROTOTYPE's own numbers (Commit Flow's), per that
+            // ruling, treating the standalone Shield file as the superseded
+            // older comp. R8-SPIRIT RECOLOR: rgb(20,14,12) is a further
+            // unenumerated near-espresso family (same judgment as
+            // `.manifestoWash`/`.signinThreshold`) — recolored to the
+            // canonical anchor #1E1515 = rgb(30,21,21), ALL FIVE ALPHAS
+            // PRESERVED exactly.
+            return [
+                ImageryScrimStop(location: 0.00, alpha: 0.64),
+                ImageryScrimStop(location: 0.34, alpha: 0.40),
+                ImageryScrimStop(location: 0.58, alpha: 0.46),
+                ImageryScrimStop(location: 0.84, alpha: 0.80),
+                ImageryScrimStop(location: 1.00, alpha: 0.93),
+            ]
         }
     }
 
@@ -529,6 +828,35 @@ extension ImagerySlotContract.Scrim {
                          // the comp masks nothing.
         case .signinThreshold:
             return nil   // full-bleed to every edge; the comp has no dissolve.
+        case .pathBand:
+            return nil   // full-bleed to every band edge; the comp masks
+                         // nothing — only the horizontal wash shapes it.
+        case .reviewMaskFade:
+            // The comp's ONLY treatment on this photo, folded into one mask:
+            //
+            //   1. MASK: `mask-image: linear-gradient(0deg, #000 0%, #000
+            //      44%, rgba(0,0,0,0) 100%)` — CSS 0deg points bottom-to-top,
+            //      so 0%/solid is the box's BOTTOM and 100%/transparent is
+            //      its TOP. Converted to this file's top-based `location`
+            //      convention: bottom -> location 1.00 (mask alpha 1.0),
+            //      44%-up-from-bottom -> location 1 − 0.44 = 0.56 (still
+            //      solid, the gradient is flat 0%–44%), top -> location 0.00
+            //      (mask alpha 0.0).
+            //   2. OPACITY: a flat `opacity: 0.85` on the same masked layer —
+            //      multiplicative with the mask, so folding it into ONE ramp
+            //      (rather than a second property) is exact, not
+            //      approximate: visible alpha = maskAlpha(y) × 0.85.
+            return [
+                ImageryScrimStop(location: 0.00, alpha: 0.0),
+                ImageryScrimStop(location: 0.56, alpha: 0.85),
+                ImageryScrimStop(location: 1.00, alpha: 0.85),
+            ]
+        case .bottomUpFade:
+            return nil   // full-bleed to every edge; the comp masks nothing —
+                         // only the bottom-up wash shapes it.
+        case .shieldPhoto:
+            return nil   // full-bleed to every edge; the comp masks nothing —
+                         // only the 5-stop wash shapes it.
         }
     }
 }
