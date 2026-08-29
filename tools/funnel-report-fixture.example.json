@@ -1,6 +1,7 @@
 [
   {
-    "_note": "userA — revisit case: bounces back and forth on howItWorks (3 visits) and drops at the paywall, never completes.",
+    "_note": "userA — revisit case: bounces back and forth on howItWorks (3 visits) and drops at the paywall, never completes. Also carries an unrecognized field (a hypothetical new OnboardingScreen case not yet known to this script) to exercise the UNRECOGNIZED FIELDS warning.",
+    "telemetry_onboarding_futurebeat": 1,
     "telemetry_onboarding_manifesto": 1,
     "telemetry_onboarding_manifesto_dwell_s": 12,
     "telemetry_onboarding_thesis": 1,

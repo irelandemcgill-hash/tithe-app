@@ -35,6 +35,12 @@
  *   - `telemetry_onboarding_complete` increments at most once per member by
  *     design (deduped client-side); "completions" below is a count of docs
  *     with that field >= 1, not a sum.
+ *
+ * Any `telemetry_onboarding_*` field NOT in the known beat/complete set
+ * (e.g. a new OnboardingScreen case added after this script was last
+ * updated) is never silently dropped: it's called out in a loud
+ * "UNRECOGNIZED FIELDS" section printed before the funnel table. That
+ * section is a warning, not an error — the script still exits 0.
  */
 
 import fs from "node:fs";
@@ -174,6 +180,40 @@ function countCompletions(docs) {
   return docs.filter((doc) => (Number(doc[COMPLETE_FIELD]) || 0) >= 1).length;
 }
 
+/** Every `telemetry_onboarding_*` field name this script knows how to place
+ * in a table: every SPINE/ORPHANED beat's reach field and its `_dwell_s`
+ * companion, plus the completion field. Used to detect fields the script
+ * would otherwise silently drop — see `findUnrecognizedFields`. */
+function knownFieldSet() {
+  const known = new Set([COMPLETE_FIELD]);
+  for (const [beatKey] of [...SPINE, ...ORPHANED]) {
+    known.add(`${FIELD_PREFIX}${beatKey}`);
+    known.add(`${FIELD_PREFIX}${beatKey}_dwell_s`);
+  }
+  return known;
+}
+
+/** Scans every doc for `telemetry_onboarding_*` fields not in `known` — a
+ * future OnboardingScreen case, a renamed field, or a typo would otherwise
+ * vanish from this report with zero diagnostic. Returns a Map of field name
+ * -> { total, docsPresent } (a generic numeric total across docs, and how
+ * many docs carry a nonzero value), so an operator can see something is
+ * there even though this script doesn't know what it means yet. */
+function findUnrecognizedFields(docs, known) {
+  const found = new Map();
+  for (const doc of docs) {
+    for (const key of Object.keys(doc)) {
+      if (!key.startsWith(FIELD_PREFIX) || known.has(key)) continue;
+      const value = Number(doc[key]) || 0;
+      const entry = found.get(key) || { total: 0, docsPresent: 0 };
+      entry.total += value;
+      if (value > 0) entry.docsPresent += 1;
+      found.set(key, entry);
+    }
+  }
+  return found;
+}
+
 function formatDwell(seconds) {
   if (seconds === null) return "—";
   return Number.isInteger(seconds) ? String(seconds) : seconds.toFixed(1);
@@ -205,6 +245,28 @@ async function main() {
   console.log(`Onboarding funnel report — ${docs.length} member doc(s) analyzed`);
   console.log(opts.fixture ? `Source: fixture ${opts.fixture}` : `Source: Firestore project ${opts.project}, collection "users"`);
   console.log("");
+
+  // Loud, first thing printed: a field this script doesn't recognize is a
+  // silent-drop hazard (new OnboardingScreen case, renamed field, typo) —
+  // surface it before the tables that would otherwise make the report look
+  // complete. Non-fatal: this is a warning, not an error (exit code stays 0).
+  const unrecognized = findUnrecognizedFields(docs, knownFieldSet());
+  if (unrecognized.size > 0) {
+    console.log("=".repeat(72));
+    console.log("!! UNRECOGNIZED FIELDS — not in this script's known beat/complete set !!");
+    console.log("   Likely a new OnboardingScreen case, a renamed field, or a typo.");
+    console.log("   Update SPINE/ORPHANED in tools/funnel-report.mjs to account for it.");
+    console.log("=".repeat(72));
+    console.log(
+      renderTable(
+        [...unrecognized.entries()]
+          .sort((a, b) => a[0].localeCompare(b[0]))
+          .map(([field, { total, docsPresent }]) => [field, total, docsPresent]),
+        ["Field", "Visit Total", "Docs Present"]
+      )
+    );
+    console.log("");
+  }
 
   const spineRows = buildSpineRows(docs, SPINE);
   const spineTable = renderTable(
