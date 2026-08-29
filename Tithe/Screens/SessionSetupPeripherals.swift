@@ -32,10 +32,16 @@ extension SessionSetupView {
         calendarSuggestion = proxy
     }
 
+    /// `event.eventTitle` — the scheduled item's own name — NOT
+    /// `event.calendarTitle` (EKCalendar.title, the container it lives on:
+    /// "Work", "Personal"). Rendering the container as the sentence's
+    /// subject was a shipped regression (task 6 follow-up): every event on
+    /// a "Work" calendar read "Work is on your calendar, ...", regardless
+    /// of what the event actually was.
     func calendarSuggestionBody(_ event: CalendarEventProxy) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "h:mm a"
-        return "\(event.calendarTitle) is on your calendar, \(formatter.string(from: event.startDate)) to \(formatter.string(from: event.endDate))."
+        return "\(event.eventTitle) is on your calendar, \(formatter.string(from: event.startDate)) to \(formatter.string(from: event.endDate))."
     }
 
     func useCalendarSuggestion(_ event: CalendarEventProxy) {
