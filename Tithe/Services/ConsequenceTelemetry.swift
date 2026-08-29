@@ -149,12 +149,15 @@ enum ConsequenceTelemetry {
 ///   call site, wired onto `OnboardingState.onScreenTransition` (Task 4)
 ///   and onto `OnboardingState.isOnboardingComplete` — both read-only from
 ///   this enum's point of view.
-/// - Unlike `ConsequenceTelemetry`, beat reach/dwell keep no LOCAL
-///   App-Group counter mirror: nothing here gates future behavior on the
-///   local count the way `recordSessionStart` gates armed-vs-rearmed, so
-///   there is nothing local worth duplicating. The one place a local
-///   value IS authoritative — the completion dedup marker — uses the same
-///   App-Group `UserDefaults` marker style as `lastFiredKey`.
+/// - The completion dedup marker is a local App-Group `UserDefaults`
+///   marker, same style as `lastFiredKey`.
+/// - UPDATED by Controller ruling 4 (2026-08-29): beat reach/dwell ALSO
+///   keep a local App-Group buffer now, but only for the pre-auth window —
+///   see `bufferPending`/`flushPendingIfNeeded` below. This is not the
+///   same kind of local mirror `ConsequenceTelemetry` keeps (which is
+///   permanently authoritative and gates armed-vs-rearmed); it exists
+///   solely to survive the gap between "beat reached" and "member has a
+///   uid," and is cleared the moment a flush succeeds.
 enum OnboardingFunnelTelemetry {
 
     /// Coarse dwell cap, in seconds (30 minutes). A member who backgrounds
@@ -164,17 +167,55 @@ enum OnboardingFunnelTelemetry {
     static let dwellCapSeconds = 1_800
 
     /// Marker consumed at most once per member — mirrors
-    /// `ConsequenceTelemetry.lastFiredKey`'s marker style. Lives in the App
-    /// Group, so `AppGroupPurge.everything()` (the account-deletion sweep
-    /// in `OnboardingState.reset()`) clears it along with everything else:
-    /// a genuinely new member after account deletion is correctly allowed
-    /// to record completion again.
-    static let completeRecordedKey = "telemetry.onboarding.completeRecorded"
+    /// `ConsequenceTelemetry.lastFiredKey`'s marker style. `tithe.`-prefixed
+    /// (unlike `lastFiredKey`, an inherited quirk of the shipped pattern
+    /// this task does not touch) so `AppGroupPurge.everything()` — which
+    /// sweeps by that exact prefix, not a maintained key list, see its own
+    /// doc comment — actually removes it. Verified, not assumed: an
+    /// earlier draft of this key used the same unprefixed shape as
+    /// `lastFiredKey` and `AppGroupPurgeTests`-style enumeration would have
+    /// silently missed it, letting the completion marker outlive account
+    /// deletion.
+    static let completeRecordedKey = "tithe.telemetry.onboarding.completeRecorded"
+
+    /// Shared prefix for the pre-auth buffer (Controller ruling 4,
+    /// 2026-08-29 — see `bufferPending`). Also `tithe.`-prefixed for the
+    /// same `AppGroupPurge` reason as `completeRecordedKey` above.
+    private static let pendingKeyPrefix = "tithe.telemetry.onboarding.pending."
 
     /// Shared field-name prefix for every beat's reach/dwell pair.
     private static let fieldPrefix = "telemetry_onboarding_"
 
     static let completeField = fieldPrefix + "complete"
+
+    // MARK: - Test seams (Controller ruling 4, 2026-08-29)
+    //
+    // `Auth.auth().currentUser?.uid` and the Firestore `setData(merge:)`
+    // call are not seamable through dependency injection anywhere else in
+    // this file (`ConsequenceTelemetry` above never tests the outcome of
+    // its own Firestore call, only that it no-ops without a signed-in
+    // user). Proving "a failed flush keeps the buffer" needs to observe
+    // BOTH sides of that call — whether a uid was available, and whether
+    // the write actually succeeded — so both are pulled out as mutable
+    // static seams here, defaulting to the real implementation. Tests
+    // substitute fakes and restore the originals in `tearDown`.
+
+    /// The uid check every call site here guards on. Defaults to the real
+    /// Firebase Auth lookup.
+    static var currentUserIDProvider: () -> String? = { Auth.auth().currentUser?.uid }
+
+    /// The actual Firestore mirror write: `uid`, the fields to increment,
+    /// and a completion reporting whether the write succeeded. Defaults to
+    /// the real `setData(merge:)` call, logging (never surfacing) any
+    /// error — callers that don't care about the outcome pass `{ _ in }`.
+    static var firestoreWriter: (String, [String: Any], @escaping (Bool) -> Void) -> Void = { uid, fields, completion in
+        Firestore.firestore().collection("users").document(uid).setData(fields, merge: true) { error in
+            if let error {
+                TitheLog.general.error("Onboarding funnel telemetry mirror failed: \(error.localizedDescription)")
+            }
+            completion(error == nil)
+        }
+    }
 
     // MARK: - Pure seams (table-tested)
 
@@ -236,12 +277,32 @@ enum OnboardingFunnelTelemetry {
 
     /// Screen-transition call site — `TitheApp` wires this directly into
     /// `OnboardingState.onScreenTransition`, passing the `to` screen and a
-    /// dwell already computed by that call site's own `Clock`. Best-effort
-    /// and silent when signed out (no `uid`): most beats before `.signIn`
-    /// fire before the member has an account, and there is no user doc yet
-    /// to mirror onto — expected, not an error.
-    static func recordBeat(to screen: OnboardingScreen, dwell: Int?) {
-        mirrorBeatToFirestore(screen, dwell: dwell)
+    /// dwell already computed by that call site's own `Clock`.
+    ///
+    /// Controller ruling 4 (2026-08-29): the pre-sign-in beats (`.manifesto`
+    /// through `.algorithmAudit`) are the exact funnel segment the plan
+    /// cares about most — the audit-step stall risk — so a missing `uid`
+    /// no longer drops the beat. It BUFFERS locally instead
+    /// (`bufferPending`) and flushes into the same Firestore fields the
+    /// instant a `uid` exists, on this or a later beat.
+    static func recordBeat(to screen: OnboardingScreen, dwell: Int?, defaults: UserDefaults = AppGroup.defaults) {
+        guard let uid = currentUserIDProvider() else {
+            bufferPending(to: screen, dwell: dwell, defaults: defaults)
+            return
+        }
+        flushPendingIfNeeded(uid: uid, defaults: defaults)
+        var fields: [String: Any] = [reachField(screen): FieldValue.increment(Int64(1))]
+        if let dwell {
+            fields[dwellField(screen)] = FieldValue.increment(Int64(dwell))
+        }
+        // Best-effort — a lost mirror is a dashboard gap, never a
+        // correctness problem, and must never surface to the member or
+        // block onboarding navigation. Unlike the pre-auth buffer, a
+        // failed POST-auth write is not retried: this mirrors
+        // `ConsequenceTelemetry`'s existing posture for every other event,
+        // and the one case this task exists to fix (losing the pre-auth
+        // segment entirely) is already covered by the buffer above.
+        firestoreWriter(uid, fields) { _ in }
     }
 
     /// Completion call site — `TitheApp` wires this to fire when
@@ -253,41 +314,95 @@ enum OnboardingFunnelTelemetry {
     /// callers don't need it, but it makes the dedup behavior directly
     /// assertable in tests without needing to observe the Firestore write
     /// itself.
+    ///
+    /// Also attempts a pending-buffer flush when a `uid` is available —
+    /// defense in depth for an exotic path that reaches completion without
+    /// ever calling `recordBeat` post-auth (e.g. a DEBUG start-screen jump
+    /// straight to `.celebration`); the normal flow already flushes on the
+    /// first post-auth `recordBeat`, making this a no-op in practice.
     @discardableResult
     static func recordCompleteIfNeeded(defaults: UserDefaults = AppGroup.defaults) -> Bool {
         guard !defaults.bool(forKey: completeRecordedKey) else { return false }
         defaults.set(true, forKey: completeRecordedKey)
-        mirrorCompleteToFirestore()
+        if let uid = currentUserIDProvider() {
+            flushPendingIfNeeded(uid: uid, defaults: defaults)
+            firestoreWriter(uid, [completeField: FieldValue.increment(Int64(1))]) { _ in }
+        }
         return true
     }
 
-    // MARK: - Internals
+    // MARK: - Pre-auth buffer (Controller ruling 4, 2026-08-29)
 
-    private static func mirrorBeatToFirestore(_ screen: OnboardingScreen, dwell: Int?) {
-        guard let uid = Auth.auth().currentUser?.uid else { return }
-        var fields: [String: Any] = [reachField(screen): FieldValue.increment(Int64(1))]
+    private static func pendingReachKey(_ screen: OnboardingScreen) -> String {
+        pendingKeyPrefix + "reach." + beatKey(screen)
+    }
+
+    private static func pendingDwellKey(_ screen: OnboardingScreen) -> String {
+        pendingKeyPrefix + "dwell." + beatKey(screen)
+    }
+
+    /// Test-visible readers, mirroring `ConsequenceTelemetry.localCount`'s
+    /// role — the buffer's only externally observable state.
+    static func pendingReachCount(for screen: OnboardingScreen, defaults: UserDefaults = AppGroup.defaults) -> Int {
+        defaults.integer(forKey: pendingReachKey(screen))
+    }
+
+    static func pendingDwellSeconds(for screen: OnboardingScreen, defaults: UserDefaults = AppGroup.defaults) -> Int {
+        defaults.integer(forKey: pendingDwellKey(screen))
+    }
+
+    /// Accumulates a beat reached before the member has an account. Reach
+    /// always accumulates; dwell only accumulates when this transition had
+    /// one (mirrors the Firestore-field rule: no dwell for the very first
+    /// beat this launch has observed).
+    private static func bufferPending(to screen: OnboardingScreen, dwell: Int?, defaults: UserDefaults) {
+        let reachKey = pendingReachKey(screen)
+        defaults.set(defaults.integer(forKey: reachKey) + 1, forKey: reachKey)
         if let dwell {
-            fields[dwellField(screen)] = FieldValue.increment(Int64(dwell))
-        }
-        // Best-effort — a lost mirror is a dashboard gap, never a
-        // correctness problem, and must never surface to the member or
-        // block onboarding navigation.
-        Firestore.firestore().collection("users").document(uid).setData(fields, merge: true) { error in
-            if let error {
-                TitheLog.general.error("Onboarding funnel telemetry beat mirror failed: \(error.localizedDescription)")
-            }
+            let dwellKey = pendingDwellKey(screen)
+            defaults.set(defaults.integer(forKey: dwellKey) + dwell, forKey: dwellKey)
         }
     }
 
-    private static func mirrorCompleteToFirestore() {
-        guard let uid = Auth.auth().currentUser?.uid else { return }
-        Firestore.firestore().collection("users").document(uid).setData(
-            [completeField: FieldValue.increment(Int64(1))],
-            merge: true
-        ) { error in
-            if let error {
-                TitheLog.general.error("Onboarding funnel telemetry complete mirror failed: \(error.localizedDescription)")
+    /// Every buffered beat, mapped back to its real Firestore field name
+    /// and accumulated value. Iterates `OnboardingScreen.allCases` rather
+    /// than scanning `UserDefaults` key-by-key (the `AppGroupPurge`
+    /// approach) — the case count is small and fixed, so a direct sweep is
+    /// simpler and needs no assumptions about `UserDefaults`'s key
+    /// enumeration behavior.
+    private static func pendingFields(defaults: UserDefaults) -> [String: Int] {
+        var result: [String: Int] = [:]
+        for screen in OnboardingScreen.allCases {
+            let reach = pendingReachCount(for: screen, defaults: defaults)
+            if reach > 0 { result[reachField(screen)] = reach }
+            let dwell = pendingDwellSeconds(for: screen, defaults: defaults)
+            if dwell > 0 { result[dwellField(screen)] = dwell }
+        }
+        return result
+    }
+
+    private static func clearPendingKeys(defaults: UserDefaults) {
+        for screen in OnboardingScreen.allCases {
+            defaults.removeObject(forKey: pendingReachKey(screen))
+            defaults.removeObject(forKey: pendingDwellKey(screen))
+        }
+    }
+
+    /// Flushes every buffered pre-auth beat into ONE Firestore write, then
+    /// clears the buffer — but ONLY when that write succeeds. A failed
+    /// flush leaves the buffer exactly as it was, so the next beat (or the
+    /// next app launch, since the buffer lives in the App Group) retries
+    /// it. No-ops instantly when nothing is buffered.
+    private static func flushPendingIfNeeded(uid: String, defaults: UserDefaults) {
+        let pending = pendingFields(defaults: defaults)
+        guard !pending.isEmpty else { return }
+        let fields: [String: Any] = pending.mapValues { FieldValue.increment(Int64($0)) }
+        firestoreWriter(uid, fields) { success in
+            if success {
+                clearPendingKeys(defaults: defaults)
             }
+            // Failure: buffer stays. Best-effort, same as every other
+            // write in this file — never surfaced to the member.
         }
     }
 }

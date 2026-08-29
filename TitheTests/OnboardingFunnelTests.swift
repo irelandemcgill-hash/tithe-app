@@ -182,19 +182,38 @@ final class OnboardingFunnelTests: XCTestCase {
 // Mutation-verified: removing the 1800s cap in `dwellSeconds` kills
 // `testDwellSecondsCapsAtEighteenHundred` — observed, then reverted (see
 // the task's report for the transcript).
+//
+// Controller ruling 4 (2026-08-29, post-review): the pre-sign-in beats
+// (`.manifesto` through `.algorithmAudit`) are the exact funnel segment the
+// plan cares about most (the audit-step stall risk), so silently dropping
+// them because no Firebase uid exists yet defeats the task's purpose.
+// `currentUserIDProvider` and `firestoreWriter` are the two seams that make
+// the fix testable without a live Firebase session — both are mutable
+// statics, so every test that touches them saves/restores the originals.
+//
+// Mutation-verified: letting `flushPendingIfNeeded` clear the buffer
+// regardless of write outcome kills `testFailedFlushKeepsTheBufferForRetry`
+// — observed, then reverted (see the task's report for the transcript).
 
 final class OnboardingFunnelTelemetryTests: XCTestCase {
 
     private var defaults: UserDefaults!
     private let suiteName = "OnboardingFunnelTelemetryTests"
 
+    private var originalUserIDProvider: (() -> String?)!
+    private var originalFirestoreWriter: ((String, [String: Any], @escaping (Bool) -> Void) -> Void)!
+
     override func setUp() {
         super.setUp()
         defaults = UserDefaults(suiteName: suiteName)
         defaults.removePersistentDomain(forName: suiteName)
+        originalUserIDProvider = OnboardingFunnelTelemetry.currentUserIDProvider
+        originalFirestoreWriter = OnboardingFunnelTelemetry.firestoreWriter
     }
 
     override func tearDown() {
+        OnboardingFunnelTelemetry.currentUserIDProvider = originalUserIDProvider
+        OnboardingFunnelTelemetry.firestoreWriter = originalFirestoreWriter
         defaults.removePersistentDomain(forName: suiteName)
         defaults = nil
         super.tearDown()
@@ -327,5 +346,122 @@ final class OnboardingFunnelTelemetryTests: XCTestCase {
         XCTAssertTrue(OnboardingFunnelTelemetry.recordCompleteIfNeeded(defaults: defaults))
         XCTAssertTrue(OnboardingFunnelTelemetry.recordCompleteIfNeeded(defaults: otherDefaults),
                        "a distinct defaults instance (fresh member) must not be blocked by another member's marker")
+    }
+
+    // MARK: Pre-auth buffering (Controller ruling 4, 2026-08-29)
+
+    func testPreAuthBeatBuffersInsteadOfDropping() {
+        OnboardingFunnelTelemetry.currentUserIDProvider = { nil }
+        var writerCalls = 0
+        OnboardingFunnelTelemetry.firestoreWriter = { _, _, completion in
+            writerCalls += 1
+            completion(true)
+        }
+
+        OnboardingFunnelTelemetry.recordBeat(to: .thesis, dwell: nil, defaults: defaults)
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .thesis, defaults: defaults), 1)
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingDwellSeconds(for: .thesis, defaults: defaults), 0,
+                       "no dwell was supplied for this beat — nothing should accumulate")
+
+        OnboardingFunnelTelemetry.recordBeat(to: .thesis, dwell: 20, defaults: defaults)
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .thesis, defaults: defaults), 2,
+                       "a second pre-auth visit must accumulate, not overwrite")
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingDwellSeconds(for: .thesis, defaults: defaults), 20)
+
+        XCTAssertEqual(writerCalls, 0, "no Firestore write must be attempted before a member exists")
+    }
+
+    func testPostAuthWriteFlushesTheBufferAndClearsIt() {
+        // Buffer two pre-auth beats.
+        OnboardingFunnelTelemetry.currentUserIDProvider = { nil }
+        OnboardingFunnelTelemetry.firestoreWriter = { _, _, completion in completion(true) }
+        OnboardingFunnelTelemetry.recordBeat(to: .thesis, dwell: nil, defaults: defaults)
+        OnboardingFunnelTelemetry.recordBeat(to: .problem, dwell: 12, defaults: defaults)
+
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .thesis, defaults: defaults), 1, "sanity: buffered before sign-in")
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .problem, defaults: defaults), 1)
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingDwellSeconds(for: .problem, defaults: defaults), 12)
+
+        // Sign in — the next beat write must flush the buffer.
+        OnboardingFunnelTelemetry.currentUserIDProvider = { "uid-123" }
+        var flushedFieldSets: [[String: Any]] = []
+        OnboardingFunnelTelemetry.firestoreWriter = { _, fields, completion in
+            flushedFieldSets.append(fields)
+            completion(true)
+        }
+
+        OnboardingFunnelTelemetry.recordBeat(to: .signIn, dwell: 3, defaults: defaults)
+
+        let flushWrite = flushedFieldSets.first { $0[OnboardingFunnelTelemetry.reachField(.thesis)] != nil }
+        XCTAssertNotNil(flushWrite, "the buffered .thesis reach must be flushed once a uid exists")
+        XCTAssertNotNil(flushWrite?[OnboardingFunnelTelemetry.reachField(.problem)])
+        XCTAssertNotNil(flushWrite?[OnboardingFunnelTelemetry.dwellField(.problem)])
+
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .thesis, defaults: defaults), 0, "a successful flush must clear the buffer")
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .problem, defaults: defaults), 0)
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingDwellSeconds(for: .problem, defaults: defaults), 0)
+    }
+
+    func testFailedFlushKeepsTheBufferForRetry() {
+        OnboardingFunnelTelemetry.currentUserIDProvider = { nil }
+        OnboardingFunnelTelemetry.firestoreWriter = { _, _, completion in completion(true) }
+        OnboardingFunnelTelemetry.recordBeat(to: .tagline, dwell: 8, defaults: defaults)
+
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .tagline, defaults: defaults), 1)
+
+        // Sign in, but every Firestore write (flush included) is rejected.
+        OnboardingFunnelTelemetry.currentUserIDProvider = { "uid-456" }
+        OnboardingFunnelTelemetry.firestoreWriter = { _, _, completion in completion(false) }
+
+        OnboardingFunnelTelemetry.recordBeat(to: .howItWorks, dwell: 4, defaults: defaults)
+
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .tagline, defaults: defaults), 1,
+                       "a failed flush must leave the buffer untouched so a later flush can retry")
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingDwellSeconds(for: .tagline, defaults: defaults), 8)
+    }
+
+    func testRecordCompleteIfNeededAlsoFlushesPendingBuffer() {
+        OnboardingFunnelTelemetry.currentUserIDProvider = { nil }
+        OnboardingFunnelTelemetry.firestoreWriter = { _, _, completion in completion(true) }
+        OnboardingFunnelTelemetry.recordBeat(to: .manifesto, dwell: nil, defaults: defaults)
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .manifesto, defaults: defaults), 1)
+
+        OnboardingFunnelTelemetry.currentUserIDProvider = { "uid-789" }
+        var sawManifestoFlush = false
+        OnboardingFunnelTelemetry.firestoreWriter = { _, fields, completion in
+            if fields[OnboardingFunnelTelemetry.reachField(.manifesto)] != nil { sawManifestoFlush = true }
+            completion(true)
+        }
+
+        OnboardingFunnelTelemetry.recordCompleteIfNeeded(defaults: defaults)
+
+        XCTAssertTrue(sawManifestoFlush, "completion must also flush any still-pending pre-auth beats")
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .manifesto, defaults: defaults), 0)
+    }
+
+    /// Controller ruling 4 explicitly called for checking this rather than
+    /// assuming it: `AppGroupPurge.everything()` sweeps by the literal
+    /// `tithe.` prefix (a generic sweep, not a maintained key list — see
+    /// `AppGroupPurgeTests`), so any key this enum owns must actually carry
+    /// that prefix to be covered. `completeRecordedKey` did NOT before this
+    /// fix (it was `"telemetry.onboarding.completeRecorded"`, matching
+    /// `ConsequenceTelemetry.lastFiredKey`'s unprefixed shape) — this test
+    /// pins the corrected, purge-covered shape for both the marker and the
+    /// new pending buffer.
+    func testPendingBufferAndCompleteMarkerAreSweptByAppGroupPurge() {
+        OnboardingFunnelTelemetry.currentUserIDProvider = { nil }
+        OnboardingFunnelTelemetry.firestoreWriter = { _, _, completion in completion(true) }
+        OnboardingFunnelTelemetry.recordBeat(to: .thesis, dwell: 5, defaults: defaults)
+        OnboardingFunnelTelemetry.recordCompleteIfNeeded(defaults: defaults)
+
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .thesis, defaults: defaults), 1, "sanity: buffered")
+        XCTAssertTrue(defaults.bool(forKey: OnboardingFunnelTelemetry.completeRecordedKey), "sanity: marker set")
+
+        AppGroupPurge.everything(in: defaults)
+
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .thesis, defaults: defaults), 0,
+                       "the pending buffer must not survive account deletion")
+        XCTAssertFalse(defaults.bool(forKey: OnboardingFunnelTelemetry.completeRecordedKey),
+                        "the completion marker must not survive account deletion")
     }
 }
