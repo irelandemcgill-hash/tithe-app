@@ -33,12 +33,6 @@ struct TitheApp: App {
     @State private var showAuditCheckIn = false
     @State private var auditCheckInTrigger: AuditService.CheckInTrigger = .thirtyDays
 
-    /// True when the founding-member acknowledgment should be presented.
-    /// Set on the TabView's `.task` once the user reaches gate 4, evaluated
-    /// against the user's Firebase account creation date vs `TitheLaunchDate.publicLaunch`
-    /// and the one-time `FoundingMemberKeys.hasSeenAcknowledgment` flag.
-    @State private var showFoundingAcknowledgment = false
-
     /// 0 = System, 1 = Light, 2 = Dark — mirrors SettingsView
     @AppStorage("appearance_mode") private var appearanceMode: Int = 0
 
@@ -299,32 +293,6 @@ struct TitheApp: App {
         }
     }
 
-    // MARK: - Founding-member acknowledgment evaluation
-
-    /// Evaluates whether the founding-member acknowledgment should fire and
-    /// sets `showFoundingAcknowledgment` accordingly. Called from the
-    /// TabView's `.task` so it runs after the user has cleared all four
-    /// authentication gates.
-    ///
-    /// The acknowledgment fires when ALL of:
-    ///   - the user has a Firebase account creation timestamp (`metadata.creationDate`)
-    ///   - that timestamp is strictly before `TitheLaunchDate.publicLaunch`
-    ///   - they have not previously dismissed it (`hasSeenAcknowledgment` == false)
-    ///
-    /// Honor-system; no server-side enforcement. Reinstalling the app
-    /// re-enables the acknowledgment one more time, which is intentional —
-    /// a founding member who reinstalls is still a founding member.
-    private func evaluateFoundingAcknowledgment() {
-        guard !UserDefaults.standard.bool(forKey: FoundingMemberKeys.hasSeenAcknowledgment) else {
-            return
-        }
-        let createdAt = authService.currentUser?.metadata.creationDate
-        guard TitheLaunchDate.isFoundingMember(accountCreatedAt: createdAt) else {
-            return
-        }
-        showFoundingAcknowledgment = true
-    }
-
     private func handleUniversalLink(_ url: URL) {
         let components = url.pathComponents
 
@@ -513,10 +481,6 @@ struct TitheApp: App {
                         // UserDefaults ("tithe.pendingInviteToken") unconsumed, so the
                         // V2 cutover can resolve it. Resolving it now would exercise
                         // the friends/invite backend behind a coming-soon wall.
-                        // Founding-member acknowledgment evaluation. Fires at most once
-                        // per install. Per CMO surface design: full-screen interstitial,
-                        // gesture-dismissed. Not auto-dismissed; user controls duration.
-                        evaluateFoundingAcknowledgment()
                     }
                     // The selected item's color. `UITabBarAppearance` already sets
                     // it, but SwiftUI's tint overrides the appearance's icon color
@@ -562,24 +526,6 @@ struct TitheApp: App {
                             .environmentObject(focusAuthService)
                             .interactiveDismissDisabled()
                     }
-                    // Founding-member acknowledgment — single one-time interstitial.
-                    // Sits below the re-authorization modal in priority so that an
-                    // unauthorized user is asked to re-authorize before the
-                    // acknowledgment fires; otherwise we would acknowledge them
-                    // "early" while they cannot actually use the product.
-                    .fullScreenCover(isPresented: $showFoundingAcknowledgment) {
-                        FoundingAcknowledgmentView {
-                            // Persist the dismissal and tear down the cover.
-                            UserDefaults.standard.set(true, forKey: FoundingMemberKeys.hasSeenAcknowledgment)
-                            showFoundingAcknowledgment = false
-                        }
-                        // The view is the entire interaction surface — drag-down
-                        // dismiss is intentionally disabled so the only paths out
-                        // are the tap, swipe, and accessibility action the view
-                        // itself exposes. This keeps the user from accidentally
-                        // sliding it away before the moment registers.
-                        .interactiveDismissDisabled()
-                    }
                     // Early exit decision screen (Gate 2 — hold-to-confirm)
                     .fullScreenCover(isPresented: Binding(
                         get: { sessionService.phase == .earlyExitPending },
@@ -622,8 +568,8 @@ struct TitheApp: App {
                     // leaving live charity flows to time out unresolved.)
                     //
                     // Hosted on a background node, NOT chained: this TabView
-                    // already carries six .fullScreenCover modifiers, and a
-                    // seventh chained cover silently never presents (binding
+                    // already carries five .fullScreenCover modifiers, and a
+                    // sixth chained cover silently never presents (binding
                     // evaluates true, no presentation — verified empirically).
                     // A Color.clear background provides a separate, always-
                     // installed presentation host.
@@ -700,7 +646,7 @@ struct TitheApp: App {
                 }
             }
             // A system alert, not another .fullScreenCover: this file already
-            // carries six covers on the TabView and a seventh silently fails to
+            // carries five covers on the TabView and a sixth silently fails to
             // present (documented above). An alert has its own presentation
             // host, is guaranteed to appear, and is accessible for free.
             .alert(

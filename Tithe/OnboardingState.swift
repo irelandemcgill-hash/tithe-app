@@ -175,7 +175,7 @@ class OnboardingState: ObservableObject {
 
     // MARK: - Published State
 
-    @Published var currentScreen: OnboardingScreen = .thesis
+    @Published var currentScreen: OnboardingScreen = .manifesto   // D15: the cold open
 
     /// True when the most recent navigation was backward (goBack). Screens that
     /// auto-advance on appear (sign-in skips itself for authenticated users) must
@@ -543,7 +543,7 @@ class OnboardingState: ObservableObject {
     /// Resets all onboarding state to defaults for account deletion.
     /// Each property's didSet persists the cleared value to App Group automatically.
     func reset() {
-        currentScreen = .thesis
+        currentScreen = .manifesto   // D15: the cold open
         selectedMethod = nil
         titheAmount = TitheAmountPolicy.floor
         stepsBenchmark = FitnessGoalPolicy.stepsFloor
@@ -666,16 +666,14 @@ class OnboardingState: ObservableObject {
             return .signIn
         case .signIn:
             // Account created (or the already-signed-in forward skip fired).
-            // D14: the Threshold advances into the manifesto — the board's
-            // sign-in → manifesto edge. The method branch that used to live
-            // here moved to .appSelection, where the setup now begins.
-            return .manifesto
-        case .manifesto:
-            // D14: "Set the terms" advances into the permissions sequence
-            // (mounted at the .familyControls slot) — the board's
-            // manifesto → permissions edge. Un-orphaned 2026-08-13; the
-            // hold-in-place orphan arm this replaces lived here 08-12→08-13.
+            // D15 (founder ruling 2026-08-29): the manifesto moved to the
+            // cold open, so the Threshold advances straight into the
+            // permissions sequence (mounted at the .familyControls slot).
             return .familyControls
+        case .manifesto:
+            // D15: the manifesto is the COLD OPEN — the first thing a new
+            // member sees after the splash. "Begin" hands off to the thesis.
+            return .thesis
         case .appSelection:
             // Apps chosen; the permissions sequence and manifesto are behind
             // us. Branch into the path-specific setup (selectedMethod was set
@@ -758,14 +756,11 @@ class OnboardingState: ObservableObject {
             // into it.
             return .theDeal
         case .familyControls:
-            // D14: Back from the permissions sequence returns to the
-            // manifesto (supersedes the pre-D14 .theDeal mapping).
-            // NOTE (I3, still true): DEFENSIVE-ONLY — the sequence
-            // self-chromes and manages Back internally (steps walk back to
-            // step 1, whose Back is hidden by design), so nothing in its UI
-            // calls goBack() at .familyControls today; the mapping keeps a
-            // stray caller on the D14 edge rather than pre-audit.
-            return .manifesto
+            // D15: Back from the permissions sequence returns to the
+            // Threshold (the manifesto now sits at the cold open, far
+            // upstream). DEFENSIVE-ONLY, as before: the sequence
+            // self-chromes and nothing in its UI calls goBack() here.
+            return .signIn
         case .amount:
             // D14: amount's predecessor is app selection (the method branch
             // now begins there). Explicit because the rawValue−1 default is
@@ -815,18 +810,10 @@ class OnboardingState: ObservableObject {
             // re-accepting would write duplicate schedules.
             return .paywall
         case .manifesto:
-            // D14: the Threshold is the manifesto's table predecessor.
-            // DEFENSIVE-ONLY (same posture as .familyControls above): the
-            // manifesto is a ONE-WAY GATE — it self-chromes, its chevron is
-            // beat-internal (hidden on beat 1), and no UI on the surface
-            // calls goBack(), so no member can walk this edge. It exists so
-            // a programmatic or debug caller lands somewhere sane rather
-            // than on the rawValue−1 default (.charityPicker, a
-            // frozen-rawValue accident of the tail append). If it ever IS
-            // walked, the threshold's forward-arrival skip does not re-fire:
-            // goBack() sets lastNavigationWasBack, which Screen3_SignIn's
-            // onAppear checks — no Back-bounce.
-            return .signIn
+            // D15: the manifesto is the cold open — nothing precedes it.
+            // Explicit nil (never the rawValue−1 default, .charityPicker,
+            // a frozen-rawValue accident of the tail append).
+            return nil
         default:
             guard let prev = OnboardingScreen(rawValue: screen.rawValue - 1) else { return nil }
             return prev

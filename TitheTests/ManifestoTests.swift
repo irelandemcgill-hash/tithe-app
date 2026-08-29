@@ -90,11 +90,11 @@ final class ManifestoCopyTests: XCTestCase {
     }
 
     /// The chrome strings: Skip, the outline CTA, and the final filled CTA.
-    /// "Set the terms" is allowed here per D5 (R5 is scoped to idle Home).
+    /// D15: the final beat begins the journey — "Begin", not "Set the terms".
     func testChromeStringsArePinned() {
         XCTAssertEqual(CopyBank.Manifesto.skip, "Skip")
         XCTAssertEqual(CopyBank.Manifesto.ctaContinue, "Continue")
-        XCTAssertEqual(CopyBank.Manifesto.ctaFinal, "Set the terms")
+        XCTAssertEqual(CopyBank.Manifesto.ctaFinal, "Begin")   // D15: the cold open hands off to the thesis
     }
 }
 
@@ -188,7 +188,7 @@ final class ManifestoFlowTests: XCTestCase {
     }
 
     /// The CTA morph: outline "Continue" on beats 1–4, filled cream
-    /// "Set the terms" ONLY on the final beat.
+    /// "Begin" ONLY on the final beat.
     func testTheCTAMorphsOnlyOnTheFinalBeat() {
         for index in 0...3 {
             let cta = ManifestoFlow.cta(at: index)
@@ -196,7 +196,7 @@ final class ManifestoFlowTests: XCTestCase {
             XCTAssertFalse(cta.filled, "beat \(index + 1) is the outline CTA")
         }
         let final = ManifestoFlow.cta(at: 4)
-        XCTAssertEqual(final.label, "Set the terms")
+        XCTAssertEqual(final.label, "Begin")
         XCTAssertTrue(final.filled, "the final beat's CTA fills cream")
     }
 
@@ -416,9 +416,12 @@ final class ResequenceRoutingTests: XCTestCase {
     /// forward skip; algorithmAudit's is its Continue.) The walk stops at
     /// .celebration, whose exit is completeOnboarding(), not advance().
     func testForwardWalkFollowsTheD14SpineForEveryPath() {
+        // D15 (founder ruling, 2026-08-29): the manifesto is the COLD OPEN —
+        // Splash → Manifesto → thesis spine; sign-in advances straight into
+        // the permissions sequence.
         let shared: [OnboardingScreen] = [
-            .thesis, .problem, .tagline, .howItWorks, .redirect,
-            .pathConcrete, .theDeal, .algorithmAudit, .signIn, .manifesto,
+            .manifesto, .thesis, .problem, .tagline, .howItWorks, .redirect,
+            .pathConcrete, .theDeal, .algorithmAudit, .signIn,
             .familyControls, .appSelection,
         ]
         let table: [(TitheMethod, [OnboardingScreen])] = [
@@ -429,7 +432,7 @@ final class ResequenceRoutingTests: XCTestCase {
         for (method, expected) in table {
             let state = OnboardingState()
             state.selectedMethod = method
-            state.currentScreen = .thesis
+            state.currentScreen = .manifesto
             var walked: [OnboardingScreen] = [state.currentScreen]
             while state.currentScreen != .celebration && walked.count <= expected.count {
                 state.advance()
@@ -449,8 +452,10 @@ final class ResequenceRoutingTests: XCTestCase {
     /// calls goBack()), so its manifesto → signIn row is exercised here
     /// only programmatically.
     func testBackWalkMirrorsTheD14SpineForEveryPath() {
+        // D15: the manifesto is a one-way gate at the very top — Back stops
+        // at .thesis and never re-enters it.
         let sharedTail: [OnboardingScreen] = [
-            .appSelection, .familyControls, .manifesto, .signIn, .theDeal,
+            .appSelection, .familyControls, .signIn, .theDeal,
             .pathConcrete, .redirect, .howItWorks, .tagline, .problem, .thesis,
         ]
         let table: [(TitheMethod, [OnboardingScreen])] = [
@@ -475,48 +480,46 @@ final class ResequenceRoutingTests: XCTestCase {
         }
     }
 
-    /// The manifesto-skipped mutant: signIn wired straight to the
-    /// permissions sequence dies here, whatever the method.
-    func testSignInAdvancesToTheManifestoNeverStraightToPermissions() {
+    /// D15: sign-in advances straight into the permissions sequence — the
+    /// manifesto already happened at the cold open. The pre-D15 signIn →
+    /// manifesto edge is the mutant now.
+    func testSignInAdvancesStraightToPermissions() {
         for method in TitheMethod.allCases {
             let state = OnboardingState()
             state.selectedMethod = method
             state.currentScreen = .signIn
             state.advance()
-            XCTAssertEqual(state.currentScreen, .manifesto,
-                           "\(method): the threshold advances into the manifesto — the board's sign-in → manifesto edge")
-            XCTAssertNotEqual(state.currentScreen, .familyControls,
-                              "\(method): skipping the manifesto is the mutant D14 forbids")
+            XCTAssertEqual(state.currentScreen, .familyControls,
+                           "\(method): the threshold advances into the permissions sequence (D15)")
+            XCTAssertNotEqual(state.currentScreen, .manifesto,
+                              "\(method): re-entering the manifesto after sign-in is the mutant D15 forbids")
         }
     }
 
-    /// The re-orphan mutant: the pre-D14 hold-in-place arm (advance() from
-    /// .manifesto returning .manifesto) dies here, as does a Back wired
-    /// back to nil.
-    func testManifestoAdvancesToPermissionsAndBacksToTheThreshold() {
+    /// D15: the manifesto is the cold open — advance() lands on the thesis
+    /// (never holds in place, never the pre-D15 .familyControls), and Back
+    /// is a no-op (nothing precedes the open).
+    func testManifestoAdvancesToTheThesisAndBackIsANoOp() {
         let state = OnboardingState()
         state.currentScreen = .manifesto
         state.advance()
-        XCTAssertEqual(state.currentScreen, .familyControls,
-                       "\u{201C}Set the terms\u{201D} lands on the permissions sequence — a manifesto that holds in place is the re-orphaned mutant")
-
-        state.currentScreen = .manifesto
-        state.goBack()
-        XCTAssertEqual(state.currentScreen, .signIn,
-                       "the TABLE's manifesto Back edge is the threshold — nil (the orphan's no-op) died with D14. DEFENSIVE-ONLY: the surface is a one-way gate and no UI calls goBack() here; this pins where a programmatic/debug caller lands")
-        XCTAssertTrue(state.lastNavigationWasBack,
-                      "the back flag is what suppresses the threshold's forward-arrival auto-skip — without it, Back would bounce")
+        XCTAssertEqual(state.currentScreen, .thesis,
+                       "the manifesto opens the app and hands off to the thesis (D15)")
+        XCTAssertNotEqual(state.currentScreen, .familyControls,
+                          "the pre-D15 manifesto → permissions edge is the mutant now")
+        let atOpen = OnboardingState()
+        atOpen.currentScreen = .manifesto
+        atOpen.goBack()
+        XCTAssertEqual(atOpen.currentScreen, .manifesto,
+                       "nothing precedes the cold open — goBack() is a no-op")
     }
 
-    /// The stale-Back mutant: Back from the permissions slot re-targeted to
-    /// the pre-D14 .theDeal dies here. (Defensive edge — the sequence
-    /// manages Back internally — but the mapping must stay on the D14 edge.)
-    func testBackFromThePermissionsSlotLandsOnTheManifestoNotTheDeal() {
+    func testBackFromThePermissionsSlotLandsOnTheThreshold() {
         let state = OnboardingState()
         state.currentScreen = .familyControls
         state.goBack()
-        XCTAssertEqual(state.currentScreen, .manifesto,
-                       "Back from the permissions slot is the manifesto — .theDeal is the pre-D14 mapping")
+        XCTAssertEqual(state.currentScreen, .signIn,
+                       "Back from the permissions slot is the Threshold (D15) — .manifesto is the pre-D15 mapping, .theDeal the pre-D14 one")
     }
 
     /// Both audit exits land on the threshold, in lockstep: Continue routes

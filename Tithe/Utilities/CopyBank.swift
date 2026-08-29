@@ -19,8 +19,7 @@ import Foundation
 //   - `// approved` — current text is brand-approved, in production
 //   - `// pending review` — added or changed; needs a CMO pass (live queue
 //     in HANDOFF.json → pending_brand_review_queue.active)
-//   - `// deferred` — locked design but not yet shipped (e.g. founding
-//     member acknowledgment lives elsewhere when implemented)
+//   - `// deferred` — locked design but not yet shipped
 //
 // Test for every string: "Would a considered person find this patronizing?"
 
@@ -71,7 +70,7 @@ enum CopyBank {
         static let skip = "Skip"
         static let ctaContinue = "Continue"
         /// Final beat's filled CTA (D5 clears this wording for this surface).
-        static let ctaFinal = "Set the terms"
+        static let ctaFinal = "Begin"   // D15: the cold open hands off to the thesis
     }
 
     // ============================================================

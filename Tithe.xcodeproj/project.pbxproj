@@ -311,8 +311,6 @@
 		D7A1F30E4B9C82A1F6E50023 /* AuditCheckInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5000E /* AuditCheckInView.swift */; };
 		D7A1F30E4B9C82A1F6E50025 /* AudioService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50026 /* AudioService.swift */; };
 		D7A1F30E4B9C82A1F6E50027 /* AmbientPresenceBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50028 /* AmbientPresenceBackground.swift */; };
-		D7A1F30E4B9C82A1F6E5002A /* TitheLaunchDate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */; };
-		D7A1F30E4B9C82A1F6E5002C /* FoundingAcknowledgmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E5002B /* FoundingAcknowledgmentView.swift */; };
 		D7A1F30E4B9C82A1F6E500C1 /* AuditFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7A1F30E4B9C82A1F6E500C2 /* AuditFlowView.swift */; };
 		DA7E9CA7DDA9F33D04CA2612 /* SchemaV4.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91A0FD028F556B8CC138D2F0 /* SchemaV4.swift */; };
 		DF5AEE02F77B3D55EADA582F /* TitheSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */; };
@@ -713,8 +711,6 @@
 		D7A1F30E4B9C82A1F6E5000E /* AuditCheckInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditCheckInView.swift; path = Tithe/Screens/AuditCheckInView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50026 /* AudioService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioService.swift; path = Tithe/Services/AudioService.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E50028 /* AmbientPresenceBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AmbientPresenceBackground.swift; path = Tithe/Screens/Community/AmbientPresenceBackground.swift; sourceTree = SOURCE_ROOT; };
-		D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheLaunchDate.swift; path = Tithe/Models/TitheLaunchDate.swift; sourceTree = SOURCE_ROOT; };
-		D7A1F30E4B9C82A1F6E5002B /* FoundingAcknowledgmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FoundingAcknowledgmentView.swift; path = Tithe/Screens/FoundingAcknowledgmentView.swift; sourceTree = SOURCE_ROOT; };
 		D7A1F30E4B9C82A1F6E500C2 /* AuditFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuditFlowView.swift; path = Tithe/Screens/AuditFlowView.swift; sourceTree = SOURCE_ROOT; };
 		D81EFB8EEE0EBD885C610EFF /* ActivationMilestones.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ActivationMilestones.swift; path = Tithe/Services/ActivationMilestones.swift; sourceTree = SOURCE_ROOT; };
 		D9534BB48AD94C349C06B0DE /* HabitCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitCategory.swift; sourceTree = "<group>"; };
@@ -983,7 +979,6 @@
 				D7A1F30E4B9C82A1F6E5000C /* AuditDetailView.swift */,
 				D7A1F30E4B9C82A1F6E5000D /* AuditRetakeView.swift */,
 				D7A1F30E4B9C82A1F6E5000E /* AuditCheckInView.swift */,
-				D7A1F30E4B9C82A1F6E5002B /* FoundingAcknowledgmentView.swift */,
 				536EDE82DD45CA5B0C32B9F4 /* SettingsView.swift */,
 				BBB00065 /* PresetsManagementView.swift */,
 				BBB00072 /* SessionSetupView.swift */,
@@ -1090,7 +1085,6 @@
 				D9534BB48AD94C349C06B0DE /* HabitCategory.swift */,
 				BBB00150 /* CalendarEventProxy.swift */,
 				AB6294A07D518CADFC361285 /* CommunityModels.swift */,
-				D7A1F30E4B9C82A1F6E50029 /* TitheLaunchDate.swift */,
 				19945A3A4D37D080E6AFD044 /* Goal.swift */,
 				8F7D0938A03182BAC82B1543 /* TitheSessionAttributes.swift */,
 				91A0FD028F556B8CC138D2F0 /* SchemaV4.swift */,
@@ -1814,8 +1808,6 @@
 				D7A1F30E4B9C82A1F6E50023 /* AuditCheckInView.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50025 /* AudioService.swift in Sources */,
 				D7A1F30E4B9C82A1F6E50027 /* AmbientPresenceBackground.swift in Sources */,
-				D7A1F30E4B9C82A1F6E5002A /* TitheLaunchDate.swift in Sources */,
-				D7A1F30E4B9C82A1F6E5002C /* FoundingAcknowledgmentView.swift in Sources */,
 				BBB00170 /* CommunityView.swift in Sources */,
 				BBB00172 /* AggregateStatsView.swift in Sources */,
 				BBB00174 /* FriendsListView.swift in Sources */,

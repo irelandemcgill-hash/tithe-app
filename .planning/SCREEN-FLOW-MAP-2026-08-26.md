@@ -17,9 +17,10 @@ never built · ⚪ no comp (designed in code / pre-comp).
 Splash (SplashView) → gate checks, in order:
   1. Screen Time re-authorization cover   — blocks the app when the grant was revoked
   2. Sign-in gate                          — if authService.currentUser == nil → Threshold
-  3. Founding-member acknowledgment cover  — once, for founding accounts
-  4. Onboarding                            — if incomplete → §1 at saved position
+  3. Onboarding                            — if incomplete → §1 at saved position
   → Tab shell (§2)
+(The founding-member acknowledgment cover was removed 2026-08-29 by founder ruling —
+ D15 commit; TitheLaunchDate/FoundingMemberKeys deleted with it.)
 ```
 
 ## 1. Onboarding — the exact spine
@@ -29,8 +30,13 @@ Linear except where branches are named. Back-chevron reverses each edge
 `healthKitPriming`, and the standalone `notifications` screen remain in the enum
 but are **routing-orphaned** — no edge reaches them.
 
+**D15 (2026-08-29): the manifesto is the cold open.** Splash → Manifesto → Thesis → … .
+The manifesto is a one-way gate: "Begin" advances to the Thesis, Back is a no-op, and no
+later edge re-enters it. Sign-in now advances straight to the permissions sequence.
+
 | # | Screen | File | Comp | Advances to |
 |---|---|---|---|---|
+| 0 | **Manifesto — five beats (cold open)** | ManifestoView | 🟢 Tithe Manifesto | Thesis ("Begin") |
 | 1 | Thesis — "Your attention has a price." | Screen1_Thesis | 🟢 Tithe Flow | Problem |
 | 2 | Problem — "Every app was designed by someone…" | Screen2_Problem | 🟢 Tithe Flow | Tagline |
 | 3 | Tagline — "With Tithe, you get to set the price." | (tagline) | 🟢 Tithe Flow | How it works |
@@ -39,10 +45,9 @@ but are **routing-orphaned** — no edge reaches them.
 | 6 | Path made concrete (method-aware) | (pathConcrete) | 🟢 Tithe Flow | The deal |
 | 7 | The deal (method-aware) | (theDeal) | 🟢 Tithe Flow | Algorithm audit |
 | 8 | **Algorithm audit** — 5 sub-steps: intro → platforms → ratings → commitments → noted | AuditFlowView | ⚪ | Sign-in |
-| 9 | The Threshold — Sign in with Apple | Screen3_SignIn | 🟢 Tithe Sign In | Manifesto |
-| 10 | Manifesto — five beats | ManifestoView | 🟢 Tithe Manifesto | Permissions |
-| 11 | **Permissions sequence** — Screen Time + Notifications + (fitness: Health) vignettes | PermissionsSequenceView | 🟢 Tithe Permissions | App selection |
-| 12 | App selection — what gets shielded | (appSelection) | 🟢 Tithe Permissions | **BRANCH by method** |
+| 9 | The Threshold — Sign in with Apple | Screen3_SignIn | 🟢 Tithe Sign In | Permissions |
+| 10 | **Permissions sequence** — Screen Time + Notifications + (fitness: Health) vignettes | PermissionsSequenceView | 🟢 Tithe Permissions | App selection |
+| 11 | App selection — what gets shielded | (appSelection) | 🟢 Tithe Permissions | **BRANCH by method** |
 
 **Branch — Fitness (`wellbeing`):**
 | 12F | Fitness config — goal type + target | Screen11_FitnessConfig | ⚪ | Paywall |
