@@ -173,7 +173,7 @@ SettingsView
 
 | Gap | What it is | Action |
 |---|---|---|
-| 🟡 Link Account comp | Implemented, unmerged (`48c7f89`) | Merge on founder word |
+| 🟡 Link Account comp | Implemented, unmerged (`48c7f89`) | Merge on founder word. MUST CARRY FORWARD on any merge or supersession: Task 2's `.error` onChange handling — the lane's rewritten Screen9B (48c7f89) matches only `.ready` and would silently reintroduce the token-fetch silent failure. Service-layer fix carries automatically (file byte-identical); the two UI onChange arms do not. |
 | 🔴 Set Terms comps | SessionSetupView never rebuilt; only logic landed (`set-terms` lane, other session) | Next build target |
 | 🔴 Tithe Shield comp | Shield extension never restyled | After Set Terms |
 | ⚪ Audit flow, Amount, Paywall, Charity picker, Schedules, Clarity, Community, Settings | No comps exist — designed in code | Founder decides which get comps |
