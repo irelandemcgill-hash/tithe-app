@@ -271,9 +271,11 @@ class BankConnectionService: ObservableObject {
         do {
             let callable = Functions.functions().httpsCallable("exchangePublicToken")
             // accountId is the Plaid account_id the user selected in Link. The backend
-            // persists it on the plaidItem doc; Dwolla funding-source creation and
-            // identity match both target this specific account. Omitted only if Link
-            // returned no account id (should not happen for the Auth product).
+            // persists it on the plaidItem doc so the read-only witness verification
+            // (verifyAccountOwnership) knows which of the member's accounts to check.
+            // Omitted only if Link returned no account id (should not happen for the
+            // Auth product). (Dwolla was retired 2026-08-06; this no longer feeds
+            // funding-source creation.)
             var payload: [String: Any] = [
                 "publicToken": publicToken,
                 "purpose": purposeString
