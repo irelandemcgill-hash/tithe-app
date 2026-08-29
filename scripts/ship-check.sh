@@ -1154,7 +1154,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   facing; prototype-locked strings adopted). Two commitment-variant pins
 #   consolidated into one universal pin (+watchLine pin, -window-in-commitment
 #   pin): net -1, floor 1115 -> 1114 in the same commit that changes the tests.
-MIN_IOS_TESTS=1114
+MIN_IOS_TESTS=1147
 MIN_BACKEND_TESTS=99
 
 FAILED=0
