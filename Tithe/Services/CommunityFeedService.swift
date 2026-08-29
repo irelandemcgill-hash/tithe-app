@@ -245,8 +245,45 @@ final class CommunityFeedService: ObservableObject {
 /// "has this member ever opened the feed" for first-visit ordering).
 enum CommunityFeedTelemetry {
 
-    /// Local authoritative counter (App-Group defaults).
-    static let localKey = "telemetry.communityFeed.viewed"
+    /// Local authoritative counter (App-Group defaults). `tithe.`-prefixed
+    /// (2026-08-29, previously bare "telemetry.communityFeed.viewed") so
+    /// `AppGroupPurge.everything()` — which sweeps by that exact prefix —
+    /// actually removes it on account deletion; see the legacy-key
+    /// migration below for how the 2026-08-26 shape carries over.
+    static let localKey = "tithe.telemetry.communityFeed.viewed"
+
+    /// The shape the counter shipped with on 2026-08-26 — no `tithe.`
+    /// prefix, so the purge's prefix sweep left it behind on account
+    /// deletion, violating the founder ruling "nothing survives account
+    /// deletion" (2026-08-13). Frozen literal, deliberately: the legacy
+    /// shape can never change, so it is spelled out rather than derived
+    /// (ConsequenceTelemetry convention, rekeyed the same day).
+    private static let legacyLocalKey = "telemetry.communityFeed.viewed"
+
+    /// One-time read-old/write-new/delete-old rekey under the `tithe.`
+    /// prefix. Idempotent with no done-marker: deleting the legacy key IS
+    /// the done-flag. Called from both entry points that touch the counter,
+    /// AND from `AppGroupPurge.everything()` — the caller that makes the
+    /// account-deletion guarantee structural rather than best-effort, since
+    /// a member may update and delete their account without ever opening
+    /// the feed again. The merge is additive (a count already accumulated
+    /// under the new key is never clobbered), which also keeps
+    /// `isFirstVisit` — defined as `localCount == 0` — true to a member
+    /// whose only feed visits happened on the pre-rekey build.
+    ///
+    /// Not synchronized, deliberately: every caller today is confined to
+    /// the `@MainActor` `CommunityFeedService` or the purge path
+    /// (ConsequenceTelemetry posture). If a future call site runs off the
+    /// main actor, the merge-then-delete sequence needs a fence before
+    /// "legacy key gone" can be trusted as one.
+    static func migrateLegacyKeyIfNeeded(defaults: UserDefaults = AppGroup.defaults) {
+        guard defaults.object(forKey: legacyLocalKey) != nil else { return }
+        defaults.set(
+            defaults.integer(forKey: localKey) + defaults.integer(forKey: legacyLocalKey),
+            forKey: localKey
+        )
+        defaults.removeObject(forKey: legacyLocalKey)
+    }
 
     /// Flat (underscore) field name — not nested, not dotted, so
     /// `setData(merge:)` semantics stay unambiguous (ConsequenceTelemetry
@@ -254,12 +291,16 @@ enum CommunityFeedTelemetry {
     static let firestoreField = "telemetry_community_feed_viewed"
 
     static func recordFeedViewed(defaults: UserDefaults = AppGroup.defaults) {
+        migrateLegacyKeyIfNeeded(defaults: defaults)
         defaults.set(defaults.integer(forKey: localKey) + 1, forKey: localKey)
         mirrorToFirestore()
     }
 
+    /// Not a pure read: also runs the one-time legacy-key migration above,
+    /// so `isFirstVisit` sees a pre-rekey member's count.
     static func localCount(defaults: UserDefaults = AppGroup.defaults) -> Int {
-        defaults.integer(forKey: localKey)
+        migrateLegacyKeyIfNeeded(defaults: defaults)
+        return defaults.integer(forKey: localKey)
     }
 
     private static func mirrorToFirestore() {
