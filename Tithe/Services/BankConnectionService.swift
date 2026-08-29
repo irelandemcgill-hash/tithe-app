@@ -23,6 +23,36 @@ class BankConnectionService: ObservableObject {
         case destination // savings/investment — where money is credited
     }
 
+    /// Maps a Plaid Link failure to the member-facing line for the given
+    /// purpose. Pure — no side effects, no I/O — so Screen9B's onChange
+    /// handlers can call it directly. Before this existed, a `.error`
+    /// PlaidLinkState reaching those handlers matched nothing at all: the
+    /// member tapped Connect, the spinner stopped, and nothing else happened.
+    ///
+    /// New failure copy speaks only about the connection (D10 register):
+    /// never verification, watching, or the transfer.
+    ///
+    /// `nonisolated` deliberately: this touches no actor-isolated state, and
+    /// Screen9B's onChange callbacks (and this test suite) call it from
+    /// contexts that should not need to hop onto the main actor for a pure
+    /// string mapping.
+    nonisolated static func memberLine(for error: PlaidLinkError, purpose: LinkingPurpose) -> String {
+        switch error {
+        case .tokenFetchFailed:
+            switch purpose {
+            case .source: return CopyBank.LinkFailure.tokenFetchSource
+            case .destination: return CopyBank.LinkFailure.tokenFetchDestination
+            }
+        case .linkError:
+            return CopyBank.LinkFailure.exchangeFailed
+        case .userExited:
+            // Never actually reaches linkState as an .error case today —
+            // handleExit() sets .idle instead. Kept for exhaustiveness over
+            // PlaidLinkError; if that ever changes, this is the fallback.
+            return CopyBank.LinkFailure.exchangeFailed
+        }
+    }
+
     // MARK: - Published State
 
     @Published var linkState: PlaidLinkState = .idle
@@ -99,8 +129,11 @@ class BankConnectionService: ObservableObject {
         activeHandler = nil
 
         // In live mode, exchange the public token on the backend.
-        // accountId is the Plaid account_id the user selected — required server-side
-        // for Dwolla funding-source creation + identity match.
+        // accountId is the Plaid account_id the user selected — the backend
+        // persists it on the plaidItem doc so the read-only witness
+        // verification (verifyAccountOwnership) knows which of the member's
+        // accounts to check. (Dwolla was retired 2026-08-06; this no longer
+        // feeds funding-source creation.)
         if mode == .live {
             Task {
                 await exchangePublicToken(publicToken, accountId: accountId)

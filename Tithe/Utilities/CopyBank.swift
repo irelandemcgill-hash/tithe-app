@@ -1861,4 +1861,33 @@ enum CopyBank {
         }
     }
 
+    // ============================================================
+    // MARK: 15. Link Failure (Screen9B_LinkAccounts — the silent-failure fix)
+    // ============================================================
+    // Before this section, a `.error` PlaidLinkState reaching Screen9B's
+    // onChange handlers matched nothing — the member tapped Connect, the
+    // spinner stopped, and nothing else happened. These lines are what
+    // `BankConnectionService.memberLine(for:purpose:)` returns instead.
+    //
+    // D10 register: new failure copy speaks ONLY about the connection — never
+    // verification, watching, or the transfer (that is a different surface's
+    // vocabulary). Banned outright: failure, fail, winning, losing, punishment,
+    // fine(s), streak, discipline, guilt, owed, window, verify(ied), watch(ing),
+    // transfer. Pinned + swept in LinkFailureCopyTests.
+    // pending review
+
+    enum LinkFailure {
+        /// `.tokenFetchFailed` while linking the checking (source) account.
+        static let tokenFetchSource = "The connection to your checking account didn't go through. Try again in a moment."
+
+        /// `.tokenFetchFailed` while linking the savings/investment (destination) account.
+        static let tokenFetchDestination = "The connection to your destination account didn't go through. Try again in a moment."
+
+        /// `.linkError` — the public-token exchange failed after Plaid Link itself
+        /// succeeded. Same line regardless of purpose: by this point the member
+        /// has already picked an account, so this is a "come back and finish"
+        /// line, not an account-selection one.
+        static let exchangeFailed = "The connection couldn't be completed. Try again, or choose a different bank."
+    }
+
 }

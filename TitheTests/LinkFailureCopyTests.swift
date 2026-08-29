@@ -83,6 +83,107 @@ final class SignInErrorCopyTests: XCTestCase {
     }
 }
 
+// MARK: - Task 2: Link Failure
+//
+// `BankConnectionService.memberLine(for:purpose:)` takes a `PlaidLinkError`,
+// not a `PlaidLinkState` — `.ready(String)` is a different type entirely and
+// cannot type-check as its argument. That is the structural form of the plan's
+// CRITICAL regression pin ("`.ready` never routes through the mapper"): a
+// compile-time impossibility rather than a runtime behavior, and a stronger
+// guarantee than a test could add. (SwiftUI's `onChange` body itself isn't
+// unit-observable from XCTest — the reason the plan's original "onChange arm
+// removed" mutant was dropped in favor of the purpose-collapse mutant below.)
+
+final class LinkFailureMapperTests: XCTestCase {
+
+    /// `.tokenFetchFailed` is differentiated by purpose: which account role
+    /// failed to connect changes which line is right. Purpose-blind copy
+    /// would tell someone linking their savings account that "checking"
+    /// didn't go through.
+    ///
+    /// The mutant this test exists to kill: the mapper's `.tokenFetchFailed`
+    /// arm collapsed to one string returned for both purposes.
+    func testTokenFetchFailedIsDifferentiatedByPurpose() {
+        let sourceLine = BankConnectionService.memberLine(for: .tokenFetchFailed, purpose: .source)
+        let destinationLine = BankConnectionService.memberLine(for: .tokenFetchFailed, purpose: .destination)
+
+        XCTAssertEqual(sourceLine, CopyBank.LinkFailure.tokenFetchSource)
+        XCTAssertEqual(destinationLine, CopyBank.LinkFailure.tokenFetchDestination)
+        XCTAssertNotEqual(
+            sourceLine, destinationLine,
+            "the two purposes must not collapse to the same line"
+        )
+    }
+
+    /// `.linkError` — the public-token exchange failed after Plaid Link
+    /// itself already succeeded and the member already picked an account.
+    /// One line regardless of purpose (see CopyBank.LinkFailure.exchangeFailed).
+    func testExchangeFailedCopyIsPinnedVerbatim() {
+        XCTAssertEqual(
+            BankConnectionService.memberLine(for: .linkError("backend detail"), purpose: .source),
+            CopyBank.LinkFailure.exchangeFailed
+        )
+        XCTAssertEqual(
+            BankConnectionService.memberLine(for: .linkError("backend detail"), purpose: .destination),
+            CopyBank.LinkFailure.exchangeFailed
+        )
+    }
+
+    /// The mutant this test exists to kill: the mapper returning `""` for any
+    /// case. A blank line renders as nothing under `linkErrorLine` — the
+    /// exact silent failure this lane fixes, reintroduced one level down.
+    /// Covers every case of `PlaidLinkError`, including `.userExited`, which
+    /// never actually reaches `linkState` as an `.error` today (`handleExit`
+    /// sets `.idle`) but must still resolve to something if it ever did.
+    func testMapperNeverReturnsABlankLineForAnyCase() {
+        let cases: [(PlaidLinkError, BankConnectionService.LinkingPurpose)] = [
+            (.tokenFetchFailed, .source),
+            (.tokenFetchFailed, .destination),
+            (.linkError("x"), .source),
+            (.linkError("x"), .destination),
+            (.userExited, .source),
+            (.userExited, .destination),
+        ]
+        for (error, purpose) in cases {
+            XCTAssertFalse(
+                BankConnectionService.memberLine(for: error, purpose: purpose).isEmpty,
+                "\(error) / \(purpose): a blank member line is the silent failure this lane fixes"
+            )
+        }
+    }
+
+    /// The new LinkFailure strings, swept for the banned vocabulary — plus
+    /// the D10 connection-only rule (verify/verified/watch/watching/transfer)
+    /// since this is new failure copy, not the pre-existing capability-error
+    /// strings at Screen9B_LinkAccounts.swift:549/591.
+    func testLinkFailureCopyNeverUsesBannedVocabulary() {
+        let strings: [String] = [
+            CopyBank.LinkFailure.tokenFetchSource,
+            CopyBank.LinkFailure.tokenFetchDestination,
+            CopyBank.LinkFailure.exchangeFailed,
+        ]
+        LinkFailureCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.LinkFailure")
+    }
+
+    /// The mutant this test exists to kill: the `.error` arm never wired into
+    /// Screen9B's onChange handlers at all (the state before this lane).
+    /// SwiftUI's onChange body isn't unit-observable, so this reads the
+    /// source the way the compiler does (MiddleDotBanTests' posture) and
+    /// asserts both call sites actually consult the mapper.
+    func testScreen9BWiresBothOnChangeSitesToTheMapper() throws {
+        let source = try LinkFailureCopySupport.sourceFile("Tithe/Screens/Screen9B_LinkAccounts.swift")
+        let mapperCallCount = source.components(separatedBy: "BankConnectionService.memberLine(for:").count - 1
+        XCTAssertEqual(
+            mapperCallCount, 2,
+            "expected exactly two call sites (source step + destination step) to consult the mapper on .error"
+        )
+        XCTAssertTrue(source.contains("sourceLinkError = BankConnectionService.memberLine(for:"),
+                     "the source step's onChange must set sourceLinkError from the mapper")
+        XCTAssertTrue(source.contains("destinationLinkError = BankConnectionService.memberLine(for:"),
+                     "the destination step's onChange must set destinationLinkError from the mapper")
+    }
+}
+
 // MARK: - Shared test-file plumbing
 
 /// Non-test namespace so both sections (and any future one added to this

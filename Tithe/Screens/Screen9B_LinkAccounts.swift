@@ -210,6 +210,8 @@ struct Screen9B_LinkAccounts: View {
                         } else {
                             showingPlaidLink = true
                         }
+                    } else if case .error(let linkError) = newState {
+                        sourceLinkError = BankConnectionService.memberLine(for: linkError, purpose: .source)
                     }
                 }
             }
@@ -302,6 +304,8 @@ struct Screen9B_LinkAccounts: View {
                         } else {
                             showingPlaidLink = true
                         }
+                    } else if case .error(let linkError) = newState {
+                        destinationLinkError = BankConnectionService.memberLine(for: linkError, purpose: .destination)
                     }
                 }
             }
