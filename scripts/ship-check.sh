@@ -1154,7 +1154,17 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   facing; prototype-locked strings adopted). Two commitment-variant pins
 #   consolidated into one universal pin (+watchLine pin, -window-in-commitment
 #   pin): net -1, floor 1115 -> 1114 in the same commit that changes the tests.
-MIN_IOS_TESTS=1147
+# 2026-08-29 telemetry-key migration (ConsequenceTelemetry's July 2026 keys —
+#   lastFiredKey + the per-event/method local counters — rekeyed under the
+#   "tithe." prefix so AppGroupPurge's prefix sweep covers them on account
+#   deletion, with a one-time read-old/write-new/delete-old migration).
+#   iOS +6: prefix pin, purge sweep, additive counter merge, localCount read
+#   migration, rearmed gating across migration, and purge-without-prior-
+#   telemetry-call (silent-failure-hunter CRITICAL: the purge itself now
+#   migrates first, so coverage never depends on a lazy call site having
+#   fired) — all in ConsequenceTelemetryTests.
+#   Floor 1147 -> 1153 in the same commit that adds the tests.
+MIN_IOS_TESTS=1153
 MIN_BACKEND_TESTS=99
 
 FAILED=0

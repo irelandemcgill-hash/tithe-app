@@ -459,7 +459,9 @@ final class OnboardingFunnelTelemetryTests: XCTestCase {
     /// `AppGroupPurgeTests`), so any key this enum owns must actually carry
     /// that prefix to be covered. `completeRecordedKey` did NOT before this
     /// fix (it was `"telemetry.onboarding.completeRecorded"`, matching
-    /// `ConsequenceTelemetry.lastFiredKey`'s unprefixed shape) — this test
+    /// `ConsequenceTelemetry.lastFiredKey`'s then-unprefixed shape — itself
+    /// rekeyed under the prefix on 2026-08-29, see
+    /// `ConsequenceTelemetryTests`' migration tests) — this test
     /// pins the corrected, purge-covered shape for both the marker and the
     /// new pending buffer.
     func testPendingBufferAndCompleteMarkerAreSweptByAppGroupPurge() {
