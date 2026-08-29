@@ -184,6 +184,29 @@ class OnboardingState: ObservableObject {
     /// Not @Published: read imperatively in onAppear, never drives rendering.
     private(set) var lastNavigationWasBack = false
 
+    /// SDK-free observer seam for funnel telemetry (a later task wires this up —
+    /// no SDK, no import, and no behavior here without it). Nil by default and
+    /// purely additive: it changes nothing about routing, and this file's
+    /// ~1114-test suite must pass unmodified with it left unset.
+    ///
+    /// Fired by `advance()`, `goBack()`, and the defensive forward-skip hop
+    /// `skipAlgorithmAudit()` — exactly once per call, and ONLY when that call
+    /// actually moves `currentScreen` (the `.manifesto` goBack() no-op, the
+    /// cold open's one-way gate, must never fire; neither must init/restore,
+    /// `reset()`, or the DEBUG start-screen override, none of which are
+    /// navigation). `method` is `selectedMethod` read live at fire time — nil
+    /// before the `.redirect` fork sets it, non-nil from the beat that departs
+    /// `.redirect` onward.
+    var onScreenTransition: ((OnboardingScreen, OnboardingScreen, TitheMethod?) -> Void)?
+
+    /// Fires `onScreenTransition` for a genuine transition. Callers pass the
+    /// screen `currentScreen` held before the assignment and the screen it was
+    /// just set to; a no-op call (from == to) never reaches here — each call
+    /// site guards on that before calling in.
+    private func fireScreenTransition(from: OnboardingScreen, to: OnboardingScreen) {
+        onScreenTransition?(from, to, selectedMethod)
+    }
+
     @Published var selectedMethod: TitheMethod? {
         didSet { OnboardingStore().saveSelectedMethod(selectedMethod) }
     }
@@ -492,16 +515,24 @@ class OnboardingState: ObservableObject {
             isOnboardingComplete = true
             return
         }
+        let from = currentScreen
         withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             currentScreen = next
+        }
+        if next != from {
+            fireScreenTransition(from: from, to: next)
         }
     }
 
     func goBack() {
         guard let prev = previousScreen(before: currentScreen) else { return }
         lastNavigationWasBack = true
+        let from = currentScreen
         withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             currentScreen = prev
+        }
+        if prev != from {
+            fireScreenTransition(from: from, to: prev)
         }
     }
 
@@ -535,8 +566,12 @@ class OnboardingState: ObservableObject {
     /// Skip land on the same screen.
     func skipAlgorithmAudit() {
         lastNavigationWasBack = false
+        let from = currentScreen
         withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: UIAccessibility.isReduceMotionEnabled)) {
             currentScreen = .signIn
+        }
+        if from != .signIn {
+            fireScreenTransition(from: from, to: .signIn)
         }
     }
 
