@@ -133,3 +133,161 @@ enum ConsequenceTelemetry {
         }
     }
 }
+
+/// Onboarding funnel telemetry — per-beat reach + dwell counters, and a
+/// one-time completion counter (2026-08-29 failure-states-and-funnel plan,
+/// Task 5). Extends `ConsequenceTelemetry`'s shipped pattern above rather
+/// than inventing a new one: flat best-effort counter fields on the
+/// member's own Firestore user doc, no PII beyond the screen name and the
+/// tithe method the user doc already stores.
+///
+/// Design constraints, deliberately (same as `ConsequenceTelemetry`):
+/// - The Firestore mirror is best-effort: a rejected write is logged and
+///   dropped, never surfaced to the member, never blocks onboarding
+///   navigation.
+/// - Zero UI, zero behavior: purely observational. `TitheApp` is the only
+///   call site, wired onto `OnboardingState.onScreenTransition` (Task 4)
+///   and onto `OnboardingState.isOnboardingComplete` — both read-only from
+///   this enum's point of view.
+/// - Unlike `ConsequenceTelemetry`, beat reach/dwell keep no LOCAL
+///   App-Group counter mirror: nothing here gates future behavior on the
+///   local count the way `recordSessionStart` gates armed-vs-rearmed, so
+///   there is nothing local worth duplicating. The one place a local
+///   value IS authoritative — the completion dedup marker — uses the same
+///   App-Group `UserDefaults` marker style as `lastFiredKey`.
+enum OnboardingFunnelTelemetry {
+
+    /// Coarse dwell cap, in seconds (30 minutes). A member who backgrounds
+    /// the app mid-onboarding — or leaves it open overnight — must not
+    /// poison the funnel with an outlier "dwell" that swamps every real
+    /// value in a dashboard average.
+    static let dwellCapSeconds = 1_800
+
+    /// Marker consumed at most once per member — mirrors
+    /// `ConsequenceTelemetry.lastFiredKey`'s marker style. Lives in the App
+    /// Group, so `AppGroupPurge.everything()` (the account-deletion sweep
+    /// in `OnboardingState.reset()`) clears it along with everything else:
+    /// a genuinely new member after account deletion is correctly allowed
+    /// to record completion again.
+    static let completeRecordedKey = "telemetry.onboarding.completeRecorded"
+
+    /// Shared field-name prefix for every beat's reach/dwell pair.
+    private static let fieldPrefix = "telemetry_onboarding_"
+
+    static let completeField = fieldPrefix + "complete"
+
+    // MARK: - Pure seams (table-tested)
+
+    /// Stable per-beat field-name fragment — lowercase, no spaces, derived
+    /// directly from the enum case name (never from any UI copy, which can
+    /// change on a whim and would silently rename a Firestore field out
+    /// from under a dashboard). Canonical form: the case name exactly as
+    /// Swift spells it, lowercased, with no separator inserted at
+    /// camelCase boundaries — e.g. `howItWorks` -> "howitworks",
+    /// `familyControls` -> "familycontrols". Every `OnboardingScreen` case
+    /// name is unique by Swift's own rules, so this can never collide.
+    static func beatKey(_ screen: OnboardingScreen) -> String {
+        String(describing: screen).lowercased()
+    }
+
+    static func reachField(_ screen: OnboardingScreen) -> String {
+        fieldPrefix + beatKey(screen)
+    }
+
+    static func dwellField(_ screen: OnboardingScreen) -> String {
+        reachField(screen) + "_dwell_s"
+    }
+
+    /// Pure dwell computation: whole seconds between `previous` and `now`,
+    /// capped at `dwellCapSeconds`. `nil` `previous` — the first beat this
+    /// process has observed a transition for — yields `nil`: no dwell
+    /// field is written for a beat with nothing to measure from. A
+    /// non-positive gap (clock skew, or a caller passing timestamps out of
+    /// order) yields `0` rather than a negative number, which would
+    /// DECREMENT the Firestore counter via `FieldValue.increment`.
+    static func dwellSeconds(now: Date, previous: Date?) -> Int? {
+        guard let previous else { return nil }
+        let elapsed = now.timeIntervalSince(previous)
+        guard elapsed > 0 else { return 0 }
+        return min(Int(elapsed), dwellCapSeconds)
+    }
+
+    /// Tiny in-memory cursor for `dwellSeconds` — the pure function above
+    /// takes an explicit `previous` so it stays trivially testable; this
+    /// wrapper is the one stateful call site, created once in
+    /// `TitheApp.init()` and captured by the closure assigned to
+    /// `OnboardingState.onScreenTransition`. A reference type (not a
+    /// struct) so the SAME cursor survives every subsequent transition for
+    /// the life of the closure — a struct copy would reset to "no previous
+    /// transition" on every capture.
+    final class Clock {
+        private var lastTransitionAt: Date?
+
+        /// Returns the dwell for THIS transition (nil for the very first
+        /// one this clock has observed) and advances the cursor to `now`.
+        func dwellSeconds(now: Date = Date()) -> Int? {
+            let dwell = OnboardingFunnelTelemetry.dwellSeconds(now: now, previous: lastTransitionAt)
+            lastTransitionAt = now
+            return dwell
+        }
+    }
+
+    // MARK: - Call-site API
+
+    /// Screen-transition call site — `TitheApp` wires this directly into
+    /// `OnboardingState.onScreenTransition`, passing the `to` screen and a
+    /// dwell already computed by that call site's own `Clock`. Best-effort
+    /// and silent when signed out (no `uid`): most beats before `.signIn`
+    /// fire before the member has an account, and there is no user doc yet
+    /// to mirror onto — expected, not an error.
+    static func recordBeat(to screen: OnboardingScreen, dwell: Int?) {
+        mirrorBeatToFirestore(screen, dwell: dwell)
+    }
+
+    /// Completion call site — `TitheApp` wires this to fire when
+    /// `OnboardingState.isOnboardingComplete` flips to `true` (see that
+    /// call site's comment for why THIS is the single reliable hook point
+    /// rather than `onScreenTransition`). Dedup via `completeRecordedKey`:
+    /// at most one Firestore increment per member, ever, in a single
+    /// App-Group lifetime. Returns whether this call actually recorded —
+    /// callers don't need it, but it makes the dedup behavior directly
+    /// assertable in tests without needing to observe the Firestore write
+    /// itself.
+    @discardableResult
+    static func recordCompleteIfNeeded(defaults: UserDefaults = AppGroup.defaults) -> Bool {
+        guard !defaults.bool(forKey: completeRecordedKey) else { return false }
+        defaults.set(true, forKey: completeRecordedKey)
+        mirrorCompleteToFirestore()
+        return true
+    }
+
+    // MARK: - Internals
+
+    private static func mirrorBeatToFirestore(_ screen: OnboardingScreen, dwell: Int?) {
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        var fields: [String: Any] = [reachField(screen): FieldValue.increment(Int64(1))]
+        if let dwell {
+            fields[dwellField(screen)] = FieldValue.increment(Int64(dwell))
+        }
+        // Best-effort — a lost mirror is a dashboard gap, never a
+        // correctness problem, and must never surface to the member or
+        // block onboarding navigation.
+        Firestore.firestore().collection("users").document(uid).setData(fields, merge: true) { error in
+            if let error {
+                TitheLog.general.error("Onboarding funnel telemetry beat mirror failed: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private static func mirrorCompleteToFirestore() {
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        Firestore.firestore().collection("users").document(uid).setData(
+            [completeField: FieldValue.increment(Int64(1))],
+            merge: true
+        ) { error in
+            if let error {
+                TitheLog.general.error("Onboarding funnel telemetry complete mirror failed: \(error.localizedDescription)")
+            }
+        }
+    }
+}

@@ -8,7 +8,7 @@ import os
 
 @main
 struct TitheApp: App {
-    @StateObject private var onboardingState = OnboardingState()
+    @StateObject private var onboardingState: OnboardingState
     @StateObject private var authService: AuthService
     @StateObject private var bankService: BankConnectionService
     @StateObject private var healthKitService = HealthKitService()
@@ -105,6 +105,34 @@ struct TitheApp: App {
         let authSvc = AuthService()
         authSvc.configure(modelContext: container.mainContext)
         _authService = StateObject(wrappedValue: authSvc)
+
+        let onboardingSvc = OnboardingState()
+        #if !DEBUG
+        // Onboarding funnel telemetry (2026-08-29 failure-states-and-funnel
+        // plan, Task 5) — extends ConsequenceTelemetry's shipped pattern
+        // (flat best-effort counter fields on the member's own Firestore
+        // user doc, no PII) into the onboarding funnel. DEBUG builds — and
+        // therefore every unit test AND every SwiftUI preview, both of
+        // which compile DEBUG — inject NOTHING: `onScreenTransition` stays
+        // nil there, so OnboardingFunnelTests' ~1114-test suite and any
+        // preview never attempt a live Firestore write. Release (TestFlight
+        // + App Store) is the only channel that mirrors this telemetry.
+        //
+        // No [weak] capture: the closure captures ONLY `beatClock`, a
+        // brand-new object created right here that holds no reference back
+        // to `onboardingSvc` (or to `self`) — there is no cycle for a weak
+        // capture to break. `beatClock` must in fact be captured STRONGLY:
+        // it is the sole owner of the previous-transition timestamp the
+        // dwell calculation needs across calls, and nothing else in the app
+        // retains it — a weak capture here would let it deallocate the
+        // moment `init()` returns, silently zeroing every dwell for the
+        // rest of the launch.
+        let beatClock = OnboardingFunnelTelemetry.Clock()
+        onboardingSvc.onScreenTransition = { [beatClock] _, to, _ in
+            OnboardingFunnelTelemetry.recordBeat(to: to, dwell: beatClock.dwellSeconds())
+        }
+        #endif
+        _onboardingState = StateObject(wrappedValue: onboardingSvc)
 
         let healthKitSvc = HealthKitService()
         let donationSvc = DonationService()
@@ -692,6 +720,31 @@ struct TitheApp: App {
             ) { _ in
                 protectedDataAvailable = true
                 onboardingState.handleProtectedDataAvailable()
+            }
+            // Onboarding funnel telemetry — completion counter (Task 5,
+            // 2026-08-29 failure-states-and-funnel plan). `completeOnboarding()`
+            // (the celebration screen's "done" control) is the single
+            // reliable point where `isOnboardingComplete` flips true in
+            // production: it sets the flag directly and does NOT run
+            // through `onScreenTransition` (that seam only fires from
+            // `advance()`/`goBack()`/`skipAlgorithmAudit()`, none of which
+            // `completeOnboarding()` calls — see OnboardingState.swift).
+            // Watching the already-`@Published` flag from here, rather than
+            // adding a second closure to `OnboardingState`, keeps that
+            // type's SDK-free observer surface exactly as Task 4 shipped
+            // it, and needs no change to that file at all.
+            //
+            // `initial: false` (the default) means this never fires for a
+            // returning member whose flag was already true at launch —
+            // only a genuine false-to-true transition during THIS process
+            // counts.
+            .onChange(of: onboardingState.isOnboardingComplete) { _, isComplete in
+                guard isComplete else { return }
+                #if !DEBUG
+                // DEBUG builds — including every unit test and preview —
+                // record nothing, mirroring the onScreenTransition gate above.
+                OnboardingFunnelTelemetry.recordCompleteIfNeeded()
+                #endif
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .active {

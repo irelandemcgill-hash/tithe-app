@@ -169,3 +169,163 @@ final class OnboardingFunnelTests: XCTestCase {
         XCTAssertEqual(state.currentScreen, .manifesto, "the manifesto no-op must remain a no-op with no observer set")
     }
 }
+
+// MARK: - OnboardingFunnelTelemetryTests
+//
+// Task 5 (2026-08-29 failure-states-and-funnel plan): the telemetry that
+// consumes Task 4's `onScreenTransition` seam. Extends
+// `ConsequenceTelemetry`'s shipped pattern (flat best-effort counter
+// fields on the member's own Firestore user doc, no PII) into the
+// onboarding funnel — per-beat reach + dwell, and a one-time completion
+// counter.
+//
+// Mutation-verified: removing the 1800s cap in `dwellSeconds` kills
+// `testDwellSecondsCapsAtEighteenHundred` — observed, then reverted (see
+// the task's report for the transcript).
+
+final class OnboardingFunnelTelemetryTests: XCTestCase {
+
+    private var defaults: UserDefaults!
+    private let suiteName = "OnboardingFunnelTelemetryTests"
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults = nil
+        super.tearDown()
+    }
+
+    // MARK: Dwell — pure function
+
+    func testDwellSecondsNormalGap() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let result = OnboardingFunnelTelemetry.dwellSeconds(now: start.addingTimeInterval(42), previous: start)
+        XCTAssertEqual(result, 42)
+    }
+
+    func testDwellSecondsFirstBeatOfALaunchIsNil() {
+        // No previous transition timestamp exists yet — the first beat of a
+        // launch must not synthesize a fake dwell value.
+        let result = OnboardingFunnelTelemetry.dwellSeconds(now: Date(), previous: nil)
+        XCTAssertNil(result)
+    }
+
+    func testDwellSecondsCapsAtEighteenHundred() {
+        // A background/foreground gap of one hour must be coarsened to the
+        // 1800s cap, not reported verbatim — an outlier dwell (app left
+        // open overnight, backgrounded mid-onboarding) must never swamp a
+        // dashboard average of otherwise-real values.
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let result = OnboardingFunnelTelemetry.dwellSeconds(now: start.addingTimeInterval(3_600), previous: start)
+        XCTAssertEqual(result, 1_800)
+    }
+
+    func testDwellSecondsAtExactlyTheCapIsUncapped() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let result = OnboardingFunnelTelemetry.dwellSeconds(now: start.addingTimeInterval(1_800), previous: start)
+        XCTAssertEqual(result, 1_800)
+    }
+
+    func testDwellSecondsJustUnderTheCapIsExact() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let result = OnboardingFunnelTelemetry.dwellSeconds(now: start.addingTimeInterval(1_799), previous: start)
+        XCTAssertEqual(result, 1_799)
+    }
+
+    func testDwellSecondsNonPositiveGapReturnsZeroNotNegative() {
+        // Defensive: a clock-skew or reordered call must never produce a
+        // negative dwell, which would DECREMENT the Firestore counter via
+        // FieldValue.increment.
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let result = OnboardingFunnelTelemetry.dwellSeconds(now: start, previous: start.addingTimeInterval(10))
+        XCTAssertEqual(result, 0)
+    }
+
+    // MARK: Dwell — stateful Clock wrapper
+
+    func testClockFirstCallHasNoDwellThenTracksSubsequentGap() {
+        let clock = OnboardingFunnelTelemetry.Clock()
+        let t0 = Date(timeIntervalSince1970: 2_000_000)
+        let t1 = t0.addingTimeInterval(30)
+
+        XCTAssertNil(clock.dwellSeconds(now: t0), "first beat observed by a fresh clock has no prior transition")
+        XCTAssertEqual(clock.dwellSeconds(now: t1), 30, "the clock must remember the PREVIOUS call's timestamp, not the first")
+    }
+
+    // MARK: Field-name shape — lowercase, no spaces, stable per-beat
+
+    func testReachFieldCanonicalNamesForRepresentativeBeats() {
+        // Pinned canonical forms, including the multi-word cases: the case
+        // name lowercased directly, no separator inserted at camelCase
+        // boundaries.
+        XCTAssertEqual(OnboardingFunnelTelemetry.reachField(.thesis), "telemetry_onboarding_thesis")
+        XCTAssertEqual(OnboardingFunnelTelemetry.reachField(.howItWorks), "telemetry_onboarding_howitworks")
+        XCTAssertEqual(OnboardingFunnelTelemetry.reachField(.familyControls), "telemetry_onboarding_familycontrols")
+        XCTAssertEqual(OnboardingFunnelTelemetry.reachField(.kycCollection), "telemetry_onboarding_kyccollection")
+        XCTAssertEqual(OnboardingFunnelTelemetry.reachField(.charityPicker), "telemetry_onboarding_charitypicker")
+    }
+
+    func testDwellFieldAppendsDwellSSuffixToTheReachField() {
+        XCTAssertEqual(OnboardingFunnelTelemetry.dwellField(.howItWorks), "telemetry_onboarding_howitworks_dwell_s")
+        XCTAssertEqual(
+            OnboardingFunnelTelemetry.dwellField(.howItWorks),
+            OnboardingFunnelTelemetry.reachField(.howItWorks) + "_dwell_s"
+        )
+    }
+
+    func testCompleteFieldConstant() {
+        XCTAssertEqual(OnboardingFunnelTelemetry.completeField, "telemetry_onboarding_complete")
+    }
+
+    func testEveryScreenProducesLowercaseFieldsWithNoSpacesOrDots() {
+        for screen in OnboardingScreen.allCases {
+            let reach = OnboardingFunnelTelemetry.reachField(screen)
+            let dwell = OnboardingFunnelTelemetry.dwellField(screen)
+            for field in [reach, dwell] {
+                XCTAssertEqual(field, field.lowercased(), "\(field) is not fully lowercase")
+                XCTAssertFalse(field.contains(" "), "\(field) leaked a space")
+                XCTAssertFalse(field.contains("."), "flat field must not be dotted: \(field)")
+                XCTAssertTrue(field.hasPrefix("telemetry_onboarding_"), "\(field) lost the shared prefix")
+            }
+        }
+    }
+
+    func testBeatKeyIsStableAcrossRepeatedCalls() {
+        XCTAssertEqual(OnboardingFunnelTelemetry.beatKey(.redirect), OnboardingFunnelTelemetry.beatKey(.redirect))
+    }
+
+    // MARK: Complete — fires exactly once (marker dedup)
+
+    func testRecordCompleteIfNeededFiresExactlyOnce() {
+        XCTAssertNil(defaults.object(forKey: OnboardingFunnelTelemetry.completeRecordedKey), "no marker before the first call")
+
+        let firstCallRecorded = OnboardingFunnelTelemetry.recordCompleteIfNeeded(defaults: defaults)
+        XCTAssertTrue(firstCallRecorded, "the first completion in this member's lifetime must record")
+        XCTAssertTrue(defaults.bool(forKey: OnboardingFunnelTelemetry.completeRecordedKey), "marker must be set after recording")
+
+        let secondCallRecorded = OnboardingFunnelTelemetry.recordCompleteIfNeeded(defaults: defaults)
+        XCTAssertFalse(secondCallRecorded, "a second completion (re-onboarding without a fresh member) must be a no-op")
+
+        let thirdCallRecorded = OnboardingFunnelTelemetry.recordCompleteIfNeeded(defaults: defaults)
+        XCTAssertFalse(thirdCallRecorded, "dedup must hold across more than two calls")
+    }
+
+    func testRecordCompleteIfNeededMarkerIsPerDefaultsInstance() {
+        // A fresh member (or a fresh App Group after account deletion, which
+        // purges every key including this marker) must be able to record
+        // again — the dedup is scoped to the marker, not to the process.
+        let otherSuiteName = "OnboardingFunnelTelemetryTests.other"
+        let otherDefaults = UserDefaults(suiteName: otherSuiteName)!
+        otherDefaults.removePersistentDomain(forName: otherSuiteName)
+        defer { otherDefaults.removePersistentDomain(forName: otherSuiteName) }
+
+        XCTAssertTrue(OnboardingFunnelTelemetry.recordCompleteIfNeeded(defaults: defaults))
+        XCTAssertTrue(OnboardingFunnelTelemetry.recordCompleteIfNeeded(defaults: otherDefaults),
+                       "a distinct defaults instance (fresh member) must not be blocked by another member's marker")
+    }
+}
