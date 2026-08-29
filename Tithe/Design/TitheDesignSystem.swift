@@ -1030,6 +1030,15 @@ enum TitheType {
     /// figures the comp specifies — `Font.custom` alone can't bake that in.
     static let display68 = Font.custom(Face.regular, size: 68, relativeTo: .largeTitle)
 
+    /// `CountdownDial`'s center "H:MM" figure (shield §4.4) — 58pt, tabular.
+    /// A dedicated dial-figure role rather than reusing `display68` scaled
+    /// down: the dial is a fixed 296×296 ring, so its center label has its
+    /// own ceiling (how large the text can grow before it collides with the
+    /// tick ring) independent of `display68`'s, which answers to a
+    /// full-screen layout instead. Apply `.monospacedDigit()` at the call
+    /// site, same as `display68`.
+    static let dialFigure58 = Font.custom(Face.regular, size: 58, relativeTo: .largeTitle)
+
     /// Screen headline, standard weight — 32pt.
     static let title32 = Font.custom(Face.regular, size: 32, relativeTo: .title)
 

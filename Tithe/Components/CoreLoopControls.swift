@@ -280,3 +280,261 @@ struct HoldToConfirm: View {
         fire()
     }
 }
+
+// MARK: - DialModel (CountdownDial tick math, spec §4.4)
+
+/// Pure tick math backing `CountdownDial` (spec §4.4 — 60 ticks at 6°
+/// spacing). Given the session's `total` and `remaining` duration in
+/// minutes, this computes how many of the 60 ticks read as "elapsed" and
+/// formats the center "H:MM" label. A plain value type — no view, no
+/// `Date`/`Timer` — so `CoreLoopControlsTests` can pin the tick count,
+/// per-tick length/opacity, and center-string format directly, the same way
+/// `SlideCommitModel`/`HoldConfirmModel` isolate their gate math above.
+struct DialModel {
+    /// Number of ticks around the ring — locked at 60 per spec §4.4.
+    static let tickCount = 60
+
+    /// Total session duration, in minutes.
+    let total: Double
+    /// Remaining duration, in minutes. May exceed `total` transiently (a
+    /// deadline nudged later) — `elapsedTickCount` clamps that back to 0
+    /// elapsed instead of going negative.
+    let remaining: Double
+
+    /// How many of the 60 ticks read as elapsed (ink@0.66) vs. remaining
+    /// (ink@0.16) — `floor(elapsedFraction * 60)`, clamped 0...60.
+    let elapsedTickCount: Int
+
+    init(total: Double, remaining: Double) {
+        self.total = total
+        self.remaining = remaining
+        let elapsedFraction: Double
+        if total > 0 {
+            elapsedFraction = 1 - (remaining / total)
+        } else {
+            // No well-defined fraction for a zero/negative total — a fully
+            // drained `remaining` reads as fully elapsed, anything else as
+            // not-yet-started, rather than dividing by zero.
+            elapsedFraction = remaining <= 0 ? 1 : 0
+        }
+        let clamped = min(1, max(0, elapsedFraction))
+        elapsedTickCount = min(Self.tickCount, max(0, Int(floor(clamped * Double(Self.tickCount)))))
+    }
+
+    /// Tick length in points — every 5th tick (0, 5, 10, ...) is the long
+    /// 13px mark; the rest are 8px (spec §4.4). Pure function of the index
+    /// alone, independent of elapsed state — this is the rule the brief's
+    /// mutant drops (all ticks 8px) to confirm `testDialModelTickLengths`
+    /// actually exercises it.
+    func length(forTick index: Int) -> CGFloat {
+        index % 5 == 0 ? 13 : 8
+    }
+
+    /// Tick opacity — `index < elapsedTickCount` reads as elapsed (ink@0.66),
+    /// otherwise remaining (ink@0.16). Spec §4.4.
+    func opacity(forTick index: Int) -> Double {
+        index < elapsedTickCount ? 0.66 : 0.16
+    }
+
+    /// Minute-precision "H:MM" center label — no seconds; hours may be 0.
+    /// Exposed as a `static` function (not just an instance property) so
+    /// tests can pin the format directly against a bare minute value
+    /// without constructing a full total/remaining pair.
+    static func formatCenter(minutes: Double) -> String {
+        let wholeMinutes = max(0, Int(minutes.rounded(.down)))
+        let hours = wholeMinutes / 60
+        let mins = wholeMinutes % 60
+        return "\(hours):\(String(format: "%02d", mins))"
+    }
+
+    /// The center label for this model's own `remaining` duration.
+    var centerString: String {
+        Self.formatCenter(minutes: remaining)
+    }
+}
+
+// MARK: - CountdownDial (shield's active-session dial, spec §4.4)
+
+/// The shield screen's centerpiece: a 296×296 ring of 60 tick marks (spec
+/// §4.4) with the remaining time as "H:MM" in the center, under a caller-
+/// supplied caption (e.g. "left to reclaim" — that copy pin lives with the
+/// shield screen task, not this shared component). Tick math lives entirely
+/// in `DialModel` above; this view is a thin renderer over it.
+struct CountdownDial: View {
+    /// Total session duration, in minutes.
+    let total: Double
+    /// Remaining duration, in minutes.
+    let remaining: Double
+    /// Caption under the center figure (e.g. "left to reclaim").
+    let subtitle: String
+
+    private static let size: CGFloat = 296
+    /// Distance from center to a tick's OUTER end, inset from the full
+    /// 296×296 frame so even the longest (13px) tick stays inside it.
+    private static let tickRadius: CGFloat = size / 2 - 4
+
+    private var model: DialModel { DialModel(total: total, remaining: remaining) }
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<DialModel.tickCount, id: \.self) { index in
+                tick(at: index)
+            }
+            VStack(spacing: 6) {
+                Text(model.centerString)
+                    .font(TitheType.dialFigure58)
+                    .monospacedDigit()
+                    .foregroundColor(TitheDark.ink)
+                Text(subtitle)
+                    .font(TitheType.caption)
+                    .foregroundColor(TitheDark.ink70)
+            }
+        }
+        .frame(width: Self.size, height: Self.size)
+        // One accessible element carrying both the figure and the caption —
+        // VoiceOver shouldn't have to swipe between 61 separate tick views
+        // and a two-line label to get "1:12 left to reclaim."
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(model.centerString) \(subtitle)"))
+    }
+
+    private func tick(at index: Int) -> some View {
+        let length = model.length(forTick: index)
+        return Capsule()
+            .fill(TitheDark.ink.opacity(model.opacity(forTick: index)))
+            .frame(width: 2, height: length)
+            .offset(y: -(Self.tickRadius - length / 2))
+            .rotationEffect(.degrees(Double(index) * 6))
+    }
+}
+
+// MARK: - FactCell (labeled fact tile, spec §4.3 commitReview)
+
+/// A single "eyebrow over value" fact — commitReview's three FactCells
+/// (spec §4.3: "YOU SET THE VALUE" / "$25", etc.), but generic enough for
+/// any core-loop screen that needs the same label/value pairing.
+///
+/// Value uses the `title32` role: large enough to read as a compact
+/// headline for a short numeric value like "$25", while a longer sentence
+/// value ("only if you end early") still fits at standard Dynamic Type size
+/// and only wraps under AX enlargement — `lineLimit(2)` +
+/// `fixedSize(horizontal: false, vertical: true)` below is exactly that
+/// two-line collapse (spec §5's Dynamic Type contract).
+struct FactCell: View {
+    let eyebrow: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(eyebrow.uppercased())
+                .font(TitheType.eyebrow11)
+                .tracking(TitheType.Tracking.eyebrow11)
+                .foregroundColor(TitheDark.ink62)
+            Text(value)
+                .font(TitheType.title32)
+                .foregroundColor(TitheDark.ink)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        // One accessible element ("you set the value, $25") rather than two
+        // VoiceOver stops for a single fact.
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - ProtoPill (small labeled pill)
+
+/// A small labeled pill on the dark ground — tile surface, hairline stroke,
+/// caption type. Mirrors the prototype's path-pill treatment without
+/// carrying any of that comp's path-specific behavior (selection state,
+/// icon, etc.) — just the shared visual shell, kept minimal per YAGNI.
+struct ProtoPill: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(TitheType.caption)
+            .foregroundColor(TitheDark.ink80)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(
+                Capsule()
+                    .fill(TitheDark.tile)
+                    .overlay(Capsule().strokeBorder(TitheDark.hairline, lineWidth: 1))
+            )
+    }
+}
+
+// MARK: - SwipeDeck (vertical-scroll-reserving card deck, spec §5)
+
+/// A generic horizontal-paging card deck, built now with NO consumer this
+/// slice (a future task wires a screen to it). Per spec §5 ("SwipeDeck
+/// reserves vertical for scroll"), its drag gesture only claims the touch
+/// stream once a drag is horizontal-dominant — a vertical-dominant drag
+/// leaves the gesture's state untouched, so the touch stream stays
+/// available to an ancestor `ScrollView`. This is the same
+/// `.highPriorityGesture` construct `SlideToCommit` already uses
+/// (`AppControls.swift`) to claim a horizontal drag on a screen with no
+/// competing horizontal gesture; here it's additionally gated on direction
+/// so a vertical scroll isn't blocked the way an ungated `highPriorityGesture`
+/// would block it.
+///
+/// Kept intentionally minimal (YAGNI) — no configuration surface beyond the
+/// cards themselves and an index binding; no page indicator, no spacing
+/// knob, no programmatic animation override.
+struct SwipeDeck<Content: View>: View {
+    @Binding var index: Int
+    let cardCount: Int
+    let content: (Int) -> Content
+
+    @GestureState private var dragOffset: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(index: Binding<Int>, cardCount: Int, @ViewBuilder content: @escaping (Int) -> Content) {
+        self._index = index
+        self.cardCount = cardCount
+        self.content = content
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            HStack(spacing: 0) {
+                ForEach(0..<cardCount, id: \.self) { i in
+                    content(i)
+                        .frame(width: width)
+                }
+            }
+            .offset(x: -CGFloat(index) * width + dragOffset)
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 12)
+                    .updating($dragOffset) { value, state, _ in
+                        guard isHorizontalDominant(value) else { return }
+                        state = value.translation.width
+                    }
+                    .onEnded { value in
+                        guard isHorizontalDominant(value) else { return }
+                        let threshold = width * 0.3
+                        var newIndex = index
+                        if value.translation.width < -threshold, index < cardCount - 1 {
+                            newIndex += 1
+                        } else if value.translation.width > threshold, index > 0 {
+                            newIndex -= 1
+                        }
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85)) {
+                            index = newIndex
+                        }
+                    }
+            )
+            .animation(reduceMotion ? nil : .interactiveSpring(), value: dragOffset)
+        }
+        .clipped()
+    }
+
+    /// A drag only belongs to this deck once its horizontal translation
+    /// outpaces its vertical translation — otherwise it's a scroll gesture
+    /// meant for the parent, per spec §5.
+    private func isHorizontalDominant(_ value: DragGesture.Value) -> Bool {
+        abs(value.translation.width) > abs(value.translation.height)
+    }
+}

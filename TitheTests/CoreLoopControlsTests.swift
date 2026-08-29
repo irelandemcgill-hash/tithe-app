@@ -162,4 +162,64 @@ final class CoreLoopControlsTests: XCTestCase {
         XCTAssertTrue(h.fired, "invalidate must not un-fire a completed hold")
         XCTAssertEqual(h.progress, 1)
     }
+
+    // MARK: - DialModel — tick math (Task 4 brief, spec §4.4)
+    //
+    // `CountdownDial` (296×296, 60 ticks at 6° spacing) delegates all of its
+    // tick-count/length/opacity/center-string math to `DialModel` so it's
+    // pinned here without a view or the simulator's rendering pipeline.
+
+    /// The brief's halfway case: 120 total minutes, 60 remaining → half the
+    /// ring (30 of 60 ticks) reads as elapsed.
+    func testDialModelElapsedTickCountHalfway() {
+        let m = DialModel(total: 120, remaining: 60)
+        XCTAssertEqual(m.elapsedTickCount, 30)
+    }
+
+    /// Zero remaining means the session is fully spent — all 60 ticks read
+    /// as elapsed, not 59 (floor of exactly 1.0 * 60 must not underflow).
+    func testDialModelElapsedTickCountAtZeroRemaining() {
+        let m = DialModel(total: 120, remaining: 0)
+        XCTAssertEqual(m.elapsedTickCount, 60)
+    }
+
+    /// A session that hasn't started yet (remaining == total) shows zero
+    /// elapsed ticks.
+    func testDialModelElapsedTickCountWhenRemainingEqualsTotal() {
+        let m = DialModel(total: 90, remaining: 90)
+        XCTAssertEqual(m.elapsedTickCount, 0)
+    }
+
+    /// `remaining` exceeding `total` (e.g. a deadline nudged later) must
+    /// clamp to 0 elapsed rather than going negative.
+    func testDialModelElapsedTickCountClampsWhenRemainingExceedsTotal() {
+        let m = DialModel(total: 60, remaining: 90)
+        XCTAssertEqual(m.elapsedTickCount, 0)
+    }
+
+    /// Every 5th tick (0, 5, ...) is the long 13px mark; the rest are 8px.
+    /// This is the mutant the brief calls out: dropping the every-5th rule
+    /// (all ticks 8px) must fail this test.
+    func testDialModelTickLengths() {
+        let m = DialModel(total: 120, remaining: 60)
+        XCTAssertEqual(m.length(forTick: 0), 13)
+        XCTAssertEqual(m.length(forTick: 5), 13)
+        XCTAssertEqual(m.length(forTick: 59), 8)
+    }
+
+    /// Opacity splits exactly at the elapsed/remaining boundary: the tick
+    /// just before `elapsedTickCount` reads elapsed (0.66); the tick at
+    /// `elapsedTickCount` reads remaining (0.16).
+    func testDialModelTickOpacitySplitsAroundElapsedBoundary() {
+        let m = DialModel(total: 120, remaining: 60) // elapsedTickCount == 30
+        XCTAssertEqual(m.opacity(forTick: 29), 0.66)
+        XCTAssertEqual(m.opacity(forTick: 30), 0.16)
+    }
+
+    /// Center-string format is minute precision, "H:MM", no seconds — pinned
+    /// against both a >1hr and a <1hr value (hours may be 0).
+    func testDialModelCenterStringFormatsMinutePrecision() {
+        XCTAssertEqual(DialModel.formatCenter(minutes: 72), "1:12")
+        XCTAssertEqual(DialModel.formatCenter(minutes: 47), "0:47")
+    }
 }
