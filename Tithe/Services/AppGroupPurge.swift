@@ -63,7 +63,16 @@ enum AppGroupPurge {
     }
 
     /// Removes every Tithe key from the suite.
+    ///
+    /// Rekeys `ConsequenceTelemetry`'s legacy July 2026 keys under the
+    /// `tithe.` prefix FIRST (2026-08-29): those shipped unprefixed, so the
+    /// prefix sweep alone cannot see them, and the lazy migration at the
+    /// telemetry call sites is not guaranteed to have run by the time a
+    /// member deletes their account. Migrating here makes the founder
+    /// ruling structural — the sweep below then removes them like any
+    /// other Tithe key, no matter which features the member ever touched.
     static func everything(in defaults: UserDefaults = AppGroup.defaults) {
+        ConsequenceTelemetry.migrateLegacyKeysIfNeeded(defaults: defaults)
         for key in visibleTitheKeys(in: defaults) {
             defaults.removeObject(forKey: key)
         }

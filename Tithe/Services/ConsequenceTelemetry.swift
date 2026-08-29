@@ -22,7 +22,7 @@ import FirebaseFirestore
 ///   so it can never alter money behavior.
 enum ConsequenceTelemetry {
 
-    enum Event: String {
+    enum Event: String, CaseIterable {
         case armed
         case fired
         case rearmed
@@ -33,8 +33,69 @@ enum ConsequenceTelemetry {
     }
 
     /// Marker set on fire and consumed by the next session start (which then
-    /// records as `.rearmed` instead of `.armed`).
-    static let lastFiredKey = "telemetry.lastFiredAt"
+    /// records as `.rearmed` instead of `.armed`). `tithe.`-prefixed
+    /// (2026-08-29, previously bare "telemetry.lastFiredAt") so
+    /// `AppGroupPurge.everything()` — which sweeps by that exact prefix —
+    /// actually removes it on account deletion; see the legacy-key
+    /// migration below for how the July 2026 shape carries over.
+    static let lastFiredKey = "tithe.telemetry.lastFiredAt"
+
+    // MARK: - Legacy-key migration (2026-08-29)
+
+    /// The shapes these keys shipped with in July 2026 — no `tithe.` prefix,
+    /// so `AppGroupPurge.everything()`'s prefix sweep left them behind on
+    /// account deletion, violating the founder ruling "nothing survives
+    /// account deletion" (2026-08-13). Frozen literals, deliberately: the
+    /// legacy set can never grow, so it is spelled out rather than derived
+    /// from the live key builders it no longer matches.
+    private static let legacyLastFiredKey = "telemetry.lastFiredAt"
+
+    private static func legacyLocalKey(_ event: Event, _ method: TitheMethod?) -> String {
+        "telemetry.\(event.rawValue).\(methodKey(method))"
+    }
+
+    /// The frozen July 2026 method buckets — every value `methodKey` could
+    /// produce when the legacy keys were live.
+    private static let legacyMethodBuckets: [TitheMethod?] = [.future, .cause, .wellbeing, nil]
+
+    /// One-time read-old/write-new/delete-old rekey under the `tithe.`
+    /// prefix. Idempotent with no done-marker: deleting the legacy keys IS
+    /// the done-flag, so after the first pass every check below no-ops.
+    /// Called from every entry point that reads or writes these keys, AND
+    /// from `AppGroupPurge.everything()` — the caller that actually makes
+    /// the account-deletion guarantee structural rather than best-effort,
+    /// since the lazy call sites here may never have fired by the time a
+    /// member deletes their account. Counters merge additively
+    /// (a count already accumulated under the new key is never clobbered),
+    /// and the fired marker copies over only when no new-shape marker
+    /// exists, so the armed-vs-rearmed gate sees a July build's fire
+    /// exactly as if it had been recorded under the new key.
+    ///
+    /// Not synchronized, deliberately: every caller today is confined to
+    /// `@MainActor` services (ConsequenceService, SessionService) or the
+    /// purge path. If a future call site runs off the main actor, the
+    /// merge-then-delete sequence needs a fence before "legacy key gone"
+    /// can be trusted as one.
+    static func migrateLegacyKeysIfNeeded(defaults: UserDefaults = AppGroup.defaults) {
+        if let legacyFiredAt = defaults.object(forKey: legacyLastFiredKey) {
+            if defaults.object(forKey: lastFiredKey) == nil {
+                defaults.set(legacyFiredAt, forKey: lastFiredKey)
+            }
+            defaults.removeObject(forKey: legacyLastFiredKey)
+        }
+        for event in Event.allCases {
+            for method in legacyMethodBuckets {
+                let legacyKey = legacyLocalKey(event, method)
+                guard defaults.object(forKey: legacyKey) != nil else { continue }
+                let newKey = localKey(event, method)
+                defaults.set(
+                    defaults.integer(forKey: newKey) + defaults.integer(forKey: legacyKey),
+                    forKey: newKey
+                )
+                defaults.removeObject(forKey: legacyKey)
+            }
+        }
+    }
 
     // MARK: - Call-site API
 
@@ -43,6 +104,7 @@ enum ConsequenceTelemetry {
     /// rearmed from its own marker and reads the member's method from the
     /// same App-Group key the app persists it under.
     static func recordSessionStart(defaults: UserDefaults = AppGroup.defaults) {
+        migrateLegacyKeysIfNeeded(defaults: defaults)
         let method = storedMethod(defaults: defaults)
         if defaults.object(forKey: lastFiredKey) != nil {
             defaults.removeObject(forKey: lastFiredKey)
@@ -54,6 +116,7 @@ enum ConsequenceTelemetry {
 
     /// Fire call site (ConsequenceService.trigger, post-dedup-guard).
     static func recordFired(method: TitheMethod?, defaults: UserDefaults = AppGroup.defaults) {
+        migrateLegacyKeysIfNeeded(defaults: defaults)
         defaults.set(Date(), forKey: lastFiredKey)
         record(.fired, method: method, defaults: defaults)
     }
@@ -93,8 +156,10 @@ enum ConsequenceTelemetry {
         }
     }
 
+    /// `tithe.`-prefixed (2026-08-29, previously bare "telemetry.…") for the
+    /// same `AppGroupPurge` reason as `lastFiredKey` above.
     static func localKey(_ event: Event, _ method: TitheMethod?) -> String {
-        "telemetry.\(event.rawValue).\(methodKey(method))"
+        "tithe.telemetry.\(event.rawValue).\(methodKey(method))"
     }
 
     /// Flat (underscore) field name — deliberately not a nested map and not
@@ -103,13 +168,18 @@ enum ConsequenceTelemetry {
         "telemetry_\(event.rawValue)_\(methodKey(method))"
     }
 
+    /// Not a pure read: also runs the one-time legacy-key migration above,
+    /// so a count persisted by the July 2026 build is visible here without
+    /// requiring a write to have migrated it first.
     static func localCount(_ event: Event, method: TitheMethod?, defaults: UserDefaults = AppGroup.defaults) -> Int {
-        defaults.integer(forKey: localKey(event, method))
+        migrateLegacyKeysIfNeeded(defaults: defaults)
+        return defaults.integer(forKey: localKey(event, method))
     }
 
     // MARK: - Internals
 
     static func record(_ event: Event, method: TitheMethod?, defaults: UserDefaults = AppGroup.defaults) {
+        migrateLegacyKeysIfNeeded(defaults: defaults)
         let key = localKey(event, method)
         defaults.set(defaults.integer(forKey: key) + 1, forKey: key)
         mirrorToFirestore(event, method: method)
@@ -168,10 +238,10 @@ enum OnboardingFunnelTelemetry {
 
     /// Marker consumed at most once per member — mirrors
     /// `ConsequenceTelemetry.lastFiredKey`'s marker style. `tithe.`-prefixed
-    /// (unlike `lastFiredKey`, an inherited quirk of the shipped pattern
-    /// this task does not touch) so `AppGroupPurge.everything()` — which
-    /// sweeps by that exact prefix, not a maintained key list, see its own
-    /// doc comment — actually removes it. Verified, not assumed: an
+    /// (as `lastFiredKey` also is since the 2026-08-29 legacy-key rekey
+    /// above) so `AppGroupPurge.everything()` — which sweeps by that exact
+    /// prefix, not a maintained key list, see its own doc comment —
+    /// actually removes it. Verified, not assumed: an
     /// earlier draft of this key used the same unprefixed shape as
     /// `lastFiredKey` and `AppGroupPurgeTests`-style enumeration would have
     /// silently missed it, letting the completion marker outlive account
