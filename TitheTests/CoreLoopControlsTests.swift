@@ -113,4 +113,53 @@ final class CoreLoopControlsTests: XCTestCase {
         h.tick(elapsed: 0.45)
         XCTAssertEqual(h.progress, 0.5, accuracy: 0.0001)
     }
+
+    // MARK: - HoldConfirmModel — cancellation (view disappearance mid-hold)
+    //
+    // `HoldToConfirm` schedules its completion via `DispatchQueue.asyncAfter`,
+    // which keeps running even if the hosting view disappears mid-hold (a
+    // phase change dismissing the exit-chain cover this control lives on,
+    // for instance) with no `.onEnded` ever firing to catch it the way a
+    // normal release does. `invalidate()` is the model-level guarantee this
+    // can't misfire: it bumps `generation` so a `tick` call that arrives
+    // after invalidation — even from that already-scheduled completion — can
+    // never fire the control. These tests drive that contract directly,
+    // independent of the view's `.onDisappear` wiring.
+
+    /// The exact scenario the fix addresses: a hold begins, is invalidated
+    /// (simulating the hosting view disappearing before the gesture ends),
+    /// and a `tick` call for the full duration — exactly what a stale
+    /// scheduled completion would still deliver — must not fire it.
+    func testHoldConfirmInvalidateCancelsInFlightHold() {
+        var h = HoldConfirmModel(duration: 0.9)
+        h.beginHold()
+        h.invalidate()
+        h.tick(elapsed: 0.9)
+        XCTAssertFalse(h.fired, "an invalidated hold must never fire, even if ticked to completion")
+        XCTAssertEqual(h.progress, 0)
+    }
+
+    /// A fresh press after a cancellation must work normally — `invalidate()`
+    /// permanently disabling the model would be its own regression.
+    func testHoldConfirmBeginHoldResumesAfterInvalidate() {
+        var h = HoldConfirmModel(duration: 0.9)
+        h.beginHold()
+        h.invalidate()
+        h.beginHold() // a new press, after the prior hold was cancelled
+        h.tick(elapsed: 0.9)
+        XCTAssertTrue(h.fired, "a new hold started after invalidation must still be able to fire")
+    }
+
+    /// `invalidate()` must not un-fire an already-completed hold — a late
+    /// disappearance after the gesture already succeeded is a no-op.
+    func testHoldConfirmInvalidateDoesNotUnfire() {
+        var h = HoldConfirmModel(duration: 0.9)
+        h.beginHold()
+        h.tick(elapsed: 0.9)
+        XCTAssertTrue(h.fired)
+
+        h.invalidate()
+        XCTAssertTrue(h.fired, "invalidate must not un-fire a completed hold")
+        XCTAssertEqual(h.progress, 1)
+    }
 }

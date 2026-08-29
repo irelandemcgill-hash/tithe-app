@@ -77,12 +77,26 @@ struct SlideCommitModel {
 /// owns the 900ms fire math so XCTest can pin it without a timer or a view.
 struct HoldConfirmModel {
     /// 0...1 — how far through `duration` the current (or most recent) hold
-    /// has progressed. Reset to 0 by `releaseEarly()` unless already fired.
+    /// has progressed. Reset to 0 by `releaseEarly()`/`invalidate()` unless
+    /// already fired.
     private(set) var progress: Double = 0
     /// True once `tick(elapsed:)` has observed `elapsed >= duration`.
-    /// Latches — once set, `tick`/`releaseEarly` are no-ops, so a lingering
-    /// gesture callback after completion can't reset or re-fire the control.
+    /// Latches — once set, `tick`/`releaseEarly`/`invalidate` are no-ops, so
+    /// a lingering gesture callback after completion can't reset or re-fire
+    /// the control.
     private(set) var fired: Bool = false
+
+    /// Bumped by `invalidate()` — e.g. the hosting view disappearing
+    /// mid-hold (a phase change dismissing the exit-chain cover this control
+    /// lives on, for instance). `tick(elapsed:)` only advances/fires while
+    /// `activeGeneration` matches `generation`; `invalidate()` desyncs them,
+    /// so a `tick` call that arrives after invalidation — e.g. from a
+    /// `DispatchQueue.asyncAfter` completion the view scheduled before the
+    /// gesture was cancelled and could only best-effort cancel — can never
+    /// fire against it. Starts equal so a fresh model ticks normally with no
+    /// explicit `beginHold()` required.
+    private(set) var generation: Int = 0
+    private var activeGeneration: Int = 0
 
     /// Seconds the gesture must be held to fire. Locked at 900ms per spec
     /// §4.6, injectable (default 0.9) so a view config stays pinnable.
@@ -92,10 +106,19 @@ struct HoldConfirmModel {
         self.duration = duration
     }
 
-    /// Called continuously while the hold gesture is active with the total
-    /// elapsed hold time in seconds. Fires exactly at `elapsed >= duration`.
-    mutating func tick(elapsed: Double) {
+    /// Marks the start of a hold, resyncing to the current generation. The
+    /// view calls this when the gesture begins — including a fresh press
+    /// after a prior hold was cancelled by `invalidate()`. No-op once fired.
+    mutating func beginHold() {
         guard !fired else { return }
+        activeGeneration = generation
+    }
+
+    /// Called continuously while the hold gesture is active with the total
+    /// elapsed hold time in seconds. Fires exactly at `elapsed >= duration`
+    /// — but only for a hold whose generation hasn't been invalidated.
+    mutating func tick(elapsed: Double) {
+        guard !fired, activeGeneration == generation else { return }
         progress = duration > 0 ? min(elapsed / duration, 1) : 1
         if elapsed >= duration {
             fired = true
@@ -108,6 +131,18 @@ struct HoldConfirmModel {
     /// already fired.
     mutating func releaseEarly() {
         guard !fired else { return }
+        progress = 0
+    }
+
+    /// Cancels any hold in flight — bumps `generation` so a `tick` call that
+    /// captured the prior generation (a scheduled completion callback the
+    /// view could only best-effort cancel) can never fire against it, and
+    /// resets the visible progress. Call when the hosting view disappears
+    /// mid-hold. No-op once already fired (a completed hold can't be
+    /// un-fired by a late disappearance).
+    mutating func invalidate() {
+        guard !fired else { return }
+        generation += 1
         progress = 0
     }
 }
@@ -125,7 +160,7 @@ struct HoldConfirmModel {
 /// exit chain (spec §4.6): nothing else in the core-loop screens uses rouge.
 struct HoldToConfirm: View {
     var label: String = "Hold to step away"
-    var duration: Double = 0.9
+    let duration: Double
     let onConfirm: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -135,8 +170,12 @@ struct HoldToConfirm: View {
     /// while the model stays a plain, non-animated value the timer callback
     /// updates in one shot at completion.
     @State private var visualProgress: CGFloat = 0
-    /// Bumped on every press-down/release so a delayed completion callback
-    /// from a superseded press can recognize it's stale and no-op.
+    /// Bumped on every press-down/release/cancel so a delayed completion
+    /// callback from a superseded press can recognize it's stale and no-op.
+    /// This is a VIEW-level convenience only, scoped to a single live view
+    /// instance — the actual cross-lifetime guarantee (a hold can't fire
+    /// after the view disappears) is `HoldConfirmModel`'s own generation
+    /// counter, invalidated in `.onDisappear` below.
     @State private var pressToken = UUID()
 
     init(label: String = "Hold to step away", duration: Double = 0.9, onConfirm: @escaping () -> Void) {
@@ -169,7 +208,7 @@ struct HoldToConfirm: View {
         .frame(height: pillHeight)
         .gesture(
             DragGesture(minimumDistance: 0)
-                .onChanged { _ in beginHold() }
+                .onChanged { _ in startHold() }
                 .onEnded { _ in endHold() }
         )
         .accessibilityElement(children: .ignore)
@@ -179,10 +218,20 @@ struct HoldToConfirm: View {
         // activation (double-tap) fires immediately, the accessible
         // equivalent SlideToAct establishes for its own non-drag path.
         .accessibilityAction { performHoldViaVoiceOver() }
+        // The hosting screen can be torn down mid-hold from OUTSIDE this
+        // view's own gesture — e.g. a phase change dismissing the cover this
+        // control lives on in the exit chain, with no `.onEnded` ever
+        // firing. Without this, the `DispatchQueue.asyncAfter` completion
+        // `startHold()` schedules below would still land after `duration`
+        // and fire `onConfirm()` against a dead call site. `invalidate()`
+        // desyncs the model's generation so that completion's `tick` call
+        // becomes a guaranteed no-op even though it still runs.
+        .onDisappear { cancelHold() }
     }
 
-    private func beginHold() {
+    private func startHold() {
         guard !model.fired, visualProgress == 0 else { return }
+        model.beginHold()
         let token = UUID()
         pressToken = token
         withAnimation(reduceMotion ? nil : .linear(duration: duration)) {
@@ -204,6 +253,19 @@ struct HoldToConfirm: View {
         }
     }
 
+    /// The disappearance path: unlike `endHold()`, there is no gesture-end
+    /// event to hang this on, so it runs from `.onDisappear` instead.
+    /// `model.invalidate()` is the real guarantee (guards `tick` even if a
+    /// scheduled completion still runs); resetting `pressToken`/
+    /// `visualProgress` is just tidy state for a view instance that might
+    /// still be alive (e.g. scrolled off-screen, not actually deallocated).
+    private func cancelHold() {
+        guard !model.fired else { return }
+        pressToken = UUID()
+        model.invalidate()
+        visualProgress = 0
+    }
+
     private func fire() {
         visualProgress = 1
         TitheHaptics.holdComplete()
@@ -212,6 +274,7 @@ struct HoldToConfirm: View {
 
     private func performHoldViaVoiceOver() {
         guard !model.fired else { return }
+        model.beginHold()
         model.tick(elapsed: duration)
         visualProgress = 1
         fire()
