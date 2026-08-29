@@ -1,9 +1,7 @@
 [
   {
-    "_note": "userA — revisit case: bounces back and forth on howItWorks (3 visits) and drops at the paywall, never completes. Also carries an unrecognized field (a hypothetical new OnboardingScreen case not yet known to this script) to exercise the UNRECOGNIZED FIELDS warning.",
+    "_note": "userA — revisit case: bounces back and forth on howItWorks (3 visits) and drops at the paywall, never completes. Also carries an unrecognized field (a hypothetical new OnboardingScreen case not yet known to this script) to exercise the UNRECOGNIZED FIELDS warning. No telemetry_onboarding_manifesto field — that beat is structurally unrecordable in production (see funnel-report.mjs header comment); thesis_dwell_s (40) is the true time-on-manifesto figure, since dwell is stamped on arrival and manifesto -> thesis is the only edge out of the cold open.",
     "telemetry_onboarding_futurebeat": 1,
-    "telemetry_onboarding_manifesto": 1,
-    "telemetry_onboarding_manifesto_dwell_s": 12,
     "telemetry_onboarding_thesis": 1,
     "telemetry_onboarding_thesis_dwell_s": 40,
     "telemetry_onboarding_problem": 1,
@@ -32,9 +30,7 @@
     "telemetry_onboarding_paywall_dwell_s": 500
   },
   {
-    "_note": "userB — pre-auth-only shape: only the pre-signIn beats ever got flushed; nothing past algorithmAudit, no complete field. Also revisits tagline once.",
-    "telemetry_onboarding_manifesto": 1,
-    "telemetry_onboarding_manifesto_dwell_s": 8,
+    "_note": "userB — pre-auth-only shape: only the pre-signIn beats ever got flushed; nothing past algorithmAudit, no complete field. Also revisits tagline once. IMPORTANT: telemetry_onboarding_algorithmaudit_dwell_s (300) is stamped on ARRIVAL at algorithmAudit, so it's time spent on the PRECEDING screen, theDeal — not time spent inside the audit. Read naively this looks like an audit stall; under the true dwell-attribution semantics it's a theDeal stall.",
     "telemetry_onboarding_thesis": 1,
     "telemetry_onboarding_thesis_dwell_s": 22,
     "telemetry_onboarding_problem": 1,
@@ -53,9 +49,7 @@
     "telemetry_onboarding_algorithmaudit_dwell_s": 300
   },
   {
-    "_note": "userC — completer: full run down the savings (future) branch, single visit per beat, completes.",
-    "telemetry_onboarding_manifesto": 1,
-    "telemetry_onboarding_manifesto_dwell_s": 10,
+    "_note": "userC — completer: full run down the savings (future) branch, single visit per beat, completes. No telemetry_onboarding_manifesto field, same reason as userA.",
     "telemetry_onboarding_thesis": 1,
     "telemetry_onboarding_thesis_dwell_s": 30,
     "telemetry_onboarding_problem": 1,

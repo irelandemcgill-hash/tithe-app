@@ -32,9 +32,35 @@
  *     beat is dwell_s / visits for that doc, and the table reports the
  *     MEDIAN of that per-doc mean across members who reached the beat — not
  *     a raw average of the totals, which would be skewed by revisit counts.
+ *   - DWELL IS ATTRIBUTED TO THE BEAT BEFORE THE ONE IT'S NAMED AFTER. The
+ *     writer (`OnboardingFunnelTelemetry.recordBeat`) stamps
+ *     `<to>_dwell_s` on ARRIVAL at `to`, with a value computed as time
+ *     since the PREVIOUS transition — i.e. time spent on the screen the
+ *     member was just on, not time spent at `to` itself. So the number
+ *     shown in a beat's dwell column is really "how long members spent on
+ *     the PRECEDING screen before reaching this one." This script does not
+ *     attempt to re-attribute it to the preceding beat's own row (branch
+ *     merge points — e.g. `paywall`, reached from `linkAccounts`,
+ *     `fitnessConfig`, or `charityPicker` depending on path — would make a
+ *     clean per-beat shift dishonest in its own way, mixing three
+ *     different predecessors' dwell into one row). The column header says
+ *     "Previous Beat" for exactly this reason: read each row's dwell as
+ *     the answer to "how long did members spend on the step immediately
+ *     before this one," not "how long did they spend here."
  *   - `telemetry_onboarding_complete` increments at most once per member by
  *     design (deduped client-side); "completions" below is a count of docs
  *     with that field >= 1, not a sum.
+ *   - `telemetry_onboarding_manifesto` (and its dwell field) is
+ *     STRUCTURALLY ALWAYS ZERO in production: `.manifesto` is the cold
+ *     open, assigned directly to `currentScreen` at app init and on
+ *     `reset()` (Tithe/OnboardingState.swift) — never via the
+ *     `fireScreenTransition` path that triggers `recordBeat`. No routing
+ *     edge in `nextScreen`/`previousScreen` transitions INTO `.manifesto`
+ *     either. A bare "0" here would read as a telemetry gap; the report
+ *     annotates this row explicitly instead. Per the dwell-attribution
+ *     rule above, `thesis`'s dwell column (manifesto -> thesis is the only
+ *     edge out of the cold open) IS the true "time spent on manifesto"
+ *     figure.
  *
  * Any `telemetry_onboarding_*` field NOT in the known beat/complete set
  * (e.g. a new OnboardingScreen case added after this script was last
@@ -234,6 +260,33 @@ function buildSpineRows(docs, spine) {
     });
 }
 
+const DWELL_COLUMN_HEADER = "Median Dwell on Previous Beat (s)";
+
+/** `.manifesto` is structurally unrecordable (see header comment) — its
+ * reach and dwell fields are always 0 in production, not a telemetry gap.
+ * Render it with an explicit annotation instead of a bare, alarming "0". */
+function renderRow(row) {
+  if (row.beatKey === "manifesto") {
+    return [
+      `${row.caseName} *`,
+      `${row.totalVisits} (structural, see *)`,
+      `${row.membersReached} (structural, see *)`,
+      "n/a — see *",
+    ];
+  }
+  return [row.caseName, row.totalVisits, row.membersReached, formatDwell(row.medianMeanDwell)];
+}
+
+const MANIFESTO_FOOTNOTE =
+  "\n* manifesto: reach is structurally always 0 in production — the cold\n" +
+  "  open is assigned directly to currentScreen at app init and on reset()\n" +
+  "  (Tithe/OnboardingState.swift), never through the recordBeat path, and no\n" +
+  "  routing edge transitions INTO .manifesto either. This is not a telemetry\n" +
+  "  gap. Dwell is stamped on arrival (see header comment), so there is no\n" +
+  "  'preceding beat' dwell value that means anything for the cold open —\n" +
+  "  thesis's dwell figure above (manifesto -> thesis is the only edge out)\n" +
+  "  IS the true time-spent-on-manifesto number.";
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
@@ -244,6 +297,9 @@ async function main() {
   const docs = await loadDocs(opts);
   console.log(`Onboarding funnel report — ${docs.length} member doc(s) analyzed`);
   console.log(opts.fixture ? `Source: fixture ${opts.fixture}` : `Source: Firestore project ${opts.project}, collection "users"`);
+  console.log(
+    'NOTE: dwell is stamped on ARRIVAL — a beat\'s dwell column is time spent on the PRECEDING screen, not on the beat itself. See header comment for detail.'
+  );
   console.log("");
 
   // Loud, first thing printed: a field this script doesn't recognize is a
@@ -270,18 +326,19 @@ async function main() {
 
   const spineRows = buildSpineRows(docs, SPINE);
   const spineTable = renderTable(
-    spineRows.map((r) => [r.caseName, r.totalVisits, r.membersReached, formatDwell(r.medianMeanDwell)]),
-    ["Beat", "Visits (total)", "Members Reached", "Median Per-Doc Mean Dwell (s)"]
+    spineRows.map(renderRow),
+    ["Beat", "Visits (total)", "Members Reached", DWELL_COLUMN_HEADER]
   );
   console.log(spineTable);
+  console.log(MANIFESTO_FOOTNOTE);
 
   const orphanRows = buildSpineRows(docs, ORPHANED).filter((r) => r.totalVisits > 0);
   if (orphanRows.length > 0) {
     console.log("\nOther screens observed (orphaned from the live flow — see OnboardingState.swift routing):");
     console.log(
       renderTable(
-        orphanRows.map((r) => [r.caseName, r.totalVisits, r.membersReached, formatDwell(r.medianMeanDwell)]),
-        ["Beat", "Visits (total)", "Members Reached", "Median Per-Doc Mean Dwell (s)"]
+        orphanRows.map(renderRow),
+        ["Beat", "Visits (total)", "Members Reached", DWELL_COLUMN_HEADER]
       )
     );
   }
