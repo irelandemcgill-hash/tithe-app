@@ -217,6 +217,27 @@ enum OnboardingFunnelTelemetry {
         }
     }
 
+    /// Guards `flushPendingIfNeeded` against overlapping flushes (task
+    /// review finding, post-Controller-ruling-4). The buffer is read
+    /// synchronously but cleared only inside `firestoreWriter`'s async
+    /// completion — without this flag, a member advancing beats faster
+    /// than one round trip (slow network, offline-persistence queuing)
+    /// would have a second `recordBeat` re-read the still-uncleared
+    /// buffer and issue a DUPLICATE flush write before the first one's
+    /// completion ever fired, double-counting exactly the pre-auth
+    /// segment this fix exists to protect.
+    ///
+    /// Chosen over a snapshot-and-restore-on-failure approach because it
+    /// is simpler to reason about and to test: the buffer's own
+    /// read/write code is untouched, and the only new state is "is a
+    /// flush currently outstanding," cleared in the completion on BOTH
+    /// the success and failure path (only the buffer's own clear stays
+    /// gated on success). Not `private`: `OnboardingFunnelTelemetryTests`
+    /// resets it directly in `setUp`/`tearDown`, the same posture as
+    /// `currentUserIDProvider`/`firestoreWriter` above — it is
+    /// test-observable state, not part of the public call-site API.
+    static var isFlushInFlight = false
+
     // MARK: - Pure seams (table-tested)
 
     /// Stable per-beat field-name fragment — lowercase, no spaces, derived
@@ -392,10 +413,14 @@ enum OnboardingFunnelTelemetry {
     /// clears the buffer — but ONLY when that write succeeds. A failed
     /// flush leaves the buffer exactly as it was, so the next beat (or the
     /// next app launch, since the buffer lives in the App Group) retries
-    /// it. No-ops instantly when nothing is buffered.
+    /// it. No-ops instantly when nothing is buffered OR when a previous
+    /// flush is still outstanding (`isFlushInFlight`) — see that
+    /// property's doc comment for why the guard exists.
     private static func flushPendingIfNeeded(uid: String, defaults: UserDefaults) {
+        guard !isFlushInFlight else { return }
         let pending = pendingFields(defaults: defaults)
         guard !pending.isEmpty else { return }
+        isFlushInFlight = true
         let fields: [String: Any] = pending.mapValues { FieldValue.increment(Int64($0)) }
         firestoreWriter(uid, fields) { success in
             if success {
@@ -403,6 +428,7 @@ enum OnboardingFunnelTelemetry {
             }
             // Failure: buffer stays. Best-effort, same as every other
             // write in this file — never surfaced to the member.
+            isFlushInFlight = false
         }
     }
 }

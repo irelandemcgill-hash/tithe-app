@@ -194,6 +194,18 @@ final class OnboardingFunnelTests: XCTestCase {
 // Mutation-verified: letting `flushPendingIfNeeded` clear the buffer
 // regardless of write outcome kills `testFailedFlushKeepsTheBufferForRetry`
 // — observed, then reverted (see the task's report for the transcript).
+//
+// Task review finding (Important, post-Controller-ruling-4): the flush read
+// the buffer synchronously but only cleared it in the async write's
+// completion, so a member advancing beats faster than one round trip could
+// trigger a second flush of the still-uncleared buffer — double-counting
+// exactly the pre-auth segment the fix exists to protect.
+// `isFlushInFlight` closes that window; every test resets it in
+// setUp/tearDown since it is a mutable static.
+//
+// Mutation-verified: removing the `isFlushInFlight` guard kills
+// `testOverlappingFlushDoesNotDoubleCountTheBuffer` — observed, then
+// reverted (see the task's report for the transcript).
 
 final class OnboardingFunnelTelemetryTests: XCTestCase {
 
@@ -209,9 +221,11 @@ final class OnboardingFunnelTelemetryTests: XCTestCase {
         defaults.removePersistentDomain(forName: suiteName)
         originalUserIDProvider = OnboardingFunnelTelemetry.currentUserIDProvider
         originalFirestoreWriter = OnboardingFunnelTelemetry.firestoreWriter
+        OnboardingFunnelTelemetry.isFlushInFlight = false
     }
 
     override func tearDown() {
+        OnboardingFunnelTelemetry.isFlushInFlight = false
         OnboardingFunnelTelemetry.currentUserIDProvider = originalUserIDProvider
         OnboardingFunnelTelemetry.firestoreWriter = originalFirestoreWriter
         defaults.removePersistentDomain(forName: suiteName)
@@ -463,5 +477,55 @@ final class OnboardingFunnelTelemetryTests: XCTestCase {
                        "the pending buffer must not survive account deletion")
         XCTAssertFalse(defaults.bool(forKey: OnboardingFunnelTelemetry.completeRecordedKey),
                         "the completion marker must not survive account deletion")
+    }
+
+    /// Task review finding (Important): `flushPendingIfNeeded` read the
+    /// buffer synchronously but cleared it only inside the async write's
+    /// completion. A member advancing beats faster than one round trip
+    /// (slow network, offline-persistence queuing) would re-read the
+    /// still-uncleared buffer on the SECOND `recordBeat` and issue a
+    /// duplicate flush write before the first one's completion ever fired
+    /// — silently double-counting the pre-auth segment. This simulates
+    /// that overlap by capturing (never invoking) the first flush's
+    /// completion, mimicking an in-flight write.
+    func testOverlappingFlushDoesNotDoubleCountTheBuffer() {
+        // Buffer two pre-auth beats.
+        OnboardingFunnelTelemetry.currentUserIDProvider = { nil }
+        OnboardingFunnelTelemetry.firestoreWriter = { _, _, completion in completion(true) }
+        OnboardingFunnelTelemetry.recordBeat(to: .thesis, dwell: nil, defaults: defaults)
+        OnboardingFunnelTelemetry.recordBeat(to: .problem, dwell: 10, defaults: defaults)
+
+        // Sign in. Capture every write's fields, but hold every completion
+        // open — nothing has "returned from the network" yet.
+        OnboardingFunnelTelemetry.currentUserIDProvider = { "uid-slow" }
+        var capturedFieldSets: [[String: Any]] = []
+        var heldCompletions: [(Bool) -> Void] = []
+        OnboardingFunnelTelemetry.firestoreWriter = { _, fields, completion in
+            capturedFieldSets.append(fields)
+            heldCompletions.append(completion)
+            // Deliberately not invoked — simulates a write still in flight.
+        }
+
+        // First post-auth beat: triggers the flush (now in flight) plus its
+        // own beat write.
+        OnboardingFunnelTelemetry.recordBeat(to: .signIn, dwell: 2, defaults: defaults)
+        // A second beat arrives before the flush's round trip completes.
+        OnboardingFunnelTelemetry.recordBeat(to: .familyControls, dwell: 4, defaults: defaults)
+
+        let flushWritesContainingThesis = capturedFieldSets.filter {
+            $0[OnboardingFunnelTelemetry.reachField(.thesis)] != nil
+        }
+        XCTAssertEqual(flushWritesContainingThesis.count, 1,
+                       "a second recordBeat before the first flush's write completes must not re-flush the still-uncleared buffer")
+
+        // Now let every held-open write actually complete (the flush write
+        // and the two per-beat writes) — order doesn't matter for what's
+        // being asserted below.
+        heldCompletions.forEach { $0(true) }
+
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .thesis, defaults: defaults), 0,
+                       "the buffer must end up cleared exactly once, after the single flush succeeds")
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingReachCount(for: .problem, defaults: defaults), 0)
+        XCTAssertEqual(OnboardingFunnelTelemetry.pendingDwellSeconds(for: .problem, defaults: defaults), 0)
     }
 }
