@@ -158,6 +158,7 @@
 		AAA00098 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00098 /* KeychainService.swift */; };
 		AAA000AC01 /* AppControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000AC01 /* AppControls.swift */; };
 		AAA000AC02 /* TemperatureWash.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000AC02 /* TemperatureWash.swift */; };
+		AAACL004 /* CoreLoopControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL004 /* CoreLoopControls.swift */; };
 		AAA000D1 /* Screen6C_TheDeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000D1 /* Screen6C_TheDeal.swift */; };
 		AAA000G1 /* GoogleCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000G1 /* GoogleCalendarService.swift */; };
 		AAA000H1 /* Screen5B_HowItWorks.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000H1 /* Screen5B_HowItWorks.swift */; };
@@ -192,6 +193,7 @@
 		AAAMF002 /* ManifestoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBMF002 /* ManifestoTests.swift */; };
 		AAACL001 /* CoreLoopPhaseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL001 /* CoreLoopPhaseTests.swift */; };
 		AAACL002 /* CoreLoopDesignTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL002 /* CoreLoopDesignTokenTests.swift */; };
+		AAACL003 /* CoreLoopControlsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL003 /* CoreLoopControlsTests.swift */; };
 		AAAOF001 /* OnboardingFunnelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBOF001 /* OnboardingFunnelTests.swift */; };
 		AAA00203 /* Screen3_SignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00203 /* Screen3_SignIn.swift */; };
 		AAA00204 /* Screen4_Tagline.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00204 /* Screen4_Tagline.swift */; };
@@ -576,6 +578,7 @@
 		BBB00098 /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeychainService.swift; path = Tithe/Services/KeychainService.swift; sourceTree = SOURCE_ROOT; };
 		BBB000AC01 /* AppControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppControls.swift; sourceTree = "<group>"; };
 		BBB000AC02 /* TemperatureWash.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TemperatureWash.swift; sourceTree = "<group>"; };
+		BBBCL004 /* CoreLoopControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopControls.swift; sourceTree = "<group>"; };
 		BBB000D1 /* Screen6C_TheDeal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen6C_TheDeal.swift; sourceTree = "<group>"; };
 		BBB000G1 /* GoogleCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleCalendarService.swift; sourceTree = "<group>"; };
 		BBB000H1 /* Screen5B_HowItWorks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen5B_HowItWorks.swift; sourceTree = "<group>"; };
@@ -613,6 +616,7 @@
 		BBBMF002 /* ManifestoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ManifestoTests.swift; sourceTree = "<group>"; };
 		BBBCL001 /* CoreLoopPhaseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopPhaseTests.swift; sourceTree = "<group>"; };
 		BBBCL002 /* CoreLoopDesignTokenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopDesignTokenTests.swift; sourceTree = "<group>"; };
+		BBBCL003 /* CoreLoopControlsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopControlsTests.swift; sourceTree = "<group>"; };
 		BBBOF001 /* OnboardingFunnelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingFunnelTests.swift; sourceTree = "<group>"; };
 		DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkFailureCopyTests.swift; sourceTree = "<group>"; };
 		BBB00203 /* Screen3_SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_SignIn.swift; sourceTree = "<group>"; };
@@ -847,6 +851,7 @@
 				BBB000SU02 /* TitheSuedeControls.swift */,
 				BBB000AC01 /* AppControls.swift */,
 				BBB000AC02 /* TemperatureWash.swift */,
+				BBBCL004 /* CoreLoopControls.swift */,
 				BBB9IM03 /* EditorialImageView.swift */,
 			);
 			name = Components;
@@ -1301,6 +1306,7 @@
 				BBBMF002 /* ManifestoTests.swift */,
 				BBBCL001 /* CoreLoopPhaseTests.swift */,
 				BBBCL002 /* CoreLoopDesignTokenTests.swift */,
+				BBBCL003 /* CoreLoopControlsTests.swift */,
 				BBBOF001 /* OnboardingFunnelTests.swift */,
 				DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */,
 				BBBSIT01 /* SignInThresholdTests.swift */,
@@ -1840,6 +1846,7 @@
 				AAA000SU02 /* TitheSuedeControls.swift in Sources */,
 				AAA000AC01 /* AppControls.swift in Sources */,
 				AAA000AC02 /* TemperatureWash.swift in Sources */,
+				AAACL004 /* CoreLoopControls.swift in Sources */,
 				BA454C21DC26BE9090573DEC /* DashboardAccumulationEngine.swift in Sources */,
 				3E1091E23CB92F6F4D3F02D8 /* SessionIntentInput.swift in Sources */,
 				91B1AD1A9BE56625C4B0A599 /* Goal.swift in Sources */,
@@ -1900,6 +1907,7 @@
 				AAAMF002 /* ManifestoTests.swift in Sources */,
 				AAACL001 /* CoreLoopPhaseTests.swift in Sources */,
 				AAACL002 /* CoreLoopDesignTokenTests.swift in Sources */,
+				AAACL003 /* CoreLoopControlsTests.swift in Sources */,
 				AAAOF001 /* OnboardingFunnelTests.swift in Sources */,
 				D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */,
 				AAASIT01 /* SignInThresholdTests.swift in Sources */,
