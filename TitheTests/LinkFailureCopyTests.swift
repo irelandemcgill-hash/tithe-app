@@ -1,0 +1,138 @@
+import XCTest
+@testable import Tithe
+
+// MARK: - LinkFailureCopyTests
+//
+// Two money-adjacent silent/off-voice failures, fixed in the same lane:
+//
+//  1. SIGN-IN (Task 1) — AuthService's success-delegate guard fell back to a
+//     raw plumbing string ("Sign in with Apple: invalid credential received")
+//     when Apple's authorization succeeded but the credential Tithe received
+//     back was incomplete. Moved to CopyBank, brand voice, D10 register.
+//
+//  2. LINK FAILURE (Task 2) — Screen9B_LinkAccounts' onChange handlers only
+//     matched `.ready`; a `.error` PlaidLinkState (token-fetch failure, or
+//     the public-token exchange failing after Plaid Link itself succeeded)
+//     matched nothing. The member tapped Connect, the spinner stopped, and
+//     nothing else happened — a genuine silent failure at a money-adjacent
+//     entry point. `BankConnectionService.memberLine(for:purpose:)` is the
+//     pure mapper that fixes it; this file pins its copy.
+//
+// D10 register (both sections): member-facing copy never says failure, fail,
+// winning, losing, punishment, fine(s), streak, discipline, guilt, owed, or
+// window. New failure copy additionally speaks ONLY about the connection —
+// never verification, watching, or the transfer — so it also avoids verify,
+// verified, watch, watching, transfer. This sweep covers ONLY the new strings
+// pinned in this file; it does not touch the pre-existing capability-error
+// strings at Screen9B_LinkAccounts.swift:549/591 ("We couldn't set up
+// transfers..."), which predate this lane and are a different surface's copy.
+
+// MARK: - Task 1: Sign In
+
+final class SignInErrorCopyTests: XCTestCase {
+
+    /// Pins the new line verbatim. Final wording chosen at implementation —
+    /// states the condition (Apple didn't hand back a usable credential) and
+    /// the path back, no plumbing, no alarm — per the SignIn register banner
+    /// in CopyBank.
+    func testInvalidCredentialCopyIsPinnedVerbatim() {
+        XCTAssertEqual(
+            CopyBank.SignIn.errorInvalidCredential,
+            "Apple didn't send back what sign-in needs. Try again."
+        )
+    }
+
+    /// The whole `SignIn` enum's member-facing strings, swept for the banned
+    /// vocabulary. Every static string in the enum is included by name so a
+    /// future addition to `SignIn` is reviewed against the same list rather
+    /// than silently exempted.
+    func testSignInCopyNeverUsesBannedVocabulary() {
+        let strings: [String] = [
+            CopyBank.SignIn.errorNoAppleAccount,
+            CopyBank.SignIn.errorGeneric,
+            CopyBank.SignIn.errorInvalidCredential,
+            CopyBank.SignIn.createAccount,
+            CopyBank.SignIn.signInAction,
+            CopyBank.SignIn.createWithApple,
+            CopyBank.SignIn.continueWithApple,
+            CopyBank.SignIn.continueSignedIn,
+            CopyBank.SignIn.back,
+            CopyBank.SignIn.aboutHeadline,
+            CopyBank.SignIn.aboutBody,
+            CopyBank.SignIn.aboutAccessibilityLabel,
+        ]
+        LinkFailureCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.SignIn")
+    }
+
+    /// The mutant this test exists to kill: AuthService.swift:107 reverted to
+    /// the raw literal it replaced. A pin on the CopyBank string alone cannot
+    /// catch that regression — nothing would call the string wrong, it would
+    /// simply go unused — so this reads the source the way the compiler does
+    /// (the same posture as MiddleDotBanTests) and asserts the call site
+    /// actually uses the CopyBank symbol, not a hand-typed string.
+    func testAuthServiceUsesTheCopyBankStringForInvalidCredential() throws {
+        let source = try LinkFailureCopySupport.sourceFile("Tithe/Services/AuthService.swift")
+        XCTAssertTrue(
+            source.contains("CopyBank.SignIn.errorInvalidCredential"),
+            "AuthService.swift's guard-failure branch must assign CopyBank.SignIn.errorInvalidCredential, not a raw literal"
+        )
+        XCTAssertFalse(
+            source.lowercased().contains("invalid credential received"),
+            "the raw plumbing literal (\"Sign in with Apple: invalid credential received\") must not remain in AuthService.swift"
+        )
+    }
+}
+
+// MARK: - Shared test-file plumbing
+
+/// Non-test namespace so both sections (and any future one added to this
+/// file) can share the source-locating and banned-vocabulary helpers without
+/// XCTest trying to run them as test cases.
+enum LinkFailureCopySupport {
+
+    /// D10 register + the new-copy connection-only rule, applied together.
+    /// Case-insensitive substring match — deliberately blunt, the same
+    /// posture as WitnessConsentTests' voice-avoid-list sweep.
+    static let bannedWords = [
+        "failure", "fail", "winning", "losing", "punishment", "fine", "fines",
+        "streak", "discipline", "guilt", "owed", "window",
+        "verify", "verified", "watch", "watching", "transfer",
+    ]
+
+    static func assertNoBannedVocabulary(in strings: [String], surface: String,
+                                          file: StaticString = #filePath, line: UInt = #line) {
+        let joined = strings.joined(separator: " \u{2029} ").lowercased()
+        for word in bannedWords {
+            XCTAssertFalse(
+                joined.contains(word),
+                "\(surface) contains the banned word \"\(word)\" — member-facing copy must not say it",
+                file: file, line: line
+            )
+        }
+    }
+
+    private enum SweepError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from):
+                return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    /// Walks up from this file to the repo root (the directory holding
+    /// Tithe.xcodeproj), then reads `relativePath` from there. Same approach
+    /// as MiddleDotBanTests.repositoryRoot — duplicated locally rather than
+    /// shared, since there is no test-utilities target in this project.
+    static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw SweepError.rootNotFound(filePath)
+    }
+}

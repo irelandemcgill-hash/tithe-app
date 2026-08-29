@@ -87,6 +87,12 @@ enum CopyBank {
         /// Any other non-cancel sign-in failure.
         static let errorGeneric = "Sign in did not complete. Try again."
 
+        /// Apple's authorization succeeded but the credential Tithe received
+        /// back was incomplete (found on-device: the guard at AuthService's
+        /// success delegate can fail even when Apple reports success). States
+        /// the condition and the path back — no plumbing, no alarm. // pending review
+        static let errorInvalidCredential = "Apple didn't send back what sign-in needs. Try again."
+
         // ── Threshold (comp `Tithe Sign In.dc.html`, flow board 02·Threshold) ──
         // The two routes onto the panel, the panel's Apple labels, and the
         // about panel the info dot opens. Email/password copy is deliberately

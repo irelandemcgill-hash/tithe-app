@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		AAASIT01 /* SignInThresholdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSIT01 /* SignInThresholdTests.swift */; };
+		D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */; };
 		AAA9AR02 /* AuditResultStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR02 /* AuditResultStoreTests.swift */; };
 		AAA9AR01 /* AuditResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR01 /* AuditResult.swift */; };
 		AAA9AR03 /* AuditResultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR03 /* AuditResultStore.swift */; };
@@ -607,6 +608,7 @@
 		7D3F5A1C9E2B48D6A0F41503 /* SplashViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = SplashViewTests.swift; path = SplashViewTests.swift; sourceTree = "<group>"; };
 		BBBMF001 /* ManifestoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManifestoView.swift; sourceTree = "<group>"; };
 		BBBMF002 /* ManifestoTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ManifestoTests.swift; sourceTree = "<group>"; };
+		DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkFailureCopyTests.swift; sourceTree = "<group>"; };
 		BBB00203 /* Screen3_SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_SignIn.swift; sourceTree = "<group>"; };
 		BBB00204 /* Screen4_Tagline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen4_Tagline.swift; sourceTree = "<group>"; };
 		BBB00205 /* Screen5_Intent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen5_Intent.swift; sourceTree = "<group>"; };
@@ -1291,6 +1293,7 @@
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
 				BBB9IM04 /* ImagerySlotTests.swift */,
 				BBBMF002 /* ManifestoTests.swift */,
+				DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */,
 				BBBSIT01 /* SignInThresholdTests.swift */,
 				HM100002 /* HomeStateResolverTests.swift */,
 				HM100005 /* HomeCopyTests.swift */,
@@ -1886,6 +1889,7 @@
 				WCKT0001 /* WitnessCheckServiceTests.swift in Sources */,
 				AAA9IM04 /* ImagerySlotTests.swift in Sources */,
 				AAAMF002 /* ManifestoTests.swift in Sources */,
+				D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */,
 				AAASIT01 /* SignInThresholdTests.swift in Sources */,
 				HM100012 /* HomeStateResolverTests.swift in Sources */,
 				HM100015 /* HomeCopyTests.swift in Sources */,

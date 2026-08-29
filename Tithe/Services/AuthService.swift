@@ -104,7 +104,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
               let nonce = currentNonce,
               let tokenData = appleCredential.identityToken,
               let tokenString = String(data: tokenData, encoding: .utf8) else {
-            errorMessage = "Sign in with Apple: invalid credential received"
+            errorMessage = CopyBank.SignIn.errorInvalidCredential
             return
         }
 
