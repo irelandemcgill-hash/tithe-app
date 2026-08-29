@@ -16,6 +16,15 @@ enum SessionPhase: Equatable {
     /// Session is running. scheduledEnd is the wall-clock time when the timer expires.
     case active(scheduledEnd: Date)
 
+    /// Member tapped "Unlock options" on the shield screen — reviewing commitUnlock
+    /// (the exit chain's new leading gate) before deciding whether to keep going or
+    /// end now. NOT terminal; shields stay up the whole time (core-loop-rebuild §3:
+    /// `isActive == true`) — nothing about the session's protection changes just
+    /// because the member is looking at the door. Resolves to `.active` ("Keep
+    /// reclaiming") or `.earlyExitPending` ("End now"). A kill here resumes
+    /// `.active` on relaunch, same as the other pre-money gates (§3).
+    case earlyExitUnlock
+
     /// ShieldActionExtension wrote earlyExitRequested flag — waiting for Gate 2 confirmation.
     /// Not terminal: user can choose "Stay Focused" (re-applies shields) or "Pay My Tithe" (confirms exit).
     case earlyExitPending
@@ -55,11 +64,20 @@ enum SessionPhase: Equatable {
     /// It is the WRONG question for anything that reasons about the session clock —
     /// use `isRunningFocusSession` there. See that property for what conflating the
     /// two cost.
+    ///
+    /// Exhaustive (core-loop-rebuild §5): no `default:`, so a future case fails to
+    /// compile here instead of silently falling through to `false`. `.earlyExitUnlock`
+    /// is explicitly `true` — the controller ruling that shields stay up while the
+    /// member reviews commitUnlock (§3). `.earlyExitPending`/`.earlyExitConfirm` keep
+    /// their existing `false` classification; this insertion does not relitigate them.
     var isActive: Bool {
         switch self {
-        case .active: return true
-        case .fitnessConsequenceActive: return true
-        default: return false
+        case .active, .fitnessConsequenceActive, .earlyExitUnlock:
+            return true
+        case .idle, .setup, .earlyExitPending, .earlyExitConfirm, .earlyExit,
+             .fitnessExitDecision, .completed, .fitnessConsequenceCompleted,
+             .fitnessConsequenceExpired:
+            return false
         }
     }
 
@@ -73,17 +91,32 @@ enum SessionPhase: Equatable {
     /// `.active`, orphaned the goal-met handoff, and recorded a broken session as
     /// completed. Any new caller that asks "should I resume/complete the timer?"
     /// wants this property, not `isActive`.
+    ///
+    /// Exhaustive (core-loop-rebuild §5): `.earlyExitUnlock` is `false` here —
+    /// shields are up (see `isActive`) but the session clock has not resumed
+    /// counting against `.active`'s own scheduledEnd until `keepReclaiming()` runs.
     var isRunningFocusSession: Bool {
-        if case .active = self { return true }
-        return false
+        switch self {
+        case .active:
+            return true
+        case .idle, .setup, .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm,
+             .earlyExit, .fitnessExitDecision, .completed, .fitnessConsequenceActive,
+             .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
+            return false
+        }
     }
 
     /// Returns true for terminal states where the session has definitively ended.
+    ///
+    /// Exhaustive (core-loop-rebuild §5): no `default:`. `.earlyExitUnlock` is
+    /// `false` — nothing about the session has ended just because the member is
+    /// reviewing the unlock screen.
     var isTerminal: Bool {
         switch self {
         case .earlyExit, .completed, .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
             return true
-        default:
+        case .idle, .setup, .active, .earlyExitUnlock, .earlyExitPending,
+             .earlyExitConfirm, .fitnessExitDecision, .fitnessConsequenceActive:
             return false
         }
     }

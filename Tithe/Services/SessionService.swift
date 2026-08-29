@@ -184,6 +184,7 @@ final class SessionService: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             switch phaseStr {
             case "active":           self?.phase = .active(scheduledEnd: Date().addingTimeInterval(7 * 60))
+            case "earlyExitUnlock":  self?.phase = .earlyExitUnlock
             case "earlyExitPending": self?.phase = .earlyExitPending
             case "earlyExitConfirm": self?.phase = .earlyExitConfirm
             case "earlyExit":        self?.phase = .earlyExit
@@ -211,7 +212,7 @@ final class SessionService: ObservableObject {
         case .idle, .setup, .completed, .earlyExit,
              .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
             break
-        case .active, .earlyExitPending, .earlyExitConfirm,
+        case .active, .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm,
              .fitnessExitDecision, .fitnessConsequenceActive:
             TitheLog.session.info("Session start (\(source.rawValue)) deferred — a session lifecycle is already in progress")
             lastStartRefusal = .lifecycleInProgress
@@ -718,6 +719,43 @@ final class SessionService: ObservableObject {
         // single goal, while the polling loop kept running against shields that no
         // longer existed (audit P0-3 companion).
         guard phase.isRunningFocusSession else { return }
+        phase = .earlyExitPending
+    }
+
+    /// [Unlock options] on the shield screen — opens commitUnlock, the exit
+    /// chain's new leading gate (core-loop-rebuild §1/§3). Only legal from a
+    /// genuinely running session: `isRunningFocusSession`, same predicate as
+    /// `requestEarlyExit`, so this cannot be reached during the fitness earn-back
+    /// lock either. A pure phase flip — shields stay up (`.earlyExitUnlock.isActive
+    /// == true`) and the wall-clock timer is left running exactly as
+    /// `requestEarlyExit` leaves it running through `.earlyExitPending`.
+    func requestUnlockOptions() {
+        guard phase.isRunningFocusSession else { return }
+        phase = .earlyExitUnlock
+    }
+
+    /// "Keep reclaiming" on commitUnlock — resumes the session. Shields never
+    /// dropped while reviewing the unlock screen, so unlike `reapplyShields`
+    /// (which restores shields a path may have cleared) this only needs to
+    /// re-derive `scheduledEnd`, the associated value `.active` loses on entry
+    /// to any gate phase — same loss `.earlyExitPending` takes, recovered here
+    /// the same way: read back what `startSession` persisted.
+    ///
+    /// A `scheduledEnd` already at/past now means the member sat on this screen
+    /// through their own session end while the still-running timer's `tick`
+    /// (never stopped by `requestUnlockOptions`) already drove the phase to
+    /// `.completed` — so the guard below simply no-ops in that case, same as it
+    /// does for any other stale call from a phase that has moved on.
+    func keepReclaiming() {
+        guard phase == .earlyExitUnlock else { return }
+        guard let scheduledEnd = loadScheduledEnd() else { return }
+        phase = .active(scheduledEnd: scheduledEnd)
+    }
+
+    /// "End now" on commitUnlock — advances to Gate 2 (exitPending), the same
+    /// destination `requestEarlyExit` uses from a running session.
+    func endNow() {
+        guard phase == .earlyExitUnlock else { return }
         phase = .earlyExitPending
     }
 
