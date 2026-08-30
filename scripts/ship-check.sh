@@ -1154,7 +1154,10 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   facing; prototype-locked strings adopted). Two commitment-variant pins
 #   consolidated into one universal pin (+watchLine pin, -window-in-commitment
 #   pin): net -1, floor 1115 -> 1114 in the same commit that changes the tests.
-MIN_IOS_TESTS=1147
+# 2026-08-30 core-loop rebuild (T1-T12): full suite re-baselined via
+#   xcresulttool test-results summary (authoritative, not grep) — 1295 total
+#   (1291 passed, 4 skipped, 0 failed). Floor 1147 -> 1295.
+MIN_IOS_TESTS=1295
 MIN_BACKEND_TESTS=99
 
 FAILED=0
