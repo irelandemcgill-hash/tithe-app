@@ -72,10 +72,15 @@ import Foundation
 //                   treatment is a bare alpha mask plus a flat 0.85 render
 //                   opacity, folded into one dissolve ramp.
 //
-//   sessionCompleteGround  REGISTERED, not yet mounted (Task 5); Task 11
-//                   mounts it on `SessionCompleteView` (spec §4.8 —
-//                   "{duration} reclaimed.") as the full-bleed ground behind
-//                   the editorial-statement layout. Scrim `.bottomUpFade`.
+//   sessionCompleteGround  LIVE (Core Loop Rebuild Task 11). `SessionCompleteView`
+//                   mounts it (spec §4.8 — "{duration} reclaimed.") as the
+//                   full-bleed ground behind the editorial-statement layout
+//                   — content rendered as a sibling overlay (same posture as
+//                   `commitReviewGround`/`CommitReviewView`), not through
+//                   this slot's `content:` closure, since the layout anchors
+//                   the headline's TOP edge at `Thirds.lower` rather than
+//                   relying on the automatic bottom-aligned band clip.
+//                   Scrim `.bottomUpFade`.
 //
 //   shieldPhotoGround  LIVE (Core Loop Rebuild Task 8). `ActiveSessionView`
 //                   mounts it (spec §4.4, CL-5/CL-8) as a pure ground layer —
@@ -461,7 +466,7 @@ struct ImagerySlotContract: Equatable {
             focalX: 0.50, focalY: 0.50,
             defaultAssetName: "sessionCompleteGround-default",
             scrim: .bottomUpFade,
-            mounted: false    // Task 11 mounts this on SessionCompleteView.
+            mounted: true    // SessionCompleteView, via EditorialImageView (Task 11).
         ),
         .shieldPhotoGround: ImagerySlotContract(
             geometry: .fill,

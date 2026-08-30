@@ -45,25 +45,33 @@ final class SessionCompleteCopyTests: XCTestCase {
     /// so the agreement problem it was pinned against no longer has a sentence to
     /// live in. What replaces it is the house duration format, which is why the
     /// two-hour case is asserted as "2h" and not "2h 0m".
+    /// PIN UPDATE (core-loop rebuild Task 11, spec §4.8): the headline gains
+    /// a trailing period — "{duration} reclaimed." is the spec's own
+    /// verbatim template, and `completedHeadline` now composes it through
+    /// `CopyBank.SessionComplete.headline(duration:)` rather than a bare
+    /// string literal.
     func testCompletedHeadlineLeadsWithTheDurationReclaimed() {
         XCTAssertEqual(SessionCompleteView.completedHeadline(seconds: 2 * 3_600),
-                       "2h reclaimed",
-                       "§12's own worked example")
+                       "2h reclaimed.",
+                       "§12's own worked example, plus spec §4.8's trailing period")
         XCTAssertEqual(SessionCompleteView.completedHeadline(seconds: 9_000),
-                       "2h 30m reclaimed")
+                       "2h 30m reclaimed.")
         XCTAssertEqual(SessionCompleteView.completedHeadline(seconds: 60),
-                       "1m reclaimed",
+                       "1m reclaimed.",
                        "the one-minute session is ordinary — it is the shortest the picker offers")
     }
 
-    /// The headline is formatted by the SAME function as the Home hero, not by a
-    /// second minute-count convention. The two disagreed at exactly 60 minutes
-    /// once already, one layer up.
+    /// The headline is formatted by the SAME house duration arithmetic as the
+    /// Home hero, not by a second minute-count convention — `TitheType
+    /// .fmtDur` (Task 11's own interface, spec §4.8) rather than
+    /// `LedgerNarrative.formatDuration` directly, but the two are pinned
+    /// identical (`CoreLoopPhaseTests`), so this assertion against
+    /// `LedgerNarrative.formatDuration` still holds.
     func testCompletedHeadlineUsesTheHouseDurationFormat() {
         for seconds in [0, 60, 3_599, 3_600, 3_660, 9_000, 45_296] {
             XCTAssertEqual(
                 SessionCompleteView.completedHeadline(seconds: seconds),
-                "\(LedgerNarrative.formatDuration(seconds: seconds)) reclaimed"
+                "\(LedgerNarrative.formatDuration(seconds: seconds)) reclaimed."
             )
         }
     }
@@ -152,10 +160,16 @@ final class SessionCompleteCopyTests: XCTestCase {
     /// Should not occur (`handleExpired` persists the debt before the phase changes),
     /// but a decode failure would reach it. The fallback states the mechanic rather
     /// than inventing a figure, and in particular does not print "0 of 0".
+    ///
+    /// PIN UPDATE (core-loop rebuild Task 11, spec §5 vocabulary completion):
+    /// "The window closed..." → "The time closed..." — one of the last two
+    /// member-facing uses of "window" in the app. Sourced from
+    /// `CopyBank.SessionComplete.expiredFallback` now, not a literal.
     func testExpiredDetailWithoutADebtStatesTheMechanicRatherThanInventingFigures() {
         let line = SessionCompleteView.expiredDetail(debt: nil)
 
-        XCTAssertEqual(line, "The window closed. The gap carries forward.")
+        XCTAssertEqual(line, "The time closed. The gap carries forward.")
+        XCTAssertEqual(line, CopyBank.SessionComplete.expiredFallback)
         XCTAssertFalse(line.contains("0"),
                        "no debt on record means no figures — printing zeros would tell the member they delivered nothing")
     }

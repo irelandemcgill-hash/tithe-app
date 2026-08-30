@@ -1138,6 +1138,9 @@ enum TitheType {
         /// Tracking (pt) for `title27` reused as commitUnlock's tile
         /// figures (Task 9) — −0.03em × 27pt (spec §4.5 comp).
         static let tileFigure27: CGFloat = -0.03 * 27
+        /// Tracking (pt) for `statement38` reused as sessionComplete's
+        /// headline (Task 11) — −0.036em × 38pt (spec §4.8).
+        static let sessionCompleteHeadline38: CGFloat = -0.036 * 38
     }
 
     /// Canonical duration formatter for the core-loop dark screens — the

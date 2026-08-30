@@ -515,6 +515,126 @@ final class CoreLoopCopyTests: XCTestCase {
             "ExitGateBody's accessibility branch must wrap content in a ScrollView so both actions stay reachable at AX5"
         )
     }
+
+    // MARK: - sessionComplete (spec §4.8, Task 11) — SessionCompleteView, .completed
+
+    /// TEMPLATE pin (spec §4.8, verbatim) — `duration` is the session's own
+    /// `TitheType.fmtDur`-formatted elapsed time, never a fixed example.
+    func testSessionCompleteHeadlineMatchesTemplate() {
+        XCTAssertEqual(CopyBank.SessionComplete.headline(duration: "2h"), "2h reclaimed.")
+        XCTAssertEqual(CopyBank.SessionComplete.headline(duration: "45m"), "45m reclaimed.")
+    }
+
+    func testSessionCompleteSubIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.SessionComplete.sub, "Finished on its own. Nothing is due.")
+    }
+
+    func testSessionCompleteCTAIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.SessionComplete.doneCTA, "Done")
+    }
+
+    /// The view's own static composes THROUGH the CopyBank template — this is
+    /// the wiring half of the pin above, not just the copy half.
+    func testSessionCompleteViewComposesTheHeadlineThroughCopyBank() {
+        XCTAssertEqual(
+            SessionCompleteView.completedHeadline(seconds: 7_200),
+            CopyBank.SessionComplete.headline(duration: TitheType.fmtDur(7_200))
+        )
+    }
+
+    // MARK: - Vocabulary completion (spec §5) — the last member-facing
+    // "window" strings
+
+    /// The Screen Time permission line — the LAST member-facing "window"
+    /// string on the permission surfaces. ¹Controller draft; founder may
+    /// reword at the pre-merge gate, pin updated then.
+    func testScreenTimePermissionLineNoLongerSaysWindow() {
+        XCTAssertEqual(
+            CopyBank.ScreenTimeFailure.cancelledHeadline,
+            "Tithe needs Screen Time access to protect your time."
+        )
+    }
+
+    /// The `.fitnessConsequenceExpired` no-debt fallback — the other of the
+    /// two known-straggler "window" strings the brief names. ¹Controller
+    /// draft; founder may reword at the pre-merge gate, pin updated then.
+    func testSessionCompleteExpiredFallbackNoLongerSaysWindow() {
+        XCTAssertEqual(CopyBank.SessionComplete.expiredFallback, "The time closed. The gap carries forward.")
+        XCTAssertEqual(SessionCompleteView.expiredDetail(debt: nil), CopyBank.SessionComplete.expiredFallback)
+    }
+
+    /// D10 sweep, extended to the two surfaces this task's vocabulary-
+    /// completion pass touches — "window" doubly banned here since it is the
+    /// specific word spec §5 purges from both lines.
+    func testSessionCompleteAndPermissionCopyNeverUsesBannedVocabulary() {
+        let strings: [String] = [
+            CopyBank.SessionComplete.headline(duration: "2h"),
+            CopyBank.SessionComplete.sub,
+            CopyBank.SessionComplete.doneCTA,
+            CopyBank.SessionComplete.expiredFallback,
+            CopyBank.ScreenTimeFailure.cancelledHeadline,
+        ]
+        CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.SessionComplete/ScreenTimeFailure")
+    }
+
+    // MARK: - sessionComplete thirds pin (Task 11 brief, Step 5's mutant)
+    //
+    // Spec §4.8: the headline's TOP edge anchors at `Thirds.lower`, and this
+    // screen is explicitly EXEMPT from the centered `Thirds.upper`
+    // figure-at-top layout the exit gates use. XCTest can't read a live
+    // GeometryReader-derived spacer height without mounting the view, so this
+    // is a source scan, same posture as `testEarlyExitDecisionViewWiresHold
+    // ToConfirmAtTheDefault900ms`. The mutant this guards (brief Step 5):
+    // moving the anchor to `Thirds.upper` flips both assertions.
+
+    func testSessionCompleteViewAnchorsHeadlineAtThirdsLowerNotUpper() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/SessionCompleteView.swift")
+        XCTAssertTrue(
+            source.contains("Thirds.lower"),
+            "SessionCompleteView must anchor its headline's top edge at Thirds.lower (spec §4.8, y=583/874)"
+        )
+        XCTAssertFalse(
+            source.contains("Thirds.upper"),
+            "SessionCompleteView is exempt from the centered decision layout (spec §4.8) — it must not anchor at Thirds.upper"
+        )
+    }
+
+    // MARK: - sessionComplete imagery mount (spec §4.8/§6, Task 11)
+
+    func testSessionCompleteViewMountsTheSessionCompleteGroundSlot() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/SessionCompleteView.swift")
+        XCTAssertTrue(
+            source.contains("EditorialImageView(slot: .sessionCompleteGround)"),
+            "SessionCompleteView must render the full-bleed photo through EditorialImageView(slot: .sessionCompleteGround) (spec §4.8)"
+        )
+    }
+
+    func testSessionCompleteGroundSlotIsMounted() {
+        XCTAssertTrue(
+            ImagerySlot.sessionCompleteGround.contract.mounted,
+            "Task 11 mounts sessionCompleteGround on SessionCompleteView — the registry flag must agree"
+        )
+    }
+
+    // MARK: - sessionComplete AX5 reachability (Task 11 brief)
+    //
+    // Same posture as the exit gates' own AX5 pins above: SessionCompleteBody
+    // is this screen's OWN scaffold (not ExitGateBody — see that struct's doc
+    // comment for why the two shapes diverge), so it needs its own source-scan
+    // pin that the Done CTA stays reachable at AX5.
+
+    func testSessionCompleteBodyBranchesOnAccessibilitySizeIntoAScrollView() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/SessionCompleteView.swift")
+        XCTAssertTrue(
+            source.contains("dynamicTypeSize.isAccessibilitySize"),
+            "SessionCompleteBody must branch on dynamicTypeSize.isAccessibilitySize (AX5 reachability fallback)"
+        )
+        XCTAssertTrue(
+            source.contains("private var accessibilityLayout: some View {") &&
+            source.range(of: "private var accessibilityLayout: some View \\{[^}]*ScrollView", options: .regularExpression) != nil,
+            "SessionCompleteBody's accessibility branch must wrap content in a ScrollView so the Done CTA stays reachable at AX5"
+        )
+    }
 }
 
 // MARK: - Shared test-file plumbing

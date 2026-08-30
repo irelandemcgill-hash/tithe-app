@@ -177,7 +177,12 @@ enum CopyBank {
     enum ScreenTimeFailure {
 
         // .cancelled — 07b, realigned to UI spec §6 (2026-08-11).
-        static let cancelledHeadline = "Tithe needs Screen Time access to protect your window."
+        //
+        // REALIGNED AGAIN 2026-08-29 (core-loop rebuild Task 11, spec §5
+        // vocabulary completion): "window" was one of the last two
+        // member-facing uses of the retired word in the app. ¹Controller
+        // draft; founder may reword at the pre-merge gate — pin updated then.
+        static let cancelledHeadline = "Tithe needs Screen Time access to protect your time." // pending review¹
         static let cancelledBodyLead = "Screen Time permission is what lets Tithe shield the apps you choose while a session runs. "
         static let cancelledBodyAccent = "No access, no commitment"
         static let cancelledBodyTail = ", and nothing charged."
@@ -568,9 +573,16 @@ enum CopyBank {
     // MARK: 5. Session Complete
     // ============================================================
     // Inventory: section 5.3 — script line pool.
-    // SessionCompleteView selects one via `randomComplete()` for the
-    // .completed phase (natural completion). Fitness terminal states do
-    // not use this pool; their detail lines live inline.
+    //
+    // RETIRED from `.completed`'s own rendering (2026-08-29, core-loop
+    // rebuild Task 11, spec §4.8): the natural-completion screen's sub line
+    // is now the spec-locked verbatim "Finished on its own. Nothing is due."
+    // (`CopyBank.SessionComplete.sub`, near `ExitConfirm` below), not a
+    // random pick from this pool. `randomComplete()` has ZERO callers as of
+    // this task — retained anyway per the bank's do-not-delete convention
+    // (see `blockScreenGreetings`'s note above for the same posture on a
+    // zero-consumer pool). Fitness terminal states still do not use this
+    // pool; their detail lines live inline.
 
     /// Rotating script-line copy shown beneath the hero word on the
     /// natural-completion screen.
@@ -1664,7 +1676,15 @@ enum CopyBank {
             static let screen9BCauseCallout = "Your cause, changeable in Settings."
 
             static let screen9CHeading = "Before your first session, connect Apple Health."
-            static let screen9CBody = "Tithe reads your activity during redirect windows to unlock your apps. You'll connect Health before your first Fitness session."
+            /// "during redirect windows" → "when your attention redirects"
+            /// (2026-08-29, core-loop rebuild Task 11, spec §5 vocabulary
+            /// completion sweep): this whole `Onboarding` block is DEFERRED
+            /// (unwired to any shipping screen — see the file header above),
+            /// so nothing member-facing carried this word today, but the
+            /// spec's own purge is stated as complete, not "complete except
+            /// what nobody has built yet" — matched to `screen9BBody`'s own
+            /// "When your attention redirects, …" structure immediately above.
+            static let screen9CBody = "When your attention redirects, Tithe reads your activity to unlock your apps. You'll connect Health before your first Fitness session."
 
             static let screen9GotItCTA = "Got it"
 
@@ -2178,6 +2198,50 @@ enum CopyBank {
         /// Quiet secondary control — spec §4.7 — routes to
         /// `SessionService.reapplyShields()`.
         static let goBackCTA = "Go back"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.8 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 11) — sessionComplete ("Reclaimed in full"),
+    // `SessionCompleteView.body` for `SessionService.phase == .completed`.
+    // D10 register applies (see `SetTerms`'s header above) — "window" doubly
+    // so: this task's own vocabulary-completion pass (spec §5) purges the
+    // last two member-facing uses of that word, and `expiredFallback` below
+    // is one of the two. Swept in `CoreLoopCopyTests`.
+    //
+    // `headline(duration:)` and `sub` lock ONLY the `.completed` variant —
+    // the other three terminals this same screen renders (`.earlyExit` /
+    // `.fitnessConsequenceCompleted` / `.fitnessConsequenceExpired`) keep
+    // their existing, already-reviewed copy authored inline in
+    // `SessionCompleteView`'s own switches (`Cleared.` / `Carried.` /
+    // `Your tithe\nis due.` and their detail lines) — unchanged by this task,
+    // per the brief's "body replaced, file reused... service wiring kept."
+    //
+    // `expiredFallback` and the Screen Time permission line
+    // (`CopyBank.ScreenTimeFailure.cancelledHeadline`, above) are the LAST
+    // two member-facing "window" strings (spec §5) — both controller drafts;
+    // founder may reword at the pre-merge gate, pins updated then.
+    // pending review
+    enum SessionComplete {
+        /// TEMPLATE pin (spec §4.8, verbatim) — `duration` is the session's
+        /// own `TitheType.fmtDur`-formatted elapsed time, never a fixed
+        /// example string (spec §8).
+        static func headline(duration: String) -> String {
+            "\(duration) reclaimed."
+        }
+
+        /// The screen's one sub line (spec §4.8, verbatim) — `.completed` only.
+        static let sub = "Finished on its own. Nothing is due."
+
+        /// CTA (spec §4.8) — routes to `SessionService.returnToIdle()`, the
+        /// same dismiss path the prior "Return" button called.
+        static let doneCTA = "Done"
+
+        /// The `.fitnessConsequenceExpired` no-debt fallback (spec §5
+        /// vocabulary completion) — replaces "The window closed. The gap
+        /// carries forward." ¹Controller draft; founder may reword at the
+        /// pre-merge gate — pin updated then.
+        static let expiredFallback = "The time closed. The gap carries forward." // pending review¹
     }
 
 }

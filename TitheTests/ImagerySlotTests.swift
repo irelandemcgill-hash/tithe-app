@@ -545,10 +545,9 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(signin.defaultAssetName, "signinBackdrop-default")
         XCTAssertTrue(signin.mounted, "Screen3_SignIn renders this slot — unmounting it blanks the threshold ground to plain espresso")
 
-        // The six Core Loop Rebuild slots (Task 5). The four commitPaths/
-        // commitReview slots are now LIVE (Task 7 mounted them on
-        // CommitPathsView/CommitReviewView); the remaining two (Tasks 8/11)
-        // still assert `mounted == false`.
+        // The six Core Loop Rebuild slots (Task 5). All six are now LIVE:
+        // commitPaths/commitReview (Task 7), shieldPhotoGround (Task 8), and
+        // sessionCompleteGround (Task 11, this change).
         let pathFuture = ImagerySlot.commitPathFuture.contract
         XCTAssertEqual(pathFuture.geometry, .fill)
         XCTAssertEqual(pathFuture.focalX, 0.50, accuracy: 0.0001, "comp pathData.Future.pos: 50% 46%")
@@ -588,7 +587,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(complete.focalY, 0.50, accuracy: 0.0001)
         XCTAssertEqual(complete.scrim, .bottomUpFade)
         XCTAssertEqual(complete.defaultAssetName, "sessionCompleteGround-default")
-        XCTAssertFalse(complete.mounted, "Task 11 mounts this on SessionCompleteView — not yet")
+        XCTAssertTrue(complete.mounted, "Task 11 mounted this on SessionCompleteView")
 
         let shield = ImagerySlot.shieldPhotoGround.contract
         XCTAssertEqual(shield.geometry, .fill)
@@ -614,11 +613,11 @@ final class ImagerySlotRegistryTests: XCTestCase {
     /// Core Loop Rebuild Task 7: the three commitPaths bands and
     /// commitReviewGround join the list (CommitPathsView/CommitReviewView).
     /// UPDATED Task 8: shieldPhotoGround joins the list (ActiveSessionView).
-    /// sessionCompleteGround (Task 11) is still NOT in this list — each
-    /// addition is its own deliberate flip, same discipline as every slot
-    /// before it. The literal's ORDER mirrors the enum's declaration order,
-    /// which `allCases` follows; reorder the enum and this pin fails for a
-    /// reason that looks like a mount bug and is not.)
+    /// UPDATED Task 11: sessionCompleteGround joins the list
+    /// (SessionCompleteView) — every slot in the registry is now mounted.
+    /// The literal's ORDER mirrors the enum's declaration order, which
+    /// `allCases` follows; reorder the enum and this pin fails for a reason
+    /// that looks like a mount bug and is not.)
     func testTheMountInventoryIsExactlyTheLiveSlots() {
         XCTAssertEqual(
             ImagerySlot.allCases.filter(\.isMounted),
@@ -627,7 +626,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
              .manifestoBeat4, .manifestoBeat5,
              .signinBackdrop,
              .commitPathFuture, .commitPathFitness, .commitPathPhilanthropy,
-             .commitReviewGround, .shieldPhotoGround]
+             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround]
         )
     }
 
