@@ -336,17 +336,7 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
 
-        // 3b. Write rotating shield quote for ShieldConfigExtension. One quote
-        // selected here, once, at session start — the extension only ever
-        // reads this stored value, so this call site IS the "session-scoped,
-        // not tap-scoped" rotation the brief specifies (task #87). Draws from
-        // the brief's locked 6-quote Shield pool, not `blockScreenGreetings`
-        // (that pool is a different feature — ActiveSessionView's in-app
-        // 45s-interval rotation — left untouched).
-        let shieldQuote = CopyBank.Redesign.Shield.quotePool.randomElement() ?? CopyBank.Redesign.Shield.quotePool[0]
-        AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
-
-        // 3c. Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
+        // 3b. Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
         if let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
             AppGroup.defaults.set(method, forKey: AppGroup.Keys.titheMethod)
         }
@@ -422,11 +412,6 @@ final class SessionService: ObservableObject {
         // on BOTH start paths — see the shielded overload for why. Kept in sync here
         // so the guard's lifecycle never depends on which entry point ran.
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
-
-        // See the other startSession(durationMinutes:activitySelection:) overload
-        // above for the full rationale — same fix, same brief-locked pool (task #87).
-        let shieldQuote = CopyBank.Redesign.Shield.quotePool.randomElement() ?? CopyBank.Redesign.Shield.quotePool[0]
-        AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
 
         // Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
         if let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {

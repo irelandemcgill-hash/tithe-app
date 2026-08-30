@@ -3,9 +3,22 @@ import UIKit
 @testable import Tithe
 
 // MARK: - ShieldBrandingTests
+//
+// REWRITTEN 2026-08-30: this suite originally pinned the session-start write of
+// the rotating shield quote (`tithe.shield.quote`, task #87). Task 12 of the
+// core-loop rebuild (spec §4.9) restyled ShieldConfigurationProvider to fixed
+// copy from `ShieldCopy.swift`, the write lost its only reader, and both
+// SessionService write sites were removed. Tests 1-3 are now tripwires holding
+// that removal: no write on either start path, and legacy values from older
+// builds still swept by the prefix-based purge.
 
 @MainActor
 final class ShieldBrandingTests: XCTestCase {
+
+    /// Raw key literal on purpose: `AppGroup.Keys.shieldQuote` was deleted with
+    /// the write, and these tripwires must keep compiling if someone reintroduces
+    /// a write under the raw key without restoring the constant.
+    private let legacyShieldQuoteKey = "tithe.shield.quote"
 
     var mockStore: MockSessionStore!
     var mockNotification: MockNotificationService!
@@ -13,59 +26,65 @@ final class ShieldBrandingTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        // Clear the shield quote key before each test
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldQuote)
+        AppGroup.defaults.removeObject(forKey: legacyShieldQuoteKey)
         mockStore = MockSessionStore()
         mockNotification = MockNotificationService()
         service = SessionService(store: mockStore, notificationService: mockNotification)
     }
 
     override func tearDown() {
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldQuote)
+        AppGroup.defaults.removeObject(forKey: legacyShieldQuoteKey)
         service = nil
         mockStore = nil
         mockNotification = nil
         super.tearDown()
     }
 
-    // MARK: - Test 1: Quote written on session start
+    // MARK: - Test 1: Session start no longer writes a shield quote
 
-    /// Verifies that startSession writes a non-nil shield quote to App Group.
-    func testQuoteWrittenOnSessionStart() {
+    /// The rotating-quote write was removed when the OS shield moved to fixed
+    /// ShieldCopy strings (Task 12, spec §4.9). Starting a session must leave
+    /// `tithe.shield.quote` absent — a value reappearing here means the orphaned
+    /// write came back without a reader.
+    func testShieldQuoteNotWrittenOnSessionStart() {
         service.startSessionWithoutShields(durationMinutes: 1, selectedAppNames: ["Instagram"])
 
-        let written = AppGroup.defaults.string(forKey: AppGroup.Keys.shieldQuote)
-        XCTAssertNotNil(written, "startSession should write a shield quote to App Group")
+        let written = AppGroup.defaults.string(forKey: legacyShieldQuoteKey)
+        XCTAssertNil(written, "startSession must not write tithe.shield.quote — the shield reads fixed ShieldCopy strings, and this key has no reader")
     }
 
-    // MARK: - Test 2: Quote is from the Bright Studios locked Shield pool
+    // MARK: - Test 2: Session start leaves a stale legacy value untouched
 
-    /// Verifies that the written quote is one of the brief's 6 locked Shield
-    /// quotes (task #87) — not `CopyBank.blockScreenGreetings`, which is a
-    /// different feature (ActiveSessionView's own in-app rotation).
-    func testQuoteIsFromShieldPool() {
+    /// A device upgrading from a pre-Task-12 build may still carry a persisted
+    /// quote. Session start neither rewrites nor clears it (deletion is
+    /// AppGroupPurge's job, not the session engine's) — pinned so a "helpful"
+    /// cleanup write doesn't quietly reattach the session engine to this key.
+    func testStaleShieldQuoteLeftUntouchedBySessionStart() {
+        let legacyValue = "A quote written by an older build."
+        AppGroup.defaults.set(legacyValue, forKey: legacyShieldQuoteKey)
+
         service.startSessionWithoutShields(durationMinutes: 1, selectedAppNames: ["TikTok"])
 
-        let written = AppGroup.defaults.string(forKey: AppGroup.Keys.shieldQuote)
-        XCTAssertNotNil(written, "Shield quote should be written")
-        if let quote = written {
-            XCTAssertTrue(
-                CopyBank.Redesign.Shield.quotePool.contains(quote),
-                "Written quote '\(quote)' should be in CopyBank.Redesign.Shield.quotePool"
-            )
-        }
+        let value = AppGroup.defaults.string(forKey: legacyShieldQuoteKey)
+        XCTAssertEqual(value, legacyValue, "Session start must not touch a stale tithe.shield.quote value — sweeping legacy keys is AppGroupPurge's job")
     }
 
-    // MARK: - Test 3: Fallback when App Group is empty
+    // MARK: - Test 3: Legacy quote is swept by the prefix-based purge
 
-    /// Confirms that when shieldQuote is absent from App Group, reading it returns nil.
-    /// This verifies the extension must handle its own fallback — no magic default exists on the writer side.
-    func testFallbackQuoteWhenAppGroupEmpty() {
-        // Ensure key is absent
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.shieldQuote)
+    /// The key constant is gone from `AppGroup.Keys`, so nothing enumerates it —
+    /// deletion coverage rests entirely on AppGroupPurge's `tithe.` prefix sweep.
+    /// This pins that a stale quote from an older build still dies on Delete
+    /// Account.
+    func testStaleShieldQuotePurgedByAppGroupPurge() {
+        let suiteName = "test.shieldbranding.purge"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
 
-        let value = AppGroup.defaults.string(forKey: AppGroup.Keys.shieldQuote)
-        XCTAssertNil(value, "When shieldQuote is not written, reading it back should return nil — the extension must handle its own fallback")
+        defaults.set("A quote written by an older build.", forKey: legacyShieldQuoteKey)
+
+        AppGroupPurge.everything(in: defaults)
+
+        XCTAssertNil(defaults.string(forKey: legacyShieldQuoteKey), "AppGroupPurge's tithe. prefix sweep must remove the legacy shield quote even though no key constant names it anymore")
     }
 
     // MARK: - Test 4: Espresso Deep color accuracy

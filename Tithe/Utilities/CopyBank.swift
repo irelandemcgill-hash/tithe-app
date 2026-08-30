@@ -550,8 +550,10 @@ enum CopyBank {
     // DashboardView quote card. NEITHER is true in current code —
     // ActiveSessionView has no timer/rotation, and the Dashboard quote card
     // read `dashboardGreetings` (since deleted with the dashboard — see the
-    // note above), not this pool. The shield reads the separate Redesign.Shield.quotePool
-    // (SessionService.swift:233). `blockScreenGreetings` currently has ZERO
+    // note above), not this pool. CORRECTED 2026-08-30: the shield no longer
+    // reads any quote pool either — Task 12 of the core-loop rebuild (spec §4.9)
+    // moved it to fixed copy in ShieldCopy.swift, and the SessionService write
+    // of Redesign.Shield.quotePool was removed. `blockScreenGreetings` currently has ZERO
     // live consumers — retained per the bank's do-not-delete convention.
     // (.planning/copy/inventory.md §3.2/§298 repeats the stale claims; the
     // code, and this note, are the record.)
@@ -1270,15 +1272,18 @@ enum CopyBank {
             static let communityComingSoonBody = "The community layer is on its way. Your history and habits are building toward it."
         }
 
-        // MARK: Shield — native ShieldConfigurationExtension
-        // WIRED (task #87) — quotePool below is live: SessionService.startSession
-        // draws from it at session start. Unlike the rest of `Redesign`, this
-        // one is NOT staged/inert — it changes what the next TestFlight build's
-        // shield actually shows. Distinct pool from `blockScreenGreetings`
-        // above (that one is a different feature — ActiveSessionView's in-app
-        // 45s-interval rotation, untouched). ShieldConfigurationProvider already
-        // read session-scoped (not tap-scoped) before this task — verified, no
-        // extension-side change was needed.
+        // MARK: Shield quote pool
+        // CORRECTED 2026-08-30: this pool no longer feeds the OS shield. Task 12
+        // of the core-loop rebuild (spec §4.9) restyled ShieldConfigurationProvider
+        // to fixed copy from `ShieldCopy.swift`, and the SessionService write of
+        // `tithe.shield.quote` was removed with it (nothing read it anymore).
+        // quotePool's live consumer is now CommunityFeedView.weeklyQuote — the
+        // deterministic week-of-year quote on the Community surface. Distinct pool
+        // from `blockScreenGreetings` above (a different, currently unconsumed
+        // feature — see the corrected note there). The staged `stayButton` /
+        // `unlockOptionsButton` constants that lived here were never wired
+        // anywhere and were deleted the same day (the shield's primary action is
+        // `ShieldCopy.primaryButtonLabel`, "Stay focused").
         enum Shield {
             static let quotePool = [
                 "The world profits from your attention every day. This is the hour it profits you.",
@@ -1288,11 +1293,6 @@ enum CopyBank {
                 "What you do in the next hour will outlast how you feel right now.",
                 "You decided what your attention was worth before this moment. Hold that.",
             ]
-
-            /// Primary shield button — returns to the scheduled session without redirecting.
-            static let stayButton = "Stay"
-            /// Secondary shield button — text only, opens the Tithe unlock screen.
-            static let unlockOptionsButton = "Unlock Options"
         }
 
         // MARK: Unlock flow — 2 screens per path, shown after "Unlock Options"
