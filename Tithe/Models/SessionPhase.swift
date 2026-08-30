@@ -148,6 +148,40 @@ enum SessionPhase: Equatable {
         }
     }
 
+    /// True for the phases that should carry a Live Activity — a DELIBERATELY
+    /// narrower question than `shieldsUp`. `shieldsUp` is the shields truth
+    /// (does the member's device have apps blocked right now); this is a
+    /// product/exposure decision about what shows on the Lock Screen and in
+    /// the Dynamic Island, and the two are NOT the same question.
+    ///
+    /// `true` for `.active` and the three exit-chain gates
+    /// (`.earlyExitUnlock`/`.earlyExitPending`/`.earlyExitConfirm`) — spec §3's
+    /// survival ruling names exactly this set ("Live Activity survives the
+    /// exit chain"). `false` for everything else, INCLUDING
+    /// `.fitnessConsequenceActive`, on purpose: the pre-rebuild code's own
+    /// comment at this seam stated "the consequence window is an in-app
+    /// moment, and the activity going quiet when the session resolves is
+    /// part of the restraint" — that is deliberate product intent, not an
+    /// oversight, and spec §3 names only the exit chain, not the fitness
+    /// earn-back window. Surfacing a member's earn-back countdown on the Lock
+    /// Screen would be a real product change nobody has approved; the founder
+    /// can flip this later if that changes; this property is where that flip
+    /// happens, not `shieldsUp` (which stays the shields truth regardless).
+    ///
+    /// Exhaustive (no `default:`), same discipline as `shieldsUp`/`isActive`.
+    /// `SessionService.platformSurfaceSync` gates the Live Activity on THIS
+    /// property, not `shieldsUp`. Pinned in `CoreLoopPhaseTests`.
+    var carriesLiveActivity: Bool {
+        switch self {
+        case .active, .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm:
+            return true
+        case .idle, .setup, .earlyExit, .fitnessExitDecision, .completed,
+             .fitnessConsequenceActive, .fitnessConsequenceCompleted,
+             .fitnessConsequenceExpired:
+            return false
+        }
+    }
+
     /// Returns true for terminal states where the session has definitively ended.
     ///
     /// Exhaustive (core-loop-rebuild §5): no `default:`. `.earlyExitUnlock` is

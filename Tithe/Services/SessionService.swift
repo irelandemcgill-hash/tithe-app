@@ -1745,36 +1745,44 @@ final class SessionService: ObservableObject {
     /// no Live Activity entitlement — so asserting against it proves
     /// nothing; see that test file's header for the seam this replaces).
     enum PlatformSurfaceSync: Equatable {
-        /// Shields are up, but THIS phase carries no `scheduledEnd` of its
-        /// own (`.earlyExitUnlock`/`.earlyExitPending`/`.earlyExitConfirm`) —
-        /// leave whatever `.active`/`.fitnessConsequenceActive` already
-        /// raised exactly as it is. This is the case the pre-fix code got
-        /// wrong: it matched only the literal `.active` case and fell into
-        /// its `else` (end) branch for every one of these.
+        /// The activity is (or should remain) live, but THIS phase carries no
+        /// `scheduledEnd` of its own (the three exit-chain gates) — leave
+        /// whatever `.active` already raised exactly as it is. This is the
+        /// case the pre-fix code got wrong: it matched only the literal
+        /// `.active` case and fell into its `else` (end) branch for every one
+        /// of these.
         case leaveRunning
-        /// Shields are up and this phase carries fresh schedule data to
-        /// raise (or re-anchor) the activity against.
+        /// This phase carries fresh schedule data to raise (or re-anchor) the
+        /// activity against.
         case raise(startedAt: Date, scheduledEnd: Date)
-        /// Shields are down — end the activity.
+        /// End the activity — either shields came down, or this phase is
+        /// deliberately excluded from Live Activity exposure even though
+        /// shields may still be up (see `SessionPhase.carriesLiveActivity`).
         case end
     }
 
-    /// Core-loop-rebuild §3/§8: "never let the Live Activity die while
-    /// shields are up." Gated on `SessionPhase.shieldsUp`, not `isActive` —
-    /// the brief's own named mutant (keying this on `isRunningFocusSession`
-    /// instead) kills the unlock-survival test, because that property is
-    /// `false` for every gate phase in the exit chain.
+    /// Core-loop-rebuild §3: "the activity-end seam gates on shields-down,
+    /// not `phase == .active`" — for the exit chain specifically. Gated on
+    /// `SessionPhase.carriesLiveActivity`, NOT `shieldsUp`: those two are
+    /// different questions (shields-up is the enforcement truth;
+    /// carriesLiveActivity is which of the shields-up phases are also
+    /// approved for Lock Screen / Dynamic Island exposure — see that
+    /// property's own doc comment for why `.fitnessConsequenceActive` is
+    /// shields-up but does NOT carry the activity). The brief's named mutant
+    /// (keying this on `isRunningFocusSession` instead) kills the
+    /// unlock-survival test, because that property is `false` for every gate
+    /// phase in the exit chain; folding `.fitnessConsequenceActive` into
+    /// `carriesLiveActivity` kills the fitness-seam test, because the earn-back
+    /// window must stay in-app.
     static func platformSurfaceSync(
         for phase: SessionPhase, activeStartedAt: Date?, now: Date = Date()
     ) -> PlatformSurfaceSync {
-        guard phase.shieldsUp else { return .end }
-        let scheduledEnd: Date?
-        switch phase {
-        case .active(let end): scheduledEnd = end
-        case .fitnessConsequenceActive(let end): scheduledEnd = end
-        default: scheduledEnd = nil
+        guard phase.carriesLiveActivity else { return .end }
+        guard case .active(let scheduledEnd) = phase else {
+            // The exit-chain gates carry the activity but no scheduledEnd of
+            // their own — leave the data `.active` already raised untouched.
+            return .leaveRunning
         }
-        guard let scheduledEnd else { return .leaveRunning }
         return .raise(startedAt: activeStartedAt ?? now, scheduledEnd: scheduledEnd)
     }
 

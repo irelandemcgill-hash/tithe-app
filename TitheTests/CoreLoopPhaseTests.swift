@@ -276,6 +276,41 @@ final class CoreLoopPhaseTests: XCTestCase {
         }
     }
 
+    /// `carriesLiveActivity` is a DIFFERENT question from `shieldsUp` — the
+    /// controller ruling that keeps the fitness earn-back window in-app
+    /// (§3 names only the exit chain for Live Activity survival) means the
+    /// two tables diverge at exactly one row: `.fitnessConsequenceActive` is
+    /// `shieldsUp == true` (shields really are up) but
+    /// `carriesLiveActivity == false` (the activity must not surface it on
+    /// the Lock Screen / Dynamic Island — that would be a product change
+    /// nobody approved). Every other row matches `shieldsUp`.
+    func testCarriesLiveActivityClassificationTable() {
+        let future = Date().addingTimeInterval(300)
+        let cases: [(name: String, phase: SessionPhase, carriesLiveActivity: Bool)] = [
+            ("idle", .idle, false),
+            ("setup", .setup, false),
+            ("active", .active(scheduledEnd: future), true),
+            ("earlyExitUnlock", .earlyExitUnlock, true),
+            ("earlyExitPending", .earlyExitPending, true),
+            ("earlyExitConfirm", .earlyExitConfirm, true),
+            ("earlyExit", .earlyExit, false),
+            ("fitnessExitDecision", .fitnessExitDecision, false),
+            ("completed", .completed, false),
+            ("fitnessConsequenceActive", .fitnessConsequenceActive(scheduledEnd: future), false),
+            ("fitnessConsequenceCompleted", .fitnessConsequenceCompleted, false),
+            ("fitnessConsequenceExpired", .fitnessConsequenceExpired, false),
+        ]
+        for c in cases {
+            XCTAssertEqual(c.phase.carriesLiveActivity, c.carriesLiveActivity, "\(c.name).carriesLiveActivity")
+        }
+        // The one row where the two tables diverge, stated as its own
+        // assertion so a future edit that accidentally aligns them again
+        // (folding fitnessConsequenceActive into carriesLiveActivity) fails
+        // here even if the table literal above were edited to match.
+        XCTAssertTrue(SessionPhase.fitnessConsequenceActive(scheduledEnd: future).shieldsUp)
+        XCTAssertFalse(SessionPhase.fitnessConsequenceActive(scheduledEnd: future).carriesLiveActivity)
+    }
+
     // MARK: - 6. Live Activity seam (Task 8 — SessionService.platformSurfaceSync)
     //
     // `SessionLiveActivityController.sync`/`Activity.request` are silent
@@ -343,30 +378,36 @@ final class CoreLoopPhaseTests: XCTestCase {
     }
 
     /// The brief's named mutant, reproduced directly: gating the activity on
-    /// `isRunningFocusSession` (rather than `shieldsUp`) reports `.end` for
-    /// every exit-chain gate phase — exactly the regression this task fixes.
-    /// Asserted here against the REAL properties (not a hand-rolled copy) so
-    /// a future edit to either property is caught by this test rather than
-    /// by a stale duplicate.
+    /// `isRunningFocusSession` (rather than `carriesLiveActivity`) reports
+    /// `.end` for every exit-chain gate phase — exactly the regression this
+    /// task fixes. Asserted here against the REAL properties (not a
+    /// hand-rolled copy) so a future edit to either property is caught by
+    /// this test rather than by a stale duplicate.
     func testMutant_keyingOnIsRunningFocusSession_wouldEndDuringUnlock() {
         XCTAssertFalse(SessionPhase.earlyExitUnlock.isRunningFocusSession)
-        XCTAssertTrue(SessionPhase.earlyExitUnlock.shieldsUp)
+        XCTAssertTrue(SessionPhase.earlyExitUnlock.carriesLiveActivity)
         XCTAssertFalse(SessionPhase.earlyExitPending.isRunningFocusSession)
-        XCTAssertTrue(SessionPhase.earlyExitPending.shieldsUp)
+        XCTAssertTrue(SessionPhase.earlyExitPending.carriesLiveActivity)
     }
 
-    /// Entering `.fitnessConsequenceActive` (the earn-back window) raises
-    /// the activity against ITS OWN `scheduledEnd` — `shieldsUp` classifies
-    /// it `true` (§3's own predicate names it explicitly), so the activity
-    /// must not die the moment a member breaks a wellbeing session and
-    /// starts earning back.
-    func testLiveActivitySeam_fitnessConsequenceActive_raises() {
+    /// The controller ruling (post-review): entering `.fitnessConsequenceActive`
+    /// (the earn-back window) must NOT raise/keep the Live Activity, even
+    /// though shields really are up (`shieldsUp == true`). The pre-rebuild
+    /// code's own comment at this seam was deliberate — "the consequence
+    /// window is an in-app moment" — and spec §3's survival ruling names only
+    /// the exit chain, not the fitness earn-back window. Surfacing a earn-back
+    /// countdown on the Lock Screen would be a product change nobody
+    /// approved, so this decides `.end`, same as any other shields-down exit.
+    /// This is the fitness-seam mutant guard: folding
+    /// `.fitnessConsequenceActive` into `carriesLiveActivity` flips this
+    /// assertion from `.end` to `.raise` and fails here.
+    func testLiveActivitySeam_fitnessConsequenceActive_doesNotCarryTheActivity() {
         let startedAt = Date()
         let scheduledEnd = Date().addingTimeInterval(10 * 60)
         let decision = SessionService.platformSurfaceSync(
             for: .fitnessConsequenceActive(scheduledEnd: scheduledEnd), activeStartedAt: startedAt
         )
-        XCTAssertEqual(decision, .raise(startedAt: startedAt, scheduledEnd: scheduledEnd))
+        XCTAssertEqual(decision, .end, "the fitness earn-back window stays in-app — no Lock Screen exposure")
     }
 
     /// `.fitnessExitDecision` ends the activity — shields already came down

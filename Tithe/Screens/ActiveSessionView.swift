@@ -62,13 +62,21 @@ struct ActiveSessionView: View {
     /// below deliberately does NOT call `.ignoresSafeArea()`, so SwiftUI
     /// reserves the real per-device inset first and this is purely
     /// supplementary. That is what "derives from safe-area top, never
-    /// hardcoded under the island" (spec §4.4) means in practice: the total
-    /// gap on a standard, non-Dynamic-Island device (~47pt inset) lands close
-    /// to the comp's 126pt figure, and a Dynamic Island device's larger inset
-    /// (~59pt) only pushes the symbol further down — never under it. Same
-    /// convention `CommitPathsView`'s `Color.clear.frame(height: 56)` and
-    /// `CommitReviewView`'s `topBar.padding(.top, 24)` already establish for
-    /// this dark-screen family.
+    /// hardcoded under the island" (spec §4.4) means in practice: the real
+    /// TOTAL top offset lands around 87pt on a standard, non-Dynamic-Island
+    /// device (~47pt inset + this 40pt) and ~99pt on a Dynamic Island device
+    /// (~59pt inset + this 40pt) — meaningfully short of the comp's 126pt
+    /// figure, not a reproduction of it. 40 was picked by on-simulator visual
+    /// judgment (this task's verification screenshots) rather than solved
+    /// for 126, because deriving the offset from the safe area — the whole
+    /// point, so the symbol can never land under the island — means there is
+    /// no single constant that hits 126 on every device; the alternative
+    /// (hardcoding a larger constant to force 126 on a standard device) would
+    /// push the symbol needlessly far down on an already-larger-inset device
+    /// for no benefit. Same convention `CommitPathsView`'s
+    /// `Color.clear.frame(height: 56)` and `CommitReviewView`'s
+    /// `topBar.padding(.top, 24)` already establish for this dark-screen
+    /// family — neither reproduces its own comp figure exactly either.
     private static let symbolTopExtraGap: CGFloat = 40
 
     var body: some View {
@@ -83,9 +91,10 @@ struct ActiveSessionView: View {
 
                 Spacer().frame(height: 64)
 
-                Text(sessionNameDisplay.uppercased())
+                Text(sessionNameDisplay)
                     .font(TitheType.title29)
                     .tracking(TitheType.Tracking.title29)
+                    .textCase(.uppercase)
                     .foregroundColor(TitheDark.ink)
                     .multilineTextAlignment(.center)
 
