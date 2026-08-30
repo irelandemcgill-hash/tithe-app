@@ -123,6 +123,75 @@ final class CoreLoopCopyTests: XCTestCase {
         ]
         CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.SetTerms")
     }
+
+    // MARK: - commitPaths (spec §4.2, Task 7)
+
+    func testCommitPathsEyebrowIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.CommitPaths.eyebrow, "Where it redirects")
+    }
+
+    /// Band labels are NOT duplicated in `CopyBank.CommitPaths` — they come
+    /// from `CopyBank.Redesign.Onboarding.redirectLabel(for:)`, the same
+    /// source `SessionSetupView`'s own path pill uses, so a rename there
+    /// can't silently drift from these band titles (DRY, same discipline
+    /// `SessionSetupView.pathShortLabel`'s doc comment states for itself).
+    /// This pins the rendered (uppercased) form the 27px band label shows.
+    func testCommitPathsBandLabelsArePinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Redesign.Onboarding.redirectLabel(for: .future).uppercased(), "FUTURE")
+        XCTAssertEqual(CopyBank.Redesign.Onboarding.redirectLabel(for: .wellbeing).uppercased(), "FITNESS")
+        XCTAssertEqual(CopyBank.Redesign.Onboarding.redirectLabel(for: .cause).uppercased(), "PHILANTHROPY")
+    }
+
+    /// Design law (spec §4.2): Future → Fitness → Philanthropy, in that exact
+    /// order — "three peers in fixed order." `CommitPathsView.bandOrder` is
+    /// the view's own exposed inventory; this is the mutant-killing order pin
+    /// (brief Step 5: swapping the array must fail this test).
+    func testCommitPathsBandOrderIsFutureFitnessPhilanthropy() {
+        XCTAssertEqual(CommitPathsView.bandOrder, [.future, .wellbeing, .cause])
+    }
+
+    // MARK: - commitReview ("Your Tithe", spec §4.3, CL-7, Task 7)
+
+    func testCommitReviewHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.CommitReview.headline, "Your Tithe")
+    }
+
+    func testCommitReviewFactCellTripletIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.CommitReview.factSetValueEyebrow, "YOU SET THE VALUE")
+        XCTAssertEqual(CopyBank.CommitReview.setValueMoney(amount: 25), "$25")
+        XCTAssertEqual(CopyBank.CommitReview.factMoveEyebrow, "YOU MOVE IT")
+        XCTAssertEqual(CopyBank.CommitReview.factMoveValue, "only if you end early")
+        XCTAssertEqual(CopyBank.CommitReview.factVerifyEyebrow, "TITHE VERIFIES")
+        XCTAssertEqual(CopyBank.CommitReview.factVerifyValue, "and never touches your money")
+    }
+
+    func testCommitReviewHonestyLineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.CommitReview.honestyLine, "Nothing moves unless you end early.")
+    }
+
+    func testCommitReviewSlideLabelsArePinnedVerbatim() {
+        XCTAssertEqual(CopyBank.CommitReview.slideLabel, "Slide to commit")
+        XCTAssertEqual(CopyBank.CommitReview.slideReleaseLabel, "Release to commit")
+    }
+
+    // MARK: - Banned-vocab sweep (D10 register) — commitPaths/commitReview
+
+    func testCommitPathsAndReviewCopyNeverUsesBannedVocabulary() {
+        let strings: [String] = [
+            CopyBank.CommitPaths.eyebrow,
+            CopyBank.CommitReview.headline,
+            CopyBank.CommitReview.factSetValueEyebrow,
+            CopyBank.CommitReview.setValueMoney(amount: 25),
+            CopyBank.CommitReview.factMoveEyebrow,
+            CopyBank.CommitReview.factMoveValue,
+            CopyBank.CommitReview.factVerifyEyebrow,
+            CopyBank.CommitReview.factVerifyValue,
+            CopyBank.CommitReview.honestyLine,
+            CopyBank.CommitReview.slideLabel,
+            CopyBank.CommitReview.slideReleaseLabel,
+        ]
+        CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.CommitPaths/CommitReview")
+    }
 }
 
 // MARK: - Shared test-file plumbing

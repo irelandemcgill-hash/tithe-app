@@ -1171,7 +1171,12 @@ private extension HomeView {
     }
 
     var setupCover: some View {
-        SessionSetupView()
+        // Task 7 of the core-loop rebuild (spec §5): the setup cover now
+        // hosts the three-step flow (sessionSetup → commitPaths →
+        // commitReview) instead of `SessionSetupView` directly. The four
+        // environment objects are unchanged — `SetupFlowView`'s child steps
+        // read them exactly as `SessionSetupView` always has.
+        SetupFlowView()
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
             .environmentObject(focusAuthService)

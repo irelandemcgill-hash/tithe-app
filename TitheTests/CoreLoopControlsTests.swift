@@ -305,4 +305,60 @@ final class CoreLoopControlsTests: XCTestCase {
         XCTAssertEqual(m.max, 200)
         XCTAssertEqual(m.exponent, 2.2)
     }
+
+    // MARK: - SetupFlowModel — three-step container state (Task 7 brief, spec §5)
+    //
+    // `SetupFlowView` replaces the setup cover's content with a three-step
+    // flow (setup → paths → review). `SetupFlowModel` is the pure,
+    // `ObservableObject` step state backing it — driven directly here with no
+    // view, same posture as every other gate model in this file. The table
+    // is exactly the brief's own: setup→paths→review forward; review
+    // goBack→paths→setup backward; setup's goBack is a no-op (the first step
+    // carries no back affordance, spec §5's "quiet back chevron" wording).
+
+    func testSetupFlowModelStartsAtSetup() {
+        let flow = SetupFlowModel()
+        XCTAssertEqual(flow.step, .setup)
+    }
+
+    func testSetupFlowModelAdvancesThroughAllThreeSteps() {
+        let flow = SetupFlowModel()
+        XCTAssertEqual(flow.step, .setup)
+        flow.advance()
+        XCTAssertEqual(flow.step, .paths)
+        flow.advance()
+        XCTAssertEqual(flow.step, .review)
+    }
+
+    /// Review is the last step — the brief's table lists only the forward
+    /// chain through review; a further `advance()` must not walk off the end
+    /// into a fourth, nonexistent step.
+    func testSetupFlowModelAdvanceAtReviewIsANoOp() {
+        let flow = SetupFlowModel()
+        flow.advance()
+        flow.advance()
+        XCTAssertEqual(flow.step, .review)
+        flow.advance()
+        XCTAssertEqual(flow.step, .review, "review has no further forward step")
+    }
+
+    func testSetupFlowModelGoBackReturnsThroughPathsThenSetup() {
+        let flow = SetupFlowModel()
+        flow.advance()
+        flow.advance()
+        XCTAssertEqual(flow.step, .review)
+        flow.goBack()
+        XCTAssertEqual(flow.step, .paths)
+        flow.goBack()
+        XCTAssertEqual(flow.step, .setup)
+    }
+
+    /// Setup carries no back affordance (spec §5) — `goBack()` from the
+    /// first step must be a no-op, not an underflow into some prior state.
+    func testSetupFlowModelGoBackAtSetupIsANoOp() {
+        let flow = SetupFlowModel()
+        XCTAssertEqual(flow.step, .setup)
+        flow.goBack()
+        XCTAssertEqual(flow.step, .setup)
+    }
 }

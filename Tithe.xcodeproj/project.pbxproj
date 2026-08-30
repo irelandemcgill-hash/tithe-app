@@ -141,6 +141,9 @@
 		AAA00071 /* SessionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00071 /* SessionService.swift */; };
 		AAA00072 /* SessionSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00072 /* SessionSetupView.swift */; };
 		AAACL006 /* SessionSetupPeripherals.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL006 /* SessionSetupPeripherals.swift */; };
+		AAACL008 /* CommitPathsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL008 /* CommitPathsView.swift */; };
+		AAACL009 /* CommitReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL009 /* CommitReviewView.swift */; };
+		AAACL010 /* SetupFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL010 /* SetupFlowView.swift */; };
 		AAA00073 /* ActiveSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00073 /* ActiveSessionView.swift */; };
 		AAA00074 /* SessionCompleteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00074 /* SessionCompleteView.swift */; };
 		AAA00080 /* TitheDesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00080 /* TitheDesignSystem.swift */; };
@@ -564,6 +567,9 @@
 		BBB00071 /* SessionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionService.swift; path = Tithe/Services/SessionService.swift; sourceTree = SOURCE_ROOT; };
 		BBB00072 /* SessionSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSetupView.swift; path = Tithe/Screens/SessionSetupView.swift; sourceTree = SOURCE_ROOT; };
 		BBBCL006 /* SessionSetupPeripherals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSetupPeripherals.swift; path = Tithe/Screens/SessionSetupPeripherals.swift; sourceTree = SOURCE_ROOT; };
+		BBBCL008 /* CommitPathsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommitPathsView.swift; path = Tithe/Screens/CommitPathsView.swift; sourceTree = SOURCE_ROOT; };
+		BBBCL009 /* CommitReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommitReviewView.swift; path = Tithe/Screens/CommitReviewView.swift; sourceTree = SOURCE_ROOT; };
+		BBBCL010 /* SetupFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupFlowView.swift; path = Tithe/Screens/SetupFlowView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00073 /* ActiveSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ActiveSessionView.swift; path = Tithe/Screens/ActiveSessionView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00074 /* SessionCompleteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionCompleteView.swift; path = Tithe/Screens/SessionCompleteView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00080 /* TitheDesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheDesignSystem.swift; sourceTree = "<group>"; };
@@ -1002,6 +1008,9 @@
 				BBB00065 /* PresetsManagementView.swift */,
 				BBB00072 /* SessionSetupView.swift */,
 				BBBCL006 /* SessionSetupPeripherals.swift */,
+				BBBCL008 /* CommitPathsView.swift */,
+				BBBCL009 /* CommitReviewView.swift */,
+				BBBCL010 /* SetupFlowView.swift */,
 				BBB00073 /* ActiveSessionView.swift */,
 				BBB00074 /* SessionCompleteView.swift */,
 				939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */,
@@ -1781,6 +1790,9 @@
 				AAA00500 /* ShieldEnforcementService.swift in Sources */,
 				AAA00072 /* SessionSetupView.swift in Sources */,
 				AAACL006 /* SessionSetupPeripherals.swift in Sources */,
+				AAACL008 /* CommitPathsView.swift in Sources */,
+				AAACL009 /* CommitReviewView.swift in Sources */,
+				AAACL010 /* SetupFlowView.swift in Sources */,
 				AAA00073 /* ActiveSessionView.swift in Sources */,
 				AAA00074 /* SessionCompleteView.swift in Sources */,
 				AAA00090 /* ManagedSettingsStore+Tithe.swift in Sources */,

@@ -1067,11 +1067,31 @@ enum TitheType {
     /// site — `Font` can't carry either.
     static let eyebrow11 = Font.custom(Face.medium, size: 11, relativeTo: .caption)
 
+    /// commitPaths' band name (spec §4.2) — 27pt BOLD caps, bottom-left over
+    /// the pathBand scrim. Its own role (not a scaled `title32`/`statement38`)
+    /// because it is the one bold weight this dark type scale carries — every
+    /// other role above is `Face.regular`/`Face.medium`. Apply
+    /// `.textCase(.uppercase)` at the call site, same convention as
+    /// `eyebrow11`.
+    static let title27 = Font.custom("HelveticaNeue-Bold", size: 27, relativeTo: .title2)
+
+    /// Secondary line under a band name (commitPaths' live destination, spec
+    /// §4.2) — 15pt regular. Fills the gap between `caption` (12pt) and
+    /// `body17` (17pt) for the comp's several 15px secondary-line roles.
+    static let small15 = Font.custom(Face.regular, size: 15, relativeTo: .subheadline)
+
+    /// The single fine-print line above commitReview's `SlideToCommit` (spec
+    /// §4.3's honesty line, "Nothing moves unless you end early.") — 14pt
+    /// regular.
+    static let fineprint14 = Font.custom(Face.regular, size: 14, relativeTo: .footnote)
+
     /// Tracking (pt) for `eyebrow11` — 0.18em × 11pt, expressed as kerning.
     enum Tracking {
         static let eyebrow11: CGFloat = 11 * 0.18
         /// Tracking (pt) for `stakeFigure62` — −0.035em × 62pt (spec §4.1).
         static let stakeFigure62: CGFloat = -0.035 * 62
+        /// Tracking (pt) for `title27` — 0.01em × 27pt (spec §4.2 comp).
+        static let title27: CGFloat = 0.01 * 27
     }
 }
 

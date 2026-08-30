@@ -1972,4 +1972,53 @@ enum CopyBank {
         static let unitWorkouts = "Workouts"
     }
 
+    // ============================================================
+    // Verbatim-locked against spec §4.2 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 7) — "Choose the path". Band labels
+    // (FUTURE/FITNESS/PHILANTHROPY) are deliberately NOT duplicated here: they
+    // come from `CopyBank.Redesign.Onboarding.redirectLabel(for:)`, the same
+    // source `SessionSetupView`'s own path pill uses, so a rename there can't
+    // silently drift from this screen's band titles. D10 register applies
+    // (see `SetTerms`'s header above). Swept in `CoreLoopCopyTests`.
+    // pending review
+    enum CommitPaths {
+        /// The sole eyebrow — spec §4.2.
+        static let eyebrow = "Where it redirects"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.3 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 7, CL-7) — the "Your Tithe" triplet, replacing
+    // the built prototype's own "Two hours. Reclaim them." per the founder
+    // ruling. The FactCell eyebrows are stored ALL CAPS (unlike `SetTerms`'s
+    // Title Case eyebrows) because the spec's own markdown writes them that
+    // way for this screen specifically — `FactCell.uppercased()` is a no-op
+    // on an already-uppercase string, so this is a storage choice, not a
+    // rendering one. D10 register applies. Swept in `CoreLoopCopyTests`.
+    // pending review
+    enum CommitReview {
+        static let headline = "Your Tithe"
+
+        /// FactCell triplet — spec §4.3, verbatim. `setValueMoney(amount:)`
+        /// is a TEMPLATE (spec §4.3's `$25` is live stake data, never a fixed
+        /// string) — the fitness case renders its own unit-target string at
+        /// the call site instead, the same money/fitness split
+        /// `SetTerms.moneyConsequenceLine`/`fitnessConsequenceLine` draw.
+        static let factSetValueEyebrow = "YOU SET THE VALUE"
+        static func setValueMoney(amount: Int) -> String { "$\(amount)" }
+
+        static let factMoveEyebrow = "YOU MOVE IT"
+        static let factMoveValue = "only if you end early"
+
+        static let factVerifyEyebrow = "TITHE VERIFIES"
+        static let factVerifyValue = "and never touches your money"
+
+        /// The honesty line above the control.
+        static let honestyLine = "Nothing moves unless you end early."
+
+        /// `SlideToCommit` labels — spec §4.3.
+        static let slideLabel = "Slide to commit"
+        static let slideReleaseLabel = "Release to commit"
+    }
+
 }

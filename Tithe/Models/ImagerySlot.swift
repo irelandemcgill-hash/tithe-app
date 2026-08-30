@@ -54,28 +54,23 @@ import Foundation
 //                   ManifestoView, which stacks all five through
 //                   `EditorialImageView` and cross-fades between them.
 //
-//   commitPathFuture        REGISTERED, not yet mounted (Core Loop Rebuild
-//   commitPathFitness       Task 5 — this lane only adds the slot + contract +
-//   commitPathPhilanthropy  bundled default; Task 7 mounts all three on
-//                   `CommitPathsView`, spec §4.2, CL-6's sanctioned exception
-//                   to the swipe-deck rule: three full-bleed photo bands, one
-//                   per redirection path). `mounted: false` is honest — no
-//                   `EditorialImageView(slot: .commitPathFuture, …)` call site
-//                   exists yet, and flipping the flag first would spend a
-//                   Firestore read and a download on an image no surface
-//                   shows, the same discipline `homeHero` held until Slice B
-//                   Task B3 actually mounted it. Scrim is `.pathBand` (shared
-//                   by all three, same as the five manifesto beats share
-//                   `.manifestoWash`) — see that case below for the derivation
-//                   of the LEFT-TO-RIGHT ramp axis this treatment needed.
+//   commitPathFuture        LIVE (Core Loop Rebuild Task 7). `CommitPathsView`
+//   commitPathFitness       mounts all three through `EditorialImageView`,
+//   commitPathPhilanthropy  one per redirection path — spec §4.2, CL-6's
+//                   sanctioned exception to the swipe-deck rule: three
+//                   full-bleed photo bands, tap-a-band selects. Scrim is
+//                   `.pathBand` (shared by all three, same as the five
+//                   manifesto beats share `.manifestoWash`) — see that case
+//                   below for the derivation of the LEFT-TO-RIGHT ramp axis
+//                   this treatment needed.
 //
-//   commitReviewGround  REGISTERED, not yet mounted (Task 5); Task 7 mounts
-//                   it on `CommitReviewView` (spec §4.3, CL-7 — the "Your
-//                   Tithe" triplet) behind the bottom 340pt photo band under
-//                   the FactCells and SlideToCommit. Scrim `.reviewMaskFade`
-//                   carries no color wash at all (see that case below) — the
-//                   comp's own treatment is a bare alpha mask plus a flat
-//                   0.85 render opacity, folded into one dissolve ramp.
+//   commitReviewGround  LIVE (Core Loop Rebuild Task 7). `CommitReviewView`
+//                   mounts it (spec §4.3, CL-7 — the "Your Tithe" triplet)
+//                   behind the bottom 340pt photo band under the FactCells
+//                   and SlideToCommit. Scrim `.reviewMaskFade` carries no
+//                   color wash at all (see that case below) — the comp's own
+//                   treatment is a bare alpha mask plus a flat 0.85 render
+//                   opacity, folded into one dissolve ramp.
 //
 //   sessionCompleteGround  REGISTERED, not yet mounted (Task 5); Task 11
 //                   mounts it on `SessionCompleteView` (spec §4.8 —
@@ -428,7 +423,7 @@ struct ImagerySlotContract: Equatable {
             focalX: 0.50, focalY: 0.46,
             defaultAssetName: "commitPathFuture-default",
             scrim: .pathBand,
-            mounted: false
+            mounted: true    // CommitPathsView, via EditorialImageView (Task 7).
         ),
         .commitPathFitness: ImagerySlotContract(
             geometry: .fill,
@@ -436,7 +431,7 @@ struct ImagerySlotContract: Equatable {
             focalX: 0.50, focalY: 0.52,
             defaultAssetName: "commitPathFitness-default",
             scrim: .pathBand,
-            mounted: false
+            mounted: true    // CommitPathsView, via EditorialImageView (Task 7).
         ),
         .commitPathPhilanthropy: ImagerySlotContract(
             geometry: .fill,
@@ -444,7 +439,7 @@ struct ImagerySlotContract: Equatable {
             focalX: 0.52, focalY: 0.34,
             defaultAssetName: "commitPathPhilanthropy-default",
             scrim: .pathBand,
-            mounted: false
+            mounted: true    // CommitPathsView, via EditorialImageView (Task 7).
         ),
         .commitReviewGround: ImagerySlotContract(
             geometry: .fill,
@@ -452,7 +447,7 @@ struct ImagerySlotContract: Equatable {
             focalX: 0.50, focalY: 0.72,
             defaultAssetName: "commitReviewGround-default",
             scrim: .reviewMaskFade,
-            mounted: false    // Task 7 mounts this on CommitReviewView.
+            mounted: true    // CommitReviewView, via EditorialImageView (Task 7).
         ),
         .sessionCompleteGround: ImagerySlotContract(
             geometry: .fill,

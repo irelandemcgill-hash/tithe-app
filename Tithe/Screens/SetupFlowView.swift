@@ -1,0 +1,129 @@
+import SwiftUI
+import FamilyControls
+
+// MARK: - SetupFlowModel (the three-step container's state, spec §5)
+//
+// A pure, `ObservableObject` step model — no view, no dependency on
+// `SetupFlowView` — so `CoreLoopControlsTests` can drive the
+// setup→paths→review chain (and its reverse) directly, the same posture
+// every other core-loop gate model in `CoreLoopControls.swift` holds
+// (`SlideCommitModel`, `HoldConfirmModel`, `DialModel`, `StakeSliderModel`).
+// Lives in this file rather than that one because it is specific to THIS
+// container, not a shared control other screens will also consume.
+final class SetupFlowModel: ObservableObject {
+
+    enum Step {
+        case setup, paths, review
+    }
+
+    @Published private(set) var step: Step = .setup
+
+    /// Moves one step forward. A no-op at `.review` — the last step has no
+    /// further forward state to walk into.
+    func advance() {
+        switch step {
+        case .setup: step = .paths
+        case .paths: step = .review
+        case .review: break
+        }
+    }
+
+    /// Moves one step backward. A no-op at `.setup` — the first step carries
+    /// no back affordance (spec §5's "quiet back chevron" applies to paths
+    /// and review only).
+    func goBack() {
+        switch step {
+        case .setup: break
+        case .paths: step = .setup
+        case .review: step = .paths
+        }
+    }
+}
+
+// MARK: - SetupFlowView (three-step container, spec §5)
+//
+// Replaces the setup cover's content (`HomeView`'s `setupCover`, previously
+// `SessionSetupView()` directly): sessionSetup → commitPaths → commitReview
+// present as one flow, per spec §5 ("sessionSetup/commitPaths/commitReview
+// present from HomeView's existing setup cover as one three-step flow view").
+//
+// CONTROLLER RULING A (recorded on `SessionSetupView`): the session no longer
+// starts from the setup step's own CTA — it advances to commitPaths instead
+// (`SessionSetupView(onContinue:)` is injected here), and the ACTUAL
+// `sessionService.startSession(durationMinutes:activitySelection:)` call
+// moves to commitReview's `SlideToCommit`. Both values it needs are read back
+// from the SAME durable stores `SessionSetupView` itself reads on appear
+// (`SessionPreferencesStore` / `AppGroup.Keys.blockedAppsData`) rather than
+// carried in memory across steps — `SessionSetupView.beginSession()` already
+// persists the duration unconditionally (before consulting `onContinue`) and
+// `activitySelection` is written to the App Group on every change
+// (`.onChange(of: activitySelection)`), so both are already durable by the
+// time this container advances past setup. This is the exact service-call
+// contract the old CTA used, at a new call site — not a new contract.
+struct SetupFlowView: View {
+
+    @EnvironmentObject var sessionService: SessionService
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @StateObject private var flow = SetupFlowModel()
+
+    var body: some View {
+        ZStack {
+            switch flow.step {
+            case .setup:
+                SessionSetupView(onContinue: { flow.advance() })
+                    .transition(stepTransition)
+            case .paths:
+                CommitPathsView(onBack: { flow.goBack() }, onContinue: { flow.advance() })
+                    .transition(stepTransition)
+            case .review:
+                CommitReviewView(onBack: { flow.goBack() }, onCommit: commitAndStartSession)
+                    .transition(stepTransition)
+            }
+        }
+        .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: flow.step)
+    }
+
+    /// The step transition — a quiet cross-fade, honoring Reduce Motion, the
+    /// same "existing cover-transition conventions" posture
+    /// `PermissionsSequenceView`'s own step rise uses (opacity-only under
+    /// Reduce Motion; a combined offset+opacity otherwise). No horizontal
+    /// slide: `SlideToCommit` (commitReview) claims horizontal drag with a
+    /// high-priority gesture, and stacking a horizontal step transition under
+    /// it would fight that same axis (spec §5's gesture note).
+    private var stepTransition: AnyTransition {
+        reduceMotion
+            ? .opacity
+            : .asymmetric(
+                insertion: .opacity.combined(with: .offset(y: 12)),
+                removal: .opacity
+            )
+    }
+
+    /// Reconstructs the setup step's two session-start inputs from the SAME
+    /// durable sources `SessionSetupView.loadStateOnAppear()` reads, then
+    /// makes the EXACT call `SessionSetupView.beginSession()`'s default path
+    /// used to make (`sessionService.startSession(durationMinutes:
+    /// activitySelection:)` + dismiss).
+    private func commitAndStartSession() {
+        let duration = SessionPreferencesStore().loadDuration() ?? sessionService.durationMinutes
+        var activitySelection = FamilyActivitySelection()
+        if let data = AppGroup.defaults.data(forKey: AppGroup.Keys.blockedAppsData),
+           let saved = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) {
+            activitySelection = saved
+        }
+        sessionService.startSession(durationMinutes: duration, activitySelection: activitySelection)
+        dismiss()
+    }
+}
+
+// MARK: - Preview
+
+#Preview {
+    SetupFlowView()
+        .environmentObject(SessionService())
+        .environmentObject(OnboardingState())
+        .environmentObject(FocusAuthorizationService())
+        .environmentObject(CalendarService())
+}
