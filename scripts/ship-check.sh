@@ -1164,7 +1164,15 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   migrates first, so coverage never depends on a lazy call site having
 #   fired) — all in ConsequenceTelemetryTests.
 #   Floor 1147 -> 1153 in the same commit that adds the tests.
-MIN_IOS_TESTS=1153
+# 2026-08-29 CommunityFeedTelemetry rekey (the sibling gap the entry above
+#   flagged: localKey "telemetry.communityFeed.viewed" carried no "tithe."
+#   prefix either, so the purge sweep missed it AND isFirstVisit — which is
+#   localCount == 0 — misread a pre-rekey member as brand-new after update).
+#   iOS +5 in CommunityFeedTests: prefix pin, purge sweep, additive merge on
+#   record, localCount read migration, and purge-without-prior-telemetry-call
+#   (the purge migrates first, same structural guarantee as above).
+#   Floor 1153 -> 1158 in the same commit that adds the tests.
+MIN_IOS_TESTS=1158
 MIN_BACKEND_TESTS=99
 
 FAILED=0

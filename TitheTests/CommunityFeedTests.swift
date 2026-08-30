@@ -436,4 +436,76 @@ final class CommunityFeedTests: XCTestCase {
         XCTAssertFalse(CommunityFeedTelemetry.firestoreField.contains(" "))
         XCTAssertTrue(CommunityFeedTelemetry.firestoreField.hasPrefix("telemetry_"))
     }
+
+    // MARK: - Purge coverage + legacy-key migration (2026-08-29)
+    //
+    // `AppGroupPurge.everything()` sweeps by the literal `tithe.` prefix — a
+    // generic sweep, not a maintained key list (see its doc comment). The
+    // 2026-08-26 shape of `localKey` ("telemetry.communityFeed.viewed")
+    // carried no such prefix, so the counter survived account deletion,
+    // violating the founder ruling "nothing survives account deletion"
+    // (2026-08-13) — and, because `isFirstVisit` is `localCount == 0`, a
+    // deleted-and-recreated account would not have been greeted as a first
+    // visit. Same gap and same rekey as ConsequenceTelemetry's 2026-08-29
+    // fix; the migration tests there are the pattern these follow.
+
+    func testFeedViewedKeyCarriesTheTithePrefix() {
+        XCTAssertTrue(CommunityFeedTelemetry.localKey.hasPrefix(AppGroupPurge.prefix),
+                      "the feed-viewed counter must be purge-visible: \(CommunityFeedTelemetry.localKey)")
+    }
+
+    func testFeedViewedCounterIsSweptByAppGroupPurge() {
+        CommunityFeedTelemetry.recordFeedViewed(defaults: defaults)
+        XCTAssertEqual(CommunityFeedTelemetry.localCount(defaults: defaults), 1, "sanity: counted")
+
+        AppGroupPurge.everything(in: defaults)
+
+        XCTAssertEqual(CommunityFeedTelemetry.localCount(defaults: defaults), 0,
+                       "the feed-viewed counter must not survive account deletion")
+    }
+
+    /// The legacy literal is hardcoded here on purpose — it pins the exact
+    /// shape the 2026-08-26 build persisted, independent of whatever
+    /// constant the implementation now uses.
+    func testLegacyUnprefixedCounterMigratesAdditivelyOnRecord() {
+        defaults.set(3, forKey: "telemetry.communityFeed.viewed")
+        // A count already sitting under the new key (unreachable in the
+        // normal flow, since every entry point migrates first — but the
+        // migration must be safe against it, not silently destructive).
+        defaults.set(1, forKey: CommunityFeedTelemetry.localKey)
+
+        CommunityFeedTelemetry.recordFeedViewed(defaults: defaults)
+
+        // Raw read, not localCount: localCount migrates too, and going
+        // through it would hide a recordFeedViewed that forgot to.
+        XCTAssertEqual(defaults.integer(forKey: CommunityFeedTelemetry.localKey), 5,
+                       "legacy 3 + pre-existing 1 + this increment = 5; the merge is additive, never a clobber")
+        XCTAssertNil(defaults.object(forKey: "telemetry.communityFeed.viewed"),
+                     "legacy key must be deleted after migration")
+    }
+
+    /// `isFirstVisit` is `localCount == 0` — the read itself must migrate,
+    /// or a member who opened the feed on the 2026-08-26 build would be
+    /// greeted as a first visit again after updating.
+    func testLocalCountReadMigratesLegacyKey() {
+        defaults.set(5, forKey: "telemetry.communityFeed.viewed")
+        XCTAssertEqual(CommunityFeedTelemetry.localCount(defaults: defaults), 5)
+        XCTAssertNil(defaults.object(forKey: "telemetry.communityFeed.viewed"),
+                     "legacy key must be deleted after migration")
+    }
+
+    /// The migration runs lazily from the feed's call sites, so a member
+    /// who updates and deletes their account WITHOUT ever opening the feed
+    /// again would still have the legacy unprefixed key sitting outside the
+    /// purge's prefix sweep. The purge itself must therefore migrate first —
+    /// this seeds the legacy key and calls ONLY the purge, no telemetry API.
+    /// (Same silent-failure-hunter CRITICAL as ConsequenceTelemetry's.)
+    func testPurgeSweepsLegacyKeyWithoutAnyPriorTelemetryCall() {
+        defaults.set(7, forKey: "telemetry.communityFeed.viewed")
+
+        AppGroupPurge.everything(in: defaults)
+
+        XCTAssertNil(defaults.object(forKey: "telemetry.communityFeed.viewed"),
+                     "the legacy counter must not survive account deletion even when no feed call ever migrated it")
+    }
 }
