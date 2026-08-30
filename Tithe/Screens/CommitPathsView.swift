@@ -52,6 +52,18 @@ struct CommitPathsView: View {
             symbolRow
             headerRow
             bandsColumn
+                // F2 fix (founder gate, 2026-08-30): the node's three bands
+                // fill its ENTIRE 874pt reference frame below the header —
+                // there is no bottom safe-area concept in a flat mockup.
+                // Without this, SwiftUI reserves the home-indicator inset
+                // under `bandsColumn`'s `GeometryReader`, so its "divide by
+                // three" math ran on a shorter-than-full height and
+                // PHILANTHROPY (the last band) fell short of the true
+                // screen edge, showing as a dead gap of the outer `#100B0A`
+                // ground below it. Only the BOTTOM edge ignores safe area —
+                // the top still resolves through the normal safe area plus
+                // the spec's own 56px spacer, unchanged.
+                .ignoresSafeArea(edges: .bottom)
         }
         .background(Self.ground.ignoresSafeArea())
         .showThirds()
@@ -127,7 +139,7 @@ struct CommitPathsView: View {
                     .tracking(TitheType.Tracking.title27)
                     .foregroundColor(TitheDark.ink)
                 Text(destinationText(for: method))
-                    .font(TitheType.small15)
+                    .font(TitheType.small16)
                     .foregroundColor(TitheDark.ink80)
                     .lineLimit(1)
             }

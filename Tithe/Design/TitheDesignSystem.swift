@@ -1094,6 +1094,17 @@ enum TitheType {
     /// `body17` (17pt) for the comp's several 15px secondary-line roles.
     static let small15 = Font.custom(Face.regular, size: 15, relativeTo: .subheadline)
 
+    /// commitPaths' live destination second line ONLY (spec §4.2, fix wave
+    /// 2026-08-30) — 16pt regular, the v2 node's own `font-size:16px;
+    /// line-height:1.35` (`Tithe Commit Flow.dc.html`'s `isPaths` branch,
+    /// `p.dest`). A dedicated role rather than bumping `small15` itself:
+    /// that token is shared with commitUnlock (`CommitUnlockView`) and the
+    /// shield column (`ActiveSessionView`), and the v2 node does NOT bump
+    /// either of those screens' own 15px secondary lines — resizing
+    /// `small15` in place would silently move two out-of-scope screens off
+    /// their locked comp value.
+    static let small16 = Font.custom(Face.regular, size: 16, relativeTo: .subheadline)
+
     /// The single fine-print line above commitReview's `SlideToCommit` (spec
     /// §4.3's honesty line, "Nothing moves unless you end early.") — 14pt
     /// regular.
@@ -1115,9 +1126,22 @@ enum TitheType {
     /// force a caller to override one or the other at every site.
     static let ctaLabel15 = Font.custom(Face.medium, size: 15, relativeTo: .subheadline)
 
+    /// commitReview's FactCell value line (spec §4.3, fix wave 2026-08-30) —
+    /// 19pt MEDIUM weight, the v2 node's own `font-weight:500;font-size:
+    /// 19px;letter-spacing:-0.02em` (`Tithe Commit Flow.dc.html`'s
+    /// `isReview` branch, `reviewCells` row). Replaces an earlier `title32`
+    /// (32pt) guess at this call site that rendered the triplet as three
+    /// oversized, chunky tiles instead of the comp's measured, compact
+    /// decision layout — see `factValue19`'s only call site,
+    /// `FactCell` in `CoreLoopControls.swift`.
+    static let factValue19 = Font.custom(Face.medium, size: 19, relativeTo: .body)
+
     /// Tracking (pt) for `eyebrow11` — 0.18em × 11pt, expressed as kerning.
     enum Tracking {
         static let eyebrow11: CGFloat = 11 * 0.18
+        /// Tracking (pt) for `factValue19` — −0.02em × 19pt (spec §4.3 v2
+        /// node).
+        static let factValue19: CGFloat = -0.02 * 19
         /// Tracking (pt) for `stakeFigure62` — −0.035em × 62pt (spec §4.1).
         static let stakeFigure62: CGFloat = -0.035 * 62
         /// Tracking (pt) for `title27` — 0.01em × 27pt (spec §4.2 comp).

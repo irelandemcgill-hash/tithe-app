@@ -45,7 +45,6 @@ struct CommitReviewView: View {
                 topBar
                 Spacer().frame(height: 32)
                 contentColumn
-                Spacer()
             }
             .padding(.horizontal, 32)
             .padding(.bottom, 44)
@@ -96,6 +95,24 @@ struct CommitReviewView: View {
 
     // MARK: - Content column (decision-moment layout, spec §4.3)
 
+    /// F3 fix (founder gate, 2026-08-30): the node (`Tithe Commit Flow.
+    /// dc.html`'s `isReview` branch) lays this whole column into a
+    /// `top:120;bottom:44` container with a SINGLE `flex:1` between the fact
+    /// cells and the honesty line — headline/cells stay pinned near the top,
+    /// and that one flexible gap pushes the honesty line + `SlideToCommit`
+    /// all the way down to the container's bottom edge. This view used to
+    /// wrap `contentColumn` in an outer trailing `Spacer()` (in the parent
+    /// `body`) with only a `Spacer(minLength: 24)` inside — since nothing
+    /// gave this column itself the extra height to distribute, that inner
+    /// spacer never expanded past its 24pt floor, and the whole block
+    /// (including the honesty line and the slide control) sat packed
+    /// together right under `topBar`, landing on the STILL-FADING-IN top
+    /// portion of `commitReviewGround`'s photo instead of its fully-masked,
+    /// legible bottom band — exactly the illegibility the founder flagged.
+    /// `.frame(maxHeight: .infinity, alignment: .top)` here (with the outer
+    /// trailing `Spacer()` removed) gives this VStack the parent's full
+    /// remaining height, so the SAME internal `Spacer(minLength: 24)` now
+    /// has real room to expand and reproduces the node's stacking exactly.
     private var contentColumn: some View {
         VStack(spacing: 0) {
             Text(CopyBank.CommitReview.headline)
@@ -123,6 +140,7 @@ struct CommitReviewView: View {
                 onCommit: onCommit
             )
         }
+        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var factCells: some View {

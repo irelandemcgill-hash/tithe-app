@@ -442,15 +442,39 @@ extension View {
 
 /// The looping monogram glyph alone (LOGO-08). Template-rendered so it tints to
 /// the ground: champagne on pearl/espresso, ink on light, faint on Ready.
+///
+/// Root cause of the F1 fidelity bug (2026-08-30 fix wave): the "Monogram" SVG
+/// ships on a 1080×1080 square canvas with the glyph's own ink occupying only
+/// a 504×310 box centered within it (mostly transparent padding). `.scaledToFit()`
+/// fits that WHOLE square canvas into `frame(height:)`, so at the small heights
+/// this component is actually called with (26pt on commitPaths/commitReview/the
+/// shield column), the visible glyph shrinks to a barely-legible sliver — it
+/// reads as a "broken placeholder" even though the asset itself is intact.
+/// `SplashView.CroppedBrandAsset`, `PermissionsVignettes.PermVignetteBrandAsset`,
+/// and `ManifestoView.wordmark` all avoid this by cropping to the glyph's own
+/// content box instead of the padded canvas — same technique here, at the
+/// source, so every caller (including `ActiveSessionView`'s shield column)
+/// inherits the fix.
 struct Monogram: View {
     var color: Color = AppColor.champagne
     var height: CGFloat = 40
+
+    /// Both official brand-mark SVGs ship on a 1080-square canvas with the
+    /// glyph centered inside it.
+    private static let assetCanvasSide: CGFloat = 1080
+    /// The monogram glyph's own bounding box within that canvas, in SVG units.
+    private static let contentSize = CGSize(width: 504, height: 310)
+
     var body: some View {
+        let scale = height / Self.contentSize.height
+        let targetWidth = Self.contentSize.width * scale
+        let canvas = Self.assetCanvasSide * scale
         Image("Monogram")
             .renderingMode(.template)
             .resizable()
-            .scaledToFit()
-            .frame(height: height)
+            .frame(width: canvas, height: canvas)
+            .frame(width: targetWidth, height: height)
+            .clipped()
             .foregroundColor(color)
             .accessibilityHidden(true)
     }

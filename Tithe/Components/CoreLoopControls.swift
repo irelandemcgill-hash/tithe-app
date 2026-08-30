@@ -414,12 +414,27 @@ struct CountdownDial: View {
 /// (spec §4.3: "YOU SET THE VALUE" / "$25", etc.), but generic enough for
 /// any core-loop screen that needs the same label/value pairing.
 ///
-/// Value uses the `title32` role: large enough to read as a compact
-/// headline for a short numeric value like "$25", while a longer sentence
-/// value ("only if you end early") still fits at standard Dynamic Type size
-/// and only wraps under AX enlargement — `lineLimit(2)` +
-/// `fixedSize(horizontal: false, vertical: true)` below is exactly that
-/// two-line collapse (spec §5's Dynamic Type contract).
+/// Fix wave 2026-08-30 (F3, founder gate): the triplet was shipping as three
+/// oversized, chunky rounded tiles. `Tithe Commit Flow.dc.html`'s `isReview`
+/// branch (the served v2 node — .planning/specs/2026-08-29-core-loop-
+/// rebuild-design.md §4.3's "measured decision layout") sets each
+/// `reviewCells` row's value at 19pt MEDIUM (`factValue19`), tracked
+/// −0.02em, at 56%-opacity ink for the eyebrow — not the 32pt regular this
+/// cell shipped with. That size alone (32 -> 19) is what made the built
+/// triplet read as chunky: the padding (14/17), radius (16) and fill
+/// (`ink.opacity(0.09)`) `CommitReviewView.factCellCard` already wraps this
+/// in were already the node's own numbers.
+///
+/// LAYOUT judgment call, not a literal transcription: the node's row lays
+/// label-left/value-right for its own SHORT values ("Time" / "20:00 to
+/// 22:00"). This screen's locked copy (`CoreLoopCopyTests.
+/// testCommitReviewFactCellTripletIsPinnedVerbatim`) carries full-sentence
+/// values ("and never touches your money", 29 chars) that a tight trailing
+/// column would wrap awkwardly under Dynamic Type — spec §5's contract is
+/// explicitly "fact cells wrap to two lines," which needs the full row
+/// width. Kept the existing label-over-value stack for that reason and
+/// transcribed only the node's type size/weight/tracking/color, not its
+/// row direction.
 struct FactCell: View {
     let eyebrow: String
     let value: String
@@ -429,10 +444,12 @@ struct FactCell: View {
             Text(eyebrow.uppercased())
                 .font(TitheType.eyebrow11)
                 .tracking(TitheType.Tracking.eyebrow11)
-                .foregroundColor(TitheDark.ink62)
+                .foregroundColor(TitheDark.ink.opacity(0.56))
             Text(value)
-                .font(TitheType.title32)
+                .font(TitheType.factValue19)
+                .tracking(TitheType.Tracking.factValue19)
                 .foregroundColor(TitheDark.ink)
+                .monospacedDigit()
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
