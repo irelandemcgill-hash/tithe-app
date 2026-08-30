@@ -29,7 +29,7 @@ struct ExitConfirmView: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "1E1515").ignoresSafeArea()
+            TitheDark.gateGround.ignoresSafeArea()
             ExitGateGrain()
 
             ExitGateBody {

@@ -56,6 +56,43 @@ final class CoreLoopDesignTokenTests: XCTestCase {
         XCTAssertEqual(TitheDark.slate.hexString, "#1F2A31")
     }
 
+    func testGateGroundHex() {
+        XCTAssertEqual(TitheDark.gateGround.hexString, "#1E1515")
+    }
+
+    func testPhotoGroundHex() {
+        XCTAssertEqual(TitheDark.photoGround.hexString, "#100B0A")
+    }
+
+    // MARK: - TitheDark — shared radial ground stops (T-fixwave 2026-08-30)
+    //
+    // `CommitReviewView`, `ActiveSessionView`, and `CommitUnlockView` route
+    // through `TitheDark.radial(top:)` — pin the stop constants themselves,
+    // hex-identical to the values each screen painted inline before this
+    // fix wave.
+
+    func testRadialMidHex() {
+        XCTAssertEqual(TitheDark.radialMid.hexString, "#1A1211")
+    }
+
+    func testRadialMidIsGround() {
+        // Locked as the SAME value as `ground`, not merely the same hex —
+        // a future edit to `ground` must move this stop too.
+        XCTAssertEqual(TitheDark.radialMid.hexString, TitheDark.ground.hexString)
+    }
+
+    func testRadialBaseHex() {
+        XCTAssertEqual(TitheDark.radialBase.hexString, "#0E0908")
+    }
+
+    func testRadialTopEspressoHex() {
+        XCTAssertEqual(TitheDark.radialTopEspresso.hexString, "#342624")
+    }
+
+    func testRadialTopUnlockHex() {
+        XCTAssertEqual(TitheDark.radialTopUnlock.hexString, "#2E2220")
+    }
+
     // MARK: - TitheDark — ink opacity ladder
     //
     // The ladder is one base color (`ink`, #F5F1EA) at four alphas —

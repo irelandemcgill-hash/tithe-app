@@ -976,6 +976,7 @@ enum TitheDark {
     // 0.62). Use the named rung instead of hand-rolling `.opacity()` at the
     // call site, so the ladder can't drift out of the four locked steps.
     /// Full-strength ink — headlines, primary numerals. Alpha 1.0.
+    // MERGE ATTENTION: same hex as `TitheColors.flowCream` ("F5F1EA") — cross-ref only, not a shared token (this enum's own provenance, see file header).
     static let ink = Color(hex: "F5F1EA")
     /// Secondary text. Alpha 0.80.
     static let ink80 = ink.opacity(0.80)
@@ -989,13 +990,74 @@ enum TitheDark {
     static let hairline = ink.opacity(0.15)
 
     /// Accent blue — selection, progress fills, links.
+    // MERGE ATTENTION: same hex as `TitheColors.skye` ("A8C8E6") — cross-ref only, not a shared token (this enum's own provenance, see file header).
     static let blue = Color(hex: "A8C8E6")
     /// Text/icon color on the `blue` accent fill.
+    // MERGE ATTENTION: same hex as `TitheColors.espressoDeep` ("1E1515") — cross-ref only, not a shared token (this enum's own provenance, see file header).
     static let inkOnBlue = Color(hex: "1E1515")
     /// Gold — the one warm accent on these screens.
     static let gold = Color(hex: "E3C87E")
     /// Slate — secondary dark surface / alternate ground.
     static let slate = Color(hex: "1F2A31")
+
+    /// Flat exit-chain gate ground (`EarlyExitDecisionView`, `ExitConfirmView`,
+    /// spec §4.6/§4.7) — same hex as `inkOnBlue` ("1E1515") but a DISTINCT
+    /// semantic token: this is a full-bleed screen ground, not text-on-blue.
+    /// Named separately rather than routing those screens through `inkOnBlue`
+    /// (T-fixwave 2026-08-30) so the two roles can't silently drift into
+    /// implying a relationship that doesn't exist.
+    static let gateGround = Color(hex: "1E1515")
+
+    /// Flat espresso ground painted behind the photo layer on screens whose
+    /// ground is a photograph rather than a radial (`ActiveSessionView`'s
+    /// `isPhotoGround` branch, spec §4.4/CL-8) — the same flat value
+    /// `CommitPathsView`'s screen-local `ground` constant uses, but shared
+    /// across two screens now rather than truly one-screen, so it gets a
+    /// real token here instead of a second private duplicate (T-fixwave
+    /// 2026-08-30). `CommitPathsView` keeps its own local constant per its
+    /// file header's brief-sanctioned exemption — left as-is, not migrated,
+    /// by this fix wave.
+    static let photoGround = Color(hex: "100B0A")
+
+    // MARK: - Shared radial ground (spec §4.3/§4.4/§4.5)
+    //
+    // `CommitReviewView`, `ActiveSessionView`'s `espressoRadial`, and
+    // `CommitUnlockView` each painted the SAME 3-stop radial — mid stop
+    // `ground` (§0.56) and base stop `radialBase` (§1.0) locked identical
+    // across every consumer; only the top stop (§0.0) varies per screen.
+    // Extracted here as one shared builder (T-fixwave 2026-08-30) so the
+    // triplication can't drift stop-by-stop again.
+
+    /// Radial mid stop (location 0.56) — the SAME value as `ground`, reused
+    /// rather than re-declared so the two can never drift apart.
+    static let radialMid = ground
+    /// Radial base stop (location 1.0).
+    static let radialBase = Color(hex: "0E0908")
+    /// Radial top stop (location 0.0) for `CommitReviewView` and
+    /// `ActiveSessionView`'s `espressoRadial`.
+    static let radialTopEspresso = Color(hex: "342624")
+    /// Radial top stop (location 0.0) for `CommitUnlockView` — the one
+    /// screen whose top stop differs from `radialTopEspresso`.
+    static let radialTopUnlock = Color(hex: "2E2220")
+
+    /// Builds the shared 3-stop radial ground — `top` at location 0.0,
+    /// `radialMid` at 0.56, `radialBase` at 1.0, centered at the top edge,
+    /// sized to the container via `GeometryReader`. Callers supply only the
+    /// top stop; mid/base are locked identical across every consumer.
+    static func radial(top: Color) -> some View {
+        GeometryReader { geo in
+            RadialGradient(
+                gradient: Gradient(stops: [
+                    .init(color: top, location: 0.0),
+                    .init(color: radialMid, location: 0.56),
+                    .init(color: radialBase, location: 1.0),
+                ]),
+                center: UnitPoint(x: 0.5, y: 0),
+                startRadius: 0,
+                endRadius: max(geo.size.width, geo.size.height) * 0.95
+            )
+        }
+    }
 }
 
 // MARK: - Core Loop Type Scale (Helvetica Neue only, CL-2)

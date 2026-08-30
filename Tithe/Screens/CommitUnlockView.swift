@@ -74,18 +74,7 @@ struct CommitUnlockView: View {
     // MARK: - Ground (spec §4.5 — its own radial, no photo)
 
     private var radialGround: some View {
-        GeometryReader { geo in
-            RadialGradient(
-                gradient: Gradient(stops: [
-                    .init(color: Color(hex: "2E2220"), location: 0.0),
-                    .init(color: Color(hex: "1A1211"), location: 0.56),
-                    .init(color: Color(hex: "0E0908"), location: 1.0),
-                ]),
-                center: UnitPoint(x: 0.5, y: 0),
-                startRadius: 0,
-                endRadius: max(geo.size.width, geo.size.height) * 0.95
-            )
-        }
+        TitheDark.radial(top: TitheDark.radialTopUnlock)
     }
 
     // MARK: - Top bar (quiet back chevron only — no symbol on this screen,

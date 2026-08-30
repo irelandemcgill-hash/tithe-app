@@ -127,11 +127,12 @@ struct ActiveSessionView: View {
     private var ground: some View {
         if isPhotoGround {
             // Flat espresso behind the photo — the comp's own `shieldGround`
-            // when `ground === 'photograph'` (`#100B0A`, the same flat
-            // CommitPathsView's ground uses), with the photo + 5-stop scrim
-            // painted over it by `EditorialImageView`. No content closure —
-            // see the file header for why.
-            Color(hex: "100B0A")
+            // when `ground === 'photograph'` (`TitheDark.photoGround`,
+            // `#100B0A`, the same flat CommitPathsView's ground uses), with
+            // the photo + 5-stop scrim painted over it by
+            // `EditorialImageView`. No content closure — see the file header
+            // for why.
+            TitheDark.photoGround
             EditorialImageView(slot: .shieldPhotoGround)
         } else {
             espressoRadial
@@ -140,21 +141,10 @@ struct ActiveSessionView: View {
 
     /// The comp's own `shieldGround` default: `radial-gradient(130% 90% at
     /// 50% 0%, #342624 0%, #1A1211 56%, #0E0908 100%)` — identical to
-    /// `CommitReviewView`'s radial (screen-specific, not a `TitheDark` token,
-    /// same house convention that file's header documents).
+    /// `CommitReviewView`'s radial, now the shared `TitheDark.radial(top:)`
+    /// builder both screens route through.
     private var espressoRadial: some View {
-        GeometryReader { geo in
-            RadialGradient(
-                gradient: Gradient(stops: [
-                    .init(color: Color(hex: "342624"), location: 0.0),
-                    .init(color: Color(hex: "1A1211"), location: 0.56),
-                    .init(color: Color(hex: "0E0908"), location: 1.0),
-                ]),
-                center: UnitPoint(x: 0.5, y: 0),
-                startRadius: 0,
-                endRadius: max(geo.size.width, geo.size.height) * 0.95
-            )
-        }
+        TitheDark.radial(top: TitheDark.radialTopEspresso)
     }
 
     // MARK: - Session name / redirect line (live data, spec §4.4)

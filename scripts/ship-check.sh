@@ -1157,7 +1157,11 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 core-loop rebuild (T1-T12): full suite re-baselined via
 #   xcresulttool test-results summary (authoritative, not grep) — 1295 total
 #   (1291 passed, 4 skipped, 0 failed). Floor 1147 -> 1295.
-MIN_IOS_TESTS=1295
+# 2026-08-30 core-loop fix wave (route screen grounds through TitheDark
+#   tokens + shared radial): +7 CoreLoopDesignTokenTests hex pins for the
+#   new gateGround/photoGround/radial-stop tokens — xcresulttool test-results
+#   summary — 1302 total (1298 passed, 4 skipped, 0 failed). Floor 1295 -> 1302.
+MIN_IOS_TESTS=1302
 MIN_BACKEND_TESTS=99
 
 FAILED=0
