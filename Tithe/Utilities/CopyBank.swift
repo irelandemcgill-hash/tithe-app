@@ -2102,4 +2102,82 @@ enum CopyBank {
         static let endNowCTA = "End now"
     }
 
+    // ============================================================
+    // Verbatim-locked against spec §4.6 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 10) — exitPending, gate 2 of the exit chain
+    // (`EarlyExitDecisionView`, `SessionService.phase == .earlyExitPending`).
+    // D10 register applies (see `SetTerms`'s header above). Swept in
+    // `CoreLoopCopyTests`.
+    // pending review
+    enum ExitPending {
+        /// Eyebrow under the time-left hero figure — spec §4.6, verbatim.
+        /// Stored lowercase deliberately: the view caps-renders it with
+        /// `.textCase(.uppercase)` rather than `.uppercased()`, so VoiceOver
+        /// reads the words themselves rather than a spelled-out all-caps
+        /// string — this pin therefore checks the STORED sentence-case
+        /// value, not the rendered glyphs.
+        static let stillYoursEyebrow = "still yours"
+
+        /// The screen's one headline — spec §4.6, verbatim.
+        static let headline = "What will you spend it on?"
+
+        /// Filled primary control — spec §4.6 — routes to
+        /// `SessionService.reapplyShields()`.
+        static let keepGoingCTA = "Keep going"
+
+        /// `HoldToConfirm`'s label, sentence case (spec §4.6) — a 900ms hold
+        /// fires `SessionService.confirmEarlyExit()`, which itself already
+        /// branches wellbeing to `.fitnessExitDecision` vs. everything else
+        /// to `.earlyExitConfirm` (unchanged this task — `SessionService`
+        /// owns that routing, not this screen).
+        static let holdToStepAwayLabel = "Hold to step away"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.7 (Task 10) — exitConfirm, the exit
+    // chain's money gate (`ExitConfirmView`,
+    // `SessionService.phase == .earlyExitConfirm`). Wellbeing never reaches
+    // this screen — `confirmEarlyExit()` routes it to `.fitnessExitDecision`
+    // before `.earlyExitConfirm` is ever set (re-asserted in
+    // `SessionServiceTests`, unchanged by this task) — so every string below
+    // is a MONEY-path line; there is no fitness variant to author here. D10
+    // register applies. Swept in `CoreLoopCopyTests`.
+    // pending review
+    enum ExitConfirm {
+        /// Eyebrow above the amount hero figure — spec §4.7, verbatim. Same
+        /// caps-via-`.textCase` convention as `ExitPending.stillYoursEyebrow`
+        /// above (see that constant's doc comment) — stored sentence case.
+        static let dueEyebrow = "Your Tithe is due"
+
+        /// Future-path headline, TEMPLATE pin (spec §4.7's own example is the
+        /// `.savings` case, "Into your savings, moved by you."). `destination`
+        /// is `OnboardingState.destinationType.label` ("savings" /
+        /// "investments") — the SAME differentiation
+        /// `CopyBank.Obligation.breakMomentLine(destination:)` already draws
+        /// on this exact property elsewhere in the app, kept here rather than
+        /// hardcoding the spec's literal "savings" example. Both cases are
+        /// pinned in `CoreLoopCopyTests`.
+        static func futureHeadline(destination: String) -> String {
+            "Into your \(destination), moved by you."
+        }
+
+        /// Cause-path headline, TEMPLATE pin (spec §4.7, verbatim) — `cause`
+        /// is the member's own live chosen charity name, never a fixed mock
+        /// string (spec §8).
+        static func causeHeadline(cause: String) -> String {
+            "To \(cause), given by you."
+        }
+
+        /// Filled primary control — spec §4.7 — fires
+        /// `TitheHaptics.moneyConfirm()` then
+        /// `SessionService.confirmTitheAndExit()`, the point of no return:
+        /// the EXISTING `ConsequenceService` `.owed` recording path,
+        /// unchanged (spec §8 — the witness engine is untouchable).
+        static let moveAndStepAwayCTA = "Move it and step away"
+
+        /// Quiet secondary control — spec §4.7 — routes to
+        /// `SessionService.reapplyShields()`.
+        static let goBackCTA = "Go back"
+    }
+
 }

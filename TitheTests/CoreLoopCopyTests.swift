@@ -342,6 +342,124 @@ final class CoreLoopCopyTests: XCTestCase {
             "the retired tithe.session.timerStyle @AppStorage wiring still exists in: \(offenders.joined(separator: ", "))"
         )
     }
+
+    // MARK: - exitPending (spec §4.6, Task 10) — EarlyExitDecisionView,
+    // gate 2 of the exit chain
+
+    func testExitPendingEyebrowAndHeadlineArePinnedVerbatim() {
+        XCTAssertEqual(CopyBank.ExitPending.stillYoursEyebrow, "still yours")
+        XCTAssertEqual(CopyBank.ExitPending.headline, "What will you spend it on?")
+    }
+
+    func testExitPendingControlLabelsArePinnedVerbatim() {
+        XCTAssertEqual(CopyBank.ExitPending.keepGoingCTA, "Keep going")
+        XCTAssertEqual(CopyBank.ExitPending.holdToStepAwayLabel, "Hold to step away")
+    }
+
+    func testExitPendingCopyNeverUsesBannedVocabulary() {
+        let strings: [String] = [
+            CopyBank.ExitPending.stillYoursEyebrow,
+            CopyBank.ExitPending.headline,
+            CopyBank.ExitPending.keepGoingCTA,
+            CopyBank.ExitPending.holdToStepAwayLabel,
+        ]
+        CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.ExitPending")
+    }
+
+    // MARK: - exitPending view-config pin (Task 10 brief, Step 5's mutant)
+    //
+    // `EarlyExitDecisionView` must wire `HoldToConfirm` at the spec-locked
+    // 900ms (§4.6) — NOT override it — so the control's own default
+    // (`HoldConfirmModel(duration: 0.9)`, Task 3) is what actually fires.
+    // XCTest can't mount the view and read a `HoldToConfirm`'s private
+    // `duration` off a live gesture, so this reads the source the way the
+    // compiler does, same posture as `testTimerStyleKeyIsNoLongerReadAnywhere
+    // InTheAppTarget` above: the mutant this task's brief calls out (900ms →
+    // 300ms in the view's model wiring) changes the literal this test reads,
+    // so the pin dies exactly when the wiring drifts from the spec.
+    func testEarlyExitDecisionViewWiresHoldToConfirmAtTheDefault900ms() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/EarlyExitDecisionView.swift")
+        XCTAssertTrue(
+            source.contains("static let holdToStepAwayDuration: Double = 0.9"),
+            "EarlyExitDecisionView must wire HoldToConfirm at the spec-locked 900ms (§4.6) default"
+        )
+    }
+
+    // MARK: - exitConfirm (spec §4.7, Task 10) — ExitConfirmView, the money
+    // gate
+
+    func testExitConfirmEyebrowIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.ExitConfirm.dueEyebrow, "Your Tithe is due")
+    }
+
+    /// TEMPLATE pin — spec §4.7's own example is the `.savings` case
+    /// ("Into your savings, moved by you."); the `.investments` case is the
+    /// SAME differentiation `OnboardingState.destinationType.label` already
+    /// draws elsewhere in the app (`CopyBank.Obligation.breakMomentLine`),
+    /// kept here rather than collapsed to the spec's literal example —
+    /// both cases pinned per the Task 10 brief's own instruction.
+    func testExitConfirmFutureHeadlineMatchesTemplateForBothDestinations() {
+        XCTAssertEqual(
+            CopyBank.ExitConfirm.futureHeadline(destination: "savings"),
+            "Into your savings, moved by you."
+        )
+        XCTAssertEqual(
+            CopyBank.ExitConfirm.futureHeadline(destination: "investments"),
+            "Into your investments, moved by you."
+        )
+    }
+
+    /// TEMPLATE pin (spec §4.7, verbatim) — `cause` is the member's live
+    /// chosen charity name, never a fixed mock string (spec §8).
+    func testExitConfirmCauseHeadlineMatchesTemplate() {
+        XCTAssertEqual(
+            CopyBank.ExitConfirm.causeHeadline(cause: "Direct Relief"),
+            "To Direct Relief, given by you."
+        )
+        XCTAssertEqual(
+            CopyBank.ExitConfirm.causeHeadline(cause: "your cause"),
+            "To your cause, given by you."
+        )
+    }
+
+    func testExitConfirmControlLabelsArePinnedVerbatim() {
+        XCTAssertEqual(CopyBank.ExitConfirm.moveAndStepAwayCTA, "Move it and step away")
+        XCTAssertEqual(CopyBank.ExitConfirm.goBackCTA, "Go back")
+    }
+
+    func testExitConfirmCopyNeverUsesBannedVocabulary() {
+        let strings: [String] = [
+            CopyBank.ExitConfirm.dueEyebrow,
+            CopyBank.ExitConfirm.futureHeadline(destination: "savings"),
+            CopyBank.ExitConfirm.futureHeadline(destination: "investments"),
+            CopyBank.ExitConfirm.causeHeadline(cause: "Direct Relief"),
+            CopyBank.ExitConfirm.moveAndStepAwayCTA,
+            CopyBank.ExitConfirm.goBackCTA,
+        ]
+        CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.ExitConfirm")
+    }
+
+    // MARK: - Routing re-assertion (spec §4.7 — wellbeing never reaches
+    // exitConfirm)
+    //
+    // The authoritative pin for this lives in `SessionServiceTests`
+    // (`testEarnBack_refusesToLock_whenHealthReadsAreUnverified` and its
+    // siblings assert `confirmEarlyExit()` on a `.wellbeing` session lands
+    // on `.fitnessExitDecision`, never `.earlyExitConfirm` — unchanged by
+    // this task). This is the COPY-side half of that same guarantee:
+    // `ExitConfirmView`'s own `headline` switch has no fitness-labeled case
+    // to author a wrong line into, by construction (`.wellbeing`/`.none`
+    // fall into one shared, empty, unreachable branch — see the view's own
+    // doc comment). Source-scanned so a future edit that added a
+    // fitness-specific case here (implying this screen might render for
+    // wellbeing after all) would have to touch a test, not slip in silently.
+    func testExitConfirmViewHasNoFitnessSpecificHeadlineCase() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/ExitConfirmView.swift")
+        XCTAssertFalse(
+            source.contains("case .wellbeing:"),
+            "ExitConfirmView must not carry a dedicated wellbeing case — that path never reaches this screen (spec §4.7)"
+        )
+    }
 }
 
 // MARK: - Shared test-file plumbing
