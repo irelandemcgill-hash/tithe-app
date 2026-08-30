@@ -460,6 +460,61 @@ final class CoreLoopCopyTests: XCTestCase {
             "ExitConfirmView must not carry a dedicated wellbeing case — that path never reaches this screen (spec §4.7)"
         )
     }
+
+    // MARK: - AX5 reachability fallback (both exit gates — code-review fix)
+    //
+    // The pre-rebuild `ExitConfirmView` carried a `ScrollView` +
+    // `dynamicTypeSize.isAccessibilitySize` fallback for a 2026-07-06 QA
+    // finding: "at AX5 the fixed layout clipped BOTH actions off-screen — a
+    // member at the largest type size could neither confirm nor decline on
+    // the money screen." This task's first pass replaced both exit-gate
+    // bodies with a fixed `GeometryReader` + `Spacer` layout with no AX
+    // branch — the exact shape that produced the original bug — on BOTH
+    // `EarlyExitDecisionView` and `ExitConfirmView`. The fix factors the
+    // fallback into a single shared `ExitGateBody` (in
+    // `EarlyExitDecisionView.swift`, consumed by both views) that branches
+    // on `dynamicTypeSize.isAccessibilitySize`: the thirds layout at
+    // standard sizes, a `ScrollView` at accessibility sizes so the figure,
+    // headline, and BOTH actions stay reachable regardless of how tall
+    // Dynamic Type makes them. Source-scanned (XCTest can't drive a live
+    // `dynamicTypeSize` environment value without mounting a view) — the
+    // mutant this guards: deleting the `isAccessibilitySize` branch (or the
+    // `ScrollView` inside it) from `ExitGateBody` reproduces the original
+    // bug silently unless a test reads for it.
+
+    func testEarlyExitDecisionViewUsesTheSharedExitGateBodyWithAX5Fallback() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/EarlyExitDecisionView.swift")
+        XCTAssertTrue(
+            source.contains("ExitGateBody {"),
+            "EarlyExitDecisionView must render through ExitGateBody, the shared AX5-fallback scaffold"
+        )
+    }
+
+    func testExitConfirmViewUsesTheSharedExitGateBodyWithAX5Fallback() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/ExitConfirmView.swift")
+        XCTAssertTrue(
+            source.contains("ExitGateBody {"),
+            "ExitConfirmView must render through ExitGateBody, the shared AX5-fallback scaffold"
+        )
+    }
+
+    /// The scaffold itself: asserts the accessibility branch actually wraps
+    /// content in a `ScrollView` (not just checks `isAccessibilitySize`
+    /// somewhere) — a mutant that kept the property read but dropped the
+    /// `ScrollView` around `accessibilityLayout` would still clip actions at
+    /// AX5 while passing a weaker "mentions isAccessibilitySize" pin.
+    func testExitGateBodyBranchesOnAccessibilitySizeIntoAScrollView() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/EarlyExitDecisionView.swift")
+        XCTAssertTrue(
+            source.contains("dynamicTypeSize.isAccessibilitySize"),
+            "ExitGateBody must branch on dynamicTypeSize.isAccessibilitySize (AX5 reachability fallback)"
+        )
+        XCTAssertTrue(
+            source.contains("private var accessibilityLayout: some View {") &&
+            source.range(of: "private var accessibilityLayout: some View \\{[^}]*ScrollView", options: .regularExpression) != nil,
+            "ExitGateBody's accessibility branch must wrap content in a ScrollView so both actions stay reachable at AX5"
+        )
+    }
 }
 
 // MARK: - Shared test-file plumbing

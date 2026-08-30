@@ -32,31 +32,24 @@ struct ExitConfirmView: View {
             Color(hex: "1E1515").ignoresSafeArea()
             ExitGateGrain()
 
-            GeometryReader { geo in
-                VStack(spacing: 0) {
-                    Spacer().frame(height: ExitGateLayout.topGap(screenHeight: geo.size.height))
-
-                    heroBlock
-
-                    Spacer().frame(height: 44)
-
-                    Text(headline)
-                        .font(TitheType.statement38)
-                        .foregroundColor(TitheDark.ink)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 320)
-
-                    Spacer() // the spring — pushes the controls to the bottom
-
-                    controls
-                }
-                .frame(maxWidth: .infinity)
+            ExitGateBody {
+                heroBlock
+            } headline: {
+                headlineText
+            } controls: {
+                controls
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 34)
         }
         .showThirds()
+    }
+
+    private var headlineText: some View {
+        Text(headline)
+            .font(TitheType.statement38)
+            .foregroundColor(TitheDark.ink)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 320)
     }
 
     // MARK: - Hero block (the amount + eyebrow, spec §4.7 / plan §3)

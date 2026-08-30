@@ -38,31 +38,24 @@ struct EarlyExitDecisionView: View {
             Color(hex: "1E1515").ignoresSafeArea()
             ExitGateGrain()
 
-            GeometryReader { geo in
-                VStack(spacing: 0) {
-                    Spacer().frame(height: ExitGateLayout.topGap(screenHeight: geo.size.height))
-
-                    heroBlock
-
-                    Spacer().frame(height: 44)
-
-                    Text(CopyBank.ExitPending.headline)
-                        .font(TitheType.statement38)
-                        .foregroundColor(TitheDark.ink)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 320)
-
-                    Spacer() // the spring — pushes the controls to the bottom
-
-                    controls
-                }
-                .frame(maxWidth: .infinity)
+            ExitGateBody {
+                heroBlock
+            } headline: {
+                headlineText
+            } controls: {
+                controls
             }
-            .padding(.horizontal, 32)
-            .padding(.bottom, 34)
         }
         .showThirds()
+    }
+
+    private var headlineText: some View {
+        Text(CopyBank.ExitPending.headline)
+            .font(TitheType.statement38)
+            .foregroundColor(TitheDark.ink)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 320)
     }
 
     // MARK: - Hero block (time left + eyebrow, spec §4.6 / plan §3)
@@ -204,5 +197,96 @@ enum ExitGateLayout {
     /// the top rather than pushing it off-screen).
     static func topGap(screenHeight: CGFloat) -> CGFloat {
         max(0, screenHeight * Thirds.upper - heroHalfHeight)
+    }
+}
+
+/// Shared exit-gate body scaffold — the thirds-positioned figure layout at
+/// standard Dynamic Type sizes; a scrolling fallback at ACCESSIBILITY sizes
+/// so the figure, headline, and BOTH actions stay reachable even when
+/// Dynamic Type pushes their combined height past the viewport.
+///
+/// Restores the guarantee the pre-rebuild `ExitConfirmView`'s own AX5
+/// `ScrollView` carried (2026-07-06 QA finding: "at AX5 the fixed layout
+/// clipped BOTH actions off-screen — a member at the largest type size
+/// could neither confirm nor decline on the money screen") — a fixed
+/// `VStack` of `Spacer`s (this task's own first pass at both screens) is
+/// EXACTLY the shape that produced that bug: at AX sizes the hero figure,
+/// headline, and controls all grow well past a `GeometryReader`'s measured
+/// height, and a plain `VStack` neither scrolls nor shrinks to compensate —
+/// it clips silently. Shared here (rather than reimplemented per screen)
+/// since both exit gates need the identical fallback.
+///
+/// `minHeight: geo.size.height` on the accessibility branch mirrors the old
+/// view's own comment: it pins the content to the viewport when it
+/// happens to fit, and simply lets it scroll past when it doesn't —
+/// `scrollBounceBehavior(.basedOnSize)` keeps a short AX layout from
+/// bouncing like a much longer one would.
+struct ExitGateBody<Hero: View, Headline: View, Controls: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let hero: Hero
+    let headline: Headline
+    let controls: Controls
+
+    init(@ViewBuilder hero: () -> Hero, @ViewBuilder headline: () -> Headline, @ViewBuilder controls: () -> Controls) {
+        self.hero = hero()
+        self.headline = headline()
+        self.controls = controls()
+    }
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            accessibilityLayout
+        } else {
+            standardLayout
+        }
+    }
+
+    // MARK: - Standard layout (thirds-positioned, spec §4.6/§4.7 / plan §3)
+
+    private var standardLayout: some View {
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                Spacer().frame(height: ExitGateLayout.topGap(screenHeight: geo.size.height))
+
+                hero
+
+                Spacer().frame(height: 44)
+
+                headline
+
+                Spacer() // the spring — pushes the controls to the bottom
+
+                controls
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 32)
+        .padding(.bottom, 34)
+    }
+
+    // MARK: - Accessibility-size fallback (AX5 reachability)
+
+    private var accessibilityLayout: some View {
+        GeometryReader { geo in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    hero
+
+                    Spacer().frame(height: 32)
+
+                    headline
+
+                    Spacer().frame(height: 32)
+
+                    controls
+                }
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: geo.size.height)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 34)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
     }
 }
