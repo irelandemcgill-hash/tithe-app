@@ -1025,9 +1025,13 @@ enum TitheType {
         static let medium = "HelveticaNeue-Medium"
     }
 
-    /// Hero elapsed/remaining numerals (shield §4.4, sessionComplete §4.8) —
-    /// 68pt. Apply `.monospacedDigit()` at the call site for the tabular
-    /// figures the comp specifies — `Font.custom` alone can't bake that in.
+    /// Hero elapsed/remaining numerals (commitUnlock §4.5, shield §4.4,
+    /// sessionComplete §4.8) — 68pt. First real consumer is commitUnlock's
+    /// "Reclaimed so far" figure (Task 9) — the shield's own big figure
+    /// lives inside `CountdownDial` instead (`dialFigure58`, its own role;
+    /// see that token's doc comment for why). Apply `.monospacedDigit()` at
+    /// the call site for the tabular figures the comp specifies —
+    /// `Font.custom` alone can't bake that in.
     static let display68 = Font.custom(Face.regular, size: 68, relativeTo: .largeTitle)
 
     /// `CountdownDial`'s center "H:MM" figure (shield §4.4) — 58pt, tabular.
@@ -1073,6 +1077,16 @@ enum TitheType {
     /// other role above is `Face.regular`/`Face.medium`. Apply
     /// `.textCase(.uppercase)` at the call site, same convention as
     /// `eyebrow11`.
+    ///
+    /// Reused (Task 9) for commitUnlock's own 27pt bold pieces — the
+    /// headline ("This is what keeping it up looks like.") and the two tile
+    /// figures (spec §4.5) — since the comp sets both at the exact same
+    /// face/size/weight as commitPaths' band name. Only the TRACKING and
+    /// case differ per use (`Tracking.commitUnlockHeadline27`/
+    /// `Tracking.tileFigure27` below, sentence case for the headline, no
+    /// `.textCase` at all for the tabular tile figures) — sharing this one
+    /// `Font.custom` declaration keeps the dark scale from carrying two
+    /// identical 27pt-Bold tokens that would silently drift apart.
     static let title27 = Font.custom("HelveticaNeue-Bold", size: 27, relativeTo: .title2)
 
     /// Secondary line under a band name (commitPaths' live destination, spec
@@ -1112,6 +1126,41 @@ enum TitheType {
         static let title29: CGFloat = 0.01 * 29
         /// Tracking (pt) for `ctaLabel15` — 0.1em × 15pt (spec §4.4 comp).
         static let ctaLabel15: CGFloat = 0.1 * 15
+        /// Tracking (pt) for `display68` — −0.045em × 68pt (spec §4.5's
+        /// commitUnlock hero figure; the comp's own
+        /// `letter-spacing:-0.045em` on that node).
+        static let display68: CGFloat = -0.045 * 68
+        /// Tracking (pt) for `title27` reused as commitUnlock's headline
+        /// (Task 9) — −0.026em × 27pt (spec §4.5 comp), distinct from
+        /// `title27`'s own 0.01em (commitPaths reads outward/caps; this
+        /// headline reads tighter/sentence-case).
+        static let commitUnlockHeadline27: CGFloat = -0.026 * 27
+        /// Tracking (pt) for `title27` reused as commitUnlock's tile
+        /// figures (Task 9) — −0.03em × 27pt (spec §4.5 comp).
+        static let tileFigure27: CGFloat = -0.03 * 27
+    }
+
+    /// Canonical duration formatter for the core-loop dark screens — the
+    /// spec's own `fmtDur` vocabulary (§4.5, reused unmodified at §4.6's
+    /// exitPending). "3h 20m" / "45m" / "0m" — the EXACT same arithmetic as
+    /// `LedgerNarrative.formatDuration`, the pre-existing formatter every
+    /// other session surface already renders through (`SessionCompleteView`,
+    /// `HomeView`, `SessionHistoryView`), deliberately re-stated here rather
+    /// than called: `TitheDesignSystem.swift` is compiled into BOTH the
+    /// `Tithe` app target and the `TitheWidgets` extension target (the
+    /// Ledger widget's own theme lives in this file), while
+    /// `LedgerNarrative.swift` is main-app-only — calling it from here broke
+    /// the widget extension build. `CoreLoopPhaseTests` pins this against
+    /// `LedgerNarrative.formatDuration`'s own spec-example outputs, so the
+    /// two staying in lockstep is a tested invariant, not just a comment.
+    static func fmtDur(_ seconds: Int) -> String {
+        let totalMinutes = seconds / 60
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        if hours == 0 && minutes == 0 { return "0m" }
+        if hours == 0 { return "\(minutes)m" }
+        if minutes == 0 { return "\(hours)h" }
+        return "\(hours)h \(minutes)m"
     }
 }
 

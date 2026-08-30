@@ -2057,4 +2057,49 @@ enum CopyBank {
         static let unlockOptions = "Unlock options"
     }
 
+    // ============================================================
+    // Verbatim-locked against spec §4.5 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 9, CL-3/CL-4) — commitUnlock ("Ending it
+    // early"), the exit chain's new leading gate (`.earlyExitUnlock`). D10
+    // register applies (see `SetTerms`'s header above). Swept in
+    // `CoreLoopCopyTests`.
+    //
+    // ABSOLUTE, spec §8: no currency figure of any kind may ever render on
+    // this screen — the cost only appears after the member has decided to
+    // leave, later in the chain (exitConfirm, §4.7). `CoreLoopCopyTests`
+    // carries a DEDICATED tripwire for this block (a string-inventory sweep
+    // plus a source-scan of `CommitUnlockView.swift`), separate from and in
+    // addition to the D10 banned-vocabulary sweep every other block gets.
+    // pending review
+    enum CommitUnlock {
+        /// Eyebrow under the hero elapsed figure — spec §4.5.
+        static let reclaimedSoFarEyebrow = "Reclaimed so far"
+
+        /// The screen's one headline — spec §4.5, verbatim.
+        static let headline = "This is what keeping it up looks like."
+
+        /// The two projection tiles' eyebrows — spec §4.5. Their FIGURES
+        /// (the elapsed reclaimed time projected across 4 and 52 weeks) are
+        /// live session data rendered through `TitheType.fmtDur`, never a
+        /// fixed string — see `CommitUnlockView`'s own doc comment for the
+        /// exact arithmetic.
+        static let monthTileEyebrow = "A month of this"
+        static let yearTileEyebrow = "A year of this"
+
+        /// TEMPLATE pin (spec §4.5, comp verbatim) — `year` is the SAME live
+        /// figure the year tile renders (the elapsed reclaimed time × 52
+        /// weeks, through `TitheType.fmtDur`), never a fixed example string.
+        static func yearLine(year: String) -> String {
+            "\(year) a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+        }
+
+        /// Filled primary control — spec §4.5/CL-4 — routes to
+        /// `SessionService.keepReclaiming()`.
+        static let keepReclaimingCTA = "Keep reclaiming"
+
+        /// Quiet secondary control — spec §4.5/CL-4 — routes to
+        /// `SessionService.endNow()`.
+        static let endNowCTA = "End now"
+    }
+
 }

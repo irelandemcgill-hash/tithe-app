@@ -418,4 +418,110 @@ final class CoreLoopPhaseTests: XCTestCase {
             SessionService.platformSurfaceSync(for: .fitnessExitDecision, activeStartedAt: Date()), .end
         )
     }
+
+    // MARK: - 7. isExitChainGate (Task 9 — the unified exit-chain cover, spec §5)
+    //
+    // One row per `SessionPhase` case, same exhaustive-table posture as
+    // `testClassificationTable`/`testShieldsUpClassificationTable`. This is
+    // the exact predicate `TitheApp`'s single `fullScreenCover` presents on
+    // (replacing the two separate covers `.earlyExitPending`/
+    // `.earlyExitConfirm` used to get, plus giving `.earlyExitUnlock` a
+    // cover for the first time). `true` for exactly the three exit-chain
+    // gates — NOT `.active`, NOT `.fitnessExitDecision` (fitness keeps its
+    // own cover, unchanged).
+    //
+    // Mutant (brief Step 5, named explicitly): dropping `.earlyExitUnlock`
+    // from `SessionPhase.isExitChainGate`'s switch — moving it into the
+    // `false` case list — flips its row here from `true` to `false` and
+    // fails this test; in production that mutant means commitUnlock has no
+    // cover to present in at all.
+
+    func testIsExitChainGateClassificationTable() {
+        let future = Date().addingTimeInterval(300)
+        let cases: [(name: String, phase: SessionPhase, isExitChainGate: Bool)] = [
+            ("idle", .idle, false),
+            ("setup", .setup, false),
+            ("active", .active(scheduledEnd: future), false),
+            ("earlyExitUnlock", .earlyExitUnlock, true),
+            ("earlyExitPending", .earlyExitPending, true),
+            ("earlyExitConfirm", .earlyExitConfirm, true),
+            ("earlyExit", .earlyExit, false),
+            ("fitnessExitDecision", .fitnessExitDecision, false),
+            ("completed", .completed, false),
+            ("fitnessConsequenceActive", .fitnessConsequenceActive(scheduledEnd: future), false),
+            ("fitnessConsequenceCompleted", .fitnessConsequenceCompleted, false),
+            ("fitnessConsequenceExpired", .fitnessConsequenceExpired, false),
+        ]
+        for c in cases {
+            XCTAssertEqual(c.phase.isExitChainGate, c.isExitChainGate, "\(c.name).isExitChainGate")
+        }
+    }
+
+    /// Isolated pin for the mutant named above, same posture as
+    /// `testEarlyExitUnlockClassification`'s relationship to
+    /// `testClassificationTable`.
+    func testEarlyExitUnlockIsAnExitChainGate() {
+        XCTAssertTrue(SessionPhase.earlyExitUnlock.isExitChainGate)
+    }
+
+    func testActiveIsNotAnExitChainGate() {
+        XCTAssertFalse(SessionPhase.active(scheduledEnd: Date().addingTimeInterval(300)).isExitChainGate)
+    }
+
+    func testFitnessExitDecisionIsNotAnExitChainGate() {
+        XCTAssertFalse(SessionPhase.fitnessExitDecision.isExitChainGate,
+            "fitness routes around the money chain and keeps its own cover")
+    }
+
+    // MARK: - 8. commitUnlock (Task 9, spec §4.5)
+
+    /// `activeSessionStartedAt` exposes the same wall-clock anchor
+    /// `confirmEarlyExit()`'s own `elapsed` local already reads from
+    /// `activeStartedAt` — `CommitUnlockView` derives its hero figure from
+    /// this, so a regression that stops threading it through would show up
+    /// here before it ever reached a view host.
+    func testActiveSessionStartedAtReflectsSessionStart() {
+        XCTAssertNil(service.activeSessionStartedAt, "no session yet — nothing to anchor")
+
+        let before = Date()
+        service.startSessionWithoutShields(durationMinutes: 25, selectedAppNames: ["Instagram"])
+
+        guard let startedAt = service.activeSessionStartedAt else {
+            return XCTFail("Expected activeSessionStartedAt to be set after startSession")
+        }
+        XCTAssertGreaterThanOrEqual(startedAt, before)
+        XCTAssertLessThanOrEqual(startedAt.timeIntervalSinceNow, 0)
+    }
+
+    /// Tile math (spec §4.5): "A month of this" = elapsed×4 weeks, "A year
+    /// of this" = elapsed×52 weeks — the SAME `fmtDur` formatter every other
+    /// duration figure in the core loop renders through. Pinned against the
+    /// spec's own worked example: a 45-minute elapsed reclaim projects to
+    /// "3h" for a month (45m×4 = 180m = 3h) and "39h" for a year
+    /// (45m×52 = 2340m = 39h).
+    func testFmtDurTileMathMatchesSpecExample() {
+        let elapsedSeconds = 45 * 60
+        XCTAssertEqual(TitheType.fmtDur(elapsedSeconds * 4), "3h")
+        XCTAssertEqual(TitheType.fmtDur(elapsedSeconds * 52), "39h")
+    }
+
+    /// The hero figure itself, same formatter, no multiplication.
+    func testFmtDurHeroFigureMatchesSpecExample() {
+        XCTAssertEqual(TitheType.fmtDur(38 * 60), "38m")
+    }
+
+    /// `TitheType.fmtDur` re-states (does not call) `LedgerNarrative
+    /// .formatDuration`'s arithmetic — see `fmtDur`'s own doc comment for
+    /// why (cross-target: `TitheDesignSystem.swift` also compiles into the
+    /// `TitheWidgets` extension, which does not carry `LedgerNarrative`).
+    /// This is the invariant that keeps the restatement honest: the two
+    /// must agree on every input, not just the spec's own worked examples.
+    func testFmtDurAgreesWithLedgerNarrativeFormatDuration() {
+        for seconds in [0, 59, 60, 90, 38 * 60, 45 * 60, 45 * 60 * 4, 45 * 60 * 52, 3661, 7200] {
+            XCTAssertEqual(
+                TitheType.fmtDur(seconds), LedgerNarrative.formatDuration(seconds: seconds),
+                "fmtDur(\(seconds)) diverged from LedgerNarrative.formatDuration"
+            )
+        }
+    }
 }

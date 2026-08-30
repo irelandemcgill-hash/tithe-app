@@ -233,6 +233,87 @@ final class CoreLoopCopyTests: XCTestCase {
         CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.Shield")
     }
 
+    // MARK: - commitUnlock (spec §4.5, CL-3/CL-4, Task 9)
+
+    func testCommitUnlockEyebrowAndHeadlineArePinnedVerbatim() {
+        XCTAssertEqual(CopyBank.CommitUnlock.reclaimedSoFarEyebrow, "Reclaimed so far")
+        XCTAssertEqual(CopyBank.CommitUnlock.headline, "This is what keeping it up looks like.")
+    }
+
+    func testCommitUnlockTileEyebrowsArePinnedVerbatim() {
+        XCTAssertEqual(CopyBank.CommitUnlock.monthTileEyebrow, "A month of this")
+        XCTAssertEqual(CopyBank.CommitUnlock.yearTileEyebrow, "A year of this")
+    }
+
+    /// TEMPLATE pin (spec §4.5, comp verbatim) — `year` is the same live
+    /// figure the year tile renders, never a fixed example string.
+    func testCommitUnlockYearLineMatchesTemplate() {
+        XCTAssertEqual(
+            CopyBank.CommitUnlock.yearLine(year: "39h"),
+            "39h a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+        )
+        XCTAssertEqual(
+            CopyBank.CommitUnlock.yearLine(year: "2h"),
+            "2h a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+        )
+    }
+
+    func testCommitUnlockCTALabelsArePinnedVerbatim() {
+        XCTAssertEqual(CopyBank.CommitUnlock.keepReclaimingCTA, "Keep reclaiming")
+        XCTAssertEqual(CopyBank.CommitUnlock.endNowCTA, "End now")
+    }
+
+    func testCommitUnlockCopyNeverUsesBannedVocabulary() {
+        let strings: [String] = [
+            CopyBank.CommitUnlock.reclaimedSoFarEyebrow,
+            CopyBank.CommitUnlock.headline,
+            CopyBank.CommitUnlock.monthTileEyebrow,
+            CopyBank.CommitUnlock.yearTileEyebrow,
+            CopyBank.CommitUnlock.yearLine(year: "39h"),
+            CopyBank.CommitUnlock.keepReclaimingCTA,
+            CopyBank.CommitUnlock.endNowCTA,
+        ]
+        CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.CommitUnlock")
+    }
+
+    // MARK: - commitUnlock no-currency tripwire (spec §8, Task 9)
+    //
+    // ABSOLUTE refusal, stated twice over: no currency figure of any kind
+    // may ever render on commitUnlock — the cost only appears later in the
+    // chain (exitConfirm, §4.7), after the member has already decided to
+    // leave. This is DELIBERATELY separate from the D10 banned-vocabulary
+    // sweep above (that sweep bans WORDS; this one bans a single CHARACTER,
+    // which "banned vocabulary" would never catch). Two checks: every
+    // `CopyBank.CommitUnlock` string, AND the view source file itself, so a
+    // hardcoded currency literal slipped into a `Text("…")` call — which
+    // would never touch `CopyBank` at all — still dies here.
+
+    func testCommitUnlockCopyContainsNoCurrencyCharacter() {
+        let strings: [String] = [
+            CopyBank.CommitUnlock.reclaimedSoFarEyebrow,
+            CopyBank.CommitUnlock.headline,
+            CopyBank.CommitUnlock.monthTileEyebrow,
+            CopyBank.CommitUnlock.yearTileEyebrow,
+            CopyBank.CommitUnlock.yearLine(year: "39h"),
+            CopyBank.CommitUnlock.keepReclaimingCTA,
+            CopyBank.CommitUnlock.endNowCTA,
+        ]
+        for s in strings {
+            XCTAssertFalse(
+                s.contains("$"),
+                "CopyBank.CommitUnlock must never render a currency figure (spec §8): \"\(s)\""
+            )
+        }
+    }
+
+    func testCommitUnlockViewSourceContainsNoCurrencyCharacter() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/CommitUnlockView.swift")
+        XCTAssertFalse(
+            source.contains("$"),
+            "CommitUnlockView.swift must never carry a currency literal (spec §8)"
+        )
+    }
+
     // MARK: - timerStyle retirement (spec §4.4/§5, CL-5)
     //
     // "the dial is the only style now" — the TestFlight elapsed/countdown

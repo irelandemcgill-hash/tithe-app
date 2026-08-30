@@ -759,6 +759,19 @@ final class SessionService: ObservableObject {
         phase = .earlyExitPending
     }
 
+    /// The wall-clock moment the current (or most recently active) session
+    /// began — a read-only window onto `activeStartedAt` (private) for
+    /// commitUnlock's own "Reclaimed so far" hero figure (spec §4.5).
+    /// Deliberately NOT `@Published`: `CommitUnlockView` derives its elapsed
+    /// figure from its own `TimelineView(.periodic(from:by:))`, reading THIS
+    /// fixed anchor against `context.date` on each tick — the same division
+    /// of labor `ActiveSessionView.scheduledEnd`/`remainingMinutes(at:)`
+    /// already establishes for the dial (read the immutable anchor once,
+    /// let the view's own timeline drive the recompute), so a second
+    /// `@Published` ticking clock is not threaded through the service for a
+    /// figure only one screen needs.
+    var activeSessionStartedAt: Date? { activeStartedAt }
+
     /// Legacy: checks if ShieldActionExtension wrote an earlyExitRequested flag via UserDefaults.
     /// Retained as a fallback — primary exit flow is now in-app via requestEarlyExit().
     func checkEarlyExitFlag() {

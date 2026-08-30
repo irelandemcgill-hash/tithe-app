@@ -196,4 +196,30 @@ enum SessionPhase: Equatable {
             return false
         }
     }
+
+    /// True for exactly the three exit-chain gate phases (core-loop-rebuild
+    /// Task 9, spec §5): `.earlyExitUnlock` (commitUnlock) /
+    /// `.earlyExitPending` (exitPending) / `.earlyExitConfirm` (exitConfirm).
+    /// This is the single predicate `TitheApp`'s ONE unified
+    /// `fullScreenCover` presents on — replacing the two separate covers
+    /// `.earlyExitPending`/`.earlyExitConfirm` used to get, and giving
+    /// `.earlyExitUnlock` (previously homeless — no cover at all) a home
+    /// without adding a third slot. `.fitnessExitDecision` is deliberately
+    /// `false`: it keeps its OWN cover unchanged (fitness routes around the
+    /// money chain entirely, per `confirmEarlyExit()`'s branch).
+    ///
+    /// Exhaustive (no `default:`), same discipline as every other
+    /// classification on this type — a future `SessionPhase` case must be
+    /// reviewed against this set explicitly. Pinned in `CoreLoopPhaseTests`
+    /// as a full table (the mutant this guards: dropping `.earlyExitUnlock`
+    /// from the switch would leave commitUnlock presenting no cover at all).
+    var isExitChainGate: Bool {
+        switch self {
+        case .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm:
+            return true
+        case .idle, .setup, .active, .earlyExit, .fitnessExitDecision, .completed,
+             .fitnessConsequenceActive, .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
+            return false
+        }
+    }
 }
