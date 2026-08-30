@@ -596,7 +596,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(shield.focalY, 0.40, accuracy: 0.0001, "comp: background-position 50% 40%")
         XCTAssertEqual(shield.scrim, .shieldPhoto)
         XCTAssertEqual(shield.defaultAssetName, "shieldPhotoGround-default")
-        XCTAssertFalse(shield.mounted, "Task 8 mounts this on ActiveSessionView — not yet")
+        XCTAssertTrue(shield.mounted, "Task 8 mounted this on ActiveSessionView")
     }
 
     /// The mount inventory, as a single literal. A `mounted` flag is
@@ -613,11 +613,12 @@ final class ImagerySlotRegistryTests: XCTestCase {
     /// each mounted in the same change that put a surface behind it. UPDATED
     /// Core Loop Rebuild Task 7: the three commitPaths bands and
     /// commitReviewGround join the list (CommitPathsView/CommitReviewView).
-    /// sessionCompleteGround/shieldPhotoGround (Tasks 11/8) are still NOT in
-    /// this list — each addition is its own deliberate flip, same discipline
-    /// as every slot before it. The literal's ORDER mirrors the enum's
-    /// declaration order, which `allCases` follows; reorder the enum and this
-    /// pin fails for a reason that looks like a mount bug and is not.)
+    /// UPDATED Task 8: shieldPhotoGround joins the list (ActiveSessionView).
+    /// sessionCompleteGround (Task 11) is still NOT in this list — each
+    /// addition is its own deliberate flip, same discipline as every slot
+    /// before it. The literal's ORDER mirrors the enum's declaration order,
+    /// which `allCases` follows; reorder the enum and this pin fails for a
+    /// reason that looks like a mount bug and is not.)
     func testTheMountInventoryIsExactlyTheLiveSlots() {
         XCTAssertEqual(
             ImagerySlot.allCases.filter(\.isMounted),
@@ -626,7 +627,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
              .manifestoBeat4, .manifestoBeat5,
              .signinBackdrop,
              .commitPathFuture, .commitPathFitness, .commitPathPhilanthropy,
-             .commitReviewGround]
+             .commitReviewGround, .shieldPhotoGround]
         )
     }
 

@@ -239,4 +239,142 @@ final class CoreLoopPhaseTests: XCTestCase {
         }
         XCTAssertGreaterThan(resumedEnd.timeIntervalSinceNow, 0)
     }
+
+    // MARK: - 5. shieldsUp (Task 8 — Live Activity exit-chain survival, §3/§8)
+
+    /// One row per `SessionPhase` case, the same exhaustive-table posture
+    /// `testClassificationTable` holds `isActive`/`isTerminal`/
+    /// `isRunningFocusSession` to. `shieldsUp` is the STRICTER question
+    /// (`isActive` OR "shields are still physically up even though the
+    /// session clock/priority-lock semantics call this phase inactive") —
+    /// it differs from `isActive` at exactly `.earlyExitPending` and
+    /// `.earlyExitConfirm`, both `true` here despite being `false` for
+    /// `isActive`. `.fitnessExitDecision` is the case worth double-checking
+    /// by name: `SessionService.confirmEarlyExit()` calls
+    /// `shieldService.clearShields()` BEFORE setting
+    /// `phase = .fitnessExitDecision`, so by the time this case is ever
+    /// read, shields are already down — `false` here matches production
+    /// behavior, not a guess.
+    func testShieldsUpClassificationTable() {
+        let future = Date().addingTimeInterval(300)
+        let cases: [(name: String, phase: SessionPhase, shieldsUp: Bool)] = [
+            ("idle", .idle, false),
+            ("setup", .setup, false),
+            ("active", .active(scheduledEnd: future), true),
+            ("earlyExitUnlock", .earlyExitUnlock, true),
+            ("earlyExitPending", .earlyExitPending, true),
+            ("earlyExitConfirm", .earlyExitConfirm, true),
+            ("earlyExit", .earlyExit, false),
+            ("fitnessExitDecision", .fitnessExitDecision, false),
+            ("completed", .completed, false),
+            ("fitnessConsequenceActive", .fitnessConsequenceActive(scheduledEnd: future), true),
+            ("fitnessConsequenceCompleted", .fitnessConsequenceCompleted, false),
+            ("fitnessConsequenceExpired", .fitnessConsequenceExpired, false),
+        ]
+        for c in cases {
+            XCTAssertEqual(c.phase.shieldsUp, c.shieldsUp, "\(c.name).shieldsUp")
+        }
+    }
+
+    // MARK: - 6. Live Activity seam (Task 8 — SessionService.platformSurfaceSync)
+    //
+    // `SessionLiveActivityController.sync`/`Activity.request` are silent
+    // no-ops in the test target (no Live Activity entitlement), so asserting
+    // against them would prove nothing — these tests exercise the PURE
+    // decision function `syncPlatformSurfaces` delegates to instead. See
+    // that function's own doc comment (`SessionService.swift`) for why this
+    // is the testable seam.
+
+    /// The seam walk the brief names verbatim: `.active` → `.earlyExitUnlock`
+    /// → `.earlyExitPending` → back to `.active` must never decide `.end` at
+    /// any step — the exit-chain gates carry no `scheduledEnd` of their own,
+    /// so the correct decision for each of them is `.leaveRunning`, not
+    /// `.end`. This is exactly the mutant the brief calls out: keying the
+    /// decision on `isRunningFocusSession` instead of `shieldsUp` would
+    /// return `.end` for `.earlyExitUnlock`/`.earlyExitPending` here, since
+    /// `isRunningFocusSession` is `false` for both.
+    func testLiveActivitySeam_walkingActiveThroughUnlockAndPending_neverEnds() {
+        let startedAt = Date()
+        let scheduledEnd = Date().addingTimeInterval(25 * 60)
+
+        let intoActive = SessionService.platformSurfaceSync(
+            for: .active(scheduledEnd: scheduledEnd), activeStartedAt: startedAt
+        )
+        guard case .raise(let raisedStart, let raisedEnd) = intoActive else {
+            return XCTFail("Expected .raise entering .active, got \(intoActive)")
+        }
+        XCTAssertEqual(raisedStart, startedAt)
+        XCTAssertEqual(raisedEnd, scheduledEnd)
+
+        let intoUnlock = SessionService.platformSurfaceSync(
+            for: .earlyExitUnlock, activeStartedAt: startedAt
+        )
+        XCTAssertEqual(intoUnlock, .leaveRunning, ".earlyExitUnlock must never end the Live Activity")
+
+        let intoPending = SessionService.platformSurfaceSync(
+            for: .earlyExitPending, activeStartedAt: startedAt
+        )
+        XCTAssertEqual(intoPending, .leaveRunning, ".earlyExitPending must never end the Live Activity")
+
+        let backToActive = SessionService.platformSurfaceSync(
+            for: .active(scheduledEnd: scheduledEnd), activeStartedAt: startedAt
+        )
+        XCTAssertEqual(backToActive, intoActive, "resuming .active re-raises with the same schedule data")
+    }
+
+    /// `.earlyExitConfirm` is the third exit-chain gate (money review) —
+    /// same `.leaveRunning` contract as `.earlyExitUnlock`/`.earlyExitPending`.
+    func testLiveActivitySeam_earlyExitConfirm_neverEnds() {
+        let decision = SessionService.platformSurfaceSync(
+            for: .earlyExitConfirm, activeStartedAt: Date()
+        )
+        XCTAssertEqual(decision, .leaveRunning)
+    }
+
+    /// The two ways a session actually ends must fire `.end` — the other
+    /// half of "ends ONLY when shields come down" (spec §3).
+    func testLiveActivitySeam_completedAndEarlyExit_end() {
+        XCTAssertEqual(
+            SessionService.platformSurfaceSync(for: .completed, activeStartedAt: Date()), .end
+        )
+        XCTAssertEqual(
+            SessionService.platformSurfaceSync(for: .earlyExit, activeStartedAt: Date()), .end
+        )
+    }
+
+    /// The brief's named mutant, reproduced directly: gating the activity on
+    /// `isRunningFocusSession` (rather than `shieldsUp`) reports `.end` for
+    /// every exit-chain gate phase — exactly the regression this task fixes.
+    /// Asserted here against the REAL properties (not a hand-rolled copy) so
+    /// a future edit to either property is caught by this test rather than
+    /// by a stale duplicate.
+    func testMutant_keyingOnIsRunningFocusSession_wouldEndDuringUnlock() {
+        XCTAssertFalse(SessionPhase.earlyExitUnlock.isRunningFocusSession)
+        XCTAssertTrue(SessionPhase.earlyExitUnlock.shieldsUp)
+        XCTAssertFalse(SessionPhase.earlyExitPending.isRunningFocusSession)
+        XCTAssertTrue(SessionPhase.earlyExitPending.shieldsUp)
+    }
+
+    /// Entering `.fitnessConsequenceActive` (the earn-back window) raises
+    /// the activity against ITS OWN `scheduledEnd` — `shieldsUp` classifies
+    /// it `true` (§3's own predicate names it explicitly), so the activity
+    /// must not die the moment a member breaks a wellbeing session and
+    /// starts earning back.
+    func testLiveActivitySeam_fitnessConsequenceActive_raises() {
+        let startedAt = Date()
+        let scheduledEnd = Date().addingTimeInterval(10 * 60)
+        let decision = SessionService.platformSurfaceSync(
+            for: .fitnessConsequenceActive(scheduledEnd: scheduledEnd), activeStartedAt: startedAt
+        )
+        XCTAssertEqual(decision, .raise(startedAt: startedAt, scheduledEnd: scheduledEnd))
+    }
+
+    /// `.fitnessExitDecision` ends the activity — shields already came down
+    /// (`confirmEarlyExit()` clears them before this phase is ever set), so
+    /// this is a real "shields down" moment, not an oversight.
+    func testLiveActivitySeam_fitnessExitDecision_ends() {
+        XCTAssertEqual(
+            SessionService.platformSurfaceSync(for: .fitnessExitDecision, activeStartedAt: Date()), .end
+        )
+    }
 }

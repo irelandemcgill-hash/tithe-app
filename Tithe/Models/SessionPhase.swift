@@ -106,6 +106,48 @@ enum SessionPhase: Equatable {
         }
     }
 
+    /// True whenever shields must NOT come down — the OS-facing question for
+    /// the Live Activity seam, and stricter than `isActive`. It differs from
+    /// `isActive` on exactly two cases: `.earlyExitPending` and
+    /// `.earlyExitConfirm`. Both are `isActive == false` (a deliberate,
+    /// long-standing classification this insertion does not relitigate — see
+    /// `isActive`'s own doc comment), but their doc comments are equally
+    /// explicit that shields stay up while the member is in either gate: the
+    /// production code confirms it too — `confirmEarlyExit()` does not call
+    /// `shieldService.clearShields()` on the `.earlyExitPending` entry, and
+    /// `confirmTitheAndExit()` only clears shields on the way OUT of
+    /// `.earlyExitConfirm`, never on the way in.
+    ///
+    /// `.fitnessExitDecision` is the opposite case, worth stating explicitly
+    /// because it is easy to mis-classify by analogy with `.earlyExitConfirm`
+    /// (both are "reviewing a consequence before it fires"): `confirmEarlyExit()`
+    /// calls `shieldService.clearShields()` BEFORE setting
+    /// `phase = .fitnessExitDecision`, so by the time this case is ever read,
+    /// shields are already down. `false` here is not a guess — it matches
+    /// what the production code has already done.
+    ///
+    /// Core-loop-rebuild §3/§8 ("never let the Live Activity die while
+    /// shields are up"): `SessionService.syncPlatformSurfaces` gates the
+    /// activity-end hook on this property, not `isActive` — the seam the
+    /// unrouted `.earlyExitUnlock`/`.earlyExitPending` transition used to
+    /// break, because `syncPlatformSurfaces` matched only the literal
+    /// `.active` case rather than asking the phase itself.
+    ///
+    /// Exhaustive (no `default:`) so a future `SessionPhase` case fails to
+    /// compile here instead of silently reporting "shields down" — the
+    /// mistake that let a Live Activity end while the member was still
+    /// mid-review. Pinned in `CoreLoopPhaseTests`.
+    var shieldsUp: Bool {
+        switch self {
+        case .active, .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm,
+             .fitnessConsequenceActive:
+            return true
+        case .idle, .setup, .earlyExit, .fitnessExitDecision, .completed,
+             .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
+            return false
+        }
+    }
+
     /// Returns true for terminal states where the session has definitively ended.
     ///
     /// Exhaustive (core-loop-rebuild §5): no `default:`. `.earlyExitUnlock` is

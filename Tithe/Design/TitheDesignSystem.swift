@@ -1085,6 +1085,22 @@ enum TitheType {
     /// regular.
     static let fineprint14 = Font.custom(Face.regular, size: 14, relativeTo: .footnote)
 
+    /// The shield's session-name caps (spec §4.4, Task 8) — 29pt BOLD, the
+    /// comp's own `font-weight:700;font-size:29px;letter-spacing:0.01em`.
+    /// Its own role for the same reason `title27` is its own role: this dark
+    /// scale carries only two bold weights total, and this is the second.
+    /// Apply `.textCase(.uppercase)` at the call site, same convention as
+    /// `eyebrow11`/`title27`.
+    static let title29 = Font.custom("HelveticaNeue-Bold", size: 29, relativeTo: .title2)
+
+    /// Filled-pill CTA label (spec §4.4's "Stay focused", 15pt MEDIUM,
+    /// `letter-spacing:0.1em`, uppercase) — the comp's own
+    /// `font-weight:500;font-size:15px`. Distinct from `small15` (15pt
+    /// REGULAR, an untracked secondary line) because the two comp roles
+    /// diverge on both weight and tracking; folding them into one role would
+    /// force a caller to override one or the other at every site.
+    static let ctaLabel15 = Font.custom(Face.medium, size: 15, relativeTo: .subheadline)
+
     /// Tracking (pt) for `eyebrow11` — 0.18em × 11pt, expressed as kerning.
     enum Tracking {
         static let eyebrow11: CGFloat = 11 * 0.18
@@ -1092,6 +1108,10 @@ enum TitheType {
         static let stakeFigure62: CGFloat = -0.035 * 62
         /// Tracking (pt) for `title27` — 0.01em × 27pt (spec §4.2 comp).
         static let title27: CGFloat = 0.01 * 27
+        /// Tracking (pt) for `title29` — 0.01em × 29pt (spec §4.4 comp).
+        static let title29: CGFloat = 0.01 * 29
+        /// Tracking (pt) for `ctaLabel15` — 0.1em × 15pt (spec §4.4 comp).
+        static let ctaLabel15: CGFloat = 0.1 * 15
     }
 }
 

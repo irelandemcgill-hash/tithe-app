@@ -1737,32 +1737,67 @@ final class SessionService: ObservableObject {
 
     // MARK: - Platform Surfaces (Live Activity + Ledger widget)
 
+    /// What a phase transition means for the Live Activity / Watch bridge —
+    /// extracted from `syncPlatformSurfaces` as a PURE function of
+    /// `(phase, activeStartedAt)` so `CoreLoopPhaseTests` can walk the exit
+    /// chain and assert this decision directly, without touching ActivityKit
+    /// (whose real `Activity.request` is a silent no-op in the test target —
+    /// no Live Activity entitlement — so asserting against it proves
+    /// nothing; see that test file's header for the seam this replaces).
+    enum PlatformSurfaceSync: Equatable {
+        /// Shields are up, but THIS phase carries no `scheduledEnd` of its
+        /// own (`.earlyExitUnlock`/`.earlyExitPending`/`.earlyExitConfirm`) —
+        /// leave whatever `.active`/`.fitnessConsequenceActive` already
+        /// raised exactly as it is. This is the case the pre-fix code got
+        /// wrong: it matched only the literal `.active` case and fell into
+        /// its `else` (end) branch for every one of these.
+        case leaveRunning
+        /// Shields are up and this phase carries fresh schedule data to
+        /// raise (or re-anchor) the activity against.
+        case raise(startedAt: Date, scheduledEnd: Date)
+        /// Shields are down — end the activity.
+        case end
+    }
+
+    /// Core-loop-rebuild §3/§8: "never let the Live Activity die while
+    /// shields are up." Gated on `SessionPhase.shieldsUp`, not `isActive` —
+    /// the brief's own named mutant (keying this on `isRunningFocusSession`
+    /// instead) kills the unlock-survival test, because that property is
+    /// `false` for every gate phase in the exit chain.
+    static func platformSurfaceSync(
+        for phase: SessionPhase, activeStartedAt: Date?, now: Date = Date()
+    ) -> PlatformSurfaceSync {
+        guard phase.shieldsUp else { return .end }
+        let scheduledEnd: Date?
+        switch phase {
+        case .active(let end): scheduledEnd = end
+        case .fitnessConsequenceActive(let end): scheduledEnd = end
+        default: scheduledEnd = nil
+        }
+        guard let scheduledEnd else { return .leaveRunning }
+        return .raise(startedAt: activeStartedAt ?? now, scheduledEnd: scheduledEnd)
+    }
+
     /// Driven by `phase.didSet` — the ONE place session transitions reach
-    /// the OS surfaces. `.active` raises the Live Activity (countdown + the
-    /// stake, visible without unlocking); leaving `.active` ends it; the two
-    /// terminal recording phases refresh the Ledger widget's snapshot.
-    /// Fitness-consequence phases deliberately raise nothing: the consequence
-    /// window is an in-app moment, and the activity going quiet when the
-    /// session resolves is part of the restraint.
+    /// the OS surfaces. Delegates the decision to `platformSurfaceSync`
+    /// (above) and only acts on it here, where the actual ActivityKit /
+    /// WatchConnectivity calls live. The two terminal recording phases
+    /// additionally refresh the Ledger widget's snapshot.
     private func syncPlatformSurfaces(oldPhase: SessionPhase) {
         guard phase != oldPhase else { return }
 
-        if case .active(let scheduledEnd) = phase {
+        switch Self.platformSurfaceSync(for: phase, activeStartedAt: activeStartedAt) {
+        case .raise(let startedAt, let scheduledEnd):
             let line = SessionLiveActivityController.currentConsequenceLine()
-            let startedAt = activeStartedAt ?? Date()
             SessionLiveActivityController.sync(
-                isActive: true,
-                startedAt: startedAt,
-                scheduledEnd: scheduledEnd,
-                consequenceLine: line
+                isActive: true, startedAt: startedAt, scheduledEnd: scheduledEnd, consequenceLine: line
             )
             WatchSessionBridge.sync(
-                isActive: true,
-                startedAt: startedAt,
-                scheduledEnd: scheduledEnd,
-                consequenceLine: line
+                isActive: true, startedAt: startedAt, scheduledEnd: scheduledEnd, consequenceLine: line
             )
-        } else {
+        case .leaveRunning:
+            break
+        case .end:
             SessionLiveActivityController.sync(
                 isActive: false, startedAt: nil, scheduledEnd: nil, consequenceLine: ""
             )

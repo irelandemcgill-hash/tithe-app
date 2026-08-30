@@ -192,6 +192,75 @@ final class CoreLoopCopyTests: XCTestCase {
         ]
         CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.CommitPaths/CommitReview")
     }
+
+    // MARK: - shield (spec §4.4, CL-5/CL-8, Task 8)
+
+    func testShieldDialSubtitleIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Shield.dialSubtitle, "left to reclaim")
+    }
+
+    func testShieldControlLabelsArePinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Shield.stayFocused, "Stay focused")
+        XCTAssertEqual(CopyBank.Shield.unlockOptions, "Unlock options")
+    }
+
+    /// TEMPLATE pin — the comp's own markup is `Redirecting to {{ pathName
+    /// }}` with NO trailing period; `path` is live destination data, never a
+    /// fixed string.
+    func testShieldRedirectingToMatchesTemplate() {
+        XCTAssertEqual(
+            CopyBank.Shield.redirectingTo(path: "Future"),
+            "Redirecting to Future"
+        )
+        XCTAssertEqual(
+            CopyBank.Shield.redirectingTo(path: "the house"),
+            "Redirecting to the house"
+        )
+    }
+
+    func testShieldDefaultSessionNameIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Shield.defaultSessionName, "In session")
+    }
+
+    func testShieldCopyNeverUsesBannedVocabulary() {
+        let strings: [String] = [
+            CopyBank.Shield.defaultSessionName,
+            CopyBank.Shield.redirectingTo(path: "Future"),
+            CopyBank.Shield.dialSubtitle,
+            CopyBank.Shield.stayFocused,
+            CopyBank.Shield.unlockOptions,
+        ]
+        CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.Shield")
+    }
+
+    // MARK: - timerStyle retirement (spec §4.4/§5, CL-5)
+    //
+    // "the dial is the only style now" — the TestFlight elapsed/countdown
+    // comparison toggle and its `tithe.session.timerStyle` UserDefaults key
+    // are retired outright, not just hidden. Source-scan, same posture as
+    // `LinkFailureCopyTests.testScreen9BWiresBothOnChangeSitesToTheMapper`:
+    // SwiftUI `@AppStorage` reads aren't observable through XCTest without
+    // mounting a live view, so this reads the source the way the compiler
+    // does and asserts the WIRING (the `@AppStorage` declaration itself) is
+    // gone everywhere in the app target — a doc comment is allowed to name
+    // the retired key for historical context (several already do, in this
+    // same task's diff), so the scan checks for the load-bearing attribute
+    // syntax, not a bare substring match on the key name.
+    func testTimerStyleKeyIsNoLongerReadAnywhereInTheAppTarget() throws {
+        let appFiles = try CoreLoopCopySupport.swiftFiles(underRelativeDirectory: "Tithe")
+        let wiring = "@AppStorage(\"tithe.session.timerStyle\")"
+        var offenders: [String] = []
+        for relativePath in appFiles {
+            let source = try CoreLoopCopySupport.sourceFile(relativePath)
+            if source.contains(wiring) {
+                offenders.append(relativePath)
+            }
+        }
+        XCTAssertTrue(
+            offenders.isEmpty,
+            "the retired tithe.session.timerStyle @AppStorage wiring still exists in: \(offenders.joined(separator: ", "))"
+        )
+    }
 }
 
 // MARK: - Shared test-file plumbing
@@ -217,5 +286,55 @@ enum CoreLoopCopySupport {
                 file: file, line: line
             )
         }
+    }
+
+    private enum SweepError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from):
+                return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    /// Walks up from this file to the repo root (the directory holding
+    /// Tithe.xcodeproj) — same approach as `LinkFailureCopySupport
+    /// .sourceFile`/`MiddleDotBanTests.repositoryRoot`, duplicated locally
+    /// rather than shared (no test-utilities target in this project).
+    private static func repositoryRoot(from filePath: String = #filePath) throws -> URL {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return directory
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw SweepError.rootNotFound(filePath)
+    }
+
+    static func sourceFile(_ relativePath: String) throws -> String {
+        let root = try repositoryRoot()
+        return try String(contentsOf: root.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    /// Every `.swift` file under `relativeDirectory` (recursive), as paths
+    /// relative to the repo root — for a retirement sweep that must cover
+    /// "everywhere in the app target" rather than a fixed, easy-to-miss file
+    /// list.
+    static func swiftFiles(underRelativeDirectory relativeDirectory: String) throws -> [String] {
+        let root = try repositoryRoot()
+        let base = root.appendingPathComponent(relativeDirectory)
+        guard let enumerator = FileManager.default.enumerator(
+            at: base, includingPropertiesForKeys: nil
+        ) else {
+            return []
+        }
+        var results: [String] = []
+        for case let url as URL in enumerator where url.pathExtension == "swift" {
+            let relative = url.path.replacingOccurrences(of: root.path + "/", with: "")
+            results.append(relative)
+        }
+        return results
     }
 }

@@ -77,9 +77,13 @@ import Foundation
 //                   "{duration} reclaimed.") as the full-bleed ground behind
 //                   the editorial-statement layout. Scrim `.bottomUpFade`.
 //
-//   shieldPhotoGround  REGISTERED, not yet mounted (Task 5); Task 8 mounts it
-//                   on `ActiveSessionView` (spec §4.4, CL-5/CL-8) behind the
-//                   dial, gated on the photo-ground setting — the comp's
+//   shieldPhotoGround  LIVE (Core Loop Rebuild Task 8). `ActiveSessionView`
+//                   mounts it (spec §4.4, CL-5/CL-8) as a pure ground layer —
+//                   NO content closure, since `EditorialImageView`'s content
+//                   path clips to this slot's `photographicBand`
+//                   (`0.7024...1.0`), which would crop the shield's header/
+//                   dial column down to just the bottom button stack — behind
+//                   the `sessionGround` Settings toggle, the comp's
 //                   `isEspresso`/`isPhoto` toggle; the espresso radial stays
 //                   the default. Scrim `.shieldPhoto`, the 5-stop ramp from
 //                   `Tithe Commit Flow.dc.html`'s embedded `isShield` branch
@@ -467,7 +471,7 @@ struct ImagerySlotContract: Equatable {
             focalX: 0.50, focalY: 0.40,
             defaultAssetName: "shieldPhotoGround-default",
             scrim: .shieldPhoto,
-            mounted: false    // Task 8 mounts this on ActiveSessionView.
+            mounted: true    // ActiveSessionView, via EditorialImageView (Task 8).
         ),
     ]
 }

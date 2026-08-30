@@ -2021,4 +2021,40 @@ enum CopyBank {
         static let slideReleaseLabel = "Release to commit"
     }
 
+    // ============================================================
+    // Verbatim-locked against spec §4.4 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 8, CL-5/CL-8) — the shield (active session). The
+    // `tithe.session.timerStyle` comparison toggle is retired in this same
+    // task (CL-5: "the dial is the only style now"). D10 register applies
+    // (see `SetTerms`'s header above). Swept in `CoreLoopCopyTests`.
+    enum Shield {
+        /// Fallback session-name eyebrow. No per-session name is threaded
+        /// through `SessionService` yet — the pre-rebuild `ActiveSessionView`
+        /// documented the exact same gap ("Ad-hoc sessions carry no name yet
+        /// [...]; a neutral eyebrow stands in for the mock's title") and used
+        /// this same string. Every session reads this default until session
+        /// naming is wired end to end (a separate lane — plumbing a name
+        /// through every `startSession` call site, presets, schedules, and
+        /// calendar triggers is not this task's scope).
+        static let defaultSessionName = "In session"
+
+        /// TEMPLATE pin (spec §4.4, comp verbatim: "Redirecting to
+        /// {{ pathName }}", no trailing period) — `path` is live destination
+        /// data (the member's named account / chosen charity / fitness
+        /// label), never a fixed mock string (spec §8).
+        static func redirectingTo(path: String) -> String {
+            "Redirecting to \(path)"
+        }
+
+        /// `CountdownDial`'s caption (spec §4.4).
+        static let dialSubtitle = "left to reclaim"
+
+        /// Filled primary control — no-op affirm + soft haptic (spec §4.4).
+        static let stayFocused = "Stay focused"
+
+        /// Quiet secondary control — routes to `requestUnlockOptions()`
+        /// (spec §4.4/§4.5).
+        static let unlockOptions = "Unlock options"
+    }
+
 }
