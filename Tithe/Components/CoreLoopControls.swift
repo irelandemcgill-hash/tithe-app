@@ -410,9 +410,9 @@ struct CountdownDial: View {
 
 // MARK: - FactCell (labeled fact tile, spec §4.3 commitReview)
 
-/// A single "eyebrow over value" fact — commitReview's three FactCells
-/// (spec §4.3: "YOU SET THE VALUE" / "$25", etc.), but generic enough for
-/// any core-loop screen that needs the same label/value pairing.
+/// A single slim ROW fact — commitReview's three FactCells (spec §4.3:
+/// "YOU SET THE VALUE" / "$25", etc.), but generic enough for any core-loop
+/// screen that needs the same label/value pairing.
 ///
 /// Fix wave 2026-08-30 (F3, founder gate): the triplet was shipping as three
 /// oversized, chunky rounded tiles. `Tithe Commit Flow.dc.html`'s `isReview`
@@ -425,33 +425,45 @@ struct CountdownDial: View {
 /// (`ink.opacity(0.09)`) `CommitReviewView.factCellCard` already wraps this
 /// in were already the node's own numbers.
 ///
-/// LAYOUT judgment call, not a literal transcription: the node's row lays
-/// label-left/value-right for its own SHORT values ("Time" / "20:00 to
-/// 22:00"). This screen's locked copy (`CoreLoopCopyTests.
-/// testCommitReviewFactCellTripletIsPinnedVerbatim`) carries full-sentence
-/// values ("and never touches your money", 29 chars) that a tight trailing
-/// column would wrap awkwardly under Dynamic Type — spec §5's contract is
-/// explicitly "fact cells wrap to two lines," which needs the full row
-/// width. Kept the existing label-over-value stack for that reason and
-/// transcribed only the node's type size/weight/tracking/color, not its
-/// row direction.
+/// Fix wave 2 (2026-08-30, treatment gap): F3 fixed the TYPE but kept a
+/// label-over-value VStack, judging the node's row direction unsafe for
+/// this screen's longer pinned values ("and never touches your money", 29
+/// chars). That judgment call was the actual remaining gap flagged against
+/// `commitreview-reference-node.png` — the node's row IS the treatment
+/// (`display:flex;flex-direction:row;align-items:baseline;justify-content:
+/// space-between`, eyebrow left, value right-aligned), not an optional
+/// layout the built screen could substitute a stack for. Transcribed here
+/// as an `HStack` with `.firstTextBaseline` alignment (node's
+/// `align-items:baseline`): the eyebrow gets `layoutPriority(1)` so it never
+/// compresses, and the value gets `.frame(maxWidth: .infinity, alignment:
+/// .trailing)` + `.lineLimit(2)` so it claims the remaining row width and
+/// wraps to a right-aligned second line under Dynamic Type or a long value
+/// — spec §5's own contract ("fact cells wrap to two lines"), now met by
+/// the row itself rather than by falling back to a stack. Only
+/// `factSetValueEyebrow`'s value is genuinely short-form (currency or a
+/// fitness unit target); `factMoveValue`/`factVerifyValue` are the two rows
+/// that actually exercise the 2-line wrap on a real device width — checked
+/// on-simulator against `commitreview-ours.png`, not just reasoned about.
 struct FactCell: View {
     let eyebrow: String
     let value: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
             Text(eyebrow.uppercased())
                 .font(TitheType.eyebrow11)
                 .tracking(TitheType.Tracking.eyebrow11)
                 .foregroundColor(TitheDark.ink.opacity(0.56))
+                .layoutPriority(1)
             Text(value)
                 .font(TitheType.factValue19)
                 .tracking(TitheType.Tracking.factValue19)
                 .foregroundColor(TitheDark.ink)
                 .monospacedDigit()
+                .multilineTextAlignment(.trailing)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         // One accessible element ("you set the value, $25") rather than two
         // VoiceOver stops for a single fact.
