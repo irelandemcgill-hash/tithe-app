@@ -635,6 +635,116 @@ final class CoreLoopCopyTests: XCTestCase {
             "SessionCompleteBody's accessibility branch must wrap content in a ScrollView so the Done CTA stays reachable at AX5"
         )
     }
+
+    // MARK: - OS shield overlay (spec §4.9, Task 12) — ShieldConfigExtension's
+    // ShieldCopy, a shared-target file (compiled into Tithe AND
+    // ShieldConfigExtension, mirroring AppGroup.swift's pattern) rather than
+    // CopyBank.swift, which the extension cannot reasonably import — see
+    // ShieldCopy.swift's own doc comment.
+
+    func testShieldOverlayTitleIsPinnedVerbatim() {
+        XCTAssertEqual(ShieldCopy.title, "In session")
+    }
+
+    func testShieldOverlayStandardSubtitleIsPinnedVerbatim() {
+        XCTAssertEqual(ShieldCopy.standardSubtitle, "Shielded until it is back on.")
+    }
+
+    /// TEMPLATE pin — the progress figures are live HealthKit-derived data
+    /// (current/target from the App Group), never a fixed example; this pins
+    /// the wording AROUND them, same pattern as
+    /// `CopyBank.SetTerms.fitnessConsequenceLine(unit:)`.
+    func testShieldOverlayFitnessSubtitleMatchesTemplate() {
+        XCTAssertEqual(
+            ShieldCopy.fitnessSubtitle(primaryProgress: "120 / 200 calories", secondaryProgress: nil),
+            "120 / 200 calories. Shielded until it is back on."
+        )
+        XCTAssertEqual(
+            ShieldCopy.fitnessSubtitle(primaryProgress: "4,000 / 7,000 steps", secondaryProgress: "15 / 30 minutes"),
+            "4,000 / 7,000 steps and 15 / 30 minutes. Shielded until it is back on."
+        )
+    }
+
+    func testShieldOverlayUnitLabelsArePinnedVerbatim() {
+        XCTAssertEqual(ShieldCopy.unitLabel(for: "activeCalories"), "calories")
+        XCTAssertEqual(ShieldCopy.unitLabel(for: "exerciseMinutes"), "minutes")
+        XCTAssertEqual(ShieldCopy.unitLabel(for: "specificWorkout"), "workouts")
+        XCTAssertEqual(ShieldCopy.unitLabel(for: nil), "steps")
+        XCTAssertEqual(ShieldCopy.unitLabel(for: "somethingUnrecognized"), "steps")
+    }
+
+    func testShieldOverlayPrimaryButtonLabelIsPinnedVerbatim() {
+        XCTAssertEqual(ShieldCopy.primaryButtonLabel, "Stay focused")
+    }
+
+    /// D10 sweep, including "window" — the specific word spec §4.9 calls out
+    /// this surface must avoid (the OS shield's own subtitle historically
+    /// used a rotating "attention value" quote pool, not a fixed state line;
+    /// this task replaces that with the fixed, pinnable strings above).
+    /// Mutant (brief Step 5): sneaking "window" into `standardSubtitle`
+    /// fails both this sweep and `testShieldOverlayStandardSubtitleIsPinnedVerbatim`.
+    func testShieldOverlayCopyNeverUsesBannedVocabulary() {
+        let strings: [String] = [
+            ShieldCopy.title,
+            ShieldCopy.standardSubtitle,
+            ShieldCopy.fitnessSubtitle(primaryProgress: "120 / 200 calories", secondaryProgress: nil),
+            ShieldCopy.fitnessSubtitle(primaryProgress: "4,000 / 7,000 steps", secondaryProgress: "15 / 30 minutes"),
+            ShieldCopy.primaryButtonLabel,
+        ]
+        CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "ShieldCopy")
+    }
+
+    // MARK: - OS shield overlay wiring pin (Task 12 brief) — XCTest can't
+    // instantiate `ShieldConfigurationDataSource` outside an extension host,
+    // so this reads the source the way the compiler does, same posture as
+    // `testEarlyExitDecisionViewWiresHoldToConfirmAtTheDefault900ms`: the
+    // mutant this guards is the provider silently reverting to a hardcoded
+    // literal instead of consuming `ShieldCopy`.
+
+    func testShieldConfigurationProviderConsumesShieldCopy() throws {
+        let source = try CoreLoopCopySupport.sourceFile("ShieldConfigExtension/ShieldConfigurationProvider.swift")
+        XCTAssertTrue(source.contains("ShieldCopy.title"))
+        XCTAssertTrue(source.contains("ShieldCopy.standardSubtitle"))
+        XCTAssertTrue(source.contains("ShieldCopy.fitnessSubtitle"))
+        XCTAssertTrue(source.contains("ShieldCopy.primaryButtonLabel"))
+    }
+
+    /// Espresso-dark ground token pin (spec §4.9/§5, `TitheDark.ground` =
+    /// `#1A1211`) — the extension can't import `TitheDesignSystem.swift`
+    /// (SwiftUI `Color`-typed, and the established pattern in this very file
+    /// is to hardcode a `UIColor` duplicate — see the file's own "Brand
+    /// Colors" doc comment), so this pins the literal hex the provider must
+    /// carry instead of the stale pre-rebuild `#1E1A17`.
+    func testShieldConfigurationProviderUsesTheEspressoGroundToken() throws {
+        let source = try CoreLoopCopySupport.sourceFile("ShieldConfigExtension/ShieldConfigurationProvider.swift")
+        XCTAssertTrue(
+            source.contains("1A1211"),
+            "ShieldConfigurationProvider must use the espresso-dark ground token #1A1211 (spec §4.9/§5)"
+        )
+        XCTAssertFalse(
+            source.contains("1E1A17"),
+            "ShieldConfigurationProvider must not carry the stale pre-rebuild background hex #1E1A17"
+        )
+    }
+
+    /// This restyle keeps the primary button's dismiss-only action semantics
+    /// unchanged (spec §4.9 — restyle, not a behavior change) and keeps
+    /// `secondaryButtonLabel: nil`; documented as an in-file APPROXIMATION
+    /// delta. Source-scanned so a future edit can't silently start rendering
+    /// a second button whose label wouldn't match what
+    /// `ShieldActionExtension.handle(action:.secondaryButtonPressed:)`
+    /// actually does.
+    func testShieldConfigurationProviderKeepsSecondaryButtonNilAndDocumentsTheApproximation() throws {
+        let source = try CoreLoopCopySupport.sourceFile("ShieldConfigExtension/ShieldConfigurationProvider.swift")
+        XCTAssertTrue(
+            source.contains("APPROXIMATION"),
+            "ShieldConfigurationProvider must carry the in-file APPROXIMATION note (Task 12 brief)"
+        )
+        XCTAssertTrue(
+            source.contains("secondaryButtonLabel: nil"),
+            "ShieldConfigurationProvider must keep secondaryButtonLabel nil — this task is a restyle, not a behavior change"
+        )
+    }
 }
 
 // MARK: - Shared test-file plumbing

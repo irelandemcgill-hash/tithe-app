@@ -2,26 +2,65 @@ import ManagedSettings
 import ManagedSettingsUI
 import UIKit
 
+// MARK: - ShieldConfigurationProvider
+//
+// APPROXIMATION of the Tithe Shield comp within ManagedSettingsUI limits (Task
+// 12 of the core-loop rebuild, spec §4.9). `ShieldConfiguration` exposes only
+// backgroundBlurStyle / backgroundColor / icon / title / subtitle /
+// primaryButtonLabel(+backgroundColor) / secondaryButtonLabel — no custom
+// SwiftUI view can be hosted here, unlike `ActiveSessionView` (the in-app
+// equivalent of this screen, spec §4.4, which has the comp's full fidelity).
+// Concrete deltas from the comp:
+//   - No countdown dial, no live "time left" ticking figure — the comp's
+//     center-stage element. `ShieldConfiguration` has no timer/countdown
+//     knob; the ring and tabular-numeric clock cannot be approximated at all.
+//   - No session name as a title element, no path/destination label
+//     ("Redirecting to Future") — the extension has no App Group plumbing
+//     for that data today, and adding it is a data-plumbing change, not a
+//     restyle (out of scope for this task).
+//   - No custom typography (Neue Haas Grotesk Display / Futura Cyrillic) —
+//     `ShieldConfiguration.Label` renders system fonts only.
+//   - No custom layout, spacing, or grain/texture overlay — the comp's
+//     radial-gradient espresso backdrop and grain texture cannot be
+//     approximated; only a flat `backgroundColor` + system blur are
+//     available, so this uses the flat ground token instead.
+//   - Only ONE secondary action slot exists (`secondaryButtonLabel`), and it
+//     is left `nil` here (unchanged from before this task): the comp shows
+//     a second "Unlock Options" text action, but this extension's
+//     `ShieldActionExtension.handle(action:.secondaryButtonPressed:)` only
+//     dismisses (identical to the primary action) — showing a button
+//     labeled "Unlock Options" that does nothing but dismiss would mislabel
+//     the actual behavior. Wiring the real early-exit hop from here is a
+//     behavior change, not a restyle, and is explicitly out of scope (Task
+//     12 brief: "keep the current action semantics unchanged").
+//   - The fitness variant's progress figures (App Group–sourced) are the
+//     one piece of genuinely live, per-member data this surface can show;
+//     everything else is fixed copy from `ShieldCopy` (see that file for
+//     why it's a separate shared-target file rather than `CopyBank`).
 class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
     // MARK: - Brand Colors (UIKit — matches TitheDesignSystem hex values exactly)
+    //
+    // Espresso-dark ground token (spec §4.9/§5, `TitheDark.ground` = #1A1211,
+    // superseding the pre-rebuild version's background hex) + the four-rung ink ladder
+    // (`TitheDark.ink`/`ink80`/`ink70`/`ink62`, one base color at four
+    // alphas) + the button pair (`TitheDark.blue`/`inkOnBlue`) that
+    // `ActiveSessionView`'s own "Stay focused" button already uses (spec
+    // §4.4). `TitheDesignSystem.swift` is SwiftUI `Color`-typed and app-
+    // target-only, so — same posture the ORIGINAL version of this file
+    // already established — these are hardcoded `UIColor` duplicates, not
+    // an import.
 
-    private static let espressoDeep = UIColor(red: 0.118, green: 0.102, blue: 0.090, alpha: 1.0) // #1E1A17
-    private static let cream        = UIColor(red: 0.980, green: 0.965, blue: 0.933, alpha: 1.0) // #FAF6EE
-    private static let creamFaded   = UIColor(red: 0.980, green: 0.965, blue: 0.933, alpha: 0.75)
-    private static let creamDim     = UIColor(red: 0.980, green: 0.965, blue: 0.933, alpha: 0.50)
+    private static let ground     = UIColor(red: 0.102, green: 0.071, blue: 0.067, alpha: 1.0) // #1A1211
+    private static let ink        = UIColor(red: 0.961, green: 0.945, blue: 0.918, alpha: 1.0) // #F5F1EA
+    private static let ink70      = ink.withAlphaComponent(0.70) // tertiary/supporting text
+    private static let blue       = UIColor(red: 0.659, green: 0.784, blue: 0.902, alpha: 1.0) // #A8C8E6
+    private static let inkOnBlue  = UIColor(red: 0.118, green: 0.082, blue: 0.082, alpha: 1.0) // #1E1515
 
     // MARK: - App Group Reader
 
     private var sharedDefaults: UserDefaults? {
         UserDefaults(suiteName: "group.com.takeyourtithe.tithe")
-    }
-
-    // MARK: - Quote (read from App Group — main app writes on session start)
-
-    private var activeQuote: String {
-        let fallback = "Your attention is your most valuable asset."
-        return sharedDefaults?.string(forKey: "tithe.shield.quote") ?? fallback
     }
 
     // MARK: - Fitness Detection
@@ -33,60 +72,43 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
     }
 
     // MARK: - Fitness Progress Text
-
-    private func unitLabel(for goalType: String?) -> String {
-        switch goalType {
-        case "activeCalories": return "calories"
-        case "exerciseMinutes": return "minutes"
-        case "specificWorkout": return "workouts"
-        default: return "steps"
-        }
-    }
+    //
+    // The one piece of genuinely live, per-member data this surface shows —
+    // wording around it comes from `ShieldCopy.fitnessSubtitle`.
 
     private var fitnessSubtitleText: String {
         let current = sharedDefaults?.double(forKey: "tithe.fitness.currentProgress") ?? 0
         let target = sharedDefaults?.double(forKey: "tithe.fitness.targetGoal") ?? 0
-        let primary = "\(Int(current)) / \(Int(target)) \(unitLabel(for: sharedDefaults?.string(forKey: "tithe.fitness.goalType")))"
+        let primary = "\(Int(current)) / \(Int(target)) \(ShieldCopy.unitLabel(for: sharedDefaults?.string(forKey: "tithe.fitness.goalType")))"
 
         // Compound goal — append the optional secondary metric (e.g. active minutes)
         // so the shield shows both targets the user must clear.
+        var secondary: String?
         if let secondaryType = sharedDefaults?.string(forKey: "tithe.fitness.secondaryGoalType") {
             let secondaryCurrent = sharedDefaults?.double(forKey: "tithe.fitness.secondaryCurrentProgress") ?? 0
             let secondaryTarget = sharedDefaults?.double(forKey: "tithe.fitness.secondaryTargetGoal") ?? 0
-            return "\(primary) and \(Int(secondaryCurrent)) / \(Int(secondaryTarget)) \(unitLabel(for: secondaryType))"
+            secondary = "\(Int(secondaryCurrent)) / \(Int(secondaryTarget)) \(ShieldCopy.unitLabel(for: secondaryType))"
         }
 
-        return "\(primary) toward your goal"
+        return ShieldCopy.fitnessSubtitle(primaryProgress: primary, secondaryProgress: secondary)
     }
 
     // MARK: - Factory
 
     private func makeShieldConfiguration() -> ShieldConfiguration {
-        if isFitness {
-            // Fitness-variant: progress text + close button.
-            // Shield is informational only — early exit is handled in the main app.
-            return ShieldConfiguration(
-                backgroundBlurStyle: .systemUltraThinMaterialDark,
-                backgroundColor: Self.espressoDeep,
-                icon: UIImage(named: "TitheLogo"),
-                title: ShieldConfiguration.Label(text: "Keep Moving", color: Self.cream),
-                subtitle: ShieldConfiguration.Label(text: fitnessSubtitleText, color: Self.creamFaded),
-                primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: Self.espressoDeep),
-                primaryButtonBackgroundColor: Self.cream,
-                secondaryButtonLabel: nil
-            )
-        }
+        let subtitleText = isFitness ? fitnessSubtitleText : ShieldCopy.standardSubtitle
 
-        // Standard shield: branded quote + close button.
         // Shield is informational only — early exit is handled in the main app.
+        // Both variants share the same title, colors, and primary action; only
+        // the subtitle differs (spec §4.9).
         return ShieldConfiguration(
             backgroundBlurStyle: .systemUltraThinMaterialDark,
-            backgroundColor: Self.espressoDeep,
+            backgroundColor: Self.ground,
             icon: UIImage(named: "TitheLogo"),
-            title: ShieldConfiguration.Label(text: "Stay Focused", color: Self.cream),
-            subtitle: ShieldConfiguration.Label(text: activeQuote, color: Self.creamFaded),
-            primaryButtonLabel: ShieldConfiguration.Label(text: "Close", color: Self.espressoDeep),
-            primaryButtonBackgroundColor: Self.cream,
+            title: ShieldConfiguration.Label(text: ShieldCopy.title, color: Self.ink),
+            subtitle: ShieldConfiguration.Label(text: subtitleText, color: Self.ink70),
+            primaryButtonLabel: ShieldConfiguration.Label(text: ShieldCopy.primaryButtonLabel, color: Self.inkOnBlue),
+            primaryButtonBackgroundColor: Self.blue,
             secondaryButtonLabel: nil
         )
     }

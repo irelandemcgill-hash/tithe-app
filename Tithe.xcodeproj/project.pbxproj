@@ -129,6 +129,7 @@
 		AAA00031 /* ReAuthorizationModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00031 /* ReAuthorizationModalView.swift */; };
 		AAA00050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
 		AAA00051 /* OnboardingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00051 /* OnboardingStore.swift */; };
+		AAA00099 /* ShieldCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00099 /* ShieldCopy.swift */; };
 		AAA00060 /* FocusSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00060 /* FocusSession.swift */; };
 		AAA00061 /* SessionPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00061 /* SessionPreset.swift */; };
 		AAA00062 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00062 /* SessionStore.swift */; };
@@ -230,6 +231,7 @@
 		AAA20006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BBB20006 /* Assets.xcassets */; };
 		AAA20007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BBB20007 /* Assets.xcassets */; };
 		AAA20050 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00050 /* AppGroup.swift */; };
+		AAA20099 /* ShieldCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00099 /* ShieldCopy.swift */; };
 		AAA30001 /* DeviceActivityMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB30001 /* DeviceActivityMonitorExtension.swift */; };
 		AAA30002 /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB30003 /* DeviceActivity.framework */; };
 		AAA30003 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BBB20003 /* ManagedSettings.framework */; };
@@ -555,6 +557,7 @@
 		BBB00030 /* EarlyExitDecisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EarlyExitDecisionView.swift; sourceTree = "<group>"; };
 		BBB00031 /* ReAuthorizationModalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReAuthorizationModalView.swift; sourceTree = "<group>"; };
 		BBB00050 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
+		BBB00099 /* ShieldCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldCopy.swift; sourceTree = "<group>"; };
 		BBB00051 /* OnboardingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStore.swift; sourceTree = "<group>"; };
 		BBB00060 /* FocusSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FocusSession.swift; path = Tithe/Models/FocusSession.swift; sourceTree = SOURCE_ROOT; };
 		BBB00061 /* SessionPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionPreset.swift; path = Tithe/Models/SessionPreset.swift; sourceTree = SOURCE_ROOT; };
@@ -958,6 +961,7 @@
 				BBB00001 /* TitheApp.swift */,
 				BBB00002 /* OnboardingState.swift */,
 				BBB00050 /* AppGroup.swift */,
+				BBB00099 /* ShieldCopy.swift */,
 				BBB00003 /* Theme.swift */,
 				BBB00004 /* OnboardingContainerView.swift */,
 				EEE00012 /* Design */,
@@ -1726,6 +1730,7 @@
 				AAA00001 /* TitheApp.swift in Sources */,
 				AAA00002 /* OnboardingState.swift in Sources */,
 				AAA00050 /* AppGroup.swift in Sources */,
+				AAA00099 /* ShieldCopy.swift in Sources */,
 				AAA00051 /* OnboardingStore.swift in Sources */,
 				AAA00003 /* Theme.swift in Sources */,
 				AAA00080 /* TitheDesignSystem.swift in Sources */,
@@ -1910,6 +1915,7 @@
 			files = (
 				AAA20001 /* ShieldConfigurationProvider.swift in Sources */,
 				AAA20050 /* AppGroup.swift in Sources */,
+				AAA20099 /* ShieldCopy.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
