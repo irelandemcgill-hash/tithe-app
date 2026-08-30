@@ -81,6 +81,11 @@ extension SessionSetupView {
     }
 
     // MARK: - Shield during calendar events (spec §4.1 — CalendarService, kept)
+    //
+    // Lives INSIDE `shieldedSection` (below) as of the fix wave 2026-08-30 —
+    // spec §4.1 lists it as one of "Shielded"'s two rows ("N apps", "Shield
+    // during calendar events"), not a standalone row floating between
+    // sections (F2c).
 
     var calendarShieldToggleRow: some View {
         HStack {
@@ -145,6 +150,9 @@ extension SessionSetupView {
             .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
             .accessibilityLabel(shieldedCountText)
             .accessibilityHint("Opens app picker")
+
+            // The calendar-shield toggle (spec §4.1's second "Shielded" row).
+            calendarShieldToggleRow
         }
     }
 

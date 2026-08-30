@@ -204,19 +204,25 @@ struct SessionSetupView: View {
 
             VStack(spacing: 0) {
                 headerBlock
+                // Section order (spec §4.1 / SetTermsADark node, fix wave
+                // 2026-08-30): hero -> "Time to reclaim" -> calendar
+                // suggestion -> "Shielded" (apps row + the calendar-shield
+                // toggle INSIDE it) -> "Recurring" -> consequence line -> CTA.
+                // The previous build sandwiched the consequence line and the
+                // toggle BETWEEN "Time to reclaim" and "Shielded", which is
+                // what the founder-gate screenshots flagged (F2c).
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
                         timeToReclaimSection
-                        consequenceLine
                         if let recommendation {
                             recommendationCard(recommendation)
                                 .padding(.top, 18)
                                 .transition(.opacity)
                         }
                         calendarSuggestionBlock
-                        calendarShieldToggleRow
                         shieldedSection
                         recurringSection
+                        consequenceLine
                         // Clearance so the last row isn't hidden under the
                         // pinned CTA + its fade.
                         Color.clear.frame(height: 116)
@@ -311,14 +317,28 @@ struct SessionSetupView: View {
             }
             .padding(.leading, 12)
 
-            HStack(alignment: .firstTextBaseline) {
-                Text(pathShortLabel.uppercased())
-                    .font(TitheType.eyebrow11)
-                    .tracking(TitheType.Tracking.eyebrow11)
-                    .foregroundColor(TitheDark.ink)
+            // Path pill (spec §4.1 / SetTermsADark node): path name + a
+            // quiet chevron grouped tightly on the left (node: gap 7px,
+            // 13x13 chevron), the member's live destination on the right —
+            // one row over the header's hairline. The chevron is DECORATIVE
+            // only this task: the node wires it to a path-switcher screen
+            // (spec §4.2 commitPaths) that doesn't exist yet, so this stays
+            // a static display per the original task-6 scope ruling, never
+            // a dead tap target implying a switch that can't happen.
+            HStack(alignment: .center) {
+                HStack(spacing: 7) {
+                    Text(pathShortLabel.uppercased())
+                        .font(TitheType.eyebrow11)
+                        .tracking(TitheType.Tracking.eyebrow11)
+                        .foregroundColor(TitheDark.ink)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(TitheDark.ink)
+                        .accessibilityHidden(true)
+                }
                 Spacer()
                 Text(pathDestination)
-                    .font(TitheType.caption)
+                    .font(TitheType.fineprint14)
                     .foregroundColor(TitheDark.ink62)
                     .lineLimit(1)
             }
@@ -393,10 +413,17 @@ struct SessionSetupView: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(TitheDark.hairline).frame(height: 3)
                 Capsule().fill(TitheDark.ink).frame(width: knobCenter, height: 3)
-                Circle()
-                    .fill(TitheDark.ink)
-                    .frame(width: 22, height: 22)
-                    .offset(x: knobCenter - 11)
+                // Node's knob carries `box-shadow:0 2px 8px rgba(ink,0.22)`
+                // — the app's one sanctioned shadow (`Elevation.
+                // floatingControl`, AppControls.swift's SlideToCommit knob
+                // is the other TitheDark call site), not a hand-rolled
+                // value.
+                Elevation.floatingControl(
+                    Circle()
+                        .fill(TitheDark.ink)
+                        .frame(width: 22, height: 22)
+                )
+                .offset(x: knobCenter - 11)
             }
             .frame(maxHeight: .infinity, alignment: .center)
             .contentShape(Rectangle())
