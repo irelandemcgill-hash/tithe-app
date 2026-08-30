@@ -106,6 +106,17 @@ struct ExitConfirmView: View {
     }
 
     // MARK: - Controls (spec §4.7)
+    //
+    // The filled CTA renders sentence case (NOT `.textCase(.uppercase)`), a
+    // deliberate deviation from every other filled pill in the core-loop
+    // family (`CommitUnlockView.keepReclaimingCTA`, `EarlyExitDecisionView.
+    // keepGoingCTA`, `ActiveSessionView.stayFocused`, all of which the v2
+    // node itself renders in tracked caps) — founder-gate-2 §6 flagged this
+    // exact screen's CTA as capped when the node renders "Move it and step
+    // away" sentence case; verified directly against the node (fix-wave
+    // micro-round, 2026-08-30). `SessionCompleteView.doneCTA` carries the
+    // identical correction for the same reason. No CopyBank string changed
+    // — the pin still holds "Move it and step away"; this is rendering-only.
 
     private var controls: some View {
         VStack(spacing: 10) {
@@ -115,8 +126,6 @@ struct ExitConfirmView: View {
             } label: {
                 Text(CopyBank.ExitConfirm.moveAndStepAwayCTA)
                     .font(TitheType.ctaLabel15)
-                    .tracking(TitheType.Tracking.ctaLabel15)
-                    .textCase(.uppercase)
                     .foregroundColor(TitheDark.inkOnBlue)
                     .frame(maxWidth: .infinity, minHeight: 58)
                     .background(TitheDark.blue, in: Capsule())

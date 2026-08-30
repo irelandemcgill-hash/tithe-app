@@ -187,10 +187,20 @@ struct HoldToConfirm: View {
 
     private let pillHeight: CGFloat = 52
 
+    // Borderless by default (spec/node treatment, founder-gate-2 §6: the v2
+    // node's "Hold to step away" pill carries no visible stroke at any zoom
+    // — verified directly against the node, fix-wave micro-round 2026-08-30,
+    // computed style 0px border/transparent background all the way to the
+    // button root). `Capsule().fill(Color.clear)` keeps the exact shape
+    // geometry the background rouge fill, text overlay, and `contentShape`
+    // below all key off, without drawing a hairline the node doesn't have.
+    // Only one call site exists today (`EarlyExitDecisionView`) — a default
+    // change is the right scope (YAGNI); reach for a `showsBorder` param
+    // instead if a second consumer ever needs the outlined treatment back.
     var body: some View {
         GeometryReader { geo in
             Capsule()
-                .strokeBorder(TitheDark.hairline, lineWidth: 1)
+                .fill(Color.clear)
                 .background(alignment: .leading) {
                     Capsule()
                         .fill(TitheColors.rouge.opacity(0.5))

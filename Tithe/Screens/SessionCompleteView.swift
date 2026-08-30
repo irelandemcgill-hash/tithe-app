@@ -392,6 +392,12 @@ struct SessionCompleteView: View {
     }
 
     // MARK: - Done Button (spec §4.8)
+    //
+    // Sentence case ("Done"), not `.textCase(.uppercase)` — the v2 node
+    // renders this filled CTA sentence case, same deliberate deviation
+    // `ExitConfirmView.moveAndStepAwayCTA` documents (founder-gate-2 §6,
+    // verified against the node, fix-wave micro-round 2026-08-30). No
+    // CopyBank string changed — rendering-only.
 
     private var doneButton: some View {
         Button(action: {
@@ -399,8 +405,6 @@ struct SessionCompleteView: View {
         }) {
             Text(CopyBank.SessionComplete.doneCTA)
                 .font(TitheType.ctaLabel15)
-                .tracking(TitheType.Tracking.ctaLabel15)
-                .textCase(.uppercase)
                 .foregroundColor(TitheDark.inkOnBlue)
                 .frame(maxWidth: .infinity, minHeight: 58)
                 .background(TitheDark.blue, in: Capsule())

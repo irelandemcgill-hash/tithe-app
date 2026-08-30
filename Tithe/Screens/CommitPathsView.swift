@@ -125,6 +125,27 @@ struct CommitPathsView: View {
             EditorialImageView(slot: slot(for: method)) {
                 bandContent(for: method)
             }
+            // Founder-gate-2 §5: the gate walker found FUTURE's tappable
+            // region materially shorter than FITNESS/PHILANTHROPY's while
+            // driving taps, even though `bandsColumn`'s `bandHeight = geo.
+            // size.height / 3` math (and the RENDERED band heights) are
+            // already equal. Root cause, confirmed on-simulator (fix-wave
+            // micro-round, 2026-08-30): `.buttonStyle(.plain)` derives its
+            // hit-test region from the label's own content shape, and
+            // `EditorialImageView`'s label is a ZStack whose children
+            // (`Color`, a `GeometryReader`-driven photograph, a
+            // `LinearGradient` scrim) don't hand the button a shape that
+            // fills the full `bandHeight` frame — a tap at the allocated
+            // frame's TOP registered (inside whatever natural shape SwiftUI
+            // derived) but taps in the rest of the band's real estate hit
+            // nothing. Reproduced directly: pre-fix, a tap at y=300pt inside
+            // FUTURE's frame (top edge ~144pt, bandHeight ~243pt) did not
+            // advance past commitPaths, while y=200pt did.
+            // `.contentShape(Rectangle())` makes the WHOLE laid-out frame
+            // the hit-test region regardless of what's actually opaque
+            // inside it — the standard SwiftUI remedy for a plain-style
+            // button label built from `GeometryReader` children.
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(bandLabel(for: method)), \(destinationText(for: method))")
