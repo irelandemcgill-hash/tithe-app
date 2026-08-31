@@ -23,26 +23,41 @@ staying attestation-only. Three subsystems:
 
 ## 2. Rulings needed at THIS spec review (blocking the plan)
 
-- **R-H1 — the 30-minute hold ceiling.** The recon recommends Option A: pre-padded
-  ManagedSettings interval with a 30-minute maximum hold allowance past scheduledEnd,
-  never violating the fitness invariant (earn-back never holds past original
-  scheduledEnd — SessionService.swift:1267-1270 stays untouched). **Needs founder
-  ratification of the 30-minute number**, plus the 4 device tests the recon lists
-  BEFORE any terms-binding task builds. Until ratified: quiz + register tasks may
-  proceed; habBind/habHold/habHoldClear/habLifted tasks are gated.
+- **R-H1 — the hold ceiling. 30 MINUTES IS REJECTED (founder, 2026-08-31):** a member
+  expecting access back at 3:00 and still blocked at 3:29 experiences Tithe as taking
+  control away — against the autonomy-first philosophy. Founder direction: attestation
+  post-shield, or a much shorter ceiling, leaning 5-10 minutes maximum. The spec now
+  carries a **10-MINUTE maximum ceiling** (top of the founder's stated range) via the
+  recon's Option A pre-padded interval, never violating the fitness invariant
+  (SessionService.swift:1267-1270 untouched), with the founder free to tighten to 5 or
+  to zero (post-shield attestation) at plan review — the number is a plan-review
+  confirmation, no longer an open ratification. The 4 device tests still run BEFORE any
+  binding task builds; the post-shield fallback (§4) remains fully specced either way.
+  Until the plan-review confirmation: quiz + register tasks proceed;
+  habBind/habHold/habHoldClear/habLifted tasks are gated.
 
 ## 3. Custom habits (HARD constraints, from the corrected handoff)
 
 - Custom text bypasses the vocabulary sweep, therefore it must NEVER render to anyone
-  but its author. No Community surface, no aggregate, no export, no analytics event
-  carrying the string. A source-scan pin enforces this: the custom-habit field name
-  must not appear in any Community/telemetry/export file.
+  but its author. No Community surface, no aggregate, no analytics event carrying the
+  string. Export, stated precisely (reconciled with Tabs spec §2 J.4, 2026-08-31): the
+  v1 support-fulfilled data request EXCLUDES custom habit text (a human fulfills it —
+  non-author eyes); the post-submission automated author-direct JSON export MAY include
+  it (author-only is satisfied). A source-scan pin enforces the isolation: the
+  custom-habit field name must not appear in any Community/telemetry file or in the v1
+  export path.
 - 60-character cap, enforced at entry with an honest counter.
 - Stored on-device + member-scoped sync only.
 
 ## 4. Habits-in-the-terms
 
-- Off by default. Binding is chosen per-terms at session setup, never sticky-defaulted.
+**Naming guard (founder, 2026-08-31):** "terms" is working vocabulary, not settled
+product language — the product noun may become something more ownable (Set your Tithe /
+Take your Tithe). No user-facing string hard-codes "terms" without a CopyBank pin that
+makes it a one-string swap, and ARCHITECTURAL names stay neutral: the engine calls this
+`sessionBinding` (service, model, and case names), never `terms`.
+
+- Off by default. Binding is chosen per-session at setup, never sticky-defaulted.
 - The bound exit chain adds ONE attestation step (habHold → attest → habLifted, or
   habHoldClear when nothing is bound that day). "End now instead" is always present
   and always runs the ORDINARY exit chain — same consequences as any early exit,

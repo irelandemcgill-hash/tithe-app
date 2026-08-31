@@ -553,3 +553,22 @@ Recorded in full in `.planning/TABS-SURFACES-RECON-2026-08-31.md`. Register-grad
 | J.2 | **Community: founder overrides the round-3 CMO curated-model ruling** — the comp's peer-shared-moments feed comes into v1 scope. The CMO curated ruling is SUPERSEDED. |
 | J.3 | schedPerm: banner ruling retired; comp's full-screen permission takeover ships with the week-view rebuild. |
 | J.4 | setData: derivative screen built in-house now; "Export everything" is an honest support-mail request for v1; real JSON export post-submission. |
+
+## K — Founder review of the two slice specs (2026-08-31, twelve-flag table)
+
+Specs revised in place the same day; this section is the ruling record.
+
+| ID | Ruling |
+|---|---|
+| K.1 | Clarity RESCOPED: an active self-knowledge/planning system (patterns → goals → change decisions → action plan → future Tithes), not an analytics dashboard. v1 builds the analytics foundation but architecture/navigation preserve the full loop as named seams. Tabs spec approval was BLOCKED on this; correction made. |
+| K.2 | "the deal" language: on-screen copy already reads "Your Tithe." (T1 pin, verified). INTERNAL names (CopyBank.TheDeal, Screen6C_TheDeal.swift, doc comments) get renamed before the screenshot gate — new onboarding task. Node id in the designer's registry stays theirs. |
+| K.3 | "window" is banned vocabulary globally — J.4 wording corrected to "within the stated timeframe"; never introduce new instances. |
+| K.4 | Export honesty: v1 row is NOT "Export everything"; screen enumerates inclusions/exclusions; custom habit text EXCLUDED from v1 support-fulfilled requests (non-author eyes), MAY be included in post-submission author-direct JSON export. Both specs reconciled. |
+| K.5 | Ratings screen (resolves T7's MEDIUM): adopt the prototype's single-pick UI in onboarding, but DO NOT retire the richer 4-statement model — it moves to a future Clarity diagnostic deep-dive. New onboarding task; migration-safe. |
+| K.6 | R-H1: 30-minute hold ceiling REJECTED. Spec now carries a 10-minute maximum (founder lean: 5-10 max, or post-shield); final number confirmed at Habits plan review. Device tests + post-shield fallback unchanged. |
+| K.7 | Philanthropy confirmed FIRST-CLASS at setup (fork derives from TitheMethod.allCases, philanthropy always selectable — Screen6_Redirect.swift:410-412). J.1 touches only the fitness path's mid-session exit. |
+| K.8 | Community: "sidesteps moderation entirely" corrected to "eliminates free-text moderation in v1"; spec now defines report/hide handling, unshare, account-deletion cascade, and the exact public-metadata enumeration (first name, duration, path label, timestamp — nothing else). |
+| K.9 | Community Firestore boundary stated precisely: private records owner-only; shared moments in a separate authenticated-member-readable collection, author-only writes, schema-validated; rules diff verbatim in the plan. |
+| K.10 | Gate invariant corrected: VISUAL-SYSTEM fidelity (tokens/hierarchy/spacing/components + representative-device screenshots + accessibility), not literal CSS transcription. Native behavior (Dynamic Type, safe areas) outranks literal CSS. |
+| K.11 | "terms" naming guard: architectural names stay neutral (sessionBinding); user-facing "terms" strings pinned as one-string swaps pending the product-noun decision. |
+| K.12 | Ledger "Lapsed" flagged as judgment outlier: build with "Unresolved" as the user-facing working candidate, loose-pinned for a one-string gate decision; Lapsed/debt-settle stay internal. |
