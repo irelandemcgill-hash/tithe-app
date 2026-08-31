@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1430
+MIN_IOS_TESTS=1447
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1367,6 +1367,29 @@ MIN_BACKEND_TESTS=99
 #   reverted, reran green.
 #   xcresulttool test-results summary: 1430 total (1426 passed, 4 skipped,
 #   0 failed). Floor 1399 -> 1430.
+# 2026-08-31 onboarding-redesign (T8: cold start + app selection to node —
+#   ReAuthorizationModalView/Screen8_AppSelection restyled onto TitheDark/
+#   TitheType, keeping FocusAuthorizationService's Screen Time wiring and the
+#   FamilyActivityPicker interaction byte-identical; SplashView carries no
+#   changes, already built to comp in an earlier slice). +17 pins, all NEW:
+#   1 controller-ruling backfill (AuditFlowCopyTests.
+#   testAuditIntroSkipIsPinnedVerbatim, an exact-match pin for
+#   CopyBank.Audit.introSkip that was previously covered only by the
+#   banned-vocab sweep) + 16 in new file ColdStartAppSelectionCopyTests.swift
+#   (ReAuthorizationGateCopyTests: 10 — the dedicated reauthorizeHeadline/Sub
+#   verbatim pins, banned-vocab sweep, a non-collateral-damage guard proving
+#   the SHARED ScreenTimeGate.headline/.body (SessionSetupView's own alert
+#   copy) are untouched, source-scan pins for the node's ground/grain and
+#   the dedicated copy, a service-wiring-unchanged pin (requestAuthorization/
+#   isMembershipRevoked/lastFailure/openSettingsURLString all present), the
+#   WIRING-FLAG pin proving no "Not now" dismiss control was wired and the
+#   CTA stays "Enable Access", the retired-adaptive-background-token guard,
+#   and the cold-start-ordering source-scan against TitheApp.swift's real
+#   Gate 4 predicate; AppSelectionCopyTests: 6 — CopyBank.AppSelection
+#   verbatim pins + banned-vocab sweep, the dark-ground/node-copy source-scan,
+#   the FamilyActivityPicker-wiring-unchanged pin, and the retired-light-
+#   token sweep). xcresulttool test-results summary: 1447 total (1443
+#   passed, 4 skipped, 0 failed). Floor 1430 -> 1447.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
