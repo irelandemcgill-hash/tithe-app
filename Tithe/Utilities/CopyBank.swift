@@ -2501,6 +2501,18 @@ enum CopyBank {
     // got its own dedicated reconnaissance task for (spec §2 OB-2) rather
     // than folding into a restyle task. Deferred to a future task, not
     // silently adopted and not silently dropped from the record.
+    //
+    // CORRECTION (2026-08-31, Task 13, register K.5): that future task
+    // arrived. The ratings STEP now renders the node's single-pick capsule
+    // UI (`verdictWorthIt`/`verdictNotSure`/`verdictNotWorthIt` below,
+    // persisted additively as `AuditResult.platformVerdicts`) — the
+    // shipped 4-statement ENGINE this comment describes (`AuditContent.
+    // statements`/`.ratingOptions`, `AuditDarkSegmentedRating`, `AuditResult
+    // .ratings`) is RETAINED exactly as written above, unrendered by any
+    // step in this file, reserved for a future Clarity diagnostic per the
+    // task's own spec line ("moves to a future Clarity diagnostic —
+    // retained in the model, nothing deleted"). See `AuditFlowView.swift`'s
+    // `ratingsStep` doc comment for the wiring.
     enum Audit {
         static let introHeadline = "Before you set your Tithe, an audit."
         static let introSub = "Four questions about where your attention already goes."
@@ -2512,6 +2524,18 @@ enum CopyBank {
 
         /// RATE_OPTS ruling above — headline only, engine unchanged.
         static let ratingsHeadline = "What did it give back?"
+
+        /// Ratings capsule labels (Task 13, register K.5) — node verbatim,
+        /// the RATE_OPTS constant's own label half (`Tithe Prototype.
+        /// dc.html`: `[['worth','Worth it'],['unsure','Not sure'],
+        /// ['no','Not worth it']]`). The internal codes `AuditFlowView`
+        /// persists (`AuditVerdict.worthIt`/`.notSure`/`.notWorthIt`) are
+        /// this task's OWN encoding, chosen for clarity in `AuditResult.
+        /// platformVerdicts` — never the node's own 'worth'/'unsure'/'no'
+        /// codes, which stay inside the prototype and never reach this app.
+        static let verdictWorthIt = "Worth it"
+        static let verdictNotSure = "Not sure"
+        static let verdictNotWorthIt = "Not worth it"
 
         static let wantsHeadline = "What do you want back?"
         static let wantsSub = "All that apply."

@@ -29,19 +29,35 @@ struct AuditResult: Codable, Equatable {
     /// and never touching `commitments`. See
     /// `testLegacyRecordWithoutWantsDecodesWithCommitmentsIntact`.
     var wants: [String]
+    /// ADDITIVE (Task 13, register K.5): the node's single-pick verdict per
+    /// platform (`Tithe Prototype.dc.html` case 'auditRatings') — platform
+    /// name (the same key `ratings`/`selectedPlatforms` already use) to
+    /// `AuditVerdict.rawValue` ("worthIt"/"notSure"/"notWorthIt",
+    /// `AuditFlowView`'s own encoding, distinct from the node's own
+    /// 'worth'/'unsure'/'no' codes — see `CopyBank.Audit`'s doc comment).
+    /// The 4-statement `ratings` field above is NOT replaced or migrated —
+    /// it stays exactly as it was, retained for a future Clarity
+    /// diagnostic; this field is a second, independent answer the ratings
+    /// step now collects. A record saved before this field existed has no
+    /// "platformVerdicts" key at all; `init(from:)` below decodes that as
+    /// `[:]`, the same additive-decode discipline `wants` established in
+    /// Task 7. See `testLegacyRecordWithoutPlatformVerdictsDecodesWith
+    /// EverythingElseIntact`.
+    var platformVerdicts: [String: String]
     var completedAt: Date
 
     init(selectedPlatforms: Set<String>, ratings: [String: [Int]], commitments: Set<String>,
-         wants: [String] = [], completedAt: Date) {
+         wants: [String] = [], platformVerdicts: [String: String] = [:], completedAt: Date) {
         self.selectedPlatforms = selectedPlatforms
         self.ratings = ratings
         self.commitments = commitments
         self.wants = wants
+        self.platformVerdicts = platformVerdicts
         self.completedAt = completedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case selectedPlatforms, ratings, commitments, wants, completedAt
+        case selectedPlatforms, ratings, commitments, wants, platformVerdicts, completedAt
     }
 
     /// Custom decode (rather than the synthesized one) so an absent "wants"
@@ -57,11 +73,12 @@ struct AuditResult: Codable, Equatable {
         ratings = try container.decode([String: [Int]].self, forKey: .ratings)
         commitments = try container.decode(Set<String>.self, forKey: .commitments)
         wants = try container.decodeIfPresent([String].self, forKey: .wants) ?? []
+        platformVerdicts = try container.decodeIfPresent([String: String].self, forKey: .platformVerdicts) ?? [:]
         completedAt = try container.decode(Date.self, forKey: .completedAt)
     }
 
     static let empty = AuditResult(selectedPlatforms: [], ratings: [:],
-                                   commitments: [], wants: [], completedAt: .distantPast)
+                                   commitments: [], wants: [], platformVerdicts: [:], completedAt: .distantPast)
 
     /// True when there is something worth putting back on screen. An empty
     /// result is not a saved audit — restoring one would show a member their

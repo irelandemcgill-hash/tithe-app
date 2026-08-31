@@ -18,11 +18,43 @@ import SwiftUI
 // step. Self-contained; advances via onComplete.
 //
 // RATE_OPTS ruling (this task's step (a), `CopyBank.Audit`'s own doc comment
-// carries the full evidence): KEEP the shipped 4-statement ×
-// Never/Rarely/Sometimes/Often ratings ENGINE — the node's RATE_OPTS is a
-// genuinely different per-platform 3-option model, a data-model change this
-// task is not authorized to make (only `AuditResult.wants` is). Adopts only
-// the ratings screen's locked headline.
+// carries the full evidence): the shipped 4-statement ×
+// Never/Rarely/Sometimes/Often ratings ENGINE (`AuditContent.statements`/
+// `.ratingOptions`, `AuditDarkSegmentedRating`, `AuditResult.ratings`) was
+// KEPT unchanged by Task 7 (only the headline was adopted) — that ruling is
+// itself now superseded FOR THIS STEP'S RENDERED UI:
+//
+// CORRECTION (2026-08-31, Task 13, register K.5): the ratings step (A3)
+// adopts the node's own single-pick UI — ONE screen listing every selected
+// platform, each with one row of 3 verdict capsules (`AuditVerdictCapsules`
+// below), replacing the per-platform 4-statement PAGER this file used to
+// render. The 4-statement ENGINE itself is NOT deleted — `AuditContent.
+// statements`/`.ratingOptions`, `AuditDarkSegmentedRating`, the `ratings`
+// @State, and `ratingFor`/`setRating`/`normalizedRatings` all stay exactly
+// as Task 7 left them (per the task's own spec line: "moves to a future
+// Clarity diagnostic — retained in the model, nothing deleted"). No step in
+// this file renders them any longer; `ratings` is saved `[:]` going
+// forward, the same "field frozen, still written empty" posture
+// `AuditResult.commitments` has held since Task 7.
+//
+// New field: `AuditResult.platformVerdicts: [String: String]` (platform
+// name -> `AuditVerdict.rawValue`), additive, decode-safe for every record
+// saved before this task.
+//
+// CTA gating (Screen Interrogation — partial verdicts): the node's
+// `auditRatings` case carries no disabled/gated CTA state anywhere in its
+// render function (`Tithe Prototype.dc.html` models `cta: 'Continue'` as a
+// plain string on every step, this one included) — the SAME posture the
+// WANTS step already holds (Task 7: "Continue itself is never gated on a
+// non-empty selection"). Resolved the same way here: a member who rates
+// none, some, or all of their selected platforms can still tap Continue.
+// Unrated platforms simply have no entry in `platformVerdicts`.
+//
+// Retake hydration: `restoreIfNeeded()` hydrates `platformVerdicts` from
+// the saved `AuditResult` the same way it already hydrates `ratings`/
+// `selectedWants` — a legacy record with no "platformVerdicts" key decodes
+// to `[:]` (`AuditResult.init(from:)`), so this is safe for both a
+// verdicts-era save and an older one.
 
 struct AuditFlowView: View {
     @EnvironmentObject var state: OnboardingState
@@ -52,8 +84,14 @@ struct AuditFlowView: View {
     /// below derives the CANONICAL-ORDER array `AuditResult.wants` and the
     /// echo builder actually need.
     @State private var selectedWants: Set<String> = []
+    /// The 4-statement engine's own storage — RETAINED (Task 7/Task 13
+    /// ruling above), no longer written by any step's UI, always saved
+    /// `[:]` going forward via `normalizedRatings` at the save site.
     @State private var ratings: [String: [Int]] = [:]   // platform -> per-statement rating (-1 = unset)
-    @State private var ratingIndex = 0                   // index into orderedSelected
+    /// Task 13's single-pick verdict per platform — platform name ->
+    /// `AuditVerdict.rawValue`. See `AuditResult.platformVerdicts`'s doc
+    /// comment for the persisted shape.
+    @State private var platformVerdicts: [String: String] = [:]
 
     private var orderedSelected: [AuditContent.Platform] {
         AuditContent.platforms.filter { selectedPlatforms.contains($0.name) }
@@ -106,6 +144,16 @@ struct AuditFlowView: View {
     /// pinned. See `TitheTests/AuditResultStoreTests.swift`.
     static func normalizedRatings(_ ratings: [String: [Int]], selectedPlatforms: Set<String>) -> [String: [Int]] {
         ratings.filter { selectedPlatforms.contains($0.key) }
+    }
+
+    /// The `platformVerdicts` dictionary as it should be saved (Task 13) —
+    /// same "drop entries for deselected platforms" rule `normalizedRatings`
+    /// above already holds, so a member who picks a verdict in A3 and then
+    /// unchecks that platform back in A2 does not have the withdrawn
+    /// platform's verdict survive the save. Pure so the rule is pinned. See
+    /// `TitheTests/AuditResultStoreTests.swift`.
+    static func normalizedVerdicts(_ verdicts: [String: String], selectedPlatforms: Set<String>) -> [String: String] {
+        verdicts.filter { selectedPlatforms.contains($0.key) }
     }
 
     /// The auditNoted echo-builder (Task 7's named mutant target): PURE
@@ -222,54 +270,39 @@ struct AuditFlowView: View {
             .padding(.top, 18)
         } cta: {
             StatementContinueCTA(title: CopyBank.Audit.cta, isEnabled: !selectedPlatforms.isEmpty) {
-                ratingIndex = 0; go(.ratings)
+                go(.ratings)
             }
             auditSkipLink(CopyBank.Audit.skip, action: onSkip)
         }
     }
 
-    // MARK: A3 — How each feeds you (per-platform segmented ratings)
-    //
-    // RATE_OPTS ruling (CopyBank.Audit's doc comment): engine unchanged,
-    // headline adopts the node's locked copy.
+    // MARK: A3 — What did it give back? (one screen, every selected
+    // platform, a single-pick verdict capsule row per platform — node's
+    // `auditRatings` case, register K.5, Task 13. See this file's header
+    // comment for the full RATE_OPTS/engine-preservation ruling and the
+    // partial-verdicts CTA-gating resolution.)
 
     private var ratingsStep: some View {
-        let platforms = orderedSelected
-        let platform = platforms.indices.contains(ratingIndex) ? platforms[ratingIndex] : nil
-        let isLast = ratingIndex >= platforms.count - 1
-        return auditScaffold(stepLabel: "02 / 04",
-                             onBack: { if ratingIndex > 0 { ratingIndex -= 1 } else { go(.platforms) } }) {
-            if let platform {
-                StatementHeadline(CopyBank.Audit.ratingsHeadline)
-
-                HStack(alignment: .firstTextBaseline) {
-                    Text(platform.name)
-                        .font(TitheType.body17).foregroundColor(TitheDark.ink80)
-                    Spacer(minLength: 12)
-                    Text("\(ratingIndex + 1) of \(platforms.count)")
-                        .font(TitheType.small15).foregroundColor(TitheDark.ink62)
-                }
-                .padding(.top, 8)
-
-                VStack(alignment: .leading, spacing: 24) {
-                    ForEach(AuditContent.statements.indices, id: \.self) { si in
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(AuditContent.statements[si])
-                                .font(TitheType.body17).foregroundColor(TitheDark.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            AuditDarkSegmentedRating(options: AuditContent.ratingOptions,
-                                                      selectedIndex: ratingFor(platform.name, si)) { r in
-                                setRating(platform.name, si, r)
-                            }
+        auditScaffold(stepLabel: "02 / 04", onBack: { go(.platforms) }) {
+            StatementHeadline(CopyBank.Audit.ratingsHeadline)
+            VStack(alignment: .leading, spacing: 26) {
+                ForEach(orderedSelected, id: \.name) { platform in
+                    VStack(alignment: .leading, spacing: 11) {
+                        Text(platform.name)
+                            .font(TitheType.body17).foregroundColor(TitheDark.ink)
+                        AuditVerdictCapsules(
+                            selected: AuditVerdict(rawValue: platformVerdicts[platform.name] ?? "")
+                        ) { verdict in
+                            setVerdict(platform.name, verdict)
                         }
                     }
                 }
-                .padding(.top, 24)
             }
+            .padding(.top, 24)
         } cta: {
-            StatementContinueCTA(title: isLast ? CopyBank.Audit.cta : "Next platform") {
-                if isLast { go(.commitments) } else { ratingIndex += 1 }
-            }
+            // Always enabled — partial verdicts never gate Continue (this
+            // file's header comment, "CTA gating" ruling).
+            StatementContinueCTA(title: CopyBank.Audit.cta) { go(.commitments) }
             auditSkipLink(CopyBank.Audit.skip, action: onSkip)
         }
     }
@@ -299,17 +332,22 @@ struct AuditFlowView: View {
             StatementContinueCTA(title: CopyBank.Audit.cta) {
                 // Founder ruling G2: the next screen says the audit is
                 // saved. This is where that becomes true — the single
-                // transition into `.noted`. Position (step, ratingIndex) is
-                // deliberately not saved; it is navigation, not a result.
-                // `commitments` is saved EMPTY going forward — this step no
-                // longer collects that field (AuditResult.commitments' own
-                // doc comment); `wants` carries the new answer, in
-                // canonical order.
+                // transition into `.noted`. Position (step) is deliberately
+                // not saved; it is navigation, not a result. `commitments`
+                // is saved EMPTY going forward — this step no longer
+                // collects that field (AuditResult.commitments' own doc
+                // comment); `wants` carries the new answer, in canonical
+                // order. `ratings` is saved `[:]` going forward (Task 13
+                // ruling — the 4-statement engine is retained but no
+                // longer written); `platformVerdicts` carries this task's
+                // new single-pick answer, normalized the same way
+                // `ratings` always has been.
                 AuditResultStore().save(
                     AuditResult(selectedPlatforms: selectedPlatforms,
                                 ratings: Self.normalizedRatings(ratings, selectedPlatforms: selectedPlatforms),
                                 commitments: [],
                                 wants: orderedWants,
+                                platformVerdicts: Self.normalizedVerdicts(platformVerdicts, selectedPlatforms: selectedPlatforms),
                                 completedAt: Date())
                 )
                 go(.noted)
@@ -393,16 +431,29 @@ struct AuditFlowView: View {
         TitheHaptics.selection()
     }
 
+    /// The 4-statement engine's own reader — RETAINED (Task 7/Task 13
+    /// ruling), no longer called by any step's rendered UI now that
+    /// `ratingsStep` no longer mounts `AuditDarkSegmentedRating`. Kept
+    /// alongside `ratings`/`AuditContent.statements` for the future
+    /// Clarity diagnostic rather than deleted.
     private func ratingFor(_ platform: String, _ statement: Int) -> Int? {
         guard let arr = ratings[platform], arr.indices.contains(statement), arr[statement] >= 0 else { return nil }
         return arr[statement]
     }
 
+    /// The 4-statement engine's own writer — see `ratingFor` above.
     private func setRating(_ platform: String, _ statement: Int, _ value: Int) {
         var arr = ratings[platform] ?? Array(repeating: -1, count: AuditContent.statements.count)
         if arr.count != AuditContent.statements.count { arr = Array(repeating: -1, count: AuditContent.statements.count) }
         arr[statement] = value
         ratings[platform] = arr
+        TitheHaptics.selection()
+    }
+
+    /// Task 13's single-pick verdict writer — the `ratingFor`/`setRating`
+    /// pair's counterpart for `platformVerdicts` rather than `ratings`.
+    private func setVerdict(_ platform: String, _ verdict: AuditVerdict) {
+        platformVerdicts[platform] = verdict.rawValue
         TitheHaptics.selection()
     }
 
@@ -422,6 +473,9 @@ struct AuditFlowView: View {
         // "wants" key (`AuditResult.init(from:)`), so this line is safe for
         // both a fresh WANTS-era save and an old pre-WANTS one.
         selectedWants = Set(saved.wants)
+        // Task 13: `platformVerdicts` restored the same way, decoding to
+        // `[:]` for any record saved before this field existed.
+        platformVerdicts = saved.platformVerdicts
     }
 
     private func applyDebugStepIfNeeded() {
@@ -499,6 +553,27 @@ enum AuditContent {
         "Focus at work": "your focus at work",
         "Time with people": "time with people",
     ]
+}
+
+// MARK: - AuditVerdict (Task 13, register K.5 — the node's single-pick
+// ratings model)
+//
+// `RawValue` IS the persisted code in `AuditResult.platformVerdicts` —
+// `testPlatformVerdictCodesArePinnedToTheirRawValues` freezes these three
+// exact strings the same way `AuditContent.platforms`/`.statements` are
+// frozen for `selectedPlatforms`/`ratings`. `CaseIterable`'s declaration
+// order is also the on-screen capsule order (left to right), matching the
+// node's own RATE_OPTS ordering: Worth it, Not sure, Not worth it.
+enum AuditVerdict: String, CaseIterable {
+    case worthIt, notSure, notWorthIt
+
+    var label: String {
+        switch self {
+        case .worthIt:    return CopyBank.Audit.verdictWorthIt
+        case .notSure:    return CopyBank.Audit.verdictNotSure
+        case .notWorthIt: return CopyBank.Audit.verdictNotWorthIt
+        }
+    }
 }
 
 // MARK: - Mist instrument ground (preserved — used by setup screens)
@@ -591,6 +666,14 @@ private struct AuditChoiceRow: View {
 
 // MARK: - AuditDarkSegmentedRating (dark restyle of `SegmentedRating`)
 //
+// PRESERVED, UNUSED (Task 13, register K.5): the 4-statement engine's own
+// control — no step in this file mounts it any longer (`ratingsStep` now
+// renders `AuditVerdictCapsules` below). Kept, not deleted, alongside
+// `AuditContent.statements`/`.ratingOptions` and `ratingFor`/`setRating`
+// for a future Clarity diagnostic — the same "moves to a future Clarity
+// diagnostic, retained in the model, nothing deleted" ruling this file's
+// header comment carries in full.
+//
 // Same shape as the shipped `SegmentedRating` (`AppControls.swift`) — a
 // fixed-option segmented control, one segment highlighted — restyled onto
 // TitheDark: selected fills `TitheDark.blue` with `inkOnBlue` text (the
@@ -628,6 +711,51 @@ private struct AuditDarkSegmentedRating: View {
                 }
                 .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
                 .accessibilityLabel(options[i])
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - AuditVerdictCapsules (Task 13, register K.5 — the node's own
+// single-pick UI)
+//
+// One row of 3 fully-rounded capsule pills, `AuditVerdict.allCases` order
+// (Worth it / Not sure / Not worth it). Node verbatim (`Tithe Prototype.
+// dc.html`'s `rateRows[].opts` button: `border-radius:999px`, on ?
+// bg:'#A8C8E6' ink:'#1E1515' border:'#A8C8E6' : bg:transparent
+// ink:rgba(245,241,234,0.66) border:rgba(245,241,234,0.24)`) — the same
+// `TitheDark.blue`/`inkOnBlue`/`ink62`/`ink.opacity(0.24)` token mapping
+// `AuditDarkSegmentedRating` above already holds for that exact color
+// language, differing only in shape: `Capsule()` (999px) here rather than
+// that control's `RoundedRectangle(cornerRadius: 10)`, and a 44pt min
+// tap target (accessibility floor) rather than the node's literal 40px.
+
+private struct AuditVerdictCapsules: View {
+    let selected: AuditVerdict?
+    let onSelect: (AuditVerdict) -> Void
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(AuditVerdict.allCases, id: \.self) { verdict in
+                let on = selected == verdict
+                Button { onSelect(verdict) } label: {
+                    Text(verdict.label)
+                        .font(TitheType.small15)
+                        .minimumScaleFactor(0.8)
+                        .lineLimit(1)
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(on ? TitheDark.inkOnBlue : TitheDark.ink62)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(on ? TitheDark.blue : Color.clear, in: Capsule())
+                        .overlay(
+                            Capsule().strokeBorder(on ? Color.clear : TitheDark.ink.opacity(0.24), lineWidth: 1)
+                        )
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+                .accessibilityLabel(verdict.label)
                 .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }

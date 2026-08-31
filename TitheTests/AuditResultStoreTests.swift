@@ -302,6 +302,92 @@ final class AuditResultStoreTests: XCTestCase {
         )
     }
 
+    // MARK: - Task 13: platformVerdicts (additive model, register K.5)
+
+    /// `AuditFlowView.normalizedVerdicts` is what the save site actually
+    /// writes — same "drop entries for deselected platforms" rule
+    /// `normalizedRatings` already holds (`testNormalizedRatingsDrops
+    /// EntriesForDeselectedPlatforms` above), applied to the new field.
+    func testNormalizedVerdictsDropsEntriesForDeselectedPlatforms() {
+        let verdicts = ["Instagram": "worthIt", "TikTok": "notWorthIt"]
+        let normalized = AuditFlowView.normalizedVerdicts(verdicts, selectedPlatforms: ["Instagram"])
+        XCTAssertEqual(normalized, ["Instagram": "worthIt"],
+                       "TikTok was unchecked after being rated — its verdict must not survive the save")
+    }
+
+    /// Persistence-key freeze for the verdict CODES themselves (same
+    /// discipline `testPersistenceKeysAreFrozenToTheDisplayStringsMember
+    /// DataIsKeyedBy` holds for platform/commitment/statement strings): a
+    /// silent rename of `AuditVerdict`'s raw values would re-label every
+    /// saved verdict with no error and no migration.
+    func testPlatformVerdictCodesArePinnedToTheirRawValues() {
+        XCTAssertEqual(AuditVerdict.worthIt.rawValue, "worthIt")
+        XCTAssertEqual(AuditVerdict.notSure.rawValue, "notSure")
+        XCTAssertEqual(AuditVerdict.notWorthIt.rawValue, "notWorthIt")
+    }
+
+    /// The round trip half of the additive promise: a FRESH record (one
+    /// that already carries a "platformVerdicts" key) must round-trip that
+    /// field exactly like every other field.
+    func testPlatformVerdictsRoundTripsThroughEncodeDecode() throws {
+        let result = AuditResult(
+            selectedPlatforms: ["Instagram", "TikTok"],
+            ratings: [:],
+            commitments: [],
+            wants: ["My mornings"],
+            platformVerdicts: ["Instagram": "worthIt", "TikTok": "notSure"],
+            completedAt: Date(timeIntervalSince1970: 1_760_000_200)
+        )
+        let data = try JSONEncoder().encode(result)
+        let back = try JSONDecoder().decode(AuditResult.self, from: data)
+        XCTAssertEqual(back, result, "platformVerdicts round-trips exactly like every other field")
+    }
+
+    /// THE NAMED MUTANT this task pins against: hand-builds the JSON a
+    /// record saved BEFORE this task shipped would actually contain — a
+    /// post-Task-7 record that already has "wants" but no
+    /// "platformVerdicts" key at all — and decodes it directly. A decoder
+    /// that used the synthesized `init(from:)` would throw `keyNotFound`
+    /// here; a decoder that dropped or corrupted any other field while
+    /// adding platformVerdicts support would pass encode/decode but fail
+    /// this exact assertion. Neither may happen: the record must decode
+    /// successfully, `platformVerdicts` must be `[:]`, and every other
+    /// field must be intact.
+    func testLegacyRecordWithoutPlatformVerdictsDecodesWithEverythingElseIntact() throws {
+        let legacyJSON = """
+        {
+            "selectedPlatforms": ["Instagram", "Reddit"],
+            "ratings": {"Instagram": [2, 0, 1, 3]},
+            "commitments": ["Turn off their notifications"],
+            "wants": ["My mornings", "Focus at work"],
+            "completedAt": 1700000000
+        }
+        """
+        let data = Data(legacyJSON.utf8)
+        let decoded = try JSONDecoder().decode(AuditResult.self, from: data)
+
+        XCTAssertEqual(decoded.platformVerdicts, [:],
+                       "a record saved before this field existed has no verdicts — must decode to empty, never throw")
+        XCTAssertEqual(decoded.wants, ["My mornings", "Focus at work"],
+                       "the legacy wants must survive completely intact — this is the named mutant")
+        XCTAssertEqual(decoded.commitments, ["Turn off their notifications"])
+        XCTAssertEqual(decoded.selectedPlatforms, ["Instagram", "Reddit"])
+        XCTAssertEqual(decoded.ratings, ["Instagram": [2, 0, 1, 3]])
+    }
+
+    func testEmptyResultDefaultsPlatformVerdictsToEmpty() {
+        XCTAssertEqual(AuditResult.empty.platformVerdicts, [:])
+    }
+
+    func testSavedResultWithPlatformVerdictsLoadsBackIdentically() {
+        let defaults = Self.freshDefaults()
+        let store = AuditResultStore(defaults: defaults)
+        let result = AuditResult(selectedPlatforms: ["X"], ratings: [:], commitments: [],
+                                 platformVerdicts: ["X": "notWorthIt"], completedAt: Date(timeIntervalSince1970: 3))
+        store.save(result)
+        XCTAssertEqual(store.load(), result)
+    }
+
     // MARK: - Helpers
 
     private static func freshDefaults() -> UserDefaults {

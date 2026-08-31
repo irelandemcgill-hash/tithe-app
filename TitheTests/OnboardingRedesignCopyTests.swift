@@ -839,12 +839,31 @@ final class AuditFlowCopyTests: XCTestCase {
             in: [
                 CopyBank.Audit.introHeadline, CopyBank.Audit.introSub, CopyBank.Audit.introCTA,
                 CopyBank.Audit.introSkip, CopyBank.Audit.platformsHeadline, CopyBank.Audit.platformsSub,
-                CopyBank.Audit.ratingsHeadline, CopyBank.Audit.wantsHeadline, CopyBank.Audit.wantsSub,
+                CopyBank.Audit.ratingsHeadline, CopyBank.Audit.verdictWorthIt, CopyBank.Audit.verdictNotSure,
+                CopyBank.Audit.verdictNotWorthIt, CopyBank.Audit.wantsHeadline, CopyBank.Audit.wantsSub,
                 CopyBank.Audit.notedHeadline, CopyBank.Audit.notedNeutralSub, CopyBank.Audit.cta,
                 CopyBank.Audit.skip,
             ] + AuditContent.wants,
             surface: "CopyBank.Audit"
         )
+    }
+
+    // MARK: Task 13 — ratings capsule labels (register K.5)
+
+    /// Node verbatim (`Tithe Prototype.dc.html`'s RATE_OPTS constant,
+    /// entry `['worth','Worth it']`).
+    func testAuditVerdictWorthItLabelIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.verdictWorthIt, "Worth it")
+    }
+
+    /// Node verbatim (RATE_OPTS entry `['unsure','Not sure']`).
+    func testAuditVerdictNotSureLabelIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.verdictNotSure, "Not sure")
+    }
+
+    /// Node verbatim (RATE_OPTS entry `['no','Not worth it']`).
+    func testAuditVerdictNotWorthItLabelIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.verdictNotWorthIt, "Not worth it")
     }
 
     // MARK: WANTS data (persistence-key pin — same discipline
@@ -950,6 +969,88 @@ final class AuditFlowCopyTests: XCTestCase {
         XCTAssertFalse(source.contains("AppGradient.slate"))
         XCTAssertFalse(source.contains("GhostPill("))
         XCTAssertFalse(source.contains("SolidPill("))
+    }
+
+    // MARK: Task 13 — ratings step to the node's single-pick UI (register K.5)
+
+    func testAuditFlowViewRatingsStepUsesCopyBankHeadline() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertTrue(source.contains("StatementHeadline(CopyBank.Audit.ratingsHeadline)"))
+    }
+
+    /// Structure pin: the ratings step is ONE screen listing every selected
+    /// platform, not a per-platform pager. Kills the shipped `ratingIndex`-
+    /// driven "N of M" / "Next platform" navigation entirely (the literal
+    /// strings/identifiers that pager was built from) and requires the
+    /// node's own capsule component wired into a `ForEach` over
+    /// `orderedSelected` — ALL selected platforms on one screen, not one
+    /// platform at a time.
+    func testAuditFlowViewRatingsStepIsOneScreenAllPlatformsNotAPager() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertFalse(source.contains("ratingIndex"), "the per-platform pager's navigation index must be gone entirely")
+        XCTAssertFalse(source.contains("\"Next platform\""), "the pager's own CTA label must not remain")
+        XCTAssertTrue(
+            source.contains("ForEach(orderedSelected, id: \\.name) { platform in"),
+            "the ratings step must iterate every selected platform on one screen"
+        )
+        XCTAssertTrue(
+            source.contains("AuditVerdictCapsules("),
+            "each platform row must render the node's single-pick capsule component"
+        )
+    }
+
+    /// Screen Interrogation resolution — partial verdicts: the node's own
+    /// `auditRatings` case carries no disabled/gated CTA state anywhere in
+    /// its render function, the same posture the WANTS step already holds.
+    /// Resolved the same way: Continue is never gated on how many
+    /// platforms carry a verdict. Scoped to the `ratingsStep` declaration
+    /// alone (not the whole file) so this cannot pass by accident from
+    /// `platformsStep`'s own, legitimately gated, `isEnabled:` CTA.
+    func testAuditFlowViewRatingsStepCTAIsNeverGatedOnVerdictCompleteness() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        guard let stepRange = source.range(of: "private var ratingsStep: some View {"),
+              let nextMarkRange = source.range(of: "// MARK: A4", range: stepRange.upperBound..<source.endIndex) else {
+            XCTFail("could not locate the ratingsStep declaration to scope this check")
+            return
+        }
+        let ratingsStepSource = source[stepRange.upperBound..<nextMarkRange.lowerBound]
+        XCTAssertTrue(
+            ratingsStepSource.contains("StatementContinueCTA(title: CopyBank.Audit.cta) { go(.commitments) }"),
+            "ratingsStep's CTA must be a plain, always-enabled Continue"
+        )
+        XCTAssertFalse(
+            ratingsStepSource.contains("isEnabled"),
+            "ratingsStep's CTA must not gate on verdict completeness — partial verdicts are allowed through"
+        )
+        XCTAssertTrue(
+            ratingsStepSource.contains("auditSkipLink(CopyBank.Audit.skip, action: onSkip)"),
+            "the skip path must remain available on the ratings step"
+        )
+    }
+
+    /// THE NAMED MUTANT: "verdict write dropped -> dies." Pins the actual
+    /// save-site argument, not just the pure `normalizedVerdicts` helper
+    /// (covered separately in `AuditResultStoreTests`) — an edit that
+    /// dropped `platformVerdicts:` from this call (or reverted it to an
+    /// empty literal) would still compile and still pass every other test
+    /// in this file, but fails this exact assertion.
+    func testAuditFlowViewSavesVerdictsAtTheWantsStepSaveCall() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertTrue(
+            source.contains("platformVerdicts: Self.normalizedVerdicts(platformVerdicts, selectedPlatforms: selectedPlatforms),"),
+            "AuditResult must be saved with the normalized platformVerdicts dictionary"
+        )
+    }
+
+    /// Retake hydration: restoring a saved audit must restore
+    /// `platformVerdicts`, the same way it already restores `wants`/
+    /// `ratings`/`selectedPlatforms`.
+    func testAuditFlowViewRestoresPlatformVerdictsFromTheSavedResult() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertTrue(
+            source.contains("platformVerdicts = saved.platformVerdicts"),
+            "restoreIfNeeded() must hydrate platformVerdicts from the saved audit"
+        )
     }
 }
 
@@ -1228,6 +1329,56 @@ final class StartingScheduleRevealAndCelebrationCopyTests: XCTestCase {
         XCTAssertFalse(source.contains("Take your Tithe"), "the brand-reserved phrase (feedback.md:171, OB-4) must not remain")
         XCTAssertFalse(source.contains("\"Welcome.\""), "the shipped sky-ground headline literal must not remain")
         XCTAssertFalse(source.contains("\"Begin\""), "the shipped CTA literal must not remain")
+    }
+
+    /// Controller ruling, Task 11's review, STEP 0 (Task 13 brief): the
+    /// no-draft path is pinned at the PURE-FUNCTION level
+    /// (`testReclaimLineIsNilWithNoDraft`) but nothing previously pinned
+    /// the CALL SITE — a future edit could add an `else { StatementSub(...
+    /// ) }` branch supplying a fabricated fallback line when `reclaimLine`
+    /// is `nil`, and no existing test would catch it (the pure-function
+    /// pin only proves the function returns `nil`; it says nothing about
+    /// what the view does with that `nil`). This test closes that gap by
+    /// brace-matching the `if let reclaimLine = ...` block at
+    /// `Screen14_Celebration.swift:53` to its own closing brace and
+    /// asserting the very next token is not `else` — the call site must
+    /// render NOTHING, never a substitute string, when there is no draft.
+    func testScreen14ReclaimLineCallSiteHasNoElseFallbackWhenNil() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen14_Celebration.swift")
+        let needle = "if let reclaimLine = CopyBank.Celebration.reclaimLine(startHour24: state.startingScheduleEarliestHour) {"
+        guard let ifRange = source.range(of: needle) else {
+            XCTFail("reclaimLine call site not found verbatim — this pin has nothing to guard")
+            return
+        }
+
+        // Brace-count from the `{` this needle already ends on to its
+        // matching `}`, so the check survives reformatting inside the
+        // block without being fooled by an unrelated `{`/`}` pair
+        // elsewhere in the file.
+        let openBraceIndex = source.index(before: ifRange.upperBound)
+        var depth = 0
+        var scanIndex = openBraceIndex
+        var closeIndex: String.Index?
+        while scanIndex < source.endIndex {
+            let ch = source[scanIndex]
+            if ch == "{" { depth += 1 }
+            if ch == "}" {
+                depth -= 1
+                if depth == 0 { closeIndex = scanIndex; break }
+            }
+            scanIndex = source.index(after: scanIndex)
+        }
+        guard let closeIndex else {
+            XCTFail("could not find the matching closing brace for the reclaimLine if-let block")
+            return
+        }
+
+        let afterClose = source[source.index(after: closeIndex)...].drop(while: { $0.isWhitespace })
+        XCTAssertFalse(
+            afterClose.hasPrefix("else"),
+            "the reclaimLine if-let must render nothing when nil — an `else` branch here would " +
+            "add a fabricated fallback line the no-draft path must never show"
+        )
     }
 }
 
