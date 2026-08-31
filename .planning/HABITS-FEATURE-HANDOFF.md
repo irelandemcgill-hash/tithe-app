@@ -1,6 +1,10 @@
 # Worthy Habits — Feature Handoff
 
-**Date:** 2026-08-31 · **Status:** SHIPPED, founder-protected
+**Date:** 2026-08-31 (corrected same day — see §7/§7a) · **Status:** SHIPPED, founder-protected;
+**design now complete** — the Worthy Habits design handoff (22 screens, copy locked) landed
+2026-08-31 at `scratchpad/design-drop-2026-08-31/design_handoff_tithe_app/WORTHY_HABITS.md`,
+which is the DESIGN AUTHORITY for this feature. This document remains the product/ethos
+rationale; where the two disagree on visuals or copy, WORTHY_HABITS.md wins.
 **Authority:** founder ruling 2026-08-31 (quotable: "strike task 4 entirely, i do want the
 habits feature included") — overriding the Aug 30 design audit's "Habits removed entirely"
 line, which is now FLAGGED-NOT-ADOPTED in the spec-delta register.
@@ -118,10 +122,9 @@ The natural session-loop adjacency (not yet wired, see §6): the moment a sessio
    unattested habits as a quiet suggestion ("You have the hour. *Read for 10 minutes* is
    on your list."). The reclaimed-time → worthy-action bridge made literal. All plumbing
    exists (session completion seam + habit store).
-2. **Design treatment in the prototype** — the v2 Clarity node currently omits Habits
-   (the audit removed it there). The next design iteration must ADD a Habits treatment
-   consistent with the dark-first system — this is the open design debt created by the
-   founder's override, and the reason this document exists.
+2. **Design treatment in the prototype** — RESOLVED 2026-08-31: the Worthy Habits
+   handoff delivers the full treatment (22 screens: flow, state matrix, and the new
+   habits-in-the-terms binding). The design debt this section named is closed.
 3. **Persona signal activation** — `derivePersonaSignal` already computes archetype +
    confidence and stores it; candidate uses: imagery-slot selection, copy-register
    tuning, CMO segmentation. Needs a privacy-posture check before anything leaves the
@@ -134,11 +137,28 @@ The natural session-loop adjacency (not yet wired, see §6): the moment a sessio
    (`StartingScheduleBuilder`) could name blocks after chosen habits ("Read", "Walk")
    instead of anonymous windows — which would also give the prototype's named-block
    mock ("Deep work") an honest, member-authored source.
-6. **Library growth** — the curated library is deliberately small (22). Growth should
-   stay curated and brand-written, per the `Charity.curated` pattern it copies; no
-   user-generated free-text habits until the vocabulary tooling can sweep them.
+6. **Library growth** — the curated library is deliberately small (22) and stays
+   brand-written. *(Correction 2026-08-31: the "no user-generated free-text habits"
+   constraint that stood here is SUPERSEDED by founder request — custom habits ship
+   per WORTHY_HABITS.md §5.08/§6 with guardrails in place of the ban: author-only
+   visibility, never aggregated/Community/exported, 60-char cap, register stated
+   on-screen. Custom text bypasses the vocabulary sweep and must never render to
+   anyone but its author — hard engineering constraint.)*
 
-## 7. Governance notes
+## 7. New scope added by the 2026-08-31 design handoff
+
+Two founder-requested mechanics beyond this document's original §4 contract, both
+design-complete in WORTHY_HABITS.md:
+- **Custom habits** (§5.08): member-written, category-tagged, author-only visibility.
+- **Habits in the terms** (§6): optional, off by default — past the scheduled end the
+  shield holds until every habit is marked; the Tithe amount/path/apps unchanged;
+  "End now instead" always available through the ordinary early-exit chain; no penalty,
+  no judgment copy. NOTE: this touches the session engine and shield lifecycle — house
+  rule requires full reconnaissance + spec before implementation, and the handoff's own
+  open question #1 (the shield-hold ceiling iOS will actually permit) needs an
+  engineering answer before the hold screen's limit copy can be written.
+
+## 7a. Governance notes
 
 - The Aug 30 audit line proposing removal is recorded FLAGGED-NOT-ADOPTED (spec-delta
   register, entry dated 2026-08-31, with the founder's quotable override).
