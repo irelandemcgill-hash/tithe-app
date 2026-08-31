@@ -16,6 +16,20 @@ import XCTest
 // nobody wants, the comment says so rather than implying otherwise.
 final class FitnessExitDecisionCopyTests: XCTestCase {
 
+    // MARK: - goBackButton escape label
+
+    /// Aug 30 audit lock: the escape control reads "Keep reclaiming" — the same
+    /// keep-CTA register as `CommitUnlock.keepReclaimingCTA` (a member declining the
+    /// fitness earn-back and returning to the session is doing the same thing a
+    /// member tapping CommitUnlock's primary control is: choosing to keep going,
+    /// not "continuing" a session that was never paused). Previously a view literal
+    /// ("Continue session"); moved into its own `CopyBank.FitnessExit` block per the
+    /// screen-scoped-enum convention every other core-loop surface already follows
+    /// (`CommitUnlock`, `ExitConfirm`, `ExitPending`, ...).
+    func testGoBackButtonReadsKeepReclaiming() {
+        XCTAssertEqual(CopyBank.FitnessExit.goBackLabel, "Keep reclaiming")
+    }
+
     // MARK: - progressPhrase
 
     /// Spec §4.4's worked example is "You've hit **6,400 of 10,000 steps.**" — the

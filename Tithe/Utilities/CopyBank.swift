@@ -2201,6 +2201,19 @@ enum CopyBank {
     }
 
     // ============================================================
+    // FitnessExitDecisionView's escape control. Aug 30 audit lock.
+    enum FitnessExit {
+        /// Safety escape from the fitness consequence decision, back into the
+        /// live session — routes to `SessionService.reapplyShields()`, same as
+        /// `ExitConfirm.goBackCTA`'s call site. Aug 30 audit: reads "Keep
+        /// reclaiming", the same keep-CTA register as
+        /// `CommitUnlock.keepReclaimingCTA` — supersedes the prior view-literal
+        /// "Continue session" (a session that was never paused was never
+        /// something to "continue").
+        static let goBackLabel = "Keep reclaiming"
+    }
+
+    // ============================================================
     // Verbatim-locked against spec §4.8 (`.planning/specs/2026-08-29-core-loop-
     // rebuild-design.md`, Task 11) — sessionComplete ("Reclaimed in full"),
     // `SessionCompleteView.body` for `SessionService.phase == .completed`.
