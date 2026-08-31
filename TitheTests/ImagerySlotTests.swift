@@ -651,7 +651,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(fork.focalY, 0.50, accuracy: 0.0001)
         XCTAssertEqual(fork.scrim, .bottomUpFade)
         XCTAssertEqual(fork.defaultAssetName, "forkBackdrop-default")
-        XCTAssertFalse(fork.mounted)
+        XCTAssertTrue(fork.mounted, "Screen6_Redirect (Task 6) renders this slot through EditorialImageView directly (OB-3: cells over photograph, not the StatementScreen scaffold)")
 
         let pathConcrete = ImagerySlot.pathConcreteBackdrop.contract
         XCTAssertEqual(pathConcrete.geometry, .fill)
@@ -726,6 +726,10 @@ final class ImagerySlotRegistryTests: XCTestCase {
     /// list (Screen5B_HowItWorks/Screen6B_PathConcrete/Screen6C_TheDeal);
     /// the remaining three of the eight (forkBackdrop/auditNotedBackdrop/
     /// celebrationBackdrop) stay unmounted until their own tasks land.
+    /// UPDATED Onboarding Redesign Task 6: forkBackdrop joins the list
+    /// (Screen6_Redirect, mounted directly through EditorialImageView —
+    /// OB-3, not the StatementScreen scaffold); auditNotedBackdrop/
+    /// celebrationBackdrop remain unmounted until their own tasks.
     /// The literal's ORDER mirrors the enum's declaration order, which
     /// `allCases` follows; reorder the enum and this pin fails for a reason
     /// that looks like a mount bug and is not.)
@@ -741,11 +745,16 @@ final class ImagerySlotRegistryTests: XCTestCase {
              // Onboarding Redesign Task 4: Screen2_Problem/Screen4_Tagline
              // mount these two through StatementScreen.
              .problemBackdrop, .taglineBackdrop,
-             // Onboarding Redesign Task 5: Screen5B_HowItWorks/
-             // Screen6B_PathConcrete/Screen6C_TheDeal mount these three
-             // through StatementScreen. forkBackdrop is skipped (enum
-             // declaration order) — it stays unmounted until its own task.
-             .howItWorksBackdrop, .pathConcreteBackdrop, .theDealBackdrop]
+             // Onboarding Redesign Task 5: Screen5B_HowItWorks mounts this
+             // one through StatementScreen.
+             .howItWorksBackdrop,
+             // Onboarding Redesign Task 6: Screen6_Redirect mounts this one
+             // directly through EditorialImageView (OB-3), in its own
+             // enum-declaration-order slot ahead of pathConcreteBackdrop.
+             .forkBackdrop,
+             // Onboarding Redesign Task 5: Screen6B_PathConcrete/
+             // Screen6C_TheDeal mount these two through StatementScreen.
+             .pathConcreteBackdrop, .theDealBackdrop]
         )
     }
 

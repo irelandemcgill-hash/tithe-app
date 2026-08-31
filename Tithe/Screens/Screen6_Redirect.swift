@@ -1,126 +1,261 @@
 import SwiftUI
 
-// MARK: - Screen 6 — Choose Your Path ("What do you value?", Dev Handoff system)
+// MARK: - Screen 6 — The Fork ("What do you value?", Onboarding Redesign
+// Task 6, spec §2 OB-3 / §3)
 //
-// The method choice — sets selectedMethod and makes all later copy method-aware.
-// A SilverCard feed (metallic gradient cards) on the mist canvas; selection
-// marks the chosen card in oxblood (the one accent) and does NOT auto-advance.
-// Order: Future → Fitness → Philanthropy — founder ruling R3 (2026-08-09), which
-// governs EVERY surface and supersedes the "(locked)" Fitness-first annotation this
-// comment used to carry. The card list derives its order from TitheMethod.allCases
-// so it cannot drift from the ruling again. Copy: LOCKED v2 doc.
+// The method choice — sets `selectedMethod` and makes all later copy
+// method-aware. Rebuilt per OB-3 (founder ruling, spec-delta register
+// 2026-08-31): three selection cells composited OVER the `forkBackdrop`
+// photograph (woman-lamb-ledge), replacing the shipped SilverCard feed on
+// the flat mist canvas. NOT the shared `StatementScreen` scaffold —
+// `StatementScreen.swift`'s own file-header refusal names this exact
+// screen as the one that "gets its own layout and mounts its OWN slot
+// (`forkBackdrop`) directly" — but the headline/sub pair still renders
+// through the same `StatementHeadline`/`StatementSub` every sibling
+// statement screen uses, because the node's own `stmt` derivation
+// (`dark && !hasBlock && !!d.headline`, and `pathCells` does not count
+// toward `hasBlock`) puts this node in that same family for exactly those
+// two lines.
 //
-// Path labels are DISPLAY-ONLY — persisted TitheMethod rawValues are unchanged;
-// stored data and money routing are safe.
+// Cell copy: `CopyBank.Fork` — locked verbatim (spec §3): sub "This sets
+// where your Tithe goes. You can change it later.", cells Future/Fitness/
+// Philanthropy in that order, the fitness cell's locked "Your Tithe is
+// repaid in movement." (the Aug 30 audit's own routed string, I.3).
+//
+// Selection semantics UNCHANGED from the shipped screen: tapping a cell
+// writes `state.selectedMethod` and does NOT auto-advance (same posture
+// `SilverCard` selection always held); Continue is a separate, disabled-
+// until-chosen control. `TitheHaptics.selection()` fires on tap, same as
+// before.
+//
+// Order: Future → Fitness → Philanthropy — founder ruling R3 (2026-08-09),
+// which governs EVERY surface (`RedirectOrderTests`). `cells` below is
+// hand-ordered (not merely derived from `TitheMethod.allCases`) so a
+// reviewer swapping two entries is a real, catchable mutant — this task's
+// named mutant — rather than one silently masked by re-deriving the same
+// order back out of the enum.
+//
+// Path labels are DISPLAY-ONLY — persisted TitheMethod rawValues are
+// unchanged; stored data and money routing are safe.
+//
+// The savings path is offered only while the launch flag allows it — the
+// SAME kill-switch seam the shipped screen held (`launchConfig.
+// savingsEnabled`), carried forward unchanged by this rebuild; charity and
+// fitness are never gated.
 
 struct Screen6_Redirect: View {
     @EnvironmentObject var state: OnboardingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject private var launchConfig = LaunchConfigService.shared
 
-    /// Measured height of the pinned Continue block. The old hardcoded 116pt
-    /// clearance didn't scale — at AX5 the grown pill occluded the first path
-    /// card (2026-07-08 sweep, F7). Seeded with the shipped value so the first
-    /// frame is identical; the measurement replaces it before interaction.
-    @State private var pillClearance: CGFloat = 116
+    @State private var contentRevealed = false
 
-    struct PathCard {
+    struct PathCell: Equatable {
         let method: TitheMethod
-        let title: String
-        let description: String
+        let name: String
+        let line: String
     }
 
-    /// The savings path is offered only while the launch flag allows it —
-    /// the kill-switch seam. Charity and fitness are never gated.
-    private var cards: [PathCard] {
-        Self.allCards.filter { $0.method != .future || launchConfig.savingsEnabled }
+    /// `Self.cells`, filtered by the savings kill-switch — the same
+    /// filter the shipped screen's own `cards` computed property held.
+    private var visibleCells: [PathCell] {
+        Self.cells.filter { $0.method != .future || launchConfig.savingsEnabled }
     }
 
-    /// Founder ruling R3 (2026-08-09): Future → Fitness → Philanthropy. Static and
-    /// non-private so the order is assertable — it was Fitness-first here, annotated
-    /// "(locked)", while the Settings method switcher one file down already ran
-    /// Future-first. Two hand-maintained lists is how they disagreed.
-    static let allCards: [PathCard] = [
-        PathCard(
+    /// Future → Fitness → Philanthropy — R3 (`RedirectOrderTests`). Cell
+    /// NAMES reuse `CopyBank.Redesign.Onboarding.redirectLabel(for:)`, the
+    /// same vocabulary `CommitPathsView`/`MethodSwitcherSheet` already use;
+    /// cell LINES are `CopyBank.Fork`'s own locked copy.
+    static let cells: [PathCell] = [
+        PathCell(
             method: .future,
-            title: "Future",
-            description: "Your attention funds your financial future. Every distraction becomes a deposit."
+            name: CopyBank.Redesign.Onboarding.redirectLabel(for: .future),
+            line: CopyBank.Fork.line(for: .future)
         ),
-        PathCard(
+        PathCell(
             method: .wellbeing,
-            title: "Fitness",
-            description: "Your attention protects your health goals. Every distraction becomes a reason to move."
+            name: CopyBank.Redesign.Onboarding.redirectLabel(for: .wellbeing),
+            line: CopyBank.Fork.line(for: .wellbeing)
         ),
-        PathCard(
+        PathCell(
             method: .cause,
-            title: "Philanthropy",
-            description: "Your attention funds something beyond yourself. Every distraction becomes a contribution."
+            name: CopyBank.Redesign.Onboarding.redirectLabel(for: .cause),
+            line: CopyBank.Fork.line(for: .cause)
         ),
     ]
 
+    /// Safe-area fraction for the content column's top edge — the node's
+    /// own `contentTop: '300px'` (NOT the shared statement family's
+    /// `Thirds.lower`/583px: the fork carries a sub line plus three cells
+    /// above the CTA, more content than any sibling statement screen, so
+    /// its own node overrides the shared anchor). A FRACTION, never the
+    /// raw pixel (spec §8's refusal) — the same discipline `Thirds` itself
+    /// holds.
+    private static let contentAnchorFraction: CGFloat = 300.0 / 874.0
+
     var body: some View {
-        ZStack(alignment: .bottom) {
-            AppColor.mist.ignoresSafeArea()
+        ZStack(alignment: .topLeading) {
+            EditorialImageView(slot: .forkBackdrop)
+                .ignoresSafeArea()
 
+            ExitGateGrain()
+
+            if dynamicTypeSize.isAccessibilitySize {
+                accessibilityLayout
+            } else {
+                standardLayout
+            }
+
+            StatementBackButton(action: { state.goBack() })
+        }
+        .opacity(contentRevealed ? 1 : 0)
+        .accessibilityHidden(!contentRevealed)
+        .onAppear(perform: reveal)
+        .showThirds()
+    }
+
+    private func reveal() {
+        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
+            contentRevealed = true
+        }
+    }
+
+    // MARK: - Content column (headline, sub, cells — shared by both layouts)
+
+    @ViewBuilder
+    private var contentColumn: some View {
+        StatementHeadline(CopyBank.Fork.headline)
+
+        StatementSub(CopyBank.Fork.sub)
+            .padding(.top, 16)
+
+        cellsColumn
+            .padding(.top, 8)
+    }
+
+    private var continueCTA: some View {
+        StatementContinueCTA(
+            title: CopyBank.Fork.cta,
+            isEnabled: state.selectedMethod != nil,
+            action: { state.advance() }
+        )
+    }
+
+    // MARK: - Standard layout (content's TOP edge at contentAnchorFraction)
+    //
+    // Same shape as `StatementScreen.standardLayout`: a `GeometryReader`
+    // measures the screen's own height, a `Spacer` holds the content
+    // column's top edge at `contentAnchorFraction`, and a second,
+    // unconstrained `Spacer` (the spring) pushes the CTA to the bottom.
+
+    private var standardLayout: some View {
+        GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                PageHeader(surface: .light, onBack: { state.goBack() })
-                    .padding(.top, Space.top)
+                Spacer().frame(height: geo.size.height * Self.contentAnchorFraction)
 
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    AppText.displayTitle("What do you value?")
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Everyone's answer is different. Choose the one that feels like yours.")
-                        .font(AppFont.body)
-                        .foregroundColor(AppColor.ink62)
-                        .fixedSize(horizontal: false, vertical: true)
+                contentColumn
+
+                Spacer() // the spring — pushes the CTA to the bottom
+
+                continueCTA
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 32)
+        .padding(.bottom, 34)
+    }
+
+    // MARK: - Accessibility-size fallback (AX5 reachability)
+    //
+    // The fork does NOT go through `StatementScreen`, so it does not
+    // inherit that scaffold's own AX5 `ScrollView` fallback for free — and
+    // this screen carries MORE content above its CTA (a sub line plus
+    // three cells) than any of the five StatementScreen consumers, making
+    // it MORE exposed to the exact clipping the 2026-07-06 QA finding
+    // named ("a fixed layout that neither scrolls nor shrinks silently
+    // clips content at accessibility sizes"), not less. Same shape as
+    // `StatementScreen.accessibilityLayout`: wraps the same content in a
+    // `ScrollView`, `minHeight: geo.size.height` pinning it to the
+    // viewport when it fits and letting it scroll past when it doesn't.
+
+    private var accessibilityLayout: some View {
+        GeometryReader { geo in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    contentColumn
+
+                    Spacer().frame(height: 32)
+
+                    continueCTA
                 }
-                .padding(.top, Space.lg)
                 .frame(maxWidth: .infinity, alignment: .leading)
-
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: Space.lg) {
-                        ForEach(cards, id: \.method) { card in
-                            SilverCard(
-                                name: card.title,
-                                subtitle: card.description,
-                                isSelected: state.selectedMethod == card.method
-                            ) {
-                                TitheHaptics.selection()
-                                state.selectedMethod = card.method
-                            }
-                        }
-                    }
-                    .padding(.top, Space.md)
-                    .padding(.bottom, pillClearance) // tracks the pinned pill's real height (F7)
-                    .animation(AppMotion.dropdown, value: state.selectedMethod)
-                }
+                .frame(minHeight: geo.size.height)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 34)
             }
-            .padding(.horizontal, Space.xl)
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
 
-            // Pinned Continue over a mist fade for legibility.
-            SolidPill(
-                title: "Continue",
-                isEnabled: state.selectedMethod != nil
-            ) {
-                state.advance()
-            }
-            .padding(.horizontal, Space.xl)
-            .padding(.bottom, Space.xxl)
-            .padding(.top, Space.lg)
-            .background(
-                LinearGradient(colors: [AppColor.mist.opacity(0), AppColor.mist],
-                               startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-            )
-            // Feed the block's real height (pill + its paddings) back to the
-            // ScrollView clearance above, so growing type can never tuck the
-            // last card under the pinned Continue (F7).
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.height
-            } action: { newHeight in
-                pillClearance = newHeight
+    // MARK: - Cells (OB-3: selection cells composited over the photograph)
+    //
+    // Two states per cell, both transcribed verbatim from the node's own
+    // `pathCells` markup (`Tithe Prototype.dc.html`) onto design tokens —
+    // never raw hex (design-system rule):
+    //   SELECTED   background `TitheColors.creamDark` (#F1F1EB verbatim),
+    //              name `TitheColors.espressoDeep` (#1E1515 verbatim), line
+    //              `TitheColors.ink70` — the node's own rgba(43,31,20,0.66)
+    //              is the R8-recolored #2B1F14 family
+    //              (`TitheTabsTheme.swift`'s own ruling: rgba(43,31,20,α) →
+    //              rgba(30,21,21,α), alphas preserved), which IS
+    //              `TitheColors.ink70`'s exact construction.
+    //   UNSELECTED background `TitheDark.tile` (#241A18 verbatim) at 0.92,
+    //              name `TitheDark.ink` (#F5F1EA verbatim), line
+    //              `TitheDark.ink70` — the node's own rgba(245,241,234,0.72)
+    //              rounds to the nearest of `TitheDark`'s four LOCKED ink
+    //              rungs (1.0/0.80/0.70/0.62) rather than hand-rolling a
+    //              fifth alpha, per that enum's own doc comment.
+
+    private var cellsColumn: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ForEach(visibleCells, id: \.method) { cell in
+                cellRow(cell)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(TitheAnimation.motion(TitheAnimation.standard, reduceMotion: reduceMotion), value: state.selectedMethod)
+    }
+
+    private func cellRow(_ cell: PathCell) -> some View {
+        let isSelected = state.selectedMethod == cell.method
+        return Button {
+            TitheHaptics.selection()
+            state.selectedMethod = cell.method
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(cell.name)
+                    .font(TitheType.pathCellName22)
+                    .tracking(TitheType.Tracking.pathCellName22)
+                    .foregroundColor(isSelected ? TitheColors.espressoDeep : TitheDark.ink)
+
+                Text(cell.line)
+                    .font(isSelected ? TitheType.pathCellLineSelected14 : TitheType.small16)
+                    .foregroundColor(isSelected ? TitheColors.ink70 : TitheDark.ink70)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .background(
+                isSelected ? TitheColors.creamDark : TitheDark.tile.opacity(0.92),
+                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
+        .accessibilityLabel("\(cell.name), \(cell.line)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

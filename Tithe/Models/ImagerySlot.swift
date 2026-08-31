@@ -558,7 +558,7 @@ struct ImagerySlotContract: Equatable {
             geometry: .fill, focalX: 0.50, focalY: 0.50,
             defaultAssetName: "forkBackdrop-default",
             scrim: .bottomUpFade,
-            mounted: false
+            mounted: true    // Screen6_Redirect (Onboarding Redesign Task 6), via EditorialImageView directly (OB-3).
         ),
         .pathConcreteBackdrop: ImagerySlotContract(
             geometry: .fill, focalX: 0.50, focalY: 0.50,

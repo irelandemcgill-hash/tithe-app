@@ -580,6 +580,196 @@ final class HowItWorksPathConcreteTheDealCopyTests: XCTestCase {
     }
 }
 
+// MARK: - Task 6: the fork (cells over photograph, OB-3)
+
+/// Pins for the fork's rebuild (spec §2 OB-3 / §3): three selection cells
+/// composited over `forkBackdrop`, replacing the shipped SilverCard feed.
+/// Same dual posture as the earlier task classes in this file: verbatim
+/// copy pins + a banned-vocab sweep + source-scan pins confirming
+/// `Screen6_Redirect` actually renders through the CopyBank/statement-
+/// component symbols this task specifies, not a raw literal or a
+/// regression back to the retired `SilverCard`/`AppColor.mist` chrome.
+final class ForkCopyTests: XCTestCase {
+
+    // MARK: Verbatim copy
+
+    func testForkHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Fork.headline, "What do you value?")
+    }
+
+    func testForkSubIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Fork.sub, "This sets where your Tithe goes. You can change it later.")
+    }
+
+    func testForkCTAIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Fork.cta, "Continue")
+    }
+
+    /// Verbatim per method — the fitness line is also the Aug 30 audit's
+    /// own routed string (I.3, `.planning/SPEC-DELTA-REGISTER-2026-08-11.md`).
+    func testForkCellLinesArePinnedVerbatimPerMethod() {
+        XCTAssertEqual(CopyBank.Fork.line(for: .future),
+                       "Your Tithe invests into your own financial future.")
+        XCTAssertEqual(CopyBank.Fork.line(for: .wellbeing),
+                       "Your Tithe is repaid in movement.")
+        XCTAssertEqual(CopyBank.Fork.line(for: .cause),
+                       "Your Tithe goes to a worthy cause.")
+    }
+
+    func testForkCopyNeverUsesBannedVocabulary() {
+        OnboardingRedesignCopySupport.assertNoBannedVocabulary(
+            in: [CopyBank.Fork.headline, CopyBank.Fork.sub, CopyBank.Fork.cta]
+                + TitheMethod.allCases.map(CopyBank.Fork.line(for:)),
+            surface: "CopyBank.Fork"
+        )
+    }
+
+    // MARK: Cell order (this task's named mutant)
+
+    /// THE ORDER PIN. R3: Future -> Fitness -> Philanthropy. A literal
+    /// array, not a derivation from `TitheMethod.allCases` — `Screen6_
+    /// Redirect.cells` is hand-ordered on purpose (see that file's own
+    /// comment) so a two-entry swap in that literal is a real, catchable
+    /// mutant: this test dies, `RedirectOrderTests.
+    /// testOnboardingPathCardsFollowTheRuling` (retargeted, same task) also
+    /// dies, and no other test in the suite would catch it on its own.
+    func testForkCellsAreInFutureFitnessPhilanthropyOrder() {
+        XCTAssertEqual(
+            Screen6_Redirect.cells.map(\.method),
+            [.future, .wellbeing, .cause],
+            "R3: Future -> Fitness -> Philanthropy — a swap here is this task's named mutant"
+        )
+    }
+
+    /// The DATA half of content correctness: each cell's `line` derives
+    /// from `CopyBank.Fork.line(for:)` for its OWN method, not a copy-paste
+    /// off a neighboring cell (a swap-adjacent mutant the order pin above
+    /// would not itself catch, since it only reads `\.method`).
+    func testScreen6RedirectCellsCarryTheRightLineForTheirOwnMethod() {
+        for cell in Screen6_Redirect.cells {
+            XCTAssertEqual(cell.line, CopyBank.Fork.line(for: cell.method),
+                           "the \(cell.method) cell must carry ITS OWN locked line")
+        }
+    }
+
+    // MARK: Source-scan (grammar + wiring)
+
+    /// OB-3: cells over the photograph, mounted DIRECTLY through
+    /// `EditorialImageView` — not the shared `StatementScreen` scaffold
+    /// (that scaffold's own file-header refusal names this exact screen).
+    func testScreen6RedirectMountsForkBackdropDirectlyNotThroughStatementScreen() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6_Redirect.swift")
+        XCTAssertTrue(
+            source.contains("EditorialImageView(slot: .forkBackdrop)"),
+            "Screen6_Redirect.swift must mount forkBackdrop through EditorialImageView directly"
+        )
+        XCTAssertFalse(
+            source.contains("StatementScreen(slot:"),
+            "the fork does NOT go through the StatementScreen scaffold (OB-3, StatementScreen.swift's own refusal)"
+        )
+    }
+
+    /// The headline/sub pair still renders through the shared statement
+    /// components — the node's own `stmt` derivation puts this node in
+    /// that family for exactly those two lines (see Screen6_Redirect.swift's
+    /// file header for the derivation).
+    func testScreen6RedirectRendersHeadlineAndSubThroughStatementComponents() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6_Redirect.swift")
+        XCTAssertTrue(source.contains("StatementHeadline(CopyBank.Fork.headline)"))
+        XCTAssertTrue(source.contains("StatementSub(CopyBank.Fork.sub)"))
+    }
+
+    /// selectedMethod WRITE PATH, unchanged: a cell tap writes
+    /// `state.selectedMethod` directly, same as the shipped SilverCard feed
+    /// did — no parallel state store, no intermediate transform.
+    func testScreen6RedirectCellTapWritesSelectedMethodDirectly() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6_Redirect.swift")
+        XCTAssertTrue(
+            source.contains("state.selectedMethod = cell.method"),
+            "a cell tap must write state.selectedMethod directly — the same write path the shipped screen used"
+        )
+        XCTAssertTrue(
+            source.contains("TitheHaptics.selection()"),
+            "cell selection must keep the shipped haptic"
+        )
+    }
+
+    /// Continue stays gated on a chosen path and calls the same
+    /// `state.advance()` the shipped screen's SolidPill called — never an
+    /// unconditional advance.
+    func testScreen6RedirectContinueCTAGatesOnSelectedMethodAndCallsAdvance() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6_Redirect.swift")
+        XCTAssertTrue(
+            source.contains("isEnabled: state.selectedMethod != nil"),
+            "Continue must stay disabled until a path is chosen — same gate the shipped SolidPill held"
+        )
+        XCTAssertTrue(
+            source.contains("state.advance()"),
+            "Continue must call state.advance() — routing is unchanged by this task"
+        )
+    }
+
+    func testScreen6RedirectBackButtonCallsGoBack() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6_Redirect.swift")
+        XCTAssertTrue(
+            source.contains("state.goBack()"),
+            "Screen6_Redirect.swift must keep its back-navigation call"
+        )
+    }
+
+    /// The savings kill-switch filter (`launchConfig.savingsEnabled`) is
+    /// existing product behavior this rebuild must carry forward, not drop
+    /// silently — the shipped screen's `cards` computed property held the
+    /// same filter.
+    func testScreen6RedirectPreservesTheSavingsKillSwitchFilter() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6_Redirect.swift")
+        XCTAssertTrue(
+            source.contains("launchConfig.savingsEnabled"),
+            "the Future cell must stay gated on the savings launch flag, same as the shipped screen"
+        )
+    }
+
+    // MARK: AX5 reachability (source-scan, StatementScreen convention)
+    //
+    // The fork does NOT inherit StatementScreen's own AX5 ScrollView
+    // fallback for free (it does not go through that scaffold) — and it
+    // carries MORE content above its CTA than any StatementScreen consumer
+    // (a sub line plus three cells), so it is MORE exposed to the
+    // 2026-07-06 QA finding's clipping bug, not less. Same posture as
+    // `StatementScreenTests.testStatementScreenBranchesOnAccessibility
+    // SizeIntoAScrollView`.
+
+    func testScreen6RedirectBranchesOnAccessibilitySizeIntoAScrollView() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6_Redirect.swift")
+        XCTAssertTrue(
+            source.contains("dynamicTypeSize.isAccessibilitySize"),
+            "Screen6_Redirect must branch on dynamicTypeSize.isAccessibilitySize (AX5 reachability fallback)"
+        )
+        XCTAssertTrue(
+            source.contains("private var accessibilityLayout: some View {") &&
+            source.range(of: "private var accessibilityLayout: some View \\{[^}]*ScrollView", options: .regularExpression) != nil,
+            "Screen6_Redirect's accessibility branch must wrap content in a ScrollView so the CTA and all three cells stay reachable at AX5"
+        )
+    }
+
+    /// The three cells and the CTA must reach the AX5 branch too — a
+    /// screen that read `contentColumn`/`continueCTA` only in the standard
+    /// layout (and duplicated a stale copy in the accessibility one) would
+    /// silently drift the two branches apart.
+    func testScreen6RedirectAccessibilityLayoutReusesTheSameContentAndCTA() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6_Redirect.swift")
+        guard let range = source.range(
+            of: "(?s)private var accessibilityLayout: some View \\{.*",
+            options: [.regularExpression]
+        ) else {
+            XCTFail("Screen6_Redirect must declare an accessibilityLayout")
+            return
+        }
+        XCTAssertTrue(source[range].contains("contentColumn"), "the accessibility layout must reuse contentColumn, not a duplicated copy")
+        XCTAssertTrue(source[range].contains("continueCTA"), "the accessibility layout must reuse continueCTA, not a duplicated copy")
+    }
+}
+
 // MARK: - Shared test-file plumbing
 
 /// Non-test namespace so every task landing a pin in this file (this

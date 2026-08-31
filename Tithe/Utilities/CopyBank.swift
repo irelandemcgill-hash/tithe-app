@@ -2363,6 +2363,49 @@ enum CopyBank {
         }
     }
 
+    // ============================================================
+    // Onboarding Redesign, Task 6 — the fork (spec §2 OB-3, §3; verbatim
+    // from `Tithe Prototype.dc.html`'s 'fork' node object and the recon
+    // doc's own locked-copy line, "fork: ... over woman-lamb-ledge").
+    //
+    // OB-3: cells OVER photograph — NOT the shared `StatementScreen`
+    // scaffold (that file's own file-header refusal: "a screen with a
+    // genuinely different grammar... does NOT force itself through this
+    // type"). The node's own `stmt` derivation still applies to the
+    // headline/sub pair (`dark && !hasBlock && !!d.headline`, `pathCells`
+    // does not count toward `hasBlock`), so `headline`/`sub` render through
+    // the SAME `StatementHeadline`/`StatementSub` every sibling statement
+    // screen uses — only the three `pathCells` beneath them, and the
+    // content's own anchor (`contentTop: '300px'`, not the shared
+    // `Thirds.lower`/583px — more content above the CTA than any sibling
+    // statement screen carries), are genuinely this screen's own.
+    //
+    // Cell NAMES reuse `CopyBank.Redesign.Onboarding.redirectLabel(for:)` —
+    // the SAME "Future"/"Fitness"/"Philanthropy" vocabulary
+    // `CommitPathsView`/`MethodSwitcherSheet` already use — rather than a
+    // fourth hand-authored copy of the same three words. Cell LINES are
+    // this node's own locked copy, used nowhere else, so they get their own
+    // home here.
+    //
+    // Order: Future -> Fitness -> Philanthropy — R3 (`RedirectOrderTests`),
+    // the same ruling every other surface carrying this triplet follows.
+    enum Fork {
+        static let headline = "What do you value?"
+        static let sub = "This sets where your Tithe goes. You can change it later."
+        static let cta = "Continue"
+
+        static func line(for method: TitheMethod) -> String {
+            switch method {
+            case .future:
+                return "Your Tithe invests into your own financial future."
+            case .wellbeing:
+                return "Your Tithe is repaid in movement."
+            case .cause:
+                return "Your Tithe goes to a worthy cause."
+            }
+        }
+    }
+
 }
 
 // ============================================================

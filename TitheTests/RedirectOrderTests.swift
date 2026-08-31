@@ -40,22 +40,30 @@ final class RedirectOrderTests: XCTestCase {
 
     // MARK: - Onboarding
 
-    /// The card list that was Fitness-first under a "(locked)" annotation while the
-    /// Settings switcher one file down already ran Future-first.
+    /// RETARGETED (Onboarding Redesign Task 6, OB-3): the fork's shipped
+    /// SilverCard feed (`Screen6_Redirect.allCards`/`PathCard`) is gone —
+    /// replaced by three selection cells composited over the photograph
+    /// (`Screen6_Redirect.cells`/`PathCell`). This is that same order pin,
+    /// carried forward onto the new model — never deleted, per this file's
+    /// own never-delete-a-pin discipline. `cells` is hand-ordered (not
+    /// derived from `TitheMethod.allCases`), so THIS is the assertion a
+    /// two-entry swap in that literal actually fails — see
+    /// `OnboardingRedesignCopyTests.ForkCopyTests` for the same order pin
+    /// re-stated as this task's own named mutant target.
     func testOnboardingPathCardsFollowTheRuling() {
-        XCTAssertEqual(Screen6_Redirect.allCards.map(\.method), TitheMethod.allCases,
+        XCTAssertEqual(Screen6_Redirect.cells.map(\.method), TitheMethod.allCases,
                        "the onboarding fork is the first place a member meets the three paths; it disagreeing with Settings is what the ruling was restated to end")
     }
 
-    /// The card list's LABELS are the founder display labels, not the enum's raw
+    /// The cell list's NAMES are the founder display labels, not the enum's raw
     /// values ("Your Future" / "Your Wellbeing" / "A Worthy Cause"). Asserted because
     /// the order test alone would pass against a list that had drifted into a fourth
     /// vocabulary.
     func testOnboardingPathCardTitlesUseTheFounderLabels() {
-        for card in Screen6_Redirect.allCards {
-            XCTAssertEqual(card.title,
-                           CopyBank.Redesign.Onboarding.redirectLabel(for: card.method),
-                           "the card for \(card.method) must use the founder label bank, not a locally-invented name")
+        for cell in Screen6_Redirect.cells {
+            XCTAssertEqual(cell.name,
+                           CopyBank.Redesign.Onboarding.redirectLabel(for: cell.method),
+                           "the cell for \(cell.method) must use the founder label bank, not a locally-invented name")
         }
     }
 

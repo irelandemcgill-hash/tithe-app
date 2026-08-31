@@ -1198,6 +1198,27 @@ enum TitheType {
     /// `FactCell` in `CoreLoopControls.swift`.
     static let factValue19 = Font.custom(Face.medium, size: 19, relativeTo: .body)
 
+    /// The fork's path-cell name (Onboarding Redesign Task 6, OB-3) — 22pt
+    /// BOLD, the node's own `font-weight:700;font-size:22px;letter-spacing:
+    /// -0.02em` (`Tithe Prototype.dc.html`'s `fork` node, `pathCells` block —
+    /// shared by both the selected and unselected cell states, only the ink
+    /// color differs per state). Its own role rather than folding into
+    /// `title27`/`title29`: this dark scale's other 20s-tier bold roles both
+    /// carry POSITIVE tracking (+0.01em); the comp's own cell-name tracking
+    /// is NEGATIVE (`Tracking.pathCellName22` below), so sharing either
+    /// existing role would silently flip that sign for whichever screen
+    /// reuses it next.
+    static let pathCellName22 = Font.custom("HelveticaNeue-Bold", size: 22, relativeTo: .title3)
+
+    /// The fork's SELECTED path-cell line (Onboarding Redesign Task 6,
+    /// OB-3) — 14pt regular, the node's own selected-state `pathCells` style
+    /// (no explicit weight/tracking in the comp, so both default). Its own
+    /// role rather than reusing `fineprint14` (already scoped to ONE named
+    /// line elsewhere, per this dark scale's per-usage convention —
+    /// `small16`'s own doc comment states the same reasoning for a
+    /// size-coincidence with `small15`).
+    static let pathCellLineSelected14 = Font.custom(Face.regular, size: 14, relativeTo: .footnote)
+
     /// Tracking (pt) for `eyebrow11` — 0.18em × 11pt, expressed as kerning.
     enum Tracking {
         static let eyebrow11: CGFloat = 11 * 0.18
@@ -1227,6 +1248,10 @@ enum TitheType {
         /// Tracking (pt) for `statement38` reused as sessionComplete's
         /// headline (Task 11) — −0.036em × 38pt (spec §4.8).
         static let sessionCompleteHeadline38: CGFloat = -0.036 * 38
+        /// Tracking (pt) for `pathCellName22` (Onboarding Redesign Task 6,
+        /// OB-3) — −0.02em × 22pt, the fork node's own `pathCells` name
+        /// style.
+        static let pathCellName22: CGFloat = -0.02 * 22
     }
 
     /// Canonical duration formatter for the core-loop dark screens — the
