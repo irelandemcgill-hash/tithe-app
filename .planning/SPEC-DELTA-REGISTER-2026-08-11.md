@@ -413,3 +413,91 @@ a member may bank somewhere Plaid cannot reach; an Item can disconnect; a match
 can be ambiguous. Whether an unconfirmed obligation stays open, settles on the
 member's word with the witness as corroboration, or settles only on the witness,
 decides what Tithe *is*. Founder question outstanding.
+
+## I. Aug 30 audit deltas — landed, routed, and deferred (2026-08-31, `audit-deltas` plan)
+
+Source: the v2 design-drop audit (`scratchpad/design-drop-2026-08-30/design_handoff_tithe_app
+/feedback.md`, two Aug 30 sections) + founder rulings R-V2-1..4, quotable grant: *"approved on
+all four rulings and the sequencing, proceed"* (2026-08-30 — recorded in the core-loop ledger,
+preserved at `scratchpad/core-loop-gate-evidence/progress.md`). Landed via
+`.planning/plans/2026-08-31-audit-deltas.md`, branch `audit-deltas`.
+
+### I.1 — R-V2-1..4, ruled
+
+| # | Ruling | Disposition |
+|---|---|---|
+| R-V2-1 | Manifesto cold-open CTA "Begin" → "Continue" (fill-only morph, label constant across all 5 beats) | **SHIPPED** — `CopyBank.Manifesto.ctaFinal` (`Tithe/Utilities/CopyBank.swift:73`), commit `209300b` |
+| R-V2-2 | Ledger status wording "Reached" → "Verified" | **DEFERRED** — lands nothing now; see I.2 |
+| R-V2-3 | "Habits removed entirely" | **FLAGGED-NOT-ADOPTED**, amended 2026-08-31 — see I.1a |
+| R-V2-4 | `CopyBank.ScreenTimeFailure.cancelledHeadline` clarified | **CLARIFIED, no code change** — this string (`Tithe/Utilities/CopyBank.swift:185`, "Tithe needs Screen Time access to protect your time.") is the Home re-authorization repair surface, NOT the onboarding permissions register. It stays. The onboarding permissions-register change (separate copy, a different screen) routes with the onboarding-redesign slice — see I.3. |
+
+**I.1a — R-V2-3 AMENDED (founder override, 2026-08-31), quotable:** *"strike task 4 entirely, i
+do want the habits feature included."* This supersedes the audit's acceptance under R-V2-3. The
+Aug 30 audit's "Habits removed entirely" item is now **FLAGGED-NOT-ADOPTED** — Habits stays.
+Nothing in `HabitsView` (or its supporting models/sheets) was touched; the struck removal
+enumeration that would have executed it is preserved in git history at `57abe16` should it ever
+be revisited. See `.planning/HABITS-FEATURE-HANDOFF.md` for the feature's definition, ethos
+rationale, and roadmap — including the note that the v2 prototype's Clarity node still omits any
+Habits treatment, a gap for the next design iteration, not a build gap.
+
+**Two further Aug 30 audit locks landed the same round, not individually R-V2-numbered in the
+source materials:**
+
+| Surface | Lock | Commit |
+|---|---|---|
+| Ledger status colors | "status colors neutralized — Pending in baby blue, everything else cream (no green-success/amber)" | `1a4e557` — `OutcomeTone.color` (`Tithe/Screens/LedgerView.swift`) |
+| Fitness exit escape label | "Continue session" → "Keep reclaiming" (matches commitUnlock's keep-CTA register) | `cdf3f81` — `CopyBank.FitnessExit.goBackLabel` (`Tithe/Views/FitnessExitDecisionView.swift`) |
+
+Minor deferred out of the Ledger tone lane's scope: `achStatusColor`
+(`LedgerView.swift:885-886`, ACH transfer strings — a different code path) still maps
+success/destructive green/red. Founder decides at a future audit pass whether "neutralized" is
+screen-wide.
+
+### I.2 — R-V2-2 deferred: the "Reached → Verified" wording, and its counsel notice
+
+**Lands nothing now.** The v2 prototype's own Home settled hero still reads "reached Future"
+(`"Tithe Tabs.dc.html":179`) — "Verified" belongs to the prototype's Ledger row shape, which is
+NOT built. Shipped Ledger rows say settled/Completed/Carried/Outstanding — no "Reached", no
+"Claimed." Verified-in-code 2026-08-31: zero matches for "Reached" or "Claimed" as a Ledger
+status string in `Tithe/Screens/LedgerView.swift`.
+
+**Requirement recorded, to be inherited by whichever lane rebuilds the Ledger/Tabs surface:**
+1. The wording change itself ("Reached" → "Verified", or whatever the rebuilt row shape's own
+   verbatim ends up being — the source node had not shipped a final string as of this audit).
+2. **A one-line counsel notice must accompany it.** The source materials do not specify the
+   notice's exact text — recorded here as a REQUIREMENT, not invented copy, per the sourcing
+   rule (no claim about what the app says is asserted without a code citation, and no future
+   claim ships without counsel review first). The Ledger/Tabs rebuild lane must draft that line
+   and clear it with counsel before "Verified" ships, the same posture Section H's transfer-rail
+   ruling already established for every witness-shaped claim in the product ("Tithe *witnessed*
+   a transfer; it did not make one").
+
+Only the audit's COLOR neutralization (I.1's second table) applies to the shipped Ledger today.
+
+### I.3 — Routed onboarding strings (verbatim), locked requirements for the onboarding-redesign slice
+
+Shipped copy on these onboarding screens matches NEITHER the audit's before nor after text —
+they are that slice's copy targets, not this plan's. Recorded here so the onboarding-redesign
+plan inherits them as locked requirements rather than rediscovering them:
+
+| Screen | String |
+|---|---|
+| How it works | "Step away early and your Tithe moves." |
+| Algorithm audit | "All that apply." |
+| Algorithm audit — noted/reflection | "You want your mornings back. Nothing is set yet. You set your own Tithe." |
+| Permissions register | "Tithe shields through Screen Time" |
+| Permissions register | "It closes only the apps you choose, for the time you set" |
+| Permissions register — done-sub | "Set the terms. Start reclaiming." |
+| The fork — fitness cell | "Your Tithe is repaid in movement." |
+| Celebration / starting-schedule | "You start reclaiming tomorrow at 7." |
+
+### I.4 — No-op items (verified-in-code 2026-08-31, nothing to build)
+
+**Already done, no work required** (prior R8/B2 rulings already shipped it):
+- Permissions CTA red → blue.
+- The denied-state "cannot hold" removal.
+
+**Never existed in shipped code, no work required** — the three items:
+1. "Session defaults" row.
+2. "Keep it accruing" card.
+3. `endRemainLine`.

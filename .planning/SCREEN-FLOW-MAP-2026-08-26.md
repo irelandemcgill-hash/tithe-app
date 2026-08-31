@@ -83,9 +83,19 @@ unmerged `link-account-comp` lane; b29 ships the pre-comp layout with current co
 |---|---|---|
 | Home | HomeView (Focus Home) | 🟢 Focus Home 4a + hero comps |
 | Schedule | ScheduleListView → Day/Month/Editor/Overview | ⚪ |
-| Clarity | HabitsView (+ AddHabitSheet, DashboardHabitCard) | ⚪ |
+| Clarity | HabitsView (+ AddHabitSheet, DashboardHabitCard) | ⚪¹ |
 | Community | CommunityView → Feed / PieceReader / Friends / InviteLink / AggregateStats | ⚪ |
 | Profile | SettingsView (§7) | ⚪ |
+
+¹ **Updated 2026-08-31.** The Aug 30 audit's own ruling under R-V2-3 read "Habits
+removed entirely." Founder override the same day, verbatim: *"strike task 4 entirely,
+i do want the habits feature included."* Habits STAYS — nothing in `HabitsView` was
+touched (`.planning/plans/2026-08-31-audit-deltas.md` Task 4; the struck removal
+enumeration is preserved in git history at `57abe16` should it ever be revisited). The
+comp column stays ⚪ (no comp exists) because none does — see
+`.planning/HABITS-FEATURE-HANDOFF.md` for the feature's definition and roadmap, and
+note the v2 prototype's Clarity node still omits any Habits treatment; that is a gap
+in the NEXT design iteration, not a build gap here.
 
 ## 3. Home — one page, eleven states (§8.21 precedence, top wins)
 
@@ -108,23 +118,152 @@ Recorded divergence: `homeDate` top bar from Tithe Tabs — parked as task #50.
 
 ## 4. The session loop (fullScreenCovers over the shell)
 
+**REWRITTEN 2026-08-31** (audit-deltas Task 5) against the MERGED core-loop-rebuild
+code on this branch (`ui-ux-audit-polish` @ `e9bb9a5`+) — the previous version of this
+section (below) was stale on two counts, both corrected here: the setup cover's 🔴
+"SetTermsA/ADark comps NOT BUILT" marker (the three-step `SetupFlowView` container now
+implements that comp, merged `d248fec` — matches the gaps table's own "✅ Set Terms"
+row, §"The gaps"), and the exit chain, which used to be described as two sequential
+covers off a single "STEP AWAY" gate — it is now THREE gates (`commitUnlock` added as
+the new leading gate) presented as ONE unified `fullScreenCover`, not two. Every claim
+below cites the file it was read from.
+
 ```
-Home "Take Your Tithe" → SessionSetupView  ⟵ 🔴 SetTermsA/ADark comps NOT BUILT
-  (terms: apps count, duration, stake — method-aware footer)
-  → phase .active → ActiveSessionView cover ("38 MINUTES IN." / STEP AWAY)
-      ├─ session ends naturally → .completed → SessionCompleteView → reclaimed Home
-      └─ STEP AWAY → .earlyExitPending  (Gate 2: hold-to-confirm, "7 MINUTES LEFT",
-                                          slide to step away | Keep going)
-           └─ .earlyExitConfirm — THE MONEY GATE (ExitConfirmView, "YOUR TITHE IS DUE.")
-                ├─ Confirm and step away → records `.owed` → §5 (savings/charity)
-                ├─ Go back → .active
-                └─ fitness method never reaches here → .fitnessExitDecision
-                     (FitnessExitDecisionView: charity now | two-day carry-forward
-                      → fitnessConsequenceActive → …Completed / …Expired covers)
-Consequence confirmation cover (ConsequenceConfirmation) after a consequence resolves.
-While an obligation gates (§5): the Start entry is ABSENT; both SessionService entry
-points refuse; refusals from calendar/watch surface as the Home notice.
+Home "Take Your Tithe" (idle) → HomeView.setupCover ($showingSetup) → SetupFlowView
+  ✅ REBUILT — SetTermsA/ADark comp merged d248fec (HomeView.swift:1173-1184)
+  SetupFlowModel: .setup → .paths → .review, one step of back travel at a time
+  (SetupFlowView.swift:13-41):
+    1. setup   SessionSetupView(onContinue:) — terms: apps count, duration, stake,
+               method-aware footer. Does NOT start the session itself (Controller
+               Ruling A, SetupFlowView.swift:50-62) — only advances to paths.
+    2. paths   CommitPathsView(onBack:onContinue:) — 3 full-bleed photo bands, FIXED
+               order Future → Fitness → Philanthropy. Tapping a band both writes
+               onboardingState.selectedMethod AND advances — no separate Continue
+               control (CommitPathsView.swift:3-24).
+    3. review  CommitReviewView(onBack:onCommit:) — "Your Tithe" triplet; SlideToCommit
+               crossing 72% fires commitAndStartSession(): reconstructs duration/
+               activitySelection from the SAME durable stores SessionSetupView already
+               persisted, calls sessionService.startSession(durationMinutes:
+               activitySelection:), then dismiss() (SetupFlowView.swift:109-118).
+
+  → phase .active(scheduledEnd:) → HomeView.activeCoverBinding
+      (phase.isActive && !sessionCoverHidden, HomeView.swift:1160-1167)
+      → ActiveSessionView cover — the dial shield (CountdownDial 296×296,
+        minute-precision TimelineView; espresso radial ground DEFAULT, or the
+        shieldPhotoGround photograph behind the `sessionGround` Settings toggle,
+        CL-8 — ActiveSessionView.swift:54-58,124-148,212-220).
+        DISMISSIBLE (build 24 ruling, HomeView.swift:1155-1167): the top-right
+        chevron hides the cover only — session/shields/timer keep running; Home's
+        "View terms" reopens it (sessionCoverHidden = false).
+        Controls (ActiveSessionView.swift:224-254):
+          filled "Stay Focused"  — no-op affirm, soft haptic only
+          quiet  "Unlock options" → sessionService.requestUnlockOptions()
+                                     → phase .earlyExitUnlock
+
+  ── phase .earlyExitUnlock ─────────────────────────────────────────────────
+  isActive == true (SessionPhase.swift:73-82 — shields stay up, nothing about
+  protection changes) AND isExitChainGate == true (SessionPhase.swift:216-224):
+  the ONE unified exit-chain fullScreenCover — chained on the tab shell in
+  TitheApp.swift (NOT HomeView; TitheApp.swift:614-620), switching content on
+  `sessionService.phase` (TitheApp.swift:391-410) — takes over display, replacing
+  what used to be two separate Gate-2/Gate-3 covers (TitheApp.swift:589-604):
+
+  ┌─ CommitUnlockView (Gate 1, commitUnlock — CommitUnlockView.swift) ────────┐
+  │ hero elapsed-reclaimed figure + "A month of this" (×4wk) / "A year of     │
+  │ this" (×52wk) tiles. NO currency figure anywhere on this screen (spec §8  │
+  │ hard rule, CommitUnlockView.swift:40-45).                                │
+  │   filled "Keep reclaiming" → sessionService.keepReclaiming()             │
+  │                               → phase back to .active (re-derives         │
+  │                                 scheduledEnd, SessionService.swift:734-738)│
+  │   quiet  "End now"         → sessionService.endNow()                     │
+  │                               → phase .earlyExitPending                   │
+  │                               (SessionService.swift:742-745)              │
+  └────────────────────────────────────────────────────────────────────────┘
+
+  ── phase .earlyExitPending ──→ same unified cover swaps to ──────────────────
+  ┌─ EarlyExitDecisionView (Gate 2, exitPending) ──────────────────────────────┐
+  │ "Time left" hero (live, sessionService.remainingSeconds) — dark exit-gate  │
+  │ family, spec §4.6 (EarlyExitDecisionView.swift:60-90).                     │
+  │   filled "Keep going"           → sessionService.reapplyShields()         │
+  │                                    → phase back to .active                 │
+  │   HoldToConfirm "Hold to step away" (900ms, EarlyExitDecisionView.swift:34)│
+  │                                  → sessionService.confirmEarlyExit()       │
+  │                                    (SessionService.swift:447-520), which    │
+  │                                    branches on the member's method:        │
+  │      ├─ wellbeing (fitness) → phase .fitnessExitDecision — its OWN         │
+  │      │    SEPARATE fullScreenCover (NOT the exit-chain cover — fitness     │
+  │      │    routes around the money chain entirely, TitheApp.swift:611-613,  │
+  │      │    621-631) hosts FitnessExitDecisionView (escape label "Keep       │
+  │      │    reclaiming" per the Aug 30 audit / this plan's Task 3) →         │
+  │      │    charity now | two-day carry-forward → fitnessConsequenceActive   │
+  │      │    → …Completed / …Expired covers                                  │
+  │      └─ everything else → phase .earlyExitConfirm — same unified cover    │
+  │           swaps again, to ↓                                                │
+  └────────────────────────────────────────────────────────────────────────┘
+
+  ┌─ ExitConfirmView (Gate 3, exitConfirm — THE MONEY GATE) ───────────────────┐
+  │ First currency figure anywhere in the whole exit chain (ExitConfirmView    │
+  │ .swift:12-15). Method-aware headline (future/cause; wellbeing/none         │
+  │ unreachable here — fitness never reaches this gate).                       │
+  │   filled "Move it and step away" (sentence case, deliberate CTA-casing     │
+  │            deviation, ExitConfirmView.swift:108-119)                       │
+  │                                  → sessionService.confirmTitheAndExit()    │
+  │                                    (SessionService.swift:526-…) → records  │
+  │                                    `.owed` → phase .earlyExit → §5          │
+  │   quiet  "Go back"               → sessionService.reapplyShields()         │
+  │                                    → phase back to .active                 │
+  └────────────────────────────────────────────────────────────────────────┘
+
+  Session ends naturally (timer reaches 0) → phase .completed.
+
+  Terminal phases (.completed / .earlyExit / .fitnessConsequenceCompleted /
+  .fitnessConsequenceExpired — SessionPhase.isTerminal, SessionPhase.swift:190-198)
+  → HomeView.terminalCoverBinding (phase.isTerminal, HomeView.swift:1169-1171,
+    1193-1209):
+      .earlyExit on a non-wellbeing method → ReceiptView (money receipt —
+        method guard is load-bearing: 3 fitness paths also land .earlyExit,
+        audit 2026-07-31 Area 2, HomeView.swift:1193-1197)
+      everything else → SessionCompleteView — "Reclaimed in full" full-bleed
+        editorial statement screen (spec §4.8), left-aligned headline/sub
+        anchored at Thirds.lower, ONE quiet fade, no confetti/celebration
+        (Ceremony Parity ruling, SessionCompleteView.swift:3-37) — "Done" →
+        sessionService.returnToIdle() → reclaimed Home.
+
+Consequence confirmation cover (ConsequenceConfirmationView, chained separately
+on the tab shell, TitheApp.swift:675-684) presents after a consequence resolves
+(consequenceService.consequencePhase == .confirmed).
+
+While an obligation gates (§5): the Start entry is ABSENT; both SessionService
+entry points refuse; refusals from calendar/watch surface as the Home notice.
 ```
+
+### 4a. `SessionPhase` at a glance (`Tithe/Models/SessionPhase.swift`)
+
+The exit chain's three gates read as ordinary "session paused for review" states on
+every axis except one — this table is the reason `.earlyExitUnlock` needed its own
+case rather than reusing `.active` or `.earlyExitPending` (each column is an
+independently exhaustive, no-`default:` switch on the type, so a new phase must be
+reviewed against all five before it compiles):
+
+| Phase | `isActive` | `shieldsUp` | `carriesLiveActivity` | `isExitChainGate` | `isTerminal` |
+|---|---|---|---|---|---|
+| `.active` | ✓ | ✓ | ✓ | — | — |
+| `.earlyExitUnlock` (commitUnlock) | ✓ | ✓ | ✓ | ✓ | — |
+| `.earlyExitPending` (exitPending) | — | ✓ | ✓ | ✓ | — |
+| `.earlyExitConfirm` (exitConfirm) | — | ✓ | ✓ | ✓ | — |
+| `.earlyExit` | — | — | — | — | ✓ |
+| `.fitnessExitDecision` | — | — | — | — | — |
+| `.fitnessConsequenceActive` | ✓ | ✓ | **—** | — | — |
+| `.fitnessConsequenceCompleted` / `.fitnessConsequenceExpired` | — | — | — | — | ✓ |
+| `.completed` | — | — | — | — | ✓ |
+
+`carriesLiveActivity` is DELIBERATELY narrower than `shieldsUp` on exactly one case:
+`.fitnessConsequenceActive` keeps shields up but drops the Live Activity — "the
+consequence window is an in-app moment," a stated product choice, not an oversight
+(`SessionPhase.swift:151-183`). `shieldsUp` differs from `isActive` on
+`.earlyExitPending`/`.earlyExitConfirm` — shields never come down while the member is
+in either money-review gate, even though the session clock isn't classified
+`isActive` there (`SessionPhase.swift:109-149`).
 
 ## 5. The obligation lifecycle (Witness, Slices 4–5)
 
