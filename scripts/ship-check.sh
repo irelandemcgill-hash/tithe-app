@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1399
+MIN_IOS_TESTS=1430
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1318,6 +1318,55 @@ MIN_BACKEND_TESTS=99
 #   selectedMethod write enabling Continue.
 #   xcresulttool test-results summary: 1399 total (1395 passed, 4 skipped,
 #   0 failed). Floor 1380 -> 1399.
+# 2026-08-31 onboarding-redesign (T7): audit flow restyle + the WANTS
+#   question. Step 0 (controller ruling from T6's review): AX5 simulator walk
+#   of the fork, screenshot-only (no taps) — PASS with NO code change
+#   (screenshot saved to .superpowers/sdd/2026-08-31-onboarding-redesign-plan/
+#   task-7-ax5-fork-01.png): headline/sub/all three cells fully visible, no
+#   clipped text, Continue reachable at AX5 via the existing ScrollView
+#   fallback. Step (a) RATE_OPTS ruling: KEEP the shipped 4-statement x
+#   Never/Rarely/Sometimes/Often ratings engine (AuditResult.ratings:
+#   [String: [Int]]); the node's RATE_OPTS (3-option single pick per
+#   platform) is a data-model rewrite this task is not authorized to make —
+#   only AuditResult.wants is. Adopted only the ratings screen's locked
+#   headline ("What did it give back?"). Full evidence + both option lists
+#   in CopyBank.Audit's own doc comment and task-7-report.md.
+#   AuditResult.wants: [String] added ADDITIVE (custom Codable init(from:)
+#   with decodeIfPresent, since Swift's synthesized Decodable does NOT fall
+#   back to a default for a missing key) — commitments field frozen,
+#   AuditContent.commitments frozen alongside it (both still pinned by the
+#   Task 2 persistence-key-freeze test). AuditFlowView restyled onto
+#   TitheDark/TitheType (migrating off AppColor/AppFont/AppText, Task 4's
+#   precedent): intro (flat gateGround statement, no photo — hand-rolled AX5
+#   ScrollView fallback since it doesn't go through StatementScreen),
+#   platforms/ratings/the WANTS step (new AuditChoiceRow/
+#   AuditDarkSegmentedRating dark checklist components), noted (photo
+#   statement through StatementScreen/StatementChrome, auditNotedBackdrop
+#   mounted true). auditNoted echo-builder (AuditFlowView.notedEchoLine(for:))
+#   is a pure function, wants (canonical AuditContent.wants order, never tap
+#   order — AuditFlowView.orderedWants derives it the same way
+#   orderedSelected already does for platforms) -> the member-facing sub
+#   line; empty wants renders the neutral tail alone (skip path). Retake
+#   flow: restoreIfNeeded() now also hydrates selectedWants from saved.wants
+#   — the SAME AuditFlowView is the retake surface for this model (no
+#   separate retake screen exists for it; AuditPlatformSelectionView/
+#   AuditQuestionView/AuditCommitmentView/AuditRetakeView were checked and
+#   belong to an entirely different reflective-questionnaire system,
+#   AuditService/SchemaV4.AuditResponse — a spec-vs-code correction recorded
+#   in task-7-report.md, left untouched). +31 pins, all NEW: 10 in
+#   AuditResultStoreTests.swift (wants round trip, the legacy-decode named
+#   mutant, empty-defaults-to-[], store round trip, 6 echo-builder pins
+#   incl. the echo-ignores-wants named mutant target and the skip-neutral
+#   case) + 21 in new class AuditFlowCopyTests (OnboardingRedesignCopyTests.
+#   swift): verbatim copy pins, banned-vocabulary sweep, the WANTS
+#   persistence-key freeze (list + echo-phrase map), and source-scan pins for
+#   the WANTS/noted wiring, canonical-order save, commitments-saved-empty,
+#   the retake restore line, and the retired-light-token sweep. Both named
+#   mutants verified live: echo ignoring wants (5 failures) and legacy
+#   decode dropping commitments (3 failures, incl. the named test) — both
+#   reverted, reran green.
+#   xcresulttool test-results summary: 1430 total (1426 passed, 4 skipped,
+#   0 failed). Floor 1399 -> 1430.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
