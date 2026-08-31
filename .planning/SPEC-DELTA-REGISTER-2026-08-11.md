@@ -535,3 +535,14 @@ plan inherits them as locked requirements rather than rediscovering them:
 1. "Session defaults" row.
 2. "Keep it accruing" card.
 3. `endRemainLine`.
+
+## J — Tabs & Surfaces rulings (founder, 2026-08-31, multiple-choice answers)
+
+Recorded in full in `.planning/TABS-SURFACES-RECON-2026-08-31.md`. Register-grade entries:
+
+| ID | Ruling |
+|---|---|
+| J.1 | fitnessExit adopts the comp's 2-card deck (Carry it forward / Keep reclaiming); charity relocates to obDebtSettle. Engine re-route staged as a proposal (money-path adjacent). |
+| J.2 | **Community: founder overrides the round-3 CMO curated-model ruling** — the comp's peer-shared-moments feed comes into v1 scope. The CMO curated ruling is SUPERSEDED. |
+| J.3 | schedPerm: banner ruling retired; comp's full-screen permission takeover ships with the week-view rebuild. |
+| J.4 | setData: derivative screen built in-house now; "Export everything" is an honest support-mail request for v1; real JSON export post-submission. |
