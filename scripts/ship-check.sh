@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1321
+MIN_IOS_TESTS=1325
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1195,6 +1195,15 @@ MIN_BACKEND_TESTS=99
 #   testGoBackButtonReadsKeepReclaiming (FitnessExitDecisionCopyTests).
 #   xcresulttool test-results summary on the tree at cdf3f81: 1321 total
 #   (1317 passed, 4 skipped, 0 failed). Floor 1317 -> 1321.
+# 2026-08-31 onboarding-redesign (T1: theDeal headline, the recorded miss):
+#   +4 pins, all NEW — TheDealHeadlineCopyTests.testHeadlineIsPinnedVerbatim,
+#   testHeadlineCapitalizesTheValueNoun, testHeadlineNeverUsesBannedVocabulary,
+#   testScreen6CUsesTheCopyBankHeadline (new file OnboardingRedesignCopyTests.swift).
+#   T2 (eight imagery slots) added zero test methods — it extended two
+#   existing ImagerySlotRegistryTests methods (the order pin and the
+#   contract-values pin) with more assertions, not new cases. xcresulttool
+#   test-results summary on the tree at 82a3fa6: 1325 total (1321 passed,
+#   4 skipped, 0 failed). Floor 1321 -> 1325.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
