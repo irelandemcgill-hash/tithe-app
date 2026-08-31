@@ -2274,4 +2274,46 @@ enum CopyBank {
         static let headline = "Your Tithe."
     }
 
+    // ============================================================
+    // Onboarding Redesign, Task 4 — the thesis/problem/tagline statement
+    // trio (spec §3 "Locked copy adoption", verbatim from
+    // `Tithe Prototype.dc.html`'s `thesis`/`problem`/`tagline` node objects,
+    // cross-checked against the recon doc's "Key per-screen locked copy").
+    // All three share the node family's own CTA, "Continue".
+    //
+    // thesis DROPS the shipped screen's extra sub ("For once, you get to
+    // set it.") and eyebrow ("No account needed yet.") — neither exists on
+    // the node, which carries only a headline and a CTA (spec §3: "thesis
+    // drops the shipped extra sub/eyebrow"). The shipped CTA "Begin" is
+    // also replaced — the node's own thesis CTA is "Continue", matching
+    // problem/tagline and the shared statement grammar.
+    //
+    // problem GAINS a true sub line. The shipped screen ran two
+    // headline-register lines with no distinct sub at all
+    // ("Every app on your phone was designed by someone" / "who knows
+    // exactly what your attention is worth."); the node instead carries
+    // ONE headline plus a separate sub-register line (spec §3: "problem
+    // gains its sub line").
+    //
+    // tagline's headline was already verbatim-correct on the shipped
+    // screen (spec §3: "tagline headline already matches") — only the
+    // CTA/structure move onto the shared scaffold, the string itself is
+    // unchanged.
+    // pending review
+    enum Thesis {
+        static let headline = "Your attention has a price."
+        static let cta = "Continue"
+    }
+
+    enum Problem {
+        static let headline = "Every app was designed by someone who profits when you stay."
+        static let sub = "They set the price. You have been paying it."
+        static let cta = "Continue"
+    }
+
+    enum Tagline {
+        static let headline = "With Tithe, you get to set the price."
+        static let cta = "Continue"
+    }
+
 }

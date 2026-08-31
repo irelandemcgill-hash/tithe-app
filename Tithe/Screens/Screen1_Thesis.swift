@@ -1,104 +1,82 @@
 import SwiftUI
 
-// MARK: - Screen 1 — Welcome (UI 2.0 — 00_Welcome, pearl hero)
+// MARK: - Screen 1 — Thesis (Onboarding Redesign Task 4, spec §3/§4)
 //
-// The pearl→graphite metallic ground with the champagne monogram+wordmark lockup
-// centered at top; a champagne UPPERCASE headline + sentence-case promise lower-left;
-// a ghost (outline) BEGIN on the dark lower third; tracked-caps reassurance below.
-// The ground is the `welcomeBackdrop` imagery slot (founder ruling R9), rendered
-// through `EditorialImageView`; its backdrop scrim holds the measured AA floor at
-// every height, so the champagne/cream type reads over ANY rotated photograph.
-// Copy: LOCKED v2 doc. Staggered ease-out reveal (AppMotion); BEGIN uses the 2.0
-// motion press (AppPressStyle). Reduce Motion shows all at once.
+// Rebuilt on the shared `StatementScreen` scaffold (Task 3): the full-bleed
+// `welcomeBackdrop` photo ground, a `Thirds.lower`-anchored headline, and one
+// filled "Continue" CTA — the same photo-statement grammar every other node
+// in `Tithe Prototype.dc.html`'s `statement: true` family shares. Copy is the
+// node's own verbatim (case 'thesis'): headline only, no sub, no eyebrow —
+// the shipped v2 screen's extra promise-register sub line and its
+// no-account-needed reassurance eyebrow neither one exists on the node, and
+// both are DROPPED here (spec §3: "thesis drops the shipped extra
+// sub/eyebrow"). The shipped CTA "Begin" is likewise replaced with the
+// node's own "Continue", matching problem/tagline's CTA and the shared
+// statement grammar.
+//
+// The pearl→graphite hero, wordmark lockup, and staggered multi-line reveal
+// belonged to the pre-redesign "Welcome" treatment; none of it survives in
+// the node's markup — every `statement: true` node renders through ONE
+// shared block (photo + headline [+ sub] + button), and none of them carries
+// a wordmark/monogram field (`ImagerySlot.swift`'s own registry note on the
+// eight statement slots; verified against the node objects directly).
+//
+// `welcomeBackdrop` is the SAME slot the pre-redesign screen already
+// rendered (`ImagerySlot.swift`'s "welcomeBackdrop LIVE... Screen1_Thesis"
+// note) — "re-pointed" (task brief) means this scaffold now composes it,
+// not a new slot; `mounted` was already `true` and stays that way.
+//
+// Entrance: one quiet opacity fade for the whole content stack, the same
+// posture `SessionCompleteView` uses for this exact scrim family ("stated,
+// never staged in phases") — the new content is one headline and one CTA,
+// not three staggered reveals. Respects Reduce Motion via `TitheAnimation
+// .motion`.
+//
+// Routing UNCHANGED (spec §7's own refusal: "never touch routing").
+// `state.advance()` on the CTA is the same call the shipped screen made.
+// `OnboardingScreen.thesis.showsBackButton` is `false` (entry screen) and
+// the node's own `back: false` agrees — no back control here.
 
 struct Screen1_Thesis: View {
     @EnvironmentObject var state: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var headlineShown = false
-    @State private var bodyShown = false
-    @State private var actionShown = false
+    @State private var contentRevealed = false
 
     var body: some View {
-        ZStack {
-            // Statement ground (designer boards — statements are dark), now the
-            // `welcomeBackdrop` imagery slot (founder ruling R9) rendered through
-            // the one sanctioned component: full-bleed fill, focal 0.50/0.40,
-            // backdrop scrim whose every stop holds the AA floor — this surface
-            // lays copy low AND its lockup high, so no band is exempt. The slot
-            // resolves fresh remote -> last cached -> bundled, which makes this
-            // the surface a founder console rotation reaches without a release.
-            // Before the mount the ground was `AppGradient.slate` (flat
-            // #271B1B). The bundled default is now the founder's INTERIM
-            // blue-suede photograph (2026-08-12, explicitly not final — see
-            // INTERIM-PLACEHOLDER.md in the imageset); the backdrop scrim's
-            // measured AA floor is what keeps the cream type legible over it,
-            // and over any rotation that follows. AuditFlowView still uses
-            // AppGradient.slate — the two dark statement screens sit on
-            // different grounds until that follow-up (task #48) lands.
-            EditorialImageView(slot: .welcomeBackdrop)
-                .ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                // Monogram + wordmark lockup, centered at top (cream on espresso).
-                WordmarkLockup(color: AppColor.cream, height: 72)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, Space.top)
-
-                Spacer()
-
-                VStack(alignment: .leading, spacing: Space.lg) {
-                    // The fact — loud register, champagne, lower-left. Sized 40 (not the
-                    // displayHero 46 token) so Archivo Black holds the mockup's 2-line break.
-                    Text("YOUR ATTENTION\nHAS A PRICE.")
-                        .font(.custom(AppFont.blackFace, size: 40))
-                        .tracking(AppFont.Track.displayHero)
-                        .foregroundColor(AppColor.cream)      // cream on espresso ground
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .minimumScaleFactor(0.75)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                        .appReveal(headlineShown)
-
-                    // The promise — quiet sentence-case counterpoint. Vertical
-                    // fixedSize so height compression at accessibility sizes
-                    // wraps the line instead of truncating it ("For once, you
-                    // g…" at AX5 — 2026-07-08 sweep, F5).
-                    Text("For once, you get to set it.")
-                        .font(AppFont.bodyLarge)
-                        .foregroundColor(AppColor.cream72)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .appReveal(bodyShown)
-
-                    VStack(spacing: Space.sm) {
-                        GhostPill(title: "Begin", surface: .dark) { state.advance() }
-                            .accessibilityHidden(!actionShown)
-                        // Sign-in is deferred — reassure up front (tracked caps).
-                        // Same F5 wrap-not-truncate treatment as the promise line.
-                        AppText.eyebrow("No account needed yet.", color: AppColor.cream40)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .accessibilityHidden(!actionShown)
-                    }
-                    .padding(.top, Space.md)
-                    .appReveal(actionShown)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, Space.xl)
-            .padding(.bottom, Space.xxl)
+        StatementScreen(slot: .welcomeBackdrop) {
+            StatementHeadline(CopyBank.Thesis.headline)
+        } cta: {
+            continueCTA
         }
-        .onAppear {
-            if reduceMotion {
-                headlineShown = true; bodyShown = true; actionShown = true
-                return
-            }
-            // Strong ease-out (AppMotion) — entrances start fast. Dramatic delays
-            // kept (Welcome is a rare, first-impression beat where delight is allowed).
-            withAnimation(AppMotion.easeOut(0.5).delay(0.2)) { headlineShown = true }
-            withAnimation(AppMotion.easeOut(0.5).delay(0.7)) { bodyShown = true }
-            withAnimation(AppMotion.easeOut(0.5).delay(1.1)) { actionShown = true }
+        .opacity(contentRevealed ? 1 : 0)
+        .accessibilityHidden(!contentRevealed)
+        .onAppear(perform: reveal)
+    }
+
+    private func reveal() {
+        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
+            contentRevealed = true
         }
+    }
+
+    // MARK: - CTA (filled pill, TitheDark family — matches the node's
+    // default dark-ground CTA colors, ctaBg #A8C8E6 / ctaInk #1E1515,
+    // exactly `TitheDark.blue`/`TitheDark.inkOnBlue`; sentence case, not
+    // tracked caps, same posture `SessionCompleteView.doneButton` and
+    // `ExitConfirmView`'s filled CTA hold for this same token pair).
+
+    private var continueCTA: some View {
+        Button {
+            state.advance()
+        } label: {
+            Text(CopyBank.Thesis.cta)
+                .font(TitheType.ctaLabel15)
+                .foregroundColor(TitheDark.inkOnBlue)
+                .frame(maxWidth: .infinity, minHeight: 58)
+                .background(TitheDark.blue, in: Capsule())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
     }
 }
 

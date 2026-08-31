@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1342
+MIN_IOS_TESTS=1358
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1228,6 +1228,23 @@ MIN_BACKEND_TESTS=99
 #   precedent for this same TitheType.statement38 role). xcresulttool test-results
 #   summary on the tree at 0bf7804: 1342 total (1338 passed, 4 skipped, 0 failed).
 #   Floor 1338 -> 1342.
+# 2026-08-31 onboarding-redesign (T4: thesis/problem/tagline on the statement
+#   scaffold): +16 pins, all NEW, new class StatementTrioCopyTests
+#   (OnboardingRedesignCopyTests.swift) — CopyBank.Thesis/Problem/Tagline
+#   verbatim pins (headline/sub/cta) + banned-vocabulary sweeps + the
+#   capitalization-law pin on Tagline's "Tithe"; source-scan pins that each
+#   rebuilt screen actually composes through StatementScreen/StatementHeadline/
+#   StatementSub and the CopyBank symbols (not a raw literal or the retired
+#   GhostPill/AppText chrome) — testScreen2RendersBothTheHeadlineAndTheSub
+#   ThroughCopyBank is this task's named mutant (Screen2_Problem's
+#   StatementSub(CopyBank.Problem.sub) line removed -> dies, verified live,
+#   reverted byte-identical); routing-wiring pins (state.advance()/goBack()
+#   unchanged, thesis has no back call). T4 also flipped
+#   problemBackdrop/taglineBackdrop from mounted:false to mounted:true in
+#   ImagerySlot.swift (ImagerySlotTests' two mounted assertions + the mount-
+#   inventory literal retargeted in place, zero new test methods there).
+#   xcresulttool test-results summary: 1358 total (1354 passed, 4 skipped,
+#   0 failed). Floor 1342 -> 1358.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }

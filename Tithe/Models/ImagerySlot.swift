@@ -181,11 +181,15 @@ enum ImagerySlot: String, CaseIterable {
     /// order pin mirrors this declaration order. All eight are `statement:
     /// true` nodes sharing the comp's ONE `hasPhoto` block — see `.bottomUpFade`
     /// below for why they reuse that scrim rather than adding eight
-    /// near-duplicate cases. `mounted: false` for all eight: this is the
-    /// registry only — the StatementScreen scaffold and the screens that
-    /// consume it (plan Tasks 3-7) mount each in the same change that puts a
+    /// near-duplicate cases. `mounted: false` for all eight at registration
+    /// (Task 2) — the StatementScreen scaffold and the screens that consume
+    /// it (plan Tasks 3-7) mount each in the same change that puts a
     /// surface behind it, the same discipline `commitPathFuture` etc. held
-    /// between Task 5 (registry) and Task 7 (mount).
+    /// between Task 5 (registry) and Task 7 (mount). UPDATED Task 4:
+    /// `problemBackdrop`/`taglineBackdrop` flip to `mounted: true` —
+    /// `Screen2_Problem`/`Screen4_Tagline` render them through
+    /// `StatementScreen`. The remaining six stay `false` until their own
+    /// tasks land.
     case problemBackdrop
     case taglineBackdrop
     case howItWorksBackdrop
@@ -527,13 +531,13 @@ struct ImagerySlotContract: Equatable {
             geometry: .fill, focalX: 0.50, focalY: 0.50,
             defaultAssetName: "problemBackdrop-default",
             scrim: .bottomUpFade,
-            mounted: false
+            mounted: true    // Screen2_Problem (Onboarding Redesign Task 4), via StatementScreen -> EditorialImageView.
         ),
         .taglineBackdrop: ImagerySlotContract(
             geometry: .fill, focalX: 0.50, focalY: 0.50,
             defaultAssetName: "taglineBackdrop-default",
             scrim: .bottomUpFade,
-            mounted: false
+            mounted: true    // Screen4_Tagline (Onboarding Redesign Task 4), via StatementScreen -> EditorialImageView.
         ),
         .howItWorksBackdrop: ImagerySlotContract(
             geometry: .fill, focalX: 0.50, focalY: 0.50,

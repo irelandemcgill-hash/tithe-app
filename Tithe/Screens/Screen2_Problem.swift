@@ -1,85 +1,101 @@
 import SwiftUI
 
-// MARK: - Screen 2 — Problem (UI 2.0 — 01_Problem, the lone red field)
+// MARK: - Screen 2 — Problem (Onboarding Redesign Task 4, spec §3/§4)
 //
-// The one full-bleed campaign-RED gradient in the whole app (never appears in the
-// running app). Cream wordmark; a single two-tone indictment in loud Black caps
-// (cream → cream72); one ghost CTA. The 2.0 set collapses this to ONE screen
-// (the old "205" stat beat is retired). Copy: LOCKED v2 doc.
-// Staggered ease-out reveal (AppMotion, fade + subtle rise); Reduce Motion shows all at once.
+// Rebuilt on the shared `StatementScreen` scaffold: the full-bleed
+// `problemBackdrop` photo ground — replacing the shipped campaign-RED flat
+// gradient, one of the scaffold's seven target nodes (spec §4: "problem ...
+// → full-bleed photo statement grammar") — a headline, a NEW sub line, and
+// one filled "Continue" CTA.
+//
+// Copy is the node's own verbatim (`Tithe Prototype.dc.html`, case
+// 'problem'): the shipped screen ran TWO headline-register lines split
+// across an indictment and its object, with no distinct sub register at
+// all; the node instead carries ONE headline plus a DISTINCT sub-register
+// line — spec §3's "problem gains its sub line".
+//
+// `problemBackdrop` was registered `mounted: false` in `ImagerySlot.swift`
+// (Task 2, registry-only) — flipped to `true` here in the same change that
+// mounts it, the discipline that file's own doc comment calls for
+// (`ImagerySlotTests` retargeted accordingly, same commit).
+//
+// Entrance: one quiet opacity fade for the whole content stack, same
+// posture as `Screen1_Thesis`'s rebuild and `SessionCompleteView`'s
+// precedent. Respects Reduce Motion.
+//
+// Routing UNCHANGED: `state.advance()` / `state.goBack()` are the same
+// calls the shipped screen made. `OnboardingScreen.problem.showsBackButton`
+// is `true`, and the node's own markup agrees (no `back: false` on this
+// node, so the design tool's `showBack: d.back !== false` default holds) —
+// a back chevron is composed here as a sibling overlay, since the
+// scaffold's content/CTA column starts low on the frame and top chrome is
+// not part of that column (same posture `CommitPathsView.headerRow` holds
+// for its own TitheDark-token back chevron).
 
 struct Screen2_Problem: View {
     @EnvironmentObject var state: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var line1Visible = false
-    @State private var line2Visible = false
-    @State private var actionVisible = false
+    @State private var contentRevealed = false
 
     var body: some View {
-        ZStack {
-            AppGradient.campaignRed.ignoresSafeArea()
-
-            // Scroll container (2026-07-08 AX5 sweep, F3): the fixed layout
-            // blocked onboarding at screen 2 — headline into the Dynamic
-            // Island, Continue below the fold. House pattern (ExitConfirmView):
-            // minHeight pins the content to the viewport at standard sizes so
-            // the Spacer keeps today's exact composition (basedOnSize = no
-            // scroll, no bounce there); at accessibility sizes the content
-            // grows past the viewport and simply scrolls.
-            GeometryReader { geo in
-                ScrollView(showsIndicators: false) {
-                    problemContent
-                        .frame(minHeight: geo.size.height)
+        ZStack(alignment: .topLeading) {
+            StatementScreen(slot: .problemBackdrop) {
+                VStack(alignment: .leading, spacing: 16) {
+                    StatementHeadline(CopyBank.Problem.headline)
+                    StatementSub(CopyBank.Problem.sub)
                 }
-                .scrollBounceBehavior(.basedOnSize)
+            } cta: {
+                continueCTA
             }
+
+            backButton
         }
-        .onAppear {
-            if reduceMotion {
-                line1Visible = true; line2Visible = true; actionVisible = true
-                return
-            }
-            withAnimation(AppMotion.easeOut(0.5).delay(0.35)) { line1Visible = true }
-            withAnimation(AppMotion.easeOut(0.5).delay(0.9)) { line2Visible = true }
-            withAnimation(AppMotion.easeOut(0.5).delay(1.6)) { actionVisible = true }
+        .opacity(contentRevealed ? 1 : 0)
+        .accessibilityHidden(!contentRevealed)
+        .onAppear(perform: reveal)
+    }
+
+    private func reveal() {
+        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
+            contentRevealed = true
         }
     }
 
-    private var problemContent: some View {
-            VStack(spacing: 0) {
-                PageHeader(surface: .dark, onBack: { state.goBack() })
-                    .padding(.top, Space.top)
+    // MARK: - Back chevron (sibling overlay, top-leading — TitheDark family,
+    // same 44x44 target and `PressOpacityStyle(pressedOpacity: 0.6)` the
+    // house `PageHeader`/`CommitPathsView.headerRow` chevrons already use).
 
-                Spacer()
+    private var backButton: some View {
+        Button {
+            state.goBack()
+        } label: {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundColor(TitheDark.ink80)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .accessibilityLabel("Back")
+        .padding(.leading, 8)
+        .padding(.top, 8)
+    }
 
-                VStack(alignment: .leading, spacing: Space.sm) {
-                    AppText.displaySection("Every app on your phone was designed by someone", color: AppColor.cream)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .appReveal(line1Visible)
+    // MARK: - CTA (filled pill, TitheDark family — see Screen1_Thesis's
+    // matching comment for the color-token derivation from the node).
 
-                    AppText.displaySection("who knows exactly what your attention is worth.", color: AppColor.cream72)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .appReveal(line2Visible)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                // Dynamic-Type cap on the display block only (AppDesignSystem
-                // Rule #10, Screen1_Thesis's approach) — the 28pt section face
-                // still doubles at the cap; beyond it the scroll container
-                // carries reachability. No effect at standard sizes.
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-
-                Spacer().frame(height: Space.lg)
-
-                GhostPill(title: "Continue", surface: .dark) { state.advance() }
-                    .appReveal(actionVisible)
-                    .accessibilityHidden(!actionVisible)
-            }
-            .padding(.horizontal, Space.xl)
-            .padding(.bottom, Space.xxl)
+    private var continueCTA: some View {
+        Button {
+            state.advance()
+        } label: {
+            Text(CopyBank.Problem.cta)
+                .font(TitheType.ctaLabel15)
+                .foregroundColor(TitheDark.inkOnBlue)
+                .frame(maxWidth: .infinity, minHeight: 58)
+                .background(TitheDark.blue, in: Capsule())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
     }
 }
 

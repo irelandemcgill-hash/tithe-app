@@ -627,7 +627,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(problem.focalY, 0.50, accuracy: 0.0001)
         XCTAssertEqual(problem.scrim, .bottomUpFade)
         XCTAssertEqual(problem.defaultAssetName, "problemBackdrop-default")
-        XCTAssertFalse(problem.mounted, "Task 2 is registry-only — no surface renders this slot yet")
+        XCTAssertTrue(problem.mounted, "Screen2_Problem (Task 4) renders this slot through StatementScreen")
 
         let tagline = ImagerySlot.taglineBackdrop.contract
         XCTAssertEqual(tagline.geometry, .fill)
@@ -635,7 +635,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(tagline.focalY, 0.50, accuracy: 0.0001)
         XCTAssertEqual(tagline.scrim, .bottomUpFade)
         XCTAssertEqual(tagline.defaultAssetName, "taglineBackdrop-default")
-        XCTAssertFalse(tagline.mounted)
+        XCTAssertTrue(tagline.mounted, "Screen4_Tagline (Task 4) renders this slot through StatementScreen")
 
         let howItWorks = ImagerySlot.howItWorksBackdrop.contract
         XCTAssertEqual(howItWorks.geometry, .fill)
@@ -716,7 +716,13 @@ final class ImagerySlotRegistryTests: XCTestCase {
     /// commitReviewGround join the list (CommitPathsView/CommitReviewView).
     /// UPDATED Task 8: shieldPhotoGround joins the list (ActiveSessionView).
     /// UPDATED Task 11: sessionCompleteGround joins the list
-    /// (SessionCompleteView) — every slot in the registry is now mounted.
+    /// (SessionCompleteView) — every slot in the registry was mounted at
+    /// that point. UPDATED Onboarding Redesign Task 2: eight new
+    /// registry-only slots landed `mounted: false` (no surface yet), so the
+    /// "every slot" statement above no longer holds. UPDATED Task 4:
+    /// problemBackdrop/taglineBackdrop join the list
+    /// (Screen2_Problem/Screen4_Tagline); the remaining six of the eight
+    /// stay unmounted until their own tasks land.
     /// The literal's ORDER mirrors the enum's declaration order, which
     /// `allCases` follows; reorder the enum and this pin fails for a reason
     /// that looks like a mount bug and is not.)
@@ -728,7 +734,10 @@ final class ImagerySlotRegistryTests: XCTestCase {
              .manifestoBeat4, .manifestoBeat5,
              .signinBackdrop,
              .commitPathFuture, .commitPathFitness, .commitPathPhilanthropy,
-             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround]
+             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround,
+             // Onboarding Redesign Task 4: Screen2_Problem/Screen4_Tagline
+             // mount these two through StatementScreen.
+             .problemBackdrop, .taglineBackdrop]
         )
     }
 
