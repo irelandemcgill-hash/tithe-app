@@ -535,3 +535,10 @@ plan inherits them as locked requirements rather than rediscovering them:
 1. "Session defaults" row.
 2. "Keep it accruing" card.
 3. `endRemainLine`.
+
+## 2026-08-31 — Imagery finals: founder-provided (ruling)
+Quotable: "I will provide the assets. No need to create new ones." The tithe-imagery
+candidate-batch track for the two new onboarding scenes (fork/celebration; audit-noted)
+is STOOD DOWN — no generation, no top-up needed. Founder delivers final photography;
+prototype placeholders ship as dev defaults until swap-in (imagery gate ~Sept 12).
+Drop point: /Users/irelandmcgill/Tithe/imagery-finals/ (slot-named files preferred).
