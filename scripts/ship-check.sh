@@ -1182,10 +1182,19 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1317
+MIN_IOS_TESTS=1321
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
+# 2026-08-31 audit-deltas (T1-T3: manifesto CTA, ledger tone neutralization,
+#   fitness exit label): +4 pins — testTheCTAMorphsOnlyOnTheFinalBeat and
+#   testChromeStringsArePinned were rewritten in place (no count change);
+#   NEW: testOutcomeToneColorsAreNeutralizedPerTheAug30Audit,
+#   testNoOutcomeToneEverResolvesToDestructive,
+#   testCreamLadderTonesNeverResolveToSuccess (LedgerViewTests), and
+#   testGoBackButtonReadsKeepReclaiming (FitnessExitDecisionCopyTests).
+#   xcresulttool test-results summary on the tree at cdf3f81: 1321 total
+#   (1317 passed, 4 skipped, 0 failed). Floor 1317 -> 1321.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
