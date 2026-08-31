@@ -572,3 +572,9 @@ Specs revised in place the same day; this section is the ruling record.
 | K.10 | Gate invariant corrected: VISUAL-SYSTEM fidelity (tokens/hierarchy/spacing/components + representative-device screenshots + accessibility), not literal CSS transcription. Native behavior (Dynamic Type, safe areas) outranks literal CSS. |
 | K.11 | "terms" naming guard: architectural names stay neutral (sessionBinding); user-facing "terms" strings pinned as one-string swaps pending the product-noun decision. |
 | K.12 | Ledger "Lapsed" flagged as judgment outlier: build with "Unresolved" as the user-facing working candidate, loose-pinned for a one-string gate decision; Lapsed/debt-settle stay internal. |
+
+**K-approval (2026-08-31), quotable:** *"approved. please continue progressing forward"* — the
+founder approves BOTH revised slice specs (tabs-surfaces + worthy-habits, as corrected under §K)
+after the twelve-flag review. Plan-review items still owed to the founder before the relevant
+implementer dispatches: the J.1 charity re-route routing diff (Tabs), and the R-H1 ceiling number
+confirmation (Habits, default 10 minutes).
