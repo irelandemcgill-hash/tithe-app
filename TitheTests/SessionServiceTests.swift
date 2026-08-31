@@ -471,6 +471,38 @@ final class SessionServiceTests: XCTestCase {
         XCTAssertEqual(mockStore.recordedSessions.count, 0, "Should not record any sessions")
     }
 
+    // MARK: - Test 20: expireStaleFitnessDebtIfNeeded() no longer deletes (Tabs & Surfaces Task 1)
+
+    /// audit-P1 (build 24) made this method's detection guard work — it reads
+    /// `loadStoredDebt()` (unfiltered) rather than the `isActive`-filtered
+    /// accessor, so a debt past `endDate` is actually seen — and then it
+    /// DELETED that debt, because at the time nothing else could ever end a
+    /// lingering one. Task 1 keeps the detection fix and removes the
+    /// deletion: `obDebtSettle` is the resolution path now, and deleting the
+    /// debt again here would reintroduce the exact "lingered forever, no way
+    /// to resolve it" shape audit-P1 fixed — just moved from "never expires"
+    /// to "expires by silently vanishing before it's ever settled."
+    ///
+    /// Named mutant (Task 1, Mutant A): reverting the method body to
+    /// `AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)`
+    /// makes this assertion fail.
+    func testExpireStaleFitnessDebtIfNeeded_pastEndDate_debtSurvives() {
+        let stale = FitnessDebt(
+            goalType: .steps, originalGoal: 8_000, completedProgress: 3_000,
+            startDate: Calendar.current.startOfDay(for: Date().addingTimeInterval(-5 * 86_400)),
+            weeklyBreakCount: 1
+        )
+        let data = try! JSONEncoder().encode(stale)
+        AppGroup.defaults.set(data, forKey: AppGroup.Keys.activeFitnessDebt)
+        defer { AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt) }
+
+        XCTAssertTrue(Date() >= stale.endDate, "precondition: the 2-day window has closed")
+        service.expireStaleFitnessDebtIfNeeded()
+
+        XCTAssertNotNil(FitnessDebtManager.loadStoredDebt(),
+                        "a debt past its 2-day earn-back window is carried indefinitely, not deleted")
+    }
+
     // MARK: - Shield restore failure (launch-readiness audit P1)
 
     /// A session must never resume without app blocking. It previously logged the

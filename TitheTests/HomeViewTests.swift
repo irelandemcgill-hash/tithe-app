@@ -247,8 +247,7 @@ final class HomeViewTests: XCTestCase {
                        "a non-imminent upcoming session is context, not a countdown")
         XCTAssertEqual(state(unreadable: true), .unreadable, "ledgerUnreadable ← store.isUnreadable")
         XCTAssertEqual(state(empty: true), .empty, "noHistory ← reclaimed.isEmpty")
-        // Standing is a SECTION, not a page state (§8.7) — and an expired
-        // debt is not a standing at all.
+        // Standing is a SECTION, not a page state (§8.7).
         let debt = FitnessDebt(goalType: .steps, originalGoal: 10_000,
                                completedProgress: 7_000,
                                startDate: tuesdayMorning.addingTimeInterval(-3_600),
@@ -258,12 +257,27 @@ final class HomeViewTests: XCTestCase {
             isShieldAuthorized: true, phase: .idle, upcoming: nil, debt: debt,
             ledgerUnreadable: false, reclaimedIsEmpty: false, now: tuesdayMorning)
         XCTAssertEqual(inputs.fitnessStanding, .carried, "an open window carries")
-        let expired = HomeView.makeInputs(
+        // CORRECTED 2026-08-31 (Tabs & Surfaces Task 1): this used to assert
+        // `.none` here — "a closed window is no standing, the card must not
+        // outlive the obligation." That was the pre-Task-1 design, where
+        // `expireStaleFitnessDebtIfNeeded` deleted the debt at `endDate`. Task
+        // 1 stops that deletion on purpose: the debt now stays `.carried`
+        // past its 2-day earn-back window, all the way to the Day-10
+        // escalation (`FitnessDebt.alertThresholdDays`), where it becomes
+        // `.alert` instead of disappearing. A debt past `endDate` but before
+        // day 10 is still a standing.
+        let pastEndDateBeforeDayTen = HomeView.makeInputs(
             isShieldAuthorized: true, phase: .idle, upcoming: nil, debt: debt,
             ledgerUnreadable: false, reclaimedIsEmpty: false,
             now: debt.endDate.addingTimeInterval(60))
-        XCTAssertEqual(expired.fitnessStanding, FitnessStandingKind.none,
-                       "a closed window is no standing — the card must not outlive the obligation")
+        XCTAssertEqual(pastEndDateBeforeDayTen.fitnessStanding, .carried,
+                       "the 2-day window closing no longer clears the standing — it carries until Day 10")
+        let pastDayTen = HomeView.makeInputs(
+            isShieldAuthorized: true, phase: .idle, upcoming: nil, debt: debt,
+            ledgerUnreadable: false, reclaimedIsEmpty: false,
+            now: debt.startDate.addingTimeInterval(Double(FitnessDebt.alertThresholdDays) * 86_400 + 60))
+        XCTAssertEqual(pastDayTen.fitnessStanding, .alert,
+                       "past the Day-10 threshold, the standing escalates rather than vanishing")
     }
 
     // MARK: - (c) The standard module through the full wiring
@@ -411,9 +425,11 @@ final class HomeViewTests: XCTestCase {
 
     /// Cards state delivered-against-owed from the debt's own arithmetic; a
     /// compound debt carries BOTH metrics (the dashboard line's audited
-    /// understatement, not repeated); a closed window or zero gap cards
-    /// nothing. Named mutant: `standingCards` answering for an expired debt
-    /// dies on the closed-window row.
+    /// understatement, not repeated); a debt past the Day-10 alert threshold
+    /// or a zero gap cards nothing. Named mutant (Task 1, Mutant C):
+    /// `standingCards`'s guard reverted to `now < debt.endDate` dies on the
+    /// "day 5" row below — a debt past its 2-day window but before Day 10
+    /// would stop rendering its carried card.
     func testStandingCardsAreHonestAboutTheDebtWindow() {
         let start = tuesdayMorning.addingTimeInterval(-3_600)
         let debt = FitnessDebt(
@@ -440,10 +456,24 @@ final class HomeViewTests: XCTestCase {
         }
         XCTAssertEqual(secondaryText, "5 of 10 min")
 
-        XCTAssertTrue(HomeView.standingCards(
+        // CORRECTED 2026-08-31 (Tabs & Surfaces Task 1): this used to assert
+        // an empty result right after `endDate` — "the standing must not
+        // outlive the obligation." Task 1 removes the delete-on-`endDate`
+        // behavior on purpose, so the card now survives the 2-day window and
+        // keeps rendering through Day 5, Day 9, right up to (not including)
+        // the Day-10 escalation, where `.alert` takes over instead.
+        XCTAssertFalse(HomeView.standingCards(
             debt: debt, deliveredPrimary: 0, deliveredSecondary: 0,
             now: debt.endDate.addingTimeInterval(1)
-        ).isEmpty, "a closed window cards NOTHING — the standing must not outlive the obligation")
+        ).isEmpty, "the 2-day window closing no longer clears the card — it carries toward Day 10")
+        XCTAssertFalse(HomeView.standingCards(
+            debt: debt, deliveredPrimary: 0, deliveredSecondary: 0,
+            now: debt.startDate.addingTimeInterval(5 * 86_400)
+        ).isEmpty, "day 5 — past the 2-day window, before Day 10 — still carries its card")
+        XCTAssertTrue(HomeView.standingCards(
+            debt: debt, deliveredPrimary: 0, deliveredSecondary: 0,
+            now: debt.startDate.addingTimeInterval(Double(FitnessDebt.alertThresholdDays) * 86_400)
+        ).isEmpty, "at the Day-10 threshold the detailed card yields to the alert card instead")
         XCTAssertTrue(HomeView.standingCards(
             debt: nil, deliveredPrimary: 0, deliveredSecondary: 0, now: tuesdayMorning
         ).isEmpty)
@@ -455,6 +485,35 @@ final class HomeViewTests: XCTestCase {
         XCTAssertTrue(HomeView.standingCards(
             debt: clean, deliveredPrimary: 0, deliveredSecondary: 0, now: tuesdayMorning
         ).isEmpty, "a zero gap is nothing owed — no card manufactured for symmetry (§8.2)")
+    }
+
+    /// The Day-10 alert card's own arithmetic (Task 1): one card, the primary
+    /// metric's whole remaining gap (not the daily carried figure `.carried`
+    /// shows), and `daysCarried` counts UP from `startDate` with no ceiling —
+    /// unlike `standingCards`' `daysLeft`, which counts down and caps at
+    /// `FitnessDebt.carryForwardDays`.
+    func testAlertStandingStatesTheWholeGapAndDaysCarriedGrowsUnbounded() {
+        let start = tuesdayMorning.addingTimeInterval(
+            -Double(FitnessDebt.alertThresholdDays) * 86_400 - 5 * 3_600
+        )
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 10_000, completedProgress: 7_000,
+            startDate: start, weeklyBreakCount: 1
+        )
+        guard case let .alert(remainingText, window) = HomeView.alertStanding(debt: debt) else {
+            return XCTFail("alertStanding always renders the .alert case")
+        }
+        XCTAssertEqual(remainingText, "3,000 steps",
+                       "states the whole remaining gap, not the per-day carried figure")
+        // `alertStanding` reads the live clock (matches the plan's own
+        // interface — `daysCarried(debt, now: Date())`, not an injected
+        // `now`), so this asserts the GRAMMAR rather than pinning a count
+        // that would race a second, independent `Date()` call.
+        XCTAssertTrue(window.hasPrefix("carried "), "comp grammar: \"carried N days\"")
+        XCTAssertTrue(window.hasSuffix(" day") || window.hasSuffix(" days"))
+
+        XCTAssertEqual(HomeView.daysCarried(debt, now: start.addingTimeInterval(15 * 86_400)), 15,
+                       "day count keeps climbing well past carryForwardDays and past alertThresholdDays")
     }
 
     // MARK: - Unsettled standing line (Ruling A, §8.6)

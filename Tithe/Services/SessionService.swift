@@ -1671,25 +1671,40 @@ final class SessionService: ObservableObject {
     /// read a real target instead of zeros. No-op unless the user's method is
     /// `.wellbeing`. Current progress starts at 0 — the earn-back polling loop
     /// updates it once the user chooses to earn their way back in.
-    /// Clears a carried fitness debt whose window has closed (build 24 —
-    /// nothing consumed or expired the debt before; it lingered forever).
+    /// No longer deletes a carried fitness debt once its 2-day earn-back window
+    /// closes (Tabs & Surfaces, Task 1 — supersedes the build-24/audit-P1 fix
+    /// below, which is corrected here, visibly, rather than silently edited).
+    ///
+    /// audit-P1's diagnosis stands: `activeFitnessDebt`/`loadActiveDebt` filter on
+    /// `isActive` (now < endDate), so reading THROUGH that accessor made the old
+    /// `now >= debt.endDate` guard unsatisfiable — a debt past its window came
+    /// back nil and was never removed, surviving method switches forever. Fixed
+    /// by reading `FitnessDebtManager.loadStoredDebt()` (unfiltered) instead —
+    /// that fix is UNCHANGED here and still keeps the detection guard truthful.
+    ///
+    /// What changes is what happens once the guard fires. audit-P1 then deleted
+    /// the debt (`AppGroup.defaults.removeObject`), because at the time nothing
+    /// else could ever end a lingering debt — there was no settlement UI, so
+    /// deletion was the only way out. `obDebtSettle` (Task 4) is that resolution
+    /// path now: the member explicitly carries the debt forward (no-op) or
+    /// settles it another way (`FitnessDebtManager.clearDebt`, gated). Deleting
+    /// it here again would discard a debt the comp promises to keep visible for
+    /// 10+ days (`FitnessDebt.alertThresholdDays`) before it silently vanished
+    /// with nothing settled — the exact "lingered forever, no way to resolve it"
+    /// shape audit-P1 fixed, just moved earlier instead of removed. So this
+    /// method now only logs the transition for observability; it performs no
+    /// mutation. Kept as a named call site (not deleted outright) so a future
+    /// absolute-retention ceiling has somewhere to attach without re-litigating
+    /// every call site.
+    ///
     /// Called from reconcile(), so every foreground sweeps it — EXCEPT while
     /// onboarding is incomplete, where reconcile's pre-onboarding gate returns
-    /// before reaching this. A closed-window debt therefore waits until the first
-    /// foreground after onboarding completes. Harmless: the only surfaces that
-    /// read a debt (Dashboard, FitnessExitDecisionView) live behind the
-    /// onboarding gate in `TitheApp.body` and cannot render before then. Whether
-    /// a debt should survive INTO a pre-onboarding state at all is a separate
-    /// question, and not one this method should answer on its own.
+    /// before reaching this. Harmless: the only surfaces that read a debt
+    /// (Dashboard, FitnessExitDecisionView) live behind the onboarding gate in
+    /// `TitheApp.body` and cannot render before then.
     func expireStaleFitnessDebtIfNeeded() {
-        // Reads the STORED debt, not the active one. `activeFitnessDebt` filters on
-        // `isActive` (now < endDate), so a debt past its window came back nil and
-        // this guard could never be satisfied — the record was never removed and
-        // survived method switches forever, contradicting this method's own doc
-        // comment. (audit P1)
         guard let debt = FitnessDebtManager.loadStoredDebt(), Date() >= debt.endDate else { return }
-        TitheLog.session.info("expiring fitness debt whose carry-forward window closed")
-        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.activeFitnessDebt)
+        TitheLog.session.info("fitness debt past its 2-day earn-back window; now carried indefinitely pending settlement")
     }
 
     private func persistFitnessGoalForSessionStart() {
