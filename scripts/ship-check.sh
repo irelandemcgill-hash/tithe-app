@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1321
+MIN_IOS_TESTS=1328
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1195,6 +1195,19 @@ MIN_BACKEND_TESTS=99
 #   testGoBackButtonReadsKeepReclaiming (FitnessExitDecisionCopyTests).
 #   xcresulttool test-results summary on the tree at cdf3f81: 1321 total
 #   (1317 passed, 4 skipped, 0 failed). Floor 1317 -> 1321.
+# 2026-08-31 tabs-surfaces Task 1 (Day-10 fitness-debt engine +
+#   HomeStanding.alert): +7 net-new — testNineDaysCarried_isNotPastTheAlertThreshold,
+#   testExactlyTenDaysCarried_isPastTheAlertThreshold,
+#   testTenDaysAndAnHourCarried_isPastTheAlertThreshold,
+#   testAlertThresholdDaysIsTen (new FitnessDebtDayTenTests);
+#   testAlertStandingIsAlsoOrthogonalToTheState (HomeStateResolverTests);
+#   testAlertStandingStatesTheWholeGapAndDaysCarriedGrowsUnbounded
+#   (HomeViewTests); testExpireStaleFitnessDebtIfNeeded_pastEndDate_debtSurvives
+#   (SessionServiceTests). Two existing tests EXTENDED in place (no count
+#   change): testInputSourceMapDrivesTheDocumentedStates,
+#   testStandingCardsAreHonestAboutTheDebtWindow. xcresulttool test-results
+#   summary on the four touched classes: 58 total (58 passed, 0 failed) —
+#   verified via -only-testing, not a full-suite re-baseline. Floor 1321 -> 1328.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
