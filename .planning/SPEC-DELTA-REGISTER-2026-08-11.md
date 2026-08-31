@@ -542,3 +542,14 @@ candidate-batch track for the two new onboarding scenes (fork/celebration; audit
 is STOOD DOWN — no generation, no top-up needed. Founder delivers final photography;
 prototype placeholders ship as dev defaults until swap-in (imagery gate ~Sept 12).
 Drop point: /Users/irelandmcgill/Tithe/imagery-finals/ (slot-named files preferred).
+
+## J — Tabs & Surfaces rulings (founder, 2026-08-31, multiple-choice answers)
+
+Recorded in full in `.planning/TABS-SURFACES-RECON-2026-08-31.md`. Register-grade entries:
+
+| ID | Ruling |
+|---|---|
+| J.1 | fitnessExit adopts the comp's 2-card deck (Carry it forward / Keep reclaiming); charity relocates to obDebtSettle. Engine re-route staged as a proposal (money-path adjacent). |
+| J.2 | **Community: founder overrides the round-3 CMO curated-model ruling** — the comp's peer-shared-moments feed comes into v1 scope. The CMO curated ruling is SUPERSEDED. |
+| J.3 | schedPerm: banner ruling retired; comp's full-screen permission takeover ships with the week-view rebuild. |
+| J.4 | setData: derivative screen built in-house now; "Export everything" is an honest support-mail request for v1; real JSON export post-submission. |
