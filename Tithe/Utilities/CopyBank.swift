@@ -2260,4 +2260,18 @@ enum CopyBank {
         static let expiredFallback = "The time closed. The gap carries forward." // pending review¹
     }
 
+    // ============================================================
+    // Screen6C_TheDeal's headline (Onboarding Redesign, Task 1 — the
+    // recorded miss). The shipped headline was the pre-redesign "Here's the
+    // deal.", never routed through CopyBank; feedback.md's locked vocabulary
+    // model (Aug 28) replaces it with "Your Tithe." — the review-screen
+    // headline for the chosen value (design-law.md "Vocabulary (canonical)":
+    // "'Your tithe' for the chosen value / review screens"), spec §3 quotes
+    // the capitalized member-facing form. Verbatim per spec §3 (locked copy
+    // adoption) — pinned in OnboardingRedesignCopyTests.
+    // pending review
+    enum TheDeal {
+        static let headline = "Your Tithe."
+    }
+
 }

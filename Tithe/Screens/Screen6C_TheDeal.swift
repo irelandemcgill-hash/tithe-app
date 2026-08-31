@@ -64,7 +64,7 @@ struct Screen6C_TheDeal: View {
 
                 Spacer()
 
-                Text("Here's the deal.".uppercased())
+                Text(CopyBank.TheDeal.headline.uppercased())
                     .font(.custom(AppFont.blackFace, size: 40))
                     .tracking(-0.8) // −0.02em × 40
                     .foregroundColor(AppColor.blue)
