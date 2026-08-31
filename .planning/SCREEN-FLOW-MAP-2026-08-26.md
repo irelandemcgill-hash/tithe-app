@@ -173,9 +173,9 @@ SettingsView
 
 | Gap | What it is | Action |
 |---|---|---|
-| 🟡 Link Account comp | Implemented, unmerged (`48c7f89`) | Merge on founder word. MUST CARRY FORWARD on any merge or supersession: Task 2's `.error` onChange handling — the lane's rewritten Screen9B (48c7f89) matches only `.ready` and would silently reintroduce the token-fetch silent failure. Service-layer fix carries automatically (file byte-identical); the two UI onChange arms do not. |
-| 🔴 Set Terms comps | SessionSetupView never rebuilt; only logic landed (`set-terms` lane, other session) | Next build target |
-| 🔴 Tithe Shield comp | Shield extension never restyled | After Set Terms |
+| ⛔ Link Account comp | RETIRED 2026-08-30 (founder: "merge all four" table) — superseded by the Aug 30 prototype; merging would reintroduce the token-fetch silent failure (see carry-forward note). Branch ref kept pending explicit discard. | —. MUST CARRY FORWARD on any merge or supersession: Task 2's `.error` onChange handling — the lane's rewritten Screen9B (48c7f89) matches only `.ready` and would silently reintroduce the token-fetch silent failure. Service-layer fix carries automatically (file byte-identical); the two UI onChange arms do not. |
+| ✅ Set Terms | REBUILT by core-loop slice (merged d248fec); `set-terms` lane RETIRED 2026-08-30, branch ref kept pending explicit discard | Done |
+| ✅ Tithe Shield | Restyled by core-loop T12 (espresso, window-free register; merged d248fec) | Done |
 | ⚪ Audit flow, Amount, Paywall, Charity picker, Schedules, Clarity, Community, Settings | No comps exist — designed in code | Founder decides which get comps |
 | task #50 | `homeDate` bar from Tithe Tabs deliberately not built | Open ruling |
-| finding #47 | Keychain survives deletion | `keychain-purge` awaiting merge word |
+| finding #47 | RESOLVED — keychain-purge merged cfd8a61 (2026-08-31) | Done |
