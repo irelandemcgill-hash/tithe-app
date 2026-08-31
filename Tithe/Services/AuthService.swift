@@ -268,7 +268,7 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         }
 
         // Clear Keychain (linked bank account)
-        KeychainService.clear()
+        Self.purgeLocalBankData()
 
         // Clear cached editorial imagery (R9). See the deletion inventory in
         // this method's doc comment for why content, not member data, is
@@ -276,6 +276,15 @@ class AuthService: NSObject, ObservableObject, ASAuthorizationControllerDelegate
         ImageryService.clearCacheDirectory()
 
         // Auth state listener will set currentUser = nil when Firebase detects the deletion
+    }
+
+    /// Removes every local copy of the linked bank account. Extracted from
+    /// `deleteAccount()` as a seam so the deletion path's local cleanup can be
+    /// pinned by tests without a Firebase call.
+    nonisolated static func purgeLocalBankData() {
+        let store = LinkedAccountStore()
+        store.clear()                     // .source + legacy key + App Group copy
+        store.clear(role: .destination)
     }
 
     // MARK: - UserProfile Creation
