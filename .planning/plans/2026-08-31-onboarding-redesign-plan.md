@@ -209,3 +209,30 @@ brand-reserved line removed); CopyBank; pins. Also: write the OB-4 designer note
 Sequential within this lane (shared CopyBank/pins/scaffold). Lanes HABITS and
 TABS-SURFACES run in their own worktrees concurrently per the founder's parallel ruling;
 this lane owns onboarding screens + StatementScreen + ImagerySlot exclusively.
+
+---
+
+### Task 13: Ratings screen to the node's single-pick UI (register K.5, added 2026-08-31)
+
+**Files:** Modify `AuditFlowView.swift` (ratings step only), `Tithe/Models/AuditResult.swift`
+(ADDITIVE `platformVerdicts: [String: String]` keyed by platform rawValue, values
+`worthIt`/`notSure`/`notWorthIt`; the 4-statement `ratings` field RETAINED — it moves to the
+future Clarity diagnostic, never deleted), CopyBank (node's ratings headline + 3 capsule labels
+verbatim from `Tithe Prototype.dc.html` case 'auditRatings'), pins.
+**Interfaces:** echo-builder and downstream readers keep working off existing fields; nothing
+consumes platformVerdicts yet except persistence (decode test: legacy record without the key).
+- [ ] Pins RED (capsule labels verbatim; one-screen-all-platforms structure pin; legacy decode)
+      → implement single-pick UI per node → GREEN. Mutant: verdict write dropped → pin dies.
+      Commit `feat(onboarding): ratings to the node's single-pick model (K.5, model preserved)`.
+
+### Task 14: Retire "TheDeal" internal naming (register K.2, added 2026-08-31)
+
+**Files:** Rename `Screen6C_TheDeal.swift` → `Screen6C_YourTithe.swift` (pbxproj 4-entry
+update, not addition), `CopyBank.TheDeal` → `CopyBank.YourTithe` (+ its Task-5 extension),
+all references (grep `TheDeal` exhaustively; test names included), doc comments reworded to
+avoid institutionalizing "the deal" (the designer's node id `theDeal` in the prototype registry
+is theirs — cite it as `node 'theDeal'` only where provenance requires).
+- [ ] Compile-driven rename (no behavior change; zero user-facing string changes — the T1
+      "Your Tithe." pin must survive untouched). Full suite green at the existing floor
+      (no new tests, floor unchanged). Commit
+      `refactor(onboarding): retire TheDeal internal naming for YourTithe (K.2)`.
