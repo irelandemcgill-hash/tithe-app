@@ -643,7 +643,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(howItWorks.focalY, 0.50, accuracy: 0.0001)
         XCTAssertEqual(howItWorks.scrim, .bottomUpFade)
         XCTAssertEqual(howItWorks.defaultAssetName, "howItWorksBackdrop-default")
-        XCTAssertFalse(howItWorks.mounted)
+        XCTAssertTrue(howItWorks.mounted, "Screen5B_HowItWorks (Task 5) renders this slot through StatementScreen")
 
         let fork = ImagerySlot.forkBackdrop.contract
         XCTAssertEqual(fork.geometry, .fill)
@@ -659,7 +659,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(pathConcrete.focalY, 0.50, accuracy: 0.0001)
         XCTAssertEqual(pathConcrete.scrim, .bottomUpFade)
         XCTAssertEqual(pathConcrete.defaultAssetName, "pathConcreteBackdrop-default")
-        XCTAssertFalse(pathConcrete.mounted)
+        XCTAssertTrue(pathConcrete.mounted, "Screen6B_PathConcrete (Task 5) renders this slot through StatementScreen")
 
         let theDeal = ImagerySlot.theDealBackdrop.contract
         XCTAssertEqual(theDeal.geometry, .fill)
@@ -667,7 +667,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(theDeal.focalY, 0.50, accuracy: 0.0001)
         XCTAssertEqual(theDeal.scrim, .bottomUpFade)
         XCTAssertEqual(theDeal.defaultAssetName, "theDealBackdrop-default")
-        XCTAssertFalse(theDeal.mounted)
+        XCTAssertTrue(theDeal.mounted, "Screen6C_TheDeal (Task 5) renders this slot through StatementScreen")
 
         let auditNoted = ImagerySlot.auditNotedBackdrop.contract
         XCTAssertEqual(auditNoted.geometry, .fill)
@@ -721,8 +721,11 @@ final class ImagerySlotRegistryTests: XCTestCase {
     /// registry-only slots landed `mounted: false` (no surface yet), so the
     /// "every slot" statement above no longer holds. UPDATED Task 4:
     /// problemBackdrop/taglineBackdrop join the list
-    /// (Screen2_Problem/Screen4_Tagline); the remaining six of the eight
-    /// stay unmounted until their own tasks land.
+    /// (Screen2_Problem/Screen4_Tagline). UPDATED Onboarding Redesign Task
+    /// 5: howItWorksBackdrop/pathConcreteBackdrop/theDealBackdrop join the
+    /// list (Screen5B_HowItWorks/Screen6B_PathConcrete/Screen6C_TheDeal);
+    /// the remaining three of the eight (forkBackdrop/auditNotedBackdrop/
+    /// celebrationBackdrop) stay unmounted until their own tasks land.
     /// The literal's ORDER mirrors the enum's declaration order, which
     /// `allCases` follows; reorder the enum and this pin fails for a reason
     /// that looks like a mount bug and is not.)
@@ -737,7 +740,12 @@ final class ImagerySlotRegistryTests: XCTestCase {
              .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround,
              // Onboarding Redesign Task 4: Screen2_Problem/Screen4_Tagline
              // mount these two through StatementScreen.
-             .problemBackdrop, .taglineBackdrop]
+             .problemBackdrop, .taglineBackdrop,
+             // Onboarding Redesign Task 5: Screen5B_HowItWorks/
+             // Screen6B_PathConcrete/Screen6C_TheDeal mount these three
+             // through StatementScreen. forkBackdrop is skipped (enum
+             // declaration order) — it stays unmounted until its own task.
+             .howItWorksBackdrop, .pathConcreteBackdrop, .theDealBackdrop]
         )
     }
 

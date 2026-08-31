@@ -1,86 +1,115 @@
 import SwiftUI
 
-// MARK: - Screen 04 — How It Works (UI 2.0 — 04_How it works)
+// MARK: - Screen 5B — How It Works (Onboarding Redesign Task 5, spec §3/§4)
 //
-// Primer before the fork: the shape of the deal, no choice yet. Paper (mist)
-// ground; a combined display headline + sentence-case subhead; the three paths
-// shown as SilverCards (Save / Move / Give), scrollable; pinned solid Continue.
-// Order: Future → Fitness → Philanthropy — founder ruling R3 (2026-08-09), which
-// governs EVERY surface. The "(locked)" Fitness-first annotation this comment used
-// to carry is stale and loses; the rows now derive their order from
-// TitheMethod.allCases. Copy: LOCKED v2 doc.
-// Calm staggered opacity reveal; Reduce Motion shows all.
+// Rebuilt on the shared `StatementScreen` scaffold: the full-bleed
+// `howItWorksBackdrop` photo ground, replacing the shipped mist-ground
+// card list that named the three redirect paths (their old verb labels,
+// one card per method) BEFORE the fork — a content-model contradiction the
+// recon doc flagged (`scratchpad/onboarding-redesign-recon.md`: "shipped
+// names paths before the fork"). The node (`Tithe Prototype.dc.html`, case
+// 'howItWorks') carries no path vocabulary at all: one headline plus three
+// numbered, path-agnostic steps. `StatementStepsList` (Task 3's scaffold,
+// built for exactly this shape) renders them.
+//
+// That shared card component's usage is removed HERE ONLY — the component
+// itself stays. Grepped before touching it (brief's own instruction): the
+// component is still live on the fork's own path-selection screen (a later
+// task's scope) and on the Future rail's account-linking screen — both
+// depend on it, so it is not deleted, not even touched. See the shipped
+// `git log` diff of this file for its prior name and call sites; deliberately
+// not spelled out here so this comment cannot itself satisfy a source-scan
+// pin meant to catch the literal regressing back into the CODE.
+//
+// `howItWorksBackdrop` was registered `mounted: false` in `ImagerySlot.swift`
+// (Task 2, registry-only) — flipped to `true` here, same discipline as
+// `problemBackdrop`/`taglineBackdrop` in Task 4.
+//
+// CRITICAL PIN (brief): a banned-vocab sweep holds this screen path-agnostic
+// — no path name and no per-method state read may appear here at all. The
+// fork (the screen immediately after this one) hasn't run yet at this point
+// in the flow (`OnboardingState.swift`'s sequence table), so there is no
+// chosen path to reference in the first place.
+//
+// Entrance: one quiet opacity fade, same posture as Screen2_Problem/
+// Screen4_Tagline. Respects Reduce Motion.
+//
+// Routing UNCHANGED: `state.advance()` / `state.goBack()`, the same calls
+// the shipped screen made. `OnboardingScreen.howItWorks.showsBackButton` is
+// `true`; `nextScreen(after: .howItWorks)` falls to the default arm ->
+// `.redirect`; `previousScreen(before: .howItWorks)` is explicit ->
+// `.tagline` (skips the cut `.intent`). Same back-chevron sibling-overlay
+// pattern as Problem/Tagline.
 
 struct Screen5B_HowItWorks: View {
     @EnvironmentObject var state: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var visibleRows = 0
+    @State private var contentRevealed = false
 
-    /// Each row IS a path, so it carries the method it stands for — the field is what
-    /// lets the order be checked against the ruling instead of against a copy of
-    /// itself.
-    struct HowRow { let method: TitheMethod; let verb: String; let line: String }
-
-    /// Founder ruling R3 (2026-08-09): Future → Fitness → Philanthropy.
-    static let rows: [HowRow] = [
-        HowRow(method: .future, verb: "Save", line: "See it through, or fund your future either way."),
-        HowRow(method: .wellbeing, verb: "Move", line: "Your body doesn't negotiate with your feed."),
-        HowRow(method: .cause, verb: "Give", line: "See it through, or fund something worth leaving for."),
+    private static let steps: [StatementStep] = [
+        StatementStep(number: 1, text: CopyBank.HowItWorks.step1),
+        StatementStep(number: 2, text: CopyBank.HowItWorks.step2),
+        StatementStep(number: 3, text: CopyBank.HowItWorks.step3),
     ]
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            AppColor.mist.ignoresSafeArea()
-
-            VStack(alignment: .leading, spacing: 0) {
-                PageHeader(surface: .light, onBack: { state.goBack() })
-                    .padding(.top, Space.top)
-
-                AppText.displayTitle("Your attention has always had a price. Now you decide what it's worth.")
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Space.lg)
-
-                Text("Choose where it goes if you step away. Three destinations, all yours.")
-                    .font(AppFont.body)
-                    .foregroundColor(AppColor.ink62)
-                    .lineSpacing(6)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Space.md)
-
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: Space.sm) {
-                        ForEach(Array(Self.rows.enumerated()), id: \.element.verb) { index, row in
-                            SilverCard(name: row.verb, subtitle: row.line, isSelected: false, action: {})
-                                .appReveal(visibleRows > index)
-                        }
-                    }
-                    .padding(.top, Space.lg)
-                    .padding(.bottom, 116) // clearance for the pinned pill
+        ZStack(alignment: .topLeading) {
+            StatementScreen(slot: .howItWorksBackdrop) {
+                VStack(alignment: .leading, spacing: 16) {
+                    StatementHeadline(CopyBank.HowItWorks.headline)
+                    StatementStepsList(Self.steps)
                 }
+            } cta: {
+                continueCTA
             }
-            .padding(.horizontal, Space.xl)
 
-            // Pinned Continue over a mist fade for legibility.
-            SolidPill(title: "Continue") { state.advance() }
-                .padding(.horizontal, Space.xl)
-                .padding(.bottom, Space.xxl)
-                .padding(.top, Space.lg)
-                .background(
-                    LinearGradient(colors: [AppColor.mist.opacity(0), AppColor.mist],
-                                   startPoint: .top, endPoint: .bottom)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                )
+            backButton
         }
-        .onAppear {
-            if reduceMotion { visibleRows = Self.rows.count; return }
-            for index in 0..<Self.rows.count {
-                withAnimation(AppMotion.easeOut(0.5).delay(0.15 + Double(index) * AppMotion.staggerStep)) {
-                    visibleRows = index + 1
-                }
-            }
+        .opacity(contentRevealed ? 1 : 0)
+        .accessibilityHidden(!contentRevealed)
+        .onAppear(perform: reveal)
+    }
+
+    private func reveal() {
+        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
+            contentRevealed = true
         }
+    }
+
+    // MARK: - Back chevron (sibling overlay, top-leading — see
+    // Screen2_Problem's matching comment for the derivation).
+
+    private var backButton: some View {
+        Button {
+            state.goBack()
+        } label: {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundColor(TitheDark.ink80)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .accessibilityLabel("Back")
+        .padding(.leading, 8)
+        .padding(.top, 8)
+    }
+
+    // MARK: - CTA (filled pill, TitheDark family — see Screen1_Thesis's
+    // matching comment for the color-token derivation from the node).
+
+    private var continueCTA: some View {
+        Button {
+            state.advance()
+        } label: {
+            Text(CopyBank.HowItWorks.cta)
+                .font(TitheType.ctaLabel15)
+                .foregroundColor(TitheDark.inkOnBlue)
+                .frame(maxWidth: .infinity, minHeight: 58)
+                .background(TitheDark.blue, in: Capsule())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
     }
 }
 

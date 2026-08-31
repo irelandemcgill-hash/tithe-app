@@ -59,12 +59,38 @@ final class RedirectOrderTests: XCTestCase {
         }
     }
 
-    /// The primer before the fork. Each row IS a path, which is why `HowRow` carries
-    /// the method — a test over the verbs alone would only be comparing one hardcoded
-    /// list to another.
-    func testHowItWorksRowsFollowTheRuling() {
-        XCTAssertEqual(Screen5B_HowItWorks.rows.map(\.method), TitheMethod.allCases,
-                       "the primer and the fork it leads into must present the paths in the same order; this screen ran Fitness-first")
+    /// RETARGETED (Onboarding Redesign Task 5, spec §3/§4/§7): the primer no
+    /// longer carries per-path rows at all. `Screen5B_HowItWorks.rows`/
+    /// `HowRow` (the SilverCard list this test used to hold to the R3
+    /// order) are gone — replaced by three path-agnostic numbered steps
+    /// (`CopyBank.HowItWorks`), the content-model correction the recon doc
+    /// flagged ("shipped names paths before the fork"). With no per-method
+    /// list left on this screen, R3 no longer governs it; what this test
+    /// pins instead is that fact — the primer names no method at all
+    /// (spec §7 refusal: "no screen teaches path names before the fork").
+    /// Fuller coverage (word-boundary sweep across headline/steps/CTA, plus
+    /// a source-scan for the retired SilverCard/verb literals) lives in
+    /// `HowItWorksPathConcreteTheDealCopyTests.testHowItWorksNeverNamesAPath`
+    /// / `.testScreen5BStaysPathAgnosticInSource`
+    /// (`OnboardingRedesignCopyTests.swift`, this same task); this restates
+    /// the DATA-level half of it in this file's own house style, so the
+    /// "everything that carries a method list is order-correct" audit trail
+    /// R3 established still accounts for this surface rather than silently
+    /// dropping it.
+    func testHowItWorksNoLongerCarriesAPerPathList() {
+        let methodLabels = Set(TitheMethod.allCases.map(\.rawValue))
+        let surfaceText = [
+            CopyBank.HowItWorks.headline, CopyBank.HowItWorks.step1,
+            CopyBank.HowItWorks.step2, CopyBank.HowItWorks.step3,
+        ]
+        for text in surfaceText {
+            for label in methodLabels {
+                XCTAssertFalse(
+                    text.contains(label),
+                    "the primer must not name a method (\"\(label)\") — Task 5 made it path-agnostic, ahead of the fork"
+                )
+            }
+        }
     }
 
     // MARK: - Settings

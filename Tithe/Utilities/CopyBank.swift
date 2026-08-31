@@ -2316,4 +2316,102 @@ enum CopyBank {
         static let cta = "Continue"
     }
 
+    // ============================================================
+    // Onboarding Redesign, Task 5 — howItWorks / pathConcrete / theDeal
+    // (spec §3/§4, verbatim from `Tithe Prototype.dc.html`'s 'howItWorks' /
+    // 'pathConcrete' / 'theDeal' node objects).
+    //
+    // howItWorks is PATH-AGNOSTIC by design (spec §7 refusal: "no screen
+    // teaches path names before the fork" — `.redirect` runs AFTER this
+    // screen in the sequence table, `OnboardingState.swift`). The shipped
+    // screen violated this (its three SilverCard rows named Save/Move/Give,
+    // one per `TitheMethod`) — replaced here with the node's own three
+    // numbered, path-agnostic steps. Pinned by
+    // `HowItWorksPathConcreteTheDealCopyTests.testHowItWorksNeverNamesAPath`.
+    enum HowItWorks {
+        static let headline = "How it works."
+        static let step1 = "You choose the time you want back, and which apps it shields."
+        static let step2 = "Step away early and your Tithe moves."
+        static let step3 = "It goes where you decided, not back to the feed."
+        static let cta = "Continue"
+    }
+
+    // pathConcrete: ONE fixed headline plus a method-aware sub — replaces
+    // the shipped screen's four-line, per-method body-copy block. A pure
+    // function (same posture as `CopyBank.CommitReview.setValueMoney(amount:)`)
+    // so all three paths are unit-testable without a render pass. `.none` is
+    // defensive only: `state.selectedMethod` is set on `.redirect` (the
+    // fork, immediately before this screen), whose own Continue CTA stays
+    // disabled until a method is chosen (`Screen6_Redirect.swift`:
+    // `isEnabled: state.selectedMethod != nil`) — this screen never actually
+    // renders the nil branch in the shipped flow.
+    enum PathConcrete {
+        static let headline = "Nothing is lost."
+        static let cta = "Continue"
+
+        static func sub(for method: TitheMethod?) -> String {
+            switch method {
+            case .future:
+                return "Twenty-five dollars leaves the feed and lands in your savings."
+            case .wellbeing:
+                return "Step away early and the time is repaid in movement."
+            case .cause:
+                return "Twenty-five dollars goes to the cause you name."
+            case .none:
+                return sub(for: .future)
+            }
+        }
+    }
+
+}
+
+// ============================================================
+// Onboarding Redesign, Task 5 — theDeal's fact-cell triplet (spec §3/§4,
+// commitReview row-cell precedent — `CommitReviewView.swift`'s
+// `factCellCard`/`FactCell`, `Tithe/Components/CoreLoopControls.swift`).
+// Extends `CopyBank.TheDeal` (Task 1's headline pin, UNTOUCHED above) rather
+// than editing that block, so the recorded-miss fix stays exactly as it
+// shipped. Node verbatim (`Tithe Prototype.dc.html`, case 'theDeal'):
+// method-aware, three cells per path. `.none` defensive-only, same
+// rationale as `CopyBank.PathConcrete.sub(for:)` above (the fork's Continue
+// CTA gates on a non-nil method before this screen is ever reached).
+//
+// The "$25" figure is the node's own ILLUSTRATIVE example, not the member's
+// live `titheAmount` — unlike `CommitReviewView` (which renders during an
+// actual session, after the member has set their real amount), theDeal sits
+// BEFORE the `.amount` screen in the sequence table (`OnboardingState.swift`),
+// so there is no real member value to show yet.
+extension CopyBank.TheDeal {
+
+    static let cta = "Continue"
+
+    struct FactCellCopy: Equatable {
+        let eyebrow: String
+        let value: String
+    }
+
+    static func cells(for method: TitheMethod?) -> [FactCellCopy] {
+        switch method {
+        case .future:
+            return [
+                FactCellCopy(eyebrow: "You set the value", value: "$25"),
+                FactCellCopy(eyebrow: "You move it", value: "Only if you end early"),
+                FactCellCopy(eyebrow: "Tithe verifies", value: "And never touches your money"),
+            ]
+        case .wellbeing:
+            return [
+                FactCellCopy(eyebrow: "You name the movement", value: "Before you start reclaiming"),
+                FactCellCopy(eyebrow: "It is carried", value: "If you step away early"),
+                FactCellCopy(eyebrow: "You deliver it", value: "On your own word"),
+            ]
+        case .cause:
+            return [
+                FactCellCopy(eyebrow: "You set the value", value: "$25"),
+                FactCellCopy(eyebrow: "You give it yourself", value: "Only if you end early"),
+                FactCellCopy(eyebrow: "Tithe verifies", value: "And never touches your money"),
+            ]
+        case .none:
+            return cells(for: .future)
+        }
+    }
 }

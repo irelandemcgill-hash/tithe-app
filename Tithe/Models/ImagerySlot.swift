@@ -188,8 +188,12 @@ enum ImagerySlot: String, CaseIterable {
     /// between Task 5 (registry) and Task 7 (mount). UPDATED Task 4:
     /// `problemBackdrop`/`taglineBackdrop` flip to `mounted: true` —
     /// `Screen2_Problem`/`Screen4_Tagline` render them through
-    /// `StatementScreen`. The remaining six stay `false` until their own
-    /// tasks land.
+    /// `StatementScreen`. UPDATED Onboarding Redesign Task 5:
+    /// `howItWorksBackdrop`/`pathConcreteBackdrop`/`theDealBackdrop` flip to
+    /// `mounted: true` — `Screen5B_HowItWorks`/`Screen6B_PathConcrete`/
+    /// `Screen6C_TheDeal` render them through `StatementScreen`. The
+    /// remaining three (`forkBackdrop`/`auditNotedBackdrop`/
+    /// `celebrationBackdrop`) stay `false` until their own tasks land.
     case problemBackdrop
     case taglineBackdrop
     case howItWorksBackdrop
@@ -543,7 +547,7 @@ struct ImagerySlotContract: Equatable {
             geometry: .fill, focalX: 0.50, focalY: 0.50,
             defaultAssetName: "howItWorksBackdrop-default",
             scrim: .bottomUpFade,
-            mounted: false
+            mounted: true    // Screen5B_HowItWorks (Onboarding Redesign Task 5), via StatementScreen -> EditorialImageView.
         ),
         // OB-3: fork is cells OVER photograph (woman-lamb-ledge) — the
         // comp's `fork` node carries no explicit crop position either, so
@@ -560,13 +564,13 @@ struct ImagerySlotContract: Equatable {
             geometry: .fill, focalX: 0.50, focalY: 0.50,
             defaultAssetName: "pathConcreteBackdrop-default",
             scrim: .bottomUpFade,
-            mounted: false
+            mounted: true    // Screen6B_PathConcrete (Onboarding Redesign Task 5), via StatementScreen -> EditorialImageView.
         ),
         .theDealBackdrop: ImagerySlotContract(
             geometry: .fill, focalX: 0.50, focalY: 0.50,
             defaultAssetName: "theDealBackdrop-default",
             scrim: .bottomUpFade,
-            mounted: false
+            mounted: true    // Screen6C_TheDeal (Onboarding Redesign Task 5), via StatementScreen -> EditorialImageView.
         ),
         .auditNotedBackdrop: ImagerySlotContract(
             geometry: .fill, focalX: 0.50, focalY: 0.50,

@@ -1,101 +1,135 @@
 import SwiftUI
 
-// MARK: - Screen 06 — The Deal (mockup: espresso commitment cover)
+// MARK: - Screen 6C — The Deal (Onboarding Redesign Task 5, spec §3/§4)
 //
-// The commitment moment: a dusk-espresso cover (matches 05.5), blue display
-// headline, cream terms, blue weighted close, cream-ghost CTA. Lower-anchored.
-// Spec: mockup TheDeal (espresso 168°, headline T.blue 40, terms cream@.9 15.5,
-// close T.blue Medium 18). Copy: LOCKED v2 doc + R2 tightening.
+// Rebuilt on the shared `StatementScreen` scaffold: the full-bleed
+// `theDealBackdrop` photo ground, replacing the shipped dusk-espresso
+// `CommitmentCover` + hand-rolled terms-list/close-line layout. The node
+// (`Tithe Prototype.dc.html`, case 'theDeal') is a `statement: true` node
+// carrying the headline (`CopyBank.TheDeal.headline`, "Your Tithe." — Task
+// 1's recorded-miss fix, the ALREADY-SHIPPED pin, UNTOUCHED here) plus a
+// method-aware FACT-CELL TRIPLET, not the shipped four-line terms + weighted
+// close.
+//
+// Fact-cell grammar reused verbatim from the commitReview precedent
+// (`CommitReviewView.swift`'s `factCellCard`/`FactCell`,
+// `Tithe/Components/CoreLoopControls.swift`): the same `FactCell` component
+// (eyebrow left, value right-aligned, baseline-aligned row) inside the same
+// `TitheDark.ink.opacity(0.09)` rounded-rect card — reused, not
+// reinvented, per the brief's explicit instruction.
+//
+// Method-aware cells: `CopyBank.TheDeal.cells(for:)` (an `extension
+// CopyBank.TheDeal`, this task — the ORIGINAL `enum TheDeal` block from
+// Task 1 is not edited, only extended) — a pure function, same posture as
+// `CopyBank.PathConcrete.sub(for:)` (this same task), node verbatim:
+//   future    "You set the value"/"$25" · "You move it"/"Only if you end
+//             early" · "Tithe verifies"/"And never touches your money"
+//   wellbeing "You name the movement"/"Before you start reclaiming" · "It is
+//             carried"/"If you step away early" · "You deliver it"/"On your
+//             own word"
+//   cause     "You set the value"/"$25" · "You give it yourself"/"Only if
+//             you end early" · "Tithe verifies"/"And never touches your
+//             money"
+// `.none` defensive-only, same rationale as `Screen6B_PathConcrete`'s
+// matching note (the fork's Continue CTA is disabled until a method is
+// chosen — this screen never actually sees a nil `selectedMethod` in the
+// shipped flow).
+//
+// The "$25" figure is the node's own ILLUSTRATIVE example, not the member's
+// live `titheAmount` — unlike `CommitReviewView` (which renders during an
+// actual session, after the member has set their real amount), theDeal sits
+// BEFORE the `.amount` screen in the sequence table (`OnboardingState.swift`:
+// theDeal precedes algorithmAudit precedes ... precedes amount), so there is
+// no real member value to show yet. Rendering the node's own fixed "$25"
+// here is verbatim-correct, not a hardcoding regression.
+//
+// `theDealBackdrop` was registered `mounted: false` in `ImagerySlot.swift`
+// (Task 2) — flipped to `true` here.
+//
+// Entrance/routing unchanged, same posture as the rest of this slice.
 
 struct Screen6C_TheDeal: View {
     @EnvironmentObject var state: OnboardingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var terms: [String] {
-        switch state.selectedMethod {
-        case .future:
-            return [
-                "First, you make a commitment.",
-                "You choose which apps go quiet, for how long, and what stepping away costs you.",
-                "That amount moves into the account you'll connect.",
-                "If you see it through, nothing moves.",
-            ]
-        case .wellbeing:
-            return [
-                "First, you make a commitment.",
-                "You choose which apps go quiet, and for how long.",
-                "The only way back in is the fitness goals you've set.",
-                "Your wearable tracks the progress.",
-            ]
-        case .cause:
-            return [
-                "First, you make a commitment.",
-                "You choose which apps go quiet, for how long, and what stepping away gives to your cause.",
-                "If you see it through, nothing moves.",
-            ]
-        case .none:
-            return [
-                "First, you make a commitment.",
-                "You choose which apps go quiet and how long they stay that way.",
-                "If you see it through, nothing moves.",
-            ]
-        }
-    }
-
-    /// The line that makes each path meaningful — lands with weight, in blue.
-    private var close: String {
-        switch state.selectedMethod {
-        case .future:    return "Either way, you decided."
-        // 2026-07-06 founder ruling: "earn your way back" retired with the
-        // exchange-rate frame; this also restores the siblings' "Either way,"
-        // parallelism (see CopyBank.Redesign.UnlockFlow annotation).
-        case .wellbeing: return "Either way, you return to yourself."
-        case .cause:     return "Either way, something good happens."
-        case .none:      return "Either way, you decided."
-        }
-    }
+    @State private var contentRevealed = false
 
     var body: some View {
-        ZStack {
-            CommitmentCover()
-
-            VStack(alignment: .leading, spacing: 0) {
-                PageHeader(surface: .dark, showsWordmark: false, onBack: { state.goBack() })
-                    .padding(.top, Space.top)
-
-                Spacer()
-
-                Text(CopyBank.TheDeal.headline.uppercased())
-                    .font(.custom(AppFont.blackFace, size: 40))
-                    .tracking(-0.8) // −0.02em × 40
-                    .foregroundColor(AppColor.blue)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: Space.sm) {
-                    ForEach(Array(terms.enumerated()), id: \.offset) { _, line in
-                        Text(line)
-                            .font(AppFont.body)
-                            .foregroundColor(AppColor.cream.opacity(0.9))
-                            .lineSpacing(6)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        ZStack(alignment: .topLeading) {
+            StatementScreen(slot: .theDealBackdrop) {
+                VStack(alignment: .leading, spacing: 24) {
+                    StatementHeadline(CopyBank.TheDeal.headline)
+                    factCells
                 }
-                .padding(.top, 26)
-                .frame(maxWidth: 330, alignment: .leading)
-                .accessibilityElement(children: .combine)
-
-                Text(close)
-                    .font(AppFont.labelStrong)
-                    .foregroundColor(AppColor.blue)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 30)
-
-                Spacer()
-
-                GhostPill(title: "Continue", surface: .dark) { state.advance() }
+            } cta: {
+                continueCTA
             }
-            .padding(.horizontal, Space.xl)
-            .padding(.bottom, Space.xxl)
+
+            backButton
         }
+        .opacity(contentRevealed ? 1 : 0)
+        .accessibilityHidden(!contentRevealed)
+        .onAppear(perform: reveal)
+    }
+
+    private func reveal() {
+        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
+            contentRevealed = true
+        }
+    }
+
+    // MARK: - Fact-cell triplet (commitReview precedent, reused verbatim —
+    // see file header).
+
+    private var factCells: some View {
+        VStack(spacing: 8) {
+            ForEach(Array(CopyBank.TheDeal.cells(for: state.selectedMethod).enumerated()), id: \.offset) { _, cell in
+                factCellCard(cell.eyebrow, cell.value)
+            }
+        }
+    }
+
+    private func factCellCard(_ eyebrow: String, _ value: String) -> some View {
+        FactCell(eyebrow: eyebrow, value: value)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 17)
+            .padding(.vertical, 14)
+            .background(TitheDark.ink.opacity(0.09), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    // MARK: - Back chevron (sibling overlay, top-leading — see
+    // Screen2_Problem's matching comment for the derivation).
+
+    private var backButton: some View {
+        Button {
+            state.goBack()
+        } label: {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundColor(TitheDark.ink80)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .accessibilityLabel("Back")
+        .padding(.leading, 8)
+        .padding(.top, 8)
+    }
+
+    // MARK: - CTA (filled pill, TitheDark family — see Screen1_Thesis's
+    // matching comment for the color-token derivation from the node).
+
+    private var continueCTA: some View {
+        Button {
+            state.advance()
+        } label: {
+            Text(CopyBank.TheDeal.cta)
+                .font(TitheType.ctaLabel15)
+                .foregroundColor(TitheDark.inkOnBlue)
+                .frame(maxWidth: .infinity, minHeight: 58)
+                .background(TitheDark.blue, in: Capsule())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
     }
 }
 
