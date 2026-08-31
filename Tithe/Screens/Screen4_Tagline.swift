@@ -33,74 +33,26 @@ import SwiftUI
 // — Screen1_Thesis's own node headline is "Your attention has a price." at
 // zero distance from this screen in the flow.
 //
-// Entrance: one quiet opacity fade, same posture as Screen1/Screen2's
-// rebuilds. Respects Reduce Motion.
+// Entrance/back-chevron/CTA chrome: `StatementChrome` (Onboarding Redesign
+// Task 6, review follow-up) — see Screen1_Thesis's matching comment for the
+// extraction rationale. `onBack: state.goBack` reproduces the sibling
+// overlay this screen always had
+// (`OnboardingScreen.tagline.showsBackButton` is `true`).
 //
 // Routing UNCHANGED: `state.advance()` / `state.goBack()` are the same
-// calls the shipped screen made. `OnboardingScreen.tagline.showsBackButton`
-// is `true`, matching the node's own markup (no `back: false`) — same back
-// chevron treatment as `Screen2_Problem`'s rebuild.
+// calls the shipped screen made.
 
 struct Screen4_Tagline: View {
     @EnvironmentObject var state: OnboardingState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    @State private var contentRevealed = false
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
+        StatementChrome(onBack: { state.goBack() }) {
             StatementScreen(slot: .taglineBackdrop) {
                 StatementHeadline(CopyBank.Tagline.headline)
             } cta: {
-                continueCTA
+                StatementContinueCTA(title: CopyBank.Tagline.cta, action: { state.advance() })
             }
-
-            backButton
         }
-        .opacity(contentRevealed ? 1 : 0)
-        .accessibilityHidden(!contentRevealed)
-        .onAppear(perform: reveal)
-    }
-
-    private func reveal() {
-        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
-            contentRevealed = true
-        }
-    }
-
-    // MARK: - Back chevron (sibling overlay, top-leading — see
-    // Screen2_Problem's matching comment for the derivation).
-
-    private var backButton: some View {
-        Button {
-            state.goBack()
-        } label: {
-            Image(systemName: "chevron.left")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundColor(TitheDark.ink80)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
-        .accessibilityLabel("Back")
-        .padding(.leading, 8)
-        .padding(.top, 8)
-    }
-
-    // MARK: - CTA (filled pill, TitheDark family — see Screen1_Thesis's
-    // matching comment for the color-token derivation from the node).
-
-    private var continueCTA: some View {
-        Button {
-            state.advance()
-        } label: {
-            Text(CopyBank.Tagline.cta)
-                .font(TitheType.ctaLabel15)
-                .foregroundColor(TitheDark.inkOnBlue)
-                .frame(maxWidth: .infinity, minHeight: 58)
-                .background(TitheDark.blue, in: Capsule())
-        }
-        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
     }
 }
 

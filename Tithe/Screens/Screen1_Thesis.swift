@@ -26,57 +26,28 @@ import SwiftUI
 // note) — "re-pointed" (task brief) means this scaffold now composes it,
 // not a new slot; `mounted` was already `true` and stays that way.
 //
-// Entrance: one quiet opacity fade for the whole content stack, the same
-// posture `SessionCompleteView` uses for this exact scrim family ("stated,
-// never staged in phases") — the new content is one headline and one CTA,
-// not three staggered reveals. Respects Reduce Motion via `TitheAnimation
-// .motion`.
+// Entrance/back-chevron/CTA chrome: `StatementChrome` (Onboarding Redesign
+// Task 6, review follow-up) — the one quiet opacity fade
+// (`TitheAnimation.slow`, Reduce Motion aware) and `StatementContinueCTA`
+// this screen shares byte-for-byte with the other four `StatementScreen`
+// consumers, extracted out of five near-identical hand rolls. No `onBack`
+// here (entry screen — `OnboardingScreen.thesis.showsBackButton` is `false`
+// and the node's own `back: false` agrees).
 //
 // Routing UNCHANGED (spec §7's own refusal: "never touch routing").
 // `state.advance()` on the CTA is the same call the shipped screen made.
-// `OnboardingScreen.thesis.showsBackButton` is `false` (entry screen) and
-// the node's own `back: false` agrees — no back control here.
 
 struct Screen1_Thesis: View {
     @EnvironmentObject var state: OnboardingState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    @State private var contentRevealed = false
 
     var body: some View {
-        StatementScreen(slot: .welcomeBackdrop) {
-            StatementHeadline(CopyBank.Thesis.headline)
-        } cta: {
-            continueCTA
+        StatementChrome {
+            StatementScreen(slot: .welcomeBackdrop) {
+                StatementHeadline(CopyBank.Thesis.headline)
+            } cta: {
+                StatementContinueCTA(title: CopyBank.Thesis.cta, action: { state.advance() })
+            }
         }
-        .opacity(contentRevealed ? 1 : 0)
-        .accessibilityHidden(!contentRevealed)
-        .onAppear(perform: reveal)
-    }
-
-    private func reveal() {
-        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
-            contentRevealed = true
-        }
-    }
-
-    // MARK: - CTA (filled pill, TitheDark family — matches the node's
-    // default dark-ground CTA colors, ctaBg #A8C8E6 / ctaInk #1E1515,
-    // exactly `TitheDark.blue`/`TitheDark.inkOnBlue`; sentence case, not
-    // tracked caps, same posture `SessionCompleteView.doneButton` and
-    // `ExitConfirmView`'s filled CTA hold for this same token pair).
-
-    private var continueCTA: some View {
-        Button {
-            state.advance()
-        } label: {
-            Text(CopyBank.Thesis.cta)
-                .font(TitheType.ctaLabel15)
-                .foregroundColor(TitheDark.inkOnBlue)
-                .frame(maxWidth: .infinity, minHeight: 58)
-                .background(TitheDark.blue, in: Capsule())
-        }
-        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
     }
 }
 

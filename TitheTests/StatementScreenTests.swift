@@ -228,6 +228,36 @@ final class StatementScreenTests: XCTestCase {
             "StatementStepsList must not resort its input — the caller's array order is authoritative"
         )
     }
+
+    // MARK: - StatementChrome / StatementContinueCTA (Task 6, review follow-up)
+    //
+    // Controller review of Task 5 flagged the back-chevron/CTA/reveal
+    // boilerplate duplicated across five `StatementScreen` consumers —
+    // extracted into `StatementChrome.swift`. Both types here are plain
+    // SwiftUI `View` value types (closures and stored properties, no
+    // renderer needed), same posture as `StatementScreen` itself above:
+    // real construction/property pins, not source scans, for anything a
+    // renderer isn't required to read back out.
+
+    func testStatementChromeOnBackDefaultsToNilWhenNotInjected() {
+        let chrome = StatementChrome { EmptyView() }
+        XCTAssertNil(chrome.onBack, "the one entry screen with no back control (Screen1_Thesis) must not regress to a non-nil default")
+    }
+
+    func testStatementChromeAcceptsAnInjectedOnBackClosure() {
+        let chrome = StatementChrome(onBack: {}) { EmptyView() }
+        XCTAssertNotNil(chrome.onBack)
+    }
+
+    func testStatementContinueCTAIsEnabledDefaultsToTrue() {
+        let cta = StatementContinueCTA(title: "Continue", action: {})
+        XCTAssertTrue(cta.isEnabled, "every existing call site (Screen1/2/4/5B/6B) relied on an always-enabled CTA — the fork (OB-3) is the first to pass isEnabled: false")
+    }
+
+    func testStatementContinueCTAAcceptsInjectedIsEnabledOverride() {
+        let cta = StatementContinueCTA(title: "Continue", isEnabled: false, action: {})
+        XCTAssertFalse(cta.isEnabled)
+    }
 }
 
 // MARK: - Shared test-file plumbing
