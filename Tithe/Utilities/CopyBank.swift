@@ -70,7 +70,7 @@ enum CopyBank {
         static let skip = "Skip"
         static let ctaContinue = "Continue"
         /// Final beat's filled CTA (D5 clears this wording for this surface).
-        static let ctaFinal = "Begin"   // D15: the cold open hands off to the thesis
+        static let ctaFinal = "Continue"   // R-V2-1 (v2 prototype, founder 2026-08-30); supersedes D15's "Begin"
     }
 
     // ============================================================
@@ -2198,6 +2198,22 @@ enum CopyBank {
         /// Quiet secondary control — spec §4.7 — routes to
         /// `SessionService.reapplyShields()`.
         static let goBackCTA = "Go back"
+    }
+
+    // ============================================================
+    // FitnessExitDecisionView's escape control. Aug 30 audit lock.
+    enum FitnessExit {
+        /// Safety escape from the fitness consequence decision, back into the
+        /// live session — routes to `SessionService.reapplyShields()`, same as
+        /// `ExitConfirm.goBackCTA`'s call site.
+        ///
+        /// 2026-08-31 founder: "Keep reclaiming" reserved for the two-card deck
+        /// redesign (Tabs & Surfaces slice); label reverts until that screen is
+        /// rebuilt. On the current single-card screen it collided with the
+        /// "Carry it forward" option's vocabulary. Reverted to the prior
+        /// view-literal "Continue session" — the CopyBank routing itself stays
+        /// (good hygiene), only the string reverts.
+        static let goBackLabel = "Continue session"
     }
 
     // ============================================================

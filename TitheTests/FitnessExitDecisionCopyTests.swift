@@ -16,6 +16,20 @@ import XCTest
 // nobody wants, the comment says so rather than implying otherwise.
 final class FitnessExitDecisionCopyTests: XCTestCase {
 
+    // MARK: - goBackButton escape label
+
+    /// 2026-08-31 founder ruling: the Aug 30 audit's "Keep reclaiming" relabel was a
+    /// mis-transplant — that register is reserved for the future two-card deck
+    /// redesign of this screen, and on the current single-card screen it collided
+    /// with the "Carry it forward" option's vocabulary. Reverted to "Continue
+    /// session". The `CopyBank.FitnessExit` routing itself stays (good hygiene,
+    /// still follows the screen-scoped-enum convention every other core-loop
+    /// surface uses — `CommitUnlock`, `ExitConfirm`, `ExitPending`, ...); only the
+    /// string reverts.
+    func testGoBackButtonReadsContinueSession() {
+        XCTAssertEqual(CopyBank.FitnessExit.goBackLabel, "Continue session")
+    }
+
     // MARK: - progressPhrase
 
     /// Spec §4.4's worked example is "You've hit **6,400 of 10,000 steps.**" — the

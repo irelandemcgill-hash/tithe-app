@@ -572,7 +572,7 @@ struct FitnessExitDecisionView: View {
         Button {
             sessionService.reapplyShields()
         } label: {
-            Text("Continue session")
+            Text(CopyBank.FitnessExit.goBackLabel)
                 .font(TitheTypography.labelMedium)
                 .foregroundColor(TitheColors.immersiveSubtle)
                 // Safety escape from the fitness consequence flow — same
@@ -581,7 +581,7 @@ struct FitnessExitDecisionView: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("Continue session")
+        .accessibilityLabel(CopyBank.FitnessExit.goBackLabel)
         .accessibilityHint("Returns to your focus session without starting the fitness earn-back")
     }
 }

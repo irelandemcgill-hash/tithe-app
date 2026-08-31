@@ -342,25 +342,37 @@ struct LedgerView: View {
     /// returned `Color` directly could therefore not be asserted — and R2's actual
     /// ruling is an identity claim ("a fitness row is never destructive"), which is
     /// exactly what a named role can carry into a test and a raw color cannot.
+    ///
+    /// Aug 30 audit lock: **status colors neutralized** — "Pending in baby blue,
+    /// everything else cream (no green-success/amber)." `.pending` is the one role
+    /// that keeps a color identity; every other role renders on the cream/ink-faint
+    /// ladder (`.settled` / `.carried` / `.secondaryText`) — `.completed` no longer
+    /// reads `.success` and `.owed` no longer reads `.destructive`.
     enum OutcomeTone: Equatable {
         /// Fulfilled through Settlement — receded.
         case settled
         /// A fitness gap inside its earn-back window — present, not alarming.
         case carried
-        /// A consequence that resolved.
+        /// A consequence that resolved. Cream, not the success/green-role accent —
+        /// neutralized per the Aug 30 audit.
         case completed
-        /// In flight or closed without money moving.
+        /// Closed without money moving (e.g. an expired money-method window). Cream.
         case neutral
-        /// Money owed and unsettled. Destructive, and money-only.
+        /// In flight — a money row awaiting execution ("In progress"). The audit's
+        /// "Pending in baby blue": the one role that keeps a distinct color.
+        case pending
+        /// Money owed and unsettled ("Outstanding"). Cream, not destructive red —
+        /// neutralized per the Aug 30 audit; renders like every other outstanding row.
         case owed
 
         var color: Color {
             switch self {
             case .settled:   return TitheColors.settled
             case .carried:   return TitheColors.carried
-            case .completed: return TitheColors.success
+            case .completed: return TitheColors.secondaryText
             case .neutral:   return TitheColors.secondaryText
-            case .owed:      return TitheColors.destructive
+            case .pending:   return TitheColors.skye
+            case .owed:      return TitheColors.secondaryText
             }
         }
     }
@@ -387,7 +399,7 @@ struct LedgerView: View {
     /// the destructive branch, and leaving a hole for the only outcome that WOULD is
     /// how it comes back.
     ///
-    /// `.completed` keeps "Completed" and the success tone. R2 is about the
+    /// `.completed` keeps "Completed" and the completed tone. R2 is about the
     /// outstanding case, and it deliberately adds **no discharge affordance** — the
     /// `fulfill` button stays money-only, as it already was.
     ///
@@ -402,13 +414,20 @@ struct LedgerView: View {
     }
 
     /// The tone half of the same mapping. See `outcomeLabel`.
+    ///
+    /// Money-method `.pending` ("In progress") is a live, watching row — the Aug 30
+    /// audit's "Pending in baby blue" — so it resolves to `.pending`, not `.neutral`.
+    /// `.expired` is a closed window, not a watching state, and stays `.neutral`.
+    /// The wellbeing (fitness) branch is untouched by this: R2 already collapses
+    /// `.owed`/`.pending`/`.expired` to the single `.carried` reading, and nothing
+    /// about that locked ruling changes here.
     static func outcomeTone(method: TitheMethod, outcome: ConsequenceOutcome, isSettled: Bool) -> OutcomeTone {
         if isSettled { return .settled }
         guard method == .wellbeing else {
             switch outcome {
             case .completed: return .completed
             case .owed:      return .owed
-            case .pending:   return .neutral
+            case .pending:   return .pending
             case .expired:   return .neutral
             }
         }
