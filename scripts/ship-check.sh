@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1486
+MIN_IOS_TESTS=1508
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1443,6 +1443,24 @@ MIN_BACKEND_TESTS=99
 #   holds, and writes go only through the single-unit save path.
 #   xcresulttool test-results summary: 1486 total (1482 passed, 4 skipped,
 #   0 failed). Floor 1463 -> 1486.
+# 2026-08-31 onboarding-redesign (T11: startingSchedule reveal hybrid +
+#   celebration statement, OB-1): +22 pins, all NEW —
+#   StartingScheduleBuilderTests (+6): earliestStartHour(in:) — empty draft
+#   -> nil, single-block, minute-aware tie-breaking, same-day two-block
+#   ordering, day-independence, and the named-mutant target
+#   (testEarliestStartHourMatchesTheWorkdayAnchorNotSeven, workday's anchor
+#   is 10 — a hardcoded "always 7" derivation must fail it; verified live,
+#   reverted byte-identical). OnboardingRedesignCopyTests.swift, new class
+#   StartingScheduleRevealAndCelebrationCopyTests (+16): the reveal's
+#   node-grammar headline/sub/CTA pins + the retired-CMO-lock-string
+#   guard + source-scan of StartingScheduleFlowView.swift; the celebration
+#   headline/CTA pins, the reclaimLine(startHour24:) pure-function pins
+#   (nil no-draft fallback, the node's own "at 7" example, and the full
+#   12-hour boundary sweep 0/8/12/13/18/23), and source-scans of
+#   Screen14_Celebration.swift confirming the StatementScreen scaffold and
+#   the absence of the brand-reserved OB-4 line and the retired "Welcome."/
+#   "Begin" literals. xcresulttool test-results summary on the tree at
+#   e3227211: 1508 total (1504 passed, 4 skipped, 0 failed). Floor 1486 -> 1508.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
