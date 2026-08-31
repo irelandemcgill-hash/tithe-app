@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1463
+MIN_IOS_TESTS=1486
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1414,6 +1414,35 @@ MIN_BACKEND_TESTS=99
 #   "Choose your cause." literal, out of this task's scope) + the fork
 #   struct undisturbed pin. xcresulttool test-results summary: 1463 total
 #   (1459 passed, 4 skipped, 0 failed). Floor 1447 -> 1463.
+# 2026-08-31 onboarding-redesign (Task 10: fitness rail single-unit model,
+#   OB-2, + engine migration). Controller rulings R-T10-1 (force-migrate the
+#   legacy steps+minutes compound goal-config record to steps-primary,
+#   minutes retired; hard boundary — never rewrite an active/open
+#   consequence record, verified by two tests that construct one on the
+#   SAME suite the migration runs against and prove it decodes back
+#   byte-for-byte identical) and R-T10-2 (Screen11_FitnessConfig splits
+#   into fitGoal/fitTarget as ONE OnboardingScreen case with internal
+#   two-step navigation — zero routing-spine change;
+#   ResequenceRoutingTests left untouched, verified green). +23, all NEW:
+#   FitnessGoalMigrationTests (6) — legacy migration + persistence,
+#   idempotency, guard precision (does not over-fire for a steps-only
+#   legacy member or a Build-24 member's explicit secondary), the two
+#   hard-boundary ledger-untouched tests; OnboardingStoreTests (+8) —
+#   FitnessGoalPolicy.range/step/defaultTarget per-unit pins (named mutant:
+#   "range floor wrong per unit" — killed live, mutated+reverted) and
+#   saveSingleUnitFitnessGoal's write-path correctness (named mutant: "unit
+#   dropped from consequence record" — killed live at its write-side root
+#   cause); FitnessConsequenceTests (+2) — the same "unit dropped" mutant
+#   re-verified at the full engine boundary across all four units, and the
+#   "mid-session unit integrity" interrogation pin (a config change while a
+#   session is already polling does not retroactively alter what that
+#   session measures); FitnessConfigCopyTests (+7, in
+#   OnboardingRedesignCopyTests.swift) — verbatim copy pins, banned-
+#   vocabulary + explicit "window" sweep, and source-scans confirming the
+#   CopyBank symbols are used, R-T10-2's no-new-OnboardingScreen-case rule
+#   holds, and writes go only through the single-unit save path.
+#   xcresulttool test-results summary: 1486 total (1482 passed, 4 skipped,
+#   0 failed). Floor 1463 -> 1486.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
