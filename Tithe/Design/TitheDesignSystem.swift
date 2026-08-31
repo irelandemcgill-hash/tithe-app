@@ -1111,6 +1111,19 @@ enum TitheType {
     /// Screen headline, slightly larger — 34pt.
     static let title34 = Font.custom(Face.regular, size: 34, relativeTo: .title)
 
+    /// The app-selection confirmation's terminal word ("Set.", Onboarding
+    /// Redesign Task 8) — 52pt BOLD, `HelveticaNeue-Bold` (this dark
+    /// scale's bold weight — the same face `title27`/`title29`/
+    /// `pathCellName22` already use, per CL-2's "one dark type scale"
+    /// rule). That confirmation beat is the shipped app's own copy
+    /// (flagged CMO, not the 'appSelection' node's own grammar — the
+    /// prototype's case carries no second screen at all), so this role
+    /// exists to keep `Screen8_AppSelection` off the Handoff ramp's
+    /// `AppFont.blackFace`/Neue Haas family it inherited before this
+    /// task's TitheDark/TitheType restyle, not because any comp measures a
+    /// 52pt bold word.
+    static let terminalWord52 = Font.custom("HelveticaNeue-Bold", size: 52, relativeTo: .largeTitle)
+
     /// The single weighted consequence line (commitUnlock/exitPending) — 38pt.
     static let statement38 = Font.custom(Face.regular, size: 38, relativeTo: .largeTitle)
 

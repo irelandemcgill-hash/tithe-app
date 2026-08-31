@@ -794,6 +794,15 @@ final class AuditFlowCopyTests: XCTestCase {
         XCTAssertEqual(CopyBank.Audit.introCTA, "Begin")
     }
 
+    /// Controller ruling from Task 7's review (task-8-brief.md STEP 0):
+    /// `CopyBank.Audit.introSkip` was previously covered only by the
+    /// banned-vocab sweep below (`testAuditCopyNeverUsesBannedVocabulary`),
+    /// never by an exact-match assertion of its own — a rename or a
+    /// reword could pass that sweep silently. This pins the string itself.
+    func testAuditIntroSkipIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.introSkip, "Skip the audit")
+    }
+
     func testAuditPlatformsHeadlineIsPinnedVerbatim() {
         XCTAssertEqual(CopyBank.Audit.platformsHeadline, "Which of these takes the most?")
     }

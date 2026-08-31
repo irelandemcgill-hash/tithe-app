@@ -147,6 +147,44 @@ enum CopyBank {
         /// which is the case it was written for.
         static let errorLine = "Access did not complete. You can also turn it on in Settings."
         static let openSettingsCTA = "Open Settings"
+
+        /// Onboarding Redesign Task 8 — the re-authorization GATE's own
+        /// headline/sub, transcribed verbatim from the 'gateScreenTime' node
+        /// (`Tithe Prototype.dc.html`: `headline: 'Screen Time access was
+        /// turned off.', sub: 'Tithe needs Screen Time access to shield your
+        /// time. Nothing is shielded until it is back on.'`).
+        ///
+        /// Deliberately NOT folded into `headline`/`body` above: those two
+        /// also back `ScreenTimeFailure.alertMessage(for: .explain)`, which
+        /// `SessionSetupView` renders as its OWN permission alert before a
+        /// session starts (`FocusAuthorizationFailureSeamTests.
+        /// testAlertMessageStatesTheNeedBeforeAnyAttempt` pins that exact
+        /// reuse). That is a different moment ("why Tithe needs this before
+        /// you begin") from this gate's ("access was turned off, nothing is
+        /// shielded right now") — reusing the shared pair would have quietly
+        /// reworded SessionSetupView's alert as a side effect of this task's
+        /// restyle, a surface this task's brief does not name. A second pair
+        /// keeps the two apart; `ReAuthorizationModalView` reads these, not
+        /// `headline`/`body`.
+        static let reauthorizeHeadline = "Screen Time access was turned off."
+        static let reauthorizeSub = "Tithe needs Screen Time access to shield your time. Nothing is shielded until it is back on."
+
+        /// WIRING-FLAG (task-8-report.md carries the full note): the node's
+        /// own CTA for this gate is "Open Settings" and it offers a
+        /// `secondaryLabel: 'Not now'` escape. Neither is adopted here.
+        /// "Open Settings" is not used as this gate's PRIMARY label because
+        /// the primary button's actual wiring calls
+        /// `focusAuthService.requestAuthorization()` — a system
+        /// re-authorization prompt, not Settings — and reusing the node's
+        /// label on that action would mislabel it; `enableCTA` above
+        /// ("Enable Access") stays the primary label, `openSettingsCTA`
+        /// stays reserved for the failure-path button that genuinely opens
+        /// Settings. "Not now" is not implemented at all: this gate is a
+        /// documented BLOCKING modal (`ReAuthorizationModalView`'s own file
+        /// header, `.interactiveDismissDisabled()` at its `fullScreenCover`
+        /// call site in `TitheApp.swift`) guarding the 3-strike membership-
+        /// revocation system — wiring a dismiss affordance would be new
+        /// behavior, not a restyle, and is out of this task's scope.
     }
 
     /// Family Controls authorization FAILURES, bucketed by what the member can do
@@ -2453,6 +2491,27 @@ enum CopyBank {
 
         static let cta = "Continue"
         static let skip = "Skip for now"
+    }
+
+    // ============================================================
+    // Onboarding Redesign, Task 8 — appSelection copy + chrome to node
+    // (spec §2 "(carried)": "appSelection keeps the real FamilyActivityPicker
+    // (platform-correct divergence)"; spec §3: "appSelection: 'What gets
+    // shielded.' + 'These apps close while you reclaim.'"). Node verbatim
+    // (`Tithe Prototype.dc.html`, case 'appSelection').
+    //
+    // The node's own `choices`/`footnote` grammar (a curated in-app
+    // checklist of named apps — 'Instagram','TikTok','X', etc., APPS
+    // constant) is NOT adopted: `Screen8_AppSelection.swift`'s file header
+    // and this task's brief both carry the prior ruling that the real
+    // system `FamilyActivityPicker` stands as the enforcement surface (a
+    // custom grid cannot block apps). Only the headline/sub are locked
+    // copy; the picker's own CTA ("Choose apps"), "Edit selection", and the
+    // post-picker "Set." confirmation beat stay screen-local literals — the
+    // "Set." beat is explicitly flagged CMO copy, not node-sourced.
+    enum AppSelection {
+        static let askHeadline = "What gets shielded."
+        static let askSub = "These apps close while you reclaim."
     }
 
 }

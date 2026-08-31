@@ -1,12 +1,44 @@
 import SwiftUI
 import FamilyControls
 
-// MARK: - Screen 08 — Select Apps (Dev-Handoff system — mist setup screen)
+// MARK: - Screen 8 — Select Apps (Onboarding Redesign Task 8 — cold start +
+// app selection to node, spec §2 "(carried)" / §3)
 //
-// Two states on the mist instrument ground: the naming ask → the "Set." terminal
-// confirmation. The picker is the iOS system FamilyActivityPicker (the real
-// enforcement surface — a custom grid can't block). Self-chromed. Copy: LOCKED
-// title/body; the post-picker "Set." beat is app copy (flagged for CMO).
+// Two states: the naming ask -> the "Set." terminal confirmation. The
+// picker is the iOS system FamilyActivityPicker (the real enforcement
+// surface — a custom grid can't block). Self-chromed (`OnboardingScreen.
+// usesAppChrome` includes `.appSelection` — the container draws no
+// overlay). Restyled onto TitheDark/TitheType (migrating off AppColor/
+// AppFont/AppText — Task 4's migration precedent) and the node's copy
+// (`Tithe Prototype.dc.html`, case 'appSelection': `{ gutter: '24px',
+// gap: '20px', headline: 'What gets shielded.', sub: 'These apps close
+// while you reclaim.', choices: ..., footnote: N + ' selected', cta:
+// 'Continue' }`).
+//
+// The node's own `choices`/`footnote` grammar — a curated in-app checklist
+// of named apps (its own APPS constant: Instagram/TikTok/X/YouTube/Reddit/
+// News/Safari/Mail) — is NOT adopted. The real system `FamilyActivityPicker`
+// stands as the enforcement surface (a prior ruling, restated in this
+// task's brief: "the FamilyActivityPicker interaction stands... do not
+// replace or wrap the picker differently"; spec §2 "(carried)": "appSelection
+// keeps the real FamilyActivityPicker (platform-correct divergence)").
+// `CopyBank.AppSelection` carries the two locked strings that ARE adopted
+// (the headline/sub); see its own doc comment for the full divergence note.
+//
+// GROUND: the prototype's own `dark = true` — "dark-first policy (Aug 27):
+// the former light list is retired" — means appSelection's default ground
+// (no `ground:` key on its own case) resolves to the same flat espresso
+// `#1E1515` every other rebuilt onboarding screen in this slice uses:
+// `TitheDark.gateGround`, the same token `AuditFlowView`'s dark checklist
+// steps already carry. This REPLACES the light `AuditMistGround` this
+// screen used to mount — that struct is PRESERVED, unchanged, for the
+// other setup screens still on it (its own header note in
+// `AuditFlowView.swift`).
+//
+// The post-picker "Set." confirmation beat is NOT a node state at all (the
+// prototype's own 'appSelection' case has no second screen) — it is
+// existing app copy, flagged for CMO, restyled onto the same dark tokens
+// but left verbatim.
 
 struct Screen8_AppSelection: View {
     @EnvironmentObject var state: OnboardingState
@@ -24,7 +56,8 @@ struct Screen8_AppSelection: View {
 
     var body: some View {
         ZStack {
-            AuditMistGround()
+            TitheDark.gateGround.ignoresSafeArea()
+            ExitGateGrain()
             if hasSelected {
                 postPickerView.transition(.opacity)
             } else {
@@ -67,19 +100,12 @@ struct Screen8_AppSelection: View {
                 if count > 0 { hasSelected = true }
             }
         }
+        .showThirds()
     }
 
     private var backChevron: some View {
         HStack {
-            Button { state.goBack() } label: {
-                Image(systemName: "chevron.left")
-                    .imageScale(.large)
-                    .foregroundColor(AppColor.ink62)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
-            .accessibilityLabel("Back")
+            StatementBackButton(action: { state.goBack() })
             Spacer()
         }
     }
@@ -90,22 +116,15 @@ struct Screen8_AppSelection: View {
         VStack(alignment: .leading, spacing: 0) {
             backChevron
 
-            AppText.displayTitle("Which apps take more than they give?")
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 330, alignment: .leading)
+            StatementHeadline(CopyBank.AppSelection.askHeadline)
                 .padding(.top, Space.lg)
 
-            Text("These are the apps that go quiet when your commitment starts. Choose the ones that pull hardest. You can change this any time.")
-                .font(AppFont.body)
-                .foregroundColor(AppColor.ink62)
-                .lineSpacing(6)
-                .fixedSize(horizontal: false, vertical: true)
+            StatementSub(CopyBank.AppSelection.askSub)
                 .padding(.top, 14)
-                .frame(maxWidth: 330, alignment: .leading)
 
             Spacer()
 
-            SolidPill(title: "Choose apps") { showPicker = true }
+            StatementContinueCTA(title: "Choose apps") { showPicker = true }
                 .accessibilityHint("Opens the app picker to select which apps Tithe will block")
         }
         .padding(.horizontal, Space.xl)
@@ -113,7 +132,8 @@ struct Screen8_AppSelection: View {
         .padding(.bottom, Space.xxl)
     }
 
-    // MARK: - State B: terminal confirmation
+    // MARK: - State B: terminal confirmation (app copy, flagged for CMO —
+    // not the node's own grammar; see file header)
 
     private var postPickerView: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -121,25 +141,36 @@ struct Screen8_AppSelection: View {
             Spacer()
 
             Text("Set.")
-                .font(.custom(AppFont.blackFace, size: 52))
+                .font(TitheType.terminalWord52)
                 .tracking(-1.0)
-                .foregroundColor(AppColor.ink)
+                .foregroundColor(TitheDark.ink)
 
             Text("\(appCount) \(appCount == 1 ? "app" : "apps") will go quiet.")
-                .font(AppFont.bodyLarge)
-                .foregroundColor(AppColor.ink62)
+                .font(TitheType.body17)
+                .foregroundColor(TitheDark.ink70)
                 .padding(.top, 16)
                 .accessibilityLabel("\(appCount) app\(appCount == 1 ? "" : "s") will go quiet during your commitment")
 
             Spacer()
 
-            SolidPill(title: "Continue") { state.advance() }
-            QuietAction(title: "Edit selection") { showPicker = true }
-                .frame(maxWidth: .infinity)
+            StatementContinueCTA(title: "Continue") { state.advance() }
+
+            editSelectionLink
         }
         .padding(.horizontal, Space.xl)
         .padding(.top, Space.top)
         .padding(.bottom, Space.xxl)
+    }
+
+    private var editSelectionLink: some View {
+        Button(action: { showPicker = true }) {
+            Text("Edit selection")
+                .font(TitheType.body17)
+                .foregroundColor(TitheDark.ink62)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
     }
 }
 
