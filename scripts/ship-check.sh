@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1508
+MIN_IOS_TESTS=1523
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1461,6 +1461,28 @@ MIN_BACKEND_TESTS=99
 #   the absence of the brand-reserved OB-4 line and the retired "Welcome."/
 #   "Begin" literals. xcresulttool test-results summary on the tree at
 #   e3227211: 1508 total (1504 passed, 4 skipped, 0 failed). Floor 1486 -> 1508.
+# 2026-08-31 onboarding-redesign (T13: ratings screen to the node's
+#   single-pick UI, K.5): +15 pins, all NEW — AuditFlowCopyTests (+9): the
+#   3 verdict capsule labels verbatim, the ratingsHeadline wiring source-scan,
+#   the structure pin killing the shipped ratingIndex pager and requiring a
+#   one-screen ForEach(orderedSelected)/AuditVerdictCapsules wiring, the CTA-
+#   never-gated-on-verdict-completeness resolution (scoped to ratingsStep
+#   alone), the named-mutant target (testAuditFlowViewSavesVerdictsAtThe
+#   WantsStepSaveCall — dropping platformVerdicts: from the save call fails
+#   it; verified live, reverted byte-identical), and the retake-hydration
+#   source-scan. AuditResultStoreTests (+6): normalizedVerdicts' drop-
+#   deselected-platforms rule, the AuditVerdict rawValue persistence-key
+#   freeze, the fresh round-trip, the legacy-decode named mutant (a
+#   post-Task-7 record with "wants" but no "platformVerdicts" key must
+#   decode with wants/commitments/ratings/selectedPlatforms intact and
+#   platformVerdicts == [:]), the AuditResult.empty default, and the saved-
+#   record round-trip. Also 1 NEW call-site pin (controller ruling, Task
+#   11's review, this task's STEP 0) in StartingScheduleRevealAndCelebration
+#   CopyTests: Screen14_Celebration's reclaimLine if-let brace-matched to
+#   assert no `else` fallback renders when nil (named-mutant target,
+#   verified live — an added else branch fails it — reverted byte-identical).
+#   xcresulttool test-results summary on the tree at 32af1e7: 1523 total
+#   (1519 passed, 4 skipped, 0 failed). Floor 1508 -> 1523.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
