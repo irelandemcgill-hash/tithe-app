@@ -10,6 +10,7 @@
 		AAASIT01 /* SignInThresholdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSIT01 /* SignInThresholdTests.swift */; };
 		D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */; };
 		1334FC06B92C4F60966D5BDF /* OnboardingRedesignCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3FD14807036491CBDCB3BA2 /* OnboardingRedesignCopyTests.swift */; };
+		AAASS002 /* StatementScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSS002 /* StatementScreenTests.swift */; };
 		AAA9AR02 /* AuditResultStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR02 /* AuditResultStoreTests.swift */; };
 		AAA9AR01 /* AuditResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR01 /* AuditResult.swift */; };
 		AAA9AR03 /* AuditResultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR03 /* AuditResultStore.swift */; };
@@ -49,6 +50,7 @@
 		WTNC0003 /* WitnessRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WTNC0004 /* WitnessRuleTests.swift */; };
 		WCKT0001 /* WitnessCheckServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCKT0002 /* WitnessCheckServiceTests.swift */; };
 		AAA9IM03 /* EditorialImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM03 /* EditorialImageView.swift */; };
+		AAASS001 /* StatementScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSS001 /* StatementScreen.swift */; };
 		AAA9IM02 /* ImageryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM02 /* ImageryService.swift */; };
 		AAA9IM01 /* ImagerySlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9IM01 /* ImagerySlot.swift */; };
 		012E5B7B9B51DE284900353F /* PrivacyPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */; };
@@ -469,6 +471,7 @@
 		HM100009 /* HomeInsightTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeInsightTests.swift; sourceTree = "<group>"; };
 		BBB9IM04 /* ImagerySlotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImagerySlotTests.swift; sourceTree = "<group>"; };
 		BBB9IM03 /* EditorialImageView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EditorialImageView.swift; sourceTree = "<group>"; };
+		BBBSS001 /* StatementScreen.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatementScreen.swift; sourceTree = "<group>"; };
 		BBB9IM02 /* ImageryService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImageryService.swift; sourceTree = "<group>"; };
 		BBB9IM01 /* ImagerySlot.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImagerySlot.swift; sourceTree = "<group>"; };
 		WTNC0002 /* WitnessCandidate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WitnessCandidate.swift; sourceTree = "<group>"; };
@@ -640,6 +643,7 @@
 		BBBOF001 /* OnboardingFunnelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingFunnelTests.swift; sourceTree = "<group>"; };
 		DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkFailureCopyTests.swift; sourceTree = "<group>"; };
 		D3FD14807036491CBDCB3BA2 /* OnboardingRedesignCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingRedesignCopyTests.swift; sourceTree = "<group>"; };
+		BBBSS002 /* StatementScreenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatementScreenTests.swift; sourceTree = "<group>"; };
 		BBB00203 /* Screen3_SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_SignIn.swift; sourceTree = "<group>"; };
 		BBB00204 /* Screen4_Tagline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen4_Tagline.swift; sourceTree = "<group>"; };
 		BBB00205 /* Screen5_Intent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen5_Intent.swift; sourceTree = "<group>"; };
@@ -874,6 +878,7 @@
 				BBB000AC02 /* TemperatureWash.swift */,
 				BBBCL004 /* CoreLoopControls.swift */,
 				BBB9IM03 /* EditorialImageView.swift */,
+				BBBSS001 /* StatementScreen.swift */,
 			);
 			name = Components;
 			path = Components;
@@ -1339,6 +1344,7 @@
 				BBBOF001 /* OnboardingFunnelTests.swift */,
 				DA21140125E48501520A8FA7 /* LinkFailureCopyTests.swift */,
 				D3FD14807036491CBDCB3BA2 /* OnboardingRedesignCopyTests.swift */,
+				BBBSS002 /* StatementScreenTests.swift */,
 				BBBSIT01 /* SignInThresholdTests.swift */,
 				HM100002 /* HomeStateResolverTests.swift */,
 				HM100005 /* HomeCopyTests.swift */,
@@ -1718,6 +1724,7 @@
 			files = (
 				WTNC0001 /* WitnessCandidate.swift in Sources */,
 				AAA9IM03 /* EditorialImageView.swift in Sources */,
+				AAASS001 /* StatementScreen.swift in Sources */,
 				AAA9IM02 /* ImageryService.swift in Sources */,
 				AAA9IM01 /* ImagerySlot.swift in Sources */,
 				AAA9AR01 /* AuditResult.swift in Sources */,
@@ -1951,6 +1958,7 @@
 				AAAOF001 /* OnboardingFunnelTests.swift in Sources */,
 				D5EBBAD660D2E82C20F213EF /* LinkFailureCopyTests.swift in Sources */,
 				1334FC06B92C4F60966D5BDF /* OnboardingRedesignCopyTests.swift in Sources */,
+				AAASS002 /* StatementScreenTests.swift in Sources */,
 				AAASIT01 /* SignInThresholdTests.swift in Sources */,
 				HM100012 /* HomeStateResolverTests.swift in Sources */,
 				HM100015 /* HomeCopyTests.swift in Sources */,
