@@ -422,7 +422,7 @@ enum TitheColors {
 
     /// Powder-blue ground — Acts 1–2 (Welcome through Path made concrete).
     static let suedePowder = Color(hex: "C2D5E6")
-    /// Lighter wash ground — Act 3 (The deal onward). The ground shift marks the act change.
+    /// Lighter wash ground — Act 3 (Your Tithe onward). The ground shift marks the act change.
     static let suedeWash = Color(hex: "D6E5F2")
     /// Deep slate-blue. CTA fill for low-stakes forward motion ("denim" in the design file).
     /// WCAG: design value #5C82A6 gave 3.61:1 with the bone label (fails AA for the

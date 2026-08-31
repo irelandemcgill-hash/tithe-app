@@ -2332,7 +2332,7 @@ enum CopyBank {
     }
 
     // ============================================================
-    // Screen6C_TheDeal's headline (Onboarding Redesign, Task 1 — the
+    // Screen6C_YourTithe's headline (Onboarding Redesign, Task 1 — the
     // recorded miss). The shipped headline was the pre-redesign "Here's the
     // deal.", never routed through CopyBank; feedback.md's locked vocabulary
     // model (Aug 28) replaces it with "Your Tithe." — the review-screen
@@ -2341,7 +2341,7 @@ enum CopyBank {
     // the capitalized member-facing form. Verbatim per spec §3 (locked copy
     // adoption) — pinned in OnboardingRedesignCopyTests.
     // pending review
-    enum TheDeal {
+    enum YourTithe {
         static let headline = "Your Tithe."
     }
 
@@ -2398,7 +2398,7 @@ enum CopyBank {
     // screen violated this (its three SilverCard rows named Save/Move/Give,
     // one per `TitheMethod`) — replaced here with the node's own three
     // numbered, path-agnostic steps. Pinned by
-    // `HowItWorksPathConcreteTheDealCopyTests.testHowItWorksNeverNamesAPath`.
+    // `HowItWorksPathConcreteYourTitheCopyTests.testHowItWorksNeverNamesAPath`.
     enum HowItWorks {
         static let headline = "How it works."
         static let step1 = "You choose the time you want back, and which apps it shields."
@@ -2697,9 +2697,9 @@ enum CopyBank {
 // Onboarding Redesign, Task 5 — theDeal's fact-cell triplet (spec §3/§4,
 // commitReview row-cell precedent — `CommitReviewView.swift`'s
 // `factCellCard`/`FactCell`, `Tithe/Components/CoreLoopControls.swift`).
-// Extends `CopyBank.TheDeal` (Task 1's headline pin, UNTOUCHED above) rather
-// than editing that block, so the recorded-miss fix stays exactly as it
-// shipped. Node verbatim (`Tithe Prototype.dc.html`, case 'theDeal'):
+// Extends `CopyBank.YourTithe` (Task 1's headline pin, UNTOUCHED above)
+// rather than editing that block, so the recorded-miss fix stays exactly as
+// it shipped. Node verbatim (`Tithe Prototype.dc.html`, case 'theDeal'):
 // method-aware, three cells per path. `.none` defensive-only, same
 // rationale as `CopyBank.PathConcrete.sub(for:)` above (the fork's Continue
 // CTA gates on a non-nil method before this screen is ever reached).
@@ -2709,7 +2709,7 @@ enum CopyBank {
 // actual session, after the member has set their real amount), theDeal sits
 // BEFORE the `.amount` screen in the sequence table (`OnboardingState.swift`),
 // so there is no real member value to show yet.
-extension CopyBank.TheDeal {
+extension CopyBank.YourTithe {
 
     static let cta = "Continue"
 

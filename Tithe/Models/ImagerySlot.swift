@@ -191,7 +191,7 @@ enum ImagerySlot: String, CaseIterable {
     /// `StatementScreen`. UPDATED Onboarding Redesign Task 5:
     /// `howItWorksBackdrop`/`pathConcreteBackdrop`/`theDealBackdrop` flip to
     /// `mounted: true` — `Screen5B_HowItWorks`/`Screen6B_PathConcrete`/
-    /// `Screen6C_TheDeal` render them through `StatementScreen`. The
+    /// `Screen6C_YourTithe` render them through `StatementScreen`. The
     /// remaining three (`forkBackdrop`/`auditNotedBackdrop`/
     /// `celebrationBackdrop`) stay `false` until their own tasks land.
     /// UPDATED Onboarding Redesign Task 6: `forkBackdrop` flips to `mounted:
@@ -577,7 +577,7 @@ struct ImagerySlotContract: Equatable {
             geometry: .fill, focalX: 0.50, focalY: 0.50,
             defaultAssetName: "theDealBackdrop-default",
             scrim: .bottomUpFade,
-            mounted: true    // Screen6C_TheDeal (Onboarding Redesign Task 5), via StatementScreen -> EditorialImageView.
+            mounted: true    // Screen6C_YourTithe (Onboarding Redesign Task 5), via StatementScreen -> EditorialImageView.
         ),
         .auditNotedBackdrop: ImagerySlotContract(
             geometry: .fill, focalX: 0.50, focalY: 0.50,

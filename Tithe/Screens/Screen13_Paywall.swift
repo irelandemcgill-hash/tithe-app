@@ -49,7 +49,7 @@ struct Screen13_Paywall: View {
     var body: some View {
         ZStack {
             // UI 2.0 "Espresso" commitment ground — the membership moment shares
-            // the register of The Deal (06): dusk-espresso, pale-blue display,
+            // the register of Your Tithe (06): dusk-espresso, pale-blue display,
             // cream body, a champagne CreamPill primary.
             CommitmentCover()
 

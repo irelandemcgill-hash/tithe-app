@@ -1,12 +1,12 @@
 import SwiftUI
 
-// MARK: - Screen 6C — The Deal (Onboarding Redesign Task 5, spec §3/§4)
+// MARK: - Screen 6C — Your Tithe (Onboarding Redesign Task 5, spec §3/§4)
 //
 // Rebuilt on the shared `StatementScreen` scaffold: the full-bleed
 // `theDealBackdrop` photo ground, replacing the shipped dusk-espresso
 // `CommitmentCover` + hand-rolled terms-list/close-line layout. The node
 // (`Tithe Prototype.dc.html`, case 'theDeal') is a `statement: true` node
-// carrying the headline (`CopyBank.TheDeal.headline`, "Your Tithe." — Task
+// carrying the headline (`CopyBank.YourTithe.headline`, "Your Tithe." — Task
 // 1's recorded-miss fix, the ALREADY-SHIPPED pin, UNTOUCHED here) plus a
 // method-aware FACT-CELL TRIPLET, not the shipped four-line terms + weighted
 // close.
@@ -18,8 +18,8 @@ import SwiftUI
 // `TitheDark.ink.opacity(0.09)` rounded-rect card — reused, not
 // reinvented, per the brief's explicit instruction.
 //
-// Method-aware cells: `CopyBank.TheDeal.cells(for:)` (an `extension
-// CopyBank.TheDeal`, this task — the ORIGINAL `enum TheDeal` block from
+// Method-aware cells: `CopyBank.YourTithe.cells(for:)` (an `extension
+// CopyBank.YourTithe`, this task — the ORIGINAL `enum YourTithe` block from
 // Task 1 is not edited, only extended) — a pure function, same posture as
 // `CopyBank.PathConcrete.sub(for:)` (this same task), node verbatim:
 //   future    "You set the value"/"$25" · "You move it"/"Only if you end
@@ -48,7 +48,7 @@ import SwiftUI
 //
 // Entrance/routing unchanged, same posture as the rest of this slice.
 
-struct Screen6C_TheDeal: View {
+struct Screen6C_YourTithe: View {
     @EnvironmentObject var state: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -58,7 +58,7 @@ struct Screen6C_TheDeal: View {
         ZStack(alignment: .topLeading) {
             StatementScreen(slot: .theDealBackdrop) {
                 VStack(alignment: .leading, spacing: 24) {
-                    StatementHeadline(CopyBank.TheDeal.headline)
+                    StatementHeadline(CopyBank.YourTithe.headline)
                     factCells
                 }
             } cta: {
@@ -83,7 +83,7 @@ struct Screen6C_TheDeal: View {
 
     private var factCells: some View {
         VStack(spacing: 8) {
-            ForEach(Array(CopyBank.TheDeal.cells(for: state.selectedMethod).enumerated()), id: \.offset) { _, cell in
+            ForEach(Array(CopyBank.YourTithe.cells(for: state.selectedMethod).enumerated()), id: \.offset) { _, cell in
                 factCellCard(cell.eyebrow, cell.value)
             }
         }
@@ -123,7 +123,7 @@ struct Screen6C_TheDeal: View {
         Button {
             state.advance()
         } label: {
-            Text(CopyBank.TheDeal.cta)
+            Text(CopyBank.YourTithe.cta)
                 .font(TitheType.ctaLabel15)
                 .foregroundColor(TitheDark.inkOnBlue)
                 .frame(maxWidth: .infinity, minHeight: 58)
@@ -134,6 +134,6 @@ struct Screen6C_TheDeal: View {
 }
 
 #Preview {
-    Screen6C_TheDeal()
+    Screen6C_YourTithe()
         .environmentObject(OnboardingState())
 }

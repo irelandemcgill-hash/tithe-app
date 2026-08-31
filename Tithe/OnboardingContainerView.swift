@@ -24,7 +24,7 @@ struct OnboardingContainerView: View {
                 case .pathConcrete:
                     Screen6B_PathConcrete()
                 case .theDeal:
-                    Screen6C_TheDeal()
+                    Screen6C_YourTithe()
                 case .algorithmAudit:
                     AuditFlowView(
                         onComplete: { state.advance() },

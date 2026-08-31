@@ -78,7 +78,7 @@ final class RedirectOrderTests: XCTestCase {
     /// (spec §7 refusal: "no screen teaches path names before the fork").
     /// Fuller coverage (word-boundary sweep across headline/steps/CTA, plus
     /// a source-scan for the retired SilverCard/verb literals) lives in
-    /// `HowItWorksPathConcreteTheDealCopyTests.testHowItWorksNeverNamesAPath`
+    /// `HowItWorksPathConcreteYourTitheCopyTests.testHowItWorksNeverNamesAPath`
     /// / `.testScreen5BStaysPathAgnosticInSource`
     /// (`OnboardingRedesignCopyTests.swift`, this same task); this restates
     /// the DATA-level half of it in this file's own house style, so the

@@ -173,7 +173,7 @@
 		AAA000AC01 /* AppControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000AC01 /* AppControls.swift */; };
 		AAA000AC02 /* TemperatureWash.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000AC02 /* TemperatureWash.swift */; };
 		AAACL004 /* CoreLoopControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL004 /* CoreLoopControls.swift */; };
-		AAA000D1 /* Screen6C_TheDeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000D1 /* Screen6C_TheDeal.swift */; };
+		AAA000D1 /* Screen6C_YourTithe.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000D1 /* Screen6C_YourTithe.swift */; };
 		AAA000G1 /* GoogleCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000G1 /* GoogleCalendarService.swift */; };
 		AAA000H1 /* Screen5B_HowItWorks.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000H1 /* Screen5B_HowItWorks.swift */; };
 		AAA000P1 /* Screen6B_PathConcrete.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000P1 /* Screen6B_PathConcrete.swift */; };
@@ -605,7 +605,7 @@
 		BBB000AC01 /* AppControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppControls.swift; sourceTree = "<group>"; };
 		BBB000AC02 /* TemperatureWash.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TemperatureWash.swift; sourceTree = "<group>"; };
 		BBBCL004 /* CoreLoopControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopControls.swift; sourceTree = "<group>"; };
-		BBB000D1 /* Screen6C_TheDeal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen6C_TheDeal.swift; sourceTree = "<group>"; };
+		BBB000D1 /* Screen6C_YourTithe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen6C_YourTithe.swift; sourceTree = "<group>"; };
 		BBB000G1 /* GoogleCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleCalendarService.swift; sourceTree = "<group>"; };
 		BBB000H1 /* Screen5B_HowItWorks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen5B_HowItWorks.swift; sourceTree = "<group>"; };
 		BBB000P1 /* Screen6B_PathConcrete.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen6B_PathConcrete.swift; sourceTree = "<group>"; };
@@ -1008,7 +1008,7 @@
 				BBB00206 /* Screen6_Redirect.swift */,
 				BBB000H1 /* Screen5B_HowItWorks.swift */,
 				BBB000P1 /* Screen6B_PathConcrete.swift */,
-				BBB000D1 /* Screen6C_TheDeal.swift */,
+				BBB000D1 /* Screen6C_YourTithe.swift */,
 				BBB00207 /* Screen7_FamilyControlsPriming.swift */,
 				BBB00230 /* PermissionsSequenceView.swift */,
 				BBB00231 /* PermissionsVignettes.swift */,
@@ -1775,7 +1775,7 @@
 				AAA00206 /* Screen6_Redirect.swift in Sources */,
 				AAA000H1 /* Screen5B_HowItWorks.swift in Sources */,
 				AAA000P1 /* Screen6B_PathConcrete.swift in Sources */,
-				AAA000D1 /* Screen6C_TheDeal.swift in Sources */,
+				AAA000D1 /* Screen6C_YourTithe.swift in Sources */,
 				AAA00207 /* Screen7_FamilyControlsPriming.swift in Sources */,
 				AAA00230 /* PermissionsSequenceView.swift in Sources */,
 				AAA00231 /* PermissionsVignettes.swift in Sources */,

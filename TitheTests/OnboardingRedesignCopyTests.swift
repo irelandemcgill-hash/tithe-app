@@ -4,7 +4,7 @@ import XCTest
 // MARK: - OnboardingRedesignCopyTests
 //
 // Pin home for the Onboarding Redesign slice's copy fixes (Task 1: theDeal
-// headline — "the recorded miss"). Screen6C_TheDeal.swift shipped "Here's
+// headline — "the recorded miss"). Screen6C_YourTithe.swift shipped "Here's
 // the deal." as a raw literal, never routed through CopyBank. feedback.md's
 // locked vocabulary model (Aug 28, LOCKED section) and spec §3 ("Locked
 // copy adoption") both settle on "Your Tithe." as the review-screen
@@ -14,11 +14,11 @@ import XCTest
 
 // MARK: - Task 1: theDeal headline
 
-final class TheDealHeadlineCopyTests: XCTestCase {
+final class YourTitheHeadlineCopyTests: XCTestCase {
 
     /// Verbatim pin — spec §3's locked string, quoted exactly.
     func testHeadlineIsPinnedVerbatim() {
-        XCTAssertEqual(CopyBank.TheDeal.headline, "Your Tithe.")
+        XCTAssertEqual(CopyBank.YourTithe.headline, "Your Tithe.")
     }
 
     /// Capitalization check — design-law.md's canonical vocabulary rule:
@@ -29,11 +29,11 @@ final class TheDealHeadlineCopyTests: XCTestCase {
     /// surfaces briefly did (spec §3, "Future rail").
     func testHeadlineCapitalizesTheValueNoun() {
         XCTAssertTrue(
-            CopyBank.TheDeal.headline.contains("Tithe"),
+            CopyBank.YourTithe.headline.contains("Tithe"),
             "the value noun must appear, capitalized"
         )
         XCTAssertFalse(
-            CopyBank.TheDeal.headline.contains(" tithe"),
+            CopyBank.YourTithe.headline.contains(" tithe"),
             "a lowercase 'tithe' mid-string is the capitalization violation this pin exists to catch"
         )
     }
@@ -44,26 +44,26 @@ final class TheDealHeadlineCopyTests: XCTestCase {
     /// every future addition to this file — see `OnboardingRedesignCopySupport`.
     func testHeadlineNeverUsesBannedVocabulary() {
         OnboardingRedesignCopySupport.assertNoBannedVocabulary(
-            in: [CopyBank.TheDeal.headline],
-            surface: "CopyBank.TheDeal"
+            in: [CopyBank.YourTithe.headline],
+            surface: "CopyBank.YourTithe"
         )
     }
 
-    /// The mutant this test exists to kill: Screen6C_TheDeal.swift reverted
+    /// The mutant this test exists to kill: Screen6C_YourTithe.swift reverted
     /// to the raw "Here's the deal." literal instead of reading
-    /// CopyBank.TheDeal.headline. A pin on the CopyBank string alone cannot
+    /// CopyBank.YourTithe.headline. A pin on the CopyBank string alone cannot
     /// catch that regression — the string would simply go unused — so this
     /// reads the source the way the compiler does (LinkFailureCopyTests'
     /// posture) and asserts the call site actually uses the CopyBank symbol.
     func testScreen6CUsesTheCopyBankHeadline() throws {
-        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6C_TheDeal.swift")
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6C_YourTithe.swift")
         XCTAssertTrue(
-            source.contains("CopyBank.TheDeal.headline"),
-            "Screen6C_TheDeal.swift's headline Text must read CopyBank.TheDeal.headline, not a raw literal"
+            source.contains("CopyBank.YourTithe.headline"),
+            "Screen6C_YourTithe.swift's headline Text must read CopyBank.YourTithe.headline, not a raw literal"
         )
         XCTAssertFalse(
             source.contains("Here's the deal"),
-            "the recorded-miss literal (\"Here's the deal.\") must not remain in Screen6C_TheDeal.swift"
+            "the recorded-miss literal (\"Here's the deal.\") must not remain in Screen6C_YourTithe.swift"
         )
     }
 }
@@ -72,7 +72,7 @@ final class TheDealHeadlineCopyTests: XCTestCase {
 
 /// Pins for the three screens rebuilt on `StatementScreen` (Task 4, spec
 /// §3/§4). Verbatim copy pins + banned-vocabulary sweeps, same shape as
-/// `TheDealHeadlineCopyTests` above, plus source-scan pins confirming each
+/// `YourTitheHeadlineCopyTests` above, plus source-scan pins confirming each
 /// screen actually renders through `StatementScreen`/`StatementHeadline`/
 /// `StatementSub` and the `CopyBank` symbols (not a raw literal or the old
 /// GhostPill/AppText chrome) — the same "reads the source the way the
@@ -186,7 +186,7 @@ final class StatementTrioCopyTests: XCTestCase {
     }
 
     /// The capitalization law (design-law.md's canonical vocabulary rule,
-    /// restated by `TheDealHeadlineCopyTests` above): the member-facing
+    /// restated by `YourTitheHeadlineCopyTests` above): the member-facing
     /// "Tithe" is always capitalized when it names the value.
     func testTaglineCapitalizesTheValueNoun() {
         XCTAssertTrue(CopyBank.Tagline.headline.contains("Tithe"))
@@ -266,12 +266,12 @@ final class StatementTrioCopyTests: XCTestCase {
 /// (Task 5, spec §3/§4): howItWorks drops the shipped Save/Move/Give path
 /// cards for path-agnostic numbered steps, pathConcrete/theDeal gain
 /// method-aware pure-function copy (`CopyBank.PathConcrete.sub(for:)` /
-/// `CopyBank.TheDeal.cells(for:)`), tested directly for all three
+/// `CopyBank.YourTithe.cells(for:)`), tested directly for all three
 /// `TitheMethod` cases — no render pass needed. Same dual posture as
 /// `StatementTrioCopyTests`: verbatim pins + banned-vocab sweeps +
 /// source-scan pins confirming each screen actually renders through the
 /// scaffold/CopyBank symbols.
-final class HowItWorksPathConcreteTheDealCopyTests: XCTestCase {
+final class HowItWorksPathConcreteYourTitheCopyTests: XCTestCase {
 
     // MARK: How It Works
 
@@ -447,99 +447,99 @@ final class HowItWorksPathConcreteTheDealCopyTests: XCTestCase {
         )
     }
 
-    // MARK: The Deal
+    // MARK: Your Tithe
 
     /// Task 1's headline pin, restated here only as a cross-check that this
     /// task did not disturb it (the CopyBank block itself is untouched —
-    /// this task only ADDS `extension CopyBank.TheDeal`).
-    func testTheDealHeadlineStillReadsTask1sPinUnchanged() {
-        XCTAssertEqual(CopyBank.TheDeal.headline, "Your Tithe.")
+    /// this task only ADDS `extension CopyBank.YourTithe`).
+    func testYourTitheHeadlineStillReadsTask1sPinUnchanged() {
+        XCTAssertEqual(CopyBank.YourTithe.headline, "Your Tithe.")
     }
 
-    func testTheDealCTAIsPinnedVerbatim() {
-        XCTAssertEqual(CopyBank.TheDeal.cta, "Continue")
+    func testYourTitheCTAIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.YourTithe.cta, "Continue")
     }
 
     /// The fact-cell triplet, method-aware, verified directly against the
     /// pure function for all three real paths. Node verbatim
     /// (`Tithe Prototype.dc.html`, case 'theDeal').
-    func testTheDealCellsAreMethodAwareForAllThreePaths() {
-        XCTAssertEqual(CopyBank.TheDeal.cells(for: .future), [
-            CopyBank.TheDeal.FactCellCopy(eyebrow: "You set the value", value: "$25"),
-            CopyBank.TheDeal.FactCellCopy(eyebrow: "You move it", value: "Only if you end early"),
-            CopyBank.TheDeal.FactCellCopy(eyebrow: "Tithe verifies", value: "And never touches your money"),
+    func testYourTitheCellsAreMethodAwareForAllThreePaths() {
+        XCTAssertEqual(CopyBank.YourTithe.cells(for: .future), [
+            CopyBank.YourTithe.FactCellCopy(eyebrow: "You set the value", value: "$25"),
+            CopyBank.YourTithe.FactCellCopy(eyebrow: "You move it", value: "Only if you end early"),
+            CopyBank.YourTithe.FactCellCopy(eyebrow: "Tithe verifies", value: "And never touches your money"),
         ])
-        XCTAssertEqual(CopyBank.TheDeal.cells(for: .wellbeing), [
-            CopyBank.TheDeal.FactCellCopy(eyebrow: "You name the movement", value: "Before you start reclaiming"),
-            CopyBank.TheDeal.FactCellCopy(eyebrow: "It is carried", value: "If you step away early"),
-            CopyBank.TheDeal.FactCellCopy(eyebrow: "You deliver it", value: "On your own word"),
+        XCTAssertEqual(CopyBank.YourTithe.cells(for: .wellbeing), [
+            CopyBank.YourTithe.FactCellCopy(eyebrow: "You name the movement", value: "Before you start reclaiming"),
+            CopyBank.YourTithe.FactCellCopy(eyebrow: "It is carried", value: "If you step away early"),
+            CopyBank.YourTithe.FactCellCopy(eyebrow: "You deliver it", value: "On your own word"),
         ])
-        XCTAssertEqual(CopyBank.TheDeal.cells(for: .cause), [
-            CopyBank.TheDeal.FactCellCopy(eyebrow: "You set the value", value: "$25"),
-            CopyBank.TheDeal.FactCellCopy(eyebrow: "You give it yourself", value: "Only if you end early"),
-            CopyBank.TheDeal.FactCellCopy(eyebrow: "Tithe verifies", value: "And never touches your money"),
+        XCTAssertEqual(CopyBank.YourTithe.cells(for: .cause), [
+            CopyBank.YourTithe.FactCellCopy(eyebrow: "You set the value", value: "$25"),
+            CopyBank.YourTithe.FactCellCopy(eyebrow: "You give it yourself", value: "Only if you end early"),
+            CopyBank.YourTithe.FactCellCopy(eyebrow: "Tithe verifies", value: "And never touches your money"),
         ])
     }
 
     /// Every path's cell array is exactly three long — the "triplet" the
     /// brief and spec both name explicitly.
-    func testTheDealAlwaysReturnsExactlyThreeCells() {
+    func testYourTitheAlwaysReturnsExactlyThreeCells() {
         for method in TitheMethod.allCases {
-            XCTAssertEqual(CopyBank.TheDeal.cells(for: method).count, 3,
+            XCTAssertEqual(CopyBank.YourTithe.cells(for: method).count, 3,
                             "\(method) must return exactly three fact cells")
         }
     }
 
     /// Defensive-only branch, same rationale as
     /// `testPathConcreteSubFallsBackSafelyWhenMethodIsNil`.
-    func testTheDealCellsFallBackSafelyWhenMethodIsNil() {
-        XCTAssertEqual(CopyBank.TheDeal.cells(for: nil), CopyBank.TheDeal.cells(for: .future))
+    func testYourTitheCellsFallBackSafelyWhenMethodIsNil() {
+        XCTAssertEqual(CopyBank.YourTithe.cells(for: nil), CopyBank.YourTithe.cells(for: .future))
     }
 
-    func testTheDealCopyNeverUsesBannedVocabulary() {
+    func testYourTitheCopyNeverUsesBannedVocabulary() {
         let allCellText = TitheMethod.allCases.flatMap { method in
-            CopyBank.TheDeal.cells(for: method).flatMap { [$0.eyebrow, $0.value] }
+            CopyBank.YourTithe.cells(for: method).flatMap { [$0.eyebrow, $0.value] }
         }
         OnboardingRedesignCopySupport.assertNoBannedVocabulary(
-            in: [CopyBank.TheDeal.headline, CopyBank.TheDeal.cta] + allCellText,
-            surface: "CopyBank.TheDeal"
+            in: [CopyBank.YourTithe.headline, CopyBank.YourTithe.cta] + allCellText,
+            surface: "CopyBank.YourTithe"
         )
     }
 
-    /// The mutant this guards: Screen6C_TheDeal.swift reverting to the
+    /// The mutant this guards: Screen6C_YourTithe.swift reverting to the
     /// shipped hand-rolled `terms`/`close` switches instead of the
     /// method-aware fact-cell function, or dropping the FactCell reuse for
     /// a bespoke row treatment (the brief's explicit instruction: "reuse
     /// that cell treatment").
     func testScreen6CReusesFactCellForTheCommitReviewGrammar() throws {
-        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6C_TheDeal.swift")
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6C_YourTithe.swift")
         XCTAssertTrue(
-            source.contains("StatementHeadline(CopyBank.TheDeal.headline)"),
-            "Screen6C_TheDeal.swift's headline must still read CopyBank.TheDeal.headline (Task 1's pin) through StatementHeadline"
+            source.contains("StatementHeadline(CopyBank.YourTithe.headline)"),
+            "Screen6C_YourTithe.swift's headline must still read CopyBank.YourTithe.headline (Task 1's pin) through StatementHeadline"
         )
         XCTAssertTrue(
-            source.contains("CopyBank.TheDeal.cells(for: state.selectedMethod)"),
-            "Screen6C_TheDeal.swift's fact cells must be method-aware, reading CopyBank.TheDeal.cells(for:)"
+            source.contains("CopyBank.YourTithe.cells(for: state.selectedMethod)"),
+            "Screen6C_YourTithe.swift's fact cells must be method-aware, reading CopyBank.YourTithe.cells(for:)"
         )
         XCTAssertTrue(
             source.contains("FactCell(eyebrow:"),
-            "Screen6C_TheDeal.swift must reuse the commitReview precedent's FactCell component, not a bespoke row"
+            "Screen6C_YourTithe.swift must reuse the commitReview precedent's FactCell component, not a bespoke row"
         )
         XCTAssertTrue(
             source.contains("TitheDark.ink.opacity(0.09)"),
-            "Screen6C_TheDeal.swift must reuse the commitReview precedent's card background treatment"
+            "Screen6C_YourTithe.swift must reuse the commitReview precedent's card background treatment"
         )
         XCTAssertTrue(
-            source.contains("CopyBank.TheDeal.cta"),
-            "Screen6C_TheDeal.swift's CTA must read CopyBank.TheDeal.cta"
+            source.contains("CopyBank.YourTithe.cta"),
+            "Screen6C_YourTithe.swift's CTA must read CopyBank.YourTithe.cta"
         )
         XCTAssertTrue(
             source.contains("StatementScreen(slot: .theDealBackdrop)"),
-            "Screen6C_TheDeal.swift must compose through the shared StatementScreen scaffold, mounting theDealBackdrop"
+            "Screen6C_YourTithe.swift must compose through the shared StatementScreen scaffold, mounting theDealBackdrop"
         )
         XCTAssertFalse(
             source.contains("Here's the deal"),
-            "the recorded-miss literal must not regress back into Screen6C_TheDeal.swift"
+            "the recorded-miss literal must not regress back into Screen6C_YourTithe.swift"
         )
     }
 
@@ -552,7 +552,7 @@ final class HowItWorksPathConcreteTheDealCopyTests: XCTestCase {
         for path in [
             "Tithe/Screens/Screen5B_HowItWorks.swift",
             "Tithe/Screens/Screen6B_PathConcrete.swift",
-            "Tithe/Screens/Screen6C_TheDeal.swift",
+            "Tithe/Screens/Screen6C_YourTithe.swift",
         ] {
             let source = try OnboardingRedesignCopySupport.sourceFile(path)
             XCTAssertTrue(
@@ -569,7 +569,7 @@ final class HowItWorksPathConcreteTheDealCopyTests: XCTestCase {
         for path in [
             "Tithe/Screens/Screen5B_HowItWorks.swift",
             "Tithe/Screens/Screen6B_PathConcrete.swift",
-            "Tithe/Screens/Screen6C_TheDeal.swift",
+            "Tithe/Screens/Screen6C_YourTithe.swift",
         ] {
             let source = try OnboardingRedesignCopySupport.sourceFile(path)
             XCTAssertTrue(

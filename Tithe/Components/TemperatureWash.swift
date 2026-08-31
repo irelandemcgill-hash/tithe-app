@@ -9,8 +9,8 @@ import SwiftUI
 // MARK: - Commitment cover (mockup: the espresso commitment register)
 
 /// The dusk-espresso ground for the commitment covers (05.5 Path Made Concrete,
-/// 06 The Deal) — a 168° espresso gradient with a soft cream radial glow top-right.
-/// Spec: mockup AltPath055 / TheDeal.
+/// 06 Your Tithe) — a 168° espresso gradient with a soft cream radial glow top-right.
+/// Spec: mockup AltPath055 / node 'theDeal'.
 struct CommitmentCover: View {
     var body: some View {
         ZStack {
