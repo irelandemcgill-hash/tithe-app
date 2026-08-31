@@ -419,3 +419,20 @@ Order after audit-deltas: **Onboarding redesign → Worthy Habits** (funnel/subm
 retired first; terms-binding spec + shield-hold-ceiling research matures meanwhile).
 Worthy Habits design authority: scratchpad/design-drop-2026-08-31/.../WORTHY_HABITS.md;
 terms-binding requires full recon+spec (session engine) before any build.
+
+## 2026-08-31 — Onboarding-redesign spec rulings (founder, multiple-choice)
+- OB-1 startingSchedule: HYBRID — personalized intake quiz survives underneath; the REVEAL
+  renders in the node's visual grammar (fact rows, "Looks right" / "Start from nothing");
+  celebration's "tomorrow at 7" derives from the real earliest block. Reveal copy needs
+  founder/CMO/designer three-way reconciliation at spec time.
+- OB-2 Fitness rail: PROTOTYPE SINGLE-UNIT model adopted ("How do you want it measured?"
+  steps/calories/minutes/workouts → "How much?"). Supersedes the shipped compound
+  steps+active-minutes model; FitnessConsequenceService goal handling needs its own recon
+  in the spec (engine change, not restyle).
+- OB-3 Fork: cells OVER photograph (woman-lamb-ledge; new forkBackdrop slot, shared with
+  celebration) — scrim/legibility discipline per the commit-screens precedent.
+- OB-4 Paywall: shipped documented rulings STAND (CTA "begin the practice", no discount
+  framing, compliance fine print); one line goes back to the designer so the next bundle
+  reflects them. celebration's "Take your Tithe." line is replaced (brand-reserved phrase).
+Recon inventory: scratchpad/onboarding-redesign-recon.md (S6/M8/L8, 8 new imagery slots,
+2 new photographs needed before the Sept 12 finals gate).
