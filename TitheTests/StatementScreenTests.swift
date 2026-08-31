@@ -158,6 +158,38 @@ final class StatementScreenTests: XCTestCase {
         )
     }
 
+    // MARK: - StatementHeadline / StatementSub tracking override (fix round 1, MEDIUM-2)
+    //
+    // Review finding: the live precedent for this exact `TitheType.statement38`
+    // role, `SessionCompleteView.swift:83`, applies
+    // `.tracking(TitheType.Tracking.sessionCompleteHeadline38)` — `StatementHeadline`
+    // shipped with no way to carry a per-node tracking value at all, forcing
+    // Tasks 4-5 to bypass it entirely for any node whose comp value isn't 0.
+    // Fix: an optional `tracking:` parameter, defaulting to `nil` (today's
+    // untracked rendering, unchanged for any call site that doesn't pass one).
+    // Real construction/property tests — both types are plain value types, no
+    // renderer needed to read the stored `tracking` back out.
+
+    func testStatementHeadlineTrackingDefaultsToNilWhenNotInjected() {
+        let headline = StatementHeadline("Your Tithe.")
+        XCTAssertNil(headline.tracking, "no call site should regress to a non-nil default tracking")
+    }
+
+    func testStatementHeadlineAcceptsAnInjectedTrackingOverride() {
+        let headline = StatementHeadline("Your Tithe.", tracking: -0.036 * 38)
+        XCTAssertEqual(headline.tracking, -0.036 * 38)
+    }
+
+    func testStatementSubTrackingDefaultsToNilWhenNotInjected() {
+        let sub = StatementSub("Nothing is lost.")
+        XCTAssertNil(sub.tracking, "no call site should regress to a non-nil default tracking")
+    }
+
+    func testStatementSubAcceptsAnInjectedTrackingOverride() {
+        let sub = StatementSub("Nothing is lost.", tracking: 0.5)
+        XCTAssertEqual(sub.tracking, 0.5)
+    }
+
     // MARK: - StatementStep / StatementStepsList (steps-list ordering)
     //
     // Pure-model half: the array order a caller hands in is never resorted

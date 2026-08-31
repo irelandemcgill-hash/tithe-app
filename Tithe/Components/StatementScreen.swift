@@ -190,40 +190,72 @@ struct StatementMetrics: Equatable {
 /// left-aligned, wraps rather than truncates. The same font/color pairing
 /// `SessionCompleteView.headlineBlock` already uses for this exact scrim
 /// family.
+///
+/// `tracking` is an optional per-node override (fix round 1, code-review
+/// MEDIUM-2): the live precedent for this exact `TitheType.statement38` role,
+/// `SessionCompleteView.swift:83`, applies
+/// `.tracking(TitheType.Tracking.sessionCompleteHeadline38)` on top of the
+/// same font — Tasks 4-5's seven statement headlines are likely to need their
+/// own comp-measured tracking values the same way. Defaults to `nil`, which
+/// renders EXACTLY as before this fix (no `.tracking()` call at all, not
+/// `.tracking(0)` — those are not always identical in `Text` layout).
 struct StatementHeadline: View {
     let text: String
+    let tracking: CGFloat?
 
-    init(_ text: String) {
+    init(_ text: String, tracking: CGFloat? = nil) {
         self.text = text
+        self.tracking = tracking
     }
 
     var body: some View {
-        Text(text)
-            .font(TitheType.statement38)
-            .foregroundColor(TitheDark.ink)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        Group {
+            if let tracking {
+                Text(text)
+                    .font(TitheType.statement38)
+                    .tracking(tracking)
+            } else {
+                Text(text)
+                    .font(TitheType.statement38)
+            }
+        }
+        .foregroundColor(TitheDark.ink)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 /// Optional supporting line under the headline — `TitheType.body17`,
 /// `TitheDark.ink80` (the same secondary-ink rung `SessionCompleteView`'s
 /// own sub line uses).
+///
+/// `tracking` — same optional per-node override as `StatementHeadline`, same
+/// rationale and default (fix round 1, code-review MEDIUM-2).
 struct StatementSub: View {
     let text: String
+    let tracking: CGFloat?
 
-    init(_ text: String) {
+    init(_ text: String, tracking: CGFloat? = nil) {
         self.text = text
+        self.tracking = tracking
     }
 
     var body: some View {
-        Text(text)
-            .font(TitheType.body17)
-            .foregroundColor(TitheDark.ink80)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        Group {
+            if let tracking {
+                Text(text)
+                    .font(TitheType.body17)
+                    .tracking(tracking)
+            } else {
+                Text(text)
+                    .font(TitheType.body17)
+            }
+        }
+        .foregroundColor(TitheDark.ink80)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
