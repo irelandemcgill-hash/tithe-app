@@ -236,3 +236,25 @@ is theirs — cite it as `node 'theDeal'` only where provenance requires).
       "Your Tithe." pin must survive untouched). Full suite green at the existing floor
       (no new tests, floor unchanged). Commit
       `refactor(onboarding): retire TheDeal internal naming for YourTithe (K.2)`.
+
+### Task 15: Retire "suedeDeal" typography token naming (register K.2 follow-up, added 2026-08-31)
+
+Same K.2 ruling, second surface — the one Task 14's report flagged as out of its file
+list (its grep was case-sensitive `TheDeal`; these are `suedeDeal*`). No new register
+entry: no new ruling occurred.
+
+**Files:** `Tithe/Design/TitheDesignSystem.swift` — `suedeDealTerms` → `suedeYourTitheTerms`,
+`suedeDealClose` → `suedeYourTitheClose` (definitions ~666-669, doc comments "The Deal terms" /
+"The Deal close line" → "Your Tithe terms" / "Your Tithe close line", token-list array
+~803-804); `TitheTests/BrandFontTests.swift` name-string pins ~115-116 (identifier + name
+string only — asserted face/size/style values unchanged: Face.bold 24 .title2 / Face.bold 26
+.title2); `.planning/audit-intake/TITHE-DESIGN-SYSTEM.md` token-table row (canonical living
+mirror of the code). Names follow the Task 14 TheDeal→YourTithe mapping and the suede
+family's screen-scoped precedent (`suedeMoment*`, `suedeAuditPill`); screen is
+`Screen6C_YourTithe`. Correction to the dispatch brief, verified-in-code: `CommitmentCover`
+(TemperatureWash.swift) does NOT reference these tokens — it uses no `TitheTypography.*`
+at all; the only live references are the definitions, the token-list array, and the test pins.
+- [ ] Compile-driven rename, zero behavior change, zero user-facing strings. Pin: the
+      BrandFontTests tuple values stay literal-identical. Mutant: the rename itself —
+      any missed reference fails to compile. Full suite green at floor 1523. Commit
+      `refactor(onboarding): retire suedeDeal naming from typography tokens (K.2)`.

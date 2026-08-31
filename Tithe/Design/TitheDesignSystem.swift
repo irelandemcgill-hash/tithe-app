@@ -663,10 +663,10 @@ struct TitheTypography {
     static let suedeTitle = Font.custom(Face.bold, size: 28, relativeTo: .title)
     /// Emphatic screen headline (Path made concrete) — 30/1.08.
     static let suedeTitleEmphatic = Font.custom(Face.bold, size: 30, relativeTo: .title)
-    /// The Deal terms — Figtree SemiBold 24/1.34 (600; design says 600 = existing SemiBold).
-    static let suedeDealTerms = Font.custom(Face.bold, size: 24, relativeTo: .title2)
-    /// The Deal close line — 26 ExtraBold.
-    static let suedeDealClose = Font.custom(Face.bold, size: 26, relativeTo: .title2)
+    /// Your Tithe terms — Figtree SemiBold 24/1.34 (600; design says 600 = existing SemiBold).
+    static let suedeYourTitheTerms = Font.custom(Face.bold, size: 24, relativeTo: .title2)
+    /// Your Tithe close line — 26 ExtraBold.
+    static let suedeYourTitheClose = Font.custom(Face.bold, size: 26, relativeTo: .title2)
     /// Problem stat hero — 118/0.84 tabular (apply .monospacedDigit() at call site).
     static let suedeStatHero = Font.custom(Face.bold, size: 118, relativeTo: .largeTitle)
     /// Stake amount — 92/0.9 tabular.
@@ -800,8 +800,8 @@ struct TitheTypography {
         ("suedeMomentLarge", suedeMomentLarge), ("suedeMoment", suedeMoment),
         ("suedeMomentCompact", suedeMomentCompact), ("suedeTerminal", suedeTerminal),
         ("suedeTerminalPhrase", suedeTerminalPhrase), ("suedeTitle", suedeTitle),
-        ("suedeTitleEmphatic", suedeTitleEmphatic), ("suedeDealTerms", suedeDealTerms),
-        ("suedeDealClose", suedeDealClose), ("suedeStatHero", suedeStatHero),
+        ("suedeTitleEmphatic", suedeTitleEmphatic), ("suedeYourTitheTerms", suedeYourTitheTerms),
+        ("suedeYourTitheClose", suedeYourTitheClose), ("suedeStatHero", suedeStatHero),
         ("suedeStakeAmount", suedeStakeAmount), ("suedeCardTitle", suedeCardTitle),
         ("suedePill", suedePill), ("suedeCTA", suedeCTA), ("suedeKicker", suedeKicker),
         ("suedeMicro", suedeMicro), ("suedeSub", suedeSub), ("suedeBody", suedeBody),

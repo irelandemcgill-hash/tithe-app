@@ -64,7 +64,7 @@ carries the value at ~12:1.
 | `suedeMomentLarge / suedeMoment / suedeMomentCompact` | EB 40 / 38 / 36 | moment-screen headlines (stake / permission / naming) |
 | `suedeTerminal / suedeTerminalPhrase` | EB 46 / 34 | terminal words ("Set.", "Noted.") / terminal phrases |
 | `suedeTitle / suedeTitleEmphatic` | EB 28 / 30 | list-screen / concrete-screen headlines |
-| `suedeDealTerms / suedeDealClose` | SB 24 / EB 26 | display-treatment body / weighted close |
+| `suedeYourTitheTerms / suedeYourTitheClose` | SB 24 / EB 26 | display-treatment body / weighted close |
 | `suedeStatHero / suedeStakeAmount` | EB 118 / 92 + `.monospacedDigit()` | the stat / the stake numeral |
 | `suedeCardTitle` | Figtree Bold 19 | option-card titles |
 | `suedePill` | Figtree SB 18 | selection-pill labels (17.5 audit variant inline) |
