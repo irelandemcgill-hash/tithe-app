@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1338
+MIN_IOS_TESTS=1342
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1217,6 +1217,17 @@ MIN_BACKEND_TESTS=99
 #   reuse pins; StatementStep/StatementStepsList ordering, incl. the "never
 #   resorted" source-scan. xcresulttool test-results summary on the tree at
 #   06b0bc3: 1338 total (1334 passed, 4 skipped, 0 failed). Floor 1325 -> 1338.
+# 2026-08-31 onboarding-redesign (T3 fix round 1, code-review MEDIUM-2):
+#   +4 pins, all NEW — testStatementHeadlineTrackingDefaultsToNilWhenNotInjected,
+#   testStatementHeadlineAcceptsAnInjectedTrackingOverride,
+#   testStatementSubTrackingDefaultsToNilWhenNotInjected,
+#   testStatementSubAcceptsAnInjectedTrackingOverride (StatementScreenTests.swift)
+#   — pin the new optional `tracking:` override on StatementHeadline/StatementSub
+#   (nil default, byte-for-byte unchanged rendering for existing call sites;
+#   applied via .tracking() only when set, matching SessionCompleteView.swift:83's
+#   precedent for this same TitheType.statement38 role). xcresulttool test-results
+#   summary on the tree at 0bf7804: 1342 total (1338 passed, 4 skipped, 0 failed).
+#   Floor 1338 -> 1342.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
