@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1325
+MIN_IOS_TESTS=1338
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1204,6 +1204,19 @@ MIN_BACKEND_TESTS=99
 #   contract-values pin) with more assertions, not new cases. xcresulttool
 #   test-results summary on the tree at 82a3fa6: 1325 total (1321 passed,
 #   4 skipped, 0 failed). Floor 1321 -> 1325.
+# 2026-08-31 onboarding-redesign (T3: StatementScreen scaffold): +13 pins,
+#   all NEW, new file StatementScreenTests.swift — StatementMetrics anchor-
+#   fraction defaults (incl. "a fraction, not a pixel constant" — the §8
+#   refusal, guards against a raw 583 literal replacing 583/874);
+#   StatementScreen construction + injected-metrics override (the "node
+#   metrics injectable per screen" pin); the AX5 dynamicTypeSize
+#   .isAccessibilitySize/ScrollView source-scan pair — one of these is this
+#   task's named mutant (AX branch removed from StatementScreen.body ->
+#   testStatementScreenBranchesOnAccessibilitySizeIntoAScrollView dies,
+#   verified live, reverted byte-identical); EditorialImageView/ExitGateGrain
+#   reuse pins; StatementStep/StatementStepsList ordering, incl. the "never
+#   resorted" source-scan. xcresulttool test-results summary on the tree at
+#   06b0bc3: 1338 total (1334 passed, 4 skipped, 0 failed). Floor 1325 -> 1338.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
