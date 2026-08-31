@@ -1040,6 +1040,26 @@ enum TitheDark {
     /// screen whose top stop differs from `radialTopEspresso`.
     static let radialTopUnlock = Color(hex: "2E2220")
 
+    // MARK: - Habits rungs (2026-08-31, Worthy Habits — WORTHY_HABITS.md §4)
+    //
+    // The espresso column of the Habits color table matches these existing
+    // TitheDark tokens verbatim (ground/ink/ink70/ink62/hairline/tile/blue/
+    // inkOnBlue) — reused, not redeclared. These five are the espresso-only
+    // rungs Habits needs that TitheDark doesn't have yet.
+
+    /// Quiet rung — de-emphasized labels (marked habit rows). Not one of the
+    /// four-step ladder above; a fifth, Habits-specific alpha (WORTHY_HABITS.md
+    /// §4 `inkQuiet`). Alpha 0.55.
+    static let inkQuiet = ink.opacity(0.55)
+    /// Rail — quiz progress track, quiet dividers. Ink @ 0.30.
+    static let rail = ink.opacity(0.30)
+    /// Cell background — habit row fill. Ink @ 0.07.
+    static let cellBg = ink.opacity(0.07)
+    /// Alternate cell fill — "Added" pill, status cells. Ink @ 0.10.
+    static let cellBgAlt = ink.opacity(0.10)
+    /// Cell hover/press wash. Ink @ 0.08.
+    static let cellHover = ink.opacity(0.08)
+
     /// Builds the shared 3-stop radial ground — `top` at location 0.0,
     /// `radialMid` at 0.56, `radialBase` at 1.0, centered at the top edge,
     /// sized to the container via `GeometryReader`. Callers supply only the
@@ -1729,5 +1749,72 @@ struct TithePrimaryButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .opacity(configuration.isPressed ? 0.9 : 1.0)
             .animation(TitheAnimation.quick, value: configuration.isPressed)
+    }
+}
+
+// MARK: - Habits Palette (2026-08-31, Worthy Habits — WORTHY_HABITS.md §4)
+//
+// Unlike TitheDark (fixed, always-dark), Habits screens adapt to system
+// appearance: espresso under dark, paper under light — the comp's own `mode`
+// switch. Built with the same UIColor{traits} idiom as TitheColors.background
+// (TitheDesignSystem.swift:102-108), not folded into TitheDark.
+extension TitheColors {
+    enum Habits {
+        static var ground: Color {
+            Color(UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(Color(hex: "1A1211"))
+                    : UIColor(Color(hex: "FAF8F0"))
+            })
+        }
+        static var sheetBg: Color {
+            Color(UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(Color(hex: "241A18"))
+                    : UIColor(Color(hex: "F1F1EB"))
+            })
+        }
+        static var ink: Color {
+            Color(UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(Color(hex: "F5F1EA"))
+                    : UIColor(Color(hex: "2B1F14"))
+            })
+        }
+        static var inkFaint: Color { ink.opacity(0.70) }      // 0.68 paper, 0.70 espresso — see note
+        static var inkFaintest: Color { ink.opacity(0.62) }
+        static var inkQuiet: Color { ink.opacity(0.55) }
+        static var rail: Color {
+            Color(UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(ink.opacity(0.30))
+                    : UIColor(ink.opacity(0.28))
+            })
+        }
+        static var hair: Color {
+            Color(UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(ink.opacity(0.15))
+                    : UIColor(ink.opacity(0.14))
+            })
+        }
+        static var cellBg: Color {
+            Color(UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(ink.opacity(0.07))
+                    : UIColor(ink.opacity(0.06))
+            })
+        }
+        static var cellBgAlt: Color { ink.opacity(0.10) }
+        static var scrim: Color {
+            Color(UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(Color(red: 10/255, green: 7/255, blue: 6/255).opacity(0.58))
+                    : UIColor(Color(red: 30/255, green: 21/255, blue: 21/255).opacity(0.42))
+            })
+        }
+        /// Same both grounds (WORTHY_HABITS.md §4).
+        static let accent = Color(hex: "A8C8E6")
+        static let accentInk = Color(hex: "1E1515")
     }
 }
