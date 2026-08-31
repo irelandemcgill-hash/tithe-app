@@ -70,7 +70,7 @@ enum CopyBank {
         static let skip = "Skip"
         static let ctaContinue = "Continue"
         /// Final beat's filled CTA (D5 clears this wording for this surface).
-        static let ctaFinal = "Begin"   // D15: the cold open hands off to the thesis
+        static let ctaFinal = "Continue"   // R-V2-1 (v2 prototype, founder 2026-08-30); supersedes D15's "Begin"
     }
 
     // ============================================================

@@ -90,11 +90,12 @@ final class ManifestoCopyTests: XCTestCase {
     }
 
     /// The chrome strings: Skip, the outline CTA, and the final filled CTA.
-    /// D15: the final beat begins the journey — "Begin", not "Set the terms".
+    /// R-V2-1 (v2 prototype, founder 2026-08-30): the final beat reads
+    /// "Continue" — supersedes D15's "Begin".
     func testChromeStringsArePinned() {
         XCTAssertEqual(CopyBank.Manifesto.skip, "Skip")
         XCTAssertEqual(CopyBank.Manifesto.ctaContinue, "Continue")
-        XCTAssertEqual(CopyBank.Manifesto.ctaFinal, "Begin")   // D15: the cold open hands off to the thesis
+        XCTAssertEqual(CopyBank.Manifesto.ctaFinal, "Continue")   // R-V2-1: supersedes D15's "Begin"
     }
 }
 
@@ -187,8 +188,9 @@ final class ManifestoFlowTests: XCTestCase {
         XCTAssertEqual(ManifestoFlow.jump(to: 99), 4)
     }
 
-    /// The CTA morph: outline "Continue" on beats 1–4, filled cream
-    /// "Begin" ONLY on the final beat.
+    /// The CTA morph (R-V2-1, v2 prototype: `final-label="Continue"`): the
+    /// label is constant "Continue" on every beat — outline on beats 1–4,
+    /// filled cream ONLY on the final beat. The morph is fill-only.
     func testTheCTAMorphsOnlyOnTheFinalBeat() {
         for index in 0...3 {
             let cta = ManifestoFlow.cta(at: index)
@@ -196,7 +198,7 @@ final class ManifestoFlowTests: XCTestCase {
             XCTAssertFalse(cta.filled, "beat \(index + 1) is the outline CTA")
         }
         let final = ManifestoFlow.cta(at: 4)
-        XCTAssertEqual(final.label, "Begin")
+        XCTAssertEqual(final.label, "Continue", "R-V2-1: label stays Continue on the final beat")
         XCTAssertTrue(final.filled, "the final beat's CTA fills cream")
     }
 
