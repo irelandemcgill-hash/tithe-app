@@ -1219,6 +1219,19 @@ enum TitheType {
     /// size-coincidence with `small15`).
     static let pathCellLineSelected14 = Font.custom(Face.regular, size: 14, relativeTo: .footnote)
 
+    /// The audit's hairline checklist row name (Onboarding Redesign Task 7,
+    /// spec §3 auditPlatforms/auditCommitments-now-WANTS) — 19pt MEDIUM,
+    /// the node's own `font-weight:500;font-size:19px;letter-spacing:
+    /// -0.015em` (`Tithe Prototype.dc.html`'s shared `hasChoices` row
+    /// markup, used by both the platform list and the WANTS list — neither
+    /// carries a per-choice line, so both fall to this same hairline-row
+    /// treatment rather than the `blocks` card grammar, which needs
+    /// `hasLine` on every choice and caps at 3 items). Distinct from
+    /// `factValue19` (also 19pt medium, but −0.02em tracking and a
+    /// different role, per that token's own doc comment on why sharing a
+    /// near-match silently drifts a screen off its locked comp value).
+    static let choiceRowName19 = Font.custom(Face.medium, size: 19, relativeTo: .body)
+
     /// Tracking (pt) for `eyebrow11` — 0.18em × 11pt, expressed as kerning.
     enum Tracking {
         static let eyebrow11: CGFloat = 11 * 0.18
@@ -1252,6 +1265,9 @@ enum TitheType {
         /// OB-3) — −0.02em × 22pt, the fork node's own `pathCells` name
         /// style.
         static let pathCellName22: CGFloat = -0.02 * 22
+        /// Tracking (pt) for `choiceRowName19` (Onboarding Redesign Task 7)
+        /// — −0.015em × 19pt, the node's own hairline-row name style.
+        static let choiceRowName19: CGFloat = -0.015 * 19
     }
 
     /// Canonical duration formatter for the core-loop dark screens — the

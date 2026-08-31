@@ -675,7 +675,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(auditNoted.focalY, 0.50, accuracy: 0.0001)
         XCTAssertEqual(auditNoted.scrim, .bottomUpFade)
         XCTAssertEqual(auditNoted.defaultAssetName, "auditNotedBackdrop-default")
-        XCTAssertFalse(auditNoted.mounted)
+        XCTAssertTrue(auditNoted.mounted, "AuditFlowView's notedStep (Task 7) renders this slot through StatementScreen")
 
         let celebration = ImagerySlot.celebrationBackdrop.contract
         XCTAssertEqual(celebration.geometry, .fill)
@@ -730,6 +730,9 @@ final class ImagerySlotRegistryTests: XCTestCase {
     /// (Screen6_Redirect, mounted directly through EditorialImageView —
     /// OB-3, not the StatementScreen scaffold); auditNotedBackdrop/
     /// celebrationBackdrop remain unmounted until their own tasks.
+    /// UPDATED Onboarding Redesign Task 7: auditNotedBackdrop joins the
+    /// list (AuditFlowView's notedStep, through StatementScreen);
+    /// celebrationBackdrop remains unmounted until its own task.
     /// The literal's ORDER mirrors the enum's declaration order, which
     /// `allCases` follows; reorder the enum and this pin fails for a reason
     /// that looks like a mount bug and is not.)
@@ -754,7 +757,10 @@ final class ImagerySlotRegistryTests: XCTestCase {
              .forkBackdrop,
              // Onboarding Redesign Task 5: Screen6B_PathConcrete/
              // Screen6C_TheDeal mount these two through StatementScreen.
-             .pathConcreteBackdrop, .theDealBackdrop]
+             .pathConcreteBackdrop, .theDealBackdrop,
+             // Onboarding Redesign Task 7: AuditFlowView's notedStep mounts
+             // this one through StatementScreen.
+             .auditNotedBackdrop]
         )
     }
 

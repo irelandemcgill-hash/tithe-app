@@ -2406,6 +2406,55 @@ enum CopyBank {
         }
     }
 
+    // ============================================================
+    // Onboarding Redesign, Task 7 — the audit flow restyle + the WANTS
+    // question (spec §2 items 2/(carried), §3, §4 item 2). Node verbatim
+    // (`Tithe Prototype.dc.html`, cases 'auditIntro'/'auditPlatforms'/
+    // 'auditRatings'/'auditCommitments'/'auditNoted').
+    //
+    // RATE_OPTS RULING (this task's step (a) recon — see task-7-report.md
+    // for the full evidence): the node's `auditRatings` case carries a
+    // GENUINELY DIFFERENT rating model than the shipped one — RATE_OPTS
+    // (`[['worth','Worth it'],['unsure','Not sure'],['no','Not worth it']]`)
+    // is a single 3-option pick PER PLATFORM, replacing the shipped 4
+    // statements each rated on a 4-option Never/Rarely/Sometimes/Often
+    // scale (`AuditContent.statements`/`.ratingOptions`, `AuditResult.
+    // ratings: [String: [Int]]`). RULING: KEEP the shipped ratings ENGINE
+    // unchanged this task — adopt only the node's locked HEADLINE ("What
+    // did it give back?") for the restyle. Reasons: (1) this task's own
+    // brief authorizes exactly ONE additive model change — `AuditResult.
+    // wants: [String]` — and does not extend that authorization to
+    // `ratings`; (2) swapping the per-statement array model for a
+    // per-platform single pick is a data-model rewrite of a persisted
+    // field, the same "engine change, not restyle" shape the Fitness rail
+    // got its own dedicated reconnaissance task for (spec §2 OB-2) rather
+    // than folding into a restyle task. Deferred to a future task, not
+    // silently adopted and not silently dropped from the record.
+    enum Audit {
+        static let introHeadline = "Before you set your Tithe, an audit."
+        static let introSub = "Four questions about where your attention already goes."
+        static let introCTA = "Begin"
+        static let introSkip = "Skip the audit"
+
+        static let platformsHeadline = "Which of these takes the most?"
+        static let platformsSub = "All that apply."
+
+        /// RATE_OPTS ruling above — headline only, engine unchanged.
+        static let ratingsHeadline = "What did it give back?"
+
+        static let wantsHeadline = "What do you want back?"
+        static let wantsSub = "All that apply."
+
+        static let notedHeadline = "Noted."
+        /// The tail every noted sub carries, with or without an echo
+        /// prefix — `AuditFlowView.notedEchoLine(for:)` prepends the echo
+        /// only when `wants` is non-empty (spec §3: "neutral line on skip").
+        static let notedNeutralSub = "Nothing is set yet. You set your own Tithe."
+
+        static let cta = "Continue"
+        static let skip = "Skip for now"
+    }
+
 }
 
 // ============================================================

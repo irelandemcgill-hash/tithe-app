@@ -1,34 +1,70 @@
 import SwiftUI
 
-// MARK: - Algorithm Audit (UI 2.0 — A1–A5 reflective questionnaire)
+// MARK: - Algorithm Audit (Onboarding Redesign Task 7 — restyle + the WANTS
+// question, spec §2 items 2/(carried), §3, §4 item 2)
 //
-// Replaces the swipe-card audit (archived: git tag swipe-audit-archive). A REFLECTIVE
-// instrument — it does NOT touch selectedMethod / schedule / apps (those are set on
-// their own screens), so the money flow is never pathless. Flow: A1 intro (slate) →
-// A2 choose platforms (checklist) → A3 how each feeds you (per-platform segmented
-// ratings) → A4 commitments (checklist) → A5 noted. Oxblood is the single selection
-// accent. Skippable at every step. Self-contained; advances via onComplete.
+// Restyled onto TitheDark/TitheType (migrating off AppColor/AppFont/AppText,
+// same discipline Task 4 established for the statement trio) and adopts the
+// node's locked copy (`Tithe Prototype.dc.html`, cases 'auditIntro'/
+// 'auditPlatforms'/'auditRatings'/'auditCommitments'/'auditNoted'). A
+// REFLECTIVE instrument — it does NOT touch selectedMethod / schedule / apps
+// (those are set on their own screens), so the money flow is never pathless.
+// Flow: A1 intro (flat dark statement, no photo) → A2 choose platforms
+// (hairline checklist) → A3 how each feeds you (per-platform segmented
+// ratings) → A4 the WANTS question ("What do you want back?", replacing the
+// shipped "What will you change?" commitments checklist — same Step case,
+// new content and a new persisted field) → A5 noted (photo statement,
+// `auditNotedBackdrop`, echoes the member's own wants). Skippable at every
+// step. Self-contained; advances via onComplete.
+//
+// RATE_OPTS ruling (this task's step (a), `CopyBank.Audit`'s own doc comment
+// carries the full evidence): KEEP the shipped 4-statement ×
+// Never/Rarely/Sometimes/Often ratings ENGINE — the node's RATE_OPTS is a
+// genuinely different per-platform 3-option model, a data-model change this
+// task is not authorized to make (only `AuditResult.wants` is). Adopts only
+// the ratings screen's locked headline.
 
 struct AuditFlowView: View {
     @EnvironmentObject var state: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// AX5 reachability fallback for `introStep`, the one step in this file
+    /// that does not go through `StatementScreen`/`StatementChrome` (no
+    /// photo — see `introStep`'s own header comment) and so does not
+    /// inherit their `ScrollView` fallback for free.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var onComplete: () -> Void
     var onSkip: () -> Void
 
     // Internal (not private) so `shouldRestore(step:saved:)` and its test can
     // name it. Still nested — nothing outside this file has a reason to
-    // reference audit navigation steps.
+    // reference audit navigation steps. `.commitments` keeps its ORIGINAL
+    // case name (nothing persists a `Step` value — it is pure in-memory
+    // navigation state, unlike `AuditResult.commitments`) even though the
+    // step now asks the WANTS question; renaming it would only cost a
+    // diff, not buy correctness.
     enum Step: Int { case intro, platforms, ratings, commitments, noted }
     @State private var step: Step = .intro
 
     @State private var selectedPlatforms: Set<String> = []
-    @State private var commitments: Set<String> = []
+    /// What the member wants back (Task 7, spec §4 item 2) — a `Set` for the
+    /// same O(1) toggle `selectedPlatforms` already uses; `orderedWants`
+    /// below derives the CANONICAL-ORDER array `AuditResult.wants` and the
+    /// echo builder actually need.
+    @State private var selectedWants: Set<String> = []
     @State private var ratings: [String: [Int]] = [:]   // platform -> per-statement rating (-1 = unset)
     @State private var ratingIndex = 0                   // index into orderedSelected
 
     private var orderedSelected: [AuditContent.Platform] {
         AuditContent.platforms.filter { selectedPlatforms.contains($0.name) }
+    }
+
+    /// `selectedWants` in `AuditContent.wants`'s own CANONICAL order — never
+    /// tap order. This is what gets persisted (`AuditResult.wants`) and what
+    /// `notedEchoLine(for:)` reads, the same "filter the canonical list"
+    /// derivation `orderedSelected` above already uses for platforms.
+    private var orderedWants: [String] {
+        AuditContent.wants.filter { selectedWants.contains($0) }
     }
 
     var body: some View {
@@ -72,67 +108,130 @@ struct AuditFlowView: View {
         ratings.filter { selectedPlatforms.contains($0.key) }
     }
 
+    /// The auditNoted echo-builder (Task 7's named mutant target): PURE
+    /// function, wants -> the member-facing sub line. `wants` MUST already
+    /// be in `AuditContent.wants`'s canonical order (`orderedWants` above,
+    /// or `AuditResult.wants` as persisted) — this function does not
+    /// reorder its input, so a caller handing it tap-order input gets a
+    /// tap-order sentence, not a defect in here.
+    ///
+    /// Node verbatim (`Tithe Prototype.dc.html`, case 'auditNoted'): an
+    /// empty list is the skip path and renders the NEUTRAL tail alone, no
+    /// echo prefix (spec §3: "neutral line on skip"). Two or more wants
+    /// join with commas and a final "and", matching the node's own
+    /// `picked.slice(0, -1).join(', ') + ' and ' + last` grammar.
+    static func notedEchoLine(for wants: [String]) -> String {
+        let phrases = wants.map { AuditContent.wantsEchoPhrase[$0] ?? $0 }
+        guard !phrases.isEmpty else {
+            return CopyBank.Audit.notedNeutralSub
+        }
+        let joined: String
+        if phrases.count > 1 {
+            joined = phrases.dropLast().joined(separator: ", ") + " and " + phrases[phrases.count - 1]
+        } else {
+            joined = phrases[0]
+        }
+        return "You want \(joined) back. " + CopyBank.Audit.notedNeutralSub
+    }
+
     private func go(_ to: Step) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { step = to }
     }
 
-    // MARK: A1 — Intro (slate cover)
+    // MARK: A1 — Intro (flat dark statement, no photo — the node's own
+    // 'auditIntro' carries no `photo:` key, unlike the seven StatementScreen
+    // slots, so it hand-rolls the SAME anchor-fraction / AX5-ScrollView
+    // discipline `StatementScreen` uses rather than going through that
+    // scaffold's mandatory `slot:` photo parameter — same posture the fork
+    // (Task 6) holds for its own genuinely-different layout.)
 
     private var introStep: some View {
         ZStack {
-            AppGradient.slate.ignoresSafeArea()
-            LinearGradient(colors: [.clear, AppColor.ink.opacity(0.4)],
-                           startPoint: .center, endPoint: .bottom)
-                .ignoresSafeArea()
+            TitheDark.gateGround.ignoresSafeArea()
+            ExitGateGrain()
 
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer()
-                AppText.eyebrow("The Algorithm Audit", color: AppColor.cream72)
-                AppText.displayTitle("A clear look at your feeds.", color: AppColor.champagne)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Space.sm)
-                Text("The platforms you use are built to hold your attention. Before you commit, you should see exactly how. Four minutes, honestly answered.")
-                    .font(AppFont.body).foregroundColor(AppColor.cream72).lineSpacing(6)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Space.md)
-                GhostPill(title: "Begin the audit", surface: .dark) { go(.platforms) }
-                    .padding(.top, Space.lg)
-                AuditSkipRow(onSkip: onSkip, surface: .dark).padding(.top, Space.xxs)
+            if dynamicTypeSize.isAccessibilitySize {
+                introAccessibilityLayout
+            } else {
+                introStandardLayout
             }
-            .padding(.horizontal, Space.xl)
-            .padding(.bottom, Space.xxl)
+        }
+        .showThirds()
+    }
+
+    @ViewBuilder
+    private var introContent: some View {
+        StatementHeadline(CopyBank.Audit.introHeadline)
+        StatementSub(CopyBank.Audit.introSub)
+            .padding(.top, 16)
+    }
+
+    @ViewBuilder
+    private var introCTA: some View {
+        StatementContinueCTA(title: CopyBank.Audit.introCTA) { go(.platforms) }
+        auditSkipLink(CopyBank.Audit.introSkip, action: onSkip)
+            .padding(.top, 4)
+    }
+
+    private var introStandardLayout: some View {
+        GeometryReader { geo in
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer().frame(height: geo.size.height * StatementMetrics.default.anchorFraction)
+                introContent
+                Spacer() // the spring — pushes the CTA to the bottom
+                introCTA
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 32)
+        .padding(.bottom, 34)
+    }
+
+    private var introAccessibilityLayout: some View {
+        GeometryReader { geo in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    introContent
+                    Spacer().frame(height: 32)
+                    introCTA
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: geo.size.height)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 34)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
     }
 
-    // MARK: A2 — Choose platforms (checklist)
+    // MARK: A2 — Choose platforms (hairline checklist)
 
     private var platformsStep: some View {
         auditScaffold(stepLabel: "01 / 04", onBack: { go(.intro) }) {
-            AppText.displayTitle("Which platforms compete for your attention?")
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Choose the ones you reach for without deciding to.")
-                .font(AppFont.body).foregroundColor(AppColor.ink62)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, Space.xs)
+            StatementHeadline(CopyBank.Audit.platformsHeadline)
+            StatementSub(CopyBank.Audit.platformsSub)
+                .padding(.top, 8)
             VStack(spacing: 0) {
                 ForEach(Array(AuditContent.platforms.enumerated()), id: \.element.name) { i, p in
-                    if i != 0 { Rectangle().fill(AppColor.hair).frame(height: 1) }
-                    ChecklistRow(title: p.name, subtitle: p.subtitle,
-                                 isOn: selectedPlatforms.contains(p.name)) {
+                    if i != 0 { Rectangle().fill(TitheDark.hairline).frame(height: 1) }
+                    AuditChoiceRow(title: p.name, isOn: selectedPlatforms.contains(p.name)) {
                         toggle(&selectedPlatforms, p.name)
                     }
                 }
             }
-            .padding(.top, Space.md)
+            .padding(.top, 18)
         } cta: {
-            SolidPill(title: "Continue", isEnabled: !selectedPlatforms.isEmpty) {
+            StatementContinueCTA(title: CopyBank.Audit.cta, isEnabled: !selectedPlatforms.isEmpty) {
                 ratingIndex = 0; go(.ratings)
             }
-            AuditSkipRow(onSkip: onSkip)
+            auditSkipLink(CopyBank.Audit.skip, action: onSkip)
         }
     }
 
     // MARK: A3 — How each feeds you (per-platform segmented ratings)
+    //
+    // RATE_OPTS ruling (CopyBank.Audit's doc comment): engine unchanged,
+    // headline adopts the node's locked copy.
 
     private var ratingsStep: some View {
         let platforms = orderedSelected
@@ -141,103 +240,105 @@ struct AuditFlowView: View {
         return auditScaffold(stepLabel: "02 / 04",
                              onBack: { if ratingIndex > 0 { ratingIndex -= 1 } else { go(.platforms) } }) {
             if let platform {
-                HStack(alignment: .firstTextBaseline) {
-                    AppText.displayTitle(platform.name)
-                    Spacer(minLength: Space.sm)
-                    Text("\(ratingIndex + 1) of \(platforms.count)")
-                        .font(AppFont.bodySmall).foregroundColor(AppColor.ink40)
-                }
-                Text("How often does it do this to you?")
-                    .font(AppFont.body).foregroundColor(AppColor.ink62)
-                    .padding(.top, Space.xs)
+                StatementHeadline(CopyBank.Audit.ratingsHeadline)
 
-                VStack(alignment: .leading, spacing: Space.lg) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(platform.name)
+                        .font(TitheType.body17).foregroundColor(TitheDark.ink80)
+                    Spacer(minLength: 12)
+                    Text("\(ratingIndex + 1) of \(platforms.count)")
+                        .font(TitheType.small15).foregroundColor(TitheDark.ink62)
+                }
+                .padding(.top, 8)
+
+                VStack(alignment: .leading, spacing: 24) {
                     ForEach(AuditContent.statements.indices, id: \.self) { si in
-                        VStack(alignment: .leading, spacing: Space.sm) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text(AuditContent.statements[si])
-                                .font(AppFont.body).foregroundColor(AppColor.ink)
+                                .font(TitheType.body17).foregroundColor(TitheDark.ink)
                                 .fixedSize(horizontal: false, vertical: true)
-                            SegmentedRating(options: AuditContent.ratingOptions,
-                                            selectedIndex: ratingFor(platform.name, si)) { r in
+                            AuditDarkSegmentedRating(options: AuditContent.ratingOptions,
+                                                      selectedIndex: ratingFor(platform.name, si)) { r in
                                 setRating(platform.name, si, r)
                             }
                         }
                     }
                 }
-                .padding(.top, Space.lg)
+                .padding(.top, 24)
             }
         } cta: {
-            SolidPill(title: isLast ? "Continue" : "Next platform") {
+            StatementContinueCTA(title: isLast ? CopyBank.Audit.cta : "Next platform") {
                 if isLast { go(.commitments) } else { ratingIndex += 1 }
             }
-            AuditSkipRow(onSkip: onSkip)
+            auditSkipLink(CopyBank.Audit.skip, action: onSkip)
         }
     }
 
-    // MARK: A4 — Commitments (checklist)
+    // MARK: A4 — The WANTS question ("What do you want back?", replacing
+    // the shipped "What will you change?" commitments checklist — spec §4
+    // item 2. Skippable BOTH ways: "Skip for now" below, and Continue
+    // itself is never gated on a non-empty selection — a member who picks
+    // nothing and taps Continue reaches `.noted`'s neutral line, the exact
+    // "skip" path `notedEchoLine(for:)` is pinned against.)
 
     private var commitmentsStep: some View {
         auditScaffold(stepLabel: "03 / 04", onBack: { go(.ratings) }) {
-            AppText.displayTitle("What will you change?")
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Concrete steps, not intentions. Pick the ones you'll keep.")
-                .font(AppFont.body).foregroundColor(AppColor.ink62)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, Space.xs)
+            StatementHeadline(CopyBank.Audit.wantsHeadline)
+            StatementSub(CopyBank.Audit.wantsSub)
+                .padding(.top, 8)
             VStack(spacing: 0) {
-                ForEach(Array(AuditContent.commitments.enumerated()), id: \.element.title) { i, c in
-                    if i != 0 { Rectangle().fill(AppColor.hair).frame(height: 1) }
-                    ChecklistRow(title: c.title, subtitle: c.subtitle,
-                                 isOn: commitments.contains(c.title)) {
-                        toggle(&commitments, c.title)
+                ForEach(Array(AuditContent.wants.enumerated()), id: \.element) { i, want in
+                    if i != 0 { Rectangle().fill(TitheDark.hairline).frame(height: 1) }
+                    AuditChoiceRow(title: want, isOn: selectedWants.contains(want)) {
+                        toggle(&selectedWants, want)
                     }
                 }
             }
-            .padding(.top, Space.md)
+            .padding(.top, 18)
         } cta: {
-            SolidPill(title: "Save these") {
-                // Founder ruling G2: the next screen says "Your audit is
-                // saved." This is where that becomes true — the single
+            StatementContinueCTA(title: CopyBank.Audit.cta) {
+                // Founder ruling G2: the next screen says the audit is
+                // saved. This is where that becomes true — the single
                 // transition into `.noted`. Position (step, ratingIndex) is
                 // deliberately not saved; it is navigation, not a result.
+                // `commitments` is saved EMPTY going forward — this step no
+                // longer collects that field (AuditResult.commitments' own
+                // doc comment); `wants` carries the new answer, in
+                // canonical order.
                 AuditResultStore().save(
                     AuditResult(selectedPlatforms: selectedPlatforms,
                                 ratings: Self.normalizedRatings(ratings, selectedPlatforms: selectedPlatforms),
-                                commitments: commitments,
+                                commitments: [],
+                                wants: orderedWants,
                                 completedAt: Date())
                 )
                 go(.noted)
             }
-            AuditSkipRow(onSkip: onSkip)
+            auditSkipLink(CopyBank.Audit.skip, action: onSkip)
         }
     }
 
-    // MARK: A5 — Noted (terminal)
+    // MARK: A5 — Noted (terminal, photo statement — auditNotedBackdrop)
 
     private var notedStep: some View {
-        ZStack {
-            AuditMistGround()
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer()
-                AppText.displayHero("Noted.")
-                Text("Your audit is saved. You can revisit it, or run it again, whenever your patterns shift.")
-                    .font(AppFont.body).foregroundColor(AppColor.ink62).lineSpacing(6)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Space.md)
-                Rectangle().fill(AppColor.hair).frame(height: 1).padding(.vertical, Space.lg)
-                Text("Now the part that holds: choosing what your attention is worth.")
-                    .font(AppFont.body).foregroundColor(AppColor.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                SolidPill(title: "Continue") { onComplete() }
+        StatementChrome(onBack: { go(.commitments) }) {
+            StatementScreen(slot: .auditNotedBackdrop) {
+                StatementHeadline(CopyBank.Audit.notedHeadline)
+                StatementSub(Self.notedEchoLine(for: orderedWants))
+                    .padding(.top, 16)
+            } cta: {
+                StatementContinueCTA(title: CopyBank.Audit.cta) { onComplete() }
             }
-            .padding(.horizontal, Space.xl)
-            .padding(.top, Space.top)
-            .padding(.bottom, Space.xxl)
         }
     }
 
-    // MARK: Paper-step scaffold (step header + scroll + pinned CTA)
+    // MARK: Dark checklist scaffold (step header + scroll + pinned CTA)
+    //
+    // TitheDark/TitheType restyle of the shipped light "paper" scaffold —
+    // flat `gateGround` (the node's own '#1E1515'), `ExitGateGrain` overlay,
+    // `StatementBackButton` (shared with the statement family), an eyebrow
+    // step counter, and a bottom scrim that fades to the SAME flat ground
+    // rather than `AppColor.mist`.
 
     @ViewBuilder
     private func auditScaffold<Content: View, CTA: View>(
@@ -247,33 +348,38 @@ struct AuditFlowView: View {
         @ViewBuilder cta: () -> CTA
     ) -> some View {
         ZStack(alignment: .bottom) {
-            AuditMistGround()
+            TitheDark.gateGround.ignoresSafeArea()
+            ExitGateGrain()
 
             VStack(alignment: .leading, spacing: 0) {
                 ZStack {
-                    AuditBackRow(onBack: onBack)
+                    StatementBackButton(action: onBack)
                     HStack {
                         Spacer()
-                        AppText.eyebrow(stepLabel, color: AppColor.ink40)
+                        Text(stepLabel)
+                            .font(TitheType.eyebrow11)
+                            .tracking(TitheType.Tracking.eyebrow11)
+                            .textCase(.uppercase)
+                            .foregroundColor(TitheDark.ink62)
                     }
                 }
-                .padding(.top, Space.top)
+                .padding(.top, 8)
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) { content() }
-                        .padding(.top, Space.md)
+                        .padding(.top, 20)
                         .padding(.bottom, 132)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(.horizontal, Space.xl)
+            .padding(.horizontal, 32)
 
-            VStack(spacing: Space.xxs) { cta() }
-                .padding(.horizontal, Space.xl)
-                .padding(.bottom, Space.xl)
-                .padding(.top, Space.lg)
+            VStack(spacing: 8) { cta() }
+                .padding(.horizontal, 32)
+                .padding(.bottom, 34)
+                .padding(.top, 24)
                 .background(
-                    LinearGradient(colors: [AppColor.mist.opacity(0), AppColor.mist],
+                    LinearGradient(colors: [TitheDark.gateGround.opacity(0), TitheDark.gateGround],
                                    startPoint: .top, endPoint: .bottom)
                         .ignoresSafeArea().allowsHitTesting(false)
                 )
@@ -305,7 +411,17 @@ struct AuditFlowView: View {
         guard Self.shouldRestore(step: step, saved: saved), let saved else { return }
         selectedPlatforms = saved.selectedPlatforms
         ratings = saved.ratings
-        commitments = saved.commitments
+        // The retake flow follows the same question change: a member who
+        // re-enters this SAME AuditFlowView (there is no separate retake
+        // screen for this model — `AuditPlatformSelectionView`/
+        // `AuditQuestionView`/`AuditCommitmentView` belong to the unrelated
+        // reflective-questionnaire system, `AuditService`/`SchemaV4.
+        // AuditResponse` — see task-7-report.md's corrected finding) gets
+        // their saved wants restored here, the same way `ratings` already
+        // is. `saved.wants` decodes to `[]` for a legacy record with no
+        // "wants" key (`AuditResult.init(from:)`), so this line is safe for
+        // both a fresh WANTS-era save and an old pre-WANTS one.
+        selectedWants = Set(saved.wants)
     }
 
     private func applyDebugStepIfNeeded() {
@@ -348,11 +464,40 @@ enum AuditContent {
 
     static let ratingOptions = ["Never", "Rarely", "Sometimes", "Often"]
 
+    /// Frozen legacy checklist (pre-Task 7 "What will you change?" step, now
+    /// replaced by the WANTS question below). Left in place — never deleted
+    /// — because `testPersistenceKeysAreFrozenToTheDisplayStringsMemberData
+    /// IsKeyedBy` pins these exact titles as the keys a LEGACY `AuditResult.
+    /// commitments` was saved under; deleting this array would not un-save
+    /// those old records, only orphan the reader's ability to explain them.
     static let commitments: [Commitment] = [
         Commitment(title: "Turn off their notifications",  subtitle: "No badges, no pulls back in"),
         Commitment(title: "Move them off the home screen", subtitle: "One more step to reach them"),
         Commitment(title: "Grayscale during a session",   subtitle: "The color is part of the hook"),
         Commitment(title: "Log out after each session",   subtitle: "End the autoplay of habit"),
+    ]
+
+    /// The WANTS question's own checklist (Task 7, spec §4 item 2) — node
+    /// verbatim (`Tithe Prototype.dc.html`'s `WANTS` constant). CANONICAL
+    /// order — `AuditFlowView.orderedWants`/`AuditResult.wants` both derive
+    /// from filtering THIS array, never tap order. Also the persistence key
+    /// `AuditResult.wants` is keyed by these exact display strings, same
+    /// discipline `platforms`/`commitments` above already hold — a rename
+    /// here orphans a saved audit's wants exactly the way a platform/
+    /// commitment rename would.
+    static let wants: [String] = ["My mornings", "Evenings at home", "Focus at work", "Time with people"]
+
+    /// auditNoted's echo phrase per want — node verbatim (the `wl` map in
+    /// `Tithe Prototype.dc.html`'s `auditNoted` case). Deliberately NOT a
+    /// mechanical `.lowercased()`/prefix transform: "Time with people" maps
+    /// to "time with people" WITHOUT a leading "your" (the other three all
+    /// get one) — the node's own choice, transcribed exactly rather than
+    /// derived, so this table is the single place that choice lives.
+    static let wantsEchoPhrase: [String: String] = [
+        "My mornings": "your mornings",
+        "Evenings at home": "your evenings at home",
+        "Focus at work": "your focus at work",
+        "Time with people": "time with people",
     ]
 }
 
@@ -369,43 +514,124 @@ struct AuditMistGround: View {
     }
 }
 
-// MARK: - Back / skip chrome (preserved)
+// MARK: - Skip link (dark, TitheDark family)
+//
+// Replaces the shipped `AuditSkipRow` (AppColor/AppFont, a light/dark
+// `AppSurface` switch) now that every step in this file is dark ground —
+// one style, no surface parameter to drift out of sync. The back control
+// itself is `StatementBackButton` (shared with the statement family,
+// `StatementChrome.swift`), reused directly rather than duplicated here.
 
-private struct AuditBackRow: View {
-    var canGoBack: Bool = true
-    let onBack: () -> Void
+private func auditSkipLink(_ title: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+        Text(title)
+            .font(TitheType.body17)
+            .foregroundColor(TitheDark.ink62)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+    }
+    .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+}
+
+// MARK: - AuditChoiceRow (hairline checklist row, dark)
+//
+// Node verbatim (`Tithe Prototype.dc.html`'s shared `hasChoices` row
+// markup): name at `TitheType.choiceRowName19`, a trailing circular
+// selection indicator — filled `TitheDark.blue` with an `inkOnBlue`
+// checkmark when selected, a plain hairline-stroked ring when not. Used by
+// BOTH the platforms checklist and the WANTS checklist — neither carries a
+// per-choice subtitle line, so both fall to this same treatment rather than
+// the fork's card-block grammar (which needs a line on every choice).
+
+private struct AuditChoiceRow: View {
+    let title: String
+    let isOn: Bool
+    let action: () -> Void
+
     var body: some View {
-        HStack {
-            if canGoBack {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.left")
-                        .imageScale(.large)
-                        .foregroundColor(AppColor.ink62)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
-                .accessibilityLabel("Back")
-            } else {
-                Color.clear.frame(width: 44, height: 44)
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Text(title)
+                    .font(TitheType.choiceRowName19)
+                    .tracking(TitheType.Tracking.choiceRowName19)
+                    .foregroundColor(TitheDark.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 12)
+                selectionMark
             }
-            Spacer()
+            .padding(.vertical, 16)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? [.isSelected] : [])
+        .accessibilityValue(isOn ? "Selected" : "Not selected")
+    }
+
+    @ViewBuilder
+    private var selectionMark: some View {
+        if isOn {
+            Circle()
+                .fill(TitheDark.blue)
+                .frame(width: 22, height: 22)
+                .overlay(
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(TitheDark.inkOnBlue)
+                )
+        } else {
+            Circle()
+                .strokeBorder(TitheDark.ink.opacity(0.30), lineWidth: 1)
+                .frame(width: 22, height: 22)
         }
     }
 }
 
-private struct AuditSkipRow: View {
-    let onSkip: () -> Void
-    var surface: AppSurface = .light
+// MARK: - AuditDarkSegmentedRating (dark restyle of `SegmentedRating`)
+//
+// Same shape as the shipped `SegmentedRating` (`AppControls.swift`) — a
+// fixed-option segmented control, one segment highlighted — restyled onto
+// TitheDark: selected fills `TitheDark.blue` with `inkOnBlue` text (the
+// node's own `on ? bg:'#A8C8E6', ink:'#1E1515'` for its `rateRows`
+// buttons — RATE_OPTS ruling above: engine unchanged, only the color
+// language is this node's dark family), unselected is a hairline-bordered
+// ring at `TitheDark.ink.opacity(0.24)`/`ink62` text (nearest locked rung
+// to the node's own 0.66, same "round to the nearest rung" discipline the
+// fork's cellRow holds for its own unselected ink).
+
+private struct AuditDarkSegmentedRating: View {
+    let options: [String]
+    let selectedIndex: Int?
+    let onSelect: (Int) -> Void
+
     var body: some View {
-        Button(action: onSkip) {
-            Text("Skip for now")
-                .font(AppFont.bodyMedium)
-                .foregroundColor(surface == .light ? AppColor.ink40 : AppColor.cream72)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+        HStack(spacing: 8) {
+            ForEach(options.indices, id: \.self) { i in
+                let on = selectedIndex == i
+                Button { onSelect(i) } label: {
+                    Text(options[i])
+                        .font(TitheType.small15)
+                        .minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.center)
+                        .foregroundColor(on ? TitheDark.inkOnBlue : TitheDark.ink62)
+                        .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(on ? TitheDark.blue : Color.clear,
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(on ? Color.clear : TitheDark.ink.opacity(0.24), lineWidth: 1)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.7))
+                .accessibilityLabel(options[i])
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
         }
-        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .accessibilityElement(children: .contain)
     }
 }
 

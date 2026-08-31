@@ -576,7 +576,7 @@ struct ImagerySlotContract: Equatable {
             geometry: .fill, focalX: 0.50, focalY: 0.50,
             defaultAssetName: "auditNotedBackdrop-default",
             scrim: .bottomUpFade,
-            mounted: false
+            mounted: true    // AuditFlowView's notedStep (Onboarding Redesign Task 7), via StatementScreen -> EditorialImageView.
         ),
         // Shares its default photograph (woman-lamb-ledge) with
         // `forkBackdrop`, under a DIFFERENT imageset name — two independently

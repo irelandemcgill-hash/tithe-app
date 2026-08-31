@@ -179,6 +179,129 @@ final class AuditResultStoreTests: XCTestCase {
                      "task #42: Delete Account must leave no audit standing")
     }
 
+    // MARK: - Task 7: wants (additive model)
+
+    /// The round trip half of the additive promise: a FRESH record (one
+    /// that already carries a "wants" key) must round-trip that field
+    /// exactly like every other field.
+    func testWantsRoundTripsThroughEncodeDecode() throws {
+        let result = AuditResult(
+            selectedPlatforms: ["Instagram"],
+            ratings: ["Instagram": [0, 1, 2, -1]],
+            commitments: [],
+            wants: ["My mornings", "Time with people"],
+            completedAt: Date(timeIntervalSince1970: 1_760_000_100)
+        )
+        let data = try JSONEncoder().encode(result)
+        let back = try JSONDecoder().decode(AuditResult.self, from: data)
+        XCTAssertEqual(back, result, "wants round-trips exactly like every other field")
+    }
+
+    /// THE NAMED MUTANT this task pins against: "legacy decode drops
+    /// commitments -> dies." Hand-builds the JSON a record saved BEFORE
+    /// this task shipped would actually contain — no "wants" key at all —
+    /// and decodes it directly (not via `AuditResult(...)` then re-encode,
+    /// which would trivially carry `wants` along and prove nothing about
+    /// the ACTUAL legacy shape on disk). A decoder that used the
+    /// synthesized `init(from:)` would throw `keyNotFound` here; a
+    /// decoder that dropped or corrupted `commitments` while adding
+    /// `wants` support would pass encode/decode but fail this exact
+    /// assertion. Neither may happen: the record must decode successfully,
+    /// `wants` must be `[]`, and `commitments`/`ratings`/`selectedPlatforms`
+    /// must be intact.
+    func testLegacyRecordWithoutWantsDecodesWithCommitmentsIntact() throws {
+        let legacyJSON = """
+        {
+            "selectedPlatforms": ["Instagram", "Reddit"],
+            "ratings": {"Instagram": [2, 0, 1, 3]},
+            "commitments": ["Turn off their notifications", "Log out after each session"],
+            "completedAt": 1700000000
+        }
+        """
+        let data = Data(legacyJSON.utf8)
+        let decoded = try JSONDecoder().decode(AuditResult.self, from: data)
+
+        XCTAssertEqual(decoded.wants, [], "a record saved before this field existed has no wants — must decode to empty, never throw")
+        XCTAssertEqual(decoded.commitments, ["Turn off their notifications", "Log out after each session"],
+                       "the legacy commitments must survive completely intact — this is the named mutant")
+        XCTAssertEqual(decoded.selectedPlatforms, ["Instagram", "Reddit"])
+        XCTAssertEqual(decoded.ratings, ["Instagram": [2, 0, 1, 3]])
+    }
+
+    func testEmptyResultDefaultsWantsToEmpty() {
+        XCTAssertEqual(AuditResult.empty.wants, [])
+    }
+
+    func testSavedResultWithWantsLoadsBackIdentically() {
+        let defaults = Self.freshDefaults()
+        let store = AuditResultStore(defaults: defaults)
+        let result = AuditResult(selectedPlatforms: ["X"], ratings: [:], commitments: [],
+                                 wants: ["Focus at work"], completedAt: Date(timeIntervalSince1970: 2))
+        store.save(result)
+        XCTAssertEqual(store.load(), result)
+    }
+
+    // MARK: - Task 7: auditNoted echo-builder (pure function)
+
+    /// THE OTHER NAMED MUTANT: "echo ignores wants -> dies." An
+    /// implementation that always returned the neutral line regardless of
+    /// input would pass `testNotedEchoLineIsNeutralWhenWantsIsEmpty` alone
+    /// but fail every test below it.
+    func testNotedEchoLineForASingleWant() {
+        XCTAssertEqual(
+            AuditFlowView.notedEchoLine(for: ["My mornings"]),
+            "You want your mornings back. Nothing is set yet. You set your own Tithe."
+        )
+    }
+
+    /// "Time with people" maps to "time with people" WITHOUT a leading
+    /// "your" — the node's own choice (`AuditContent.wantsEchoPhrase`'s doc
+    /// comment) — pinned here so a "just add your to everything" cleanup
+    /// pass regresses this exact word.
+    func testNotedEchoLineForTwoWantsJoinsWithAnd() {
+        XCTAssertEqual(
+            AuditFlowView.notedEchoLine(for: ["My mornings", "Time with people"]),
+            "You want your mornings and time with people back. Nothing is set yet. You set your own Tithe."
+        )
+    }
+
+    func testNotedEchoLineForThreeWantsUsesCommasAndAFinalAnd() {
+        XCTAssertEqual(
+            AuditFlowView.notedEchoLine(for: ["My mornings", "Evenings at home", "Focus at work"]),
+            "You want your mornings, your evenings at home and your focus at work back. Nothing is set yet. You set your own Tithe."
+        )
+    }
+
+    func testNotedEchoLineForAllFourWants() {
+        XCTAssertEqual(
+            AuditFlowView.notedEchoLine(for: AuditContent.wants),
+            "You want your mornings, your evenings at home, your focus at work and time with people back. Nothing is set yet. You set your own Tithe."
+        )
+    }
+
+    /// The skip path (spec §3: "neutral line on skip") — an empty list
+    /// renders the neutral tail ALONE, no "You want ... back." prefix.
+    func testNotedEchoLineIsNeutralWhenWantsIsEmpty() {
+        XCTAssertEqual(
+            AuditFlowView.notedEchoLine(for: []),
+            "Nothing is set yet. You set your own Tithe."
+        )
+    }
+
+    /// `AuditFlowView.orderedWants` (read via the wiring below) reorders
+    /// selection into `AuditContent.wants`'s canonical order regardless of
+    /// tap order — proven here at the pure-function boundary the echo
+    /// builder actually reads: handing it CANONICAL order versus a
+    /// scrambled order produces different sentences, so the ordering
+    /// discipline is load-bearing, not cosmetic.
+    func testNotedEchoLineOrderIsWhateverItIsHandedNotResorted() {
+        XCTAssertEqual(
+            AuditFlowView.notedEchoLine(for: ["Focus at work", "My mornings"]),
+            "You want your focus at work and your mornings back. Nothing is set yet. You set your own Tithe.",
+            "the pure function trusts its input order — callers (orderedWants) own canonicalization"
+        )
+    }
+
     // MARK: - Helpers
 
     private static func freshDefaults() -> UserDefaults {

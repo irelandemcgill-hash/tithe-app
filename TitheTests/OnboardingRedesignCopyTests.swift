@@ -770,6 +770,180 @@ final class ForkCopyTests: XCTestCase {
     }
 }
 
+// MARK: - Task 7: audit restyle + the WANTS question (spec §2 items
+// 2/(carried), §3, §4 item 2)
+
+/// Same dual posture as every earlier task class in this file: verbatim
+/// copy pins + a banned-vocab sweep + source-scan pins confirming
+/// `AuditFlowView` actually renders through `CopyBank.Audit`/`AuditContent.
+/// wants`/the TitheDark components this task specifies, not a raw literal
+/// or a regression back to the retired `AppColor`/`AppFont` chrome.
+final class AuditFlowCopyTests: XCTestCase {
+
+    // MARK: Verbatim copy
+
+    func testAuditIntroHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.introHeadline, "Before you set your Tithe, an audit.")
+    }
+
+    func testAuditIntroSubIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.introSub, "Four questions about where your attention already goes.")
+    }
+
+    func testAuditIntroCTAIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.introCTA, "Begin")
+    }
+
+    func testAuditPlatformsHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.platformsHeadline, "Which of these takes the most?")
+    }
+
+    func testAuditPlatformsSubIsPinnedVerbatimAllThatApply() {
+        XCTAssertEqual(CopyBank.Audit.platformsSub, "All that apply.")
+    }
+
+    /// The RATE_OPTS ruling's visible half — the headline adopts the
+    /// node's locked copy even though the ratings ENGINE stays unchanged
+    /// (`CopyBank.Audit`'s own doc comment carries the full ruling).
+    func testAuditRatingsHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.ratingsHeadline, "What did it give back?")
+    }
+
+    func testAuditWantsHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.wantsHeadline, "What do you want back?")
+    }
+
+    func testAuditWantsSubIsPinnedVerbatimAllThatApply() {
+        XCTAssertEqual(CopyBank.Audit.wantsSub, "All that apply.")
+    }
+
+    func testAuditNotedHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.notedHeadline, "Noted.")
+    }
+
+    func testAuditNotedNeutralSubIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Audit.notedNeutralSub, "Nothing is set yet. You set your own Tithe.")
+    }
+
+    func testAuditCopyNeverUsesBannedVocabulary() {
+        OnboardingRedesignCopySupport.assertNoBannedVocabulary(
+            in: [
+                CopyBank.Audit.introHeadline, CopyBank.Audit.introSub, CopyBank.Audit.introCTA,
+                CopyBank.Audit.introSkip, CopyBank.Audit.platformsHeadline, CopyBank.Audit.platformsSub,
+                CopyBank.Audit.ratingsHeadline, CopyBank.Audit.wantsHeadline, CopyBank.Audit.wantsSub,
+                CopyBank.Audit.notedHeadline, CopyBank.Audit.notedNeutralSub, CopyBank.Audit.cta,
+                CopyBank.Audit.skip,
+            ] + AuditContent.wants,
+            surface: "CopyBank.Audit"
+        )
+    }
+
+    // MARK: WANTS data (persistence-key pin — same discipline
+    // AuditResultStoreTests holds for platforms/commitments)
+
+    func testAuditContentWantsListIsPinnedVerbatimInOrder() {
+        XCTAssertEqual(
+            AuditContent.wants,
+            ["My mornings", "Evenings at home", "Focus at work", "Time with people"],
+            "AuditResult.wants is keyed by these exact display strings, in this exact order — a rename or reorder orphans a saved audit's wants"
+        )
+    }
+
+    func testWantsEchoPhraseMapCoversEveryWant() {
+        for want in AuditContent.wants {
+            XCTAssertNotNil(AuditContent.wantsEchoPhrase[want], "every want must have an echo phrase, or notedEchoLine silently falls back to the raw label")
+        }
+    }
+
+    func testWantsEchoPhraseMapIsPinnedVerbatim() {
+        XCTAssertEqual(AuditContent.wantsEchoPhrase, [
+            "My mornings": "your mornings",
+            "Evenings at home": "your evenings at home",
+            "Focus at work": "your focus at work",
+            "Time with people": "time with people",
+        ])
+    }
+
+    // MARK: Source-scan (grammar + wiring)
+
+    func testAuditFlowViewWantsStepUsesCopyBankHeadlineAndSub() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertTrue(source.contains("StatementHeadline(CopyBank.Audit.wantsHeadline)"))
+        XCTAssertTrue(source.contains("StatementSub(CopyBank.Audit.wantsSub)"))
+    }
+
+    /// The WANTS answer is persisted in CANONICAL order (`orderedWants`),
+    /// never the raw `Set` — a `Set<String>` has no stable order, so saving
+    /// it directly would make `notedEchoLine`'s sentence non-deterministic
+    /// across runs for the exact same selection.
+    func testAuditFlowViewSavesWantsInCanonicalOrder() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertTrue(
+            source.contains("wants: orderedWants"),
+            "AuditResult must be saved with orderedWants (canonical order), not the raw selectedWants Set"
+        )
+    }
+
+    /// The commitments field is saved EMPTY going forward — this step no
+    /// longer collects that answer (spec §4 item 2's replacement, not an
+    /// addition alongside it).
+    func testAuditFlowViewSavesCommitmentsEmptyGoingForward() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertTrue(
+            source.contains("commitments: [],"),
+            "the WANTS step's save call must write commitments EMPTY (the field is frozen for legacy history, not newly collected)"
+        )
+        XCTAssertFalse(
+            source.contains("commitments: commitments,"),
+            "the old local `commitments` Set/checklist must not be saved any longer — the step collects wants now"
+        )
+    }
+
+    func testAuditFlowViewNotedStepMountsAuditNotedBackdropThroughStatementScreen() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertTrue(
+            source.contains("StatementScreen(slot: .auditNotedBackdrop)"),
+            "notedStep must mount auditNotedBackdrop through the shared StatementScreen scaffold"
+        )
+    }
+
+    func testAuditFlowViewNotedStepRendersTheEchoLineThroughTheBuilder() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertTrue(
+            source.contains("StatementSub(Self.notedEchoLine(for: orderedWants))"),
+            "notedStep's sub line must come from the pure echo-builder, not an inline literal"
+        )
+    }
+
+    /// The retake wiring: restoring a saved audit must restore `wants`,
+    /// the same way it already restores `ratings`/`selectedPlatforms` — the
+    /// "retake flow follows the same question change" (spec §4 item 2).
+    func testAuditFlowViewRestoresWantsFromTheSavedResult() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        XCTAssertTrue(
+            source.contains("selectedWants = Set(saved.wants)"),
+            "restoreIfNeeded() must hydrate selectedWants from the saved audit's wants"
+        )
+    }
+
+    /// Every restyled step must be off the retired AppColor/AppFont/AppText
+    /// chrome (Task 4's migration precedent) — a source-level guard against
+    /// a stray light-token creeping back in.
+    func testAuditFlowViewCarriesNoLegacyLightTokens() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/AuditFlowView.swift")
+        // AuditMistGround's own preserved definition (still used by OTHER
+        // screens) legitimately references AppColor internally — scope the
+        // sweep to code OUTSIDE that one declaration by checking for the
+        // specific legacy call patterns the steps used to use, not a blunt
+        // "contains AppColor anywhere in the file" (which would also flag
+        // AuditMistGround's own body).
+        XCTAssertFalse(source.contains("AppText.displayTitle"))
+        XCTAssertFalse(source.contains("AppGradient.slate"))
+        XCTAssertFalse(source.contains("GhostPill("))
+        XCTAssertFalse(source.contains("SolidPill("))
+    }
+}
+
 // MARK: - Shared test-file plumbing
 
 /// Non-test namespace so every task landing a pin in this file (this
