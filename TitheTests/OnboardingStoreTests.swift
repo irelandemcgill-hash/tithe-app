@@ -245,6 +245,145 @@ final class OnboardingStoreTests: XCTestCase {
         XCTAssertNil(store.loadCaloriesBenchmark())
     }
 
+    // MARK: - Task 10 (OB-2) — FitnessGoalPolicy.range/step/defaultTarget
+    //
+    // Named mutant (task-10-report.md): "range floor wrong per unit → dies".
+    // Pure — no AppGroup involvement, so no extra cleanup needed.
+
+    func test_fitnessGoalPolicy_range_matchesTheFounderRuledBandPerUnit() {
+        XCTAssertEqual(FitnessGoalPolicy.range(for: .steps), 8_000...30_000,
+                       "steps: founder ruling 2026-07-20")
+        XCTAssertEqual(FitnessGoalPolicy.range(for: .activeCalories), 100...1_500,
+                       "calories: Build 24 recommended band")
+        XCTAssertEqual(FitnessGoalPolicy.range(for: .exerciseMinutes), 30...180,
+                       "minutes: founder ruling 2026-07-20")
+        XCTAssertEqual(FitnessGoalPolicy.range(for: .specificWorkout), 1...5,
+                       "workouts: Build 24 recommended band")
+    }
+
+    /// The named mutant, stated explicitly: swapping any two units' floor
+    /// (e.g. steps reading the calories floor, 100, instead of 8,000) must
+    /// fail — this test distinguishes every unit's floor from every OTHER
+    /// unit's floor, not just from zero.
+    func test_fitnessGoalPolicy_range_floorsAreDistinctPerUnit_killsASwappedFloorMutant() {
+        let floors: [FitnessGoalType: Double] = [
+            .steps: FitnessGoalPolicy.range(for: .steps).lowerBound,
+            .activeCalories: FitnessGoalPolicy.range(for: .activeCalories).lowerBound,
+            .exerciseMinutes: FitnessGoalPolicy.range(for: .exerciseMinutes).lowerBound,
+            .specificWorkout: FitnessGoalPolicy.range(for: .specificWorkout).lowerBound,
+        ]
+        XCTAssertEqual(floors[.steps], 8_000)
+        XCTAssertEqual(floors[.activeCalories], 100)
+        XCTAssertEqual(floors[.exerciseMinutes], 30)
+        XCTAssertEqual(floors[.specificWorkout], 1)
+        XCTAssertEqual(Set(floors.values).count, 4, "all four floors must be distinct values")
+    }
+
+    func test_fitnessGoalPolicy_step_matchesTheScreen6RedirectDialIncrementsPerUnit() {
+        XCTAssertEqual(FitnessGoalPolicy.step(for: .steps), 500)
+        XCTAssertEqual(FitnessGoalPolicy.step(for: .activeCalories), 50)
+        XCTAssertEqual(FitnessGoalPolicy.step(for: .exerciseMinutes), 5)
+        XCTAssertEqual(FitnessGoalPolicy.step(for: .specificWorkout), 1)
+    }
+
+    func test_fitnessGoalPolicy_defaultTarget_isEachUnitsOwnRangeFloor() {
+        for unit in FitnessGoalType.allCases {
+            XCTAssertEqual(
+                FitnessGoalPolicy.defaultTarget(for: unit),
+                FitnessGoalPolicy.range(for: unit).lowerBound,
+                "\(unit): the fitTarget dial must start at that unit's own floor, never another unit's"
+            )
+        }
+    }
+
+    // MARK: - Task 10 (OB-2) — OnboardingStore.saveSingleUnitFitnessGoal
+    //
+    // The onboarding fitGoal/fitTarget screens' single write path. Named
+    // mutant (task-10-report.md): "unit dropped from consequence record →
+    // dies" — traced back to its root cause here: if this function ever
+    // fails to write `fitnessPrimaryType`, every downstream reader
+    // (`CompoundFitnessGoal.fromOnboarding`, the consequence engine, the
+    // unit-templated copy) silently falls back to `.steps` regardless of
+    // what the member actually picked. `AppGroup.defaults` directly (not
+    // an isolated suite) — `OnboardingStore`'s save/load functions are not
+    // suite-injectable, matching every other test in this file — with
+    // explicit cleanup of the Build 24 keys `store.clear()` does not reach
+    // (a pre-existing gap, flagged in task-10-report.md, not fixed here to
+    // keep this task's diff to what R-T10-1/R-T10-2 actually require).
+
+    private func clearBuild24FitnessKeys() {
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.fitnessPrimaryType)
+        AppGroup.defaults.removeObject(forKey: AppGroup.Keys.workoutsBenchmark)
+    }
+
+    func test_saveSingleUnitFitnessGoal_steps_writesPrimaryTypeAndStepsBenchmark() {
+        clearBuild24FitnessKeys()
+        defer { clearBuild24FitnessKeys() }
+
+        store.saveSingleUnitFitnessGoal(type: .steps, target: 12_000)
+
+        XCTAssertEqual(store.loadPrimaryGoalType(), .steps)
+        XCTAssertEqual(store.loadStepsBenchmark(), 12_000)
+    }
+
+    /// The mutant this kills directly: writing the target into the WRONG
+    /// benchmark key for the chosen unit (e.g. a calories selection landing
+    /// in `stepsBenchmark`) would pass a same-unit round trip but corrupt a
+    /// cross-unit one. Exercises all four units so a single-case mapping
+    /// slip cannot hide behind the others passing.
+    func test_saveSingleUnitFitnessGoal_writesTheTargetIntoThatUnitsOwnBenchmarkKey() {
+        clearBuild24FitnessKeys()
+        defer { clearBuild24FitnessKeys() }
+
+        store.saveSingleUnitFitnessGoal(type: .activeCalories, target: 400)
+        XCTAssertEqual(store.loadPrimaryGoalType(), .activeCalories)
+        XCTAssertEqual(store.loadCaloriesBenchmark(), 400)
+        XCTAssertNotEqual(store.loadStepsBenchmark(), 400,
+                          "a calories target must not land in the steps benchmark key")
+
+        store.saveSingleUnitFitnessGoal(type: .exerciseMinutes, target: 60)
+        XCTAssertEqual(store.loadPrimaryGoalType(), .exerciseMinutes)
+        XCTAssertEqual(store.loadActiveMinutesBenchmark(), 60)
+
+        store.saveSingleUnitFitnessGoal(type: .specificWorkout, target: 3)
+        XCTAssertEqual(store.loadPrimaryGoalType(), .specificWorkout)
+        XCTAssertEqual(store.loadWorkoutsBenchmark(), 3)
+    }
+
+    /// OB-2's retirement of the onboarding compound model, enforced at the
+    /// write site: every save through this function clears
+    /// `activeMinutesEnabled`, so a member who goes through the new
+    /// fitGoal/fitTarget screens can never land with a live secondary goal
+    /// — even if a stale `true` was already on disk from a prior save.
+    func test_saveSingleUnitFitnessGoal_alwaysClearsActiveMinutesEnabled() {
+        clearBuild24FitnessKeys()
+        defer { clearBuild24FitnessKeys() }
+        store.saveActiveMinutesEnabled(true)
+
+        store.saveSingleUnitFitnessGoal(type: .steps, target: 9_000)
+
+        XCTAssertFalse(store.loadActiveMinutesEnabled(),
+                       "the single-unit write path must retire the compound secondary, not merely leave it alone")
+    }
+
+    /// Choosing `.exerciseMinutes` itself must not lose its own value —
+    /// `activeMinutesBenchmark` is simultaneously THE benchmark being
+    /// written for this unit and the field the compound-secondary path
+    /// used to write. This is the case where "always clear the secondary"
+    /// and "write this unit's own benchmark" could collide if implemented
+    /// carelessly (clearing after writing).
+    func test_saveSingleUnitFitnessGoal_exerciseMinutesAsPrimary_doesNotLoseItsOwnBenchmark() {
+        clearBuild24FitnessKeys()
+        defer { clearBuild24FitnessKeys() }
+
+        store.saveSingleUnitFitnessGoal(type: .exerciseMinutes, target: 45)
+
+        XCTAssertEqual(store.loadPrimaryGoalType(), .exerciseMinutes)
+        XCTAssertEqual(store.loadActiveMinutesBenchmark(), 45,
+                       "exerciseMinutes-as-primary must not be zeroed by the same call's activeMinutesEnabled clear")
+        XCTAssertFalse(store.loadActiveMinutesEnabled())
+    }
+
     // MARK: - clear
 
     func test_clear_removesAllValues() {

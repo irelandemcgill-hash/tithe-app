@@ -2569,6 +2569,24 @@ enum CopyBank {
         static let sub = "When focus breaks, this is who your Tithe goes to. You can change it anytime in Settings."
     }
 
+    // ============================================================
+    // Onboarding Redesign, Task 10 — fitness rail single-unit model (OB-2).
+    // `Screen11_FitnessConfig` splits into two internally-navigated steps
+    // (controller ruling R-T10-2: one `OnboardingScreen` case, no routing-
+    // spine change — task-10-recon.md §5) — fitGoal "How do you want it
+    // measured?" (single-select of steps/calories/minutes/workouts) then
+    // fitTarget "How much?" (unit-appropriate range, `FitnessGoalPolicy
+    // .range(for:)`). Node-sourced per spec OB-2. Per-unit button labels
+    // reuse `CopyBank.SetTerms.unitSteps`/`unitCalories`/`unitMinutes`/
+    // `unitWorkouts` (already pinned by `CoreLoopCopyTests`) rather than
+    // duplicating them here.
+    enum FitnessConfig {
+        static let goalHeadline = "How do you want it measured?"
+        static let goalSub = "Pick the one your body already tracks."
+        static let targetHeadline = "How much?"
+        static let changeableNote = "Changeable in Settings."
+    }
+
 }
 
 // ============================================================
