@@ -86,6 +86,16 @@ contracts. Order pin updated first, per the established ImagerySlot pattern. Fin
 photography rides the existing imagery-pipeline gate (~Sept 12) — candidates for the two
 genuinely new scenes kick off at spec approval.
 
+## 5a. Operating model (binding, 2026-08-31)
+
+Every screen task in this slice runs under `.planning/SLICE-OPERATING-MODEL-2026-08-31.md`:
+Goal-1 visual-foundation-first (copy/assets are swap-clean iteration layers, never gate
+blockers), Goal-2 Screen Interrogation seat per screen (purpose → member flows → wiring
+trace → WIRING-FLAGs), missing-screens protocol (derivative = in-house design subagent
+under design-law; novel = founder handoff doc), standing bug-hunting reviewer with
+fix-in-slice mandate. The TestFlight embargo (register, 2026-08-31) holds until the
+full-app coverage matrix reads design-built.
+
 ## 6. Testing
 
 Copy pins for every §3 string (verbatim + banned-vocab sweeps + the capitalization rule:
