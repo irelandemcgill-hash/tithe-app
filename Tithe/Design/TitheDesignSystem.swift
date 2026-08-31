@@ -1781,7 +1781,19 @@ extension TitheColors {
                     : UIColor(Color(hex: "2B1F14"))
             })
         }
-        static var inkFaint: Color { ink.opacity(0.70) }      // 0.68 paper, 0.70 espresso — see note
+        /// Adaptive per WORTHY_HABITS.md §4: ink @ 0.70 espresso, ink @ 0.68
+        /// paper. Plan correction, 2026-08-31 (post-Task-1 controller ruling,
+        /// register K.10 spirit): the plan's own Task 1 code declared this
+        /// non-adaptive at 0.70 both grounds — the design authority wins over
+        /// the plan's transcription. See `HabitsDesignTokenTests
+        /// .test_inkFaintAdaptsByGround`.
+        static var inkFaint: Color {
+            Color(UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(ink.opacity(0.70))
+                    : UIColor(ink.opacity(0.68))
+            })
+        }
         static var inkFaintest: Color { ink.opacity(0.62) }
         static var inkQuiet: Color { ink.opacity(0.55) }
         static var rail: Color {

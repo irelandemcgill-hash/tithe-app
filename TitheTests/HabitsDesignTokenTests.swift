@@ -21,4 +21,24 @@ final class HabitsDesignTokenTests: XCTestCase {
         XCTAssertEqual(lightGround, UIColor(Color(hex: "FAF8F0")))   // paper
         XCTAssertEqual(darkGround, UIColor(Color(hex: "1A1211")))    // espresso
     }
+
+    // Plan correction, 2026-08-31 (post-Task-1 controller ruling): the plan's own
+    // Task 1 code declared `TitheColors.Habits.inkFaint` as `ink.opacity(0.70)`
+    // unconditionally, but WORTHY_HABITS.md §4's color table specifies inkFaint
+    // as ink @ 0.70 on the ESPRESSO ground and ink @ 0.68 on the PAPER ground —
+    // the design authority, not the plan's transcription, is binding (register
+    // K.10 spirit: doc-vs-code / doc-vs-authority conflicts resolve to the
+    // authority, corrected visibly, not silently). This pin holds both grounds
+    // distinctly so the two-alpha requirement can't quietly collapse back to one.
+    func test_inkFaintAdaptsByGround() {
+        func alpha(of color: Color, style: UIUserInterfaceStyle) -> CGFloat {
+            let resolved = UIColor(color)
+                .resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            var a: CGFloat = 0
+            resolved.getRed(nil, green: nil, blue: nil, alpha: &a)
+            return a
+        }
+        XCTAssertEqual(alpha(of: TitheColors.Habits.inkFaint, style: .light), 0.68, accuracy: 0.001)
+        XCTAssertEqual(alpha(of: TitheColors.Habits.inkFaint, style: .dark), 0.70, accuracy: 0.001)
+    }
 }
