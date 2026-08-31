@@ -1061,6 +1061,176 @@ final class FitnessConfigCopyTests: XCTestCase {
     }
 }
 
+// MARK: - Task 11: startingSchedule reveal (OB-1) + celebration statement (OB-4)
+
+/// Pins for Task 11's two surfaces: `StartingScheduleFlowView`'s reveal step
+/// re-skinned to the node's grammar (OB-1's three-way reveal-copy note,
+/// resolved in `CopyBank.swift`'s `StartingSchedule.revealHeadline` doc
+/// comment — see that comment for the full reconciliation), and
+/// `Screen14_Celebration` rebuilt on the shared `StatementScreen` scaffold
+/// (spec §4 item 1) with its dynamic reclaim-hour line (OB-1) and the
+/// brand-reserved "Take your Tithe." line removed (OB-4).
+final class StartingScheduleRevealAndCelebrationCopyTests: XCTestCase {
+
+    // MARK: StartingSchedule reveal — node-grammar copy
+
+    func testRevealHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.StartingSchedule.revealHeadline, "Your schedule.")
+    }
+
+    func testRevealSupportingIsPinnedVerbatim() {
+        XCTAssertEqual(
+            CopyBank.StartingSchedule.revealSupporting,
+            "A draft, based on what you told us. Change anything now or later."
+        )
+    }
+
+    func testRevealCTAsArePinnedVerbatimPerTheNode() {
+        XCTAssertEqual(CopyBank.StartingSchedule.revealAccept, "Looks right")
+        XCTAssertEqual(CopyBank.StartingSchedule.revealSecondary, "Start from nothing")
+    }
+
+    /// The retired CMO-lock strings (reading 2 from the three-way note) must
+    /// not linger as the live constants — the resolution moved the LITERAL
+    /// values to the node's wording (reading 1); the underlying framing
+    /// rules survive in the CopyBank/StartingSchedule.swift doc comments,
+    /// not as executable copy.
+    func testRevealNoLongerCarriesTheRetiredCMOLockStrings() {
+        XCTAssertNotEqual(CopyBank.StartingSchedule.revealHeadline, "a place to start.")
+        XCTAssertNotEqual(CopyBank.StartingSchedule.revealAccept, "Make it mine")
+    }
+
+    func testRevealCopyNeverUsesBannedVocabulary() {
+        OnboardingRedesignCopySupport.assertNoBannedVocabulary(
+            in: [
+                CopyBank.StartingSchedule.revealHeadline,
+                CopyBank.StartingSchedule.revealSupporting,
+                CopyBank.StartingSchedule.revealAccept,
+                CopyBank.StartingSchedule.revealSecondary,
+            ],
+            surface: "CopyBank.StartingSchedule (reveal)"
+        )
+    }
+
+    /// The intake step's own dismiss link ("Not now") is untouched by this
+    /// task — only the REVEAL step's secondary CTA changes. Guards against
+    /// a future edit collapsing the two back onto one shared constant.
+    func testIntakeDismissStaysNotNowSeparateFromTheRevealSecondary() {
+        XCTAssertEqual(CopyBank.StartingSchedule.notNow, "Not now")
+        XCTAssertNotEqual(CopyBank.StartingSchedule.notNow, CopyBank.StartingSchedule.revealSecondary)
+    }
+
+    /// The mutant this guards: `StartingScheduleFlowView.swift` reverting to
+    /// the old CMO-locked literals, sharing `notNow` between both footers
+    /// again, or losing the earliest-hour handoff into `OnboardingState`.
+    func testStartingScheduleFlowViewUsesTheResolvedRevealCopyAndSetsTheHourHandoff() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Schedules/StartingScheduleFlowView.swift")
+        XCTAssertTrue(source.contains("CopyBank.StartingSchedule.revealHeadline"))
+        XCTAssertTrue(source.contains("CopyBank.StartingSchedule.revealSupporting"))
+        XCTAssertTrue(source.contains("CopyBank.StartingSchedule.revealAccept"))
+        XCTAssertTrue(
+            source.contains("dismissLink(CopyBank.StartingSchedule.revealSecondary)"),
+            "the reveal step's secondary CTA must read 'Start from nothing', not the intake step's 'Not now'"
+        )
+        XCTAssertFalse(source.contains("a place to start."), "the retired CMO-lock headline literal must not remain")
+        XCTAssertFalse(source.contains("Make it mine"), "the retired CMO-lock CTA literal must not remain")
+        XCTAssertTrue(
+            source.contains("state.startingScheduleEarliestHour = StartingScheduleBuilder.earliestStartHour(in: draft)"),
+            "acceptAll() must hand the accepted draft's earliest hour off to OnboardingState for celebration to read"
+        )
+    }
+
+    /// The handoff field itself defaults to `nil` on a fresh `OnboardingState`
+    /// — the no-draft/never-visited-the-reveal-yet state, which must also
+    /// resolve through `reclaimLine` to "no sub line," not a crash or a
+    /// stale value carried from a prior run.
+    func testOnboardingStateStartingScheduleEarliestHourDefaultsToNil() {
+        XCTAssertNil(OnboardingState().startingScheduleEarliestHour)
+    }
+
+    // MARK: Celebration — dynamic reclaim line (pure function)
+
+    func testCelebrationHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Celebration.headline, "Your time is your own again.")
+    }
+
+    func testCelebrationCTAIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.Celebration.cta, "Enter Tithe")
+    }
+
+    /// No-draft fallback (Task 11 brief: "no-draft fallback" — the member
+    /// chose "Start from nothing" at the reveal, so `OnboardingState
+    /// .startingScheduleEarliestHour` stayed `nil`). Resolved against the
+    /// node/spec: the line DROPS entirely rather than showing a fabricated
+    /// time — `nil` in, `nil` out, so the call site never renders `StatementSub`.
+    func testReclaimLineIsNilWithNoDraft() {
+        XCTAssertNil(CopyBank.Celebration.reclaimLine(startHour24: nil))
+    }
+
+    /// The node's own illustrative example (`Tithe Prototype.dc.html`,
+    /// case 'celebration': "You start reclaiming tomorrow at 7.").
+    func testReclaimLineMatchesTheNodesOwnSevenAMExample() {
+        XCTAssertEqual(
+            CopyBank.Celebration.reclaimLine(startHour24: 7),
+            "You start reclaiming tomorrow at 7."
+        )
+    }
+
+    /// 12-hour formatting across the boundary hours: midnight and noon both
+    /// read "12", the afternoon hours drop back below 12, no AM/PM suffix
+    /// (the node's own literal carries none).
+    func testReclaimLineFormatsEveryHourAsABareTwelveHourNumber() {
+        XCTAssertEqual(CopyBank.Celebration.reclaimLine(startHour24: 0), "You start reclaiming tomorrow at 12.")
+        XCTAssertEqual(CopyBank.Celebration.reclaimLine(startHour24: 8), "You start reclaiming tomorrow at 8.")
+        XCTAssertEqual(CopyBank.Celebration.reclaimLine(startHour24: 12), "You start reclaiming tomorrow at 12.")
+        XCTAssertEqual(CopyBank.Celebration.reclaimLine(startHour24: 13), "You start reclaiming tomorrow at 1.")
+        XCTAssertEqual(CopyBank.Celebration.reclaimLine(startHour24: 18), "You start reclaiming tomorrow at 6.")
+        XCTAssertEqual(CopyBank.Celebration.reclaimLine(startHour24: 23), "You start reclaiming tomorrow at 11.")
+    }
+
+    func testCelebrationCopyNeverUsesBannedVocabulary() {
+        let reclaimLines = [0, 7, 12, 18].compactMap { CopyBank.Celebration.reclaimLine(startHour24: $0) }
+        OnboardingRedesignCopySupport.assertNoBannedVocabulary(
+            in: [CopyBank.Celebration.headline, CopyBank.Celebration.cta] + reclaimLines,
+            surface: "CopyBank.Celebration"
+        )
+    }
+
+    // MARK: Celebration — screen source (StatementScreen scaffold, OB-4 line removal)
+
+    /// The mutant this guards: `Screen14_Celebration.swift` reverting to the
+    /// shipped sky-ground "Welcome."/stake-summary/"Take your Tithe."/
+    /// "Begin" layout, or losing the `StatementScreen` scaffold / the
+    /// `celebrationBackdrop` slot / the `completeOnboarding()` hand-off.
+    func testScreen14UsesTheStatementScaffoldAndTheResolvedCopy() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen14_Celebration.swift")
+        XCTAssertTrue(
+            source.contains("StatementScreen(slot: .celebrationBackdrop)"),
+            "Screen14_Celebration must compose through the shared StatementScreen scaffold, mounting celebrationBackdrop"
+        )
+        XCTAssertTrue(source.contains("StatementChrome"), "celebration is a statement node — same chrome family as its seven siblings")
+        XCTAssertTrue(source.contains("CopyBank.Celebration.headline"))
+        XCTAssertTrue(source.contains("CopyBank.Celebration.cta"))
+        XCTAssertTrue(
+            source.contains("CopyBank.Celebration.reclaimLine(startHour24: state.startingScheduleEarliestHour)"),
+            "the dynamic sub must read the OnboardingState hand-off through the pure reclaimLine function"
+        )
+        XCTAssertTrue(
+            source.contains("state.completeOnboarding()"),
+            "the CTA must still complete onboarding — routing unchanged (spec §7)"
+        )
+    }
+
+    /// OB-4: the brand-reserved line and the shipped "Welcome."/"Begin"
+    /// literals must not remain anywhere in the retargeted screen.
+    func testScreen14NoLongerCarriesTheBrandReservedOrRetiredLiterals() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen14_Celebration.swift")
+        XCTAssertFalse(source.contains("Take your Tithe"), "the brand-reserved phrase (feedback.md:171, OB-4) must not remain")
+        XCTAssertFalse(source.contains("\"Welcome.\""), "the shipped sky-ground headline literal must not remain")
+        XCTAssertFalse(source.contains("\"Begin\""), "the shipped CTA literal must not remain")
+    }
+}
+
 // MARK: - Shared test-file plumbing
 
 /// Non-test namespace so every task landing a pin in this file (this

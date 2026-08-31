@@ -194,6 +194,13 @@ enum ImagerySlot: String, CaseIterable {
     /// `Screen6C_TheDeal` render them through `StatementScreen`. The
     /// remaining three (`forkBackdrop`/`auditNotedBackdrop`/
     /// `celebrationBackdrop`) stay `false` until their own tasks land.
+    /// UPDATED Onboarding Redesign Task 6: `forkBackdrop` flips to `mounted:
+    /// true` (`Screen6_Redirect`, directly through `EditorialImageView`,
+    /// OB-3). UPDATED Task 7: `auditNotedBackdrop` flips to `mounted: true`
+    /// (`AuditFlowView`'s notedStep, through `StatementScreen`). UPDATED
+    /// Task 11: `celebrationBackdrop` flips to `mounted: true`
+    /// (`Screen14_Celebration`, through `StatementScreen`) — every one of
+    /// the eight is now mounted.
     case problemBackdrop
     case taglineBackdrop
     case howItWorksBackdrop
@@ -586,7 +593,7 @@ struct ImagerySlotContract: Equatable {
             geometry: .fill, focalX: 0.50, focalY: 0.50,
             defaultAssetName: "celebrationBackdrop-default",
             scrim: .bottomUpFade,
-            mounted: false
+            mounted: true    // Screen14_Celebration (Onboarding Redesign Task 11), via StatementScreen -> EditorialImageView.
         ),
     ]
 }

@@ -1097,10 +1097,43 @@ enum CopyBank {
             }
         }
 
-        // Reveal — LOCKED copy (do not change without CMO)
-        static let revealHeadline = "a place to start."
-        static let revealSupporting = "this schedule is built from what you told us. it's not a goal. adjust it until it's yours."
-        static let revealAccept = "Make it mine"
+        // Reveal — RESOLVED, Onboarding Redesign Task 11 (OB-1's three-way
+        // reveal-copy note: spec §2 "Reveal copy: founder/CMO/designer
+        // three-way reconciliation happens AT PLAN REVIEW of this slice —
+        // both existing locks are on the table"). Three readings sat on the
+        // table at this task's start:
+        //   1. The node itself (`Tithe Prototype.dc.html`, case
+        //      'startingSchedule'): headline "Your schedule.", sub "A
+        //      draft, based on what you told us. Change anything now or
+        //      later.", CTAs "Looks right" / "Start from nothing".
+        //   2. The shipped CMO lock (`.planning/features/starting-
+        //      schedule.md` "Locked reveal copy"): headline "a place to
+        //      start.", sub "this schedule is built from what you told us.
+        //      it's not a goal. adjust it until it's yours.", CTA "Make it
+        //      mine".
+        //   3. That same CMO ruling's own "stripped alternative" sub:
+        //      "built from your answers. edit freely." (headline/CTA
+        //      unspecified for this reading — it only ever named an
+        //      alternate SUB line).
+        // RESOLUTION (this task, reading 1 wins): OB-1's own ruling
+        // sentence already names "the REVEAL re-skinned to the node's
+        // grammar (fact rows, CTAs 'Looks right' / 'Start from nothing')"
+        // as settled, non-negotiable brief language — the CTAs are the
+        // node's, verbatim, not up for reconciliation. Splicing a
+        // CMO-authored headline/sub (reading 2 or 3) onto node-authored
+        // CTAs would leave the one screen speaking in two different
+        // registers depending on which line the eye lands on first; the
+        // node's headline/sub adopt cleanly instead, keeping the whole
+        // reveal beat one voice. Readings 2/3 are not discarded framing —
+        // the CMO rulings they sit under (self-report only, never
+        // "recommend/suggest", "considered starting point" — this file's
+        // own header, `.planning/features/starting-schedule.md`) are
+        // untouched; only the LITERAL strings move to the node's wording.
+        // Controller reviews this call at task review (task-11-report.md).
+        static let revealHeadline = "Your schedule."
+        static let revealSupporting = "A draft, based on what you told us. Change anything now or later."
+        static let revealAccept = "Looks right"
+        static let revealSecondary = "Start from nothing"
         static let revealEmpty = "Pick at least one day to build a schedule."
 
         // Settings entry — PLACEHOLDER label (CMO)
@@ -2585,6 +2618,53 @@ enum CopyBank {
         static let goalSub = "Pick the one your body already tracks."
         static let targetHeadline = "How much?"
         static let changeableNote = "Changeable in Settings."
+    }
+
+    // ============================================================
+    // Onboarding Redesign, Task 11 — celebration statement (OB-1's dynamic
+    // hour, OB-4's brand-reserved-line removal; spec §2, §3, §4 item 4).
+    //
+    // celebration is one of the eight photo-statement nodes (spec §4 item
+    // 1) — rebuilt on the shared `StatementScreen` scaffold via
+    // `celebrationBackdrop`, replacing the shipped sky-ground "Welcome." +
+    // method-aware stake summary + "Everything is set. Take your Tithe." +
+    // "Begin" layout entirely. Node verbatim (`Tithe Prototype.dc.html`,
+    // case 'celebration'): headline "Your time is your own again.", dynamic
+    // sub "You start reclaiming tomorrow at {hour}." derived from the
+    // accepted starting-schedule draft's earliest block
+    // (`StartingScheduleBuilder.earliestStartHour(in:)`), CTA "Enter Tithe".
+    //
+    // OB-4: the shipped "Everything is set. Take your Tithe." line is
+    // REMOVED — "Take your Tithe" is a brand-reserved phrase held for a
+    // different surface (feedback.md:171; spec OB-4: "celebration's 'Take
+    // your Tithe.' line is REPLACED... the line above the CTA drops or uses
+    // the node's own copy"). The node carries no line above the CTA besides
+    // the dynamic reclaim sub — nothing textual replaces it; the line
+    // drops, it is not substituted with new invented copy.
+    enum Celebration {
+        static let headline = "Your time is your own again."
+        static let cta = "Enter Tithe"
+
+        /// The dynamic reclaim line — PURE (Task 11's named mutant target:
+        /// hardcoding this to always read "at 7" must die against a
+        /// non-7 derived hour). `startHour24` is the accepted
+        /// starting-schedule draft's earliest block's 24-hour start hour
+        /// (`StartingScheduleBuilder.earliestStartHour(in:)`), or `nil`
+        /// when the member chose "Start from nothing" at the reveal — no
+        /// draft was ever accepted, so there is no real time to report.
+        /// Returns `nil` in that case rather than fabricate one; the
+        /// caller (`Screen14_Celebration`) omits the sub line entirely —
+        /// the same "never suggest/recommend, state only what's true"
+        /// discipline the starting-schedule feature's CMO rulings hold
+        /// throughout (`.planning/features/starting-schedule.md`).
+        ///
+        /// Formats to a bare 12-hour number, no minutes, no AM/PM suffix —
+        /// the node's own literal ("at 7") carries neither.
+        static func reclaimLine(startHour24: Int?) -> String? {
+            guard let startHour24 else { return nil }
+            let hour12 = startHour24 % 12 == 0 ? 12 : startHour24 % 12
+            return "You start reclaiming tomorrow at \(hour12)."
+        }
     }
 
 }

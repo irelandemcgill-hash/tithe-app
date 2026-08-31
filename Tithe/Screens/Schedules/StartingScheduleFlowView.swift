@@ -20,7 +20,13 @@ import Foundation
 //     and onFinish advances the onboarding flow.
 //
 // Intake question/option wording is a CMO involvement point — those strings live in
-// CopyBank.StartingSchedule and are PLACEHOLDERS. The reveal copy IS locked.
+// CopyBank.StartingSchedule and are PLACEHOLDERS. The reveal copy is now the
+// Onboarding Redesign's node grammar (OB-1, Task 11 — see CopyBank.swift's
+// StartingSchedule.revealHeadline doc comment for the three-way reconciliation):
+// fact rows (the existing per-block day/time/consequence rows already carry this
+// grammar) plus the node's own two CTAs, "Looks right" (accept — writes the
+// draft) and "Start from nothing" (skip — same forward advance, no draft
+// written; celebration's dynamic hour line is omitted on this path).
 
 struct StartingScheduleFlowView: View {
     @Environment(\.modelContext) private var modelContext
@@ -177,7 +183,7 @@ struct StartingScheduleFlowView: View {
                     .opacity(draft.isEmpty ? TitheOpacity.disabled : 1)
                 }
 
-                dismissLink(CopyBank.StartingSchedule.notNow)
+                dismissLink(CopyBank.StartingSchedule.revealSecondary)
             }
         }
     }
@@ -217,6 +223,13 @@ struct StartingScheduleFlowView: View {
             modelContext.insert(schedule)
             scheduleService.register(schedule)
         }
+        // Task 11 (OB-1): hand the accepted draft's earliest block off to
+        // OnboardingState so Screen14_Celebration can build its dynamic
+        // "You start reclaiming tomorrow at {hour}." line. Only set on
+        // acceptance — "Start from nothing" (the dismissLink below) never
+        // touches this, so celebration's fallback (the sub line dropped
+        // entirely) applies on that path.
+        state.startingScheduleEarliestHour = StartingScheduleBuilder.earliestStartHour(in: draft)
         // Onboarding context: SolidPill has no built-in commit haptic (unlike the
         // old TitheSuedeCTA), so fire one in both contexts now.
         TitheHaptics.commit()

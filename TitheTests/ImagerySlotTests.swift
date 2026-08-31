@@ -683,7 +683,7 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(celebration.focalY, 0.50, accuracy: 0.0001)
         XCTAssertEqual(celebration.scrim, .bottomUpFade)
         XCTAssertEqual(celebration.defaultAssetName, "celebrationBackdrop-default")
-        XCTAssertFalse(celebration.mounted)
+        XCTAssertTrue(celebration.mounted, "Screen14_Celebration (Task 11) renders this slot through StatementScreen")
 
         // forkBackdrop and celebrationBackdrop share the same source
         // photograph (woman-lamb-ledge) under two DIFFERENT contracts — two
@@ -733,6 +733,11 @@ final class ImagerySlotRegistryTests: XCTestCase {
     /// UPDATED Onboarding Redesign Task 7: auditNotedBackdrop joins the
     /// list (AuditFlowView's notedStep, through StatementScreen);
     /// celebrationBackdrop remains unmounted until its own task.
+    /// UPDATED Onboarding Redesign Task 11: celebrationBackdrop joins the
+    /// list (Screen14_Celebration, through StatementScreen) — every slot
+    /// in the registry is mounted again, the same state the registry held
+    /// right after Core Loop Rebuild Task 11, before the eight Onboarding
+    /// Redesign slots landed unmounted.
     /// The literal's ORDER mirrors the enum's declaration order, which
     /// `allCases` follows; reorder the enum and this pin fails for a reason
     /// that looks like a mount bug and is not.)
@@ -760,7 +765,11 @@ final class ImagerySlotRegistryTests: XCTestCase {
              .pathConcreteBackdrop, .theDealBackdrop,
              // Onboarding Redesign Task 7: AuditFlowView's notedStep mounts
              // this one through StatementScreen.
-             .auditNotedBackdrop]
+             .auditNotedBackdrop,
+             // Onboarding Redesign Task 11: Screen14_Celebration mounts
+             // this one through StatementScreen — every one of the eight
+             // Onboarding Redesign slots is now mounted.
+             .celebrationBackdrop]
         )
     }
 
