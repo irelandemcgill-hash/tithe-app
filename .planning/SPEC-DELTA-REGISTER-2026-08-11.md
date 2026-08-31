@@ -413,3 +413,9 @@ a member may bank somewhere Plaid cannot reach; an Item can disconnect; a match
 can be ambiguous. Whether an unconfirmed obligation stays open, settles on the
 member's word with the witness as corroboration, or settles only on the witness,
 decides what Tithe *is*. Founder question outstanding.
+
+## 2026-08-31 — Slice sequencing (founder ruling, multiple-choice)
+Order after audit-deltas: **Onboarding redesign → Worthy Habits** (funnel/submission risk
+retired first; terms-binding spec + shield-hold-ceiling research matures meanwhile).
+Worthy Habits design authority: scratchpad/design-drop-2026-08-31/.../WORTHY_HABITS.md;
+terms-binding requires full recon+spec (session engine) before any build.
