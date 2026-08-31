@@ -489,7 +489,14 @@ final class ImagerySlotRegistryTests: XCTestCase {
              .manifestoBeat4, .manifestoBeat5,
              .signinBackdrop,
              .commitPathFuture, .commitPathFitness, .commitPathPhilanthropy,
-             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround]
+             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround,
+             // Onboarding Redesign (Task 2, spec §5) — declaration order per
+             // the spec's own list, appended after the Core Loop Rebuild
+             // slots (merge-union order, same discipline signinBackdrop and
+             // the commitPaths trio followed).
+             .problemBackdrop, .taglineBackdrop, .howItWorksBackdrop,
+             .forkBackdrop, .pathConcreteBackdrop, .theDealBackdrop,
+             .auditNotedBackdrop, .celebrationBackdrop]
         )
     }
 
@@ -596,6 +603,101 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(shield.scrim, .shieldPhoto)
         XCTAssertEqual(shield.defaultAssetName, "shieldPhotoGround-default")
         XCTAssertTrue(shield.mounted, "Task 8 mounted this on ActiveSessionView")
+
+        // The eight Onboarding Redesign slots (Task 2, spec §5). Every one
+        // is a `statement: true` node in `Tithe Prototype.dc.html` — the
+        // markup's ONE `hasPhoto` block (no per-node background-position,
+        // no per-node scrim) is shared by all of them, and that block's
+        // gradient — `linear-gradient(to top, rgba(20,14,12,0.95) 0%,
+        // rgba(20,14,12,0.66) 44%, rgba(20,14,12,0.34) 100%)` — is the exact
+        // CSS `.bottomUpFade` already pins (derived from this same file's
+        // sessionComplete node, itself just another `statement: true` node).
+        // So all eight REUSE `.bottomUpFade` rather than adding eight
+        // near-duplicate cases — the same discipline `.manifestoWash` (five
+        // slots) and `.pathBand` (three slots) already established. None of
+        // the eight nodes passes a crop position to its `<image-slot>`
+        // either, so focal stays the slot default (dead centre), matching
+        // `signinBackdrop`/`sessionCompleteGround`. `mounted: false` for all
+        // eight — this task is the registry only; the StatementScreen
+        // scaffold and the screens that consume it (plan Tasks 3-7) are what
+        // flip each flag, in the same change that mounts the surface.
+        let problem = ImagerySlot.problemBackdrop.contract
+        XCTAssertEqual(problem.geometry, .fill)
+        XCTAssertEqual(problem.focalX, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(problem.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(problem.scrim, .bottomUpFade)
+        XCTAssertEqual(problem.defaultAssetName, "problemBackdrop-default")
+        XCTAssertFalse(problem.mounted, "Task 2 is registry-only — no surface renders this slot yet")
+
+        let tagline = ImagerySlot.taglineBackdrop.contract
+        XCTAssertEqual(tagline.geometry, .fill)
+        XCTAssertEqual(tagline.focalX, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(tagline.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(tagline.scrim, .bottomUpFade)
+        XCTAssertEqual(tagline.defaultAssetName, "taglineBackdrop-default")
+        XCTAssertFalse(tagline.mounted)
+
+        let howItWorks = ImagerySlot.howItWorksBackdrop.contract
+        XCTAssertEqual(howItWorks.geometry, .fill)
+        XCTAssertEqual(howItWorks.focalX, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(howItWorks.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(howItWorks.scrim, .bottomUpFade)
+        XCTAssertEqual(howItWorks.defaultAssetName, "howItWorksBackdrop-default")
+        XCTAssertFalse(howItWorks.mounted)
+
+        let fork = ImagerySlot.forkBackdrop.contract
+        XCTAssertEqual(fork.geometry, .fill)
+        XCTAssertEqual(fork.focalX, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(fork.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(fork.scrim, .bottomUpFade)
+        XCTAssertEqual(fork.defaultAssetName, "forkBackdrop-default")
+        XCTAssertFalse(fork.mounted)
+
+        let pathConcrete = ImagerySlot.pathConcreteBackdrop.contract
+        XCTAssertEqual(pathConcrete.geometry, .fill)
+        XCTAssertEqual(pathConcrete.focalX, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(pathConcrete.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(pathConcrete.scrim, .bottomUpFade)
+        XCTAssertEqual(pathConcrete.defaultAssetName, "pathConcreteBackdrop-default")
+        XCTAssertFalse(pathConcrete.mounted)
+
+        let theDeal = ImagerySlot.theDealBackdrop.contract
+        XCTAssertEqual(theDeal.geometry, .fill)
+        XCTAssertEqual(theDeal.focalX, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(theDeal.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(theDeal.scrim, .bottomUpFade)
+        XCTAssertEqual(theDeal.defaultAssetName, "theDealBackdrop-default")
+        XCTAssertFalse(theDeal.mounted)
+
+        let auditNoted = ImagerySlot.auditNotedBackdrop.contract
+        XCTAssertEqual(auditNoted.geometry, .fill)
+        XCTAssertEqual(auditNoted.focalX, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(auditNoted.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(auditNoted.scrim, .bottomUpFade)
+        XCTAssertEqual(auditNoted.defaultAssetName, "auditNotedBackdrop-default")
+        XCTAssertFalse(auditNoted.mounted)
+
+        let celebration = ImagerySlot.celebrationBackdrop.contract
+        XCTAssertEqual(celebration.geometry, .fill)
+        XCTAssertEqual(celebration.focalX, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(celebration.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(celebration.scrim, .bottomUpFade)
+        XCTAssertEqual(celebration.defaultAssetName, "celebrationBackdrop-default")
+        XCTAssertFalse(celebration.mounted)
+
+        // forkBackdrop and celebrationBackdrop share the same source
+        // photograph (woman-lamb-ledge) under two DIFFERENT contracts — two
+        // distinct imagesets (`forkBackdrop-default` / `celebrationBackdrop-
+        // default`), each independently rotatable from the console, the same
+        // discipline every other slot in this registry holds. Same image,
+        // different asset name — asserted explicitly so a future "just point
+        // them at the same imageset" shortcut fails here first.
+        XCTAssertNotEqual(fork.defaultAssetName, celebration.defaultAssetName,
+                          "fork and celebration must stay independently rotatable, even though today's default photo is the same")
+
+        // howItWorksBackdrop and theDealBackdrop likewise share whiskey-cash
+        // under two distinct imagesets.
+        XCTAssertNotEqual(howItWorks.defaultAssetName, theDeal.defaultAssetName)
     }
 
     /// The mount inventory, as a single literal. A `mounted` flag is

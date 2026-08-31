@@ -172,6 +172,29 @@ enum ImagerySlot: String, CaseIterable {
     /// (pos 50% 40%).
     case shieldPhotoGround
 
+    /// The eight full-bleed grounds behind the Onboarding Redesign's photo-
+    /// statement screens (spec `.planning/specs/2026-08-31-onboarding-
+    /// redesign-design.md` §5; `Tithe Prototype.dc.html`'s `problem` /
+    /// `tagline` / `howItWorks` / `fork` / `pathConcrete` / `theDeal` /
+    /// `auditNoted` / `celebration` nodes). Appended after `shieldPhotoGround`
+    /// (merge-union order, same discipline every prior batch followed); the
+    /// order pin mirrors this declaration order. All eight are `statement:
+    /// true` nodes sharing the comp's ONE `hasPhoto` block — see `.bottomUpFade`
+    /// below for why they reuse that scrim rather than adding eight
+    /// near-duplicate cases. `mounted: false` for all eight: this is the
+    /// registry only — the StatementScreen scaffold and the screens that
+    /// consume it (plan Tasks 3-7) mount each in the same change that puts a
+    /// surface behind it, the same discipline `commitPathFuture` etc. held
+    /// between Task 5 (registry) and Task 7 (mount).
+    case problemBackdrop
+    case taglineBackdrop
+    case howItWorksBackdrop
+    case forkBackdrop
+    case pathConcreteBackdrop
+    case theDealBackdrop
+    case auditNotedBackdrop
+    case celebrationBackdrop
+
     /// The manifest field name the founder edits in the Firebase console.
     /// Deliberately the same string as the case name so the console shows
     /// `homeHero`, not an opaque code.
@@ -254,6 +277,23 @@ struct ImagerySlotContract: Equatable {
         /// frame, opening to 0.34 at the top so the photograph is visible
         /// there. See `ramp` for the CSS `linear-gradient(to top, …)` ->
         /// top-based-location conversion.
+        ///
+        /// SHARED, as of the Onboarding Redesign (Task 2, spec §5): every one
+        /// of the eight new statement slots — `problemBackdrop`,
+        /// `taglineBackdrop`, `howItWorksBackdrop`, `forkBackdrop`,
+        /// `pathConcreteBackdrop`, `theDealBackdrop`, `auditNotedBackdrop`,
+        /// `celebrationBackdrop` — reuses THIS case rather than adding eight
+        /// near-duplicates. Verified against `Tithe Prototype.dc.html`: every
+        /// `statement: true` node (`sessionComplete` included) is rendered by
+        /// the SAME markup block — one `hasPhoto` `<image-slot>` plus one
+        /// fixed-CSS scrim div, with no per-node background-position or
+        /// per-node gradient anywhere in that block. `sessionCompleteGround`
+        /// was simply the first of this family to land a slot (Core Loop
+        /// Rebuild, a separate spec) — the case name is a historical accident
+        /// of build order, not a signal that the treatment is
+        /// sessionComplete-specific. Same discipline `.manifestoWash` (five
+        /// slots) and `.pathBand` (three slots) already established for a
+        /// scrim shared across a family of nodes.
         case bottomUpFade
 
         /// The active session's photo-ground treatment (spec §4.4, CL-5/CL-8)
@@ -477,6 +517,68 @@ struct ImagerySlotContract: Equatable {
             defaultAssetName: "shieldPhotoGround-default",
             scrim: .shieldPhoto,
             mounted: true    // ActiveSessionView, via EditorialImageView (Task 8).
+        ),
+        // The eight Onboarding Redesign slots (Task 2, spec §5). None of the
+        // eight nodes passes a crop position to its `<image-slot>` in the
+        // comp, so focal stays the slot default — dead centre, same as
+        // `signinBackdrop`/`sessionCompleteGround`. `mounted: false` — no
+        // surface renders any of these yet (see the enum cases' doc comment).
+        .problemBackdrop: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "problemBackdrop-default",
+            scrim: .bottomUpFade,
+            mounted: false
+        ),
+        .taglineBackdrop: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "taglineBackdrop-default",
+            scrim: .bottomUpFade,
+            mounted: false
+        ),
+        .howItWorksBackdrop: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "howItWorksBackdrop-default",
+            scrim: .bottomUpFade,
+            mounted: false
+        ),
+        // OB-3: fork is cells OVER photograph (woman-lamb-ledge) — the
+        // comp's `fork` node carries no explicit crop position either, so
+        // this slot follows the same dead-centre default as its siblings
+        // rather than inheriting `commitPathPhilanthropy`'s 52%/34% (a
+        // DIFFERENT node's position, not this one's).
+        .forkBackdrop: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "forkBackdrop-default",
+            scrim: .bottomUpFade,
+            mounted: false
+        ),
+        .pathConcreteBackdrop: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "pathConcreteBackdrop-default",
+            scrim: .bottomUpFade,
+            mounted: false
+        ),
+        .theDealBackdrop: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "theDealBackdrop-default",
+            scrim: .bottomUpFade,
+            mounted: false
+        ),
+        .auditNotedBackdrop: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "auditNotedBackdrop-default",
+            scrim: .bottomUpFade,
+            mounted: false
+        ),
+        // Shares its default photograph (woman-lamb-ledge) with
+        // `forkBackdrop`, under a DIFFERENT imageset name — two independently
+        // rotatable slots, not one slot rendered twice (see the registry
+        // test's explicit non-equality pin).
+        .celebrationBackdrop: ImagerySlotContract(
+            geometry: .fill, focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "celebrationBackdrop-default",
+            scrim: .bottomUpFade,
+            mounted: false
         ),
     ]
 }
