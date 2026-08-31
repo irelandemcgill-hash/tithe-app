@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1321
+MIN_IOS_TESTS=1324
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1195,6 +1195,17 @@ MIN_BACKEND_TESTS=99
 #   testGoBackButtonReadsKeepReclaiming (FitnessExitDecisionCopyTests).
 #   xcresulttool test-results summary on the tree at cdf3f81: 1321 total
 #   (1317 passed, 4 skipped, 0 failed). Floor 1317 -> 1321.
+# 2026-08-31 worthy-habits Task 1 (Habits design tokens): +3 pins in new
+#   HabitsDesignTokenTests — test_darkExtensionAddsInkQuietRailCellRungs,
+#   test_habitsAdaptivePaletteResolvesBothGrounds (feat commit 6a81a8c: extend
+#   TitheDark with the five missing espresso rungs inkQuiet/rail/cellBg/
+#   cellBgAlt/cellHover, add the adaptive TitheColors.Habits namespace), and
+#   test_inkFaintAdaptsByGround (fix commit eb1a8f7: doc-vs-code correction —
+#   the plan's own Task 1 code had inkFaint non-adaptive at 0.70 both grounds;
+#   WORTHY_HABITS.md §4 specifies 0.68 paper / 0.70 espresso, and the design
+#   authority wins per register K.10 spirit). xcresulttool test-results
+#   summary on the full suite: 1324 total (1320 passed, 4 skipped, 0 failed).
+#   Floor 1321 -> 1324.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
