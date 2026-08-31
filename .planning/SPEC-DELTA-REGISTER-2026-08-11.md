@@ -436,3 +436,15 @@ terms-binding requires full recon+spec (session engine) before any build.
   reflects them. celebration's "Take your Tithe." line is replaced (brand-reserved phrase).
 Recon inventory: scratchpad/onboarding-redesign-recon.md (S6/M8/L8, 8 new imagery slots,
 2 new photographs needed before the Sept 12 finals gate).
+
+## 2026-08-31 — TESTFLIGHT EMBARGO (founder ruling, standing)
+Quotable: "I don't want to push anything out to TestFlight until we have a fully cohesive,
+comprehensive, in-app experience with every single screen reflecting the updated design.
+[Copy, fine print] can be iterated on after this — our main goal right now is front-facing,
+front-end design consistency."
+Effect: NO new TestFlight builds until the full-app design-coverage matrix (all prototype
+nodes) reads design-built. Branch merges continue as internal plumbing. Priority order for
+all slices: visual/structural fidelity FIRST; copy iteration trails and never blocks a
+visual gate. Tabs & Surfaces slice scope = EVERYTHING (incl. Community/Schedule, founder
+Q2 2026-08-31); Habits + Tabs run in PARALLEL worktrees with a hard file-ownership border
+(Habits owns Clarity+Settings; Tabs owns Ledger/fitness/Home/Community/Schedule).
