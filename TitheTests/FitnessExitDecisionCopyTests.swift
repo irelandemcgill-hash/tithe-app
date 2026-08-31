@@ -18,16 +18,16 @@ final class FitnessExitDecisionCopyTests: XCTestCase {
 
     // MARK: - goBackButton escape label
 
-    /// Aug 30 audit lock: the escape control reads "Keep reclaiming" — the same
-    /// keep-CTA register as `CommitUnlock.keepReclaimingCTA` (a member declining the
-    /// fitness earn-back and returning to the session is doing the same thing a
-    /// member tapping CommitUnlock's primary control is: choosing to keep going,
-    /// not "continuing" a session that was never paused). Previously a view literal
-    /// ("Continue session"); moved into its own `CopyBank.FitnessExit` block per the
-    /// screen-scoped-enum convention every other core-loop surface already follows
-    /// (`CommitUnlock`, `ExitConfirm`, `ExitPending`, ...).
-    func testGoBackButtonReadsKeepReclaiming() {
-        XCTAssertEqual(CopyBank.FitnessExit.goBackLabel, "Keep reclaiming")
+    /// 2026-08-31 founder ruling: the Aug 30 audit's "Keep reclaiming" relabel was a
+    /// mis-transplant — that register is reserved for the future two-card deck
+    /// redesign of this screen, and on the current single-card screen it collided
+    /// with the "Carry it forward" option's vocabulary. Reverted to "Continue
+    /// session". The `CopyBank.FitnessExit` routing itself stays (good hygiene,
+    /// still follows the screen-scoped-enum convention every other core-loop
+    /// surface uses — `CommitUnlock`, `ExitConfirm`, `ExitPending`, ...); only the
+    /// string reverts.
+    func testGoBackButtonReadsContinueSession() {
+        XCTAssertEqual(CopyBank.FitnessExit.goBackLabel, "Continue session")
     }
 
     // MARK: - progressPhrase

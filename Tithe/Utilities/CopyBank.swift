@@ -2205,12 +2205,15 @@ enum CopyBank {
     enum FitnessExit {
         /// Safety escape from the fitness consequence decision, back into the
         /// live session — routes to `SessionService.reapplyShields()`, same as
-        /// `ExitConfirm.goBackCTA`'s call site. Aug 30 audit: reads "Keep
-        /// reclaiming", the same keep-CTA register as
-        /// `CommitUnlock.keepReclaimingCTA` — supersedes the prior view-literal
-        /// "Continue session" (a session that was never paused was never
-        /// something to "continue").
-        static let goBackLabel = "Keep reclaiming"
+        /// `ExitConfirm.goBackCTA`'s call site.
+        ///
+        /// 2026-08-31 founder: "Keep reclaiming" reserved for the two-card deck
+        /// redesign (Tabs & Surfaces slice); label reverts until that screen is
+        /// rebuilt. On the current single-card screen it collided with the
+        /// "Carry it forward" option's vocabulary. Reverted to the prior
+        /// view-literal "Continue session" — the CopyBank routing itself stays
+        /// (good hygiene), only the string reverts.
+        static let goBackLabel = "Continue session"
     }
 
     // ============================================================
