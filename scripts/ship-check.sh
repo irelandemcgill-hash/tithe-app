@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1380
+MIN_IOS_TESTS=1399
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1271,6 +1271,53 @@ MIN_BACKEND_TESTS=99
 #   methods, coverage preserved per the never-delete-a-pin rule.
 #   xcresulttool test-results summary on the tree at (this task's commit):
 #   1380 total (1376 passed, 4 skipped, 0 failed). Floor 1358 -> 1380.
+# 2026-08-31 onboarding-redesign (T6, two commits):
+#   Commit 1 (review follow-up, controller ruling from T5's review): extracted
+#   the back-chevron/CTA/reveal boilerplate duplicated across five
+#   StatementScreen consumers into Tithe/Components/StatementChrome.swift
+#   (StatementChrome/StatementBackButton/StatementContinueCTA), retargeting
+#   Screen1_Thesis/Screen2_Problem/Screen4_Tagline/Screen5B_HowItWorks/
+#   Screen6B_PathConcrete onto it — zero visual change (StatementContinueCTA's
+#   `isEnabled` defaults to `true`, rendering identically to every existing
+#   call site). +4 pins, all NEW, in StatementScreenTests.swift:
+#   testStatementChromeOnBackDefaultsToNilWhenNotInjected,
+#   testStatementChromeAcceptsAnInjectedOnBackClosure,
+#   testStatementContinueCTAIsEnabledDefaultsToTrue,
+#   testStatementContinueCTAAcceptsInjectedIsEnabledOverride.
+#   Commit 2 (the fork, OB-3): Screen6_Redirect rebuilt as three selection
+#   cells composited over forkBackdrop (mounted:true), replacing the shipped
+#   SilverCard/mist feed — CopyBank.Fork (locked verbatim, incl. the Aug 30
+#   audit's routed fitness line "Your Tithe is repaid in movement.");
+#   headline/sub still render through StatementHeadline/StatementSub (the
+#   node's own `stmt` derivation); an AX5 ScrollView fallback the fork does
+#   NOT inherit for free (it does not go through StatementScreen) but needs
+#   MORE than any StatementScreen consumer (sub + three cells above the CTA).
+#   selectedMethod write path unchanged (cell tap -> state.selectedMethod,
+#   Continue gated on it, action state.advance() — same as shipped); the
+#   savings kill-switch filter carried forward. +15 pins, all NEW, class
+#   ForkCopyTests (OnboardingRedesignCopyTests.swift): verbatim copy pins
+#   (headline/sub/cta/three cell lines) + a banned-vocab sweep; THE ORDER PIN
+#   testForkCellsAreInFutureFitnessPhilanthropyOrder (this task's named
+#   mutant — a two-entry swap in Screen6_Redirect.cells was verified live to
+#   kill both this test AND RedirectOrderTests.testOnboardingPathCardsFollow
+#   TheRuling, reverted byte-identical); a cell-carries-its-own-line pin;
+#   source-scan pins for the direct-EditorialImageView/NOT-StatementScreen
+#   mount, the StatementHeadline/StatementSub reuse, the selectedMethod write
+#   path, the Continue gate + advance call, the back-navigation call, the
+#   savings filter, and the AX5 branch (incl. that both layouts share
+#   contentColumn/continueCTA rather than duplicating). RedirectOrderTests'
+#   two Screen6_Redirect.allCards/PathCard pins RETARGETED onto cells/
+#   PathCell (same two methods, zero new test methods, coverage preserved —
+#   never-delete-a-pin). ImagerySlotTests' forkBackdrop mounted-flag assertion
+#   and the mount-inventory literal RETARGETED in place (zero new test
+#   methods). Text-safety proven on-simulator at 402x874 with the dev-default
+#   backdrop and showThirds (screenshot saved to .superpowers/sdd/2026-08-31-
+#   onboarding-redesign-plan/task-6-fork-screenshot.png): both cell states
+#   (selected light-card / unselected dark-card-over-photo) read clearly
+#   against the photograph, and tapping Fitness live-verified the
+#   selectedMethod write enabling Continue.
+#   xcresulttool test-results summary: 1399 total (1395 passed, 4 skipped,
+#   0 failed). Floor 1380 -> 1399.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
