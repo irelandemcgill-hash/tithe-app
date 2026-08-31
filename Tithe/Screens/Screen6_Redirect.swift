@@ -264,12 +264,22 @@ struct Screen6_Redirect: View {
         .environmentObject(OnboardingState())
 }
 
-// MARK: - Screen 9C — Charity Picker (build 23, 2026-08-03)
+// MARK: - Screen 9C — Charity Picker (build 23, 2026-08-03; restyled
+// Onboarding Redesign Task 9 — spec §3 "Which cause?")
 //
 // Temporary file home (ClarityHomeView precedent): rides in Screen6_Redirect.swift
 // pending the next file-organization pass so a build-night change adds no new
 // project-file entries. Thematically adjacent — this is the method picker's
 // charity sibling.
+//
+// Ground/chrome/headline/sub moved onto the `TitheColors`/`TitheTypography`
+// suede ramp (Task 7's audit restyle precedent) — the same family Task 9
+// gave Screen9_Amount/Screen9B_LinkAccounts, its two Future rail siblings.
+// Headline adopts spec §3's locked copy (`CopyBank.Philanthropy`, replacing
+// the shipped questionless-statement headline); sub keeps its shipped
+// content with the capitalization-law fix. `SilverCard` (the charity list)
+// stays untouched — a shared component used well outside this task's file
+// list (Task 4's precedent).
 //
 // THE CHARITY P0 THIS CLOSES: no charity-selection UI existed anywhere in the
 // app. In Release, nothing ever set `selectedCharity`, so every .cause member
@@ -300,21 +310,36 @@ struct Screen9C_CharityPicker: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            AppColor.mist.ignoresSafeArea()
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
 
             VStack(alignment: .leading, spacing: 0) {
-                PageHeader(surface: .light, onBack: {
-                    if settingsMode { dismiss() } else { state.goBack() }
-                })
+                // Self-chrome: bare back chevron, matching the sibling
+                // suede Future rail screens (Screen9_Amount/Screen9B).
+                HStack {
+                    Button {
+                        if settingsMode { dismiss() } else { state.goBack() }
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .imageScale(.large)
+                            .foregroundColor(TitheSuedeChrome.back)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                    .accessibilityLabel("Back")
+                    Spacer()
+                }
                 .padding(.top, Space.top)
 
                 VStack(alignment: .leading, spacing: Space.xs) {
-                    // Copy flagged for CMO pass (inline per dual-track policy).
-                    AppText.displayTitle("Choose your cause.")
+                    Text(CopyBank.Philanthropy.headline)
+                        .font(TitheTypography.suedeTitleEmphatic)
+                        .tracking(-0.3)
+                        .foregroundColor(TitheColors.espressoDeep)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("When focus breaks, this is who your tithe goes to. You can change it anytime in Settings.")
-                        .font(AppFont.body)
-                        .foregroundColor(AppColor.ink62)
+                    Text(CopyBank.Philanthropy.sub)
+                        .font(TitheTypography.suedeSub)
+                        .foregroundColor(TitheColors.ink70)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.top, Space.lg)
@@ -340,8 +365,9 @@ struct Screen9C_CharityPicker: View {
             }
             .padding(.horizontal, Space.xl)
 
-            SolidPill(
+            TitheSuedeCTA(
                 title: "Continue",
+                kind: .denim,
                 isEnabled: selection != nil
             ) {
                 guard let charity = selection else { return }
@@ -353,7 +379,7 @@ struct Screen9C_CharityPicker: View {
             .padding(.bottom, Space.xxl)
             .padding(.top, Space.lg)
             .background(
-                LinearGradient(colors: [AppColor.mist.opacity(0), AppColor.mist],
+                LinearGradient(colors: [TitheColors.suedeWash.opacity(0), TitheColors.suedeWash],
                                startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)

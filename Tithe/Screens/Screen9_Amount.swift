@@ -1,11 +1,50 @@
 import SwiftUI
 
-// MARK: - Screen 09 — What's it worth? (Dev-Handoff system — the money moment)
+// MARK: - Screen 09 — What's it worth? (Onboarding Redesign Task 9 — suede
+// token family, spec §3/§4)
 //
-// Mist ground, left-aligned. The stake is the hero: an oxblood $ amount (the one
-// accent — this is the money moment), a slim ink dial that snaps to whole dollars
-// with a haptic tick at each $5. Self-chromed. Copy: LOCKED v2 doc. Conditional:
-// savings/charity only — fitness skips. Amount + dial logic preserved.
+// Suede wash ground, left-aligned. The stake is the hero: a rouge $ amount
+// (the one accent — this is the money moment), a slim ink dial with a
+// rouge knob that snaps to whole dollars with a haptic tick at each $5.
+// Self-chromed. Amount + dial LOGIC preserved byte-for-byte (hard
+// constraint: TitheAmountPolicy untouched) — this task restyled only the
+// visual treatment, onto the `TitheColors`/`TitheTypography` suede ramp
+// that Task 7 (audit restyle) already established as this app's light
+// onboarding family, in place of the pre-redesign `AppColor`/`AppFont`.
+//
+// COPY, DELIBERATELY UNCHANGED (see CopyBank.swift's Task 9 header comment
+// for the full record): the design spec's §3 names the node's own headline
+// for the Future rail money moment as this screen's locked copy, and this
+// task's own hard constraint scopes "Screen9_Amount gets that headline's
+// visual treatment ONLY" — read here as scoping that instruction to the
+// restyle below, not as authorization to overwrite the founder ruling
+// immediately below this comment. That ruling is dated AFTER this screen
+// shipped and reasoned specifically about why the node's headline does not
+// belong on THIS screen; nothing in this task's brief or the design spec's
+// rulings (§2) revisits or supersedes it by name. Flagged for founder
+// review in task-9-report.md; not silently decided either way.
+//
+// Founder ruling 2026-07-31: the node's locked headline for this beat was
+// replaced with the question below — "What's it worth?"
+//
+// Was the only imperative in an onboarding sequence that otherwise
+// asks — screen 05 opens "What do you value?", and 05B closes on
+// "Now you decide what it's worth." This screen is where that
+// question gets a number, so it asks it rather than instructing.
+//
+// Placed here, not on Screen9B's destination picker (the line's
+// first candidate home): 9B is reached only when selectedMethod
+// == .future (OnboardingState.nextScreen(after: .amount)), and
+// savings is dark at launch — no member would have read it. This
+// screen is on both the savings and charity paths.
+//
+// ASCII apostrophe, matching every shipped display title in the app
+// (Screen3_SignIn "you've", Screen5B_HowItWorks "it's" — the latter
+// is the same component at the same size and already ships). There
+// are zero U+2019 characters in Screens/; the curly-quote fix from
+// this period was on the website, a different font stack. Do not
+// "smarten" this one in isolation — if the app moves to typographic
+// quotes it is a sweep, not a one-line edit.
 
 struct Screen9_Amount: View {
     @EnvironmentObject var state: OnboardingState
@@ -15,14 +54,14 @@ struct Screen9_Amount: View {
 
     var body: some View {
         ZStack {
-            AuditMistGround()
+            TitheSuedeBackground(ground: TitheColors.suedeWash)
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Button { state.goBack() } label: {
                         Image(systemName: "chevron.left")
                             .imageScale(.large)
-                            .foregroundColor(AppColor.ink62)
+                            .foregroundColor(TitheSuedeChrome.back)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
@@ -31,27 +70,10 @@ struct Screen9_Amount: View {
                     Spacer()
                 }
 
-                // Founder ruling 2026-07-31: "Set your Tithe." → "What's it worth?"
-                //
-                // Was the only imperative in an onboarding sequence that otherwise
-                // asks — screen 05 opens "What do you value?", and 05B closes on
-                // "Now you decide what it's worth." This screen is where that
-                // question gets a number, so it asks it rather than instructing.
-                //
-                // Placed here, not on Screen9B's destination picker (the line's
-                // first candidate home): 9B is reached only when selectedMethod
-                // == .future (OnboardingState.nextScreen(after: .amount)), and
-                // savings is dark at launch — no member would have read it. This
-                // screen is on both the savings and charity paths.
-                //
-                // ASCII apostrophe, matching every shipped display title in the app
-                // (Screen3_SignIn "you've", Screen5B_HowItWorks "it's" — the latter
-                // is the same component at the same size and already ships). There
-                // are zero U+2019 characters in Screens/; the curly-quote fix from
-                // this period was on the website, a different font stack. Do not
-                // "smarten" this one in isolation — if the app moves to typographic
-                // quotes it is a sweep, not a one-line edit.
-                AppText.displayTitle("What's it worth?")
+                Text("What's it worth?")
+                    .font(TitheTypography.suedeTitleEmphatic)
+                    .tracking(-0.3)
+                    .foregroundColor(TitheColors.espressoDeep)
                     .padding(.top, Space.lg)
 
                 // Opened "Your attention has always had a price." — verbatim the first
@@ -61,8 +83,8 @@ struct Screen9_Amount: View {
                 // already been given, and restating it at the money moment makes the
                 // moment smaller. The setup lives on 05B; this screen collects.
                 Text("This is the first time you're setting the value.")
-                    .font(AppFont.body)
-                    .foregroundColor(AppColor.ink62)
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
                     .lineSpacing(6)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12)
@@ -70,13 +92,17 @@ struct Screen9_Amount: View {
 
                 Spacer(minLength: Space.lg)
 
-                // The stake — oxblood, the one accent on this screen.
-                AppText.eyebrow("Amount per session break")
+                // The stake — rouge, the one accent on this screen.
+                Text("Amount per session break")
+                    .font(TitheTypography.suedeKicker)
+                    .tracking(3.2)
+                    .textCase(.uppercase)
+                    .foregroundColor(TitheColors.ink45)
                 Text("$\(Int(amount))")
-                    .font(.custom(AppFont.blackFace, size: 58))
-                    .tracking(-0.58)
+                    .font(TitheTypography.suedeStakeAmount)
+                    .tracking(-0.9)
                     .monospacedDigit()
-                    .foregroundColor(AppColor.oxblood)
+                    .foregroundColor(TitheColors.rouge)
                     .contentTransition(.numericText())
                     .animation(.easeOut(duration: 0.15), value: Int(amount))
                     .padding(.top, 4)
@@ -113,23 +139,25 @@ struct Screen9_Amount: View {
                 }
 
                 Text("Enough to sting. Not enough to break you.")
-                    .font(AppFont.body)
-                    .foregroundColor(AppColor.ink62)
+                    .font(TitheTypography.suedeSub)
+                    .foregroundColor(TitheColors.ink70)
                     .padding(.top, 8)
                 Text("From $10 to $200.")
-                    .font(AppFont.bodySmall)
-                    .foregroundColor(AppColor.ink40)
+                    .font(TitheTypography.suedeMicro)
+                    .foregroundColor(TitheColors.ink45)
                     .padding(.top, 5)
 
                 Spacer()
 
                 Text("This is your default. You can adjust it before any commitment.")
-                    .font(AppFont.bodySmall)
-                    .foregroundColor(AppColor.ink40)
+                    .font(TitheTypography.suedeMicro)
+                    .foregroundColor(TitheColors.ink45)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 16)
 
-                SolidPill(title: "Continue") {
+                // .bone — "the stake screen" (TitheSuedeBackground.swift's own
+                // doc comment on TitheSuedeCTA.Kind), purpose-built for this CTA.
+                TitheSuedeCTA(title: "Continue", kind: .bone) {
                     state.titheAmount = amount
                     state.advance()
                 }
@@ -145,7 +173,7 @@ struct Screen9_Amount: View {
     }
 }
 
-// MARK: - StakeDial (slim ink track + ink knob, whole-dollar snapping)
+// MARK: - StakeDial (slim ink track + rouge knob, whole-dollar snapping)
 
 private struct StakeDial: View {
     @Binding var value: Double
@@ -162,15 +190,17 @@ private struct StakeDial: View {
 
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(AppColor.hair)
+                    .fill(TitheColors.inkLine)
                     .frame(height: 3)
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(AppColor.ink)
+                    .fill(TitheColors.inkControl)
                     .frame(width: x + knob / 2, height: 3)
+                // Rouge knob with its own dark-red ring — TitheColors.stakeKnobBorder's
+                // own doc comment, purpose-built for this exact control.
                 Circle()
-                    .fill(AppColor.ink)
+                    .fill(TitheColors.rouge)
                     .frame(width: knob, height: knob)
-                    .overlay(Circle().strokeBorder(AppColor.mist, lineWidth: 3))
+                    .overlay(Circle().strokeBorder(TitheColors.stakeKnobBorder.opacity(0.4), lineWidth: 3))
                     .offset(x: x)
             }
             .frame(maxHeight: .infinity, alignment: .center)

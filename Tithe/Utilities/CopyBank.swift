@@ -2514,6 +2514,61 @@ enum CopyBank {
         static let askSub = "These apps close while you reclaim."
     }
 
+    // ============================================================
+    // Onboarding Redesign, Task 9 — Future + Philanthropy rails to node
+    // grammar (spec §3: "Future rail: 'Set your Tithe.' / 'Where does your
+    // Tithe go?' / 'Which account does it leave from?'" and "Philanthropy:
+    // 'Which cause?'").
+    //
+    // AMOUNT SCREEN, DELIBERATELY NOT HERE: spec §3's "Set your Tithe."
+    // is the node's own label for the money-moment beat, but
+    // `Screen9_Amount.swift` carries a dated, reasoned founder ruling
+    // (2026-07-31, in the screen's own file header) that replaced exactly
+    // that line with "What's it worth?" and explains — twice — why it does
+    // not belong on this screen or on `Screen9B_LinkAccounts.swift` either.
+    // This task's own hard constraint reads "Screen9_Amount gets the 'Set
+    // your Tithe.' visual treatment ONLY" (restyle scope, not a copy
+    // instruction): resolved in favor of the code's standing ruling —
+    // Screen9_Amount is restyled onto the suede token family below, its
+    // headline/sub text is untouched, and a regression pin protects the
+    // ruling from a future silent overwrite. Flagged for founder review in
+    // the task report rather than silently decided either way.
+    //
+    // The two remaining Future rail headlines map onto Screen9B_LinkAccounts'
+    // first two steps in on-screen order: `destinationHeadline` is the
+    // `.chooseDestination` step (was "Where does your tithe go?" — a
+    // capitalization violation on top of being a pre-redesign literal);
+    // `sourceHeadline` is the `.linkChecking` step (was "Link your checking
+    // account.", now the node's own question). `sourceSub`/
+    // `destinationLinkSub` are NOT node-sourced (no bundle access this task
+    // — see task-9-report.md) — they keep their shipped content and only
+    // fix the capitalization-law violation ("Tithe" the value noun,
+    // spec §6) each already carried.
+    enum FutureRail {
+        static let destinationHeadline = "Where does your Tithe go?"
+        static let destinationSub = "Choose where your money redirects when focus breaks."
+
+        static let sourceHeadline = "Which account does it leave from?"
+        static let sourceSub = "This is where your Tithe is drawn from when you break focus early."
+
+        static let destinationLinkSub = "This is where your Tithe lands when you break focus early."
+    }
+
+    // ============================================================
+    // Onboarding Redesign, Task 9 — Philanthropy rail (spec §3: "Which
+    // cause?"). Screen9C_CharityPicker (Screen6_Redirect.swift) — the
+    // headline replaces the shipped "Choose your cause."; the sub keeps its
+    // shipped content and fixes the same capitalization-law violation as
+    // FutureRail's subs. `MethodSwitcherSheet`'s own copy in the same file
+    // is a DIFFERENT screen (Settings' method row, not the onboarding
+    // charity picker this task's brief names) and carries its own
+    // lowercase-"tithe" instance, left unfixed here — out of this task's
+    // file scope, flagged in task-9-report.md rather than patched inline.
+    enum Philanthropy {
+        static let headline = "Which cause?"
+        static let sub = "When focus breaks, this is who your Tithe goes to. You can change it anytime in Settings."
+    }
+
 }
 
 // ============================================================
