@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1358
+MIN_IOS_TESTS=1380
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1245,6 +1245,32 @@ MIN_BACKEND_TESTS=99
 #   inventory literal retargeted in place, zero new test methods there).
 #   xcresulttool test-results summary: 1358 total (1354 passed, 4 skipped,
 #   0 failed). Floor 1342 -> 1358.
+# 2026-08-31 onboarding-redesign (T5: howItWorks/pathConcrete/theDeal to
+#   node grammar): +22 pins, all NEW, new class
+#   HowItWorksPathConcreteTheDealCopyTests (OnboardingRedesignCopyTests.swift)
+#   — CopyBank.HowItWorks verbatim pins (headline/3 steps/cta) + the
+#   CRITICAL path-agnostic sweep testHowItWorksNeverNamesAPath (this task's
+#   named mutant: a path name re-added to howItWorks's copy -> dies —
+#   verified live with a literal "Save, Move, or Give" reintroduction into
+#   step2, reverted byte-identical) + a source-scan pin the screen carries
+#   no per-method card component/state reference at all;
+#   CopyBank.PathConcrete/TheDeal method-aware PURE FUNCTIONS
+#   (sub(for:)/cells(for:)) tested directly against all three TitheMethod
+#   cases plus the defensive nil fallback — no render pass needed; source-
+#   scan pins confirming each screen composes through StatementScreen/
+#   CopyBank and theDeal reuses the commitReview FactCell/card-background
+#   treatment verbatim (the brief's explicit "reuse that cell treatment"
+#   instruction); routing-wiring pins (state.advance()/goBack() unchanged
+#   on all three). T5 also flipped howItWorksBackdrop/pathConcreteBackdrop/
+#   theDealBackdrop from mounted:false to mounted:true in ImagerySlot.swift
+#   (ImagerySlotTests' three mounted assertions + the mount-inventory
+#   literal retargeted in place, zero new test methods there), and
+#   retargeted RedirectOrderTests.testHowItWorksRowsFollowTheRuling (the
+#   removed Screen5B_HowItWorks.rows/HowRow symbols no longer compile) into
+#   testHowItWorksNoLongerCarriesAPerPathList — same file, zero new test
+#   methods, coverage preserved per the never-delete-a-pin rule.
+#   xcresulttool test-results summary on the tree at (this task's commit):
+#   1380 total (1376 passed, 4 skipped, 0 failed). Floor 1358 -> 1380.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
