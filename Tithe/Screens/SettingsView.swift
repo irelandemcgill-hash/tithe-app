@@ -29,9 +29,12 @@ struct SettingsView: View {
     @State private var showMonthlyStandardEditor = false
     @State private var showCharityPicker = false
     @State private var isDeletingAccount = false
-    /// TestFlight-only session display preference (founder ruling 2026-07-19:
-    /// both treatments behind a toggle for comparison; App Store always elapsed).
-    @AppStorage("tithe.session.timerStyle") private var sessionTimerStyle = "elapsed"
+    /// The shield's ground (spec §4.4, CL-8): espresso radial DEFAULT, or the
+    /// `shieldPhotoGround` photograph behind this setting. Replaces the
+    /// retired `tithe.session.timerStyle` TestFlight comparison toggle
+    /// (CL-5: "the dial is the only style now" — there is no longer a
+    /// second timer treatment to compare, only a ground to choose).
+    @AppStorage(SessionGroundPreference.key) private var sessionGround = SessionGroundPreference.espresso
     @State private var showingPlaidLink = false
     @State private var showValuesQuiz = false
     @State private var showRetakeAudit = false
@@ -81,10 +84,8 @@ struct SettingsView: View {
                 habitsSection
                 auditSection
                 sessionSection
+                shieldSection
                 appearanceSection
-                if BuildChannel.isTestFlight {
-                    sessionDisplaySection
-                }
                 legalSection
                 aboutSection
             }
@@ -1176,17 +1177,19 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Session Display (TestFlight-only; founder ruling 2026-07-19)
+    // MARK: - Shield ground (spec §4.4, CL-8)
 
-    /// Comparison toggle between the shipped elapsed mark and the boards'
-    /// countdown ring. Hidden on App Store installs (BuildChannel), where the
-    /// display is always elapsed.
-    private var sessionDisplaySection: some View {
-        settingsGroup(title: "SESSION DISPLAY (TESTFLIGHT)") {
+    /// Espresso radial DEFAULT vs the `shieldPhotoGround` photograph behind
+    /// the active-session dial. Replaces the retired TestFlight-only
+    /// "Session Display" comparison toggle (CL-5) — this is a real,
+    /// founder-facing ground choice, not an A/B, so it is not gated behind
+    /// `BuildChannel.isTestFlight`.
+    private var shieldSection: some View {
+        settingsGroup(title: "SHIELD GROUND") {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    sessionDisplayPill("Elapsed", style: "elapsed")
-                    sessionDisplayPill("Countdown", style: "countdown")
+                    shieldGroundPill("Espresso", ground: .espresso)
+                    shieldGroundPill("Photograph", ground: .photograph)
                 }
                 .padding(TitheSpacing.xs)
             }
@@ -1195,24 +1198,24 @@ struct SettingsView: View {
         }
     }
 
-    private func sessionDisplayPill(_ label: String, style: String) -> some View {
+    private func shieldGroundPill(_ label: String, ground: SessionGroundPreference) -> some View {
         Button(action: {
             withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
-                sessionTimerStyle = style
+                sessionGround = ground
             }
         }) {
             Text(label)
                 .font(TitheTypography.labelSmall)
-                .foregroundColor(sessionTimerStyle == style ? TitheColors.accentForeground : TitheColors.secondaryText)
+                .foregroundColor(sessionGround == ground ? TitheColors.accentForeground : TitheColors.secondaryText)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(sessionTimerStyle == style ? TitheColors.accent : Color.clear)
+                .background(sessionGround == ground ? TitheColors.accent : Color.clear)
                 .cornerRadius(TitheRadius.sm)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(sessionTimerStyle == style ? .isSelected : [])
+        .accessibilityAddTraits(sessionGround == ground ? .isSelected : [])
     }
 
     private func appearancePill(_ label: String, index: Int) -> some View {

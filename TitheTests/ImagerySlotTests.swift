@@ -471,6 +471,28 @@ final class ImageryManifestTests: XCTestCase {
 
 final class ImagerySlotRegistryTests: XCTestCase {
 
+    /// The declaration-order pin (Core Loop Rebuild Task 5). `CaseIterable`'s
+    /// synthesized `allCases` follows declaration order, so this is the one
+    /// test that fails at COMPILE TIME — not runtime — the moment the six new
+    /// cases don't exist: referencing `.commitPathFuture` etc. before they
+    /// are declared is a build error, which is the RED this pin exists to
+    /// produce (task brief: "update the order pin FIRST"). Once they exist,
+    /// this also pins the ORDER itself — reorder the enum and this fails for
+    /// a reason that looks unrelated to a reorder and is not, the same
+    /// posture `testTheMountInventoryIsExactlyTheLiveSlots` holds for the
+    /// mounted subset.
+    func testTheSlotDeclarationOrderIsExactlyThisSequence() {
+        XCTAssertEqual(
+            ImagerySlot.allCases,
+            [.homeHero, .welcomeBackdrop,
+             .manifestoBeat1, .manifestoBeat2, .manifestoBeat3,
+             .manifestoBeat4, .manifestoBeat5,
+             .signinBackdrop,
+             .commitPathFuture, .commitPathFitness, .commitPathPhilanthropy,
+             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround]
+        )
+    }
+
     func testEverySlotHasAContract() {
         for slot in ImagerySlot.allCases {
             XCTAssertNotNil(
@@ -522,6 +544,58 @@ final class ImagerySlotRegistryTests: XCTestCase {
         XCTAssertEqual(signin.scrim, .signinThreshold)
         XCTAssertEqual(signin.defaultAssetName, "signinBackdrop-default")
         XCTAssertTrue(signin.mounted, "Screen3_SignIn renders this slot — unmounting it blanks the threshold ground to plain espresso")
+
+        // The six Core Loop Rebuild slots (Task 5). All six are now LIVE:
+        // commitPaths/commitReview (Task 7), shieldPhotoGround (Task 8), and
+        // sessionCompleteGround (Task 11, this change).
+        let pathFuture = ImagerySlot.commitPathFuture.contract
+        XCTAssertEqual(pathFuture.geometry, .fill)
+        XCTAssertEqual(pathFuture.focalX, 0.50, accuracy: 0.0001, "comp pathData.Future.pos: 50% 46%")
+        XCTAssertEqual(pathFuture.focalY, 0.46, accuracy: 0.0001, "comp pathData.Future.pos: 50% 46%")
+        XCTAssertEqual(pathFuture.scrim, .pathBand)
+        XCTAssertEqual(pathFuture.defaultAssetName, "commitPathFuture-default")
+        XCTAssertTrue(pathFuture.mounted, "Task 7 mounted this on CommitPathsView")
+
+        let pathFitness = ImagerySlot.commitPathFitness.contract
+        XCTAssertEqual(pathFitness.geometry, .fill)
+        XCTAssertEqual(pathFitness.focalX, 0.50, accuracy: 0.0001, "comp pathData.Fitness.pos: 50% 52%")
+        XCTAssertEqual(pathFitness.focalY, 0.52, accuracy: 0.0001, "comp pathData.Fitness.pos: 50% 52%")
+        XCTAssertEqual(pathFitness.scrim, .pathBand)
+        XCTAssertEqual(pathFitness.defaultAssetName, "commitPathFitness-default")
+        XCTAssertTrue(pathFitness.mounted)
+
+        let pathPhilanthropy = ImagerySlot.commitPathPhilanthropy.contract
+        XCTAssertEqual(pathPhilanthropy.geometry, .fill)
+        XCTAssertEqual(pathPhilanthropy.focalX, 0.52, accuracy: 0.0001, "comp pathData.Philanthropy.pos: 52% 34%")
+        XCTAssertEqual(pathPhilanthropy.focalY, 0.34, accuracy: 0.0001, "comp pathData.Philanthropy.pos: 52% 34%")
+        XCTAssertEqual(pathPhilanthropy.scrim, .pathBand)
+        XCTAssertEqual(pathPhilanthropy.defaultAssetName, "commitPathPhilanthropy-default")
+        XCTAssertTrue(pathPhilanthropy.mounted)
+
+        let review = ImagerySlot.commitReviewGround.contract
+        XCTAssertEqual(review.geometry, .fill)
+        XCTAssertEqual(review.focalX, 0.50, accuracy: 0.0001, "comp isReview bottom photo: 50% 72%")
+        XCTAssertEqual(review.focalY, 0.72, accuracy: 0.0001, "comp isReview bottom photo: 50% 72%")
+        XCTAssertEqual(review.scrim, .reviewMaskFade)
+        XCTAssertEqual(review.defaultAssetName, "commitReviewGround-default")
+        XCTAssertTrue(review.mounted, "Task 7 mounted this on CommitReviewView")
+
+        let complete = ImagerySlot.sessionCompleteGround.contract
+        XCTAssertEqual(complete.geometry, .fill)
+        XCTAssertEqual(complete.focalX, 0.50, accuracy: 0.0001,
+                       "the comp's sessionComplete node passes no crop position — centre is the slot default")
+        XCTAssertEqual(complete.focalY, 0.50, accuracy: 0.0001)
+        XCTAssertEqual(complete.scrim, .bottomUpFade)
+        XCTAssertEqual(complete.defaultAssetName, "sessionCompleteGround-default")
+        XCTAssertTrue(complete.mounted, "Task 11 mounted this on SessionCompleteView")
+
+        let shield = ImagerySlot.shieldPhotoGround.contract
+        XCTAssertEqual(shield.geometry, .fill)
+        XCTAssertEqual(shield.focalX, 0.50, accuracy: 0.0001, "comp: background-position 50% 40%")
+        XCTAssertEqual(shield.focalY, 0.40, accuracy: 0.0001, "comp: background-position 50% 40%")
+        XCTAssertEqual(shield.scrim, .shieldPhoto)
+        XCTAssertEqual(shield.defaultAssetName, "shieldPhotoGround-default")
+        XCTAssertTrue(shield.mounted, "Task 8 mounted this on ActiveSessionView")
     }
 
     /// The mount inventory, as a single literal. A `mounted` flag is
@@ -535,17 +609,24 @@ final class ImagerySlotRegistryTests: XCTestCase {
     /// HomeHero → EditorialImageView's content closure), welcomeBackdrop via
     /// imagery-slots (Screen1_Thesis), the five beats via flow-manifesto
     /// (ManifestoView), signinBackdrop via flow-signin (Screen3_SignIn) —
-    /// each mounted in the same change that put a surface behind it. ALL
-    /// EIGHT slots are live. The literal's ORDER mirrors the enum's
-    /// declaration order, which `allCases` follows; reorder the enum and this
-    /// pin fails for a reason that looks like a mount bug and is not.)
+    /// each mounted in the same change that put a surface behind it. UPDATED
+    /// Core Loop Rebuild Task 7: the three commitPaths bands and
+    /// commitReviewGround join the list (CommitPathsView/CommitReviewView).
+    /// UPDATED Task 8: shieldPhotoGround joins the list (ActiveSessionView).
+    /// UPDATED Task 11: sessionCompleteGround joins the list
+    /// (SessionCompleteView) — every slot in the registry is now mounted.
+    /// The literal's ORDER mirrors the enum's declaration order, which
+    /// `allCases` follows; reorder the enum and this pin fails for a reason
+    /// that looks like a mount bug and is not.)
     func testTheMountInventoryIsExactlyTheLiveSlots() {
         XCTAssertEqual(
             ImagerySlot.allCases.filter(\.isMounted),
             [.homeHero, .welcomeBackdrop,
              .manifestoBeat1, .manifestoBeat2, .manifestoBeat3,
              .manifestoBeat4, .manifestoBeat5,
-             .signinBackdrop]
+             .signinBackdrop,
+             .commitPathFuture, .commitPathFitness, .commitPathPhilanthropy,
+             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround]
         )
     }
 
@@ -581,7 +662,10 @@ final class ImagerySlotRegistryTests: XCTestCase {
 
 final class ImageryScrimTests: XCTestCase {
 
-    private let scrims: [ImagerySlotContract.Scrim] = [.editorialFade, .backdrop, .manifestoWash, .signinThreshold]
+    private let scrims: [ImagerySlotContract.Scrim] = [
+        .editorialFade, .backdrop, .manifestoWash, .signinThreshold,
+        .pathBand, .reviewMaskFade, .bottomUpFade, .shieldPhoto,
+    ]
 
     /// R9's central promise: "no rotated image can break text contrast."
     ///
@@ -589,7 +673,10 @@ final class ImageryScrimTests: XCTestCase {
     /// above the measured AA floor everywhere content is allowed to sit — over
     /// the worst possible photograph, not over the ones we happen to have.
     /// Sampled densely so a future stop edit that dips below the floor cannot
-    /// slip between assertions.
+    /// slip between assertions. Note this samples along whichever axis
+    /// `rampAxis` declares — for `.pathBand` that is left-to-right, not
+    /// top-to-bottom, but the sweep itself is axis-agnostic (it only ever
+    /// calls `alpha(at:)`, a pure `0...1 -> Double` function).
     ///
     /// `.manifestoWash` is EXCLUDED deliberately, not overlooked: its
     /// founder-set 0.56 sits below this floor by design, and its guarantee is
@@ -598,9 +685,19 @@ final class ImageryScrimTests: XCTestCase {
     /// measured from the live palette in `ManifestoTests.testTheBeatCopy
     /// ClearsAALargeOverTheWorstPhotograph`, with the judgment recorded at
     /// the ramp's declaration.
+    ///
+    /// `.shieldPhoto` is EXCLUDED for the same reason, stated at its
+    /// `photographicBand` declaration: the shield's session-name/pathLabel
+    /// header text falls INSIDE the dip this scrim declares exempt, and
+    /// whether that clears AA-large (rather than AA-normal) is not
+    /// established here — it is Task 8's (`ActiveSessionView`) to verify
+    /// against its own live type, the same posture `ManifestoTests` holds
+    /// for `.manifestoWash`. Excluding it here is honest; including it would
+    /// only prove the EXEMPT-BAND MATH is self-consistent, which is a much
+    /// weaker claim than "the text on it clears AA."
     func testEveryTextBearingBandClearsTheAAFloor() {
         let floor = ImagerySlotContract.Scrim.legibilityFloor
-        for scrim in scrims where scrim != .manifestoWash {
+        for scrim in scrims where scrim != .manifestoWash && scrim != .shieldPhoto {
             let band = scrim.photographicBand
             for step in 0...1000 {
                 let y = CGFloat(step) / 1000.0
@@ -761,7 +858,88 @@ final class ImageryScrimTests: XCTestCase {
         )
     }
 
-    func testOnlyTheDissolvingScrimCarriesADissolve() {
+    /// `commitPaths`'s horizontal scrim (spec §4.2), held to the comp it
+    /// transcribes (`Tithe Commit Flow.dc.html`'s `isPaths` branch):
+    /// `linear-gradient(90deg, rgba(16,11,10,0.84) 0%, rgba(16,11,10,0.42)
+    /// 54%, rgba(16,11,10,0.16) 100%)` — see the `.pathBand` case in
+    /// ImagerySlot.swift for the derivation.
+    func testThePathBandScrimIsHorizontalAndEncodesTheCompsThreeStops() {
+        let scrim = ImagerySlotContract.Scrim.pathBand
+        XCTAssertEqual(scrim.rampAxis, .leftToRight,
+                       "the comp's gradient is literally 90deg — left-to-right, not top-to-bottom")
+        XCTAssertEqual(scrim.alpha(at: 0.0), 0.84, accuracy: 1e-9, "opaque at the left — where FUTURE/FITNESS/PHILANTHROPY sit bottom-left")
+        XCTAssertEqual(scrim.alpha(at: 0.54), 0.42, accuracy: 1e-9)
+        XCTAssertEqual(scrim.alpha(at: 1.0), 0.16, accuracy: 1e-9, "most transparent at the right — only the selected dot, a graphic, sits there")
+
+        // The exempt zone is the far (transparent) side, never the text side.
+        XCTAssertEqual(scrim.photographicBand, 0.283...1.0)
+        XCTAssertGreaterThanOrEqual(
+            scrim.alpha(at: 0.0), ImagerySlotContract.Scrim.legibilityFloor,
+            "the bottom-left text corner must already hold the AA floor"
+        )
+    }
+
+    /// `commitReviewGround`'s treatment (spec §4.3, CL-7): NO color wash —
+    /// see the `.reviewMaskFade` case in ImagerySlot.swift for why the comp's
+    /// bare mask-image + flat opacity fold into `dissolve` alone.
+    func testTheReviewMaskFadeCarriesNoColorWashAndFullyExemptsItsBand() {
+        let scrim = ImagerySlotContract.Scrim.reviewMaskFade
+        XCTAssertEqual(scrim.alpha(at: 0.0), 0.0, accuracy: 1e-9)
+        XCTAssertEqual(scrim.alpha(at: 0.5), 0.0, accuracy: 1e-9)
+        XCTAssertEqual(scrim.alpha(at: 1.0), 0.0, accuracy: 1e-9)
+        XCTAssertEqual(
+            scrim.photographicBand, 0.0...1.0,
+            "no wash exists to guarantee legibility with, so nothing here can be a text-bearing band"
+        )
+    }
+
+    /// `sessionCompleteGround`'s treatment (spec §4.8): a bottom-up wash held
+    /// to `Tithe Prototype.dc.html`'s `linear-gradient(to top, rgba(20,14,12,
+    /// 0.95) 0%, rgba(20,14,12,0.66) 44%, rgba(20,14,12,0.34) 100%)` — see the
+    /// `.bottomUpFade` case in ImagerySlot.swift for the CSS "to top" ->
+    /// top-based-`location` conversion.
+    func testTheBottomUpFadeScrimEncodesTheCompsCompletionOverlay() {
+        let scrim = ImagerySlotContract.Scrim.bottomUpFade
+        XCTAssertEqual(scrim.alpha(at: 0.0), 0.34, accuracy: 1e-9, "the top is the OPEN end — the photograph shows through here")
+        XCTAssertEqual(scrim.alpha(at: 0.56), 0.66, accuracy: 1e-9)
+        XCTAssertEqual(scrim.alpha(at: 1.0), 0.95, accuracy: 1e-9, "the bottom is heaviest — where the statement headline sits (spec §4.8, y=583/874)")
+
+        // The statement headline starts on the lower third line (y ≈ 0.667)
+        // — inside the safe zone, not the open top.
+        XCTAssertEqual(scrim.photographicBand, 0.0...0.49)
+        XCTAssertGreaterThanOrEqual(
+            scrim.alpha(at: 583.0 / 874.0), ImagerySlotContract.Scrim.legibilityFloor,
+            "the headline's own starting line must already hold the AA floor"
+        )
+    }
+
+    /// The active session's photo-ground treatment (spec §4.4, CL-5/CL-8),
+    /// held to `Tithe Commit Flow.dc.html`'s embedded `isShield` branch (what
+    /// the prototype actually renders — see the `.shieldPhoto` case in
+    /// ImagerySlot.swift for why this, and not the standalone `Tithe
+    /// Shield.dc.html` file's slightly different alphas, is what gets pinned).
+    func testTheShieldPhotoScrimEncodesThePrototypesFiveStopWash() {
+        let scrim = ImagerySlotContract.Scrim.shieldPhoto
+        XCTAssertEqual(scrim.alpha(at: 0.00), 0.64, accuracy: 1e-9)
+        XCTAssertEqual(scrim.alpha(at: 0.34), 0.40, accuracy: 1e-9)
+        XCTAssertEqual(scrim.alpha(at: 0.58), 0.46, accuracy: 1e-9)
+        XCTAssertEqual(scrim.alpha(at: 0.84), 0.80, accuracy: 1e-9)
+        XCTAssertEqual(scrim.alpha(at: 1.00), 0.93, accuracy: 1e-9)
+
+        // Two crossings of the 0.62 floor — the mid-frame dip (where the
+        // dial sits) and the recovery before the bottom button stack.
+        XCTAssertEqual(scrim.photographicBand, 0.028...0.7024)
+        XCTAssertGreaterThanOrEqual(
+            scrim.alpha(at: 0.7024), ImagerySlotContract.Scrim.legibilityFloor,
+            "the recovery point must already hold the AA floor, or the button stack sits in the dip"
+        )
+        XCTAssertGreaterThanOrEqual(
+            scrim.alpha(at: 1.0), ImagerySlotContract.Scrim.legibilityFloor,
+            "Stay Focused / Unlock options must clear the floor at the very bottom"
+        )
+    }
+
+    func testOnlyTheDissolvingScrimsCarryADissolve() {
         XCTAssertNotNil(ImagerySlotContract.Scrim.editorialFade.dissolve)
         XCTAssertNil(
             ImagerySlotContract.Scrim.backdrop.dissolve,
@@ -775,11 +953,34 @@ final class ImageryScrimTests: XCTestCase {
             ImagerySlotContract.Scrim.signinThreshold.dissolve,
             "the threshold photograph is full-bleed to every edge — the comp has no dissolve"
         )
+        XCTAssertNil(
+            ImagerySlotContract.Scrim.pathBand.dissolve,
+            "the three path bands are full-bleed to their own edges — the comp masks nothing"
+        )
+        XCTAssertNil(
+            ImagerySlotContract.Scrim.bottomUpFade.dissolve,
+            "sessionComplete's photograph is full-bleed to every edge — the comp masks nothing"
+        )
+        XCTAssertNil(
+            ImagerySlotContract.Scrim.shieldPhoto.dissolve,
+            "the shield's photo-ground is full-bleed to every edge — the comp masks nothing"
+        )
         // comp: mask-image linear-gradient(180deg, #000 0%, #000 50%,
         //       rgba(0,0,0,0.5) 64%, rgba(0,0,0,0) 78%)
         let dissolve = ImagerySlotContract.Scrim.editorialFade.dissolve ?? []
         XCTAssertEqual(dissolve.first?.alpha, 1.0)
         XCTAssertEqual(dissolve.last?.alpha, 0.0)
+
+        // `.reviewMaskFade` is the ONE other dissolving case — its comp's
+        // bare mask-image + flat opacity 0.85, folded into one ramp (see the
+        // case's derivation in ImagerySlot.swift).
+        XCTAssertNotNil(
+            ImagerySlotContract.Scrim.reviewMaskFade.dissolve,
+            "reviewMaskFade's ENTIRE treatment is its dissolve — there is no color wash"
+        )
+        let reviewDissolve = ImagerySlotContract.Scrim.reviewMaskFade.dissolve ?? []
+        XCTAssertEqual(reviewDissolve.first?.alpha, 0.0, "the top of the band is fully masked out")
+        XCTAssertEqual(reviewDissolve.last?.alpha, 0.85, "the bottom holds at the flat 0.85 render opacity, never full 1.0")
     }
 }
 

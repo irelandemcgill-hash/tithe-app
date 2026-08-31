@@ -442,15 +442,39 @@ extension View {
 
 /// The looping monogram glyph alone (LOGO-08). Template-rendered so it tints to
 /// the ground: champagne on pearl/espresso, ink on light, faint on Ready.
+///
+/// Root cause of the F1 fidelity bug (2026-08-30 fix wave): the "Monogram" SVG
+/// ships on a 1080×1080 square canvas with the glyph's own ink occupying only
+/// a 504×310 box centered within it (mostly transparent padding). `.scaledToFit()`
+/// fits that WHOLE square canvas into `frame(height:)`, so at the small heights
+/// this component is actually called with (26pt on commitPaths/commitReview/the
+/// shield column), the visible glyph shrinks to a barely-legible sliver — it
+/// reads as a "broken placeholder" even though the asset itself is intact.
+/// `SplashView.CroppedBrandAsset`, `PermissionsVignettes.PermVignetteBrandAsset`,
+/// and `ManifestoView.wordmark` all avoid this by cropping to the glyph's own
+/// content box instead of the padded canvas — same technique here, at the
+/// source, so every caller (including `ActiveSessionView`'s shield column)
+/// inherits the fix.
 struct Monogram: View {
     var color: Color = AppColor.champagne
     var height: CGFloat = 40
+
+    /// Both official brand-mark SVGs ship on a 1080-square canvas with the
+    /// glyph centered inside it.
+    private static let assetCanvasSide: CGFloat = 1080
+    /// The monogram glyph's own bounding box within that canvas, in SVG units.
+    private static let contentSize = CGSize(width: 504, height: 310)
+
     var body: some View {
+        let scale = height / Self.contentSize.height
+        let targetWidth = Self.contentSize.width * scale
+        let canvas = Self.assetCanvasSide * scale
         Image("Monogram")
             .renderingMode(.template)
             .resizable()
-            .scaledToFit()
-            .frame(height: height)
+            .frame(width: canvas, height: canvas)
+            .frame(width: targetWidth, height: height)
+            .clipped()
             .foregroundColor(color)
             .accessibilityHidden(true)
     }
@@ -767,6 +791,131 @@ struct SlideToAct: View {
         completed = true
         TitheHaptics.consequence()
         onStepAway()
+    }
+}
+
+// MARK: - Slide to commit (UI 2.0 core-loop — commitReview's decision control, §4.3)
+
+/// The commitReview money-moment slider. PORTS `SlideToAct`'s drag/velocity/
+/// VoiceOver-custom-action machinery above wholesale — same commit-on-
+/// distance-OR-flick logic, same snap-back spring, same reduce-motion
+/// handling — rather than reinventing it; `SlideToAct` itself is left
+/// untouched for its existing Exit Warning consumers. Renders on `TitheDark`
+/// grounds (ink-on-dark track, blue fill/knob) rather than the light
+/// `AppColor` system `SlideToAct` uses, since commitReview is one of the new
+/// dark core-loop screens.
+///
+/// Threshold/commit state lives in `SlideCommitModel`
+/// (Tithe/Components/CoreLoopControls.swift) so `CoreLoopControlsTests` can
+/// pin the 72% commit threshold and label swap directly, with no view
+/// involved. Claims the drag with a HIGH-PRIORITY gesture per spec §5 — this
+/// screen (a cover) has no back-swipe to compete with, unlike `SlideToAct`'s
+/// plain `.gesture`.
+struct SlideToCommit: View {
+    var label: String = "Slide to commit"
+    var releaseLabel: String = "Release to commit"
+    let onCommit: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var model = SlideCommitModel()
+    @State private var offset: CGFloat = 0
+
+    private let trackHeight: CGFloat = 58
+    private let knob: CGFloat = 50
+    private let pad: CGFloat = 4
+
+    var body: some View {
+        GeometryReader { geo in
+            let trackWidth = geo.size.width
+            let maxOffset = max(0, trackWidth - knob - pad * 2)
+
+            ZStack(alignment: .leading) {
+                // Track — ink at 12% on the dark ground.
+                Capsule()
+                    .fill(TitheDark.ink.opacity(0.12))
+
+                // Fill trailing the knob — blue at 32%, reads as "how far
+                // you've committed."
+                Capsule()
+                    .fill(TitheDark.blue.opacity(0.32))
+                    .frame(width: max(knob, offset + knob + pad))
+                    .allowsHitTesting(false)
+
+                // Persistent track label, swapping past 72% (spec §4.3).
+                // Decorative for VoiceOver — the control's accessible name
+                // and custom action (below) carry the real semantics.
+                Text(model.label(default: label, release: releaseLabel))
+                    .font(TitheType.body17)
+                    .foregroundColor(TitheDark.ink70)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.leading, knob)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+
+                // Draggable blue knob — the ONE Elevation.floatingControl
+                // shadow this control wears.
+                Elevation.floatingControl(
+                    Circle()
+                        .fill(TitheDark.blue)
+                        .frame(width: knob, height: knob)
+                        .overlay(
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(TitheDark.inkOnBlue)
+                                .accessibilityHidden(true)
+                        )
+                )
+                .offset(x: pad + offset)
+                .highPriorityGesture(
+                    DragGesture()
+                        .onChanged { value in
+                            guard !model.committed else { return }
+                            offset = max(0, min(value.translation.width, maxOffset))
+                            model.update(fraction: maxOffset > 0 ? Double(offset / maxOffset) : 0)
+                        }
+                        .onEnded { value in
+                            guard !model.committed else { return }
+                            // Commit on distance OR a deliberate flick
+                            // (momentum) — ported verbatim from SlideToAct.
+                            let flicked = value.velocity.width > 600 && offset > maxOffset * 0.4
+                            if model.pastThreshold || flicked {
+                                model.update(fraction: 1)
+                                model.release()
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
+                                    offset = maxOffset
+                                }
+                                TitheHaptics.commit()
+                                onCommit()
+                            } else {
+                                // Released short — snap back.
+                                model.release()
+                                withAnimation(reduceMotion ? nil : AppMotion.snapBack) {
+                                    offset = 0
+                                }
+                            }
+                        }
+                )
+            }
+        }
+        .frame(height: trackHeight)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(label))
+        .accessibilityAddTraits(.isButton)
+        // Non-drag commit path, exposed both as the default VoiceOver
+        // activation (double-tap) and as a named custom action — the same
+        // pattern SlideToAct establishes with its "Step away" custom action.
+        .accessibilityAction { performCommit() }
+        .accessibilityAction(named: Text(label)) { performCommit() }
+    }
+
+    /// Non-drag "commit" path, exposed as a VoiceOver action since a timed
+    /// drag gesture has no accessible equivalent.
+    private func performCommit() {
+        guard !model.committed else { return }
+        model.update(fraction: 1)
+        model.release()
+        TitheHaptics.commit()
+        onCommit()
     }
 }
 

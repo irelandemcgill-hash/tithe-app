@@ -1,25 +1,47 @@
 import SwiftUI
 
-// MARK: - SessionCompleteView
-// Outcome screen shown after session ends (natural completion or early exit).
-// Uses immersive dark palette — always dark regardless of system color scheme.
-// Design alignment with dashboard research:
-// • Restraint (Equinox) — calm acknowledgment, not celebration
-// • Intentional Friction (Hinge) — no confetti, no badges, just a quiet fact
-// • Display typography (Inter SemiBold) — consistent hero text across all screens
-// Presented via fullScreenCover from DashboardView (Plan 03).
+// MARK: - SessionCompleteView (sessionComplete — core-loop rebuild Task 11,
+// spec §4.8 "Reclaimed in full")
 //
-// Phase D1 — Two-Phase Reveal (Session Completion Ritual)
-// The screen used to fade everything in at once after a 0.2s delay. That
-// telegraphed the outcome before the user had a moment to sit with the
-// arrival. The new sequence stages it:
+// Outcome screen shown after a session ends — natural completion OR any of
+// the other three terminal phases (`SessionPhase.isTerminal`: `.completed`,
+// `.earlyExit`, `.fitnessConsequenceCompleted`, `.fitnessConsequenceExpired`).
+// Presented via fullScreenCover from `HomeView` (unchanged this task).
 //
-//   t = 0.0s  → ambient background only
-//   t = 0.8s  → hero word fades in (audio + haptic for completion variants)
-//   t = 2.2s  → detail, script, Worthy Habit, Return button fade in
+// BODY FULLY REPLACED (file reused, per the brief's own framing) — the prior
+// centered immersive-dark two-phase reveal (hero word at t=0.8s, detail/
+// script/Return at t=2.2s) is gone. This is the full-bleed editorial-
+// statement screen spec §4.8 locks instead: `sessionCompleteGround`'s photo
+// (Task 5's slot, mounted here) behind a bottom-up scrim, `SuedeGrain` at
+// 0.055 (the same mechanism `ExitGateGrain` gave the exit gates, Task 10),
+// and a LEFT-ALIGNED headline/sub pair whose top edge anchors at
+// `Thirds.lower` — explicitly EXEMPT from the centered "decision" layout
+// `ExitGateBody` gives commitUnlock/exitPending/exitConfirm (spec §4.8: "left-
+// aligned, exempt from decision layout").
 //
-// The intent is liturgical pacing: the moment of arrival is held alone before
-// the surrounding context lands. Bypassed under Reduce Motion.
+// SERVICE WIRING KEPT, unchanged: the CTA's dismiss path
+// (`sessionService.returnToIdle()`), the `.fitnessConsequenceExpired` detail
+// branch (`expiredDetail`, reading `FitnessDebtManager.loadStoredDebt()`),
+// and every other terminal's obligation handoff (`detailText`/
+// `earlyExitMessage`) — only `.completed`'s headline and sub are spec-locked
+// to NEW verbatim copy (§4.8); the other three terminals keep their existing,
+// already-reviewed lines (`Cleared.` / `Carried.` / `Your tithe\nis due.`).
+//
+// Completion is STATED, never celebrated (§8) — no confetti, no exclamation,
+// no celebratory motion. The prior two-stage 0.8s/2.2s reveal existed to
+// stage a much larger content set (hero word, detail, script, Worthy Habits,
+// Return); this screen's much smaller content (headline+sub, one CTA) gets
+// one quiet fade instead, through `TitheAnimation.motion` (respects Reduce
+// Motion by construction). `arrivalCue(for:)`/`playArrivalCue()` — the single
+// uniform acknowledgment haptic+tone every terminal gets, per the Ceremony
+// Parity ruling below — are UNCHANGED.
+//
+// Vocabulary completion (spec §5, same task): `expiredDetail`'s no-debt
+// fallback moves from "The window closed. The gap carries forward." to
+// `CopyBank.SessionComplete.expiredFallback` ("The time closed. The gap
+// carries forward.") — the second-to-last member-facing "window" string in
+// the app (the last is the Screen Time permission line, `CopyBank
+// .ScreenTimeFailure.cancelledHeadline`, fixed in the same commit).
 
 struct SessionCompleteView: View {
 
@@ -27,92 +49,98 @@ struct SessionCompleteView: View {
     @EnvironmentObject var onboardingState: OnboardingState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Hero word visible. Fades in alone at t=0.8 to mark arrival.
-    @State private var wordRevealed = false
-    /// Detail/script/Worthy/Return fade in at t=2.2, after the hero word
-    /// has been alone on screen long enough to register.
+    /// One quiet fade for the whole content stack. Not staged in two phases
+    /// (see file header) — this screen's content no longer needs it.
     @State private var contentRevealed = false
-    /// Guards the deferred Task — if the view dismisses early (e.g. user
-    /// rotates a fullScreenCover or sessionService phase changes), the
-    /// content-reveal animation does not fire on an already-detached view.
-    @State private var isVisible = true
 
     // MARK: - Body
 
     var body: some View {
         ZStack {
-            TitheColors.immersiveBackground.ignoresSafeArea()
+            EditorialImageView(slot: .sessionCompleteGround)
+                .ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                Spacer()
+            ExitGateGrain()
 
-                heroWord
-                    .opacity(wordRevealed ? 1 : 0)
-                    .accessibilityHidden(!wordRevealed)
-
-                if let detail = detailText {
-                    Spacer().frame(height: 20)
-                    Text(detail)
-                        .font(TitheTypography.bodyMedium)
-                        .foregroundColor(TitheColors.immersiveSubtle)
-                        .multilineTextAlignment(.center)
-                        .opacity(contentRevealed ? 1 : 0)
-                        .accessibilityHidden(!contentRevealed)
-                }
-
-                if let script = scriptText {
-                    Spacer().frame(height: 8)
-                    Text(script)
-                        .font(TitheTypography.scriptMedium)
-                        .foregroundColor(TitheColors.immersiveSubtle)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 280)
-                        .opacity(contentRevealed ? 1 : 0)
-                        .accessibilityHidden(!contentRevealed)
-                }
-
-                // Worthy Habits prompt removed from completion (founder ruling
-                // 2026-07-24 via Hook-model diagnostic): a suggestion surface at
-                // the completion moment is the app queuing the member's next
-                // action — the mechanic the Algorithm Audit names. Completion
-                // stays bare (brand law #5); the habits system lives in Clarity
-                // and the dashboard card, where a member goes looking for it.
-                Spacer()
-                returnButton
-                    .opacity(contentRevealed ? 1 : 0)
-                    // Don't expose Return to dashboard until the completion
-                    // copy has settled in. VoiceOver users otherwise dismiss
-                    // before hearing what the session yielded.
-                    .accessibilityHidden(!contentRevealed)
-                    .padding(.bottom, TitheSpacing.safeBottom)
+            SessionCompleteBody {
+                headlineBlock
+            } controls: {
+                doneButton
             }
-            .padding(.horizontal, TitheSpacing.xxxl)
+            .opacity(contentRevealed ? 1 : 0)
+            .accessibilityHidden(!contentRevealed)
         }
-        .onAppear(perform: runRevealSequence)
-        .onDisappear { isVisible = false }
+        .onAppear(perform: reveal)
+        .showThirds()
     }
 
-    // MARK: - Hero Word
-    // The single first-line headline. Identity of the screen — the moment
-    // the user encounters when the session ends. Pulled out so it can fade
-    // in independently of the surrounding detail copy.
+    // MARK: - Headline + sub block (spec §4.8 — left-aligned, Thirds.lower)
 
+    private var headlineBlock: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(headlineText)
+                .font(TitheType.statement38)
+                .tracking(TitheType.Tracking.sessionCompleteHeadline38)
+                .foregroundColor(TitheDark.ink)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            subBlock
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// `.completed` renders the ONE spec-locked sub line (§4.8, verbatim).
+    /// Every other terminal renders its existing `detailText` (the fact —
+    /// what carried, what landed) above its existing `scriptText` (the quiet
+    /// reflective line — `earlyExitMessage`), italicized per the house rule
+    /// that italic is the only sanctioned emphasis register. Both are the
+    /// SAME computed properties the pre-rebuild body rendered; only the
+    /// `.completed` case's content changed.
     @ViewBuilder
-    private var heroWord: some View {
-        Text(heroWordText)
-            .font(TitheTypography.displaySmall)
-            .foregroundColor(TitheColors.immersiveText)
-            .multilineTextAlignment(.center)
+    private var subBlock: some View {
+        switch sessionService.phase {
+        case .completed:
+            Text(CopyBank.SessionComplete.sub)
+                .font(TitheType.body17)
+                .foregroundColor(TitheDark.ink80)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: Self.subMeasure, alignment: .leading)
+        default:
+            VStack(alignment: .leading, spacing: 8) {
+                if let detailText {
+                    Text(detailText)
+                        .font(TitheType.body17)
+                        .foregroundColor(TitheDark.ink80)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let scriptText {
+                    Text(scriptText)
+                        .italic()
+                        .font(TitheType.body17)
+                        .foregroundColor(TitheDark.ink70)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: Self.subMeasure, alignment: .leading)
+        }
     }
 
-    private var heroWordText: String {
+    /// ≈30ch measure at 17pt (spec §4.8) — the same fixed-point convention
+    /// every other measure-constrained body line in this file family uses
+    /// (`CommitReviewView`'s 280pt band caption, this screen's own prior
+    /// 280pt script line).
+    private static let subMeasure: CGFloat = 280
+
+    // MARK: - Headline text (by phase)
+
+    private var headlineText: String {
         switch sessionService.phase {
         // UI spec §12: the terminal leads with the duration itself — "2h
-        // reclaimed" — rather than with "Complete." over a sentence restating it.
-        // The spec offers "Complete." + "2h reclaimed" as an alternative and asks
-        // for whichever avoids duplicated meaning; two lines that both announce
-        // the same completion is the duplication, so the figure takes the
-        // headline and the sentence beneath it goes (see `detailText`).
+        // reclaimed." — spec §4.8 adds the trailing period this task locks.
         case .completed:
             return Self.completedHeadline(seconds: sessionService.lastSessionDurationSeconds)
         // "Goal" was fitness-app vocabulary and stays out. The reason recorded here
@@ -133,15 +161,11 @@ struct SessionCompleteView: View {
         }
     }
 
-    // MARK: - Detail Line
+    // MARK: - Detail line (fact — every terminal except .completed)
 
     private var detailText: String? {
         switch sessionService.phase {
-        // No detail line: the headline IS the figure now. The closing line of the
-        // screen stays the script pool ("That time is yours.", "On the record.",
-        // "Noted." …), which is where that register already lived and where it
-        // still reads right — a fixed subline repeating one of the five would
-        // print the same sentence twice on one screen.
+        // No detail line: the sub IS the spec-locked line now (§4.8).
         case .completed:
             return nil
         // Was "the deficit is closed." — accounting-of-shortfall vocabulary for a
@@ -164,22 +188,58 @@ struct SessionCompleteView: View {
         }
     }
 
+    // MARK: - Script line (quiet reflective line — every terminal except
+    // .completed and the two fitness terminals)
+
+    private var scriptText: String? {
+        switch sessionService.phase {
+        // Was `CopyBank.randomComplete()` — a rotating script line. Spec §4.8
+        // fixes the natural-completion sub to ONE verbatim line instead; see
+        // `subBlock`. The pool itself is retained (CopyBank's do-not-delete
+        // convention), just unreferenced from this screen now.
+        case .completed:
+            return nil
+        case .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
+            // Fitness terminal states already say what they need to in the
+            // detail line. A script flourish here would feel decorative.
+            return nil
+        default:
+            return earlyExitMessage
+        }
+    }
+
+    private var earlyExitMessage: String {
+        let amount = String(format: "$%.0f", onboardingState.titheAmount)
+        guard let method = onboardingState.selectedMethod else {
+            return "Your tithe is noted."
+        }
+        switch method {
+        case .future:
+            return "Your \(amount) goes to \(onboardingState.destinationType.label)."
+        case .wellbeing:
+            // Was "Your fitness goal is logged." — the two money paths named a
+            // DESTINATION and the fitness path named a filing cabinet. §4.4's
+            // reflective register and the onboarding sublabel it ports
+            // (CopyBank…redirectSublabel(.wellbeing)) both say where it goes.
+            return "Your movement goes into the body you're building."
+        case .cause:
+            return "Your \(amount) goes to charity."
+        }
+    }
+
     // MARK: - Completed Headline (static for testability)
 
-    /// The `.completed` headline — UI spec §12's "**2h reclaimed**".
+    /// The `.completed` headline — spec §4.8's "{duration} reclaimed.".
     ///
-    /// Static for the same reason `expiredDetail` below is: `heroWordText` is a
-    /// private computed property on a `View` and nothing can reach it from a test.
-    ///
-    /// It REPLACES "Complete." plus "N minutes of focus earned back.". Two things
-    /// went with that pair. "Earned back" is the register §12 retires — the time
-    /// was reclaimed, which is the app's own word for it and the one every other
-    /// surface uses. And the spoken minute count is gone in favour of the house
-    /// duration format ("2h 30m" / "45m"), so the terminal figure and the hero
-    /// figure are formatted by the same function rather than by two conventions
-    /// that once disagreed at 60 minutes.
+    /// Static for the same reason `expiredDetail` below is: `headlineText` is
+    /// a private computed property on a `View` and nothing can reach it from
+    /// a test. Formats through `TitheType.fmtDur` (the dark-scale duration
+    /// formatter every core-loop screen shares) rather than
+    /// `LedgerNarrative.formatDuration` directly — the two are pinned
+    /// identical (`CoreLoopPhaseTests`), and `fmtDur` is this screen's own
+    /// interface per the task brief.
     static func completedHeadline(seconds: Int) -> String {
-        "\(LedgerNarrative.formatDuration(seconds: seconds)) reclaimed"
+        CopyBank.SessionComplete.headline(duration: TitheType.fmtDur(seconds))
     }
 
     // MARK: - Partial Detail (static for testability)
@@ -221,8 +281,10 @@ struct SessionCompleteView: View {
     /// A nil debt should not happen on this path — `handleExpired` persists before the
     /// phase changes — but a decode failure or a cleared App Group would produce one,
     /// and inventing figures for that case is worse than stating the mechanic.
+    /// `CopyBank.SessionComplete.expiredFallback` (spec §5 vocabulary completion)
+    /// replaced "The window closed. The gap carries forward." here.
     static func expiredDetail(debt: FitnessDebt?) -> String {
-        guard let debt else { return "The window closed. The gap carries forward." }
+        guard let debt else { return CopyBank.SessionComplete.expiredFallback }
 
         let unit = FitnessExitDecisionView.unitLabel(for: debt.goalType.rawValue)
         let secondaryUnit = debt.secondaryGoalType.map {
@@ -250,69 +312,16 @@ struct SessionCompleteView: View {
         return "\(delivered) delivered. \(carried) a day carries for the next \(FitnessDebt.carryForwardDays) days."
     }
 
-    // MARK: - Script Line (third line; only on completed / early-exit)
+    // MARK: - Reveal (one quiet fade — §8: stated, never celebrated)
 
-    private var scriptText: String? {
-        switch sessionService.phase {
-        case .completed:
-            return CopyBank.randomComplete()
-        case .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
-            // Fitness terminal states already say what they need to in the
-            // detail line. A script flourish here would feel decorative.
-            return nil
-        default:
-            return earlyExitMessage
-        }
-    }
-
-    private var earlyExitMessage: String {
-        let amount = String(format: "$%.0f", onboardingState.titheAmount)
-        guard let method = onboardingState.selectedMethod else {
-            return "Your tithe is noted."
-        }
-        switch method {
-        case .future:
-            return "Your \(amount) goes to \(onboardingState.destinationType.label)."
-        case .wellbeing:
-            // Was "Your fitness goal is logged." — the two money paths named a
-            // DESTINATION and the fitness path named a filing cabinet. §4.4's
-            // reflective register and the onboarding sublabel it ports
-            // (CopyBank…redirectSublabel(.wellbeing)) both say where it goes.
-            return "Your movement goes into the body you're building."
-        case .cause:
-            return "Your \(amount) goes to charity."
-        }
-    }
-
-    // MARK: - Reveal Sequence
-
-    /// Stages the two-phase reveal: hero word at 0.8s, then content at 2.2s.
-    /// Fires one arrival cue on the `wordRevealed` transition — the same cue for
-    /// every terminal. See `arrivalCue(for:)`.
-    private func runRevealSequence() {
-        // Reduce Motion: collapse to instant show. Fire the haptic + audio
-        // immediately since the moment of arrival IS this render.
-        if reduceMotion {
-            wordRevealed = true
+    private func reveal() {
+        withAnimation(TitheAnimation.motion(TitheAnimation.slow, reduceMotion: reduceMotion)) {
             contentRevealed = true
-            playArrivalCue()
-            return
-        }
-
-        withAnimation(.easeOut(duration: 0.8)) {
-            wordRevealed = true
         }
         playArrivalCue()
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-            guard isVisible else { return }
-            withAnimation(.easeOut(duration: 0.7)) {
-                contentRevealed = true
-            }
-        }
     }
 
-    // MARK: - Ceremony Parity (spec §4.6)
+    // MARK: - Ceremony Parity (spec §4.6) — UNCHANGED by this task
 
     /// What the moment of arrival sounds and feels like.
     ///
@@ -382,27 +391,99 @@ struct SessionCompleteView: View {
         }
     }
 
-    // MARK: - Return Button
-    // Matches dashboard "Begin" — full width, serif, same height and radius.
+    // MARK: - Done Button (spec §4.8)
+    //
+    // Sentence case ("Done"), not `.textCase(.uppercase)` — the v2 node
+    // renders this filled CTA sentence case, same deliberate deviation
+    // `ExitConfirmView.moveAndStepAwayCTA` documents (founder-gate-2 §6,
+    // verified against the node, fix-wave micro-round 2026-08-30). No
+    // CopyBank string changed — rendering-only.
 
-    private var returnButton: some View {
+    private var doneButton: some View {
         Button(action: {
             sessionService.returnToIdle()
         }) {
-            Text("Return")
-                .font(TitheTypography.ctaMedium)
-                // Immersive pair, not the adaptive one: this screen forces a dark
-                // ground, so `TitheColors.accent` resolved to espresso (#2A2025) on
-                // espressoDeepest (#151210) in Light Mode — ~1.3:1, leaving the label
-                // floating with no button under it on the terminal screen of every
-                // session (audit P0-7).
-                .foregroundColor(TitheColors.immersiveAccentForeground)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 54)  // min, not fixed: AX text sizes wrap, never clip
-                .background(TitheColors.immersiveAccent)
-                .cornerRadius(TitheRadius.card)
+            Text(CopyBank.SessionComplete.doneCTA)
+                .font(TitheType.ctaLabel15)
+                .foregroundColor(TitheDark.inkOnBlue)
+                .frame(maxWidth: .infinity, minHeight: 58)
+                .background(TitheDark.blue, in: Capsule())
         }
-        .buttonStyle(TithePrimaryButtonStyle())
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
+        .accessibilityHint("Returns to Home")
+    }
+}
+
+// MARK: - SessionCompleteBody (spec §4.8 layout scaffold — Task 11)
+//
+// sessionComplete's OWN scaffold, not `ExitGateBody`: the two shapes diverge
+// on every axis that matters — `ExitGateBody` centers a hero figure/eyebrow
+// pair at the exit chain's own upper-third anchor with TWO controls (filled +
+// quiet); this screen left-aligns a headline/sub pair with its TOP edge at
+// `Thirds.lower` and carries ONE control ("Done"). Forcing this into
+// `ExitGateBody`'s shape would mean overriding more of it than it would
+// share — the brief's own
+// "reuse it if it fits... else a minimal fallback" calls this out explicitly.
+// The AX5 `ScrollView` fallback below mirrors `ExitGateBody.accessibilityLayout`
+// exactly (same 2026-07-06 QA finding it guards against: a fixed layout that
+// neither scrolls nor shrinks silently clips content at accessibility sizes).
+private struct SessionCompleteBody<Content: View, Controls: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let content: Content
+    let controls: Controls
+
+    init(@ViewBuilder content: () -> Content, @ViewBuilder controls: () -> Controls) {
+        self.content = content()
+        self.controls = controls()
+    }
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            accessibilityLayout
+        } else {
+            standardLayout
+        }
+    }
+
+    // MARK: - Standard layout (headline's TOP edge at Thirds.lower, spec §4.8)
+
+    private var standardLayout: some View {
+        GeometryReader { geo in
+            VStack(alignment: .leading, spacing: 0) {
+                Spacer().frame(height: geo.size.height * Thirds.lower)
+
+                content
+
+                Spacer() // the spring — pushes the CTA to the bottom
+
+                controls
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 32)
+        .padding(.bottom, 34)
+    }
+
+    // MARK: - Accessibility-size fallback (AX5 reachability)
+
+    private var accessibilityLayout: some View {
+        GeometryReader { geo in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    content
+
+                    Spacer().frame(height: 32)
+
+                    controls
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: geo.size.height)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 34)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
     }
 }
 
@@ -412,5 +493,4 @@ struct SessionCompleteView: View {
     SessionCompleteView()
         .environmentObject(SessionService())
         .environmentObject(OnboardingState())
-        .preferredColorScheme(.dark)
 }

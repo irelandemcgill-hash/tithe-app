@@ -184,6 +184,7 @@ final class SessionService: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             switch phaseStr {
             case "active":           self?.phase = .active(scheduledEnd: Date().addingTimeInterval(7 * 60))
+            case "earlyExitUnlock":  self?.phase = .earlyExitUnlock
             case "earlyExitPending": self?.phase = .earlyExitPending
             case "earlyExitConfirm": self?.phase = .earlyExitConfirm
             case "earlyExit":        self?.phase = .earlyExit
@@ -211,7 +212,7 @@ final class SessionService: ObservableObject {
         case .idle, .setup, .completed, .earlyExit,
              .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
             break
-        case .active, .earlyExitPending, .earlyExitConfirm,
+        case .active, .earlyExitUnlock, .earlyExitPending, .earlyExitConfirm,
              .fitnessExitDecision, .fitnessConsequenceActive:
             TitheLog.session.info("Session start (\(source.rawValue)) deferred — a session lifecycle is already in progress")
             lastStartRefusal = .lifecycleInProgress
@@ -335,17 +336,7 @@ final class SessionService: ObservableObject {
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.blockingConfirmed)
 
-        // 3b. Write rotating shield quote for ShieldConfigExtension. One quote
-        // selected here, once, at session start — the extension only ever
-        // reads this stored value, so this call site IS the "session-scoped,
-        // not tap-scoped" rotation the brief specifies (task #87). Draws from
-        // the brief's locked 6-quote Shield pool, not `blockScreenGreetings`
-        // (that pool is a different feature — ActiveSessionView's in-app
-        // 45s-interval rotation — left untouched).
-        let shieldQuote = CopyBank.Redesign.Shield.quotePool.randomElement() ?? CopyBank.Redesign.Shield.quotePool[0]
-        AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
-
-        // 3c. Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
+        // 3b. Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
         if let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
             AppGroup.defaults.set(method, forKey: AppGroup.Keys.titheMethod)
         }
@@ -421,11 +412,6 @@ final class SessionService: ObservableObject {
         // on BOTH start paths — see the shielded overload for why. Kept in sync here
         // so the guard's lifecycle never depends on which entry point ran.
         AppGroup.defaults.removeObject(forKey: AppGroup.Keys.consequenceTriggeredSessionId)
-
-        // See the other startSession(durationMinutes:activitySelection:) overload
-        // above for the full rationale — same fix, same brief-locked pool (task #87).
-        let shieldQuote = CopyBank.Redesign.Shield.quotePool.randomElement() ?? CopyBank.Redesign.Shield.quotePool[0]
-        AppGroup.defaults.set(shieldQuote, forKey: AppGroup.Keys.shieldQuote)
 
         // Write TitheMethod rawValue for shield extension (Plan 03 fitness shield variant)
         if let method = AppGroup.defaults.string(forKey: AppGroup.Keys.selectedMethod) {
@@ -720,6 +706,56 @@ final class SessionService: ObservableObject {
         guard phase.isRunningFocusSession else { return }
         phase = .earlyExitPending
     }
+
+    /// [Unlock options] on the shield screen — opens commitUnlock, the exit
+    /// chain's new leading gate (core-loop-rebuild §1/§3). Only legal from a
+    /// genuinely running session: `isRunningFocusSession`, same predicate as
+    /// `requestEarlyExit`, so this cannot be reached during the fitness earn-back
+    /// lock either. A pure phase flip — shields stay up (`.earlyExitUnlock.isActive
+    /// == true`) and the wall-clock timer is left running exactly as
+    /// `requestEarlyExit` leaves it running through `.earlyExitPending`.
+    func requestUnlockOptions() {
+        guard phase.isRunningFocusSession else { return }
+        phase = .earlyExitUnlock
+    }
+
+    /// "Keep reclaiming" on commitUnlock — resumes the session. Shields never
+    /// dropped while reviewing the unlock screen, so unlike `reapplyShields`
+    /// (which restores shields a path may have cleared) this only needs to
+    /// re-derive `scheduledEnd`, the associated value `.active` loses on entry
+    /// to any gate phase — same loss `.earlyExitPending` takes, recovered here
+    /// the same way: read back what `startSession` persisted.
+    ///
+    /// A `scheduledEnd` already at/past now means the member sat on this screen
+    /// through their own session end while the still-running timer's `tick`
+    /// (never stopped by `requestUnlockOptions`) already drove the phase to
+    /// `.completed` — so the guard below simply no-ops in that case, same as it
+    /// does for any other stale call from a phase that has moved on.
+    func keepReclaiming() {
+        guard phase == .earlyExitUnlock else { return }
+        guard let scheduledEnd = loadScheduledEnd() else { return }
+        phase = .active(scheduledEnd: scheduledEnd)
+    }
+
+    /// "End now" on commitUnlock — advances to Gate 2 (exitPending), the same
+    /// destination `requestEarlyExit` uses from a running session.
+    func endNow() {
+        guard phase == .earlyExitUnlock else { return }
+        phase = .earlyExitPending
+    }
+
+    /// The wall-clock moment the current (or most recently active) session
+    /// began — a read-only window onto `activeStartedAt` (private) for
+    /// commitUnlock's own "Reclaimed so far" hero figure (spec §4.5).
+    /// Deliberately NOT `@Published`: `CommitUnlockView` derives its elapsed
+    /// figure from its own `TimelineView(.periodic(from:by:))`, reading THIS
+    /// fixed anchor against `context.date` on each tick — the same division
+    /// of labor `ActiveSessionView.scheduledEnd`/`remainingMinutes(at:)`
+    /// already establishes for the dial (read the immutable anchor once,
+    /// let the view's own timeline drive the recompute), so a second
+    /// `@Published` ticking clock is not threaded through the service for a
+    /// figure only one screen needs.
+    var activeSessionStartedAt: Date? { activeStartedAt }
 
     /// Legacy: checks if ShieldActionExtension wrote an earlyExitRequested flag via UserDefaults.
     /// Retained as a fallback — primary exit flow is now in-app via requestEarlyExit().
@@ -1699,32 +1735,75 @@ final class SessionService: ObservableObject {
 
     // MARK: - Platform Surfaces (Live Activity + Ledger widget)
 
+    /// What a phase transition means for the Live Activity / Watch bridge —
+    /// extracted from `syncPlatformSurfaces` as a PURE function of
+    /// `(phase, activeStartedAt)` so `CoreLoopPhaseTests` can walk the exit
+    /// chain and assert this decision directly, without touching ActivityKit
+    /// (whose real `Activity.request` is a silent no-op in the test target —
+    /// no Live Activity entitlement — so asserting against it proves
+    /// nothing; see that test file's header for the seam this replaces).
+    enum PlatformSurfaceSync: Equatable {
+        /// The activity is (or should remain) live, but THIS phase carries no
+        /// `scheduledEnd` of its own (the three exit-chain gates) — leave
+        /// whatever `.active` already raised exactly as it is. This is the
+        /// case the pre-fix code got wrong: it matched only the literal
+        /// `.active` case and fell into its `else` (end) branch for every one
+        /// of these.
+        case leaveRunning
+        /// This phase carries fresh schedule data to raise (or re-anchor) the
+        /// activity against.
+        case raise(startedAt: Date, scheduledEnd: Date)
+        /// End the activity — either shields came down, or this phase is
+        /// deliberately excluded from Live Activity exposure even though
+        /// shields may still be up (see `SessionPhase.carriesLiveActivity`).
+        case end
+    }
+
+    /// Core-loop-rebuild §3: "the activity-end seam gates on shields-down,
+    /// not `phase == .active`" — for the exit chain specifically. Gated on
+    /// `SessionPhase.carriesLiveActivity`, NOT `shieldsUp`: those two are
+    /// different questions (shields-up is the enforcement truth;
+    /// carriesLiveActivity is which of the shields-up phases are also
+    /// approved for Lock Screen / Dynamic Island exposure — see that
+    /// property's own doc comment for why `.fitnessConsequenceActive` is
+    /// shields-up but does NOT carry the activity). The brief's named mutant
+    /// (keying this on `isRunningFocusSession` instead) kills the
+    /// unlock-survival test, because that property is `false` for every gate
+    /// phase in the exit chain; folding `.fitnessConsequenceActive` into
+    /// `carriesLiveActivity` kills the fitness-seam test, because the earn-back
+    /// window must stay in-app.
+    static func platformSurfaceSync(
+        for phase: SessionPhase, activeStartedAt: Date?, now: Date = Date()
+    ) -> PlatformSurfaceSync {
+        guard phase.carriesLiveActivity else { return .end }
+        guard case .active(let scheduledEnd) = phase else {
+            // The exit-chain gates carry the activity but no scheduledEnd of
+            // their own — leave the data `.active` already raised untouched.
+            return .leaveRunning
+        }
+        return .raise(startedAt: activeStartedAt ?? now, scheduledEnd: scheduledEnd)
+    }
+
     /// Driven by `phase.didSet` — the ONE place session transitions reach
-    /// the OS surfaces. `.active` raises the Live Activity (countdown + the
-    /// stake, visible without unlocking); leaving `.active` ends it; the two
-    /// terminal recording phases refresh the Ledger widget's snapshot.
-    /// Fitness-consequence phases deliberately raise nothing: the consequence
-    /// window is an in-app moment, and the activity going quiet when the
-    /// session resolves is part of the restraint.
+    /// the OS surfaces. Delegates the decision to `platformSurfaceSync`
+    /// (above) and only acts on it here, where the actual ActivityKit /
+    /// WatchConnectivity calls live. The two terminal recording phases
+    /// additionally refresh the Ledger widget's snapshot.
     private func syncPlatformSurfaces(oldPhase: SessionPhase) {
         guard phase != oldPhase else { return }
 
-        if case .active(let scheduledEnd) = phase {
+        switch Self.platformSurfaceSync(for: phase, activeStartedAt: activeStartedAt) {
+        case .raise(let startedAt, let scheduledEnd):
             let line = SessionLiveActivityController.currentConsequenceLine()
-            let startedAt = activeStartedAt ?? Date()
             SessionLiveActivityController.sync(
-                isActive: true,
-                startedAt: startedAt,
-                scheduledEnd: scheduledEnd,
-                consequenceLine: line
+                isActive: true, startedAt: startedAt, scheduledEnd: scheduledEnd, consequenceLine: line
             )
             WatchSessionBridge.sync(
-                isActive: true,
-                startedAt: startedAt,
-                scheduledEnd: scheduledEnd,
-                consequenceLine: line
+                isActive: true, startedAt: startedAt, scheduledEnd: scheduledEnd, consequenceLine: line
             )
-        } else {
+        case .leaveRunning:
+            break
+        case .end:
             SessionLiveActivityController.sync(
                 isActive: false, startedAt: nil, scheduledEnd: nil, consequenceLine: ""
             )

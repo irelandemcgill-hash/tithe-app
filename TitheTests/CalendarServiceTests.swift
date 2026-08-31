@@ -204,9 +204,14 @@ final class CalendarServiceTests: XCTestCase {
     // MARK: - Test 2: Proxy Round-Trip
 
     func testProxyRoundTrip() throws {
+        // calendarTitle/eventTitle deliberately DISTINCT (the container vs.
+        // the scheduled item's own name) so a round-trip bug that collapses
+        // or swaps the two fields would fail this pin rather than passing
+        // silently on a fixture where they happened to match.
         let proxy = CalendarEventProxy(
             eventIdentifier: "EK-123",
             calendarTitle: "Work",
+            eventTitle: "Deep Work",
             startDate: Date(timeIntervalSince1970: 1700000000),
             endDate: Date(timeIntervalSince1970: 1700003600)
         )
@@ -217,8 +222,27 @@ final class CalendarServiceTests: XCTestCase {
         XCTAssertEqual(proxy, decoded)
         XCTAssertEqual(decoded.eventIdentifier, "EK-123")
         XCTAssertEqual(decoded.calendarTitle, "Work")
+        XCTAssertEqual(decoded.eventTitle, "Deep Work")
         XCTAssertEqual(decoded.startDate, Date(timeIntervalSince1970: 1700000000))
         XCTAssertEqual(decoded.endDate, Date(timeIntervalSince1970: 1700003600))
+    }
+
+    // MARK: - Test 2b: `eventTitle(from:)` — the EKEvent.title fallback (fix lane)
+    //
+    // `CalendarService.fetchUpcomingEvents` reads `EKEvent.title` (an
+    // implicitly-unwrapped optional; genuinely untitled events exist) through
+    // this pure helper so the fallback is pinned once, independent of a real
+    // EKEventStore/EKEvent (which `MockEventStore` cannot fabricate — see its
+    // `events(matching:)` always returning `[]`).
+
+    func testEventTitleReturnsTheRealTitleWhenPresent() {
+        XCTAssertEqual(CalendarService.eventTitle(from: "Deep Work"), "Deep Work")
+    }
+
+    func testEventTitleFallsBackForNilOrBlankTitles() {
+        XCTAssertEqual(CalendarService.eventTitle(from: nil), "An event")
+        XCTAssertEqual(CalendarService.eventTitle(from: ""), "An event")
+        XCTAssertEqual(CalendarService.eventTitle(from: "   "), "An event")
     }
 
     // MARK: - Test 3: Priority Guard (CAL-03)

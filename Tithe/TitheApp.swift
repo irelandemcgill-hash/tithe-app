@@ -377,6 +377,38 @@ struct TitheApp: App {
         return false
     }
 
+    /// Content for the ONE unified exit-chain `fullScreenCover` (core-loop-
+    /// rebuild Task 9, spec §5) — switches on phase so commitUnlock /
+    /// earlyExitPending / earlyExitConfirm swap IN PLACE while the same
+    /// cover stays presented (no dismiss/re-present flicker crossing gates),
+    /// mirroring `SessionPhase.isExitChainGate`'s own predicate. Exhaustive
+    /// (no `default:`) for the same reason that property is: every other
+    /// phase is unreachable here (the cover only presents while
+    /// `isExitChainGate` is true), but a future `SessionPhase` case is
+    /// reviewed against this switch explicitly rather than silently falling
+    /// through to an empty screen. Environment objects match exactly what
+    /// each screen's own former standalone cover injected.
+    @ViewBuilder
+    private var exitChainCover: some View {
+        switch sessionService.phase {
+        case .earlyExitUnlock:
+            CommitUnlockView()
+                .environmentObject(sessionService)
+        case .earlyExitPending:
+            EarlyExitDecisionView()
+                .environmentObject(sessionService)
+                .environmentObject(onboardingState)
+                .environmentObject(focusAuthService)
+        case .earlyExitConfirm:
+            ExitConfirmView()
+                .environmentObject(sessionService)
+                .environmentObject(onboardingState)
+        case .idle, .setup, .active, .earlyExit, .fitnessExitDecision, .completed,
+             .fitnessConsequenceActive, .fitnessConsequenceCompleted, .fitnessConsequenceExpired:
+            EmptyView()
+        }
+    }
+
     /// DEBUG only: when driving a session phase via env (core-loop screen
     /// verification), bypass the auth + trial gates so the Dashboard can host the
     /// session cover. Always false in release. Removed by the ios-clean pass.
@@ -554,25 +586,36 @@ struct TitheApp: App {
                             .environmentObject(focusAuthService)
                             .interactiveDismissDisabled()
                     }
-                    // Early exit decision screen (Gate 2 — hold-to-confirm)
+                    // The exit chain — commitUnlock (Gate 1, the new leading
+                    // gate) / earlyExitPending (Gate 2 — hold-to-confirm) /
+                    // earlyExitConfirm (Gate 3 — the money gate; "Confirm and
+                    // step away") — as ONE fullScreenCover, switching content
+                    // on phase (core-loop-rebuild Task 9, spec §5). This
+                    // REPLACES what used to be two separate covers (Gate
+                    // 2/Gate 3 each had their own) — `.earlyExitUnlock` had
+                    // no cover at all before this task, and giving it a
+                    // THIRD separate slot would have pushed this file to six
+                    // chained covers, exactly the count the empirical
+                    // "sixth chained cover silently never presents" finding
+                    // below (`donationService`'s cover) already forced onto
+                    // a background node once. Consolidating the three exit-
+                    // chain screens into one cover instead frees two of what
+                    // would have been six chained slots (spec §5) — this
+                    // file now carries FOUR chained covers, not five.
+                    //
+                    // `SessionPhase.isExitChainGate` is the exhaustive
+                    // predicate this presents on; the switch below is
+                    // exhaustive too (no `default:`), so a future
+                    // `SessionPhase` case is reviewed against both sites
+                    // rather than silently falling through either one.
+                    // `.fitnessExitDecision` is NOT part of this cover —
+                    // fitness routes around the money chain entirely and
+                    // keeps its own cover, unchanged, immediately below.
                     .fullScreenCover(isPresented: Binding(
-                        get: { sessionService.phase == .earlyExitPending },
+                        get: { sessionService.phase.isExitChainGate },
                         set: { _ in }
                     )) {
-                        EarlyExitDecisionView()
-                            .environmentObject(sessionService)
-                            .environmentObject(onboardingState)
-                            .environmentObject(focusAuthService)
-                            .interactiveDismissDisabled()
-                    }
-                    // Exit confirm (14 — the money gate; "Confirm and step away")
-                    .fullScreenCover(isPresented: Binding(
-                        get: { sessionService.phase == .earlyExitConfirm },
-                        set: { _ in }
-                    )) {
-                        ExitConfirmView()
-                            .environmentObject(sessionService)
-                            .environmentObject(onboardingState)
+                        exitChainCover
                             .interactiveDismissDisabled()
                     }
                     // Fitness exit decision screen (charity or two-day carry-forward)
@@ -595,12 +638,17 @@ struct TitheApp: App {
                     // presentation was dropped in the early-exit overhaul,
                     // leaving live charity flows to time out unresolved.)
                     //
-                    // Hosted on a background node, NOT chained: this TabView
-                    // already carries five .fullScreenCover modifiers, and a
-                    // sixth chained cover silently never presents (binding
-                    // evaluates true, no presentation — verified empirically).
-                    // A Color.clear background provides a separate, always-
-                    // installed presentation host.
+                    // Hosted on a background node, NOT chained: chaining a
+                    // cover this far down the TabView's own modifier chain
+                    // silently never presents (binding evaluates true, no
+                    // presentation — verified empirically against the prior
+                    // five-chained-cover count, before core-loop-rebuild Task
+                    // 9 consolidated the exit chain's two covers into one and
+                    // brought the chained count down to four — see that
+                    // cover's own comment above for the arithmetic). A
+                    // Color.clear background provides a separate, always-
+                    // installed presentation host, unaffected by how many
+                    // covers precede it in the chain.
                     .background(
                         Color.clear
                             .fullScreenCover(isPresented: Binding(
@@ -674,7 +722,9 @@ struct TitheApp: App {
                 }
             }
             // A system alert, not another .fullScreenCover: this file already
-            // carries five covers on the TabView and a sixth silently fails to
+            // carries five covers in total (four chained on the TabView plus
+            // the background-hosted donation cover — see that cover's own
+            // comment above), and chaining one more silently fails to
             // present (documented above). An alert has its own presentation
             // host, is guaranteed to appear, and is accessible for free.
             .alert(

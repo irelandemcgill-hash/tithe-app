@@ -954,6 +954,356 @@ struct TitheTypography {
     }
 }
 
+// MARK: - Core Loop Dark Tokens (2026-08-29, core-loop rebuild — spec §5)
+//
+// The core-loop rebuild's dark screens (shield, the exit chain — commitUnlock/
+// exitPending/exitConfirm — sessionComplete) get their own fixed (non-adaptive)
+// palette, locked by the plan's Global Constraints. Deliberately its own
+// namespace rather than folded into `TitheColors`: these grounds are ALWAYS
+// dark the way `TitheColors.immersive*` are always dark for the existing active
+// session, but the exact hex values here carry a different provenance (this
+// slice's design spec, not the rouge/skye brand ramp) and are a fresh source of
+// truth, not a restyle of `immersive*`. Extend THIS enum for later core-loop
+// tasks — never start a second dark palette (§8: never a second design system).
+enum TitheDark {
+
+    /// Page ground.
+    static let ground = Color(hex: "1A1211")
+    /// Card / tile surface, one step up from `ground`.
+    static let tile = Color(hex: "241A18")
+
+    // Ink opacity ladder — ONE base color at four alphas (1.0 / 0.80 / 0.70 /
+    // 0.62). Use the named rung instead of hand-rolling `.opacity()` at the
+    // call site, so the ladder can't drift out of the four locked steps.
+    /// Full-strength ink — headlines, primary numerals. Alpha 1.0.
+    // MERGE ATTENTION: same hex as `TitheColors.flowCream` ("F5F1EA") — cross-ref only, not a shared token (this enum's own provenance, see file header).
+    static let ink = Color(hex: "F5F1EA")
+    /// Secondary text. Alpha 0.80.
+    static let ink80 = ink.opacity(0.80)
+    /// Tertiary / supporting text. Alpha 0.70.
+    static let ink70 = ink.opacity(0.70)
+    /// Quaternary — the most-receded text still meant to read. Alpha 0.62.
+    static let ink62 = ink.opacity(0.62)
+
+    /// Hairline borders and dividers — ink at 15%. Its own named rung (not
+    /// one of the four ladder steps above) built the same way.
+    static let hairline = ink.opacity(0.15)
+
+    /// Accent blue — selection, progress fills, links.
+    // MERGE ATTENTION: same hex as `TitheColors.skye` ("A8C8E6") — cross-ref only, not a shared token (this enum's own provenance, see file header).
+    static let blue = Color(hex: "A8C8E6")
+    /// Text/icon color on the `blue` accent fill.
+    // MERGE ATTENTION: same hex as `TitheColors.espressoDeep` ("1E1515") — cross-ref only, not a shared token (this enum's own provenance, see file header).
+    static let inkOnBlue = Color(hex: "1E1515")
+    /// Gold — the one warm accent on these screens.
+    static let gold = Color(hex: "E3C87E")
+    /// Slate — secondary dark surface / alternate ground.
+    static let slate = Color(hex: "1F2A31")
+
+    /// Flat exit-chain gate ground (`EarlyExitDecisionView`, `ExitConfirmView`,
+    /// spec §4.6/§4.7) — same hex as `inkOnBlue` ("1E1515") but a DISTINCT
+    /// semantic token: this is a full-bleed screen ground, not text-on-blue.
+    /// Named separately rather than routing those screens through `inkOnBlue`
+    /// (T-fixwave 2026-08-30) so the two roles can't silently drift into
+    /// implying a relationship that doesn't exist.
+    static let gateGround = Color(hex: "1E1515")
+
+    /// Flat espresso ground painted behind the photo layer on screens whose
+    /// ground is a photograph rather than a radial (`ActiveSessionView`'s
+    /// `isPhotoGround` branch, spec §4.4/CL-8) — the same flat value
+    /// `CommitPathsView`'s screen-local `ground` constant uses, but shared
+    /// across two screens now rather than truly one-screen, so it gets a
+    /// real token here instead of a second private duplicate (T-fixwave
+    /// 2026-08-30). `CommitPathsView` keeps its own local constant per its
+    /// file header's brief-sanctioned exemption — left as-is, not migrated,
+    /// by this fix wave.
+    static let photoGround = Color(hex: "100B0A")
+
+    // MARK: - Shared radial ground (spec §4.3/§4.4/§4.5)
+    //
+    // `CommitReviewView`, `ActiveSessionView`'s `espressoRadial`, and
+    // `CommitUnlockView` each painted the SAME 3-stop radial — mid stop
+    // `ground` (§0.56) and base stop `radialBase` (§1.0) locked identical
+    // across every consumer; only the top stop (§0.0) varies per screen.
+    // Extracted here as one shared builder (T-fixwave 2026-08-30) so the
+    // triplication can't drift stop-by-stop again.
+
+    /// Radial mid stop (location 0.56) — the SAME value as `ground`, reused
+    /// rather than re-declared so the two can never drift apart.
+    static let radialMid = ground
+    /// Radial base stop (location 1.0).
+    static let radialBase = Color(hex: "0E0908")
+    /// Radial top stop (location 0.0) for `CommitReviewView` and
+    /// `ActiveSessionView`'s `espressoRadial`.
+    static let radialTopEspresso = Color(hex: "342624")
+    /// Radial top stop (location 0.0) for `CommitUnlockView` — the one
+    /// screen whose top stop differs from `radialTopEspresso`.
+    static let radialTopUnlock = Color(hex: "2E2220")
+
+    /// Builds the shared 3-stop radial ground — `top` at location 0.0,
+    /// `radialMid` at 0.56, `radialBase` at 1.0, centered at the top edge,
+    /// sized to the container via `GeometryReader`. Callers supply only the
+    /// top stop; mid/base are locked identical across every consumer.
+    static func radial(top: Color) -> some View {
+        GeometryReader { geo in
+            RadialGradient(
+                gradient: Gradient(stops: [
+                    .init(color: top, location: 0.0),
+                    .init(color: radialMid, location: 0.56),
+                    .init(color: radialBase, location: 1.0),
+                ]),
+                center: UnitPoint(x: 0.5, y: 0),
+                startRadius: 0,
+                endRadius: max(geo.size.width, geo.size.height) * 0.95
+            )
+        }
+    }
+}
+
+// MARK: - Core Loop Type Scale (Helvetica Neue only, CL-2)
+//
+// The core-loop rebuild's dark screens drop the bundled Neue Haas + Futura
+// family entirely per CL-2: "Helvetica Neue single-family for everything,
+// including tracked-cap micro labels." This is a DELIBERATE parallel scale
+// scoped to those screens — it does NOT retire `TitheTypography` (still the
+// type layer everywhere else) and lives in its own namespace precisely so the
+// two never silently merge (§8: never a second design system means never a
+// second *dark* system either — this IS the one dark type scale).
+//
+// Every role scales via `Font.custom(_:size:relativeTo:)` per the Dynamic Type
+// contract (spec §5): display figures relativeTo `.largeTitle`; eyebrows floor
+// at the 11pt equivalent. The layout-fitting AX cap for display figures is
+// per-screen work (later tasks) — this token only fixes the scaling curve, not
+// the ceiling.
+enum TitheType {
+
+    /// Helvetica Neue PostScript names actually installed on iOS — no
+    /// bundling needed, unlike the Neue Haas / Futura faces. `UIFont.familyName`
+    /// resolves both to "Helvetica Neue" (with the space) regardless of
+    /// weight; `CoreLoopDesignTokenTests` pins that as the CL-2 regression
+    /// guard.
+    enum Face {
+        static let regular = "HelveticaNeue"
+        static let medium = "HelveticaNeue-Medium"
+    }
+
+    /// Hero elapsed/remaining numerals (commitUnlock §4.5, shield §4.4,
+    /// sessionComplete §4.8) — 68pt. First real consumer is commitUnlock's
+    /// "Reclaimed so far" figure (Task 9) — the shield's own big figure
+    /// lives inside `CountdownDial` instead (`dialFigure58`, its own role;
+    /// see that token's doc comment for why). Apply `.monospacedDigit()` at
+    /// the call site for the tabular figures the comp specifies —
+    /// `Font.custom` alone can't bake that in.
+    static let display68 = Font.custom(Face.regular, size: 68, relativeTo: .largeTitle)
+
+    /// `CountdownDial`'s center "H:MM" figure (shield §4.4) — 58pt, tabular.
+    /// A dedicated dial-figure role rather than reusing `display68` scaled
+    /// down: the dial is a fixed 296×296 ring, so its center label has its
+    /// own ceiling (how large the text can grow before it collides with the
+    /// tick ring) independent of `display68`'s, which answers to a
+    /// full-screen layout instead. Apply `.monospacedDigit()` at the call
+    /// site, same as `display68`.
+    static let dialFigure58 = Font.custom(Face.regular, size: 58, relativeTo: .largeTitle)
+
+    /// Screen headline, standard weight — 32pt.
+    static let title32 = Font.custom(Face.regular, size: 32, relativeTo: .title)
+
+    /// Screen headline, slightly larger — 34pt.
+    static let title34 = Font.custom(Face.regular, size: 34, relativeTo: .title)
+
+    /// The single weighted consequence line (commitUnlock/exitPending) — 38pt.
+    static let statement38 = Font.custom(Face.regular, size: 38, relativeTo: .largeTitle)
+
+    /// sessionSetup's stake figure (spec §4.1) — 62pt tabular, tracked at
+    /// −0.035em (`Tracking.stakeFigure62` below). Its own role rather than a
+    /// scaled `display68`/`dialFigure58`: the setup hero answers to its own
+    /// header layout, not the dial's fixed ring or the shield's full-screen
+    /// display. Apply `.monospacedDigit()` at the call site for the
+    /// `font-variant-numeric:tabular-nums` the comp specifies.
+    static let stakeFigure62 = Font.custom(Face.regular, size: 62, relativeTo: .largeTitle)
+
+    /// Body copy — 17pt.
+    static let body17 = Font.custom(Face.regular, size: 17, relativeTo: .body)
+
+    /// Supporting / fine-print copy — 12pt.
+    static let caption = Font.custom(Face.regular, size: 12, relativeTo: .caption)
+
+    /// Tracked-uppercase eyebrow label — medium weight, 11pt. Apply
+    /// `.tracking(Tracking.eyebrow11)` and `.textCase(.uppercase)` at the call
+    /// site — `Font` can't carry either.
+    static let eyebrow11 = Font.custom(Face.medium, size: 11, relativeTo: .caption)
+
+    /// commitPaths' band name (spec §4.2) — 27pt BOLD caps, bottom-left over
+    /// the pathBand scrim. Its own role (not a scaled `title32`/`statement38`)
+    /// because it is the one bold weight this dark type scale carries — every
+    /// other role above is `Face.regular`/`Face.medium`. Apply
+    /// `.textCase(.uppercase)` at the call site, same convention as
+    /// `eyebrow11`.
+    ///
+    /// Reused (Task 9) for commitUnlock's own 27pt bold pieces — the
+    /// headline ("This is what keeping it up looks like.") and the two tile
+    /// figures (spec §4.5) — since the comp sets both at the exact same
+    /// face/size/weight as commitPaths' band name. Only the TRACKING and
+    /// case differ per use (`Tracking.commitUnlockHeadline27`/
+    /// `Tracking.tileFigure27` below, sentence case for the headline, no
+    /// `.textCase` at all for the tabular tile figures) — sharing this one
+    /// `Font.custom` declaration keeps the dark scale from carrying two
+    /// identical 27pt-Bold tokens that would silently drift apart.
+    static let title27 = Font.custom("HelveticaNeue-Bold", size: 27, relativeTo: .title2)
+
+    /// Secondary line under a band name (commitPaths' live destination, spec
+    /// §4.2) — 15pt regular. Fills the gap between `caption` (12pt) and
+    /// `body17` (17pt) for the comp's several 15px secondary-line roles.
+    static let small15 = Font.custom(Face.regular, size: 15, relativeTo: .subheadline)
+
+    /// commitPaths' live destination second line ONLY (spec §4.2, fix wave
+    /// 2026-08-30) — 16pt regular, the v2 node's own `font-size:16px;
+    /// line-height:1.35` (`Tithe Commit Flow.dc.html`'s `isPaths` branch,
+    /// `p.dest`). A dedicated role rather than bumping `small15` itself:
+    /// that token is shared with commitUnlock (`CommitUnlockView`) and the
+    /// shield column (`ActiveSessionView`), and the v2 node does NOT bump
+    /// either of those screens' own 15px secondary lines — resizing
+    /// `small15` in place would silently move two out-of-scope screens off
+    /// their locked comp value.
+    static let small16 = Font.custom(Face.regular, size: 16, relativeTo: .subheadline)
+
+    /// The single fine-print line above commitReview's `SlideToCommit` (spec
+    /// §4.3's honesty line, "Nothing moves unless you end early.") — 14pt
+    /// regular.
+    static let fineprint14 = Font.custom(Face.regular, size: 14, relativeTo: .footnote)
+
+    /// The shield's session-name caps (spec §4.4, Task 8) — 29pt BOLD, the
+    /// comp's own `font-weight:700;font-size:29px;letter-spacing:0.01em`.
+    /// Its own role for the same reason `title27` is its own role: this dark
+    /// scale carries only two bold weights total, and this is the second.
+    /// Apply `.textCase(.uppercase)` at the call site, same convention as
+    /// `eyebrow11`/`title27`.
+    static let title29 = Font.custom("HelveticaNeue-Bold", size: 29, relativeTo: .title2)
+
+    /// Filled-pill CTA label (spec §4.4's "Stay focused", 15pt MEDIUM,
+    /// `letter-spacing:0.1em`, uppercase) — the comp's own
+    /// `font-weight:500;font-size:15px`. Distinct from `small15` (15pt
+    /// REGULAR, an untracked secondary line) because the two comp roles
+    /// diverge on both weight and tracking; folding them into one role would
+    /// force a caller to override one or the other at every site.
+    static let ctaLabel15 = Font.custom(Face.medium, size: 15, relativeTo: .subheadline)
+
+    /// commitReview's FactCell value line (spec §4.3, fix wave 2026-08-30) —
+    /// 19pt MEDIUM weight, the v2 node's own `font-weight:500;font-size:
+    /// 19px;letter-spacing:-0.02em` (`Tithe Commit Flow.dc.html`'s
+    /// `isReview` branch, `reviewCells` row). Replaces an earlier `title32`
+    /// (32pt) guess at this call site that rendered the triplet as three
+    /// oversized, chunky tiles instead of the comp's measured, compact
+    /// decision layout — see `factValue19`'s only call site,
+    /// `FactCell` in `CoreLoopControls.swift`.
+    static let factValue19 = Font.custom(Face.medium, size: 19, relativeTo: .body)
+
+    /// Tracking (pt) for `eyebrow11` — 0.18em × 11pt, expressed as kerning.
+    enum Tracking {
+        static let eyebrow11: CGFloat = 11 * 0.18
+        /// Tracking (pt) for `factValue19` — −0.02em × 19pt (spec §4.3 v2
+        /// node).
+        static let factValue19: CGFloat = -0.02 * 19
+        /// Tracking (pt) for `stakeFigure62` — −0.035em × 62pt (spec §4.1).
+        static let stakeFigure62: CGFloat = -0.035 * 62
+        /// Tracking (pt) for `title27` — 0.01em × 27pt (spec §4.2 comp).
+        static let title27: CGFloat = 0.01 * 27
+        /// Tracking (pt) for `title29` — 0.01em × 29pt (spec §4.4 comp).
+        static let title29: CGFloat = 0.01 * 29
+        /// Tracking (pt) for `ctaLabel15` — 0.1em × 15pt (spec §4.4 comp).
+        static let ctaLabel15: CGFloat = 0.1 * 15
+        /// Tracking (pt) for `display68` — −0.045em × 68pt (spec §4.5's
+        /// commitUnlock hero figure; the comp's own
+        /// `letter-spacing:-0.045em` on that node).
+        static let display68: CGFloat = -0.045 * 68
+        /// Tracking (pt) for `title27` reused as commitUnlock's headline
+        /// (Task 9) — −0.026em × 27pt (spec §4.5 comp), distinct from
+        /// `title27`'s own 0.01em (commitPaths reads outward/caps; this
+        /// headline reads tighter/sentence-case).
+        static let commitUnlockHeadline27: CGFloat = -0.026 * 27
+        /// Tracking (pt) for `title27` reused as commitUnlock's tile
+        /// figures (Task 9) — −0.03em × 27pt (spec §4.5 comp).
+        static let tileFigure27: CGFloat = -0.03 * 27
+        /// Tracking (pt) for `statement38` reused as sessionComplete's
+        /// headline (Task 11) — −0.036em × 38pt (spec §4.8).
+        static let sessionCompleteHeadline38: CGFloat = -0.036 * 38
+    }
+
+    /// Canonical duration formatter for the core-loop dark screens — the
+    /// spec's own `fmtDur` vocabulary (§4.5, reused unmodified at §4.6's
+    /// exitPending). "3h 20m" / "45m" / "0m" — the EXACT same arithmetic as
+    /// `LedgerNarrative.formatDuration`, the pre-existing formatter every
+    /// other session surface already renders through (`SessionCompleteView`,
+    /// `HomeView`, `SessionHistoryView`), deliberately re-stated here rather
+    /// than called: `TitheDesignSystem.swift` is compiled into BOTH the
+    /// `Tithe` app target and the `TitheWidgets` extension target (the
+    /// Ledger widget's own theme lives in this file), while
+    /// `LedgerNarrative.swift` is main-app-only — calling it from here broke
+    /// the widget extension build. `CoreLoopPhaseTests` pins this against
+    /// `LedgerNarrative.formatDuration`'s own spec-example outputs, so the
+    /// two staying in lockstep is a tested invariant, not just a comment.
+    static func fmtDur(_ seconds: Int) -> String {
+        let totalMinutes = seconds / 60
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        if hours == 0 && minutes == 0 { return "0m" }
+        if hours == 0 { return "\(minutes)m" }
+        if minutes == 0 { return "\(hours)h" }
+        return "\(hours)h \(minutes)m"
+    }
+}
+
+// MARK: - Thirds (safe-area layout fractions)
+//
+// The core-loop comps place key content at two horizontal lines, expressed as
+// fractions of the design reference frame's height (874pt) rather than fixed
+// pixels — §8 refusal: never hardcode thirds pixels. Multiply a screen's own
+// safe-area (or content) height by these fractions at the call site so the
+// lines hold proportionally across device sizes.
+enum Thirds {
+    /// Upper third line.
+    static let upper: CGFloat = 291.0 / 874.0
+    /// Lower third line.
+    static let lower: CGFloat = 583.0 / 874.0
+}
+
+#if DEBUG
+/// Draws two 1px lines at `Thirds.upper`/`Thirds.lower` of the view's own
+/// height, for visually checking a screen against the comp's grid on-device.
+/// DEBUG-only by construction — never compiled into a release build.
+private struct ThirdsOverlay: ViewModifier {
+    func body(content: Content) -> some View {
+        content.overlay(
+            GeometryReader { proxy in
+                let height = proxy.size.height
+                let width = proxy.size.width
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: height * Thirds.upper))
+                    path.addLine(to: CGPoint(x: width, y: height * Thirds.upper))
+                    path.move(to: CGPoint(x: 0, y: height * Thirds.lower))
+                    path.addLine(to: CGPoint(x: width, y: height * Thirds.lower))
+                }
+                .stroke(Color.red.opacity(0.7), lineWidth: 1)
+                .allowsHitTesting(false)
+            }
+        )
+    }
+}
+#endif
+
+extension View {
+    /// DEBUG-only overlay drawing 1px lines at `Thirds.upper`/`Thirds.lower`.
+    /// A no-op in release builds.
+    @ViewBuilder
+    func showThirds() -> some View {
+        #if DEBUG
+        self.modifier(ThirdsOverlay())
+        #else
+        self
+        #endif
+    }
+}
+
 // MARK: - Spacing Tokens
 
 enum TitheSpacing {
@@ -1122,6 +1472,29 @@ enum TitheHaptics {
         case warning
         /// A failure the user must notice.
         case error
+
+        // MARK: Core Loop events (2026-08-29, core-loop rebuild — spec §5)
+        //
+        // Four distinct named events for the exit chain and its confirm
+        // gestures: `.commit` above already covers "beginning a session"; the
+        // three below are new. Each is a genuinely distinct UIKit generator
+        // sequence — not a relabeled `.commit`/`.consequence` — so the exit
+        // chain has its own felt vocabulary.
+
+        /// Crossing a phase boundary in the exit chain (commitUnlock →
+        /// exitPending → exitConfirm). A single `.rigid` impact — sharper and
+        /// more textured than `.commit`'s `.heavy`, so a gate crossing never
+        /// feels like starting a session.
+        case gateCross
+        /// A hold-to-confirm gesture (`HoldToConfirm`) reaching its completion
+        /// threshold. A two-beat soft-then-medium impact — a "release"
+        /// sensation distinct from a single discrete tap or press.
+        case holdComplete
+        /// The money moment lands (exitConfirm, §4.7) — the Tithe amount is
+        /// confirmed and moving. A `.rigid` impact followed by a `.warning`
+        /// notification: weighty like `.consequence`, but built on `.rigid`
+        /// rather than `.heavy` so the two remain distinguishable.
+        case moneyConfirm
     }
 
     /// Read the gate fresh at every call (the Settings toggle writes
@@ -1151,6 +1524,18 @@ enum TitheHaptics {
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
         case .error:
             UINotificationFeedbackGenerator().notificationOccurred(.error)
+        case .gateCross:
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        case .holdComplete:
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }
+        case .moneyConfirm:
+            UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            }
         }
     }
 
@@ -1163,6 +1548,9 @@ enum TitheHaptics {
     static func success() { play(.success) }
     static func warning() { play(.warning) }
     static func error() { play(.error) }
+    static func gateCross() { play(.gateCross) }
+    static func holdComplete() { play(.holdComplete) }
+    static func moneyConfirm() { play(.moneyConfirm) }
 }
 
 // MARK: - Haptic Preferences

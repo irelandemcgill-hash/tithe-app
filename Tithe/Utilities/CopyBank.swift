@@ -177,7 +177,12 @@ enum CopyBank {
     enum ScreenTimeFailure {
 
         // .cancelled — 07b, realigned to UI spec §6 (2026-08-11).
-        static let cancelledHeadline = "Tithe needs Screen Time access to protect your window."
+        //
+        // REALIGNED AGAIN 2026-08-29 (core-loop rebuild Task 11, spec §5
+        // vocabulary completion): "window" was one of the last two
+        // member-facing uses of the retired word in the app. ¹Controller
+        // draft; founder may reword at the pre-merge gate — pin updated then.
+        static let cancelledHeadline = "Tithe needs Screen Time access to protect your time." // pending review¹
         static let cancelledBodyLead = "Screen Time permission is what lets Tithe shield the apps you choose while a session runs. "
         static let cancelledBodyAccent = "No access, no commitment"
         static let cancelledBodyTail = ", and nothing charged."
@@ -545,8 +550,10 @@ enum CopyBank {
     // DashboardView quote card. NEITHER is true in current code —
     // ActiveSessionView has no timer/rotation, and the Dashboard quote card
     // read `dashboardGreetings` (since deleted with the dashboard — see the
-    // note above), not this pool. The shield reads the separate Redesign.Shield.quotePool
-    // (SessionService.swift:233). `blockScreenGreetings` currently has ZERO
+    // note above), not this pool. CORRECTED 2026-08-30: the shield no longer
+    // reads any quote pool either — Task 12 of the core-loop rebuild (spec §4.9)
+    // moved it to fixed copy in ShieldCopy.swift, and the SessionService write
+    // of Redesign.Shield.quotePool was removed. `blockScreenGreetings` currently has ZERO
     // live consumers — retained per the bank's do-not-delete convention.
     // (.planning/copy/inventory.md §3.2/§298 repeats the stale claims; the
     // code, and this note, are the record.)
@@ -568,9 +575,16 @@ enum CopyBank {
     // MARK: 5. Session Complete
     // ============================================================
     // Inventory: section 5.3 — script line pool.
-    // SessionCompleteView selects one via `randomComplete()` for the
-    // .completed phase (natural completion). Fitness terminal states do
-    // not use this pool; their detail lines live inline.
+    //
+    // RETIRED from `.completed`'s own rendering (2026-08-29, core-loop
+    // rebuild Task 11, spec §4.8): the natural-completion screen's sub line
+    // is now the spec-locked verbatim "Finished on its own. Nothing is due."
+    // (`CopyBank.SessionComplete.sub`, near `ExitConfirm` below), not a
+    // random pick from this pool. `randomComplete()` has ZERO callers as of
+    // this task — retained anyway per the bank's do-not-delete convention
+    // (see `blockScreenGreetings`'s note above for the same posture on a
+    // zero-consumer pool). Fitness terminal states still do not use this
+    // pool; their detail lines live inline.
 
     /// Rotating script-line copy shown beneath the hero word on the
     /// natural-completion screen.
@@ -1258,15 +1272,18 @@ enum CopyBank {
             static let communityComingSoonBody = "The community layer is on its way. Your history and habits are building toward it."
         }
 
-        // MARK: Shield — native ShieldConfigurationExtension
-        // WIRED (task #87) — quotePool below is live: SessionService.startSession
-        // draws from it at session start. Unlike the rest of `Redesign`, this
-        // one is NOT staged/inert — it changes what the next TestFlight build's
-        // shield actually shows. Distinct pool from `blockScreenGreetings`
-        // above (that one is a different feature — ActiveSessionView's in-app
-        // 45s-interval rotation, untouched). ShieldConfigurationProvider already
-        // read session-scoped (not tap-scoped) before this task — verified, no
-        // extension-side change was needed.
+        // MARK: Shield quote pool
+        // CORRECTED 2026-08-30: this pool no longer feeds the OS shield. Task 12
+        // of the core-loop rebuild (spec §4.9) restyled ShieldConfigurationProvider
+        // to fixed copy from `ShieldCopy.swift`, and the SessionService write of
+        // `tithe.shield.quote` was removed with it (nothing read it anymore).
+        // quotePool's live consumer is now CommunityFeedView.weeklyQuote — the
+        // deterministic week-of-year quote on the Community surface. Distinct pool
+        // from `blockScreenGreetings` above (a different, currently unconsumed
+        // feature — see the corrected note there). The staged `stayButton` /
+        // `unlockOptionsButton` constants that lived here were never wired
+        // anywhere and were deleted the same day (the shield's primary action is
+        // `ShieldCopy.primaryButtonLabel`, "Stay focused").
         enum Shield {
             static let quotePool = [
                 "The world profits from your attention every day. This is the hour it profits you.",
@@ -1276,11 +1293,6 @@ enum CopyBank {
                 "What you do in the next hour will outlast how you feel right now.",
                 "You decided what your attention was worth before this moment. Hold that.",
             ]
-
-            /// Primary shield button — returns to the scheduled session without redirecting.
-            static let stayButton = "Stay"
-            /// Secondary shield button — text only, opens the Tithe unlock screen.
-            static let unlockOptionsButton = "Unlock Options"
         }
 
         // MARK: Unlock flow — 2 screens per path, shown after "Unlock Options"
@@ -1664,7 +1676,15 @@ enum CopyBank {
             static let screen9BCauseCallout = "Your cause, changeable in Settings."
 
             static let screen9CHeading = "Before your first session, connect Apple Health."
-            static let screen9CBody = "Tithe reads your activity during redirect windows to unlock your apps. You'll connect Health before your first Fitness session."
+            /// "during redirect windows" → "when your attention redirects"
+            /// (2026-08-29, core-loop rebuild Task 11, spec §5 vocabulary
+            /// completion sweep): this whole `Onboarding` block is DEFERRED
+            /// (unwired to any shipping screen — see the file header above),
+            /// so nothing member-facing carried this word today, but the
+            /// spec's own purge is stated as complete, not "complete except
+            /// what nobody has built yet" — matched to `screen9BBody`'s own
+            /// "When your attention redirects, …" structure immediately above.
+            static let screen9CBody = "When your attention redirects, Tithe reads your activity to unlock your apps. You'll connect Health before your first Fitness session."
 
             static let screen9GotItCTA = "Got it"
 
@@ -1888,6 +1908,340 @@ enum CopyBank {
         /// has already picked an account, so this is a "come back and finish"
         /// line, not an account-selection one.
         static let exchangeFailed = "The connection couldn't be completed. Try again, or choose a different bank."
+    }
+
+    // ============================================================
+    // MARK: 16. SetTerms (sessionSetup rebuild — SetTermsADark, core-loop Task 6)
+    // ============================================================
+    // Verbatim-locked against spec §4.1 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`) — pins enforce every string below in
+    // `CoreLoopCopyTests`. Two lines are TEMPLATES rather than fixed strings
+    // (the dollar amount / path name, and the fitness unit noun, are live
+    // session data — never the prototype's mock "$25"/"steps"); the pin on
+    // those checks the template's exact wording around the substitution, not a
+    // literal output.
+    //
+    // D10 register applies here too: banned outright — failure, fail,
+    // winning, losing, punishment, fine(s), streak, discipline, guilt, owed,
+    // window. Swept in `CoreLoopCopyTests`.
+    // pending review
+
+    enum SetTerms {
+        /// Hero body line under the stake figure / fitness value — spec §4.1,
+        /// verbatim from the prototype's own `valueNote` (the one line that
+        /// carries across both the money and fitness cases unchanged).
+        static let heroBodyLine = "What's your attention worth?"
+
+        /// Slider end labels for the money case ($10 floor / $200 cap, CL-9).
+        static let rangeLowMoney = "$10"
+        static let rangeHighMoney = "$200"
+
+        /// "Time to reclaim" section — eyebrow + its four row labels.
+        static let timeToReclaimEyebrow = "Time to reclaim"
+        static let dateRowLabel = "Date"
+        static let startsRowLabel = "Starts"
+        static let endsRowLabel = "Ends"
+        static let lengthRowLabel = "Length"
+
+        /// Calendar suggestion block — eyebrow, CTA. The body itself is
+        /// composed from the live `CalendarEventProxy` at the call site
+        /// (SessionSetupView), never a fixed string here — the prototype's
+        /// own mock ("Deep Work is on your calendar, 9:00 AM to 11:30 AM.")
+        /// is exactly the kind of string §8 refuses to ship.
+        static let calendarSuggestionEyebrow = "From your calendar"
+        static let useThisTimeCTA = "Use this time"
+
+        /// "Shielded" section — eyebrow. The row's own value ("N apps") is
+        /// live data, composed at the call site.
+        static let shieldedEyebrow = "Shielded"
+        static let shieldDuringCalendarEvents = "Shield during calendar events"
+
+        /// "Recurring" section — eyebrow + its one row, both states. No
+        /// recurring-session feature exists yet this slice (a future task's
+        /// scope) — the row always reads `doesNotRepeat`, which is simply
+        /// true today rather than a placeholder standing in for a mock.
+        static let recurringEyebrow = "Recurring"
+        static let repeatsRowLabel = "Repeats"
+        static let doesNotRepeat = "Does not repeat"
+
+        /// The pinned CTA — spec §4.1, 56px, bottom-fade-pinned.
+        static let ctaLabel = "Start reclaiming"
+
+        /// Money consequence line — TEMPLATE pin (spec §4.1): "End early and
+        /// $X redirects to your {path}." `path` is the short redirect label
+        /// (`CopyBank.Redesign.Onboarding.redirectLabel(for:)` — "Future" /
+        /// "Philanthropy"), never a mock destination string.
+        static func moneyConsequenceLine(amount: Int, path: String) -> String {
+            "End early and $\(amount) redirects to your \(path)."
+        }
+
+        /// Fitness consequence line — TEMPLATE pin (spec §4.1): "End early
+        /// and the remaining {unit} carry forward." `unit` is the live
+        /// fitness noun ("steps" / "calories" / "active minutes" /
+        /// "workouts") the same switch `SessionSetupView.coverConsequence`
+        /// already used.
+        static func fitnessConsequenceLine(unit: String) -> String {
+            "End early and the remaining \(unit) carry forward."
+        }
+
+        /// Fitness 4-up unit row labels — spec §4.1 order (Steps / Calories /
+        /// Minutes / Workouts).
+        static let unitSteps = "Steps"
+        static let unitCalories = "Calories"
+        static let unitMinutes = "Minutes"
+        static let unitWorkouts = "Workouts"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.2 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 7) — "Choose the path". Band labels
+    // (FUTURE/FITNESS/PHILANTHROPY) are deliberately NOT duplicated here: they
+    // come from `CopyBank.Redesign.Onboarding.redirectLabel(for:)`, the same
+    // source `SessionSetupView`'s own path pill uses, so a rename there can't
+    // silently drift from this screen's band titles. D10 register applies
+    // (see `SetTerms`'s header above). Swept in `CoreLoopCopyTests`.
+    // pending review
+    enum CommitPaths {
+        /// The sole eyebrow — spec §4.2.
+        static let eyebrow = "Where it redirects"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.3 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 7, CL-7) — the "Your Tithe" triplet, replacing
+    // the built prototype's own "Two hours. Reclaim them." per the founder
+    // ruling. The FactCell eyebrows are stored ALL CAPS (unlike `SetTerms`'s
+    // Title Case eyebrows) because the spec's own markdown writes them that
+    // way for this screen specifically — `FactCell.uppercased()` is a no-op
+    // on an already-uppercase string, so this is a storage choice, not a
+    // rendering one. D10 register applies. Swept in `CoreLoopCopyTests`.
+    // pending review
+    enum CommitReview {
+        static let headline = "Your Tithe"
+
+        /// FactCell triplet — spec §4.3, verbatim. `setValueMoney(amount:)`
+        /// is a TEMPLATE (spec §4.3's `$25` is live stake data, never a fixed
+        /// string) — the fitness case renders its own unit-target string at
+        /// the call site instead, the same money/fitness split
+        /// `SetTerms.moneyConsequenceLine`/`fitnessConsequenceLine` draw.
+        static let factSetValueEyebrow = "YOU SET THE VALUE"
+        static func setValueMoney(amount: Int) -> String { "$\(amount)" }
+
+        static let factMoveEyebrow = "YOU MOVE IT"
+        static let factMoveValue = "only if you end early"
+
+        static let factVerifyEyebrow = "TITHE VERIFIES"
+        static let factVerifyValue = "and never touches your money"
+
+        /// The honesty line above the control.
+        static let honestyLine = "Nothing moves unless you end early."
+
+        /// `SlideToCommit` labels — spec §4.3.
+        static let slideLabel = "Slide to commit"
+        static let slideReleaseLabel = "Release to commit"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.4 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 8, CL-5/CL-8) — the shield (active session). The
+    // `tithe.session.timerStyle` comparison toggle is retired in this same
+    // task (CL-5: "the dial is the only style now"). D10 register applies
+    // (see `SetTerms`'s header above). Swept in `CoreLoopCopyTests`.
+    enum Shield {
+        /// Fallback session-name eyebrow. No per-session name is threaded
+        /// through `SessionService` yet — the pre-rebuild `ActiveSessionView`
+        /// documented the exact same gap ("Ad-hoc sessions carry no name yet
+        /// [...]; a neutral eyebrow stands in for the mock's title") and used
+        /// this same string. Every session reads this default until session
+        /// naming is wired end to end (a separate lane — plumbing a name
+        /// through every `startSession` call site, presets, schedules, and
+        /// calendar triggers is not this task's scope).
+        static let defaultSessionName = "In session"
+
+        /// TEMPLATE pin (spec §4.4, comp verbatim: "Redirecting to
+        /// {{ pathName }}", no trailing period) — `path` is live destination
+        /// data (the member's named account / chosen charity / fitness
+        /// label), never a fixed mock string (spec §8).
+        static func redirectingTo(path: String) -> String {
+            "Redirecting to \(path)"
+        }
+
+        /// `CountdownDial`'s caption (spec §4.4).
+        static let dialSubtitle = "left to reclaim"
+
+        /// Filled primary control — no-op affirm + soft haptic (spec §4.4).
+        static let stayFocused = "Stay focused"
+
+        /// Quiet secondary control — routes to `requestUnlockOptions()`
+        /// (spec §4.4/§4.5).
+        static let unlockOptions = "Unlock options"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.5 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 9, CL-3/CL-4) — commitUnlock ("Ending it
+    // early"), the exit chain's new leading gate (`.earlyExitUnlock`). D10
+    // register applies (see `SetTerms`'s header above). Swept in
+    // `CoreLoopCopyTests`.
+    //
+    // ABSOLUTE, spec §8: no currency figure of any kind may ever render on
+    // this screen — the cost only appears after the member has decided to
+    // leave, later in the chain (exitConfirm, §4.7). `CoreLoopCopyTests`
+    // carries a DEDICATED tripwire for this block (a string-inventory sweep
+    // plus a source-scan of `CommitUnlockView.swift`), separate from and in
+    // addition to the D10 banned-vocabulary sweep every other block gets.
+    // pending review
+    enum CommitUnlock {
+        /// Eyebrow under the hero elapsed figure — spec §4.5.
+        static let reclaimedSoFarEyebrow = "Reclaimed so far"
+
+        /// The screen's one headline — spec §4.5, verbatim.
+        static let headline = "This is what keeping it up looks like."
+
+        /// The two projection tiles' eyebrows — spec §4.5. Their FIGURES
+        /// (the elapsed reclaimed time projected across 4 and 52 weeks) are
+        /// live session data rendered through `TitheType.fmtDur`, never a
+        /// fixed string — see `CommitUnlockView`'s own doc comment for the
+        /// exact arithmetic.
+        static let monthTileEyebrow = "A month of this"
+        static let yearTileEyebrow = "A year of this"
+
+        /// TEMPLATE pin (spec §4.5, comp verbatim) — `year` is the SAME live
+        /// figure the year tile renders (the elapsed reclaimed time × 52
+        /// weeks, through `TitheType.fmtDur`), never a fixed example string.
+        static func yearLine(year: String) -> String {
+            "\(year) a year is a language begun, an instrument learnt, a body retrained. One evening a week does that."
+        }
+
+        /// Filled primary control — spec §4.5/CL-4 — routes to
+        /// `SessionService.keepReclaiming()`.
+        static let keepReclaimingCTA = "Keep reclaiming"
+
+        /// Quiet secondary control — spec §4.5/CL-4 — routes to
+        /// `SessionService.endNow()`.
+        static let endNowCTA = "End now"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.6 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 10) — exitPending, gate 2 of the exit chain
+    // (`EarlyExitDecisionView`, `SessionService.phase == .earlyExitPending`).
+    // D10 register applies (see `SetTerms`'s header above). Swept in
+    // `CoreLoopCopyTests`.
+    // pending review
+    enum ExitPending {
+        /// Eyebrow under the time-left hero figure — spec §4.6, verbatim.
+        /// Stored lowercase deliberately: the view caps-renders it with
+        /// `.textCase(.uppercase)` rather than `.uppercased()`, so VoiceOver
+        /// reads the words themselves rather than a spelled-out all-caps
+        /// string — this pin therefore checks the STORED sentence-case
+        /// value, not the rendered glyphs.
+        static let stillYoursEyebrow = "still yours"
+
+        /// The screen's one headline — spec §4.6, verbatim.
+        static let headline = "What will you spend it on?"
+
+        /// Filled primary control — spec §4.6 — routes to
+        /// `SessionService.reapplyShields()`.
+        static let keepGoingCTA = "Keep going"
+
+        /// `HoldToConfirm`'s label, sentence case (spec §4.6) — a 900ms hold
+        /// fires `SessionService.confirmEarlyExit()`, which itself already
+        /// branches wellbeing to `.fitnessExitDecision` vs. everything else
+        /// to `.earlyExitConfirm` (unchanged this task — `SessionService`
+        /// owns that routing, not this screen).
+        static let holdToStepAwayLabel = "Hold to step away"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.7 (Task 10) — exitConfirm, the exit
+    // chain's money gate (`ExitConfirmView`,
+    // `SessionService.phase == .earlyExitConfirm`). Wellbeing never reaches
+    // this screen — `confirmEarlyExit()` routes it to `.fitnessExitDecision`
+    // before `.earlyExitConfirm` is ever set (re-asserted in
+    // `SessionServiceTests`, unchanged by this task) — so every string below
+    // is a MONEY-path line; there is no fitness variant to author here. D10
+    // register applies. Swept in `CoreLoopCopyTests`.
+    // pending review
+    enum ExitConfirm {
+        /// Eyebrow above the amount hero figure — spec §4.7, verbatim. Same
+        /// caps-via-`.textCase` convention as `ExitPending.stillYoursEyebrow`
+        /// above (see that constant's doc comment) — stored sentence case.
+        static let dueEyebrow = "Your Tithe is due"
+
+        /// Future-path headline, TEMPLATE pin (spec §4.7's own example is the
+        /// `.savings` case, "Into your savings, moved by you."). `destination`
+        /// is `OnboardingState.destinationType.label` ("savings" /
+        /// "investments") — the SAME differentiation
+        /// `CopyBank.Obligation.breakMomentLine(destination:)` already draws
+        /// on this exact property elsewhere in the app, kept here rather than
+        /// hardcoding the spec's literal "savings" example. Both cases are
+        /// pinned in `CoreLoopCopyTests`.
+        static func futureHeadline(destination: String) -> String {
+            "Into your \(destination), moved by you."
+        }
+
+        /// Cause-path headline, TEMPLATE pin (spec §4.7, verbatim) — `cause`
+        /// is the member's own live chosen charity name, never a fixed mock
+        /// string (spec §8).
+        static func causeHeadline(cause: String) -> String {
+            "To \(cause), given by you."
+        }
+
+        /// Filled primary control — spec §4.7 — fires
+        /// `TitheHaptics.moneyConfirm()` then
+        /// `SessionService.confirmTitheAndExit()`, the point of no return:
+        /// the EXISTING `ConsequenceService` `.owed` recording path,
+        /// unchanged (spec §8 — the witness engine is untouchable).
+        static let moveAndStepAwayCTA = "Move it and step away"
+
+        /// Quiet secondary control — spec §4.7 — routes to
+        /// `SessionService.reapplyShields()`.
+        static let goBackCTA = "Go back"
+    }
+
+    // ============================================================
+    // Verbatim-locked against spec §4.8 (`.planning/specs/2026-08-29-core-loop-
+    // rebuild-design.md`, Task 11) — sessionComplete ("Reclaimed in full"),
+    // `SessionCompleteView.body` for `SessionService.phase == .completed`.
+    // D10 register applies (see `SetTerms`'s header above) — "window" doubly
+    // so: this task's own vocabulary-completion pass (spec §5) purges the
+    // last two member-facing uses of that word, and `expiredFallback` below
+    // is one of the two. Swept in `CoreLoopCopyTests`.
+    //
+    // `headline(duration:)` and `sub` lock ONLY the `.completed` variant —
+    // the other three terminals this same screen renders (`.earlyExit` /
+    // `.fitnessConsequenceCompleted` / `.fitnessConsequenceExpired`) keep
+    // their existing, already-reviewed copy authored inline in
+    // `SessionCompleteView`'s own switches (`Cleared.` / `Carried.` /
+    // `Your tithe\nis due.` and their detail lines) — unchanged by this task,
+    // per the brief's "body replaced, file reused... service wiring kept."
+    //
+    // `expiredFallback` and the Screen Time permission line
+    // (`CopyBank.ScreenTimeFailure.cancelledHeadline`, above) are the LAST
+    // two member-facing "window" strings (spec §5) — both controller drafts;
+    // founder may reword at the pre-merge gate, pins updated then.
+    // pending review
+    enum SessionComplete {
+        /// TEMPLATE pin (spec §4.8, verbatim) — `duration` is the session's
+        /// own `TitheType.fmtDur`-formatted elapsed time, never a fixed
+        /// example string (spec §8).
+        static func headline(duration: String) -> String {
+            "\(duration) reclaimed."
+        }
+
+        /// The screen's one sub line (spec §4.8, verbatim) — `.completed` only.
+        static let sub = "Finished on its own. Nothing is due."
+
+        /// CTA (spec §4.8) — routes to `SessionService.returnToIdle()`, the
+        /// same dismiss path the prior "Return" button called.
+        static let doneCTA = "Done"
+
+        /// The `.fitnessConsequenceExpired` no-debt fallback (spec §5
+        /// vocabulary completion) — replaces "The window closed. The gap
+        /// carries forward." ¹Controller draft; founder may reword at the
+        /// pre-merge gate — pin updated then.
+        static let expiredFallback = "The time closed. The gap carries forward." // pending review¹
     }
 
 }

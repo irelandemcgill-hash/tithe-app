@@ -211,10 +211,15 @@ final class FocusAuthorizationFailureSeamTests: XCTestCase {
     /// and the lead no longer restates it. The pin stays a pin — this is a
     /// deliberate update to it, not its removal, and the cause-specific buckets
     /// below are untouched.
+    ///
+    /// PIN UPDATE (core-loop rebuild Task 11, spec §5 vocabulary completion):
+    /// "...protect your window." → "...protect your time." — the last
+    /// member-facing "window" string on the permission surfaces. Also pinned
+    /// in `CoreLoopCopyTests.testScreenTimePermissionLineNoLongerSaysWindow`.
     func testCancelledCopyMatchesTheSpecDirection() {
         XCTAssertEqual(
             CopyBank.ScreenTimeFailure.headline(for: .cancelled),
-            "Tithe needs Screen Time access to protect your window."
+            "Tithe needs Screen Time access to protect your time."
         )
         XCTAssertFalse(
             CopyBank.ScreenTimeFailure.body(for: .cancelled)

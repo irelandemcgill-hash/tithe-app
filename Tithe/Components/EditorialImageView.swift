@@ -115,13 +115,19 @@ struct EditorialImageView<Content: View>: View {
                 )
 
                 // 3. The legibility scrim. Painted over ANY image, tuned for
-                //    none of them.
+                //    none of them. `rampAxis` picks the physical edge
+                //    `location: 0` means — every scrim before `.pathBand`
+                //    (commitPaths, Core Loop Rebuild Task 7) paints
+                //    top-to-bottom; `.pathBand`'s ramp is left-to-right (a
+                //    CSS `linear-gradient(90deg, …)`), and painting it as a
+                //    vertical scrim would put the dark end at the wrong edge
+                //    entirely — see `ImagerySlotContract.Scrim.RampAxis`.
                 LinearGradient(
                     stops: contract.scrim.ramp.map {
                         Gradient.Stop(color: ground.opacity($0.alpha), location: $0.location)
                     },
-                    startPoint: .top,
-                    endPoint: .bottom
+                    startPoint: scrimStartPoint,
+                    endPoint: scrimEndPoint
                 )
                 .accessibilityHidden(true)
 
@@ -148,9 +154,24 @@ struct EditorialImageView<Content: View>: View {
     /// (The clip is SwiftUI layout and therefore review-only per the house
     /// convention; the band it enforces — 0.14...0.46 — IS pinned, in
     /// `ImageryScrimTests`.)
+    ///
+    /// Only applies to `.topToBottom` scrims (every case before `.pathBand`).
+    /// The height-based formula below (`1 - band.upperBound`) reads
+    /// `photographicBand` as a VERTICAL exempt range, which is what it is for
+    /// every one of those — but `.pathBand`'s own `photographicBand`
+    /// (`0.283...1.0`) is a HORIZONTAL fraction (spec §4.2's left-to-right
+    /// ramp), and running it through this same height formula computed
+    /// `band.upperBound == 1.0` -> a literal ZERO-HEIGHT content frame,
+    /// silently clipping `CommitPathsView`'s band caption/destination/dot
+    /// entirely off every band (caught on-simulator during Task 7
+    /// verification — the caption never rendered). `.pathBand`'s own call
+    /// site (`CommitPathsView.bandContent`) already places its text
+    /// bottom-leading and its selected dot at the trailing edge itself, so
+    /// `.leftToRight` needs no enforcement clip here at all — it just passes
+    /// `content()` through.
     @ViewBuilder
     private var placedContent: some View {
-        if let band = contract.scrim.photographicBand {
+        if let band = contract.scrim.photographicBand, contract.scrim.rampAxis == .topToBottom {
             GeometryReader { geo in
                 content()
                     .frame(
@@ -215,6 +236,16 @@ struct EditorialImageView<Content: View>: View {
     private func naturalScale(natural: CGSize, box: CGSize) -> CGFloat {
         guard natural.width > 0, natural.height > 0 else { return 1 }
         return max(box.width / natural.width, box.height / natural.height)
+    }
+
+    /// Where the scrim's `location: 0` stop paints — the top edge for every
+    /// axis before `.pathBand`, the left edge for `.pathBand` itself.
+    private var scrimStartPoint: UnitPoint {
+        contract.scrim.rampAxis == .leftToRight ? .leading : .top
+    }
+
+    private var scrimEndPoint: UnitPoint {
+        contract.scrim.rampAxis == .leftToRight ? .trailing : .bottom
     }
 }
 

@@ -518,6 +518,16 @@ final class CalendarService: ObservableObject {
         status != .canceled && status != .tentative
     }
 
+    /// EKEvent.title arrives as an implicitly-unwrapped optional, and a
+    /// genuinely untitled event is real (not just a theoretical nil case) —
+    /// this is the ONE place that raw value is read, so every display
+    /// surface downstream (the sessionSetup calendar-suggestion card) gets a
+    /// safe, non-blank subject rather than each guarding it separately.
+    static func eventTitle(from rawTitle: String?) -> String {
+        let trimmed = (rawTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "An event" : trimmed
+    }
+
     /// Events overlapping [now, now + `minutes`]. The 15-minute horizon is the
     /// DETECTION window (D19): an event found here gets its heads-up staged
     /// and its event-time start registered — the session itself starts when
@@ -542,6 +552,7 @@ final class CalendarService: ObservableObject {
                 CalendarEventProxy(
                     eventIdentifier: $0.eventIdentifier,
                     calendarTitle: $0.calendar.title,
+                    eventTitle: Self.eventTitle(from: $0.title),
                     startDate: $0.startDate,
                     endDate: $0.endDate
                 )

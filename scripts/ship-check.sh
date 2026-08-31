@@ -1172,7 +1172,17 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 #   record, localCount read migration, and purge-without-prior-telemetry-call
 #   (the purge migrates first, same structural guarantee as above).
 #   Floor 1153 -> 1158 in the same commit that adds the tests.
-MIN_IOS_TESTS=1158
+# 2026-08-30 core-loop rebuild (T1-T12): full suite re-baselined via
+#   xcresulttool test-results summary (authoritative, not grep) — 1295 total
+#   (1291 passed, 4 skipped, 0 failed). Floor 1147 -> 1295.
+# 2026-08-30 core-loop fix wave (route screen grounds through TitheDark
+#   tokens + shared radial): +7 CoreLoopDesignTokenTests hex pins for the
+#   new gateGround/photoGround/radial-stop tokens — xcresulttool test-results
+#   summary — 1302 total (1298 passed, 4 skipped, 0 failed). Floor 1295 -> 1302.
+# 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
+#   one tree; floor re-baselined from the MERGED suite's xcresulttool total
+#   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
+MIN_IOS_TESTS=1313
 MIN_BACKEND_TESTS=99
 
 FAILED=0

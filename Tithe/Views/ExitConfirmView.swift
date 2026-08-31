@@ -1,174 +1,155 @@
 import SwiftUI
 
-// MARK: - ExitConfirmView (UI 2.0 — "14 Exit confirm", cream ground)
+// MARK: - ExitConfirmView (exitConfirm — core-loop rebuild Task 10,
+// spec §4.7, gate 3 / the money gate of the exit chain)
 //
-// The financial gate of the two-gate early-exit flow. Shown for
-// SessionService.phase == .earlyExitConfirm — AFTER the user slid to "Step away"
-// on 13, BEFORE any money moves. The exact consequence is named in the lone
-// oxblood numeral; "Confirm and step away" is the point of no return
-// (confirmTitheAndExit), "Go back" resumes the session (reapplyShields).
-// Nothing has been charged or recorded until "Confirm and step away".
-
+// Shown when `SessionService.phase == .earlyExitConfirm` — reached only
+// after `EarlyExitDecisionView`'s `HoldToConfirm` fires on a MONEY path
+// (`confirmEarlyExit()` routes wellbeing to `.fitnessExitDecision` instead,
+// before `.earlyExitConfirm` is ever set — unchanged this task, re-asserted
+// in `SessionServiceTests`). Body fully replaced (file reused): the prior
+// cream-ground "14 Exit confirm" (fixed/scrolling amount reveal, oxblood
+// numeral, Every.org settlement copy) is gone; this is the dark money-gate
+// screen the spec locks instead, and the amount is the FIRST time any
+// dollar figure appears anywhere in the exit chain (commitUnlock is
+// explicitly currency-free, spec §8).
+//
+// Nothing has moved yet. Two ways off this screen, and only these two:
+//   - Filled "Move it and step away" → `TitheHaptics.moneyConfirm()` then
+//     `sessionService.confirmTitheAndExit()` — the SAME point-of-no-return
+//     call the prior "Confirm and step away" made, so its exact path into
+//     `ConsequenceService`'s `.owed` recording (spec §8: the witness engine
+//     is untouchable) is unchanged, call for call.
+//   - Quiet "Go back" → `sessionService.reapplyShields()`, the same resume
+//     path the prior "Go back" used.
 struct ExitConfirmView: View {
 
     @EnvironmentObject var sessionService: SessionService
     @EnvironmentObject var onboardingState: OnboardingState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// The money numeral lands as a deliberate focal beat — scales in from 0.96
-    /// and resolves out of a brief blur (never from nothing), drawing the eye to
-    /// the consequence. Visual only; the settle logic is unchanged.
-    @State private var amountShown = false
+    var body: some View {
+        ZStack {
+            TitheDark.gateGround.ignoresSafeArea()
+            ExitGateGrain()
 
-    /// "$5.00" — the precise amount, two decimals (this is the money moment).
-    private var amountText: String {
-        String(format: "$%.2f", onboardingState.titheAmount)
-    }
-
-    /// Trailing label beside the amount, method-aware.
-    private var destinationTrailer: String {
-        switch onboardingState.selectedMethod {
-        case .future:
-            // The member's own name for the destination, when she has named
-            // it (founder-approved display wiring, 2026-07). Fallback is the
-            // shipped line, verbatim — members who never name see no change.
-            if let name = OnboardingStore().loadDestinationName() {
-                return "to\n\(name)"
+            ExitGateBody {
+                heroBlock
+            } headline: {
+                headlineText
+            } controls: {
+                controls
             }
-            return "to your\nFuture"
-        case .cause:  return "to\n\(onboardingState.selectedCharity?.name ?? "your cause")"
-        default:      return ""
         }
+        .showThirds()
     }
 
-    /// Settlement copy, method-aware.
-    ///
-    /// Enumerated exhaustively rather than `default:`-ed so a fourth method has to
-    /// be given a line here instead of silently inheriting someone else's.
-    private var settleCopy: String {
+    private var headlineText: some View {
+        Text(headline)
+            .font(TitheType.statement38)
+            .foregroundColor(TitheDark.ink)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 320)
+    }
+
+    // MARK: - Hero block (the amount + eyebrow, spec §4.7 / plan §3)
+    //
+    // This screen only ever renders a money path (see file header) — the
+    // amount format matches every other money figure in this dark type
+    // scale's family (`CopyBank.CommitReview.setValueMoney`,
+    // `SessionSetupView.heroBigValueText`): whole dollars, no cents, since
+    // the stake itself is set in whole-dollar steps (`StakeSliderModel`).
+    private var heroBlock: some View {
+        VStack(spacing: 12) {
+            Text(amountText)
+                .font(TitheType.display68)
+                .tracking(TitheType.Tracking.display68)
+                .monospacedDigit()
+                .foregroundColor(TitheDark.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+
+            Text(CopyBank.ExitConfirm.dueEyebrow)
+                .textCase(.uppercase)
+                .font(TitheType.eyebrow11)
+                .tracking(TitheType.Tracking.eyebrow11)
+                .foregroundColor(TitheDark.ink.opacity(0.52))
+        }
+        // One accessible element ("$25, your tithe is due") — same posture
+        // `EarlyExitDecisionView.heroBlock`/`CommitUnlockView.heroBlock`
+        // already take for their own eyebrow/value pairing.
+        .accessibilityElement(children: .combine)
+    }
+
+    private var amountText: String {
+        "$\(Int(onboardingState.titheAmount))"
+    }
+
+    // MARK: - Headline by path (spec §4.7 — TEMPLATE, live destination data)
+
+    /// Enumerated exhaustively rather than `default:`-ed, same discipline
+    /// `settleCopy` took in the prior implementation — a fourth method has
+    /// to be given a line here instead of silently inheriting someone
+    /// else's. `.wellbeing`/`.none` are unreachable (see file header): empty
+    /// rather than invented, so a routing bug surfaces as a blank headline
+    /// instead of a lie about where money is going.
+    private var headline: String {
         switch onboardingState.selectedMethod {
         case .future:
-            // Slice 5 (S5-9): the honest line the 2026-07-31 comment deferred
-            // until the witness flow existed. The member is the mover.
-            return CopyBank.Obligation.breakMomentLine(destination: onboardingState.destinationType.label)
+            return CopyBank.ExitConfirm.futureHeadline(destination: onboardingState.destinationType.label)
         case .cause:
-            // Was "Goes to your chosen cause in 1 to 3 business days." Nothing takes
-            // days: Every.org resolves through the deep link during the session, and
-            // ConsequenceService records `.owed` if the member has not finished
-            // inside five minutes (donationTimeoutInterval = 300). The old line also
-            // contradicted ConsequenceConfirmationView — "the donation is complete."
-            // on the very next screen — leaving members waiting days for a
-            // confirmation they had already been given.
-            return "You'll finish this with Every.org in a moment. It's done as soon as you are."
+            let cause = onboardingState.selectedCharity?.name ?? "your cause"
+            return CopyBank.ExitConfirm.causeHeadline(cause: cause)
         case .wellbeing, .none:
-            // Unreachable. Wellbeing never reaches the money exit screen: it routes
-            // through FitnessExitDecisionView, where breaking a session rolls the
-            // fitness goal forward instead of moving money (founder-confirmed
-            // 2026-07-31). This previously fell into `default:` and promised "Your
-            // tithe is on its way… when it settles" — a settlement that would never
-            // happen, on a path where no money exists. Empty rather than invented,
-            // matching `destinationTrailer` above.
             return ""
         }
     }
 
-    var body: some View {
-        ZStack {
-            AppGradient.creamWarm.ignoresSafeArea()
+    // MARK: - Controls (spec §4.7)
+    //
+    // The filled CTA renders sentence case (NOT `.textCase(.uppercase)`), a
+    // deliberate deviation from every other filled pill in the core-loop
+    // family (`CommitUnlockView.keepReclaimingCTA`, `EarlyExitDecisionView.
+    // keepGoingCTA`, `ActiveSessionView.stayFocused`, all of which the v2
+    // node itself renders in tracked caps) — founder-gate-2 §6 flagged this
+    // exact screen's CTA as capped when the node renders "Move it and step
+    // away" sentence case; verified directly against the node (fix-wave
+    // micro-round, 2026-08-30). `SessionCompleteView.doneCTA` carries the
+    // identical correction for the same reason. No CopyBank string changed
+    // — the pin still holds "Move it and step away"; this is rendering-only.
 
-            // Scroll container (2026-07-06 QA finding 1): at AX5 the fixed
-            // layout clipped BOTH actions off-screen — a member at the largest
-            // type size could neither confirm nor decline on the money screen.
-            // minHeight pins the content to the viewport at standard sizes so
-            // the Spacers keep today's exact composition (basedOnSize = no
-            // scroll, no bounce there); at accessibility sizes the content
-            // grows past the viewport and simply scrolls.
-            GeometryReader { geo in
-                ScrollView(showsIndicators: false) {
-                    exitConfirmContent
-                        .frame(minHeight: geo.size.height)
-                }
-                .scrollBounceBehavior(.basedOnSize)
+    private var controls: some View {
+        VStack(spacing: 10) {
+            Button {
+                TitheHaptics.moneyConfirm()
+                sessionService.confirmTitheAndExit()
+            } label: {
+                Text(CopyBank.ExitConfirm.moveAndStepAwayCTA)
+                    .font(TitheType.ctaLabel15)
+                    .foregroundColor(TitheDark.inkOnBlue)
+                    .frame(maxWidth: .infinity, minHeight: 58)
+                    .background(TitheDark.blue, in: Capsule())
             }
-        }
-        .onAppear {
-            guard !amountShown else { return }
-            if reduceMotion { amountShown = true; return }
-            // The number arrives a beat after the screen settles — deliberate,
-            // matching the gravity of the money moment (drawer curve, slow).
-            withAnimation(AppMotion.cover.delay(0.3)) { amountShown = true }
-        }
-    }
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
+            .accessibilityHint("Moves \(amountText) and ends your session")
 
-    private var exitConfirmContent: some View {
-            VStack(alignment: .leading, spacing: 0) {
-                AppText.displayTitle("Your tithe is due.")
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, Space.top)
-
-                Spacer()
-
-                // The amount — the lone oxblood accent. At accessibility text
-                // sizes the baseline HStack would collide/clip (a fixed 56pt
-                // numeral beside an unbounded destination), so the layout goes
-                // vertical there (2026-07 hardening, founder-approved batch).
-                let amountLayout = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
-                amountLayout {
-                    Text(amountText)
-                        .font(.custom(AppFont.blackFace, size: 56))
-                        .tracking(-1.0)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .foregroundColor(AppColor.oxblood)
-                    Text(destinationTrailer)
-                        .font(AppFont.bodySmall)
-                        .foregroundColor(AppColor.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .scaleEffect(amountShown ? 1 : 0.96, anchor: .leading)
-                .blur(radius: amountShown ? 0 : 5)
-                .opacity(amountShown ? 1 : 0)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(amountText) \(destinationTrailer.replacingOccurrences(of: "\n", with: " "))")
-
-                Text(settleCopy)
-                    .font(AppFont.body)
-                    .foregroundColor(AppColor.ink62)
-                    .lineSpacing(5)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 320, alignment: .leading)
-                    .padding(.top, 18)
-
-                Text("You set this price. We're just keeping your word.")
-                    .font(AppFont.body)
-                    .foregroundColor(AppColor.ink)
-                    .lineSpacing(5)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 320, alignment: .leading)
-                    .padding(.top, 18)
-
-                Spacer()
-
-                SolidPill(title: "Confirm and step away") {
-                    sessionService.confirmTitheAndExit()
-                }
-                .accessibilityHint("Moves \(amountText) and ends your session")
-
-                QuietAction(title: "Go back") {
-                    sessionService.reapplyShields()
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, Space.xs)
-                .padding(.bottom, Space.xxl)
+            Button {
+                TitheHaptics.tap()
+                sessionService.reapplyShields()
+            } label: {
+                Text(CopyBank.ExitConfirm.goBackCTA)
+                    .font(TitheType.ctaLabel15)
+                    .foregroundColor(TitheDark.ink.opacity(0.78))
+                    .padding(.vertical, 14)
+                    .padding(.horizontal, 20)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Space.xl)
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+            .accessibilityHint("Resumes the session")
+        }
     }
 }
+
+// MARK: - Preview
 
 #Preview {
     ExitConfirmView()

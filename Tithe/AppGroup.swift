@@ -219,9 +219,12 @@ enum AppGroup {
         static let membershipRevoked = "tithe.permission.membershipRevoked"
 
         // MARK: Shield (Phase 5)
-
-        /// String — rotating motivational quote written at session start, read by ShieldConfigExtension.
-        static let shieldQuote = "tithe.shield.quote"
+        //
+        // `tithe.shield.quote` (the rotating session-start quote) lived here until
+        // 2026-08-30: Task 12 of the core-loop rebuild (spec §4.9) moved the shield
+        // to fixed copy in `ShieldCopy.swift`, so the key lost its only reader and
+        // the SessionService write was removed with it. Any stale value from an
+        // older build is swept by `AppGroupPurge` (prefix-based) on deletion.
 
         /// String (DeviceActivityName rawValue) — which activity applied the current
         /// shields. Written by DeviceActivityMonitorExtension on intervalDidStart when

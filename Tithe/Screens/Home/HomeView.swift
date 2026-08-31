@@ -104,6 +104,7 @@ struct HomeView: View {
     @EnvironmentObject var focusAuthService: FocusAuthorizationService
     @EnvironmentObject var subscriptionService: SubscriptionService
     @EnvironmentObject var settlementService: SettlementService
+    @EnvironmentObject var calendarService: CalendarService
     @ObservedObject var healthKit: HealthKitService
 
     @Environment(\.modelContext) private var modelContext
@@ -1170,10 +1171,16 @@ private extension HomeView {
     }
 
     var setupCover: some View {
-        SessionSetupView()
+        // Task 7 of the core-loop rebuild (spec §5): the setup cover now
+        // hosts the three-step flow (sessionSetup → commitPaths →
+        // commitReview) instead of `SessionSetupView` directly. The four
+        // environment objects are unchanged — `SetupFlowView`'s child steps
+        // read them exactly as `SessionSetupView` always has.
+        SetupFlowView()
             .environmentObject(sessionService)
             .environmentObject(onboardingState)
             .environmentObject(focusAuthService)
+            .environmentObject(calendarService)
     }
 
     var activeCover: some View {
@@ -1318,5 +1325,6 @@ private extension HomeView {
             .environmentObject(SessionService())
             .environmentObject(FocusAuthorizationService())
             .environmentObject(SubscriptionService())
+            .environmentObject(CalendarService())
     }
 }
