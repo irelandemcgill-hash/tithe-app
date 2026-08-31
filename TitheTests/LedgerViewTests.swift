@@ -1,5 +1,7 @@
 import XCTest
 @testable import Tithe
+import SwiftUI
+import UIKit
 
 // MARK: - LedgerViewTests
 //
@@ -181,15 +183,110 @@ final class LedgerViewTests: XCTestCase {
     }
 
     /// Control. R2 changed the FITNESS vocabulary and nothing else — a money row that
-    /// owes dollars still says so, in the destructive color, because that one really
-    /// is an unpaid obligation with no window resolving it.
+    /// owes dollars still says "Outstanding" (the label vocabulary is untouched here;
+    /// the Aug 30 audit's color neutralization is pinned separately below —
+    /// `.owed` keeps its CASE name as the "outstanding money obligation" role, it is
+    /// only the ROLE's rendered color that stopped being destructive red).
+    ///
+    /// `.pending` ("In progress") is a live, in-flight money row — the audit lock's
+    /// "Pending in baby blue" — so its TONE splits out of `.neutral` into its own
+    /// `.pending` case (Aug 30 audit).
     func testMoneyRowsKeepTheOwedVocabularyAndTone() {
         for method in [TitheMethod.future, .cause] {
             XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .owed, isSettled: false), "Outstanding")
             XCTAssertEqual(LedgerView.outcomeTone(method: method, outcome: .owed, isSettled: false), .owed)
             XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .pending, isSettled: false), "In progress")
-            XCTAssertEqual(LedgerView.outcomeTone(method: method, outcome: .pending, isSettled: false), .neutral)
+            XCTAssertEqual(
+                LedgerView.outcomeTone(method: method, outcome: .pending, isSettled: false), .pending,
+                "Aug 30 audit: 'In progress' is the watching state — it gets its own baby-blue tone, not the plain neutral"
+            )
             XCTAssertEqual(LedgerView.outcomeLabel(method: method, outcome: .expired, isSettled: false), "Expired")
+            XCTAssertEqual(
+                LedgerView.outcomeTone(method: method, outcome: .expired, isSettled: false), .neutral,
+                "expired is a closed window, not a watching state — it stays on the plain neutral/cream tone"
+            )
+        }
+    }
+
+    // MARK: - OutcomeTone.color — status neutralization (Aug 30 audit)
+    //
+    // Audit lock (2026-08-30): "status colors neutralized — Pending in baby blue,
+    // everything else cream (no green-success/amber)". The tests above pin the
+    // ROLE (the case name) each outcome resolves to; these pin the underlying
+    // COLOR each role renders, because a role rename alone cannot catch a color
+    // regression inside an unchanged case (e.g. `.owed`, which keeps its name and
+    // silently changes what it renders).
+    //
+    // `TitheColors.*` are computed vars that build a fresh `Color(UIColor{…})` on
+    // every access (see the `OutcomeTone` doc comment in LedgerView.swift), so two
+    // reads of the same token are not `==` — resolved RGBA (the `BrandFontTests`
+    // idiom) is the only reliable comparison.
+
+    private func resolved(_ color: Color, _ style: UIUserInterfaceStyle) -> String {
+        let ui = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        func c(_ v: CGFloat) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X @%.2f", c(r), c(g), c(b), min(max(a, 0), 1))
+    }
+
+    /// tone -> (light, dark) resolved RGBA. `.pending` is the one role that keeps a
+    /// color identity (skye, the audit's "baby blue") — every other role renders on
+    /// the cream/ink-faint ladder, which is `TitheColors.settled` / `.carried` /
+    /// `.secondaryText` — never `.success` (green/skye accent) and never
+    /// `.destructive` (rouge).
+    private var toneColorPins: [(LedgerView.OutcomeTone, Color, String, String)] {
+        [
+            (.pending,   TitheColors.skye,          "#A8C8E6 @1.00", "#A8C8E6 @1.00"),
+            (.settled,   TitheColors.settled,       "#8C7E68 @1.00", "#D8D0C4 @0.55"),
+            (.carried,   TitheColors.carried,       "#786A54 @1.00", "#D8D0C4 @0.75"),
+            (.completed, TitheColors.secondaryText, "#4A4744 @1.00", "#8E8B87 @1.00"),
+            (.neutral,   TitheColors.secondaryText, "#4A4744 @1.00", "#8E8B87 @1.00"),
+            (.owed,      TitheColors.secondaryText, "#4A4744 @1.00", "#8E8B87 @1.00"),
+        ]
+    }
+
+    func testOutcomeToneColorsAreNeutralizedPerTheAug30Audit() {
+        for (tone, expected, light, dark) in toneColorPins {
+            XCTAssertEqual(resolved(tone.color, .light), light, "\(tone) light")
+            XCTAssertEqual(resolved(tone.color, .dark), dark, "\(tone) dark")
+            // `expected` documents which named token backs each role, resolved the
+            // same way, so the pin fails at the SOURCE token if `OutcomeTone.color`
+            // and this table's literal hexes ever drift apart independently.
+            XCTAssertEqual(resolved(tone.color, .light), resolved(expected, .light), "\(tone) light matches its named token")
+            XCTAssertEqual(resolved(tone.color, .dark), resolved(expected, .dark), "\(tone) dark matches its named token")
+        }
+    }
+
+    /// The audit's hard edge, named directly: NOTHING in `OutcomeTone` may resolve
+    /// to `.destructive` (rouge) — not even `.owed`, which is the row this ruling
+    /// exists for.
+    func testNoOutcomeToneEverResolvesToDestructive() {
+        for tone: LedgerView.OutcomeTone in [.settled, .carried, .completed, .neutral, .owed, .pending] {
+            for style: UIUserInterfaceStyle in [.light, .dark] {
+                XCTAssertNotEqual(
+                    resolved(tone.color, style), resolved(TitheColors.destructive, style),
+                    "\(tone) must not render the destructive rouge (\(style))"
+                )
+            }
+        }
+    }
+
+    /// The cream-ladder roles (everything except the deliberately-still-colored
+    /// `.pending`) must not route through `.success` — the green/skye "celebration"
+    /// role the audit banned. `.pending` is excluded: it is intentionally
+    /// `TitheColors.skye` (the audit's "baby blue"), which happens to equal
+    /// `.success`'s DARK-mode value by coincidence (`.success` composites skye in
+    /// dark, skyeDeep in light) — that overlap is not a route through the success
+    /// semantic, so it is not what this pin is guarding against.
+    func testCreamLadderTonesNeverResolveToSuccess() {
+        for tone: LedgerView.OutcomeTone in [.settled, .carried, .completed, .neutral, .owed] {
+            for style: UIUserInterfaceStyle in [.light, .dark] {
+                XCTAssertNotEqual(
+                    resolved(tone.color, style), resolved(TitheColors.success, style),
+                    "\(tone) must not render the success role (\(style))"
+                )
+            }
         }
     }
 
