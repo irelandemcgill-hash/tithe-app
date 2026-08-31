@@ -14,6 +14,7 @@
 		AAACS801 /* ColdStartAppSelectionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCS801 /* ColdStartAppSelectionCopyTests.swift */; };
 		AAAFP901 /* FuturePhilanthropyRailsCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBFP901 /* FuturePhilanthropyRailsCopyTests.swift */; };
 		AAASS002 /* StatementScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBSS002 /* StatementScreenTests.swift */; };
+		AAACP003 /* CharityPickerPillClearanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCP003 /* CharityPickerPillClearanceTests.swift */; };
 		AAA9AR02 /* AuditResultStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR02 /* AuditResultStoreTests.swift */; };
 		AAA9AR01 /* AuditResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR01 /* AuditResult.swift */; };
 		AAA9AR03 /* AuditResultStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9AR03 /* AuditResultStore.swift */; };
@@ -652,6 +653,7 @@
 		BBBCS801 /* ColdStartAppSelectionCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ColdStartAppSelectionCopyTests.swift; sourceTree = "<group>"; };
 		BBBFP901 /* FuturePhilanthropyRailsCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FuturePhilanthropyRailsCopyTests.swift; sourceTree = "<group>"; };
 		BBBSS002 /* StatementScreenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatementScreenTests.swift; sourceTree = "<group>"; };
+		BBBCP003 /* CharityPickerPillClearanceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CharityPickerPillClearanceTests.swift; sourceTree = "<group>"; };
 		BBB00203 /* Screen3_SignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen3_SignIn.swift; sourceTree = "<group>"; };
 		BBB00204 /* Screen4_Tagline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen4_Tagline.swift; sourceTree = "<group>"; };
 		BBB00205 /* Screen5_Intent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen5_Intent.swift; sourceTree = "<group>"; };
@@ -1357,6 +1359,7 @@
 				BBBCS801 /* ColdStartAppSelectionCopyTests.swift */,
 				BBBFP901 /* FuturePhilanthropyRailsCopyTests.swift */,
 				BBBSS002 /* StatementScreenTests.swift */,
+				BBBCP003 /* CharityPickerPillClearanceTests.swift */,
 				BBBSIT01 /* SignInThresholdTests.swift */,
 				HM100002 /* HomeStateResolverTests.swift */,
 				HM100005 /* HomeCopyTests.swift */,
@@ -1975,6 +1978,7 @@
 				AAACS801 /* ColdStartAppSelectionCopyTests.swift in Sources */,
 				AAAFP901 /* FuturePhilanthropyRailsCopyTests.swift in Sources */,
 				AAASS002 /* StatementScreenTests.swift in Sources */,
+				AAACP003 /* CharityPickerPillClearanceTests.swift in Sources */,
 				AAASIT01 /* SignInThresholdTests.swift in Sources */,
 				HM100012 /* HomeStateResolverTests.swift in Sources */,
 				HM100015 /* HomeCopyTests.swift in Sources */,

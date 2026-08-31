@@ -306,7 +306,32 @@ struct Screen9C_CharityPicker: View {
     var settingsMode: Bool = false
 
     @State private var selection: Charity?
-    @State private var pillClearance: CGFloat = 116
+    // The pill's own measured block height (button + its top/bottom
+    // padding), read via `.onGeometryChange` below and used to inset the
+    // ScrollView's FRAME (not just its content) so the viewport itself
+    // never extends behind the fixed pill.
+    //
+    // Fix (Task 12 gate finding): a bottom padding on the scroll CONTENT
+    // alone only helps once the member has actually scrolled — the last
+    // card's on-screen position is a function of everything ABOVE it
+    // (header + earlier cards), never of trailing padding after it. At
+    // initial render (scroll offset zero) that trailing padding does
+    // nothing, so unscrolled content already tall enough to reach the
+    // pill's fixed screen position renders straight underneath it — which
+    // is exactly what the gate walk caught on the third charity card's
+    // subtitle. Insetting the ScrollView's own frame by the same amount
+    // clips the viewport itself above the pill at every scroll offset,
+    // including zero, which a content-only inset cannot do.
+    //
+    // The default below is a safe upper bound composed from the pill's own
+    // known geometry (TitheSuedeCTA's `.pill` shape is `minH54` per
+    // TitheSuedeBackground.swift, wrapped in this screen's own
+    // `Space.lg`/`Space.xxl` top/bottom padding) plus a breathing-room
+    // margin — safe-area-relative design tokens, not a bare magic pixel
+    // count — and `.onGeometryChange` immediately supersedes it with the
+    // real measured height once layout completes.
+    private static let pillClearanceEstimate: CGFloat = 54 + Space.lg + Space.xxl + Space.md
+    @State private var pillClearance: CGFloat = Screen9C_CharityPicker.pillClearanceEstimate
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -359,9 +384,10 @@ struct Screen9C_CharityPicker: View {
                         }
                     }
                     .padding(.top, Space.md)
-                    .padding(.bottom, pillClearance)
+                    .padding(.bottom, Space.lg)
                     .animation(AppMotion.dropdown, value: selection?.id)
                 }
+                .padding(.bottom, pillClearance)
             }
             .padding(.horizontal, Space.xl)
 
