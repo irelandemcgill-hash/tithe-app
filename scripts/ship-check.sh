@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1447
+MIN_IOS_TESTS=1463
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1390,6 +1390,30 @@ MIN_BACKEND_TESTS=99
 #   the FamilyActivityPicker-wiring-unchanged pin, and the retired-light-
 #   token sweep). xcresulttool test-results summary: 1447 total (1443
 #   passed, 4 skipped, 0 failed). Floor 1430 -> 1447.
+# 2026-08-31 onboarding-redesign (T9: Future + Philanthropy rails to node
+#   grammar): +16 pins, all NEW, new file FuturePhilanthropyRailsCopyTests.swift
+#   — FutureRailCopyTests: 4 (destination/source headline verbatim pins,
+#   sub capitalization-fix pins, the capitalization-law sweep across all
+#   five new strings, banned-vocab sweep); PhilanthropyCopyTests: 3
+#   (headline verbatim, sub capitalization-fix, banned-vocab sweep);
+#   AmountHeadlineRegressionTests: 2 — protects the 2026-07-31 founder
+#   ruling that keeps Screen9_Amount's headline "What's it worth?" rather
+#   than adopting the node's locked headline (this task's hard constraint
+#   scoped that adoption to "visual treatment only"; flagged for founder
+#   review in task-9-report.md) + a TitheAmountPolicy-still-deferred-to pin;
+#   LinkAccountsCopyAdoptionTests: 5 — CopyBank.FutureRail adoption
+#   source-scan, the WitnessConsent-still-CopyBank-only pin (this task's
+#   named mutant lives here: CopyBank.WitnessConsent.cta temporarily
+#   reworded -> WitnessConsentCopyTests.testTheFounderLinesArePinnedVerbatim
+#   died, reverted byte-identical, verified live), the commitment-checkbox-
+#   wiring-unchanged pin, the 62fc293 token-fetch-error-arm survival pin,
+#   and the skip-button-still-routes-through-OnboardingState pin;
+#   CharityPickerCopyAdoptionTests: 2 — CopyBank.Philanthropy adoption
+#   (scoped to the Screen9C_CharityPicker struct body specifically, since
+#   MethodSwitcherSheet in the same file legitimately keeps the shipped
+#   "Choose your cause." literal, out of this task's scope) + the fork
+#   struct undisturbed pin. xcresulttool test-results summary: 1463 total
+#   (1459 passed, 4 skipped, 0 failed). Floor 1447 -> 1463.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
