@@ -3,13 +3,12 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** Land the founder-approved Aug 30 audit rulings (R-V2-1..4) on their SHIPPED
-surfaces: the Manifesto cold-open CTA, Ledger status-color neutralization, the fitness
-exit escape label, and the full removal of the Clarity "Habits" module — plus the
-documentation that routes every remaining locked change to its owning future slice.
+**Goal:** Land the founder-approved Aug 30 audit rulings (R-V2-1..4, as amended 2026-08-31) on their SHIPPED
+surfaces: the Manifesto cold-open CTA, Ledger status-color neutralization, and the
+fitness exit escape label — plus the documentation that routes every remaining locked change to its owning future slice.
 
-**Architecture:** Copy/pin swaps on three shipped surfaces; one large module removal
-with a SwiftData schema stage; docs. No new systems.
+**Architecture:** Copy/pin swaps on three shipped surfaces; docs. No new systems.
+(Task 4, the Habits removal, was STRUCK by founder override 2026-08-31 — see Task 4.)
 
 **Spec:** The v2 bundle's audit (`scratchpad/design-drop-2026-08-30/design_handoff_tithe_app/feedback.md`,
 the two Aug 30 sections) + founder rulings R-V2-1..4 (quotable: "approved on all four
@@ -103,54 +102,22 @@ tests; add the pin if none exists).
 - [ ] **Step 3 — mutant:** revert label — pin dies. Restore. Commit
       `fix(fitness): exit escape reads Keep reclaiming (Aug 30 audit)`.
 
-### Task 4: Remove the Clarity "Habits" module (R-V2-3)
+### Task 4: STRUCK — Habits module stays (founder override, 2026-08-31)
 
-**Files (from verified recon):**
-- Delete: `Tithe/Screens/Habits/HabitsView.swift`, `AddHabitSheet.swift`,
-  `DashboardHabitCard.swift`; `Tithe/Models/HabitCategory.swift`;
-  `Tithe/Services/HabitRecommendationEngine.swift`; the Values Quiz flow
-  (`Tithe/Screens/Quiz/QuizViewModel.swift`, `QuizScreen1_WhatMatters.swift`,
-  `QuizScreen2_StressSources.swift`, `QuizScreen3_Pace.swift`, `QuizScreen4_Results.swift`,
-  `ValuesQuizContainerView.swift`) — it exists solely to feed habit recommendations
-  (QuizViewModel writes `WorthyHabit`/`HabitQuizResponse` directly); flagged as a
-  controller ruling in the ledger, founder may veto at review.
-- Delete tests: `TitheTests/HabitRecommendationEngineTests.swift`,
-  `TitheTests/QuizViewModelTests.swift`, the Habit cases in `TitheTests/SchemaV3Tests.swift`
-  and `TitheTests/ModelContainerLoaderTests.swift:65-82` (retarget the loader test to a
-  surviving model type — do not delete the round-trip coverage itself).
-- Modify: `Tithe/Screens/AuditHistoryView.swift:194` (ClarityHomeView drops the
-  DashboardHabitCard mount and its "Goals" section framing per the audit),
-  `Tithe/Screens/SettingsView.swift:958-977` (remove `habitsSection` — both the
-  HabitsView link and the Retake-values-quiz row), `Tithe.xcodeproj/project.pbxproj`
-  (every entry for the deleted files — 27 "Habit" hits enumerated, plus Quiz files).
-- Schema: `Tithe/Models/SchemaV4.swift:37-39` registers `SchemaV3.WorthyHabit`/
-  `HabitCompletion`/`HabitQuizResponse`. Create **SchemaV5** WITHOUT the three types +
-  a `TitheMigrationPlan` stage V4→V5 (lightweight; dropping entities deletes their
-  rows). SchemaV3 historical definitions stay (migration history). **This deletes
-  member habit data — sanctioned by R-V2-3 ("removed entirely", honest-numbers law);
-  the plan states it plainly and the ledger records it.**
-
-- [ ] **Step 1 — failing tests:** SchemaV5 migration test (seed a V4 container with a
-      WorthyHabit row via the V4 schema, migrate, assert container opens and the type
-      is absent from the live schema) following `TitheMigrationPlanTests`' existing
-      pattern (find it; if none, model on ModelContainerLoaderTests). A source-scan
-      tripwire: no live reference to `HabitsView`/`DashboardHabitCard`/`CuratedHabit`
-      outside SchemaV3's historical namespace. RED (types still referenced).
-- [ ] **Step 2 — remove** in dependency order (mounts → screens → quiz → engine →
-      models/schema), pbxproj entries with each file, compile after each stage.
-- [ ] **Step 3 — GREEN:** migration + tripwire + FULL TitheTests (floor DROPS —
-      deleted test files; re-baseline `MIN_IOS_TESTS` from the run's xcresult total in
-      the same commit, dated comment per ship-check convention). Run `./scripts/ship-check.sh` — PASS.
-- [ ] **Step 4 — mutant:** re-register `WorthyHabit` in SchemaV5 — schema test dies. Restore.
-- [ ] **Step 5 — commit** `feat(clarity)!: remove Habits module + values quiz (R-V2-3, honest-numbers law)`.
+> **Founder ruling (2026-08-31, quotable): "strike task 4 entirely, i do want the habits
+> feature included."** This supersedes the acceptance of the audit's Clarity line under
+> R-V2-3. The Aug 30 audit's "Habits removed entirely" item is now FLAGGED-NOT-ADOPTED;
+> the removal enumeration that stood here is preserved in git history (57abe16) should
+> it ever be revisited. See `.planning/HABITS-FEATURE-HANDOFF.md` for the feature's
+> definition, ethos rationale, and roadmap — and note the v2 prototype's Clarity node
+> must gain a Habits treatment in the next design iteration (it currently omits one).
 
 ### Task 5: Documentation + routing record
 
-**Files:** Modify `.planning/SCREEN-FLOW-MAP-2026-08-26.md` (§2 Clarity row — Habits
-gone; §4 session-loop rewritten to the merged core-loop reality: SetupFlowView three-step
+**Files:** Modify `.planning/SCREEN-FLOW-MAP-2026-08-26.md` (§4 session-loop rewritten to the merged core-loop reality: SetupFlowView three-step
 cover, dial shield, three-gate exit chain with commitUnlock, phases incl.
 `.earlyExitUnlock`), `.planning/SPEC-DELTA-REGISTER-2026-08-11.md` (append dated
-entries: R-V2-1..4 with their quotable grant; the routed onboarding strings verbatim —
+entries: R-V2-1..4 with their quotable grant (R-V2-3 amended 2026-08-31: audit's Habits-removal line FLAGGED-NOT-ADOPTED, founder override — Habits stays); the routed onboarding strings verbatim —
 howItWorks "Step away early and your Tithe moves.", audit "All that apply." + the
 noted-reflection line "You want your mornings back. Nothing is set yet. You set your
 own Tithe.", Permissions "Tithe shields through Screen Time" + "It closes only the apps
@@ -163,13 +130,12 @@ rebuild; the three no-op items).
 
 ### Task 6: Gate
 
-- [ ] FULL TitheTests (xcresulttool counts; floor already re-baselined in Task 4);
+- [ ] FULL TitheTests (xcresulttool counts; floor unchanged at 1317 — no files deleted);
       backend suite once (99 floor — untouched, prove it); `./scripts/ship-check.sh` PASS.
 - [ ] On-simulator screenshots: Manifesto final beat, Ledger with mixed-state rows,
-      FitnessExitDecision, Clarity tab post-removal, Settings post-removal → to the
+      FitnessExitDecision, Clarity and Settings (unchanged Habits surfaces present) → to the
       SDD workspace for the founder.
-- [ ] **STOP — founder review before merge** (module removal + a D15-reversing CTA
-      deserve eyes; also the Quiz-removal ruling awaits veto).
+- [ ] **STOP — founder review before merge** (a D15-reversing CTA deserves eyes).
 
 ## What already exists / NOT in scope
 
@@ -181,13 +147,10 @@ any witness/money-path logic.
 
 | Codepath | Failure | Test | Member sees |
 |---|---|---|---|
-| SchemaV5 migration | V4 store fails to open post-migration | T4 migration test | app data intact minus habits |
-| Clarity mount removal | dangling nav link crashes | T4 tripwire + compile | clean Clarity tab |
 | Tone remap | pending row rendered cream (unfindable) | T2 tone table | pending stays skye |
 | CTA morph | final beat loses fill emphasis | T1 morph pin | filled Continue |
 
 ## Execution notes
 
-Sequential, one worktree (`audit-deltas` off ui-ux-audit-polish). T4 is the heavy task —
-standard model, schema work reviewed carefully. Recon inventory (this plan's §Scope
+Sequential, one worktree (`audit-deltas` off ui-ux-audit-polish). Recon inventory (this plan's §Scope
 corrections + the enumerated sites) is the dispatch source of truth; briefs carry it.
