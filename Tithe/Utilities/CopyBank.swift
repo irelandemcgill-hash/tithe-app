@@ -2393,4 +2393,37 @@ enum CopyBank {
         static let unreadableRetryCTA = "Try again"
     }
 
+    // MARK: - HabitsAdd (Task 7, worthy-habits plan 2026-08-31)
+    //
+    // `habAdd` (WORTHY_HABITS.md §5.07, verbatim) — the library bottom sheet.
+    // "22 habits" matches `CuratedHabit.library.count`
+    // (`Tithe/Models/HabitCategory.swift`) at the time this task shipped —
+    // the design authority's own copy is a fixed sentence, not a template
+    // that recounts the library at runtime, so a future library resize is a
+    // manual re-check of this string, not an automatic one.
+    enum HabitsAdd {
+        /// `habAdd` header (§5.07, verbatim).
+        static let header = "The library"
+
+        /// `habAdd` subheader (§5.07, verbatim).
+        static let subheader = "22 habits, written small on purpose."
+
+        /// `habAdd` first-row title — routes to `habCustom` (§5.07, verbatim).
+        static let writeYourOwnTitle = "Write your own"
+
+        /// `habAdd` first-row sub (§5.07, verbatim).
+        static let writeYourOwnSub = "Nothing here says it the way you would."
+
+        /// `habAdd` per-row pill, not-yet-added state (§5.07, verbatim,
+        /// node `Tithe Habits.dc.html`:549).
+        static let addPillLabel = "Add"
+
+        /// `habAdd` per-row pill, already-added state (§5.07, verbatim,
+        /// node `Tithe Habits.dc.html`:549).
+        static let addedPillLabel = "Added"
+
+        /// `habAdd` footer CTA (§5.07, verbatim).
+        static let doneCTA = "Done"
+    }
+
 }

@@ -135,6 +135,36 @@ final class HabitsService: ObservableObject {
         }
     }
 
+    /// `habAdd` row tap (WORTHY_HABITS.md §5.07: "Tapping toggles membership
+    /// immediately" — the node's own `libAdded` state toggle,
+    /// `Tithe Habits.dc.html` line 553). Adds a curated habit to the active
+    /// register, or removes it if already present. A "remove" here is a
+    /// soft deactivation (`isActive = false`) on the SAME row, never a
+    /// delete and never a second insert for the same `curatedID` — this
+    /// task 7's addition, keeps at most one `WorthyHabit` per curated entry
+    /// for the lifetime of the app, so re-adding after a remove restores
+    /// the original row (and its completion history) instead of leaving a
+    /// duplicate behind. `AddHabitSheet` is the only caller; it holds no
+    /// SwiftData code of its own, the same value-type boundary every other
+    /// Habits screen already keeps (see `HabitsView.swift`'s header note).
+    func toggleLibraryMembership(_ curated: CuratedHabit) {
+        guard let modelContext else { return }
+        let curatedID = curated.id
+        let descriptor = FetchDescriptor<SchemaV3.WorthyHabit>(
+            predicate: #Predicate { $0.curatedID == curatedID }
+        )
+        if let existing = (try? modelContext.fetch(descriptor))?.first {
+            existing.isActive.toggle()
+        } else {
+            modelContext.insert(SchemaV3.WorthyHabit(from: curated))
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            TitheLog.general.error("HabitsService: library toggle save failed — \(error.localizedDescription)")
+        }
+    }
+
     private func todaysCompletion(for habitId: UUID) -> SchemaV3.HabitCompletion? {
         guard let modelContext else { return nil }
         let startOfDay = Calendar.current.startOfDay(for: Date())
