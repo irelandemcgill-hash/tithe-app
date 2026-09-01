@@ -544,3 +544,25 @@ silent edits):**
 > consumers per-consumer against each consumer's OWN node (verify weight in the node before
 > changing any call site; some nodes may draw regular). Also: Task 18 explicitly retargets the
 > paywall CTA to ctaLabel17 (it rides interim ctaLabel15 today).
+
+### Task 19: Manifesto off the June suede (§L follow-up, added 2026-09-01)
+
+> Provenance: the founder flagged the live blue-suede manifesto ("why is this background
+> treatment still live?"). ManifestoView was rebuilt to the then-authoritative comp (suede
+> manifestoWash, ALL-CAPS beats) and passed the core-loop gate; no later authority included a
+> manifesto node, so the June-2026 suede direction survived by omission. Missing-screens
+> protocol: derivative → in-house restyle under design law. FOUNDER MAY FLIP to a handoff doc.
+
+**Files:** Modify `Tithe/Screens/ManifestoView.swift` (ground + chrome restyle ONLY: TitheDark
+ground per the statement-world grammar; beat imagery slots KEPT — EditorialImageView(slot:
+beat.slot) stays, founder finals drop in; SuedeGrain → the house grain treatment; the comp-cream
+#EDE7D3 chrome color → TitheDark ink ladder equivalents, dated). KEEP byte-identical: all beat
+copy (CopyBank.Manifesto — counsel-adjacent manifesto text untouched), beat sequencing, Skip
+target, dot behavior, the "Continue" ctaFinal (R-V2-1 pin). Do NOT restyle to uppercase removal
+or copy edits — chrome only.
+**Test:** extend ManifestoTests — ground-token source-scan pin (no suede tokens remain in the
+file), chrome-token pin; retarget any pin asserting suede/cream values. Mutant: reintroduce
+TitheSuedeBackground → the source-scan pin dies → revert.
+- [ ] Pins RED → restyle → GREEN → full suite xcresulttool, floor bumped by exact net-new in its
+      own chore(gate) commit. Screenshot at 402x874 for the re-gate set. Commit
+      `feat(onboarding): manifesto to the dark statement world (suede retired, Task 19)`.
