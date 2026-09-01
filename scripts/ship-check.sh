@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1358
+MIN_IOS_TESTS=1364
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1263,6 +1263,24 @@ MIN_BACKEND_TESTS=99
 #   prior shipped-gate test retargeted in place (net 0), not deleted.
 #   xcresulttool test-results summary on the full suite: 1348 total (1344
 #   passed, 4 skipped, 0 failed). Floor 1347 -> 1348.
+# 2026-09-01 worthy-habits Task 6 (habEmpty + habUnreadable + habViewLight):
+#   +6 tests. HabitsViewTests: test_emptyAndUnreadableAreDistinctCopy (the
+#   plan's Step 1 RED-first copy pin for the 7 new CopyBank.HabitsView.
+#   empty*/unreadable* strings), test_unreadableOutranksEmpty and
+#   test_unreadableNeverRendersAsEmpty (exercise the new static
+#   HabitsView.displayState VIEW branch, not just the copy — the plan's own
+#   named mutant, collapsing displayState to a bare `habitsCount == 0` check,
+#   still passes the copy pin's assertNotEqual but dies on both of these;
+#   empirically verified, mutant reverted). HabitsServiceTests:
+#   test_loadFailedDefaultsFalse, test_loadFailedStaysFalseAfterASuccessful
+#   EmptyFetch, test_loadFailedStaysFalseAfterASuccessfulNonEmptyFetch (the
+#   new @Published loadFailed flag around HabitsService.activeHabits()'s
+#   FetchDescriptor do/catch — pinned at its non-failure shape; a live
+#   SwiftData fetch throw is not reproducible through the in-memory
+#   ModelContainer this suite uses, disclosed rather than faked). habViewLight
+#   added no code (TitheColors.Habits.* was already adaptive, Task 1) and so
+#   no new test. Full suite: 1364 total (1360 passed, 4 skipped, 0 failed).
+#   Floor 1358 -> 1364.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
