@@ -2229,11 +2229,27 @@ enum CopyBank {
         ///
         /// 2026-08-31 founder: "Keep reclaiming" reserved for the two-card deck
         /// redesign (Tabs & Surfaces slice); label reverts until that screen is
-        /// rebuilt. On the current single-card screen it collided with the
-        /// "Carry it forward" option's vocabulary. Reverted to the prior
+        /// rebuilt. On the (then) current single-card screen it collided with
+        /// the "Carry it forward" option's vocabulary. Reverted to the prior
         /// view-literal "Continue session" — the CopyBank routing itself stays
         /// (good hygiene), only the string reverts.
+        ///
+        /// 2026-09-01 UPDATE: the deck redesign shipped (Tabs & Surfaces
+        /// Task 6) — see `keepReclaimingCardLabel` below, which claims the
+        /// reservation this comment describes. This escape control stays
+        /// exactly as it was: the deck replaced the two option cards, not
+        /// this route, and "Continue session" no longer collides with
+        /// anything ("Carry the gap forward" is now a swipe-deck card
+        /// title, not an option-card label competing for the same word).
         static let goBackLabel = "Continue session"
+
+        /// The second `TitheSwipeDeck` card's title on the DECISION state
+        /// (`FitnessExitDecisionView.optionCards`) — the EXISTING
+        /// `.earnBack` mechanic (shields stay up, the earn-back polling
+        /// loop starts via `SessionService.chooseFitnessEarnBack()`),
+        /// relabeled. Claims the reservation `goBackLabel`'s 2026-08-31
+        /// comment named. 2026-09-01, Tabs & Surfaces Task 6.
+        static let keepReclaimingCardLabel = "Keep reclaiming"
     }
 
     // ============================================================

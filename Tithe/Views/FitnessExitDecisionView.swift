@@ -31,11 +31,23 @@ struct FitnessExitDecisionView: View {
     @EnvironmentObject var consequenceService: ConsequenceService
     @EnvironmentObject var onboardingState: OnboardingState
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     // MARK: - Local State
 
-    @State private var selectedOption: FitnessExitOption?
+    /// Which card the member has chosen in the `TitheSwipeDeck` — index 0 is
+    /// "Carry the gap forward" (`.carryForward`), index 1 is "Keep
+    /// reclaiming" (`.earnBack`). `nil` until an explicit choice is made:
+    /// the deck component defaults to no selection rather than the comp's
+    /// literal auto-selected-first-card, preserving this screen's existing
+    /// safety invariant (confirm disabled, "Select an option") — see
+    /// `TitheSwipeDeck`'s own doc comment for the full reasoning.
+    @State private var selectedCardIndex: Int?
+
+    /// Bridges the deck's index-based selection back to the decision-model
+    /// vocabulary the rest of this screen (and `SessionService`) speaks.
+    private var selectedOption: FitnessExitOption? {
+        guard let selectedCardIndex else { return nil }
+        return selectedCardIndex == 0 ? .carryForward : .earnBack
+    }
 
     // MARK: - Computed
 
@@ -344,32 +356,55 @@ struct FitnessExitDecisionView: View {
             .frame(maxWidth: 300)
     }
 
-    // MARK: - Option Cards
+    // MARK: - Option Cards (Tabs & Surfaces Task 6: the comp's swipeable deck)
 
+    /// Rebuilt from a static `VStack` of full-width cards into the comp's
+    /// `hasSwipeCards` deck grammar — `TitheSwipeDeck`, shared with
+    /// `obDebtSettle`'s Carry-it-forward / Give-instead deck.
+    ///
+    /// ORDER PINNED (mutation target): card 0 is `.carryForward`, card 1 is
+    /// `.earnBack` — matching the comp's `fitnessExit` node's own
+    /// `swipeCards` array (`Tithe Prototype.dc.html`) verbatim. This is a
+    /// deliberate SWAP from the pre-deck screen, which listed `.earnBack`
+    /// first.
+    ///
+    /// Card 1's title, "Keep reclaiming", claims the reservation
+    /// `CopyBank.FitnessExit.keepReclaimingCardLabel` names — see that
+    /// constant's doc comment. It replaces "Move to unlock now" as the
+    /// CARD's title; the mechanic underneath is unchanged
+    /// (`chooseFitnessEarnBack`, wired below in `confirmButton`), and so is
+    /// its subtitle (`earnBackSubtitle`, unchanged copy).
     private var optionCards: some View {
-        VStack(spacing: 16) {
-            optionCard(
-                option: .earnBack,
-                // Retitled 2026-08-03 (build-24 walk cascade): "Return to yourself
-                // now" read as RESUME — members tapped it expecting their session
-                // back and got the earn-back lock instead. The title now names the
-                // mechanic. CMO pass flagged (inline, dual-track policy).
-                title: "Move to unlock now",
-                subtitle: earnBackSubtitle,
-                icon: "figure.walk"
-            )
+        TitheSwipeDeck(cards: deckCards, selectedIndex: $selectedCardIndex)
+    }
 
-            optionCard(
-                option: .carryForward,
-                // Was "Carry the weight forward". "Weight" is punishment vocabulary —
-                // it names a burden rather than the thing that actually moves, and
-                // the arithmetic under the title has been the GAP since §4.1. The
-                // title now names what the number below it is.
+    /// The deck's two cards, in render order. Non-private and computed
+    /// (same rationale as `carriedDailyGap`) so the ORDER PIN
+    /// (`FitnessExitDecisionViewTests.testDeckCardOrderMatchesTheComp`) can
+    /// assert index 0 / index 1 directly, without hosting a view — a test
+    /// that reaches through `optionCards` instead could not see a swapped
+    /// order, since SwiftUI view bodies aren't inspectable without a
+    /// third-party library this codebase does not carry.
+    var deckCards: [TitheSwipeDeckCard] {
+        [
+            TitheSwipeDeckCard(
+                id: 0,
+                icon: "arrow.forward.circle",
+                // Was "Carry the weight forward". "Weight" is punishment
+                // vocabulary — it names a burden rather than the thing
+                // that actually moves, and the arithmetic under the
+                // title has been the GAP since §4.1. The title now names
+                // what the number below it is.
                 title: "Carry the gap forward",
-                subtitle: carryForwardSubtitle,
-                icon: "arrow.forward.circle"
+                subtitle: carryForwardSubtitle
+            ),
+            TitheSwipeDeckCard(
+                id: 1,
+                icon: "figure.walk",
+                title: CopyBank.FitnessExit.keepReclaimingCardLabel,
+                subtitle: earnBackSubtitle
             )
-        }
+        ]
     }
 
     private var earnBackSubtitle: String {
@@ -446,50 +481,6 @@ struct FitnessExitDecisionView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " and ")
     }
 
-    private func optionCard(option: FitnessExitOption, title: String, subtitle: String, icon: String) -> some View {
-        Button {
-            withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
-                selectedOption = option
-            }
-        } label: {
-            HStack(alignment: .top, spacing: 16) {
-                Image(systemName: icon)
-                    .font(.system(size: 22))
-                    .foregroundColor(selectedOption == option ? TitheColors.immersiveInteractive : TitheColors.immersiveSubtle)
-                    .frame(width: 28)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title)
-                        .font(TitheTypography.labelLarge)
-                        .foregroundColor(TitheColors.immersiveText)
-
-                    Text(subtitle)
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.immersiveSubtle)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer()
-            }
-            .padding(20)
-            .background(
-                RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                    .fill(TitheColors.immersiveSurface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: TitheSpacing.radiusMd)
-                            .stroke(
-                                selectedOption == option ? TitheColors.immersiveInteractive : Color.clear,
-                                lineWidth: 1.5
-                            )
-                    )
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selectedOption == option ? .isSelected : [])
-        .accessibilityHint("Double tap to select this option")
-    }
-
     // MARK: - Discharged Continue Button (R1)
 
     /// The single action on the discharged screen.
@@ -535,14 +526,7 @@ struct FitnessExitDecisionView: View {
         Button {
             guard let option = selectedOption else { return }
             TitheHaptics.action()
-            switch option {
-            case .earnBack:
-                sessionService.chooseFitnessEarnBack()
-            case .charity:
-                sessionService.chooseFitnessCharity()
-            case .carryForward:
-                sessionService.chooseFitnessDebt()
-            }
+            Self.confirmAction(for: option)(sessionService)
         } label: {
             Text(confirmButtonLabel)
                 .font(TitheTypography.ctaMedium)
@@ -561,8 +545,29 @@ struct FitnessExitDecisionView: View {
         guard let option = selectedOption else { return "Select an option" }
         switch option {
         case .earnBack: return "Return to yourself"
-        case .charity: return "Redirect to charity"
         case .carryForward: return "Carry it forward"
+        }
+    }
+
+    /// The SessionService action a given option performs — the ROUTING
+    /// decision `confirmButton` fires, hoisted to a single source of truth
+    /// (same rationale as `deckCards`) so it is directly testable.
+    ///
+    /// This is the exact seat the plan's named mutant targets: card 1
+    /// ("Keep reclaiming", `.earnBack`) must route to
+    /// `chooseFitnessEarnBack()` — which starts
+    /// `FitnessConsequenceService`'s goal polling — and NOT to
+    /// `reapplyShields()`, the escape hatch's own route
+    /// (`goBackButton`, below). `confirmButton` calls this function rather
+    /// than switching independently, so a test exercising this mapping
+    /// through a real `SessionService` (`FitnessExitDecisionViewTests
+    /// .testSelectingKeepReclaimingCard_startsRealFitnessConsequenceTracking`)
+    /// is exercising the SAME code the button fires — not a parallel
+    /// assertion that could drift from what `confirmButton` actually does.
+    static func confirmAction(for option: FitnessExitOption) -> (SessionService) -> Void {
+        switch option {
+        case .earnBack: return { $0.chooseFitnessEarnBack() }
+        case .carryForward: return { $0.chooseFitnessDebt() }
         }
     }
 
@@ -588,10 +593,18 @@ struct FitnessExitDecisionView: View {
 
 // MARK: - FitnessExitOption
 
+/// Cleanup, not a behavior change (Tabs & Surfaces Task 6): `.charity` is
+/// removed. It was never reachable — `optionCards` (now `TitheSwipeDeck`'s
+/// two cards) never offered it, so `selectedOption` could never equal
+/// `.charity`, and its two switch arms (`confirmButton`,
+/// `confirmButtonLabel`) were exhaustive-but-dead code the compiler could
+/// never actually route into. Removed by founder ruling at build-23
+/// (2026-08-03, this file's own header comment, line 13-14) — this task
+/// finishes what that ruling started by deleting the case itself rather
+/// than leaving it as an enum member nothing can produce.
 enum FitnessExitOption: Equatable {
     /// Re-block the apps and earn the unlock now by meeting the goal(s).
     case earnBack
-    case charity
     case carryForward
 }
 

@@ -20,12 +20,18 @@ final class FitnessExitDecisionCopyTests: XCTestCase {
 
     /// 2026-08-31 founder ruling: the Aug 30 audit's "Keep reclaiming" relabel was a
     /// mis-transplant — that register is reserved for the future two-card deck
-    /// redesign of this screen, and on the current single-card screen it collided
-    /// with the "Carry it forward" option's vocabulary. Reverted to "Continue
-    /// session". The `CopyBank.FitnessExit` routing itself stays (good hygiene,
-    /// still follows the screen-scoped-enum convention every other core-loop
-    /// surface uses — `CommitUnlock`, `ExitConfirm`, `ExitPending`, ...); only the
-    /// string reverts.
+    /// redesign of this screen, and on the (then) current single-card screen it
+    /// collided with the "Carry it forward" option's vocabulary. Reverted to
+    /// "Continue session". The `CopyBank.FitnessExit` routing itself stays (good
+    /// hygiene, still follows the screen-scoped-enum convention every other
+    /// core-loop surface uses — `CommitUnlock`, `ExitConfirm`, `ExitPending`, ...);
+    /// only the string reverts.
+    ///
+    /// 2026-09-01 UPDATE: the deck redesign this comment anticipated shipped
+    /// (Tabs & Surfaces Task 6) — "Keep reclaiming" is now the second
+    /// `TitheSwipeDeck` card's title (`CopyBank.FitnessExit.keepReclaimingCardLabel`).
+    /// This escape hatch is unaffected: the assertion below still holds, since
+    /// the deck replaced the two option cards, not this route.
     func testGoBackButtonReadsContinueSession() {
         XCTAssertEqual(CopyBank.FitnessExit.goBackLabel, "Continue session")
     }

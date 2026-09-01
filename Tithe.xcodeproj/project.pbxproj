@@ -178,6 +178,7 @@
 		AAA000S1 /* StartingScheduleFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000S1 /* StartingScheduleFlowView.swift */; };
 		AAA000SU01 /* TitheSuedeBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000SU01 /* TitheSuedeBackground.swift */; };
 		AAA000SU02 /* TitheSuedeControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000SU02 /* TitheSuedeControls.swift */; };
+		AAA000SD01 /* TitheSwipeDeck.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB000SD01 /* TitheSwipeDeck.swift */; };
 		AAA00100 /* SchemaV1.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00100 /* SchemaV1.swift */; };
 		AAA00101 /* TitheMigrationPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00101 /* TitheMigrationPlan.swift */; };
 		AAA00102 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00102 /* AuthService.swift */; };
@@ -280,6 +281,8 @@
 		AAA50117 /* AlreadyMetGoalSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50117 /* AlreadyMetGoalSeamTests.swift */; };
 		AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50118 /* FitnessProgressFreshnessSeamTests.swift */; };
 		AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50119 /* FitnessExitDecisionCopyTests.swift */; };
+		AAA50133 /* FitnessExitDecisionViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50133 /* FitnessExitDecisionViewTests.swift */; };
+		AAA50134 /* TitheSwipeDeckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50134 /* TitheSwipeDeckTests.swift */; };
 		AAA50131 /* MiddleDotBanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50131 /* MiddleDotBanTests.swift */; };
 		AAA50132 /* PermissionsSequenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50132 /* PermissionsSequenceTests.swift */; };
 		AAA50120 /* RedirectOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB50120 /* RedirectOrderTests.swift */; };
@@ -613,6 +616,7 @@
 		BBB000S1 /* StartingScheduleFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StartingScheduleFlowView.swift; path = Tithe/Screens/Schedules/StartingScheduleFlowView.swift; sourceTree = SOURCE_ROOT; };
 		BBB000SU01 /* TitheSuedeBackground.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSuedeBackground.swift; sourceTree = "<group>"; };
 		BBB000SU02 /* TitheSuedeControls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSuedeControls.swift; sourceTree = "<group>"; };
+		BBB000SD01 /* TitheSwipeDeck.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitheSwipeDeck.swift; sourceTree = "<group>"; };
 		BBB00100 /* SchemaV1.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SchemaV1.swift; path = Tithe/Models/SchemaV1.swift; sourceTree = SOURCE_ROOT; };
 		BBB00101 /* TitheMigrationPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheMigrationPlan.swift; path = Tithe/Models/TitheMigrationPlan.swift; sourceTree = SOURCE_ROOT; };
 		BBB00102 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AuthService.swift; path = Tithe/Services/AuthService.swift; sourceTree = SOURCE_ROOT; };
@@ -718,6 +722,8 @@
 		BBB50117 /* AlreadyMetGoalSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/AlreadyMetGoalSeamTests.swift; sourceTree = "<group>"; };
 		BBB50118 /* FitnessProgressFreshnessSeamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Seams/FitnessProgressFreshnessSeamTests.swift; sourceTree = "<group>"; };
 		BBB50119 /* FitnessExitDecisionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionCopyTests.swift; sourceTree = "<group>"; };
+		BBB50133 /* FitnessExitDecisionViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionViewTests.swift; sourceTree = "<group>"; };
+		BBB50134 /* TitheSwipeDeckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheSwipeDeckTests.swift; sourceTree = "<group>"; };
 		BBB50131 /* MiddleDotBanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiddleDotBanTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
 		BBB50121 /* SessionCompleteCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCompleteCopyTests.swift; sourceTree = "<group>"; };
@@ -878,6 +884,7 @@
 				846EBA45C8CD12A8B17646B9 /* TitheScreenWrapper.swift */,
 				BBB000SU01 /* TitheSuedeBackground.swift */,
 				BBB000SU02 /* TitheSuedeControls.swift */,
+				BBB000SD01 /* TitheSwipeDeck.swift */,
 				BBB000AC01 /* AppControls.swift */,
 				BBB000AC02 /* TemperatureWash.swift */,
 				BBBCL004 /* CoreLoopControls.swift */,
@@ -1297,6 +1304,8 @@
 				BBB50117 /* AlreadyMetGoalSeamTests.swift */,
 				BBB50118 /* FitnessProgressFreshnessSeamTests.swift */,
 				BBB50119 /* FitnessExitDecisionCopyTests.swift */,
+				BBB50133 /* FitnessExitDecisionViewTests.swift */,
+				BBB50134 /* TitheSwipeDeckTests.swift */,
 				BBB50131 /* MiddleDotBanTests.swift */,
 				BBB50132 /* PermissionsSequenceTests.swift */,
 				BBB50120 /* RedirectOrderTests.swift */,
@@ -1895,6 +1904,7 @@
 				787E4D3CC4D99273E86C15D3 /* TitheScreenWrapper.swift in Sources */,
 				AAA000SU01 /* TitheSuedeBackground.swift in Sources */,
 				AAA000SU02 /* TitheSuedeControls.swift in Sources */,
+				AAA000SD01 /* TitheSwipeDeck.swift in Sources */,
 				AAA000AC01 /* AppControls.swift in Sources */,
 				AAA000AC02 /* TemperatureWash.swift in Sources */,
 				AAACL004 /* CoreLoopControls.swift in Sources */,
@@ -2003,6 +2013,8 @@
 				AAA50117 /* AlreadyMetGoalSeamTests.swift in Sources */,
 				AAA50118 /* FitnessProgressFreshnessSeamTests.swift in Sources */,
 				AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */,
+				AAA50133 /* FitnessExitDecisionViewTests.swift in Sources */,
+				AAA50134 /* TitheSwipeDeckTests.swift in Sources */,
 				AAA50131 /* MiddleDotBanTests.swift in Sources */,
 				AAA50132 /* PermissionsSequenceTests.swift in Sources */,
 				AAA50120 /* RedirectOrderTests.swift in Sources */,
