@@ -1818,6 +1818,16 @@ extension TitheColors {
             })
         }
         static var cellBgAlt: Color { ink.opacity(0.10) }
+        /// Cell hover/press wash. Ink @ 0.08, same both grounds
+        /// (WORTHY_HABITS.md §4). Plan correction, 2026-08-31 (Task 1 review,
+        /// controller ruling folded into Task 2 Step 0): the token exists on
+        /// `TitheDark` (the fixed-dark rungs, line ~1061) but was missing from
+        /// this adaptive namespace — an omission inherited from the plan's own
+        /// Task 1 code, not a design-authority conflict. Added here matching
+        /// the `cellBgAlt` construction immediately above (same value both
+        /// grounds, so no `UIColor{traits}` branch is needed — adaptivity
+        /// comes for free through `ink`, which is itself adaptive).
+        static var cellHover: Color { ink.opacity(0.08) }
         static var scrim: Color {
             Color(UIColor { traits in
                 traits.userInterfaceStyle == .dark

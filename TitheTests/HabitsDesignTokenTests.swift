@@ -41,4 +41,21 @@ final class HabitsDesignTokenTests: XCTestCase {
         XCTAssertEqual(alpha(of: TitheColors.Habits.inkFaint, style: .light), 0.68, accuracy: 0.001)
         XCTAssertEqual(alpha(of: TitheColors.Habits.inkFaint, style: .dark), 0.70, accuracy: 0.001)
     }
+
+    // Plan correction, 2026-08-31 (Task 1 review MEDIUM finding, controller ruling
+    // folded into Task 2 Step 0): the adaptive TitheColors.Habits namespace was
+    // missing `cellHover` (WORTHY_HABITS.md §4: ink @ 0.08, same both grounds) —
+    // a plan-inherited omission from Task 1, not a design-authority conflict like
+    // inkFaint above. This pin holds it present at the correct alpha on both grounds.
+    func test_habitsCellHoverIsInkAt008BothGrounds() {
+        func alpha(of color: Color, style: UIUserInterfaceStyle) -> CGFloat {
+            let resolved = UIColor(color)
+                .resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            var a: CGFloat = 0
+            resolved.getRed(nil, green: nil, blue: nil, alpha: &a)
+            return a
+        }
+        XCTAssertEqual(alpha(of: TitheColors.Habits.cellHover, style: .light), 0.08, accuracy: 0.001)
+        XCTAssertEqual(alpha(of: TitheColors.Habits.cellHover, style: .dark), 0.08, accuracy: 0.001)
+    }
 }
