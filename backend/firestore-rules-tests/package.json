@@ -1,0 +1,13 @@
+{
+  "name": "tithe-firestore-rules-tests",
+  "private": true,
+  "description": "Firestore Security Rules emulator tests for backend/firestore.rules — the sharedMoments / momentReports collections added for the Community peer feed (J.2 override / spec §6, K.9). Kept in its own package.json/jest.config.js, deliberately separate from backend/functions' jest harness: that harness stubs firebase-admin to an in-memory fake to test Cloud Function LOGIC without a real emulator; this suite tests the deployed RULES FILE itself against a real (locally-run) Firestore emulator via @firebase/rules-unit-testing, so the two must never share a module registry or a mocked firebase-admin.",
+  "scripts": {
+    "test": "jest --runInBand"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.0",
+    "jest": "^30.4.2"
+  }
+}

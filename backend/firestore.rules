@@ -211,6 +211,74 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Shared moments (Community peer feed, J.2 override / spec §6) — a
+    // member's opt-in, per-moment share of a completed session. Structured
+    // ONLY: the exact four public fields below (firstName, durationMinutes,
+    // pathLabel, sharedAt) are all that becomes visible to other members —
+    // no amount, no charity name, no habit content, no custom text of any
+    // kind (spec §6, binding enumeration; SharedMoment.swift carries the
+    // same enumeration client-side).
+    //
+    // Private member records (users/{uid} and its subcollections above) are
+    // UNCHANGED by this addition — still owner-only reads, as verified in
+    // the existing rules above. sharedMoments is a SEPARATE top-level
+    // collection so a member-scoped leak can never widen into a feed leak
+    // or vice versa.
+    match /sharedMoments/{momentId} {
+      // Any authenticated member can read the feed — that is what makes it
+      // a feed (spec §6: readable by any authenticated member).
+      allow read: if request.auth != null;
+
+      // Only the author may create their own moment, and only in the
+      // structured shape — no extra fields, no free text, no money/charity/
+      // habit content. keys().hasOnly enforces the enumeration is exact,
+      // not just a subset check.
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.authorUID
+        && request.resource.data.keys().hasOnly([
+             'authorUID', 'firstName', 'durationMinutes', 'pathLabel',
+             'sharedAt', 'sourceSessionID', 'reportCount', 'isHidden'
+           ])
+        && request.resource.data.firstName is string
+        && request.resource.data.firstName.size() > 0
+        && request.resource.data.firstName.size() <= 40
+        && request.resource.data.durationMinutes is int
+        && request.resource.data.durationMinutes > 0
+        && request.resource.data.pathLabel in ['Future', 'Fitness', 'Philanthropy']
+        && request.resource.data.sharedAt == request.time
+        && request.resource.data.reportCount == 0
+        && request.resource.data.isHidden == false;
+
+      // The author may delete their own moment at any time (unshare —
+      // effective immediately for all readers, per spec §6, and the same
+      // path the account-deletion cascade uses server-side via the Admin
+      // SDK). No update rule: a shared moment is immutable once posted
+      // except for the moderation fields (reportCount / isHidden), which
+      // only server-side Cloud Functions (Admin SDK — bypasses client
+      // rules entirely) may touch — so no client `allow update` exists for
+      // those fields at all. A client can never soften its own report
+      // count.
+      allow delete: if request.auth != null && request.auth.uid == resource.data.authorUID;
+    }
+
+    // Moment reports — a member's report of a shared moment (Community
+    // peer feed trust/safety, spec §6). The client writes the report record
+    // only; it can never touch sharedMoments.reportCount or isHidden
+    // directly (see the enumeration guard above) — a server-side Cloud
+    // Function reads these reports and updates the moment out of band.
+    match /momentReports/{reportId} {
+      // Write-only for the reporter: no read rule for non-admins (Admin SDK
+      // bypasses this for the moderation Cloud Function). A client cannot
+      // enumerate who reported what.
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.reporterUID
+        && request.resource.data.keys().hasOnly(['reporterUID', 'momentId', 'reportedAt'])
+        && request.resource.data.momentId is string
+        && request.resource.data.momentId.size() > 0
+        && request.resource.data.reportedAt == request.time;
+      allow read, update, delete: if false;
+    }
+
     // Imagery manifest (founder ruling R9, 2026-08-12) — the slot -> image-URL
     // map the app reads to rotate editorial photography without a release.
     // Shape: ONE document, `imagery/current`, one string field per slot
