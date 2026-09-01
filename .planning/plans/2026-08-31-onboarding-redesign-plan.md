@@ -536,3 +536,11 @@ silent edits):**
    explicit Tabs-side retarget, not automatic inheritance.
 
 **Commit:** `docs(plan): all-flows corrections wave — tasks 16-18 (§L.1)`.
+
+> **Dated scope addition to Task 18 (controller, 2026-09-01, from Task 16's review):** Task 18(b)'s
+> typography wave also resolves the display-weight gap: the node draws 34px/700 headlines but
+> TitheType.title34 renders regular (systemic — Screen13_Paywall.swift:190-197 and
+> CommitReviewView.swift:107-109 share it). Add a bold display token per the node and retarget
+> consumers per-consumer against each consumer's OWN node (verify weight in the node before
+> changing any call site; some nodes may draw regular). Also: Task 18 explicitly retargets the
+> paywall CTA to ctaLabel17 (it rides interim ctaLabel15 today).
