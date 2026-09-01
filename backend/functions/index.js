@@ -1422,6 +1422,29 @@ exports.deleteAccount = onCall(
       console.warn("[deleteAccount] transferLookup cleanup failed:", err.message);
     }
 
+    // 3d. Shared moments this member published (Community peer feed, J.2
+    // override / spec §6 account-deletion cascade). Top-level collection,
+    // keyed by document id with an authorUID field — same shape as
+    // transferLookup above, so the same query-then-batch-delete pattern
+    // applies. This is a HARD delete (not a flag), matching the spec's
+    // "deleting the account deletes every shared moment" — a client-side
+    // unshare only ever soft-scopes to one moment via firestore.rules'
+    // author-only `allow delete`; this is the Admin-SDK path that removes
+    // every moment an about-to-be-deleted author ever shared, in one pass,
+    // BEFORE the user document itself is removed below, so no
+    // sharedMoments document can ever outlive the account that authored it.
+    try {
+      const momentsSnap = await db
+        .collection("sharedMoments")
+        .where("authorUID", "==", uid)
+        .get();
+      const batch = db.batch();
+      momentsSnap.docs.forEach((doc) => batch.delete(doc.ref));
+      if (!momentsSnap.empty) await batch.commit();
+    } catch (err) {
+      console.warn("[deleteAccount] sharedMoments cleanup failed:", err.message);
+    }
+
     // 4. Delete user document
     try {
       await userRef.delete();

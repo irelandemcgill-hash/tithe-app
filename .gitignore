@@ -18,7 +18,10 @@ backend/functions/.env.*
 !backend/functions/.env.example
 backend/functions/node_modules/
 backend/node_modules/
+backend/firestore-rules-tests/node_modules/
 backend/.firebase/
+backend/firestore-debug.log
+backend/ui-debug.log
 
 # Local Netlify folder
 .netlify
