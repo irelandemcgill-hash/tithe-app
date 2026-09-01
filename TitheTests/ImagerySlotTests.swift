@@ -489,7 +489,9 @@ final class ImagerySlotRegistryTests: XCTestCase {
              .manifestoBeat4, .manifestoBeat5,
              .signinBackdrop,
              .commitPathFuture, .commitPathFitness, .commitPathPhilanthropy,
-             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround]
+             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround,
+             // Tabs & Surfaces Task 7 — appended last, declaration order.
+             .bedroomTithe]
         )
     }
 
@@ -626,7 +628,10 @@ final class ImagerySlotRegistryTests: XCTestCase {
              .manifestoBeat4, .manifestoBeat5,
              .signinBackdrop,
              .commitPathFuture, .commitPathFitness, .commitPathPhilanthropy,
-             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround]
+             .commitReviewGround, .sessionCompleteGround, .shieldPhotoGround,
+             // Tabs & Surfaces Task 7 — ConsequenceConfirmationView's rebuilt
+             // `.completed` path mounts this in the same change.
+             .bedroomTithe]
         )
     }
 

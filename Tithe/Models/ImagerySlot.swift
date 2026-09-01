@@ -172,6 +172,20 @@ enum ImagerySlot: String, CaseIterable {
     /// (pos 50% 40%).
     case shieldPhotoGround
 
+    /// The full-bleed photograph behind `conseqConfirm`'s rebuilt `.completed`
+    /// path (Tabs & Surfaces Task 7). All-Flows authority
+    /// (`node-conseqConfirm.html`, `<image-slot id="onb-conseqConfirm">`)
+    /// carries a real embedded photograph — direct primary evidence, verified
+    /// by reading the raw node file rather than trusting the delta analysis
+    /// doc, which claimed (incorrectly, for this one node) that the photo
+    /// mount had been dropped; see this task's report for the correction.
+    /// OLD prototype's `photo: 'assets/img/bedroom-tithe.png'`
+    /// (`Tithe Prototype.dc.html:1409`) names the same image. Default asset
+    /// extracted from the design handoff bundle's own `assets/img/`, same
+    /// provenance as the six Core Loop Rebuild slots above — a prototype dev
+    /// default, not a founder-marked interim placeholder.
+    case bedroomTithe
+
     /// The manifest field name the founder edits in the Firebase console.
     /// Deliberately the same string as the case name so the console shows
     /// `homeHero`, not an opaque code.
@@ -477,6 +491,20 @@ struct ImagerySlotContract: Equatable {
             defaultAssetName: "shieldPhotoGround-default",
             scrim: .shieldPhoto,
             mounted: true    // ActiveSessionView, via EditorialImageView (Task 8).
+        ),
+        .bedroomTithe: ImagerySlotContract(
+            geometry: .fill,
+            // The comp's <image-slot> for this node declares no
+            // background-position — plain centre, same default the beats and
+            // sessionCompleteGround use when the comp is silent on this.
+            focalX: 0.50, focalY: 0.50,
+            defaultAssetName: "bedroomTithe-default",
+            // node-conseqConfirm.html dc-tpl 38 carries the EXACT SAME
+            // `linear-gradient(to top, rgba(20,14,12,0.95) 0%, 0.66 44%,
+            // 0.34 100%)` string sessionCompleteGround's `.bottomUpFade`
+            // already pins byte-for-byte — reused rather than re-declared.
+            scrim: .bottomUpFade,
+            mounted: true    // ConsequenceConfirmationView (Tabs & Surfaces Task 7).
         ),
     ]
 }

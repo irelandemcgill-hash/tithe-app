@@ -2299,6 +2299,93 @@ enum CopyBank {
     }
 
     // ============================================================
+    // conseqConfirm rebuild + the conseq* trio (Tabs & Surfaces Task 7,
+    // register §L.1). Copy transcribed verbatim from the All-Flows
+    // authority nodes (`node-conseqConfirm.html`, `node-conseqActive.html`,
+    // `node-conseqCompleted.html`, `node-conseqExpired.html`), which
+    // supersede the old prototype for these four screens per register §L.
+    // `pendingEyebrow` ("Transfer pending", `Home` block above) and
+    // `Obligation.watchingLine` ("Tithe is watching for it.") are reused
+    // here rather than duplicated — both already match the conseqConfirm
+    // node's eyebrow/sub verbatim.
+    enum ConseqConfirm {
+        /// TEMPLATE pin (`node-conseqConfirm.html` dc-tpl 77 — "$25 to
+        /// American Red Cross." for defaults). `cause` is the member's own
+        /// live selected charity name, never a fixed mock string (house §8
+        /// rule, already enforced elsewhere in `ConsequenceConfirmationView`
+        /// for `isCharityMethod`).
+        static func headline(amount: Int, cause: String) -> String {
+            "$\(amount) to \(cause)."
+        }
+    }
+
+    /// The conseqActive/conseqCompleted/conseqExpired trio — one shared
+    /// statement-screen grammar (Tabs & Surfaces Task 7 §L.1), Home's
+    /// dedicated destination for a carried/settled fitness standing. Every
+    /// value below is verbatim from its node; the figure/progress/window
+    /// strings are NOT re-derived here — the destination screen receives
+    /// them already computed, the exact same values `HomeStandingCard`
+    /// shows on the summary card (`HomeView.carriedStanding`), so the two
+    /// surfaces can never disagree about the same debt.
+    enum ConseqStanding {
+        /// Eyebrow shared by conseqActive/conseqExpired (`node-conseqActive
+        /// .html`/`node-conseqExpired.html` dc-tpl 73) — same string
+        /// `Home.carriedLabel` already pins for the summary card's corner
+        /// tag; reused, not duplicated.
+        static let carriedEyebrow = Home.carriedLabel
+
+        /// conseqActive's headline, verbatim, non-templated — the node
+        /// carries the same fixed sentence regardless of goal type or
+        /// figures (`node-conseqActive.html` dc-tpl 79).
+        static let activeHeadline = "The movement is open."
+
+        /// conseqActive's sub-footnote, verbatim (`node-conseqActive.html`
+        /// dc-tpl 258).
+        static let activeFootnote = "Tithe reads this from Apple Health. Nothing is settled until the target is reached."
+
+        /// conseqExpired's headline, verbatim, non-templated
+        /// (`node-conseqExpired.html` dc-tpl 79).
+        static let expiredHeadline = "The two days passed."
+
+        /// conseqExpired's window label — replaces "N days remaining" once
+        /// the carry-forward window has closed (`node-conseqExpired.html`
+        /// dc-tpl 240, verbatim "Closed").
+        static let expiredWindowClosed = "Closed"
+
+        /// conseqExpired's footnote — TEMPLATE pin (`node-conseqExpired
+        /// .html` dc-tpl 258, the recon's own worked example: "400 steps
+        /// was not delivered. It stays on the record." for a 1,500-step
+        /// goal broken at 1,100). This exact shape exists nowhere in
+        /// shipped source before this task (delta analysis, `scratchpad/
+        /// all-flows-delta-sessionloop.md`'s conseqExpired section) — new
+        /// entry, not a reuse. "was" (not "were") is the node's own
+        /// grammar, both OLD and NEW authority agree, and is kept verbatim
+        /// rather than corrected — a paraphrase is a rulings violation, not
+        /// a style choice, same discipline `WitnessConsent` holds.
+        static func expiredFootnote(amount: String, unit: String) -> String {
+            "\(amount) \(unit) was not delivered. It stays on the record."
+        }
+
+        /// conseqCompleted's headline — TEMPLATE pin (`node-conseqCompleted
+        /// .html` dc-tpl 77, "1,500 steps delivered." for defaults). Same
+        /// shape `HomeStanding.settled(line:)`'s own doc comment already
+        /// names as its example value — this screen and that (currently
+        /// unconstructed-in-production) card case share one vocabulary.
+        static func completedHeadline(amount: String, unit: String) -> String {
+            "\(amount) \(unit) delivered."
+        }
+
+        /// conseqCompleted's sub, verbatim, non-templated
+        /// (`node-conseqCompleted.html` dc-tpl 81).
+        static let completedSub = "Settled. Nothing is carried."
+
+        /// The trio's one shared CTA (`node-conseqActive.html`/
+        /// `node-conseqCompleted.html`/`node-conseqExpired.html` dc-tpl 261,
+        /// all three "Done", byte-identical style strings).
+        static let doneCTA = "Done"
+    }
+
+    // ============================================================
     // DebtSettleView (Tabs & Surfaces Task 4, spec §3 L-tier obDayTen). The
     // Day-10 destination — every settle path (Home's alert card + mini
     // settle-sheet, Settings' "Fitness balance… Settle" row) converges on

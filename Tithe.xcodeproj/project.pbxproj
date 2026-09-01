@@ -18,6 +18,8 @@
 		AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB9WC03 /* LinkedAccountConsentTests.swift */; };
 		WCTS0001 /* WitnessConsentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = WCTS0002 /* WitnessConsentTests.swift */; };
 		OBSF0001 /* ObligationSurfaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = OBSF0002 /* ObligationSurfaceTests.swift */; };
+		CCVT0001 /* ConsequenceConfirmationViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCVT0002 /* ConsequenceConfirmationViewTests.swift */; };
+		CSVT0001 /* ConsequenceStandingViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CSVT0002 /* ConsequenceStandingViewTests.swift */; };
 		SWTT0001 /* SettlementWitnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SWTT0002 /* SettlementWitnessTests.swift */; };
 		SGTT0001 /* SessionGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SGTT0002 /* SessionGateTests.swift */; };
 		CMCT0001 /* CommitmentCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CMCT0002 /* CommitmentCopyTests.swift */; };
@@ -199,6 +201,7 @@
 		AAA00160 /* SessionHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00160 /* SessionHistoryView.swift */; };
 		AAA00200 /* FitnessExitDecisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00200 /* FitnessExitDecisionView.swift */; };
 		DBSV0002 /* DebtSettleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBSV0001 /* DebtSettleView.swift */; };
+		CSTV0002 /* ConsequenceStandingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CSTV0001 /* ConsequenceStandingView.swift */; };
 		DBMS0002 /* DebtSettleMiniSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBMS0001 /* DebtSettleMiniSheet.swift */; };
 		AAA00201 /* FitnessDebt.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00201 /* FitnessDebt.swift */; };
 		AAA00202 /* Screen1_Thesis.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00202 /* Screen1_Thesis.swift */; };
@@ -457,6 +460,8 @@
 		BBB9WC03 /* LinkedAccountConsentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LinkedAccountConsentTests.swift; sourceTree = "<group>"; };
 		WCTS0002 /* WitnessConsentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WitnessConsentTests.swift; sourceTree = "<group>"; };
 		OBSF0002 /* ObligationSurfaceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ObligationSurfaceTests.swift; sourceTree = "<group>"; };
+		CCVT0002 /* ConsequenceConfirmationViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConsequenceConfirmationViewTests.swift; sourceTree = "<group>"; };
+		CSVT0002 /* ConsequenceStandingViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConsequenceStandingViewTests.swift; sourceTree = "<group>"; };
 		SWTT0002 /* SettlementWitnessTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettlementWitnessTests.swift; sourceTree = "<group>"; };
 		SGTT0002 /* SessionGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionGateTests.swift; sourceTree = "<group>"; };
 		CMCT0002 /* CommitmentCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommitmentCopyTests.swift; sourceTree = "<group>"; };
@@ -644,6 +649,7 @@
 		BBB00175 /* FriendsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FriendsListView.swift; path = Tithe/Screens/Community/FriendsListView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00200 /* FitnessExitDecisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionView.swift; sourceTree = "<group>"; };
 		DBSV0001 /* DebtSettleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebtSettleView.swift; sourceTree = "<group>"; };
+		CSTV0001 /* ConsequenceStandingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsequenceStandingView.swift; sourceTree = "<group>"; };
 		DBMS0001 /* DebtSettleMiniSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebtSettleMiniSheet.swift; sourceTree = "<group>"; };
 		BBB00201 /* FitnessDebt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FitnessDebt.swift; path = Tithe/Models/FitnessDebt.swift; sourceTree = SOURCE_ROOT; };
 		BBB00202 /* Screen1_Thesis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen1_Thesis.swift; sourceTree = "<group>"; };
@@ -1047,6 +1053,7 @@
 				BBBCL011 /* CommitUnlockView.swift */,
 				BBB00073 /* ActiveSessionView.swift */,
 				BBB00074 /* SessionCompleteView.swift */,
+				CSTV0001 /* ConsequenceStandingView.swift */,
 				939D7E77BD8D7CEEE0911DE1 /* LedgerView.swift */,
 				BBB00140 /* ScheduleListView.swift */,
 				CD4C4F27CFC224E2739C3128 /* ScheduleDayView.swift */,
@@ -1382,6 +1389,8 @@
 				BBB9WC03 /* LinkedAccountConsentTests.swift */,
 				WCTS0002 /* WitnessConsentTests.swift */,
 				OBSF0002 /* ObligationSurfaceTests.swift */,
+				CCVT0002 /* ConsequenceConfirmationViewTests.swift */,
+				CSVT0002 /* ConsequenceStandingViewTests.swift */,
 				SWTT0002 /* SettlementWitnessTests.swift */,
 				SGTT0002 /* SessionGateTests.swift */,
 				CMCT0002 /* CommitmentCopyTests.swift */,
@@ -1818,6 +1827,7 @@
 				AAA00920 /* ReceiptView.swift in Sources */,
 				AAA00200 /* FitnessExitDecisionView.swift in Sources */,
 				DBSV0002 /* DebtSettleView.swift in Sources */,
+				CSTV0002 /* ConsequenceStandingView.swift in Sources */,
 				DBMS0002 /* DebtSettleMiniSheet.swift in Sources */,
 				AAA00201 /* FitnessDebt.swift in Sources */,
 				AAA00031 /* ReAuthorizationModalView.swift in Sources */,
@@ -1999,6 +2009,8 @@
 				AAA9WC03 /* LinkedAccountConsentTests.swift in Sources */,
 				WCTS0001 /* WitnessConsentTests.swift in Sources */,
 				OBSF0001 /* ObligationSurfaceTests.swift in Sources */,
+				CCVT0001 /* ConsequenceConfirmationViewTests.swift in Sources */,
+				CSVT0001 /* ConsequenceStandingViewTests.swift in Sources */,
 				SWTT0001 /* SettlementWitnessTests.swift in Sources */,
 				SGTT0001 /* SessionGateTests.swift in Sources */,
 				CMCT0001 /* CommitmentCopyTests.swift in Sources */,

@@ -680,6 +680,8 @@ struct TitheApp: App {
                         ConsequenceConfirmationView()
                             .environmentObject(consequenceService)
                             .environmentObject(sessionService)
+                            .environmentObject(donationService)
+                            .environmentObject(onboardingState)
                             .interactiveDismissDisabled()
                     }
                     // Periodic audit check-in — behaviour or 30-day trigger

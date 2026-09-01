@@ -148,6 +148,13 @@ struct HomeView: View {
     /// Set by the mini settle-sheet's "Settle another way" row — presents
     /// `DebtSettleView`'s full deck (Task 4).
     @State private var isPresentingDebtSettleDeck = false
+    /// Set by a tap on a `.carried`/`.settled` standing card (Tabs &
+    /// Surfaces Task 7, §L.1) — the trio's dedicated destination screen.
+    /// The `.alert` card keeps its own separate route above
+    /// (`isPresentingDebtSettle`) — the comp's `showCarriedAlert` is a
+    /// different section with a different destination (the settle sheet,
+    /// not a statement screen).
+    @State private var consequenceStandingContent: ConsequenceStandingContent?
     @State private var showSchedule = false
     @State private var showClarityFromInsight = false
     @State private var showUpsellModal = false
@@ -475,6 +482,102 @@ struct HomeView: View {
         max(0, Calendar.current.dateComponents([.day], from: debt.startDate, to: now).day ?? 0)
     }
 
+    // MARK: - Standing card tap destination (Tabs & Surfaces Task 7, §L.1)
+
+    /// Maps a tapped standing card to its dedicated destination screen's
+    /// content — conseqActive for an open `.carried` window, conseqExpired
+    /// for a `.carried` window that has closed but not yet escalated to the
+    /// Day-10 alert, conseqCompleted for `.settled`.
+    ///
+    /// Every figure/unit in the result is parsed straight out of THIS card's
+    /// own `progressText`/`line` — never re-derived from `debt`'s own
+    /// break-time fields — so a compound debt's secondary-metric card (index
+    /// 1 in the ForEach that calls this) automatically names its own unit
+    /// without this function needing to know which metric it is.
+    ///
+    /// WIRING-FLAG (disclosed, not silently resolved): `standingCards()`
+    /// itself has no "window closed" branch — `carriedStanding`'s `daysLeft`
+    /// floors at 1 forever (`max(1, ...)`), so the SUMMARY CARD keeps
+    /// reading "1 day remaining" even after `debt.endDate` passes, until
+    /// Day-10 escalation. This function does NOT touch that (out of this
+    /// task's scope — it renders the destination screen, not the inline
+    /// card), but DOES independently detect the closed window
+    /// (`now >= debt.endDate`) to route the TAP correctly to conseqExpired.
+    /// The two surfaces can therefore disagree for that window (card says
+    /// "1 day remaining", the screen it opens says "Closed") — a real,
+    /// pre-existing gap in the summary card's own arithmetic that this task
+    /// does not silently paper over.
+    static func standingDestination(
+        for standing: HomeStanding,
+        debt: FitnessDebt?,
+        now: Date
+    ) -> ConsequenceStandingContent {
+        switch standing {
+        case let .carried(progressText, fraction, window):
+            // `carriedProgressFormat` ("%@ of %@") is built exactly this way
+            // at the one call site (`carriedStanding` above) — splitting on
+            // " of " recovers the figure/caption pair the node renders as
+            // two separate text elements, without re-deriving either half.
+            let parts = progressText.components(separatedBy: " of ")
+            let value = parts.first ?? progressText
+            let ofCaption = parts.count > 1 ? "of \(parts[1])" : ""
+
+            if let debt, now >= debt.endDate, !debt.isPastAlertThreshold(now: now) {
+                // The footnote's undelivered figure is this SAME card's own
+                // pair — dailyGap minus delivered, the exact arithmetic the
+                // OLD authority's `def()` used (`group(target-1100)+' '+unit
+                // +' was not delivered...'`, where `target`/`1100` are the
+                // SAME `carried.of`/`carried.value` the progress figures
+                // show) — never re-derived from the debt's own break-time
+                // deficit, which would answer a different question (the
+                // WHOLE original gap, not what THIS card is reporting).
+                let footnote = CopyBank.ConseqStanding.expiredFootnote(
+                    amount: Self.undeliveredAmount(delivered: value, ofCaption: ofCaption),
+                    unit: Self.unit(fromOfCaption: ofCaption)
+                )
+                return ConsequenceStandingContent(kind: .expired(
+                    valueText: value, ofCaption: ofCaption, fraction: fraction, footnote: footnote
+                ))
+            }
+            return ConsequenceStandingContent(kind: .active(
+                valueText: value, ofCaption: ofCaption, fraction: fraction, window: window
+            ))
+
+        case let .settled(line):
+            return ConsequenceStandingContent(kind: .completed(headline: line))
+
+        case .alert:
+            // The alert card routes through `isPresentingDebtSettle`
+            // (unchanged) — this branch is unreachable from the ForEach
+            // above, which only iterates `cards` (never includes `.alert`).
+            return ConsequenceStandingContent(kind: .active(
+                valueText: "", ofCaption: "", fraction: 0, window: ""
+            ))
+        }
+    }
+
+    /// Parses "1,500 steps" (from `ofCaption`, minus its leading "of ") into
+    /// its unit word — everything after the first space.
+    private static func unit(fromOfCaption ofCaption: String) -> String {
+        let target = ofCaption.hasPrefix("of ") ? String(ofCaption.dropFirst(3)) : ofCaption
+        guard let spaceIndex = target.firstIndex(of: " ") else { return "" }
+        return String(target[target.index(after: spaceIndex)...])
+    }
+
+    /// `dailyGap - delivered`, both parsed straight out of the SAME two
+    /// strings the progress figures already render — comma-formatted
+    /// integers in, a comma-formatted integer out, clamped so a fully
+    /// (or over-) delivered day never reads a negative undelivered amount.
+    private static func undeliveredAmount(delivered: String, ofCaption: String) -> String {
+        let numberFormatter = NumberFormatter()
+        numberFormatter.numberStyle = .decimal
+        let deliveredValue = numberFormatter.number(from: delivered)?.doubleValue ?? 0
+        let target = ofCaption.hasPrefix("of ") ? String(ofCaption.dropFirst(3)) : ofCaption
+        let targetNumberString = target.firstIndex(of: " ").map { String(target[..<$0]) } ?? target
+        let targetValue = numberFormatter.number(from: targetNumberString)?.doubleValue ?? 0
+        return Int(max(0, targetValue - deliveredValue)).formatted()
+    }
+
     /// The quiet unsettled standing line, or nil when there is nothing to
     /// say (§8.6: silence is enough; no permanent reassurance widget). Locked
     /// CMO copy and Ruling A behavior, moved verbatim from the dashboard.
@@ -622,6 +725,11 @@ struct HomeView: View {
             .sheet(isPresented: $showSavePresetSheet) { savePresetSheet }
             .sheet(isPresented: $isPresentingDebtSettle) { debtSettleMiniSheet }
             .fullScreenCover(isPresented: $isPresentingDebtSettleDeck) { debtSettleDeck }
+            .fullScreenCover(item: $consequenceStandingContent) { content in
+                ConsequenceStandingView(content: content) {
+                    consequenceStandingContent = nil
+                }
+            }
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
             .navigationDestination(isPresented: $showSchedule) {
@@ -861,7 +969,21 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                     ForEach(Array(cards.enumerated()), id: \.offset) { _, standing in
-                        HomeStandingCard(standing: standing)
+                        // 2026-09-01 §L.1: the comp's own "`.carried`/`.settled`
+                        // stay non-interactive" note (above, on the alert card)
+                        // is superseded here — the All-Flows authority adds
+                        // dedicated destination screens for these two states
+                        // (conseqActive/conseqCompleted, register §L), and
+                        // Task 7 routes their tap there. See
+                        // `standingDestination(for:debt:now:)`.
+                        Button {
+                            consequenceStandingContent = Self.standingDestination(
+                                for: standing, debt: storedDebt, now: now
+                            )
+                        } label: {
+                            HomeStandingCard(standing: standing)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }

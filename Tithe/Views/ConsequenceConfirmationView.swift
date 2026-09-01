@@ -1,15 +1,36 @@
 import SwiftUI
 import UIKit
 
-/// Branded confirmation card shown after a consequence completes (savings transfer or charity donation).
-/// Matches Tithe design system: Court Green background, Cream text.
-/// Auto-dismisses to Dashboard after 3.5 seconds (8 seconds with VoiceOver running) so
-/// screen-reader users have time to navigate through icon, title, and detail before the
-/// view vanishes. Manual dismiss button provided as fallback.
+/// Shown after a triggered consequence resolves (`TitheApp.swift`'s
+/// `isConsequenceConfirmed` cover, presented the instant
+/// `ConsequenceService.consequencePhase` reaches `.confirmed`).
+///
+/// TWO PATHS, deliberately different grammars (Tabs & Surfaces Task 7,
+/// register §L.1):
+///
+///   - `.completed` — REBUILT this task as the bedroom-tithe photo
+///     statement the All-Flows authority node specifies
+///     (`node-conseqConfirm.html`, which SUPERSEDES the OLD prototype for
+///     this screen per register §L). Reachable ONLY via the charity
+///     (`.cause`) path when `DonationService`'s donation genuinely
+///     completes (`ConsequenceService.swift` — mock-mode immediate success
+///     or the real Every.org `tithe://donation-complete` callback); the
+///     savings (`.future`) path never reaches `.completed` under Ruling H
+///     (it is always recorded `.owed` — Tithe never auto-transfers).
+///   - `.owed` (failure) — EXPLICITLY OUT OF SCOPE for this task: the
+///     comp's `conseqConfirm` node has no failure variant, so this path
+///     keeps its prior flat presentation unchanged — stated, not silently
+///     dropped.
+///
+/// Both paths share one dismiss action, `dismissToTransferPending()` (see
+/// that function's own doc comment for the resolver-test proof it exists
+/// to close).
 struct ConsequenceConfirmationView: View {
 
     @EnvironmentObject private var consequenceService: ConsequenceService
     @EnvironmentObject private var sessionService: SessionService
+    @EnvironmentObject private var donationService: DonationService
+    @EnvironmentObject private var onboardingState: OnboardingState
 
     /// Auto-dismiss interval. Doubled-plus when VoiceOver is active because each
     /// element takes ~1-2 seconds to discover, focus, and hear with the default
@@ -19,6 +40,155 @@ struct ConsequenceConfirmationView: View {
     }
 
     var body: some View {
+        Group {
+            switch currentOutcome {
+            case .completed:
+                photoStatement
+            default:
+                flatStatement
+            }
+        }
+        .onAppear {
+            // Quiet, definitive click acknowledging the consequence landed.
+            // The Tock tone is intentionally non-celebratory — a real transfer
+            // or donation just executed; we mark the moment, we don't reward it.
+            AudioService.shared.playConsequenceAcknowledged()
+            // Push the confirmation through a UIAccessibility announcement so
+            // VoiceOver users hear it immediately rather than having to navigate
+            // to each element in turn. The 0.5s lead lets the modal finish
+            // presenting before the announcement fires.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                UIAccessibility.post(notification: .announcement, argument: accessibilityAnnouncement)
+            }
+        }
+        .task {
+            // Auto-dismiss timer. Lives in `.task` (not an unstructured Task in
+            // onAppear) so SwiftUI cancels it when this cover tears down — an
+            // orphaned timer would otherwise survive a manual "Done"/"Continue"
+            // tap and fire dismissToTransferPending() again seconds later,
+            // yanking a just-started NEW session back to idle. `try? Task.sleep`
+            // swallows the cancellation error and falls through, so the
+            // explicit isCancelled guard is load-bearing, not defensive
+            // decoration.
+            try? await Task.sleep(for: .seconds(autoDismissDelay))
+            guard !Task.isCancelled else { return }
+            dismissToTransferPending()
+        }
+    }
+
+    // MARK: - Photo statement (.completed — All-Flows authority, Task 7)
+
+    private var photoStatement: some View {
+        ZStack {
+            EditorialImageView(slot: .bedroomTithe)
+                .ignoresSafeArea()
+
+            ExitGateGrain()
+
+            VStack(spacing: 0) {
+                photoTopBar
+                Spacer()
+                photoContent
+            }
+            .padding(.horizontal, 34)
+            .padding(.bottom, 34)
+        }
+        .accessibilityHidden(false)
+    }
+
+    /// Back chevron + centered wordmark — same posture `CommitReviewView
+    /// .topBar` already gives every dark full-bleed screen in this family.
+    /// The node draws a back control here (`node-conseqConfirm.html`
+    /// dc-tpl 56); this statement screen has no earlier step to return to
+    /// (it is a terminal confirmation, not a decision), so back routes to
+    /// the SAME dismissal "Done" does rather than a distinct undo — there
+    /// is nothing to undo, only somewhere to stop looking at.
+    private var photoTopBar: some View {
+        ZStack {
+            Monogram(color: TitheDark.blue.opacity(0.92), height: 26)
+                .accessibilityHidden(true)
+            HStack {
+                Button(action: dismissToTransferPending) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundColor(TitheDark.ink80)
+                        .frame(width: 42, height: 42)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                .accessibilityLabel("Back")
+                Spacer()
+            }
+            .padding(.leading, -6)
+        }
+        .frame(height: 42)
+        .padding(.top, 24)
+    }
+
+    private var photoContent: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(CopyBank.Home.pendingEyebrow)
+                .textCase(.uppercase)
+                .font(TitheType.eyebrow11)
+                .tracking(TitheType.Tracking.eyebrow11)
+                .foregroundColor(TitheDark.ink62)
+
+            Text(photoHeadline)
+                .font(TitheType.statement38)
+                .foregroundColor(TitheDark.ink)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(CopyBank.Obligation.watchingLine)
+                .font(TitheType.body17)
+                .foregroundColor(TitheDark.ink80)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 280, alignment: .leading)
+
+            Spacer().frame(height: 4)
+
+            photoDoneButton
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// TEMPLATE — `stake` is the live donation amount, `cause` the member's
+    /// real selected charity name, never a fixed mock value (house §8 rule).
+    /// Falls back honestly when a name is unavailable rather than inventing
+    /// one — `CopyBank.ConseqConfirm.headline` itself carries no default.
+    private var photoHeadline: String {
+        let amount = Int(recordAmount.rounded())
+        let cause = donationService.selectedCharity?.name ?? onboardingState.destinationType.label
+        return CopyBank.ConseqConfirm.headline(amount: amount, cause: cause)
+    }
+
+    /// The amount to render — read from the just-recorded record when one
+    /// exists (the figure that actually moved, not a possibly-stale
+    /// onboarding default), falling back to `onboardingState.titheAmount`
+    /// only if the ledger read comes back empty.
+    private var recordAmount: Double {
+        consequenceService.mostRecentRecordAmount ?? onboardingState.titheAmount
+    }
+
+    private var photoDoneButton: some View {
+        Button(action: dismissToTransferPending) {
+            Text(CopyBank.Home.doneCTA)
+                .font(TitheType.ctaLabel17)
+                .tracking(TitheType.Tracking.ctaLabel17)
+                .foregroundColor(TitheDark.inkOnBlue)
+                .frame(maxWidth: .infinity, minHeight: 58)
+                .background(TitheDark.blue, in: Capsule())
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
+        .accessibilityHint("Returns to Home")
+    }
+
+    // MARK: - Flat statement (.owed and every other case — UNCHANGED,
+    // out of scope for this task's comp grammar; the comp's conseqConfirm
+    // node has no failure variant)
+
+    private var flatStatement: some View {
         ZStack {
             TitheColors.espressoDeep.ignoresSafeArea()
 
@@ -51,7 +221,7 @@ struct ConsequenceConfirmationView: View {
 
                 // Manual dismiss fallback
                 Button("Continue") {
-                    dismiss()
+                    dismissToTransferPending()
                 }
                 .font(TitheTypography.bodyMedium)
                 .foregroundColor(TitheColors.cream)
@@ -64,32 +234,6 @@ struct ConsequenceConfirmationView: View {
                 .padding(.bottom, TitheSpacing.safeBottom)
             }
         }
-        .onAppear {
-            // Quiet, definitive click acknowledging the consequence landed.
-            // The Tock tone is intentionally non-celebratory — a real transfer
-            // or donation just executed; we mark the moment, we don't reward it.
-            AudioService.shared.playConsequenceAcknowledged()
-            // Push the confirmation through a UIAccessibility announcement so
-            // VoiceOver users hear it immediately rather than having to navigate
-            // to each element in turn. The 0.5s lead lets the modal finish
-            // presenting before the announcement fires.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                let announcement = "\(titleText). \(detailText)"
-                UIAccessibility.post(notification: .announcement, argument: announcement)
-            }
-        }
-        .task {
-            // Auto-dismiss timer. Lives in `.task` (not an unstructured Task in
-            // onAppear) so SwiftUI cancels it when this cover tears down — an
-            // orphaned timer would otherwise survive a manual "Continue" and
-            // fire dismiss() again seconds later, yanking a just-started NEW
-            // session back to idle. `try? Task.sleep` swallows the cancellation
-            // error and falls through, so the explicit isCancelled guard is
-            // load-bearing, not defensive decoration.
-            try? await Task.sleep(for: .seconds(autoDismissDelay))
-            guard !Task.isCancelled else { return }
-            dismiss()
-        }
     }
 
     // MARK: - Computed Properties
@@ -99,6 +243,18 @@ struct ConsequenceConfirmationView: View {
             return outcome
         }
         return nil
+    }
+
+    /// VoiceOver announcement — branches the same way the rendered body
+    /// does, so a screen-reader member hears the photo statement's own
+    /// words rather than the flat path's.
+    private var accessibilityAnnouncement: String {
+        switch currentOutcome {
+        case .completed:
+            return "\(CopyBank.Home.pendingEyebrow). \(photoHeadline). \(CopyBank.Obligation.watchingLine)"
+        default:
+            return "\(titleText). \(detailText)"
+        }
     }
 
     private var iconName: String {
@@ -167,15 +323,32 @@ struct ConsequenceConfirmationView: View {
 
     // MARK: - Actions
 
-    private func dismiss() {
-        // Idempotency guard: the auto-dismiss timer and the manual Continue
-        // button can race at the boundary. Only the first call — while the
-        // consequence is still .confirmed — may reset state; a second call
-        // must not returnToIdle(), which is unconditional and would eject
-        // whatever session the user starts next.
+    /// Shared dismiss action for BOTH the rebuilt photo statement and the
+    /// unchanged flat statement — `guard case .confirmed` already covers
+    /// every outcome, so this was never outcome-specific.
+    ///
+    /// Idempotency guard: the auto-dismiss timer and the manual Done/Continue
+    /// button can race at the boundary. Only the first call — while the
+    /// consequence is still .confirmed — may reset state; a second call
+    /// must not returnToIdle(), which is unconditional and would eject
+    /// whatever session the user starts next.
+    ///
+    /// RESOLVER-TEST PROOF (Tabs & Surfaces Task 7, plan Step 1/2): the
+    /// WIRING-FLAG this closes is "does dismissing this screen land Home on
+    /// `.transferPending` (obPending) by itself?" It does NOT, purely from
+    /// `resetForNewSession()`/`returnToIdle()` — `ObligationSurface.resolve`
+    /// needs the record's `claimedAt` set to classify it `.pendingWitness`
+    /// (`ObligationPolicy.state`), and nothing upstream of this function
+    /// sets it (traced: `ConsequenceService.claimJustRecordedIfOwed`'s own
+    /// doc comment). `claimJustRecordedIfOwed()` below is the real,
+    /// non-money-moving fix — `ConsequenceConfirmationViewTests` proves both
+    /// halves: the gap (a fresh unclaimed `.owed` record resolves
+    /// `.outstanding`, not `.pending`) and the close (calling this function
+    /// flips that same record to `.pending`).
+    private func dismissToTransferPending() {
         guard case .confirmed = consequenceService.consequencePhase else { return }
+        consequenceService.claimJustRecordedIfOwed()
         consequenceService.resetForNewSession()
         sessionService.returnToIdle()
     }
 }
-

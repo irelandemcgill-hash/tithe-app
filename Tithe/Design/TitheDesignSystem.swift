@@ -1188,6 +1188,30 @@ enum TitheType {
     /// force a caller to override one or the other at every site.
     static let ctaLabel15 = Font.custom(Face.medium, size: 15, relativeTo: .subheadline)
 
+    /// Filled-pill CTA label, All-Flows authority (Tabs & Surfaces, Task 7,
+    /// §L.1/§L.2) — 17pt BOLD, `letter-spacing:0.02em`, sentence case. The
+    /// All-Flows node family (`node-conseqConfirm.html`, `node-conseqActive
+    /// .html`, `node-conseqCompleted.html`, `node-conseqExpired.html` —
+    /// dc-tpl 261 in every one, byte-identical style strings) renders every
+    /// filled primary pill this way; the founder's correction bumped every
+    /// CTA in this family from the OLD prototype's 500/15pt (`ctaLabel15`)
+    /// to 700/17pt (delta analysis CC-1, `scratchpad/all-flows-delta-
+    /// sessionloop.md`). This task's own screens (conseqConfirm's rebuilt
+    /// `.completed` path, the new conseqActive/Completed/Expired trio) are
+    /// the first live consumers.
+    ///
+    /// MERGE-COLLISION NOTE (dated 2026-09-01, Tabs & Surfaces Task 7): the
+    /// plan places this token's canonical landing in the ONBOARDING lane
+    /// (§L.2), landing first. `grep -rn "ctaLabel17"` returned zero matches
+    /// in this worktree at task-start, so the onboarding lane's version has
+    /// not yet merged here — this declaration is created independently,
+    /// with the IDENTICAL name and value the onboarding lane's own node
+    /// evidence would produce (17pt/700/0.02em is the node's own literal
+    /// style string, not a guess), so a later merge is a clean no-op
+    /// duplicate, not a conflict. Whichever lands second should delete its
+    /// own copy in favor of the one already merged.
+    static let ctaLabel17 = Font.custom("HelveticaNeue-Bold", size: 17, relativeTo: .subheadline)
+
     /// commitReview's FactCell value line (spec §4.3, fix wave 2026-08-30) —
     /// 19pt MEDIUM weight, the v2 node's own `font-weight:500;font-size:
     /// 19px;letter-spacing:-0.02em` (`Tithe Commit Flow.dc.html`'s
@@ -1212,6 +1236,9 @@ enum TitheType {
         static let title29: CGFloat = 0.01 * 29
         /// Tracking (pt) for `ctaLabel15` — 0.1em × 15pt (spec §4.4 comp).
         static let ctaLabel15: CGFloat = 0.1 * 15
+        /// Tracking (pt) for `ctaLabel17` — 0.02em × 17pt (All-Flows node
+        /// family, Tabs & Surfaces Task 7 — see that token's doc comment).
+        static let ctaLabel17: CGFloat = 0.02 * 17
         /// Tracking (pt) for `display68` — −0.045em × 68pt (spec §4.5's
         /// commitUnlock hero figure; the comp's own
         /// `letter-spacing:-0.045em` on that node).

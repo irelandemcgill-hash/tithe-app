@@ -565,6 +565,71 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
         donationService?.handleDonationExit()
     }
 
+    // MARK: - Read-Only Record Access (Tabs & Surfaces Task 7, §L.1)
+
+    /// The amount on the most recently triggered consequence record, for the
+    /// confirmation screen's TEMPLATE headline ("$25 to American Red
+    /// Cross.") — the figure that actually got recorded, not a possibly
+    /// stale onboarding default. Read-only; no write, no execution.
+    var mostRecentRecordAmount: Double? {
+        consequenceStore.loadAll()
+            .max { $0.triggeredAt < $1.triggeredAt }?
+            .amountOrGoal
+    }
+
+    // MARK: - Transfer-Pending Self-Heal (Tabs & Surfaces Task 7, §L.1)
+
+    /// Claims the most recently recorded, still-unclaimed `.owed` money
+    /// obligation — the same metadata-only transition
+    /// `SettlementService.settleSavings` fires from the member's own "I've
+    /// made the transfer" tap (`ObligationPolicy.claim`), called here
+    /// instead from `ConsequenceConfirmationView.dismissToTransferPending()`.
+    /// Recording stays as-is (nothing above this method's own call site
+    /// changed) — this is an ADDITIVE capability, not a rewrite of how or
+    /// when `ConsequenceService` writes records.
+    ///
+    /// NOT money execution: `ObligationPolicy.claim` only stamps
+    /// `claimedAt` on the persisted struct — no transfer, no donation, no
+    /// rail contact. The BILLED witness check
+    /// (`SettlementService.settleSavings`'s `onWitnessCheck`) is a
+    /// SEPARATE, later operation this method never triggers.
+    ///
+    /// Traced at task time (Step 2 of the plan's own resolver-test
+    /// mandate): nothing in `trigger`/`triggerSavings`/`triggerCharity`/
+    /// `handleDonationComplete` above calls `ObligationPolicy.claim` —
+    /// `grep -rn "ObligationPolicy.claim("` finds exactly one call site
+    /// before this one, `SettlementService.swift`, gated behind the
+    /// member's own claim tap. So (a) from the plan's Step 2 is FALSE: the
+    /// gap is real, not self-correcting, and this method is (b) — the
+    /// small, non-money-moving engine change the plan calls for.
+    ///
+    /// A no-op for every outcome this task's rebuilt screen actually
+    /// reaches TODAY (verified-in-code, not assumed): the `.completed`
+    /// charity outcome — the only outcome `ConsequenceConfirmationView`'s
+    /// rebuilt path renders — can never be `.owed`, so `ObligationPolicy
+    /// .state` classifies it `.notAnObligation` regardless of `claimedAt`
+    /// (that file's own guard: `record.outcome == .owed` or the record
+    /// never becomes an obligation at all). This method changes nothing for
+    /// that record. It is exercised — and mutation-verified — for the
+    /// `.owed` branch this same dismiss action reaches, in isolation, by
+    /// `ConsequenceConfirmationViewTests`; see that file for the resolver
+    /// proof this closes.
+    ///
+    /// Idempotent: a record that already carries `claimedAt` is left alone,
+    /// so a repeat dismiss (auto-dismiss racing a manual tap, per the
+    /// existing idempotency guard this view already carries) cannot
+    /// re-stamp the claim moment.
+    func claimJustRecordedIfOwed(now: Date = Date()) {
+        let candidate = consequenceStore.loadAll()
+            .filter { $0.outcome == .owed && $0.claimedAt == nil }
+            .max { $0.triggeredAt < $1.triggeredAt }
+        guard let candidate else { return }
+        consequenceStore.update(id: candidate.id) { fresh in
+            guard fresh.claimedAt == nil else { return fresh }
+            return ObligationPolicy.claim(fresh, now: now)
+        }
+    }
+
     // MARK: - Session Reset
 
     /// Resets consequence state for a new session. Call after the confirmation card dismisses.
