@@ -128,6 +128,16 @@ struct ShareMomentSheet: View {
 
     // MARK: - Opt-in toggle (off by default)
 
+    /// Step 0 fix (Tabs & Surfaces Task 4, folded from Task 3's review
+    /// LOW-1): `.accessibilityLabel` on the `HStack` was a no-op without
+    /// `.accessibilityElement(children: .combine)` — a plain `HStack` is
+    /// not itself an accessibility element, so nothing was there for the
+    /// label to attach to, and VoiceOver walked the `Text` (silent, no
+    /// element of its own) and the `.labelsHidden()` `Toggle` (an
+    /// unlabeled switch) as two separate, under-described stops instead of
+    /// one row reading the opt-in prompt plus its on/off state. `.combine`
+    /// collapses the row into one accessibility element the label
+    /// modifier can actually attach to.
     private var optInRow: some View {
         HStack {
             Text(ShareMomentSheetCopy.optInLabel)
@@ -140,6 +150,7 @@ struct ShareMomentSheet: View {
                 .labelsHidden()
         }
         .padding(.horizontal, TitheSpacing.xl)
+        .accessibilityElement(children: .combine)
         .accessibilityLabel(ShareMomentSheetCopy.optInLabel)
     }
 

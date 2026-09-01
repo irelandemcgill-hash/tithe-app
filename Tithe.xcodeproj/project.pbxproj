@@ -198,6 +198,8 @@
 		AAA00153 /* CalendarServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00153 /* CalendarServiceTests.swift */; };
 		AAA00160 /* SessionHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00160 /* SessionHistoryView.swift */; };
 		AAA00200 /* FitnessExitDecisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00200 /* FitnessExitDecisionView.swift */; };
+		DBSV0002 /* DebtSettleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBSV0001 /* DebtSettleView.swift */; };
+		DBMS0002 /* DebtSettleMiniSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBMS0001 /* DebtSettleMiniSheet.swift */; };
 		AAA00201 /* FitnessDebt.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00201 /* FitnessDebt.swift */; };
 		AAA00202 /* Screen1_Thesis.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB00202 /* Screen1_Thesis.swift */; };
 		7D3F5A1C9E2B48D6A0F41502 /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3F5A1C9E2B48D6A0F41501 /* SplashView.swift */; };
@@ -297,6 +299,8 @@
 		B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */; };
 		D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */; };
 		D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */; };
+		DBVT0002 /* DebtSettleViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBVT0001 /* DebtSettleViewTests.swift */; };
+		SMAT0002 /* ShareMomentSheetAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SMAT0001 /* ShareMomentSheetAccessibilityTests.swift */; };
 		B7B89C4D14CD374F213C2E32 /* ScheduleDayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD4C4F27CFC224E2739C3128 /* ScheduleDayView.swift */; };
 		B8378A26DF60F1EEC39B079B /* GoalAttributionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22A0ACDEB8A4FED49F5A0A6 /* GoalAttributionEngineTests.swift */; };
 		BA0F0DD0F90D44B888C7C6A9 /* HabitCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9534BB48AD94C349C06B0DE /* HabitCategory.swift */; };
@@ -639,6 +643,8 @@
 		BBB00173 /* AggregateStatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AggregateStatsView.swift; path = Tithe/Screens/Community/AggregateStatsView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00175 /* FriendsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FriendsListView.swift; path = Tithe/Screens/Community/FriendsListView.swift; sourceTree = SOURCE_ROOT; };
 		BBB00200 /* FitnessExitDecisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionView.swift; sourceTree = "<group>"; };
+		DBSV0001 /* DebtSettleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebtSettleView.swift; sourceTree = "<group>"; };
+		DBMS0001 /* DebtSettleMiniSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebtSettleMiniSheet.swift; sourceTree = "<group>"; };
 		BBB00201 /* FitnessDebt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FitnessDebt.swift; path = Tithe/Models/FitnessDebt.swift; sourceTree = SOURCE_ROOT; };
 		BBB00202 /* Screen1_Thesis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen1_Thesis.swift; sourceTree = "<group>"; };
 		7D3F5A1C9E2B48D6A0F41501 /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
@@ -724,6 +730,8 @@
 		BBB50119 /* FitnessExitDecisionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionCopyTests.swift; sourceTree = "<group>"; };
 		BBB50133 /* FitnessExitDecisionViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessExitDecisionViewTests.swift; sourceTree = "<group>"; };
 		BBB50134 /* TitheSwipeDeckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitheSwipeDeckTests.swift; sourceTree = "<group>"; };
+		DBVT0001 /* DebtSettleViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebtSettleViewTests.swift; sourceTree = "<group>"; };
+		SMAT0001 /* ShareMomentSheetAccessibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareMomentSheetAccessibilityTests.swift; sourceTree = "<group>"; };
 		BBB50131 /* MiddleDotBanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiddleDotBanTests.swift; sourceTree = "<group>"; };
 		BBB50120 /* RedirectOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedirectOrderTests.swift; sourceTree = "<group>"; };
 		BBB50121 /* SessionCompleteCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionCompleteCopyTests.swift; sourceTree = "<group>"; };
@@ -1243,6 +1251,8 @@
 				BBB00910 /* ExitConfirmView.swift */,
 				BBB00920 /* ReceiptView.swift */,
 				BBB00200 /* FitnessExitDecisionView.swift */,
+				DBSV0001 /* DebtSettleView.swift */,
+				DBMS0001 /* DebtSettleMiniSheet.swift */,
 				BBB00031 /* ReAuthorizationModalView.swift */,
 				97C084D023763BC3AE68F6F8 /* PrivacyPolicyView.swift */,
 				E305DDB0ACCA97D8D163AC12 /* TermsOfServiceView.swift */,
@@ -1306,6 +1316,7 @@
 				BBB50119 /* FitnessExitDecisionCopyTests.swift */,
 				BBB50133 /* FitnessExitDecisionViewTests.swift */,
 				BBB50134 /* TitheSwipeDeckTests.swift */,
+				DBVT0001 /* DebtSettleViewTests.swift */,
 				BBB50131 /* MiddleDotBanTests.swift */,
 				BBB50132 /* PermissionsSequenceTests.swift */,
 				BBB50120 /* RedirectOrderTests.swift */,
@@ -1349,6 +1360,7 @@
 				9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */,
 				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
 				C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */,
+				SMAT0001 /* ShareMomentSheetAccessibilityTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
 				BBB9IM04 /* ImagerySlotTests.swift */,
 				BBBMF002 /* ManifestoTests.swift */,
@@ -1805,6 +1817,8 @@
 				AAA00910 /* ExitConfirmView.swift in Sources */,
 				AAA00920 /* ReceiptView.swift in Sources */,
 				AAA00200 /* FitnessExitDecisionView.swift in Sources */,
+				DBSV0002 /* DebtSettleView.swift in Sources */,
+				DBMS0002 /* DebtSettleMiniSheet.swift in Sources */,
 				AAA00201 /* FitnessDebt.swift in Sources */,
 				AAA00031 /* ReAuthorizationModalView.swift in Sources */,
 				C0B40BFD5AFCA18E9FCFE081 /* HealthKitService.swift in Sources */,
@@ -2015,6 +2029,7 @@
 				AAA50119 /* FitnessExitDecisionCopyTests.swift in Sources */,
 				AAA50133 /* FitnessExitDecisionViewTests.swift in Sources */,
 				AAA50134 /* TitheSwipeDeckTests.swift in Sources */,
+				DBVT0002 /* DebtSettleViewTests.swift in Sources */,
 				AAA50131 /* MiddleDotBanTests.swift in Sources */,
 				AAA50132 /* PermissionsSequenceTests.swift in Sources */,
 				AAA50120 /* RedirectOrderTests.swift in Sources */,
@@ -2061,6 +2076,7 @@
 				B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */,
 				D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */,
 				D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */,
+				SMAT0002 /* ShareMomentSheetAccessibilityTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

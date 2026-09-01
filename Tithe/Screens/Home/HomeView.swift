@@ -136,10 +136,18 @@ struct HomeView: View {
     @State private var showLedgerFromReceipt = false
     @State private var showLedgerFromLine = false
     /// Set by a tap on the Day-10 alert card (Task 1) — the ONE tappable
-    /// standing card (comp: only `showCarriedAlert` has an `onClick`). No
-    /// destination is attached yet: Task 4 (obDebtSettle — the Day-10
-    /// destination, NOT-BUILT → build) owns wiring this to `DebtSettleView`.
+    /// standing card (comp: only `showCarriedAlert` has an `onClick`).
+    /// Task 4 wires this to the mini settle-sheet (`DebtSettleMiniSheet`,
+    /// comp: `settleSheetOpen`) — NOT directly to `DebtSettleView`. The
+    /// comp's own `settle` handler opens that same sheet from both this
+    /// tap AND Settings' "Fitness balance… Settle" row
+    /// (`Tithe Tabs.dc.html:1393`); only the sheet's "Settle another way"
+    /// row proceeds to the full deck, via `isPresentingDebtSettleDeck`
+    /// below.
     @State private var isPresentingDebtSettle = false
+    /// Set by the mini settle-sheet's "Settle another way" row — presents
+    /// `DebtSettleView`'s full deck (Task 4).
+    @State private var isPresentingDebtSettleDeck = false
     @State private var showSchedule = false
     @State private var showClarityFromInsight = false
     @State private var showUpsellModal = false
@@ -612,6 +620,8 @@ struct HomeView: View {
             .fullScreenCover(isPresented: terminalCoverBinding) { terminalCover }
             .fullScreenCover(isPresented: $showUpsellModal) { upsellCover }
             .sheet(isPresented: $showSavePresetSheet) { savePresetSheet }
+            .sheet(isPresented: $isPresentingDebtSettle) { debtSettleMiniSheet }
+            .fullScreenCover(isPresented: $isPresentingDebtSettleDeck) { debtSettleDeck }
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
             .navigationDestination(isPresented: $showSchedule) {
@@ -1369,6 +1379,47 @@ private extension HomeView {
 
     private var presetNameBinding: Binding<String> {
         Binding(get: { presetNameInput }, set: { presetNameInput = $0 })
+    }
+
+    // MARK: - Debt settle flow (Task 4: mini sheet -> DebtSettleView)
+
+    /// The comp's `settleSheetOpen` (Task 4, `DebtSettleMiniSheet`). Guards
+    /// on `storedDebt` rather than force-unwrapping: the sheet can only be
+    /// presented from a tap on the alert card, which only renders while
+    /// `storedDebt` is non-nil and past the Day-10 threshold, but a defensive
+    /// nil here renders nothing rather than crash if that invariant ever
+    /// drifts.
+    @ViewBuilder
+    private var debtSettleMiniSheet: some View {
+        if let debt = storedDebt {
+            DebtSettleMiniSheet(
+                daysCarried: Self.daysCarried(debt, now: Date()),
+                remainingText: LedgerNarrative.movementPhrase(
+                    goalType: debt.goalType, amount: debt.remainingDeficit
+                ),
+                keepAccruing: {
+                    // Comp: `closeSettleSheet` — dismiss only, no state change.
+                    isPresentingDebtSettle = false
+                },
+                settleAnotherWay: {
+                    // Comp: `settleProceed` — close this sheet, open the deck.
+                    isPresentingDebtSettle = false
+                    isPresentingDebtSettleDeck = true
+                }
+            )
+            .presentationDetents([.height(340)])
+            .presentationDragIndicator(.hidden)
+        }
+    }
+
+    /// `DebtSettleView`'s full deck (Task 4) — the mini sheet's "Settle
+    /// another way" destination.
+    @ViewBuilder
+    private var debtSettleDeck: some View {
+        if let debt = storedDebt {
+            DebtSettleView(debt: debt)
+                .environmentObject(onboardingState)
+        }
     }
 }
 

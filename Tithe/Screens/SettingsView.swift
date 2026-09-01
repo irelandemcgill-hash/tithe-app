@@ -22,6 +22,14 @@ struct SettingsView: View {
     // in the environment (TitheApp injects it at the Gate-4 Group level).
     @State private var showMethodSwitcher = false
     @State private var showFitnessEditor = false
+    /// Tabs & Surfaces Task 4: the profile's "Fitness balance… Settle" row
+    /// (comp `hasBalance`) reads the same persisted debt Home does. Loaded
+    /// in `.onAppear`/`onDismiss` below rather than computed inline so a
+    /// settle action taken elsewhere (or from this screen's own deck) is
+    /// reflected the next time the row is evaluated.
+    @State private var storedDebt: FitnessDebt?
+    @State private var isPresentingDebtSettle = false
+    @State private var isPresentingDebtSettleDeck = false
     /// Monthly standard editor (R7). No companion @State for the VALUE: the row
     /// reads `OnboardingStore` directly, and toggling this flag back to false on
     /// dismiss re-evaluates the body, so the row cannot show a stale figure.
@@ -100,6 +108,43 @@ struct SettingsView: View {
             // Hydrate Google Calendar connect state from the backend so the row
             // reflects reality after an app restart (the service is in-memory).
             await googleCalendar.refreshStatus()
+        }
+        .onAppear {
+            storedDebt = FitnessDebtManager.loadStoredDebt()
+        }
+        .sheet(isPresented: $isPresentingDebtSettle) { debtSettleMiniSheet }
+        .fullScreenCover(
+            isPresented: $isPresentingDebtSettleDeck,
+            onDismiss: { storedDebt = FitnessDebtManager.loadStoredDebt() }
+        ) { debtSettleDeck }
+    }
+
+    // MARK: - Debt settle flow (Task 4: mini sheet -> DebtSettleView)
+
+    @ViewBuilder
+    private var debtSettleMiniSheet: some View {
+        if let debt = storedDebt {
+            DebtSettleMiniSheet(
+                daysCarried: HomeView.daysCarried(debt, now: Date()),
+                remainingText: LedgerNarrative.movementPhrase(
+                    goalType: debt.goalType, amount: debt.remainingDeficit
+                ),
+                keepAccruing: { isPresentingDebtSettle = false },
+                settleAnotherWay: {
+                    isPresentingDebtSettle = false
+                    isPresentingDebtSettleDeck = true
+                }
+            )
+            .presentationDetents([.height(340)])
+            .presentationDragIndicator(.hidden)
+        }
+    }
+
+    @ViewBuilder
+    private var debtSettleDeck: some View {
+        if let debt = storedDebt {
+            DebtSettleView(debt: debt)
+                .environmentObject(onboardingState)
         }
     }
 
@@ -616,6 +661,34 @@ struct SettingsView: View {
                             label: "Active minutes",
                             value: "\(onboardingState.activeMinutesBenchmark) min"
                         )
+                    }
+                    // Tabs & Surfaces Task 4: the profile's `hasBalance`
+                    // "Fitness balance… Settle" row (comp: `Tithe
+                    // Tabs.dc.html:735-747`, profile `isProfile` branch).
+                    // The comp binds the SAME `settle` handler here as the
+                    // Home alert card's tap — both open the mini settle-
+                    // sheet first (`DebtSettleMiniSheet`), never the deck
+                    // directly.
+                    if let debt = storedDebt {
+                        sectionDivider
+                        Button(action: { isPresentingDebtSettle = true }) {
+                            HStack(spacing: TitheSpacing.xs) {
+                                settingsRow(
+                                    label: "Fitness balance",
+                                    value: "Settle"
+                                )
+                                Image(systemName: "chevron.right")
+                                    .font(TitheTypography.iconChevron)
+                                    .foregroundColor(TitheColors.secondaryText)
+                                    .padding(.trailing, TitheSpacing.lg)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(
+                            "Fitness balance, \(LedgerNarrative.movementPhrase(goalType: debt.goalType, amount: debt.remainingDeficit)) carried"
+                        )
+                        .accessibilityHint("Opens ways to settle it")
                     }
                 } else {
                     settingsRow(

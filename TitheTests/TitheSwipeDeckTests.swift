@@ -94,4 +94,32 @@ final class TitheSwipeDeckTests: XCTestCase {
             "no value means no dangling '. .' in the composed label"
         )
     }
+
+    // MARK: - Tabs & Surfaces Task 4: per-card icon tint (default backward
+    // compatibility)
+    //
+    // `TitheSwipeDeckCard` gained two optional fields (`iconColor`/
+    // `iconChipBackground`, both nil by default) so obDebtSettle can adopt
+    // the authority node's FIXED per-card icon chip while fitnessExit's
+    // existing construction — which never passes them — is unaffected.
+    // This pins the default itself: a construction that omits the new
+    // parameters must produce `nil` for both, which is what makes
+    // `cardView`'s fallback to the pre-existing selection-driven tinting
+    // still fire for fitnessExit's two cards.
+
+    func testCardsConstructedWithoutTheNewParametersDefaultToNilTint() {
+        let card = TitheSwipeDeckCard(id: 0, icon: "clock", title: "Carry it forward", value: "1,500 steps", subtitle: "Two days to deliver the movement.")
+        XCTAssertNil(card.iconColor, "fitnessExit's existing construction must still default to the selection-driven tint")
+        XCTAssertNil(card.iconChipBackground)
+    }
+
+    func testCardsCanOverrideTheTintIndependentlyOfSelection() {
+        let card = TitheSwipeDeckCard(
+            id: 1, icon: "heart.fill", title: "Give instead", value: "$25",
+            subtitle: "Settled now, to a cause of your choosing.",
+            iconColor: TitheColors.cream, iconChipBackground: TitheColors.cream.opacity(0.16)
+        )
+        XCTAssertEqual(card.iconColor, TitheColors.cream)
+        XCTAssertEqual(card.iconChipBackground, TitheColors.cream.opacity(0.16))
+    }
 }

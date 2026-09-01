@@ -26,12 +26,31 @@ struct TitheSwipeDeckCard: Identifiable, Equatable {
     let value: String?
     let subtitle: String
 
-    init(id: Int, icon: String, title: String, value: String? = nil, subtitle: String) {
+    /// 2026-09-01, Tabs & Surfaces Task 4 (obDebtSettle). The authority node
+    /// for that screen (`node-obDebtSettle.html` dc-tpl 151/157) adds a
+    /// delta on top of the otherwise byte-identical card shape Task 6
+    /// confirmed at review: EACH card carries its own FIXED icon tint — a
+    /// neutral chip for "Carry it forward", a cream chip for "Give
+    /// instead" — independent of which card is selected. fitnessExit's two
+    /// cards have no such per-card identity; both still use the
+    /// SELECTION-driven neutral/skye tinting `cardView` already had. Both
+    /// fields default to `nil`, which preserves that existing
+    /// selection-driven behavior exactly — fitnessExit's construction of
+    /// this type is unmodified by this addition.
+    let iconColor: Color?
+    let iconChipBackground: Color?
+
+    init(
+        id: Int, icon: String, title: String, value: String? = nil, subtitle: String,
+        iconColor: Color? = nil, iconChipBackground: Color? = nil
+    ) {
         self.id = id
         self.icon = icon
         self.title = title
         self.value = value
         self.subtitle = subtitle
+        self.iconColor = iconColor
+        self.iconChipBackground = iconChipBackground
     }
 }
 
@@ -235,9 +254,9 @@ struct TitheSwipeDeck: View {
         return VStack(alignment: .leading, spacing: 6) {
             Image(systemName: card.icon)
                 .font(.system(size: 18))
-                .foregroundColor(isSelected ? TitheColors.immersiveInteractive : TitheColors.immersiveSubtle)
+                .foregroundColor(card.iconColor ?? (isSelected ? TitheColors.immersiveInteractive : TitheColors.immersiveSubtle))
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(TitheColors.immersiveBackground.opacity(0.4)))
+                .background(Circle().fill(card.iconChipBackground ?? TitheColors.immersiveBackground.opacity(0.4)))
 
             Spacer(minLength: 12)
 
@@ -322,7 +341,7 @@ struct TitheSwipeDeck: View {
             HStack(alignment: .top, spacing: 16) {
                 Image(systemName: card.icon)
                     .font(.system(size: 22))
-                    .foregroundColor(isSelected ? TitheColors.immersiveInteractive : TitheColors.immersiveSubtle)
+                    .foregroundColor(card.iconColor ?? (isSelected ? TitheColors.immersiveInteractive : TitheColors.immersiveSubtle))
                     .frame(width: 28)
 
                 VStack(alignment: .leading, spacing: 6) {

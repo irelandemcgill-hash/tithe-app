@@ -2299,6 +2299,80 @@ enum CopyBank {
     }
 
     // ============================================================
+    // DebtSettleView (Tabs & Surfaces Task 4, spec §3 L-tier obDayTen). The
+    // Day-10 destination — every settle path (Home's alert card + mini
+    // settle-sheet, Settings' "Fitness balance… Settle" row) converges on
+    // this screen. Copy transcribed verbatim from the authority node
+    // (`node-obDebtSettle.html`, supersedes the old prototype node for this
+    // screen per register §L). Kept as its OWN namespace rather than
+    // reusing `FitnessExit`'s constants of the same shape — the two nodes
+    // are independently authored, and sharing a constant would make an
+    // obDebtSettle-only copy edit silently ripple into fitnessExit.
+    enum DebtSettle {
+        /// Headline (comp verbatim, `node-obDebtSettle.html` dc-tpl 77).
+        static let headline = "Choose how to settle it."
+
+        /// Card 0's title/caption (dc-tpl 167 selected-name caption,
+        /// dc-tpl 165 first card). Value is NOT a constant — it is the
+        /// live per-day carried figure (`DebtSettleView.carryForwardValue`).
+        static let carryItForwardCardTitle = "Carry it forward"
+        static let carryItForwardCardCaption = "Stays open. No deadline changes."
+
+        /// Card 1's title/caption (dc-tpl 165 second card). J.1 relocates
+        /// "Give instead" here from fitnessExit (Task 5's recon: it was
+        /// never reachable on fitnessExit in the shipped app — build-23
+        /// removed it before this task existed — so this is a NEW
+        /// capability, not a moved one).
+        static let giveInsteadCardTitle = "Give instead"
+        static let giveInsteadCardCaption = "Settled now, to a cause of your choosing."
+
+        /// The single filled CTA (dc-tpl 261, comp verbatim) — one label
+        /// regardless of which card is selected, same disabled-until-
+        /// selected invariant `FitnessExit.continueCTA`'s screen uses.
+        static let continueCTA = "Continue"
+
+        /// 2026-09-01, Task 4. "Give instead" cannot execute a real
+        /// settlement yet: Task 5 (the J.1 charity re-route diff) is
+        /// FOUNDER-APPROVAL-GATED and not wired — no code path converts a
+        /// `FitnessDebt` into a money `ConsequenceRecord` anywhere in this
+        /// codebase (Task 5's recon), and the dollar FIGURE itself is an
+        /// OPEN founder question there (a fixed reused stake vs a
+        /// steps-to-dollars rate — neither chosen). This notice states
+        /// exactly what is true — a feature is incomplete — makes no
+        /// money-movement promise, and hands back a working alternative in
+        /// the same breath (J.1's exact instruction: no dead end while
+        /// Task 5 sits unapproved).
+        static let giveInsteadInterimNotice = "Settling this by giving to a cause is being finalized. Carry it forward keeps it open with no deadline change."
+
+        /// The interim notice's own way back — same effect as picking
+        /// "Carry it forward" on the deck (`DebtSettleView.performCarryForward`):
+        /// no mutation, dismiss.
+        static let carryItForwardFromNoticeCTA = "Carry it forward"
+
+        // ── Mini settle-sheet (comp: `settleSheetOpen`, `Tithe Tabs.dc.html`
+        // dc-tpl 951-971) ─────────────────────────────────────────────────
+        // A SINGLE `settle` handler in the comp opens this SAME sheet from
+        // BOTH the Home alert card's tap AND Settings' "Fitness balance…
+        // Settle" row — verified at `Tithe Tabs.dc.html:1393`
+        // (`settle: () => this.setState({ settleOpen: true })`, bound to
+        // both onClick sites). Only "Settle another way" proceeds to this
+        // screen's full deck; "Keep it accruing" dismisses with no state
+        // change, per that button's own comp caption below.
+
+        /// "{{ carriedRemaining }} is open." (dc-tpl 958, comp verbatim
+        /// template). `remaining` is the SAME movement phrase
+        /// `DebtSettleView.carryForwardValue`/`HomeStanding.alert` use.
+        static func miniSheetHeadline(remaining: String) -> String {
+            "\(remaining) is open."
+        }
+
+        static let keepAccruingTitle = "Keep it accruing"
+        static let keepAccruingCaption = "Nothing changes. It stays open."
+        static let settleAnotherWayTitle = "Settle another way"
+        static let settleAnotherWayCaption = "Choose how, settled now."
+    }
+
+    // ============================================================
     // Verbatim-locked against spec §4.8 (`.planning/specs/2026-08-29-core-loop-
     // rebuild-design.md`, Task 11) — sessionComplete ("Reclaimed in full"),
     // `SessionCompleteView.body` for `SessionService.phase == .completed`.
