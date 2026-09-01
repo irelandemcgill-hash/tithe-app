@@ -645,6 +645,22 @@ recon's flagged "DIFFERENT DECISION MODELS" question, resolved here):**
 
 ### Task 7: conseqConfirm rebuild — the bedroom-tithe photo statement
 
+> **Dated scope addition (controller, 2026-09-01, register §L.1):** this task also builds the
+> THREE dedicated consequence screens the delta analysis proved missing — conseqActive,
+> conseqCompleted, conseqExpired (matrix reclassed DB→OC). Their exact copy exists today only
+> inside HomeStandingCard (HomeComponents.swift:674-686, 964-966); the new authority nodes
+> (scratchpad/all-flows-unpacked/node-conseqActive.html / node-conseqCompleted.html /
+> node-conseqExpired.html — these SUPERSEDE the old prototype per §L) draw full-bleed
+> back-chevron screens. Build the three as one shared statement-screen composition (they share
+> a grammar), routed from the Home standing card tap (interrogate: where does each state's tap
+> land today?). conseqExpired's footnote copy ("400 steps was not delivered. It stays on the
+> record." shape) exists nowhere in shipped source — CopyBank entries + pins per the node,
+> value-templated. HomeStandingCard KEEPS its inline card (the card summarizes; the screen is
+> the destination). Note the CTA typography: the new nodes render CTAs 17px/700 — the
+> ctaLabel17 token lands in the ONBOARDING lane first (§L.2); if unmerged when this task runs,
+> create the identical token here with a dated merge-collision note (identical name+value =
+> clean merge).
+
 **Files:**
 - Modify: `Tithe/Views/ConsequenceConfirmationView.swift` — the `.completed`
   outcome path rebuilt as a photo-statement screen; the `.owed` (failure) path is
