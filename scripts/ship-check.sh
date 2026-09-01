@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1361
+MIN_IOS_TESTS=1371
 MIN_BACKEND_TESTS=104
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1275,6 +1275,31 @@ MIN_BACKEND_TESTS=104
 #   bound, a negative sharedAt-spoofing test, and a widened source-scan
 #   regex) — `npm run test:rules` from backend/: 26 total (26 passed, 0
 #   failed), up from 20.
+# 2026-09-01 tabs-surfaces Task 6 (fitnessExit two-card deck, J.1): +10
+#   net-new iOS. New shared component TitheTests/TitheSwipeDeckTests.swift
+#   (+6) pins the pure drag-settle threshold logic
+#   (TitheSwipeDeck.settledIndex, the comp's 60pt swipeUp threshold):
+#   testDragPastNegativeThresholdAdvancesToTheNextCard,
+#   testDragPastPositiveThresholdReturnsToThePreviousCard,
+#   testDragExactlyAtTheThresholdDoesNotSettle,
+#   testAShortDragSnapsBackToTheSameCard, testCannotAdvancePastTheLastCard,
+#   testCannotRetreatBeforeTheFirstCard. TitheTests/FitnessExitDecisionViewTests.swift
+#   (+4): testDeckCardOrderMatchesTheComp (mutant: swap the two cards' order
+#   — dies, verified and reverted), testDeckHasExactlyTwoCardsNeverThree,
+#   testEscapeHatchLabelIsUnchangedByTheDeckRedesign, and
+#   testSelectingKeepReclaimingCard_startsRealFitnessConsequenceTracking —
+#   drives FitnessExitDecisionView.confirmAction(for:), the single seat
+#   confirmButton itself calls, through a REAL SessionService /
+#   FitnessConsequenceService chain (mutant: confirmAction's .earnBack arm
+#   routed to reapplyShields() instead of chooseFitnessEarnBack() — the
+#   escape hatch's own route, silently substituted for card 2's — dies with
+#   fitnessState stuck at .idle, verified and reverted). Cleanup: dead
+#   FitnessExitOption.charity case removed (no behavior change, no test
+#   count change). xcresulttool test-results summary on an isolated
+#   simulator (avoided a same-device collision with a concurrently running
+#   lane): 1371 total (1367 passed, 4 skipped, 0 failed). Floor 1361 -> 1371.
+#   Backend unchanged (this task touched no backend/functions code): floor
+#   stays 104.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
