@@ -619,3 +619,17 @@ K.12 direction); (2) linkComplete's two-account structure vs the node's one-acco
 (functional divergence, justified); (3) fitnessExit escape hatch ("Continue session") — the node
 does not draw it; keep (safety) or drop (strict fidelity); (4) veto window on the two
 interpretation calls above (paywall, amount headline).
+
+### L.2 — Corrections to §L.1 (dated 2026-09-01, evidence-driven)
+
+1. **§L.1's "sessionComplete photo dropped" claim was WRONG.** The delta agent's grep missed a
+   single-line ~106KB base64-embedded JPEG in node-sessionComplete.html:4 (image-slot
+   id="onb-sessionComplete", valid JPEG header). The new node DOES carry a photo; the shipped
+   EditorialImageView mount stays. Plan Task 18(a) reverses the removal instruction.
+2. **CTA token nuance:** TitheType.ctaLabel15 serves two roles (primary pills ×7, quiet
+   secondary text buttons ×3). The correction is a NEW ctaLabel17 retargeting primary pills
+   only; blind redefinition would have bolded the secondary buttons. TABS-owned sites
+   (CommitUnlockView:246, ActiveSessionView:246) do NOT inherit automatically — explicit TABS
+   retarget queued in that lane's ledger.
+3. Corrections wave is plan Tasks 16-18 (not 15-17): a Task 15 (suedeDeal token rename) landed
+   from the founder-started external session before §L.1 was written.
