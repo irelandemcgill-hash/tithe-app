@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1336
+MIN_IOS_TESTS=1361
 MIN_BACKEND_TESTS=104
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1243,6 +1243,38 @@ MIN_BACKEND_TESTS=104
 #   corresponding test dies; reverted (the rules file was never actually
 #   changed for this check — the client-side dictionary mutant above is the
 #   one that touched shipped code).
+# 2026-09-01 tabs-surfaces Task 3 (Community frontend — peer-shared-moments
+#   feed, J.2 override): +25 net-new iOS, all in new
+#   TitheTests/CommunityFeedViewTests.swift — commNormal/commQuiet selection
+#   (testNotQuietBeforeTheFirstLoadSettles_evenWithZeroMoments,
+#   testNotQuietWhenTheLoadFailed_evenWithZeroMoments,
+#   testNotQuietWhenMomentsExist, testQuietOnlyWhenLoadedNotFailedAndEmpty,
+#   testHeadlineIsCompVerbatimForBothStates), comp-verbatim copy pins
+#   (quiet subline, presence label, share-row copy, the honest
+#   feed-unreachable line matching Clarity's grammar), the feed-card pure
+#   derivations line()/meta() (mutant: interpolating amount/charity/habit/
+#   goal/cause/custom/$ into line() — testLineNeverMentionsForbiddenSymbols
+#   dies, verified and reverted), the author-view branch
+#   (testIsOwnMomentTrueWhenAuthorUIDMatchesCurrentUID/FalseWhenAuthorUIDDiffers/
+#   FalseWhenSignedOut — mutant: defaulting a nil currentUID to "" and
+#   matching an empty authorUID — dies, verified and reverted), the
+#   decorative path-icon map, the most-recent-completed-session selector
+#   (mutant: unfiltered `.last` instead of `.last { $0.outcome == .completed }`
+#   — testMostRecentCompletedSessionSkipsEarlyExitsAndInterruptions dies,
+#   verified and reverted), the ShareMomentSheet opt-in config pin
+#   (testShareMomentSheetDefaultsToOptedOut), and the "a member" fallback
+#   staying exactly as shipped (testDeriveFirstNameFallbackIsUnchanged).
+#   xcresulttool test-results summary on the full tree: 1361 total (1357
+#   passed, 4 skipped, 0 failed). Floor 1336 -> 1361.
+#   Backend unchanged (this task touched no backend/functions code):
+#   `npm test` in backend/functions still 104 total (104 passed, 0 failed).
+#   Floor stays 104.
+#   Firestore rules suite (still NOT counted in either floor, per the same
+#   ruling as Task 2): Task 3's own Step 0 closed the four LOW findings from
+#   Task 2's security review (momentId size cap, durationMinutes upper
+#   bound, a negative sharedAt-spoofing test, and a widened source-scan
+#   regex) — `npm run test:rules` from backend/: 26 total (26 passed, 0
+#   failed), up from 20.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
