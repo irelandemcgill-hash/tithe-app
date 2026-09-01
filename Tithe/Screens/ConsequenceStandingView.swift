@@ -128,7 +128,7 @@ struct ConsequenceStandingView: View {
                     .foregroundColor(TitheDark.ink62)
 
                 Text(headline)
-                    .font(TitheType.title34)
+                    .font(TitheType.title34Bold)
                     .foregroundColor(TitheDark.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

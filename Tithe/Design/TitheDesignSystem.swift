@@ -1111,6 +1111,16 @@ enum TitheType {
     /// Screen headline, slightly larger — 34pt.
     static let title34 = Font.custom(Face.regular, size: 34, relativeTo: .title)
 
+    /// Screen headline, BOLD weight — 34pt. The conseq* trio's node
+    /// (`node-conseqActive.html`/`node-conseqExpired.html` dc-tpl 79,
+    /// Tabs & Surfaces Task 7) renders its centered headline
+    /// `font-weight:700;font-size:34px` — bold, unlike `title34` above
+    /// (`Face.regular`, used by exitPending/exitConfirm's 34pt headlines,
+    /// which the node renders at 400). Distinct token rather than
+    /// repurposing `title34`, same reasoning `title27`/`title29` already
+    /// hold for THEIR bold-vs-regular splits in this file.
+    static let title34Bold = Font.custom("HelveticaNeue-Bold", size: 34, relativeTo: .title)
+
     /// The single weighted consequence line (commitUnlock/exitPending) — 38pt.
     static let statement38 = Font.custom(Face.regular, size: 38, relativeTo: .largeTitle)
 
