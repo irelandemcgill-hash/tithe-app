@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1528
+MIN_IOS_TESTS=1537
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1483,6 +1483,16 @@ MIN_BACKEND_TESTS=99
 #   verified live — an added else branch fails it — reverted byte-identical).
 #   xcresulttool test-results summary on the tree at 32af1e7: 1523 total
 #   (1519 passed, 4 skipped, 0 failed). Floor 1508 -> 1523.
+# 2026-09-01 Task 16 (paywall rebuild to node's two-card grammar, §L.1):
+#   +9 PaywallCopyTests in OnboardingRedesignCopyTests.swift — verbatim copy
+#   pins, kept-dynamic-footnote pin, no-hardcoded-price-literal source scan,
+#   card-order named-mutant guard (verified: a Monthly-then-Annual swap
+#   fails it, reverted byte-identical), migration-off-deprecated-system pin,
+#   screen-interrogation pin (purchase-in-flight/restore/offline/AX5).
+#   xcresulttool test-results summary on the tree: 1537 total (1533 passed,
+#   4 skipped, 0 failed). Floor 1528 -> 1537 (this task's own +9 net-new;
+#   the prior 1523 -> 1528 bump landed in an external session's Task 15,
+#   already reflected in the constant above but not logged here).
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
