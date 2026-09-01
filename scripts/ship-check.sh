@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1344
+MIN_IOS_TESTS=1345
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1229,6 +1229,19 @@ MIN_BACKEND_TESTS=99
 #   established precedent for models reachable from a changed model through a
 #   relationship. xcresulttool test-results summary on the full suite: 1344
 #   total (1340 passed, 4 skipped, 0 failed). Floor 1324 -> 1344.
+# 2026-08-31 worthy-habits Task 2 fix round 1 (review HIGH — container hazard
+#   is live, not future): HabitsService gains a physical isBindingSchemaLive
+#   guard (default false) that isBound()/setBound() check before touching
+#   modelContext at all, since TitheApp.swift already hands HabitsService the
+#   real SchemaV4-versioned container. Net +1 test: added
+#   test_bindingAccessorsAreSafeAgainstARealContainerShapedSchemaV4Context
+#   (the regression pin — a container shaped exactly like the real one, no
+#   crash) and test_setBoundDoesNotMutateStoreWhileSchemaGuardIsOff /
+#   test_setBoundDoesNotClearAnExistingTrueValueWhileSchemaGuardIsOff,
+#   replacing the two prior tests (test_setBoundPersists,
+#   test_setBoundCanClear) that exercised behavior now physically gated off.
+#   xcresulttool test-results summary on the full suite: 1345 total (1341
+#   passed, 4 skipped, 0 failed). Floor 1344 -> 1345.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
