@@ -1182,8 +1182,8 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1328
-MIN_BACKEND_TESTS=99
+MIN_IOS_TESTS=1336
+MIN_BACKEND_TESTS=104
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
 # 2026-08-31 audit-deltas (T1-T3: manifesto CTA, ledger tone neutralization,
@@ -1208,6 +1208,41 @@ MIN_BACKEND_TESTS=99
 #   testStandingCardsAreHonestAboutTheDebtWindow. xcresulttool test-results
 #   summary on the four touched classes: 58 total (58 passed, 0 failed) —
 #   verified via -only-testing, not a full-suite re-baseline. Floor 1321 -> 1328.
+# 2026-08-31 tabs-surfaces Task 2 (Community backend pole — Firestore rules
+#   + structured share model, K.8/K.9): +8 net-new iOS —
+#   testEncodeDecodeRoundTrip, testEncodedPayloadCarriesExactlyTheCodingKeys,
+#   testStructCarriesExactlyTheDocumentedFields (Mirror-based field-count
+#   guard; mutant: add a stored property to SharedMoment without updating
+#   writableFieldEnumeration — dies, verified and reverted),
+#   testWritableFieldEnumerationExcludesOnlyTheDocumentID,
+#   testDecodeToleratesButDoesNotWidenAnUndocumentedFifthField,
+#   testAllowedPathLabelsMatchesTheThreeRedirectPaths,
+#   testShareWritePathReferencesOnlyTheEnumeratedFields,
+#   testShareWritePathNeverMentionsForbiddenSymbols (source-scan isolation
+#   pin on CommunityFeedService.share(...); mutant: add "amountText" to the
+#   write dictionary — both scan tests die, verified and reverted) — all new
+#   TitheTests/SharedMomentTests.swift. xcresulttool test-results summary on
+#   the full tree: 1336 total (1332 passed, 4 skipped, 0 failed). Floor 1328
+#   -> 1336.
+#   Backend +5 net-new — TitheTests/deleteAccount cascade for the
+#   sharedMoments account-deletion step (backend/functions/index.js):
+#   testDeletesEveryMomentAuthoredByTheDeletedAccount,
+#   testNeverTouchesAnotherMembersMoments (mutant: delete-by-collection
+#   instead of by authorUID filter — dies), testNoSharedMomentsDocumentsIsAHarmlessNoOp,
+#   testTheCascadeRunsEvenWhenTheMemberNeverSharedAnything,
+#   testSignInIsRequired — new backend/functions/__tests__/deleteAccount.test.js.
+#   `npm test` in backend/functions: 104 total (104 passed, 0 failed). Floor
+#   99 -> 104.
+#   Firestore rules verified separately (NOT counted in either floor): a new
+#   real-emulator suite, backend/firestore-rules-tests/sharedMoments.rules.test.js
+#   (20 tests, @firebase/rules-unit-testing against a locally-run Firestore
+#   emulator, run via `npm run test:rules` from backend/ — wraps
+#   `firebase emulators:exec`) — read/create/update/delete on sharedMoments
+#   and momentReports against the real, deployed backend/firestore.rules.
+#   Mutant verified: widening keys().hasOnly to admit a fifth field — the
+#   corresponding test dies; reverted (the rules file was never actually
+#   changed for this check — the client-side dictionary mutant above is the
+#   one that touched shipped code).
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
