@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1541
+MIN_IOS_TESTS=1556
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1517,6 +1517,23 @@ MIN_BACKEND_TESTS=99
 #   (CopyBank.SignIn.aboutBody, D10-ruled, pinned in SignInThresholdTests/
 #   LinkFailureCopyTests). xcresulttool test-results summary on the tree:
 #   1541 total (1537 passed, 4 skipped, 0 failed). Floor 1537 -> 1541.
+# 2026-09-01 Task 18 (sessionComplete verification + ctaLabel17/title34Bold
+#   typography wave, §L.1/§L.2): +15 pins, all NEW — 4 characterization pins
+#   in CoreLoopDesignTokenTests (ctaLabel15-unchanged, ctaLabel17,
+#   title34Bold, sessionCompleteHeadline38 — face/size/tracking); 9 in
+#   CoreLoopCopyTests (sessionComplete Done-button + headline retarget,
+#   CommitUnlockView/ActiveSessionView Tabs-owned boundary pins x2,
+#   EarlyExitDecisionView Keep-going retarget, ExitConfirmView primary/
+#   secondary split, StatementContinueCTA retarget, CommitReviewView
+#   headline retarget); 2 in OnboardingRedesignCopyTests (Screen6C_YourTithe
+#   CTA retarget, Screen13_Paywall CTA+headline retarget). The
+#   sessionComplete photo-mount pin (testSessionCompleteViewMounts
+#   TheSessionCompleteGroundSlot) was EXTENDED with a dated §L.2 doc-comment
+#   note, not duplicated — it already asserted exactly what this task's
+#   part (a) needed. xcresulttool test-results summary on the tree:
+#   1556 total (1552 passed, 4 skipped, 0 failed). Floor 1541 -> 1556.
+#   Named mutant (ctaLabel17 weight Face.medium -> HelveticaNeue-Bold
+#   reverted) verified live to kill testCtaLabel17FaceSizeTrackingCharacterization.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
