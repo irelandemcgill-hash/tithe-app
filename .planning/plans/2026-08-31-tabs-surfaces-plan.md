@@ -255,8 +255,8 @@ body wraps ONLY this card in a `Button`/`.onTapGesture` routing to `obDebtSettle
       "carried card still shows at day 5" dies. Revert by inverse edit; `git
       status` clean.
 - [ ] **Step 4: Screen Interrogation** on the Home alert card: what does a member
-      do here? Tap → settle sheet (Task 2's Home-side mini-sheet, "Keep it
-      accruing" / "Settle another way") → obDebtSettle. No-tap → card persists
+      do here? Tap → settle sheet (the Home-side mini-sheet — built by TASK 4, see
+      dated correction there; "Keep it accruing" / "Settle another way") → obDebtSettle. No-tap → card persists
       every Home render until resolved. Denied/offline: `debt` reads from
       App Group only (no network dependency) — unaffected by connectivity.
 - [ ] **Step 5: Commit** — `feat(home): Day-10 fitness-debt engine + HomeStanding.alert`.
@@ -436,9 +436,19 @@ Depends on Task 2.
 
 Depends on Task 1 (engine) and precedes Task 5 (the J.1 proposal it partially gates).
 
+> **Dated correction (controller, 2026-08-31):** the plan as drafted referenced a
+> "Task 2 Home-side mini-sheet" that no task actually built (Task 2 is the Community
+> backend — a stale cross-reference caught by Task 1's implementer). The mini
+> settle-sheet ("Keep it accruing" / "Settle another way") is hereby OWNED BY THIS
+> TASK: build it as a small sheet component inside `HomeView.swift`'s scope (or a
+> sibling file with pbxproj 4-entry if it exceeds ~80 lines), presented from the
+> Task 1 alert card's tap, with "Settle another way" routing to `DebtSettleView`
+> and "Keep it accruing" dismissing with no state change. Pin both routes.
+
 **Files:**
 - New: `Tithe/Views/DebtSettleView.swift` (pbxproj 4-entry).
-- Modify: `Tithe/Screens/Home/HomeView.swift` — routes the Task 1 alert card's tap
+- Modify: `Tithe/Screens/Home/HomeView.swift` — builds the mini settle-sheet (per the
+  dated correction above) and routes the Task 1 alert card's tap
   (and the mini settle-sheet's "Settle another way") to `DebtSettleView`.
 - Modify: `Tithe/Screens/SettingsView.swift` — the profile's `hasBalance` "Fitness
   balance… Settle" row (recon: profile comp field `fitnessStanding: 'carried'`)
