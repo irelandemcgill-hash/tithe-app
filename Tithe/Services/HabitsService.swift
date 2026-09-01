@@ -64,15 +64,50 @@ final class HabitsService: ObservableObject {
         return ((try? modelContext.fetch(descriptor))?.isEmpty == false)
     }
 
+    /// Physical guard against the live container hazard (review HIGH, Task 2
+    /// fix round 1). `TitheApp.swift` already hands this service the REAL
+    /// app container's `mainContext` (`habitsSvc.configure(modelContext:
+    /// container.mainContext)`), and that container is still opened at
+    /// `SchemaV4` — `ModelContainerLoader.swift` is not yet migrated (see
+    /// `SchemaV5.swift`'s header). `isBound()`/`setBound()` below fetch
+    /// `FetchDescriptor<SchemaV5.UserProfile>`; running that fetch against a
+    /// SchemaV4-versioned context is an **uncatchable `fatalError`**
+    /// (empirically reproduced — see the Task 2 report's CRITICAL finding 2),
+    /// not a throwable `Error`, so no `try?` anywhere protects against it.
+    /// Before this fix, the only things preventing that crash were two doc
+    /// comments and a ledger entry — nothing the compiler or a test enforced.
+    ///
+    /// This flag makes the boundary physical: both accessors below check it
+    /// FIRST, before `modelContext` is touched at all, so the hazardous fetch
+    /// is literally unreachable while it is `false`.
+    ///
+    /// Flips to `true` ONLY in the same commit that migrates
+    /// `ModelContainerLoader.swift`'s schema pointer (3 `Schema(versionedSchema:)`
+    /// sites + 1 Crashlytics breadcrumb) AND the 17 other production
+    /// `SchemaV4.UserProfile` call sites (`AuthService`, `AuditService`,
+    /// `CommunityService`, `RedirectRecommendationEngine`,
+    /// `SwiftDataMigrationService`, `CommunityModels`) to `SchemaV5` — the
+    /// lockstep migration `SchemaV5.swift`'s header already describes, and the
+    /// controller has gated as Task 12b. Never flip this independently of
+    /// that migration landing in the same commit.
+    private let isBindingSchemaLive = false
+
     /// The member's persisted binding preference. Inert in Phase 1 — no
-    /// screen sets this to true until Task 14 (habBind) ships.
+    /// screen sets this to true until Task 14 (habBind) ships. Physically
+    /// safe even against the real container today: returns the safe default
+    /// without touching `modelContext` while `isBindingSchemaLive` is false.
     func isBound() -> Bool {
+        guard isBindingSchemaLive else { return false }
         guard let modelContext else { return false }
         let descriptor = FetchDescriptor<SchemaV5.UserProfile>()
         return (try? modelContext.fetch(descriptor))?.first?.habitsBound ?? false
     }
 
+    /// Physically safe even against the real container today: no-ops without
+    /// touching `modelContext` (and never reaches the Firestore sync) while
+    /// `isBindingSchemaLive` is false.
     func setBound(_ bound: Bool) {
+        guard isBindingSchemaLive else { return }
         guard let modelContext else { return }
         let descriptor = FetchDescriptor<SchemaV5.UserProfile>()
         guard let profile = try? modelContext.fetch(descriptor).first else { return }

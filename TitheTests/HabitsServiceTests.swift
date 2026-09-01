@@ -107,8 +107,16 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertTrue(service.isCompletedToday(habit.id))
     }
 
-    // MARK: - Binding preference (Task 2 wires the surface; inert until Task 14)
+    // MARK: - Binding preference (Task 2 wires the surface; PHYSICALLY inert
+    // until Task 12b's lockstep schema migration lands — review HIGH, fix
+    // round 1: `isBindingSchemaLive` gates both accessors before either
+    // touches `modelContext`, so the hazardous SchemaV5 fetch is unreachable
+    // through the public API while it is `false`. See HabitsService.swift's
+    // doc comment on the flag for the full crash mechanism.)
 
+    /// Even with a real, correctly-shaped `SchemaV5.UserProfile` present,
+    /// `isBound()` returns the safe default while the schema guard is off —
+    /// it never even reaches the fetch.
     func test_isBoundDefaultsFalse() throws {
         let profile = SchemaV5.UserProfile(firebaseUID: "uid", displayName: "Test", email: "t@example.com")
         context.insert(profile)
@@ -117,17 +125,27 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertFalse(service.isBound())
     }
 
-    func test_setBoundPersists() throws {
+    /// `setBound(true)` must not mutate the store while the schema guard is
+    /// off — asserted by re-fetching the profile directly (bypassing
+    /// `HabitsService`) rather than trusting `isBound()` alone, so this test
+    /// cannot pass by two wrongs (a no-op write AND a no-op read) canceling
+    /// out silently.
+    func test_setBoundDoesNotMutateStoreWhileSchemaGuardIsOff() throws {
         let profile = SchemaV5.UserProfile(firebaseUID: "uid", displayName: "Test", email: "t@example.com")
         context.insert(profile)
         try context.save()
 
         service.setBound(true)
 
-        XCTAssertTrue(service.isBound())
+        let refetched = try context.fetch(FetchDescriptor<SchemaV5.UserProfile>()).first
+        XCTAssertEqual(refetched?.habitsBound, false, "setBound must no-op, not silently write, while isBindingSchemaLive is false")
+        XCTAssertFalse(service.isBound())
     }
 
-    func test_setBoundCanClear() throws {
+    /// Same no-op contract when a profile was already `habitsBound == true`
+    /// by some other path — `setBound(false)` must not touch it either;
+    /// "inert" means neither direction reaches the store.
+    func test_setBoundDoesNotClearAnExistingTrueValueWhileSchemaGuardIsOff() throws {
         let profile = SchemaV5.UserProfile(firebaseUID: "uid", displayName: "Test", email: "t@example.com")
         profile.habitsBound = true
         context.insert(profile)
@@ -135,7 +153,43 @@ final class HabitsServiceTests: XCTestCase {
 
         service.setBound(false)
 
-        XCTAssertFalse(service.isBound())
+        let refetched = try context.fetch(FetchDescriptor<SchemaV5.UserProfile>()).first
+        XCTAssertEqual(refetched?.habitsBound, true, "setBound must no-op in either direction while isBindingSchemaLive is false")
+    }
+
+    /// THE regression pin (review HIGH, fix round 1): the exact scenario that
+    /// previously crashed. `TitheApp.swift` hands `HabitsService` the real
+    /// app container's `mainContext`, and that container is opened at
+    /// `SchemaV4` (`ModelContainerLoader.swift`, unmigrated until Task 12b).
+    /// Builds a container shaped exactly like the real one — `Schema
+    /// (versionedSchema: SchemaV4.self)`, a real `SchemaV4.UserProfile`
+    /// inserted — and calls BOTH `isBound()` and `setBound(_:)` against it.
+    /// Before this fix, `isBound()` alone crashed with an uncatchable
+    /// `fatalError` ("Failed to cast model Tithe.SchemaV4.UserProfile...to
+    /// UserProfile") the moment it ran `FetchDescriptor<SchemaV5.UserProfile>`
+    /// against this exact container shape — empirically reproduced during
+    /// Task 2's original implementation. This test proves the physical guard
+    /// makes that fetch unreachable: no crash, and both accessors report the
+    /// safe/no-op behavior.
+    func test_bindingAccessorsAreSafeAgainstARealContainerShapedSchemaV4Context() throws {
+        let v4Schema = Schema(versionedSchema: SchemaV4.self)
+        let v4Config = ModelConfiguration(isStoredInMemoryOnly: true)
+        let v4Container = try ModelContainer(for: v4Schema, configurations: [v4Config])
+        let v4Context = ModelContext(v4Container)
+
+        let v4Profile = SchemaV4.UserProfile(firebaseUID: "real-uid", displayName: "Real", email: "real@example.com")
+        v4Context.insert(v4Profile)
+        try v4Context.save()
+
+        let hazardService = HabitsService()
+        hazardService.configure(modelContext: v4Context)
+
+        // The crash, if the guard were absent, would happen inside these two
+        // calls — reaching the assertions below at all is part of the proof.
+        XCTAssertFalse(hazardService.isBound())
+        hazardService.setBound(true) // must not crash, must not throw
+
+        XCTAssertFalse(hazardService.isBound(), "still false — setBound must not have reached the SchemaV4 store either")
     }
 
     // MARK: - Unconfigured safety
