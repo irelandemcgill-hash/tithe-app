@@ -28,6 +28,7 @@ struct TitheApp: App {
     @StateObject private var sessionService: SessionService
     @StateObject private var communityService: CommunityService
     @StateObject private var auditService: AuditService
+    @StateObject private var habitsService: HabitsService
 
     @State private var selectedTab: Int = 0
     @State private var showAuditCheckIn = false
@@ -269,6 +270,14 @@ struct TitheApp: App {
         let auditSvc = AuditService()
         auditSvc.configure(modelContext: container.mainContext)
         _auditService = StateObject(wrappedValue: auditSvc)
+
+        // Worthy Habits value-type register (worthy-habits plan, Task 2). Model
+        // context lets the service read/write SchemaV3.WorthyHabit/
+        // HabitCompletion and (once wired past Task 2) the habitsBound
+        // preference. Attestation-only — see HabitsService.swift's own header.
+        let habitsSvc = HabitsService()
+        habitsSvc.configure(modelContext: container.mainContext)
+        _habitsService = StateObject(wrappedValue: habitsSvc)
 
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: CalendarService.rescanTaskIdentifier,
@@ -577,6 +586,7 @@ struct TitheApp: App {
                     .environmentObject(calendarService)
                     .environmentObject(communityService)
                     .environmentObject(auditService)
+                    .environmentObject(habitsService)
                     // Re-authorization modal — highest priority, blocks app when unauthorized
                     .fullScreenCover(isPresented: Binding(
                         get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
