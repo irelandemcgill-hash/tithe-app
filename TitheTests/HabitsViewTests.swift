@@ -55,6 +55,46 @@ final class HabitsViewTests: XCTestCase {
         XCTAssertEqual(CopyBank.HabitsView.retakeQuizCTA, "Retake the values quiz")
     }
 
+    // MARK: - habEmpty / habUnreadable locked copy (Task 6, §7, verbatim)
+    //
+    // Plan's Step 1 pin, run first as RED before Task 6's implementation
+    // existed (CopyBank had no `empty*`/`unreadable*` members yet).
+    func test_emptyAndUnreadableAreDistinctCopy() {
+        XCTAssertEqual(CopyBank.HabitsView.emptyHeadline, "Nothing chosen yet.")
+        XCTAssertEqual(CopyBank.HabitsView.emptySub, "The values quiz proposes a few. You keep what fits.")
+        XCTAssertEqual(CopyBank.HabitsView.emptyCTA, "Take the values quiz")
+        XCTAssertEqual(CopyBank.HabitsView.emptySecondary, "Choose from the library instead")
+        XCTAssertEqual(CopyBank.HabitsView.unreadableHeadline, "We can't read your habits right now.")
+        XCTAssertEqual(CopyBank.HabitsView.unreadableSub, "Nothing is lost. It just can't be shown yet.")
+        XCTAssertEqual(CopyBank.HabitsView.unreadableRetryCTA, "Try again")
+        XCTAssertNotEqual(CopyBank.HabitsView.emptyHeadline, CopyBank.HabitsView.unreadableHeadline)
+    }
+
+    // MARK: - Display state (Task 6, §7: "unreadable outranks empty")
+    //
+    // Exercises the VIEW branch directly, not just the copy — the plan's own
+    // named mutant ("empty and unreadable branches collapsed to one
+    // `if activeHabits.isEmpty` check") still passes
+    // `test_emptyAndUnreadableAreDistinctCopy`'s `assertNotEqual` (the two
+    // constants are still different strings) but dies here, because a
+    // collapsed check can never route to `.unreadable` at all.
+    func test_unreadableOutranksEmpty() {
+        XCTAssertEqual(HabitsView.displayState(loadFailed: true, habitsCount: 0), .unreadable)
+        XCTAssertEqual(HabitsView.displayState(loadFailed: true, habitsCount: 5), .unreadable)
+        XCTAssertEqual(HabitsView.displayState(loadFailed: false, habitsCount: 0), .empty)
+        XCTAssertEqual(HabitsView.displayState(loadFailed: false, habitsCount: 5), .content)
+    }
+
+    /// Named per the plan's Step 4: a store that is BOTH unreadable AND
+    /// would decode to zero habits must render the unreadable branch, never
+    /// the empty branch — this is the exact scenario a corrupted store
+    /// produces (it decodes to `[]`, same as a genuinely empty register).
+    func test_unreadableNeverRendersAsEmpty() {
+        let state = HabitsView.displayState(loadFailed: true, habitsCount: 0)
+        XCTAssertEqual(state, .unreadable)
+        XCTAssertNotEqual(state, .empty)
+    }
+
     // MARK: - Count block (§5.06 "11" habNone / "12" habAll)
 
     /// habNone: 0 marked, every circle empty — no color change, no nudge

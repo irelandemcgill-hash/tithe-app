@@ -55,6 +55,34 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertEqual(service.unmarkedTodayCount(), 0)
     }
 
+    // MARK: - loadFailed (Task 6, habUnreadable)
+    //
+    // Genuine, if rare, failure trigger: `activeHabits()`'s SwiftData fetch
+    // throwing (e.g. a corrupted persistent store) — not exercisable through
+    // the in-memory `ModelContainer` this suite uses, so these pins hold the
+    // NON-failure shape: the flag defaults false and stays false through
+    // both an empty and a populated successful fetch. The failure branch
+    // itself is guarded by the type system (a `do/catch` around a throwing
+    // `fetch` call) and by `HabitsViewTests.test_unreadableOutranksEmpty`'s
+    // coverage of the VIEW's routing once the flag IS true.
+    func test_loadFailedDefaultsFalse() {
+        XCTAssertFalse(service.loadFailed)
+    }
+
+    func test_loadFailedStaysFalseAfterASuccessfulEmptyFetch() throws {
+        XCTAssertTrue(service.activeHabits().isEmpty)
+        XCTAssertFalse(service.loadFailed)
+    }
+
+    func test_loadFailedStaysFalseAfterASuccessfulNonEmptyFetch() throws {
+        let habit = SchemaV3.WorthyHabit(name: "Walk", categoryRawValue: "health_movement")
+        context.insert(habit)
+        try context.save()
+
+        XCTAssertFalse(service.activeHabits().isEmpty)
+        XCTAssertFalse(service.loadFailed)
+    }
+
     // MARK: - activeHabits
 
     func test_activeHabitsExcludesInactive() throws {

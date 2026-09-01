@@ -31,6 +31,22 @@ struct HabitCompletionRecord: Identifiable, Equatable, Codable, Sendable {
 final class HabitsService: ObservableObject {
     private var modelContext: ModelContext?
 
+    /// True when the last `activeHabits()` call's underlying SwiftData fetch
+    /// threw — a real, if rare, failure mode (a corrupted or momentarily
+    /// unreadable persistent store), same category `ConsequenceStore`/
+    /// `SessionStore` already guard their own registers against. Distinct
+    /// from an empty register: zero rows because nothing was ever chosen is
+    /// `habEmpty`, not this flag — `HabitsView.displayState` checks this
+    /// FIRST for exactly that reason (Task 6, worthy-habits plan).
+    ///
+    /// Recomputed fresh on every call rather than sticky (`SessionStore`'s
+    /// `loadFailed` requires an explicit `clear()`) — `activeHabits()` is
+    /// itself a pull-based, no-cache read (see `HabitsView.swift`'s own
+    /// header note), so there is no separate reload step for a sticky flag
+    /// to survive between; each call answers the question fresh, same as
+    /// `ConsequenceStore.loadAllWithStatus()`'s per-call `isUnreadable`.
+    @Published private(set) var loadFailed = false
+
     /// Called from `TitheApp.init()` after the ModelContainer is ready — same
     /// convention as `AuditService.configure(modelContext:)`.
     func configure(modelContext: ModelContext) {
@@ -38,13 +54,26 @@ final class HabitsService: ObservableObject {
     }
 
     /// All active habits as value-type snapshots, sorted by category.
+    ///
+    /// `modelContext == nil` (not yet configured) is NOT the unreadable
+    /// state — that is a startup-ordering fact, not a data-corruption fact —
+    /// so it returns `[]` without touching `loadFailed`, same as before this
+    /// task.
     func activeHabits() -> [HabitRecord] {
         guard let modelContext else { return [] }
         let descriptor = FetchDescriptor<SchemaV3.WorthyHabit>(
             predicate: #Predicate { $0.isActive == true },
             sortBy: [SortDescriptor(\.categoryRawValue)]
         )
-        return ((try? modelContext.fetch(descriptor)) ?? []).map(Self.record(from:))
+        do {
+            let habits = try modelContext.fetch(descriptor)
+            loadFailed = false
+            return habits.map(Self.record(from:))
+        } catch {
+            loadFailed = true
+            TitheLog.general.error("HabitsService: activeHabits fetch failed — \(error.localizedDescription)")
+            return []
+        }
     }
 
     /// Habits still unmarked today — the exact predicate the (gated) binding

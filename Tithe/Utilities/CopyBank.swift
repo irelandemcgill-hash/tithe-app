@@ -2357,6 +2357,40 @@ enum CopyBank {
 
         /// `habView` bottom quiet CTA (§5.06, verbatim).
         static let retakeQuizCTA = "Retake the values quiz"
+
+        // MARK: - habEmpty / habUnreadable (Task 6, worthy-habits plan)
+        //
+        // Two DIFFERENT facts, same discipline as `Ledger.empty`/
+        // `Ledger.unreadable`: `emptyHeadline` means the register has
+        // genuinely nothing in it (no habits ever chosen); `unreadableHeadline`
+        // means the register could not be read (a real SwiftData fetch
+        // failure) and may hold habits we simply cannot show right now. §7's
+        // own line states the rule: "Empty and unreadable are different
+        // states and must never collapse into one another." Verbatim from
+        // `Tithe Habits.dc.html`:273-288 / WORTHY_HABITS.md §7.
+
+        /// `habEmpty` headline (verbatim, node line 273).
+        static let emptyHeadline = "Nothing chosen yet."
+
+        /// `habEmpty` sub (verbatim, node line 275).
+        static let emptySub = "The values quiz proposes a few. You keep what fits."
+
+        /// `habEmpty` primary CTA — opens the values quiz (verbatim, node
+        /// line 277; same destination as `retakeQuizCTA`, `doRetake`).
+        static let emptyCTA = "Take the values quiz"
+
+        /// `habEmpty` secondary CTA — opens the library sheet directly,
+        /// bypassing the quiz (verbatim, node line 278; `openAdd`).
+        static let emptySecondary = "Choose from the library instead"
+
+        /// `habUnreadable` headline (verbatim, node line 284).
+        static let unreadableHeadline = "We can't read your habits right now."
+
+        /// `habUnreadable` sub (verbatim, node line 286).
+        static let unreadableSub = "Nothing is lost. It just can't be shown yet."
+
+        /// `habUnreadable` CTA — re-attempts the fetch (verbatim, node line 288).
+        static let unreadableRetryCTA = "Try again"
     }
 
 }
