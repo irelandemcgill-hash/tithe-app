@@ -180,6 +180,46 @@ describe("sharedMoments — create", () => {
     const anon = testEnv.unauthenticatedContext();
     await assertFails(setDoc(doc(anon.firestore(), "sharedMoments/m1"), validMomentData()));
   });
+
+  test("durationMinutes above 1440 (24h) is rejected — a session cannot exceed one day", async () => {
+    const author = testEnv.authenticatedContext(AUTHOR_UID);
+    await assertFails(
+      setDoc(doc(author.firestore(), "sharedMoments/m1"), validMomentData({ durationMinutes: 1441 }))
+    );
+  });
+
+  test("durationMinutes at exactly 1440 (24h) is accepted — the boundary itself is valid", async () => {
+    const author = testEnv.authenticatedContext(AUTHOR_UID);
+    await assertSucceeds(
+      setDoc(doc(author.firestore(), "sharedMoments/m1"), validMomentData({ durationMinutes: 1440 }))
+    );
+  });
+
+  // sharedAt spoofing (Task 2 review finding #3): the rule requires
+  // `sharedAt == request.time`, which only the `serverTimestamp()` sentinel
+  // satisfies — a client-chosen literal Date, whether in the past or the
+  // future, must be rejected. `validMomentData()` normally uses
+  // `serverTimestamp()`; these two tests override it with a literal to
+  // exercise the negative case the review brief named as untested.
+  test("a client-supplied past timestamp for sharedAt is rejected (spoofing)", async () => {
+    const author = testEnv.authenticatedContext(AUTHOR_UID);
+    await assertFails(
+      setDoc(
+        doc(author.firestore(), "sharedMoments/m1"),
+        validMomentData({ sharedAt: new Date("2020-01-01T00:00:00Z") })
+      )
+    );
+  });
+
+  test("a client-supplied future timestamp for sharedAt is rejected (spoofing)", async () => {
+    const author = testEnv.authenticatedContext(AUTHOR_UID);
+    await assertFails(
+      setDoc(
+        doc(author.firestore(), "sharedMoments/m1"),
+        validMomentData({ sharedAt: new Date("2099-01-01T00:00:00Z") })
+      )
+    );
+  });
 });
 
 describe("sharedMoments — update (none allowed, ever, from a client)", () => {
@@ -269,5 +309,31 @@ describe("momentReports — write-only for the reporter, no client read", () => 
     });
     const reporter = testEnv.authenticatedContext(OTHER_UID);
     await assertFails(getDoc(doc(reporter.firestore(), "momentReports/r1")));
+  });
+
+  // momentId size cap (Task 2 review finding #1): bounded to the Firestore
+  // auto-ID length (20 chars) — the only shape `report(momentId:)` ever
+  // passes, since `sharedMoments` documents are always created via
+  // `.collection("sharedMoments").document()` with no explicit path.
+  test("a momentId at the 20-char auto-ID length is accepted", async () => {
+    const reporter = testEnv.authenticatedContext(OTHER_UID);
+    await assertSucceeds(
+      addDoc(collection(reporter.firestore(), "momentReports"), {
+        reporterUID: OTHER_UID,
+        momentId: "a".repeat(20),
+        reportedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  test("an oversized momentId (21 chars) is rejected", async () => {
+    const reporter = testEnv.authenticatedContext(OTHER_UID);
+    await assertFails(
+      addDoc(collection(reporter.firestore(), "momentReports"), {
+        reporterUID: OTHER_UID,
+        momentId: "a".repeat(21),
+        reportedAt: serverTimestamp(),
+      })
+    );
   });
 });
