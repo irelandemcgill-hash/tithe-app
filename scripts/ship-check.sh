@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1371
+MIN_IOS_TESTS=1378
 MIN_BACKEND_TESTS=104
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1300,6 +1300,25 @@ MIN_BACKEND_TESTS=104
 #   lane): 1371 total (1367 passed, 4 skipped, 0 failed). Floor 1361 -> 1371.
 #   Backend unchanged (this task touched no backend/functions code): floor
 #   stays 104.
+# 2026-09-01 tabs-surfaces Task 6 FIX ROUND (§L.1 — All-Flows authority
+#   node correction): +7 net-new iOS. TitheTests/FitnessExitDecisionViewTests.swift
+#   (+5): testDeckCardIconsMatchTheNode, testDeckCardsCarryABigFigureValue,
+#   testDayWindowPhraseSpellsOutOneAndTwoDaysOnly (mutant: hardcode the
+#   function's output instead of deriving from FitnessDebt.carryForwardDays
+#   — dies, verified and reverted), testDecisionHeadlineMatchesTheNode,
+#   testConfirmButtonLabelIsStaticContinue (mutant: revert to the pre-fix
+#   dynamic per-selection label — dies, verified and reverted).
+#   TitheTests/TitheSwipeDeckTests.swift (+2):
+#   testAccessibilityLabelStatesTitleFirstThenValueThenCaption (mutant:
+#   drop the value segment from TitheSwipeDeck.accessibilityLabel(for:) —
+#   dies, verified and reverted),
+#   testAccessibilityLabelOmitsTheValueSegmentWhenThereIsNoValue. Four
+#   pre-existing tests updated in place for the corrected copy (card 0
+#   title, deck-cards signature) — no count change from those edits.
+#   xcresulttool test-results summary on the same isolated simulator UDID
+#   (8E84153F-6E7A-4EF9-B6D3-C152077D254A, iPhone 16e) used for Task 6's
+#   own floor bump: 1378 total (1374 passed, 4 skipped, 0 failed). Floor
+#   1371 -> 1378. Backend unchanged: floor stays 104.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
