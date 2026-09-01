@@ -588,3 +588,34 @@ and ensure only those designs are used."* RULING RECORDED: for the 42 nodes it c
 `scratchpad/all-flows-unpacked/`) SUPERSEDES the 2026-08-31 prototype as design authority.
 Nodes NOT in the drop keep the prior authority. The onboarding founder gate is ON HOLD pending
 the delta analysis; all lane dispatches paused until per-node deltas are ruled.
+
+### L.1 — Delta results + allocation rulings (2026-09-01)
+
+Reports: scratchpad/all-flows-delta-{onboarding,sessionloop,obligation-settings}.md.
+Headline: all 25 ONBOARDING nodes byte-identical old→new (the founder's discrepancies are BUILD
+GAPS, not design changes); obligation/settings 8/9 unchanged (fulfill has real deltas);
+session-loop has genuine node changes (sessionComplete photo dropped; CTA typography now uniform
+17px/700) plus confirmed build gaps (conseq* trio has no dedicated screens; fitnessExit deck as
+built diverges; exitPending missed the sentence-case wave).
+
+Allocation rulings (controller):
+- ONBOARDING lane pre-regate corrections wave (plan tasks 15-17, drafted from the delta reports):
+  paywall rebuild to the node's two-card grammar (OB-4's exception is SUPERSEDED by the founder's
+  "ensure only those designs are used" directive — interpretation flagged for founder veto);
+  amount headline → "Set your Tithe." (the drop re-confirms the node with no exception; the
+  2026-07-31 override is read as superseded — flagged for veto); fitTarget carried-forward sub;
+  linkChecking sub; exitPending sentence-case; sessionComplete photo-layer removal; the CTA
+  token correction (17px/700) as a shared-token change owned by THIS lane (merges first; TABS
+  inherits by merge order — border Ruling).
+- TABS lane: fitnessExit T6 fix round to the new node (headline, exact "Carry it forward", big-
+  figure card composition, static Continue CTA); conseq* trio dedicated screens added to the
+  conseqConfirm task's scope; fulfill task text corrected before dispatch.
+- HABITS lane: UNAFFECTED by the drop (zero hab* nodes) — execution resumes.
+- Matrix: conseqActive/conseqCompleted/conseqExpired reclassified DB → OLD-CHROME (the DB-via-
+  host-files footnote was never spot-checked; now disproven with file:line evidence).
+
+FOUNDER DECISIONS OPEN (from the deltas): (1) ledger "Lapsed" (your drop) vs "Unresolved" (your
+K.12 direction); (2) linkComplete's two-account structure vs the node's one-account mock
+(functional divergence, justified); (3) fitnessExit escape hatch ("Continue session") — the node
+does not draw it; keep (safety) or drop (strict fidelity); (4) veto window on the two
+interpretation calls above (paywall, amount headline).

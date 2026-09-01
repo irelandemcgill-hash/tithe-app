@@ -43,7 +43,7 @@ sessionSetupDark N/A (subsumed by SessionSetupView) · sessionActive DB · shiel
 shieldConfirm DB · shieldEnded DB · commitUnlock DB · exitPending DB · exitConfirm DB ·
 sessionComplete DB — all DONE · fitnessExit OC·TABS-SURFACES (two-card deck NB in
 design terms; "Keep reclaiming" reserved) · conseqActive/conseqCompleted/conseqExpired
-DB‡·DONE (render via rebuilt files; spot-QA copy vs new nodes before final close) ·
+OC·TABS-SURFACES (RECLASSED 2026-09-01 per §L.1 — no dedicated screens exist; copy lives in HomeStandingCard inline) ·
 conseqConfirm OC·TABS-SURFACES (ConsequenceConfirmationView)
 **8 Obligation:** obLapsed OC·T-S · obDebtSettle OC·T-S · fulfill OC·T-S
 (LedgerView FulfillSheet) · ledger OC·T-S (tones fixed 2026-08-31; row grammar +
