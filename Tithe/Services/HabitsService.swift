@@ -56,12 +56,48 @@ final class HabitsService: ObservableObject {
     }
 
     func isCompletedToday(_ habitId: UUID) -> Bool {
-        guard let modelContext else { return false }
+        todaysCompletion(for: habitId) != nil
+    }
+
+    /// `habView` row tenure ("12 days") — passthrough to
+    /// `SchemaV3.WorthyHabit.daysActive` (`SchemaV3.swift:81-85`), the count
+    /// of distinct calendar days with at least one completion. Value-type
+    /// boundary: the view never touches `SchemaV3.WorthyHabit` directly.
+    func daysActive(habitId: UUID) -> Int {
+        guard let modelContext else { return 0 }
+        let descriptor = FetchDescriptor<SchemaV3.WorthyHabit>(predicate: #Predicate { $0.id == habitId })
+        return ((try? modelContext.fetch(descriptor))?.first)?.daysActive ?? 0
+    }
+
+    /// `habView` row tap (WORTHY_HABITS.md §5.06/§5.01: "Tapping a row toggles
+    /// today's mark in place"). Attestation-only — one dated record per
+    /// calendar day, freely revisable both ways, no confirmation. Deletes
+    /// today's completion if one exists, otherwise creates one.
+    func toggleCompletionToday(_ habitId: UUID) {
+        guard let modelContext else { return }
+        if let existing = todaysCompletion(for: habitId) {
+            modelContext.delete(existing)
+        } else {
+            let habitDescriptor = FetchDescriptor<SchemaV3.WorthyHabit>(predicate: #Predicate { $0.id == habitId })
+            guard let habit = (try? modelContext.fetch(habitDescriptor))?.first else { return }
+            let completion = SchemaV3.HabitCompletion()
+            completion.habit = habit
+            modelContext.insert(completion)
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            TitheLog.general.error("HabitsService: toggle completion save failed — \(error.localizedDescription)")
+        }
+    }
+
+    private func todaysCompletion(for habitId: UUID) -> SchemaV3.HabitCompletion? {
+        guard let modelContext else { return nil }
         let startOfDay = Calendar.current.startOfDay(for: Date())
         let descriptor = FetchDescriptor<SchemaV3.HabitCompletion>(
             predicate: #Predicate { $0.habit?.id == habitId && $0.completedAt >= startOfDay }
         )
-        return ((try? modelContext.fetch(descriptor))?.isEmpty == false)
+        return (try? modelContext.fetch(descriptor))?.first
     }
 
     /// Physical guard against the live container hazard (review HIGH, Task 2

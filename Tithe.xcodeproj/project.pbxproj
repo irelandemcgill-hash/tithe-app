@@ -205,6 +205,7 @@
 		AAAHB003 /* SchemaV5Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB003 /* SchemaV5Tests.swift */; };
 		AAAHB004 /* HabitsIsolationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB004 /* HabitsIsolationTests.swift */; };
 		AAAHB005 /* HabitsQuizCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB005 /* HabitsQuizCopyTests.swift */; };
+		AAAHB006 /* HabitsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB006 /* HabitsViewTests.swift */; };
 		AAACL003 /* CoreLoopControlsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL003 /* CoreLoopControlsTests.swift */; };
 		AAACL007 /* SessionSetupPeripheralsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL007 /* SessionSetupPeripheralsTests.swift */; };
 		AAACL005 /* CoreLoopCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL005 /* CoreLoopCopyTests.swift */; };
@@ -646,6 +647,7 @@
 		BBBHB003 /* SchemaV5Tests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SchemaV5Tests.swift; sourceTree = "<group>"; };
 		BBBHB004 /* HabitsIsolationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HabitsIsolationTests.swift; sourceTree = "<group>"; };
 		BBBHB005 /* HabitsQuizCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HabitsQuizCopyTests.swift; sourceTree = "<group>"; };
+		BBBHB006 /* HabitsViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HabitsViewTests.swift; sourceTree = "<group>"; };
 		BBBCL003 /* CoreLoopControlsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopControlsTests.swift; sourceTree = "<group>"; };
 		BBBCL007 /* SessionSetupPeripheralsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionSetupPeripheralsTests.swift; sourceTree = "<group>"; };
 		BBBCL005 /* CoreLoopCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopCopyTests.swift; sourceTree = "<group>"; };
@@ -1352,6 +1354,7 @@
 				BBBHB003 /* SchemaV5Tests.swift */,
 				BBBHB004 /* HabitsIsolationTests.swift */,
 				BBBHB005 /* HabitsQuizCopyTests.swift */,
+				BBBHB006 /* HabitsViewTests.swift */,
 				BBBCL003 /* CoreLoopControlsTests.swift */,
 				BBBCL005 /* CoreLoopCopyTests.swift */,
 				BBBCL007 /* SessionSetupPeripheralsTests.swift */,
@@ -1970,6 +1973,7 @@
 				AAAHB003 /* SchemaV5Tests.swift in Sources */,
 				AAAHB004 /* HabitsIsolationTests.swift in Sources */,
 				AAAHB005 /* HabitsQuizCopyTests.swift in Sources */,
+				AAAHB006 /* HabitsViewTests.swift in Sources */,
 				AAACL003 /* CoreLoopControlsTests.swift in Sources */,
 				AAACL005 /* CoreLoopCopyTests.swift in Sources */,
 				AAACL007 /* SessionSetupPeripheralsTests.swift in Sources */,

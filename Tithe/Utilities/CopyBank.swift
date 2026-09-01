@@ -2324,4 +2324,39 @@ enum CopyBank {
         static let swapLabel = "Swap"
     }
 
+    // MARK: - HabitsView (Task 5, worthy-habits plan 2026-08-31)
+    //
+    // `habView` (WORTHY_HABITS.md §5.06, verbatim). `habNone`/`habAll` are the
+    // SAME screen fed a zero/all-marked data state, not separate copy — the
+    // node's own logic only varies `marked` (`Tithe Habits.dc.html`
+    // :790/832-841), never the strings below.
+    enum HabitsView {
+        /// `habView` title (§5.06, verbatim).
+        static let title = "Your habits live here."
+
+        /// `habView` sub (§5.06, verbatim).
+        static let sub = "Small, repeatable actions that compound."
+
+        /// `habView` count-block caption (§5.06, verbatim) — pairs with the
+        /// "N of Total" figure, e.g. "2 of 5" + "marked today".
+        static let markedTodayCaption = "marked today"
+
+        /// `habView` footnote (§5.06, verbatim) — same string as `clarHabits`'
+        /// footnote (§5.01), independently locked here since this screen
+        /// renders it from its own view.
+        static let footnote = "Marked on your word. Never verified."
+
+        /// `habView` invitation-row title, not-bound state (§5.06, verbatim).
+        static let invitationTitle = "Put them in the terms"
+
+        /// `habView` invitation-row sub, not-bound state (§5.06, verbatim).
+        static let invitationSub = "Optional. The shield holds until they're marked."
+
+        /// `habView` bottom secondary CTA (§5.06, verbatim).
+        static let addHabitCTA = "Add a habit"
+
+        /// `habView` bottom quiet CTA (§5.06, verbatim).
+        static let retakeQuizCTA = "Retake the values quiz"
+    }
+
 }
