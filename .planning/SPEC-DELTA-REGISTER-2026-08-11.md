@@ -578,3 +578,13 @@ founder approves BOTH revised slice specs (tabs-surfaces + worthy-habits, as cor
 after the twelve-flag review. Plan-review items still owed to the founder before the relevant
 implementer dispatches: the J.1 charity re-route routing diff (Tabs), and the R-H1 ceiling number
 confirmation (Habits, default 10 minutes).
+
+## L — "Tithe All Flows.html" corrections drop (founder, 2026-09-01)
+
+Founder, quotable: *"There are some discrepancies in the onboarding screens that you presented
+above and what they should be. please review and analyze the attached html of the screen designs
+and ensure only those designs are used."* RULING RECORDED: for the 42 nodes it contains,
+`Tithe All Flows.html` (staged in the design-drop dir; unpacked per-node to
+`scratchpad/all-flows-unpacked/`) SUPERSEDES the 2026-08-31 prototype as design authority.
+Nodes NOT in the drop keep the prior authority. The onboarding founder gate is ON HOLD pending
+the delta analysis; all lane dispatches paused until per-node deltas are ruled.
