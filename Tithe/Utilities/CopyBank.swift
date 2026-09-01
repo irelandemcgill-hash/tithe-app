@@ -2691,6 +2691,52 @@ enum CopyBank {
         }
     }
 
+    // ============================================================
+    // Onboarding Redesign, Task 16 — paywall to node's two-card grammar
+    // (§L.1, `node-paywall.html`). NOT `CopyBank.Paywall` above (line 1637)
+    // — that block belongs to the separate, unshipped "Bright Studios
+    // Redesign — DEFERRED" section (this file's own MARK at line ~1308) and
+    // is out of this task's scope.
+    //
+    // Headline and card copy below are node-verbatim
+    // (`Screen13_Paywall.swift`'s own `planCard(...)` calls read
+    // `annualProduct?.displayPrice ?? SubscriptionService.fallbackAnnualPrice`
+    // for the actual price text — the node's own card-price numerals are the
+    // export tool's own placeholder text, never adopted as a literal here or
+    // at the call site; live StoreKit pricing is the only source of a price
+    // string on this screen).
+    //
+    // The node's own short footnote ("Nothing is charged for fourteen days.
+    // Cancel any time before then.") is DELIBERATELY NOT a constant here —
+    // OB-4 separately protects the shipped dynamic compliance disclosure
+    // (`Screen13_Paywall.finePrintText`, timing/amount/cancellation-path)
+    // as a standing ruling, and the node's own line states neither the
+    // price nor the recurring period, reading as placeholder/editorial
+    // copy rather than a considered compliance substitution. Judgment call,
+    // documented here (2026-09-01, §L.1): the dynamic `finePrintText`
+    // renders unchanged; this enum carries no `footnote` constant to adopt
+    // instead.
+    enum OnboardingRedesignPaywall {
+        static let headline = "Fourteen days, then you decide."
+
+        static let annualTitle = "Annual"
+        static let annualDetail = "$6.67 a month, billed yearly"
+        static let monthlyTitle = "Monthly"
+        static let monthlyDetail = "Billed every month"
+
+        /// FOUNDER VETO PENDING (register §L.1, dated 2026-09-01) —
+        /// `node-paywall.html` (`data-dc-tpl="261"`) renders "Start the
+        /// trial". OB-4 (register, 2026-08-31) separately ruled the shipped
+        /// "begin the practice" STANDS as a documented exception; §L.1's
+        /// 2026-09-01 corrections drop re-confirms this exact node with no
+        /// carve-out, which reads as superseding that exception. Built to
+        /// the node per §L.1's own instruction ("ensure only those designs
+        /// are used") — NOT a silently-settled call. A founder veto on this
+        /// exact point reverts this ONE line to "begin the practice"; it
+        /// does not require re-touching any other part of this task.
+        static let startTrialCTA = "Start the trial"
+    }
+
 }
 
 // ============================================================

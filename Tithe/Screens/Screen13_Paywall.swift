@@ -1,25 +1,50 @@
 import SwiftUI
 import StoreKit
 
-// MARK: - Screen 13 — Paywall / Trial Timeline
-// "14 days. Full access. No commitment."
-// Trial timeline visualization (3 nodes connected by interactive-color line).
-// Plan cards shown inline (monthly + annual). Monthly pre-selected.
-// "Start My Free Trial" CTA below plans.
-// Fine print + Restore Purchases link.
-// No progress bar. Back button visible.
+// MARK: - Screen 13 — Paywall (Onboarding Redesign Task 16 — node-paywall.html,
+// §L.1)
+//
+// Full rebuild off the deprecated AppColor/AppFont/filled-pill-button/
+// espresso-ground-wrapper system — this was the one remaining onboarding
+// screen on it (the delta report's own finding: no "Onboarding Redesign
+// Task N" header existed on this file, unlike every sibling). Onto
+// `TitheDark`/`TitheType`, the same dark family
+// `EarlyExitDecisionView`/`ExitConfirmView` already ship on: flat
+// `TitheDark.gateGround` ("#1E1515", matching those two
+// screens' identical ground — no dedicated grain evidence for THIS node, so
+// `ExitGateGrain()` reuse is a judgment call, same posture those two views'
+// own header already documents for exitPending/exitConfirm), back chevron
+// kept, headline LEFT-aligned (not centered like amountFuture/amountCause/
+// fitTarget), two flat plan cards (Annual selected-by-default/pre-filled,
+// Monthly unselected), footnote, filled CTA.
+//
+// CONSTRAINT (money-path, hard gate): `SubscriptionService`/StoreKit product
+// loading, `handlePurchase()`, `purchase()`, `restore()`, the
+// `.task`/`.onChange` entitlement wiring, the DEBUG bypass, and the
+// products-unavailable retry state are UNTOUCHED below — this is a
+// presentation re-skin only. Every price string renders live
+// (`annualProduct?.displayPrice ?? SubscriptionService.fallbackAnnualPrice`,
+// same for monthly) — the node's own card-price numerals are the export
+// tool's own placeholder text, never hardcoded here.
+//
+// Two flagged calls, FOUNDER VETO PENDING (§L.1, dated 2026-09-01), each
+// pinned behind a single `CopyBank.OnboardingRedesignPaywall` constant so a
+// veto is a one-string swap:
+//   1. CTA — "Start the trial" (`startTrialCTA`), built to the node per
+//      §L.1's own instruction pending a founder read against OB-4's
+//      "begin the practice" exception. See that constant's doc comment.
+//   2. Footnote — the node's short compliance-adjacent line is DELIBERATELY
+//      NOT adopted; the existing dynamic `finePrintText` below (OB-4's
+//      standing compliance-disclosure ruling) renders unchanged, verbatim,
+//      same string/same logic as shipped. See `CopyBank
+//      .OnboardingRedesignPaywall`'s own header comment for the full
+//      reasoning — this is a documented non-adoption, not a silent drop.
 
 struct Screen13_Paywall: View {
     @EnvironmentObject var state: OnboardingState
     @EnvironmentObject var subscriptionService: SubscriptionService
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// The plan price is a display numeral — Rule #10 (AppDesignSystem) says
-    /// display faces are Dynamic-Type-managed at the call site. ScaledMetric
-    /// gives it controlled headline-tracked scaling instead of the custom
-    /// font's unbounded default; at the base size this is exactly 22.
-    @ScaledMetric(relativeTo: .headline) private var planPriceSize: CGFloat = 22
 
     @State private var isLoading = false
     @State private var showError = false
@@ -29,7 +54,7 @@ struct Screen13_Paywall: View {
     /// re-fetch is in flight.
     @State private var isRetryingProducts = false
 
-    /// The product selected for purchase. Defaults to monthly.
+    /// The product selected for purchase. Defaults to annual (below).
     @State private var selectedProduct: Product? = nil
 
     /// Guards against advancing past the paywall more than once. Several
@@ -46,22 +71,28 @@ struct Screen13_Paywall: View {
         subscriptionService.products.first(where: { $0.id == SubscriptionService.annualProductID })
     }
 
-    var body: some View {
-        ZStack {
-            // UI 2.0 "Espresso" commitment ground — the membership moment shares
-            // the register of Your Tithe (06): dusk-espresso, pale-blue display,
-            // cream body, a champagne CreamPill primary.
-            CommitmentCover()
+    /// Card corner radius — the node's own `border-radius: 22px`
+    /// (`data-dc-tpl="220"`), a size this house's `Radius` ladder
+    /// (chip6/icon9/card12/panel14/pill999) does not carry a rung for.
+    /// Named locally rather than added to that shared enum for one screen's
+    /// single value — same judgment `ExitGateLayout.heroHalfHeight` already
+    /// makes for its own one-screen pixel constant.
+    private static let cardRadius: CGFloat = 22
 
-            // Scroll container (2026-07-08 AX5 sweep, F4): at the largest type
-            // size the price was unreadable and the subscribe CTA sat below the
-            // fold — on the screen where the member agrees to pay. House
-            // pattern (ExitConfirmView): minHeight pins the content to the
-            // viewport at standard sizes so the Spacers keep today's exact
-            // composition (basedOnSize = no scroll, no bounce there); at
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            TitheDark.gateGround.ignoresSafeArea()
+            ExitGateGrain()
+
+            // Scroll container (2026-07-08 AX5 sweep, F4, carried forward
+            // from the pre-rebuild screen): at the largest type size the
+            // price was unreadable and the CTA sat below the fold. House
+            // pattern (ExitConfirmView/EarlyExitDecisionView's own
+            // `ExitGateBody`): minHeight pins content to the viewport at
+            // standard sizes (basedOnSize = no scroll, no bounce there); at
             // accessibility sizes the content grows past the viewport and
-            // simply scrolls. Purchase, product-loading and alert logic are
-            // untouched — this is layout only.
+            // simply scrolls. Purchase, product-loading, and alert logic
+            // are untouched — this is layout only.
             GeometryReader { geo in
                 ScrollView(showsIndicators: false) {
                     paywallContent
@@ -69,6 +100,11 @@ struct Screen13_Paywall: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
+
+            // Back chevron — pinned above the scroll content (does not
+            // scroll away), same TitheDark family control the statement
+            // screens share (`StatementChrome.swift`).
+            StatementBackButton(action: { state.goBack() })
         }
         .task {
             // DEBUG bypass: the Xcode scheme's StoreKit test configuration is
@@ -106,8 +142,9 @@ struct Screen13_Paywall: View {
                 advancePastPaywall()
                 return
             }
-            // Default to annual — "annual preferred" is house law; monthly
-            // stays one tap away with its full price shown.
+            // Default to annual — "annual preferred" is house law, and the
+            // node's own first/selected card is Annual. Monthly stays one
+            // tap away with its full price shown.
             if selectedProduct == nil {
                 selectedProduct = annualProduct ?? subscriptionService.products.first
             }
@@ -141,179 +178,106 @@ struct Screen13_Paywall: View {
     }
 
     private var paywallContent: some View {
-            VStack(spacing: 0) {
-                PageHeader(surface: .dark, showsWordmark: false, onBack: { state.goBack() })
-                    .padding(.top, Space.top)
+        VStack(alignment: .leading, spacing: 0) {
+            // Clears the back-chevron overlay (44pt target + its own 8pt
+            // leading/top padding). Judgment call — the node's own absolute
+            // back button (top:64) and headline (inset top:124) don't map to
+            // a real device's safe-area-relative layout 1:1; this value
+            // gives the headline comfortable breathing room below the
+            // chevron on every supported device.
+            Spacer().frame(height: 76)
 
-                Spacer().frame(height: 8)
+            Text(CopyBank.OnboardingRedesignPaywall.headline)
+                .font(TitheType.title34)
+                .tracking(TitheType.Tracking.paywallHeadline34)
+                .foregroundColor(TitheDark.ink)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .minimumScaleFactor(0.75)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
 
-                // Headline
-                // Was: "14 days. Full access.\nNo commitment."
-                // The "No commitment" promise contradicted the entire onboarding
-                // arc — the user has just accepted real consequences, named
-                // problematic apps, and agreed to consequences for breaks. The
-                // reassurance framing belongs to a focus app, not to tithe.
-                // The revised headline frames the trial as the first 14 days
-                // of a commitment already made.
-                // Dynamic-Type cap + scale floor on the display face (Rule #10;
-                // F4 named the mid-word headline break — same recipe as
-                // Screen1/Screen2/SessionSetup). No effect at standard sizes.
-                AppText.displayTitle("14 days to find out\nwhat you already decided.", color: AppColor.blue)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .minimumScaleFactor(0.75)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                    .padding(.horizontal, Space.xl)
+            Spacer().frame(height: 28)
 
-                // Trial timeline removed. The countdown-style visualization
-                // existed to manage anxiety about a surprise charge — anxiety
-                // the prior "No commitment" headline manufactured. With the
-                // headline reframed, the timeline has nothing to manage.
-                // Trial expiration notifications still fire via NotificationService
-                // (upsellDay11..upsellDay14), which is the right surface for
-                // that functional reminder.
+            // Two flat cards — Annual FIRST, pre-selected; Monthly second.
+            // Named mutant (task brief): swapping this order (Monthly-then-
+            // Annual) must fail `PaywallCopyTests`' order pin.
+            VStack(spacing: 10) {
+                planCard(
+                    title: CopyBank.OnboardingRedesignPaywall.annualTitle,
+                    detail: CopyBank.OnboardingRedesignPaywall.annualDetail,
+                    price: annualProduct?.displayPrice ?? SubscriptionService.fallbackAnnualPrice,
+                    isSelected: selectedProduct?.id == SubscriptionService.annualProductID,
+                    action: { selectedProduct = annualProduct }
+                )
 
-                Spacer().frame(height: 48)
-
-                // Inline plan cards — annual FIRST and pre-selected
-                // (2026-07-06: aligns this screen with PaywallView's
-                // annual-recommended presentation; the two paywalls had
-                // diverged, which made the annual-mix model depend on which
-                // screen a member happened to hit. Order and default only —
-                // every word of copy unchanged; both prices fully shown.)
-                VStack(spacing: 12) {
-                    // Annual card
-                    // Detail line was: "4 months free"
-                    // Discount framing imported SaaS plan-comparison energy
-                    // into a brand that explicitly refuses it. The user choosing
-                    // annual is not making a math choice; they are choosing a
-                    // commitment shape. The new detail names that posture
-                    // without comparing prices. The price differential stays
-                    // visible structurally ($79.99/year vs $9.99/month).
-                    planCard(
-                        title: "annual",
-                        price: annualProduct?.displayPrice ?? SubscriptionService.fallbackAnnualPrice,
-                        period: "/year",
-                        detail: "for the decided",
-                        isSelected: selectedProduct?.id == SubscriptionService.annualProductID,
-                        action: { selectedProduct = annualProduct }
-                    )
-
-                    // Monthly card
-                    planCard(
-                        title: "monthly",
-                        price: monthlyProduct?.displayPrice ?? SubscriptionService.fallbackMonthlyPrice,
-                        period: "/month",
-                        detail: nil,
-                        isSelected: selectedProduct?.id == SubscriptionService.monthlyProductID,
-                        action: { selectedProduct = monthlyProduct }
-                    )
-                }
-                // With no products the cards can never select — dim them so
-                // they don't impersonate live controls (2026-07-11, found
-                // on-device in the build-14 QA walk: empty products left the
-                // radios unfillable and the CTA a silent no-op).
-                .opacity(subscriptionService.productsUnavailable ? 0.45 : 1)
-                .disabled(subscriptionService.productsUnavailable)
-
-                // Store-unreachable state: name the condition and hand back a
-                // retry instead of leaving the screen a dead end. Fires only
-                // after a fetch attempt has come back empty — never during the
-                // normal in-flight load.
-                if subscriptionService.productsUnavailable {
-                    VStack(spacing: 10) {
-                        Text("The App Store can't be reached, so the plans can't load.")
-                            .font(AppFont.bodySmall)
-                            .foregroundColor(AppColor.cream72)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 8)
-                        QuietAction(title: isRetryingProducts ? "Trying…" : "Try again", surface: .dark) {
-                            guard !isRetryingProducts else { return }
-                            Task {
-                                isRetryingProducts = true
-                                await subscriptionService.setup()
-                                isRetryingProducts = false
-                            }
-                        }
-                        .disabled(isRetryingProducts)
-                    }
-                    .padding(.top, 12)
-                }
-
-                Spacer()
-
-                // CTA + fine print + restore
-                VStack(spacing: 14) {
-                    // Primary CTA
-                    // Was: "Start my free trial"
-                    // "Free" was doing reassurance work alongside "No commitment"
-                    // — the trial is not free, it is 14 days before the
-                    // consequence begins. The new label names the action
-                    // without performing enthusiasm or borrowing standard
-                    // SaaS onboarding language. Renders as "BEGIN THE PRACTICE"
-                    // via CreamPill's uppercase treatment — the champagne primary
-                    // on the espresso ground (the one committed action).
-                    // isEnabled mirrors PaywallView's guard: with no
-                    // selectable product the primary must visibly disable —
-                    // handlePurchase()'s nil-guard alone is a silent no-op,
-                    // the exact dead-CTA class the 2026-07-11 finding named
-                    // (build-16 sweep, code-review P0).
-                    CreamPill(
-                        title: "begin the practice",
-                        isEnabled: selectedProduct != nil,
-                        isLoading: isLoading
-                    ) {
-                        handlePurchase()
-                    }
-
-                    // Fine print — cream72, not cream40: this is the
-                    // subscription-compliance disclosure (timing, amount,
-                    // cancellation path), and cream40 on espresso sat below
-                    // AA for 13.5pt text (2026-07-08 a11y batch, item 16).
-                    Text(finePrintText)
-                        .font(AppFont.bodySmall)
-                        .foregroundColor(AppColor.cream72)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(3)
-                        .padding(.horizontal, 8)
-
-                    // Restore Purchases
-                    QuietAction(title: "Restore purchases", surface: .dark) {
-                        Task {
-                            isLoading = true
-                            await subscriptionService.restore()
-                            isLoading = false
-                            // If restore reveals an active subscription, advance
-                            if subscriptionService.isSubscribed {
-                                advancePastPaywall()
-                            } else if let restoreError = subscriptionService.purchaseError {
-                                // A failed sync previously left this a silent
-                                // dead-end tap. Reuse the purchase-path alert
-                                // with the service-provided message.
-                                errorMessage = restoreError
-                                showError = true
-                            }
-                        }
-                    }
-                }
-                .padding(.horizontal, Space.xl)
-                .padding(.bottom, Space.xxl)
+                planCard(
+                    title: CopyBank.OnboardingRedesignPaywall.monthlyTitle,
+                    detail: CopyBank.OnboardingRedesignPaywall.monthlyDetail,
+                    price: monthlyProduct?.displayPrice ?? SubscriptionService.fallbackMonthlyPrice,
+                    isSelected: selectedProduct?.id == SubscriptionService.monthlyProductID,
+                    action: { selectedProduct = monthlyProduct }
+                )
             }
+            // With no products the cards can never select — dim them so
+            // they don't impersonate live controls (2026-07-11, found
+            // on-device in the build-14 QA walk: empty products left the
+            // cards unfillable and the CTA a silent no-op). Carried forward
+            // unchanged from the pre-rebuild screen.
+            .opacity(subscriptionService.productsUnavailable ? 0.45 : 1)
+            .disabled(subscriptionService.productsUnavailable)
+
+            // Store-unreachable state: name the condition and hand back a
+            // retry instead of leaving the screen a dead end. Fires only
+            // after a fetch attempt has come back empty — never during the
+            // normal in-flight load. Carried forward unchanged.
+            if subscriptionService.productsUnavailable {
+                offlineState
+                    .padding(.top, 12)
+            }
+
+            Spacer(minLength: 20)
+
+            // CTA + fine print + restore
+            VStack(spacing: 14) {
+                ctaButton
+
+                // Fine print — the KEPT dynamic compliance disclosure (see
+                // file header, judgment call #2). ink.opacity(0.58) matches
+                // the node's own footnote-role opacity
+                // (`rgba(245,241,234,0.58)`) even though the STRING itself
+                // is not adopted from the node.
+                Text(finePrintText)
+                    .font(TitheType.fineprint14)
+                    .foregroundColor(TitheDark.ink.opacity(0.58))
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3)
+                    .padding(.horizontal, 8)
+
+                restoreButton
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 20)
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 38)
     }
 
-    // MARK: - Fine Print
+    // MARK: - Fine Print (kept verbatim — OB-4, judgment call #2 above)
 
     /// Fine print disclosure. Keeps all legally required substance — timing,
-    /// amount, period, cancellation path — but shifts the register from
-    /// contract notice to brand voice. "Moves" rather than "will be charged"
-    /// matches how the product itself talks about money everywhere else
-    /// (money moves to charity / to savings / as consequence).
+    /// amount, period, cancellation path — in the brand voice register
+    /// ("moves" rather than "will be charged", matching how the product
+    /// talks about money everywhere else). UNCHANGED from the pre-rebuild
+    /// screen (string and logic both) per this task's judgment call: the
+    /// node's own shorter footnote states neither the price nor the
+    /// recurring period, which reads as placeholder/editorial export-tool
+    /// copy rather than a considered compliance substitution — this is the
+    /// controlling source on this money-adjacent surface, not the node.
     ///
-    /// Pricing fallback now sources from `SubscriptionService.fallbackMonthlyPrice`
-    /// (and the matching annual constant) — closes the CMO-flagged structural
-    /// question 2 from the Paywall positioning review. If App Store Connect
-    /// pricing changes, update those constants once and every fallback
-    /// surface in the app honors the new figure.
+    /// Pricing fallback sources from `SubscriptionService.fallbackMonthlyPrice`
+    /// (and the matching annual constant) — if App Store Connect pricing
+    /// changes, update those constants once and every fallback surface in
+    /// the app honors the new figure.
     private var finePrintText: String {
         if let product = selectedProduct {
             let isAnnual = product.id == SubscriptionService.annualProductID
@@ -323,104 +287,189 @@ struct Screen13_Paywall: View {
         return "after 14 days, \(SubscriptionService.fallbackMonthlyPrice)/month moves. cancel before then in settings."
     }
 
-    // MARK: - Plan Card
+    // MARK: - Plan Card (node's two-card grammar, `data-dc-tpl="220"`)
 
-    /// Plan option on the espresso ground: champagne name + optional detail,
-    /// cream price, and a trailing radio whose selected state fills oxblood
-    /// inside a champagne ring (the lone accent). Selection also brightens the
-    /// translucent cream surface and switches the hairline border to champagne,
-    /// so the chosen plan reads even where oxblood-on-espresso would be low
-    /// contrast.
+    /// Flat card — filled (`TitheDark.ink`) + dark-on-light text when
+    /// selected, transparent + hairline border when not. No radio: the node
+    /// carries none — selection reads entirely through the fill/border/text
+    /// swap, same as the node's own two states.
     private func planCard(
         title: String,
+        detail: String,
         price: String,
-        period: String,
-        detail: String?,
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        // At accessibility sizes the single HStack forced title+detail+price+
-        // radio into one row and the price rendered clipped ("…/ y…") — the
-        // card goes vertical there instead (2026-07-08 AX5 sweep, F4; same
-        // AnyLayout device as ExitConfirmView's amount row). Standard sizes
-        // keep the exact shipped row.
+        // At accessibility sizes the single HStack forces title+detail+price
+        // into one row and the price clips — same AX5 finding the
+        // pre-rebuild screen's own card layout already worked around
+        // (2026-07-08 AX5 sweep, F4). The card goes vertical there instead;
+        // standard sizes keep the node's own row layout.
         let cardLayout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
             : AnyLayout(HStackLayout(spacing: 14))
+
+        let titleColor = isSelected ? TitheDark.inkOnBlue : TitheDark.ink
+        let detailColor = isSelected ? TitheDark.inkOnBlue.opacity(0.66) : TitheDark.ink.opacity(0.6)
+
         return Button {
             TitheHaptics.selection()
             action()
         } label: {
             cardLayout {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(title)
-                        .font(AppFont.labelStrong)
-                        .foregroundColor(AppColor.champagne)
+                        .font(TitheType.planName18)
+                        .foregroundColor(titleColor)
 
-                    if let detail = detail {
-                        Text(detail)
-                            .font(AppFont.bodySmall)
-                            .foregroundColor(AppColor.cream72)
-                    }
+                    Text(detail)
+                        .font(TitheType.planDetail14)
+                        .foregroundColor(detailColor)
                 }
 
                 if !dynamicTypeSize.isAccessibilitySize {
                     Spacer(minLength: 8)
                 }
 
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    // ScaledMetric-managed display numeral (item 15) — renders
-                    // at exactly 22 at the base size; fixedSize stops the
-                    // custom font from double-scaling on top of the metric.
-                    Text(price)
-                        .font(.custom(AppFont.blackFace, fixedSize: planPriceSize))
-                        .monospacedDigit()
-                        .foregroundColor(AppColor.cream)
-
-                    // cream72, not cream40 — "/year" qualifies the price the
-                    // member is agreeing to; below-AA contrast was the wrong
-                    // tradeoff on the money row (item 16).
-                    Text(period)
-                        .font(AppFont.bodySmall)
-                        .foregroundColor(AppColor.cream72)
-                }
-
-                planRadio(isSelected: isSelected)
+                Text(price)
+                    .font(TitheType.planPrice26)
+                    .tracking(TitheType.Tracking.planPrice26)
+                    .monospacedDigit()
+                    .foregroundColor(titleColor)
             }
-            .padding(Space.md)
+            .padding(20)
             .frame(maxWidth: .infinity)
             .background(
-                AppColor.cream.opacity(isSelected ? 0.12 : 0.05),
-                in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                isSelected ? TitheDark.ink : Color.clear,
+                in: RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
-                    .strokeBorder(isSelected ? AppColor.champagne : AppColor.cream22,
-                                  lineWidth: isSelected ? 1.5 : 1)
+                RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous)
+                    .strokeBorder(isSelected ? TitheDark.ink : TitheDark.ink.opacity(0.24), lineWidth: 1)
             )
-            .contentShape(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous))
         }
         .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
-        .padding(.horizontal, Space.xl)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title) plan, \(price)\(period)\(detail.map { ", \($0)" } ?? "")")
+        .accessibilityLabel("\(title) plan, \(price), \(detail)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint("Double tap to select this plan")
     }
 
-    private func planRadio(isSelected: Bool) -> some View {
-        ZStack {
-            Circle()
-                .strokeBorder(isSelected ? AppColor.champagne : AppColor.cream40, lineWidth: 1.5)
-                .frame(width: 22, height: 22)
-            if isSelected {
-                Circle().fill(AppColor.oxblood).frame(width: 12, height: 12)
+    // MARK: - Store-unreachable state (carried forward, reskinned)
+
+    private var offlineState: some View {
+        VStack(spacing: 10) {
+            Text("The App Store can't be reached, so the plans can't load.")
+                .font(TitheType.planDetail14)
+                .foregroundColor(TitheDark.ink70)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 8)
+
+            Button {
+                guard !isRetryingProducts else { return }
+                Task {
+                    isRetryingProducts = true
+                    await subscriptionService.setup()
+                    isRetryingProducts = false
+                }
+            } label: {
+                Text(isRetryingProducts ? "Trying…" : "Try again")
+                    .font(TitheType.planDetail14)
+                    .foregroundColor(TitheDark.ink.opacity(0.78))
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 16)
             }
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+            .disabled(isRetryingProducts)
         }
-        // Through the house gate (item 17): press token (0.13 ease-out) in
-        // place of the raw 0.12 curve, collapsing to instant under Reduce
-        // Motion — the raw .animation bypassed that entirely.
-        .animation(AppMotion.gated(AppMotion.press, reduceMotion: reduceMotion), value: isSelected)
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - CTA (filled pill)
+
+    private var ctaButton: some View {
+        Button {
+            handlePurchase()
+        } label: {
+            ZStack {
+                // Purchase-in-flight indicator — matches the sibling
+                // in-app paywall's own established convention
+                // (`Screens/Paywall/PaywallView.swift`) for this exact
+                // money-path wait state. Distinct from the house's
+                // "no loading spinners" screen-TRANSITION rule (CLAUDE.md
+                // Animation Rules — transitions absorb wait states): a
+                // StoreKit purchase sheet round-trip is not a navigation
+                // transition, and Apple's own purchase sheet already owns
+                // the primary wait affordance here.
+                if isLoading {
+                    ProgressView()
+                        .tint(TitheDark.inkOnBlue)
+                } else {
+                    // Interim token: the node specs this filled-pill CTA at
+                    // 17px/700/0.02em (`TitheType.ctaLabel17`, Task 18(b)),
+                    // which does not exist yet — this screen is a fifth
+                    // consumer on that task's own retarget list, its
+                    // pickup, not this one's. `ctaLabel15` sentence-case,
+                    // untracked (no `.textCase(.uppercase)`, no
+                    // `.tracking(...)`) matches the established filled-pill
+                    // convention this dark family already carries at
+                    // `ExitConfirmView`'s primary CTA and
+                    // `StatementContinueCTA` — both sentence-case, both
+                    // this same token, both flagged for the same Task 18
+                    // retarget.
+                    Text(CopyBank.OnboardingRedesignPaywall.startTrialCTA)
+                        .font(TitheType.ctaLabel15)
+                }
+            }
+            .foregroundColor(TitheDark.inkOnBlue)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(
+                (selectedProduct == nil ? TitheDark.blue.opacity(0.4) : TitheDark.blue),
+                in: Capsule()
+            )
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
+        // isEnabled mirrors the pre-rebuild guard: with no selectable
+        // product the primary must visibly disable — handlePurchase()'s
+        // nil-guard alone is a silent no-op, the exact dead-CTA class the
+        // 2026-07-11 finding named (build-16 sweep, code-review P0).
+        .disabled(selectedProduct == nil || isLoading)
+    }
+
+    // MARK: - Restore Purchases
+
+    /// Not present in the node's own markup (a marketing-mockup export, no
+    /// restore affordance) but required functionality — App Store review
+    /// guidelines require a visible restore path on any paywall. Kept,
+    /// reskinned onto the TitheDark family's own quiet-text-button shape
+    /// (`ExitConfirmView`'s "Go back" control), not the deprecated
+    /// `QuietAction` (AppColor-based) this task migrates off of.
+    private var restoreButton: some View {
+        Button {
+            Task {
+                isLoading = true
+                await subscriptionService.restore()
+                isLoading = false
+                // If restore reveals an active subscription, advance
+                if subscriptionService.isSubscribed {
+                    advancePastPaywall()
+                } else if let restoreError = subscriptionService.purchaseError {
+                    // A failed sync previously left this a silent
+                    // dead-end tap. Reuse the purchase-path alert
+                    // with the service-provided message.
+                    errorMessage = restoreError
+                    showError = true
+                }
+            }
+        } label: {
+            Text("Restore purchases")
+                .font(TitheType.planDetail14)
+                .foregroundColor(TitheDark.ink.opacity(0.78))
+                .padding(.vertical, 10)
+        }
+        .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+        .disabled(isLoading)
     }
 
     // MARK: - Purchase

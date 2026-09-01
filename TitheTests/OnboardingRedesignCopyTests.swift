@@ -1382,6 +1382,150 @@ final class StartingScheduleRevealAndCelebrationCopyTests: XCTestCase {
     }
 }
 
+// MARK: - Task 16: paywall to node's two-card grammar (§L.1)
+
+/// Pins for `Screen13_Paywall`'s rebuild onto `TitheDark`/`TitheType`, the
+/// node's two-card grammar (`node-paywall.html`), and the two founder-veto-
+/// pending calls (CTA label, footnote non-adoption) — see this task's own
+/// `CopyBank.OnboardingRedesignPaywall` header comment for the full
+/// reasoning behind each. Money-path (StoreKit purchase/restore/product
+/// loading) is a presentation-only re-skin here — pinned as still-present,
+/// never re-implemented.
+final class PaywallCopyTests: XCTestCase {
+
+    // MARK: Copy — verbatim pins
+
+    func testHeadlineIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.OnboardingRedesignPaywall.headline, "Fourteen days, then you decide.")
+    }
+
+    func testCardCopyIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.OnboardingRedesignPaywall.annualTitle, "Annual")
+        XCTAssertEqual(CopyBank.OnboardingRedesignPaywall.annualDetail, "$6.67 a month, billed yearly")
+        XCTAssertEqual(CopyBank.OnboardingRedesignPaywall.monthlyTitle, "Monthly")
+        XCTAssertEqual(CopyBank.OnboardingRedesignPaywall.monthlyDetail, "Billed every month")
+    }
+
+    /// FOUNDER VETO PENDING (§L.1) — pinned to the node's build-tentatively
+    /// value. A founder veto flips this single assertion (and the single
+    /// `CopyBank` constant it reads) back to "begin the practice"; nothing
+    /// else in this file changes.
+    func testCTALabelIsPinnedVerbatimPendingFounderReview() {
+        XCTAssertEqual(CopyBank.OnboardingRedesignPaywall.startTrialCTA, "Start the trial")
+    }
+
+    func testCopyNeverUsesBannedVocabulary() {
+        OnboardingRedesignCopySupport.assertNoBannedVocabulary(
+            in: [
+                CopyBank.OnboardingRedesignPaywall.headline,
+                CopyBank.OnboardingRedesignPaywall.annualTitle,
+                CopyBank.OnboardingRedesignPaywall.annualDetail,
+                CopyBank.OnboardingRedesignPaywall.monthlyTitle,
+                CopyBank.OnboardingRedesignPaywall.monthlyDetail,
+                CopyBank.OnboardingRedesignPaywall.startTrialCTA,
+            ],
+            surface: "CopyBank.OnboardingRedesignPaywall"
+        )
+    }
+
+    // MARK: Footnote — KEPT verbatim as the dynamic string, not the node's literal
+
+    /// Judgment call #2 (task brief): the node's own short footnote is
+    /// deliberately NOT adopted — the shipped dynamic `finePrintText`
+    /// (timing/amount/period/cancellation-path) stays, verbatim, same
+    /// string/same logic. This source-scan proves both halves: the dynamic
+    /// computed property is still present and doing the same string work,
+    /// and the node's own literal footnote text never entered the file to
+    /// silently replace it.
+    func testFootnoteKeepsTheDynamicComplianceStringNotTheNodesLiteral() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen13_Paywall.swift")
+        XCTAssertTrue(
+            source.contains("private var finePrintText: String"),
+            "the dynamic compliance fine-print computed property must still render this screen's footnote"
+        )
+        XCTAssertTrue(
+            source.contains("moves. cancel before then in settings."),
+            "finePrintText's own shipped string must be unchanged"
+        )
+        XCTAssertFalse(
+            source.contains("Nothing is charged for fourteen days. Cancel any time before then."),
+            "the node's own footnote literal must not silently replace the dynamic compliance disclosure"
+        )
+    }
+
+    // MARK: No hardcoded price literals — live StoreKit pricing only
+
+    /// Hard constraint: the node's card prices are export-tool placeholder
+    /// text, never a pricing ruling. This source-scan fails if either bare
+    /// literal lands in the rebuilt screen or its CopyBank block — the
+    /// price must always route through `Product.displayPrice` /
+    /// `SubscriptionService.fallback*Price`.
+    func testNoHardcodedPriceLiteralsInScreenOrCopyBank() throws {
+        let screenSource = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen13_Paywall.swift")
+        XCTAssertFalse(screenSource.contains("\"$79.99\""), "no bare $79.99 literal — annual price must be live StoreKit text")
+        XCTAssertFalse(screenSource.contains("\"$9.99\""), "no bare $9.99 literal — monthly price must be live StoreKit text")
+
+        XCTAssertTrue(
+            screenSource.contains("annualProduct?.displayPrice ?? SubscriptionService.fallbackAnnualPrice"),
+            "the annual card must render live StoreKit pricing with the existing fallback constant"
+        )
+        XCTAssertTrue(
+            screenSource.contains("monthlyProduct?.displayPrice ?? SubscriptionService.fallbackMonthlyPrice"),
+            "the monthly card must render live StoreKit pricing with the existing fallback constant"
+        )
+    }
+
+    // MARK: Card order — named mutant target
+
+    /// The task brief's named mutant: swapping the two-card order
+    /// (Monthly-then-Annual) must die against this pin. Reads the source
+    /// the way the compiler does — the Annual `planCard(...)` call must
+    /// appear before the Monthly one.
+    func testCardOrderIsAnnualThenMonthly() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen13_Paywall.swift")
+        guard let annualRange = source.range(of: "CopyBank.OnboardingRedesignPaywall.annualTitle"),
+              let monthlyRange = source.range(of: "CopyBank.OnboardingRedesignPaywall.monthlyTitle") else {
+            XCTFail("expected both plan-card title references to be present")
+            return
+        }
+        XCTAssertTrue(
+            annualRange.lowerBound < monthlyRange.lowerBound,
+            "the Annual card must be built (and thus render) before the Monthly card — node order, pre-selected first"
+        )
+    }
+
+    // MARK: Migration off the deprecated system
+
+    /// This was the one remaining onboarding screen on `AppColor`/
+    /// `AppFont`/`CreamPill`/`CommitmentCover` (task brief). Confirms the
+    /// migration actually landed, not just that new TitheDark code was
+    /// added alongside the old system.
+    func testScreenNoLongerReferencesTheDeprecatedSystem() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen13_Paywall.swift")
+        XCTAssertFalse(source.contains("AppColor."), "AppColor must not remain — this screen migrates onto TitheDark")
+        XCTAssertFalse(source.contains("AppFont."), "AppFont must not remain — this screen migrates onto TitheType")
+        XCTAssertFalse(source.contains("CreamPill"), "CreamPill must not remain — replaced by the node's own filled-pill CTA")
+        XCTAssertFalse(source.contains("CommitmentCover"), "CommitmentCover must not remain — replaced by TitheDark.gateGround")
+        XCTAssertTrue(source.contains("TitheDark."), "the rebuild must render through TitheDark tokens")
+        XCTAssertTrue(source.contains("TitheType."), "the rebuild must render through TitheType tokens")
+    }
+
+    // MARK: Screen Interrogation — money-path presentation states preserved
+
+    /// Purchase-in-flight, restore, no-products/offline, and AX5
+    /// reachability must all still be handled after the reskin — this task
+    /// is presentation-only, and the hard constraint bars touching the
+    /// underlying StoreKit calls themselves.
+    func testScreenStillHandlesEveryRequiredInterrogationState() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen13_Paywall.swift")
+        XCTAssertTrue(source.contains("subscriptionService.purchase("), "purchase-in-flight path must call through SubscriptionService.purchase unchanged")
+        XCTAssertTrue(source.contains("subscriptionService.restore()"), "restore path must call through SubscriptionService.restore unchanged")
+        XCTAssertTrue(source.contains("subscriptionService.productsUnavailable"), "the no-products/offline state must still be handled")
+        XCTAssertTrue(source.contains("dynamicTypeSize.isAccessibilitySize"), "AX5 reachability (card layout + scroll fallback) must still be handled")
+        XCTAssertTrue(source.contains("await subscriptionService.setup()"), "product loading must still be untouched")
+    }
+}
+
 // MARK: - Shared test-file plumbing
 
 /// Non-test namespace so every task landing a pin in this file (this

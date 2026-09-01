@@ -1232,6 +1232,34 @@ enum TitheType {
     /// size-coincidence with `small15`).
     static let pathCellLineSelected14 = Font.custom(Face.regular, size: 14, relativeTo: .footnote)
 
+    /// The paywall's plan-card name ("Annual"/"Monthly", Onboarding Redesign
+    /// Task 16, §L.1, `node-paywall.html` `data-dc-tpl="222"`) — 18pt MEDIUM,
+    /// the node's own `font-weight:500;font-size:18px`. No letter-spacing in
+    /// the node for this role, so no paired `Tracking` constant (same
+    /// no-tracking posture `title34` already takes at its own call site,
+    /// `CommitReviewView.contentColumn`).
+    static let planName18 = Font.custom(Face.medium, size: 18, relativeTo: .body)
+
+    /// The paywall's plan-card detail/subtext line ("$6.67 a month, billed
+    /// yearly" / "Billed every month", Task 16, `data-dc-tpl="223"`) — 14pt
+    /// regular, the node's own `font-size:14px` on its body font stack. Its
+    /// own role rather than `fineprint14` (already the named compliance
+    /// fine-print role, see that token's own doc comment) or
+    /// `pathCellLineSelected14` (a different screen's own named 14pt role) —
+    /// this dark scale's per-usage convention names each distinct role even
+    /// at a size coincidence, per `small16`'s own doc comment.
+    static let planDetail14 = Font.custom(Face.regular, size: 14, relativeTo: .footnote)
+
+    /// The paywall's plan-card price figure ("$79.99"/"$9.99", Task 16,
+    /// `data-dc-tpl="224"`) — 26pt BOLD, the node's own
+    /// `font-weight:700;font-size:26px;letter-spacing:-0.026em`. Its own
+    /// role for the same reason `title27`/`title29`/`pathCellName22` are
+    /// their own roles: a fresh size/weight/tracking triple in this scale's
+    /// bold family. Apply `.monospacedDigit()` at the call site (live
+    /// StoreKit `displayPrice` text, spec/task hard constraint: never a
+    /// hardcoded price literal).
+    static let planPrice26 = Font.custom("HelveticaNeue-Bold", size: 26, relativeTo: .title3)
+
     /// The audit's hairline checklist row name (Onboarding Redesign Task 7,
     /// spec §3 auditPlatforms/auditCommitments-now-WANTS) — 19pt MEDIUM,
     /// the node's own `font-weight:500;font-size:19px;letter-spacing:
@@ -1281,6 +1309,17 @@ enum TitheType {
         /// Tracking (pt) for `choiceRowName19` (Onboarding Redesign Task 7)
         /// — −0.015em × 19pt, the node's own hairline-row name style.
         static let choiceRowName19: CGFloat = -0.015 * 19
+        /// Tracking (pt) for `title34` reused as the paywall headline
+        /// (Onboarding Redesign Task 16, §L.1, `node-paywall.html`
+        /// `data-dc-tpl="79"`) — −0.03em × 34pt, the node's own
+        /// `letter-spacing:-0.03em`. Distinct from `title34`'s other call
+        /// site (`CommitReviewView`, centered, no explicit tracking) —
+        /// same "own tracking constant per reused-token call site"
+        /// convention as `commitUnlockHeadline27`/`sessionCompleteHeadline38`.
+        static let paywallHeadline34: CGFloat = -0.03 * 34
+        /// Tracking (pt) for `planPrice26` (Task 16) — −0.026em × 26pt, the
+        /// node's own `letter-spacing:-0.026em` on the plan-card price.
+        static let planPrice26: CGFloat = -0.026 * 26
     }
 
     /// Canonical duration formatter for the core-loop dark screens — the
