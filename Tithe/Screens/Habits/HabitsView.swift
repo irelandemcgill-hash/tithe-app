@@ -43,8 +43,16 @@ import SwiftUI
 // state map (`Tithe Prototype.dc.html`:1298) only swaps `ground` to
 // `#FAF8F0`; every color reference in this file already goes through the
 // adaptive `TitheColors.Habits.*` namespace (Task 1), so the light ground
-// renders correctly with no code here at all. Confirmed via a light-
-// appearance simulator screenshot in the Task 6 walk, not a second branch.
+// renders correctly with no code here at all. Verified structurally, not
+// by simulator screenshot (review HIGH, Task 6 fix round 1: the comment
+// here previously overclaimed a screenshot that was never taken —
+// corrected): zero `TitheDark` references anywhere in this file (`grep -n
+// "TitheDark\." HabitsView.swift`), plus `HabitsDesignTokenTests
+// .test_inkFaintAdaptsByGround` (Task 1) already pins `TitheColors.Habits
+// .inkFaint` at alpha 0.68 under `.light`. No live simulator screenshot has
+// been taken (reaching this screen needs the full onboarding/sign-in
+// chain, the same blocker Task 5's report recorded) — that walk lands in
+// Task 11.
 //
 // Voice: calm, present. Never "incomplete"/"failed"/"you still owe" — the
 // count states the fact and stops (§5.13 voice constraints).

@@ -45,7 +45,22 @@ final class HabitsService: ObservableObject {
     /// header note), so there is no separate reload step for a sticky flag
     /// to survive between; each call answers the question fresh, same as
     /// `ConsequenceStore.loadAllWithStatus()`'s per-call `isUnreadable`.
-    @Published private(set) var loadFailed = false
+    ///
+    /// Deliberately NOT `@Published` (review HIGH, Task 6 fix round 1):
+    /// `HabitsView.body` calls `activeHabits()` unconditionally on every
+    /// render (not gated behind `.onAppear`), so a `@Published` property
+    /// reassigned as a side effect of that call republishes on every single
+    /// render — SwiftUI's documented "publishing changes from within view
+    /// updates" hazard, self-re-arming for as long as the view is on
+    /// screen. `SessionStore.loadFailed` (`SessionStore.swift:16`) is a
+    /// plain `private var` for the identical reason: nothing needs Combine
+    /// to announce this value separately, because the one reader
+    /// (`HabitsView.swift`) already reads it synchronously, same actor,
+    /// immediately after the very call that just set it — `body` is
+    /// already re-rendering on real `HabitsService` changes (toggles bump
+    /// `completionTick`) via `@EnvironmentObject`, which does not require
+    /// this specific property to publish.
+    private(set) var loadFailed = false
 
     /// Called from `TitheApp.init()` after the ModelContainer is ready — same
     /// convention as `AuditService.configure(modelContext:)`.

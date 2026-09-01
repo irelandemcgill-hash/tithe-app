@@ -83,6 +83,28 @@ final class HabitsServiceTests: XCTestCase {
         XCTAssertFalse(service.loadFailed)
     }
 
+    /// Regression pin, Task 6 fix round 1 (review HIGH): `loadFailed` must
+    /// stay a plain property, never `@Published`. `HabitsView.body` calls
+    /// `activeHabits()` — which reassigns `loadFailed` — unconditionally on
+    /// every render; a `@Published` reassignment there republishes on every
+    /// single render (SwiftUI's "publishing changes from within view
+    /// updates" hazard, self-re-arming for as long as the view is on
+    /// screen). No unit test can observe that runtime hazard directly (it
+    /// prints a console warning and forces extra render passes rather than
+    /// failing an assertion — the exact reason the review's own root-cause
+    /// analysis gives for why the original 25-test green run didn't catch
+    /// it), so this is a source-scan pin instead, same technique
+    /// `test_noVerificationAPISurface` already uses for its own banned
+    /// terms. Mutant: reintroducing `@Published` before `loadFailed` →
+    /// this pin dies.
+    func test_loadFailedIsNeverPublished() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Services/HabitsService.swift")
+        XCTAssertNil(
+            source.range(of: "@Published private(set) var loadFailed"),
+            "HabitsService.swift declares loadFailed as @Published — this republishes on every HabitsView.body render (activeHabits() reassigns it unconditionally), the exact SwiftUI publish-during-view-update hazard Task 6's fix round 1 removed"
+        )
+    }
+
     // MARK: - activeHabits
 
     func test_activeHabitsExcludesInactive() throws {
