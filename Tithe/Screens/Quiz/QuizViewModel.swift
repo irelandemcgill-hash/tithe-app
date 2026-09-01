@@ -6,7 +6,7 @@ import SwiftData
 // Isolated from OnboardingState — quiz is Settings-only.
 
 class QuizViewModel: ObservableObject {
-    // Screen 1: What matters (2-4 selections from HabitCategory)
+    // Screen 1: What matters (any nonzero selection from HabitCategory)
     @Published var selectedCategories: Set<HabitCategory> = []
 
     // Screen 2: Stress sources
@@ -21,8 +21,17 @@ class QuizViewModel: ObservableObject {
 
     // MARK: - Validation
 
+    // Loosened 2026-08-31 (worthy-habits Task 3): the shipped 2-4 selection
+    // band was a recon conflict against WORTHY_HABITS.md §5.02/§5.10, which
+    // is explicit — "Choose any. Your habits are drawn from these." — and
+    // gates `habQuizUnanswered` only on "at least one," no upper cap. Design
+    // authority wins over the shipped cap. Pinned by
+    // `HabitsQuizCopyTests.test_canProceedFromWhatMattersRequiresOnlyOne`;
+    // the retired band's coverage lives on, retargeted, in
+    // `QuizViewModelTests.testCanProceedFromWhatMatters_requiresAtLeast1`/
+    // `_noUpperCap`.
     var canProceedFromWhatMatters: Bool {
-        selectedCategories.count >= 2 && selectedCategories.count <= 4
+        !selectedCategories.isEmpty
     }
 
     var canProceedFromStressSources: Bool {

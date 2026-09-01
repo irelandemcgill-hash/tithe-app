@@ -1,7 +1,9 @@
 import SwiftUI
 
 // MARK: - Quiz Screen 2 — Stress Sources
-// Multi-select from 7 StressSource options. At least 1 required.
+// Multi-select from 7 StressSource options. At least 1 required — not gated
+// the same way as Q1 (WORTHY_HABITS.md §5.10: "Questions 2 and 3 are not
+// gated" past their own minimum; Q2's own minimum is nonzero, unchanged).
 // Pattern: Screen5_Intent pill pattern. Voice: direct, no clinical language.
 
 struct QuizScreen2_StressSources: View {
@@ -15,8 +17,8 @@ struct QuizScreen2_StressSources: View {
 
             Spacer().frame(height: 60)
 
-            // Headline
-            Text("Where does your attention go?")
+            // Headline (habQuizWeighs §5.03, verbatim)
+            Text(CopyBank.HabitsQuiz.weighsHeadline)
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
@@ -24,8 +26,8 @@ struct QuizScreen2_StressSources: View {
 
             Spacer().frame(height: 8)
 
-            // Subtitle
-            Text("Select all that apply.")
+            // Subtitle (habQuizWeighs §5.03, verbatim)
+            Text(CopyBank.HabitsQuiz.weighsSub)
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.cream.opacity(TitheOpacity.half))
 

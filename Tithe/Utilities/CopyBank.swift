@@ -2260,4 +2260,39 @@ enum CopyBank {
         static let expiredFallback = "The time closed. The gap carries forward." // pending review¹
     }
 
+    // ============================================================
+    // MARK: Worthy Habits — values quiz (worthy-habits plan, 2026-08-31)
+    // ============================================================
+    // Verbatim against WORTHY_HABITS.md §5.02 (`habQuizValues`), §5.03
+    // (`habQuizWeighs`), §5.10 (`habQuizUnanswered`) — design authority for
+    // the quiz nodes. `paceHeadline`/`paceSub` (`habQuizPace`, §5.04) are
+    // declared here too, staged for Task 4's QuizScreen3_Pace consumption.
+    // approved
+    enum HabitsQuiz {
+        /// `habQuizValues` headline (§5.02, verbatim).
+        static let valuesHeadline = "What matters to you."
+
+        /// `habQuizValues` sub (§5.02, verbatim) — "any," not "2 to 4": the
+        /// design authority's own correction of the shipped 2-4 cap
+        /// (worthy-habits plan Task 3 recon).
+        static let valuesSub = "Choose any. Your habits are drawn from these."
+
+        /// `habQuizUnanswered` footnote (§5.10, verbatim) — the ONLY gate on
+        /// Q1 is "at least one," shown centered beneath the inert CTA when
+        /// nothing is selected.
+        static let unansweredFootnote = "Choose at least one to continue."
+
+        /// `habQuizWeighs` headline (§5.03, verbatim).
+        static let weighsHeadline = "What weighs on you."
+
+        /// `habQuizWeighs` sub (§5.03, verbatim).
+        static let weighsSub = "Name it plainly. It shapes what's proposed."
+
+        /// `habQuizPace` headline (§5.04, verbatim) — consumed by Task 4.
+        static let paceHeadline = "Your pace."
+
+        /// `habQuizPace` sub (§5.04, verbatim) — consumed by Task 4.
+        static let paceSub = "How much practice you want to hold."
+    }
+
 }

@@ -23,26 +23,31 @@ final class QuizViewModelTests: XCTestCase {
 
     // MARK: - Validation
 
-    func testCanProceedFromWhatMatters_requiresAtLeast2() {
+    // Retargeted 2026-08-31 (worthy-habits Task 3): the shipped 2-4 selection
+    // band is gone — WORTHY_HABITS.md §5.02/§5.10 is explicit that Q1 gates
+    // only on "at least one," no upper cap. Coverage kept, not deleted;
+    // `HabitsQuizCopyTests.test_canProceedFromWhatMattersRequiresOnlyOne`
+    // carries the RED-first pin for this same change.
+    func testCanProceedFromWhatMatters_requiresAtLeast1() {
         let vm = QuizViewModel()
         vm.selectedCategories = []
         XCTAssertFalse(vm.canProceedFromWhatMatters)
 
         vm.selectedCategories = [.healthAndMovement]
-        XCTAssertFalse(vm.canProceedFromWhatMatters)
-
-        vm.selectedCategories = [.healthAndMovement, .socialAndConnection]
         XCTAssertTrue(vm.canProceedFromWhatMatters)
     }
 
-    func testCanProceedFromWhatMatters_maxIs4() {
+    func testCanProceedFromWhatMatters_noUpperCap() {
         let vm = QuizViewModel()
         vm.selectedCategories = [.healthAndMovement, .socialAndConnection, .learningAndGrowth, .lifeAdmin]
         XCTAssertTrue(vm.canProceedFromWhatMatters)
 
-        // 5 would exceed the limit (enforced by UI, but test the validation)
+        // 5+ no longer exceeds any limit — the shipped cap is gone.
         vm.selectedCategories = Set(HabitCategory.allCases.prefix(5))
-        XCTAssertFalse(vm.canProceedFromWhatMatters)
+        XCTAssertTrue(vm.canProceedFromWhatMatters)
+
+        vm.selectedCategories = Set(HabitCategory.allCases)   // all 7
+        XCTAssertTrue(vm.canProceedFromWhatMatters)
     }
 
     func testCanProceedFromStressSources_requiresAtLeast1() {
