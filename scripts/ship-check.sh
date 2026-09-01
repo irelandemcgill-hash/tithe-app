@@ -1182,8 +1182,36 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1391
+MIN_IOS_TESTS=1406
 MIN_BACKEND_TESTS=104
+# 2026-09-01 tabs-surfaces Task 7 (conseqConfirm rebuild + the conseq* trio,
+#   §L.1): +15 net-new iOS. TitheTests/ConsequenceConfirmationViewTests.swift
+#   (+6): testAFreshUnclaimedOwedRecordResolvesOutstandingNotPending (the
+#   recon's WIRING-FLAG, RED before the fix),
+#   testClaimJustRecordedIfOwedFlipsTheSameRecordToPending,
+#   testClaimJustRecordedIfOwedIsTheOnlyThingThatChangesTheOutcome (mutant:
+#   remove the claim call from ConsequenceService.claimJustRecordedIfOwed —
+#   dies, verified live and reverted), testClaimJustRecordedIfOwedIsANoOpForACompletedRecord,
+#   testClaimJustRecordedIfOwedDoesNotReclaimAnAlreadyClaimedRecord,
+#   testHeadlineTemplateRendersTheLiveAmountAndCause.
+#   TitheTests/ConsequenceStandingViewTests.swift (+9): testAnOpenWindowRoutesToActive,
+#   testAClosedWindowBeforeDayTenRoutesToExpired, testAtDayTenTheExpiredBranchStandsDown,
+#   testASettledCardRoutesToCompleted, testASecondaryMetricExpiredFootnoteNamesItsOwnUnit,
+#   testActiveAndExpiredRoutingIsNeverSwapped (mutant: invert the
+#   `now >= debt.endDate` comparison in HomeView.standingDestination — dies
+#   on exactly this test plus three others, verified live and reverted),
+#   testConseqStandingCopyIsVerbatim, testExpiredFootnoteTemplateMatchesTheNodesWorkedExample,
+#   testCompletedHeadlineTemplateMatchesTheNodesDefaults. Two existing
+#   ImagerySlotTests.swift order/mount-inventory pins EXTENDED in place for
+#   the new ImagerySlot.bedroomTithe case (no count change). xcresulttool
+#   test-results summary on an isolated simulator (CDED4BA0-E2F7-47CB-A795-
+#   762541BC2153, tithe-tabs-t7-sim — avoided a same-device collision with a
+#   concurrently running lane on the shared iPhone 17 device, which produced
+#   a bootstrap-failure false negative before the switch): 1406 total (1402
+#   passed, 4 skipped, 0 failed). Floor 1391 -> 1406. The 1391 baseline this
+#   task started from is independently corroborated: 1406 total minus
+#   exactly 15 net-new tests = 1391. Backend unchanged (this task touched no
+#   backend/functions code): floor stays 104.
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
 # 2026-08-31 audit-deltas (T1-T3: manifesto CTA, ledger tone neutralization,
