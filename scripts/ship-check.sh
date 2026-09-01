@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1364
+MIN_IOS_TESTS=1365
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1281,6 +1281,15 @@ MIN_BACKEND_TESTS=99
 #   added no code (TitheColors.Habits.* was already adaptive, Task 1) and so
 #   no new test. Full suite: 1364 total (1360 passed, 4 skipped, 0 failed).
 #   Floor 1358 -> 1364.
+# 2026-09-01 worthy-habits Task 6 fix round 1 (review HIGHs): dropped
+#   @Published from HabitsService.loadFailed (publish-during-view-update
+#   hazard — activeHabits() reassigned it on every HabitsView.body render);
+#   reworded HabitsView.swift's header comment, which had falsely claimed a
+#   light-ground simulator screenshot that was never taken. +1 in
+#   HabitsServiceTests: test_loadFailedIsNeverPublished (source-scan
+#   regression pin; verified it dies against the reintroduced @Published,
+#   reverted). Full suite: 1365 total (1361 passed, 4 skipped, 0 failed).
+#   Floor 1364 -> 1365.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
