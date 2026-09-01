@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1324
+MIN_IOS_TESTS=1344
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1206,6 +1206,29 @@ MIN_BACKEND_TESTS=99
 #   authority wins per register K.10 spirit). xcresulttool test-results
 #   summary on the full suite: 1324 total (1320 passed, 4 skipped, 0 failed).
 #   Floor 1321 -> 1324.
+# 2026-08-31 worthy-habits Task 2 (HabitsService value-type register +
+#   SchemaV5): Step 0 controller-ruling fix +1 — HabitsDesignTokenTests
+#   .test_habitsCellHoverIsInkAt008BothGrounds (adaptive TitheColors.Habits
+#   was missing cellHover, a plan-inherited Task 1 omission). Main task +19:
+#   SchemaV5Tests (3) — test_userProfileDefaultsHabitsBoundFalse,
+#   test_userProfileHabitsBoundIsSettable, test_schemaV5ModelsIncludesHabitsModelsUnchanged;
+#   HabitsServiceTests (13) — unmarkedTodayCount/activeHabits/isCompletedToday
+#   coverage, isBound/setBound round-trip, unconfigured-safety, the
+#   attestation-only-invariant source scan (test_noVerificationAPISurface),
+#   and the sessionBinding naming-guard source scan plus its two mutation-
+#   evidence tests; HabitsIsolationTests (3) — the §3 custom-habit-name
+#   isolation source scan (whole-file + HabitsService's own sync-method
+#   scope) plus its mutation-evidence test. Total new: 20.
+#   PLAN CORRECTION (empirically verified, see SchemaV5.swift's header): the
+#   plan's own SchemaV5.models snippet listed FocusSchedule/AlgorithmAudit/
+#   AuditResponse/AuditCommitment as unchanged SchemaV4 references, but that
+#   construction crashes ModelContext.save() the instant a SchemaV5.UserProfile
+#   is inserted (inverse relationship keyPath resolves to a different Swift
+#   model type than the forward relationship's owner) — fixed by re-declaring
+#   those four models under SchemaV5, mirroring SchemaV4.swift's own
+#   established precedent for models reachable from a changed model through a
+#   relationship. xcresulttool test-results summary on the full suite: 1344
+#   total (1340 passed, 4 skipped, 0 failed). Floor 1324 -> 1344.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
