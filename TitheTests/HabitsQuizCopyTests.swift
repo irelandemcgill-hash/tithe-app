@@ -49,4 +49,65 @@ final class HabitsQuizCopyTests: XCTestCase {
         vm.selectedStressSources = [.work]
         XCTAssertTrue(vm.canProceedFromStressSources)
     }
+
+    // MARK: - Task 4 (habQuizPace + habProposal, worthy-habits plan 2026-08-31/09-01)
+    //
+    // 1. `PacePreference.habitCount` regression pin — already true pre-Task-4
+    //    (4/5/6), locked here so a later refactor can't silently drift it.
+    // 2. `CopyBank.HabitsQuiz.proposalHeadline(count:)` — the habProposal
+    //    headline follows the chosen pace, verbatim against
+    //    WORTHY_HABITS.md §5.05 ("Headline count follows the chosen pace
+    //    (four / five / six)").
+    // 3. `QuizScreen4_Results.swap(current:)` stays within the swapped
+    //    habit's own category and wraps to the first alternate after the
+    //    last — `Tithe Habits.dc.html` line 526-530's own `propRows`/`swap`
+    //    logic cycles per-row through `r.alts` (that row's category slice)
+    //    with no cross-category or cross-row awareness; production mirrors
+    //    it via `CuratedHabit.libraryByCategory[category]`. Verified mutant:
+    //    replacing the category-scoped lookup with `CuratedHabit.library`
+    //    (the whole 22-habit list) does NOT fail `test_swapStaysWithinCategory`
+    //    — `CuratedHabit.library` happens to be grouped by category, so a
+    //    category's FIRST entry still lands on a same-category neighbor by
+    //    coincidence. It DOES fail `test_swapWrapsToFirstAfterLast`, which
+    //    swaps a category's LAST entry and crosses the grouping boundary
+    //    into the next category — confirmed by deliberately introducing
+    //    the mutant and re-running both tests before landing this commit.
+
+    func test_paceRowsCarryHabitCount() {
+        XCTAssertEqual(PacePreference.gentle.habitCount, 4)
+        XCTAssertEqual(PacePreference.moderate.habitCount, 5)
+        XCTAssertEqual(PacePreference.ambitious.habitCount, 6)   // already true — regression pin
+    }
+
+    func test_proposalHeadlineFollowsPace() {
+        XCTAssertEqual(CopyBank.HabitsQuiz.proposalHeadline(count: 4), "Four habits, proposed.")
+        XCTAssertEqual(CopyBank.HabitsQuiz.proposalHeadline(count: 5), "Five habits, proposed.")
+        XCTAssertEqual(CopyBank.HabitsQuiz.proposalHeadline(count: 6), "Six habits, proposed.")
+        XCTAssertEqual(CopyBank.HabitsQuiz.proposalEyebrow, "From your answers")
+        XCTAssertEqual(CopyBank.HabitsQuiz.proposalSub, "Keep what fits. Swap what doesn't.")
+        XCTAssertEqual(CopyBank.HabitsQuiz.proposalFootnote, "Yours to change any time.")
+    }
+
+    func test_proposalCTAAndSwapLabelLocked() {
+        XCTAssertEqual(CopyBank.HabitsQuiz.proposalCTA, "Keep these")
+        XCTAssertEqual(CopyBank.HabitsQuiz.swapLabel, "Swap")
+    }
+
+    func test_swapStaysWithinCategory() {
+        guard let first = CuratedHabit.libraryByCategory[.healthAndMovement]?.first else {
+            return XCTFail("expected health & movement library entries")
+        }
+        let swapped = QuizScreen4_Results.swap(current: first)
+        XCTAssertEqual(swapped.category, .healthAndMovement)
+        XCTAssertNotEqual(swapped.id, first.id)   // health & movement has 4 entries — cycles to a different one
+    }
+
+    func test_swapWrapsToFirstAfterLast() {
+        guard let alternates = CuratedHabit.libraryByCategory[.socialAndConnection],
+              let last = alternates.last else {
+            return XCTFail("expected social & connection library entries")
+        }
+        let swapped = QuizScreen4_Results.swap(current: last)
+        XCTAssertEqual(swapped.id, alternates.first?.id)
+    }
 }

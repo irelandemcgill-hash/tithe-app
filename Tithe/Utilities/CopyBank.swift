@@ -2293,6 +2293,35 @@ enum CopyBank {
 
         /// `habQuizPace` sub (§5.04, verbatim) — consumed by Task 4.
         static let paceSub = "How much practice you want to hold."
+
+        /// `habProposal` eyebrow (§5.05, verbatim).
+        static let proposalEyebrow = "From your answers"
+
+        /// `habProposal` headline (§5.05) — count follows the chosen pace
+        /// (four / five / six), never a raw number: the design authority's
+        /// own words, e.g. "Five habits, proposed."
+        static func proposalHeadline(count: Int) -> String {
+            let word: String
+            switch count {
+            case 4: word = "Four"
+            case 5: word = "Five"
+            case 6: word = "Six"
+            default: word = "\(count)"
+            }
+            return "\(word) habits, proposed."
+        }
+
+        /// `habProposal` sub (§5.05, verbatim).
+        static let proposalSub = "Keep what fits. Swap what doesn't."
+
+        /// `habProposal` footnote (§5.05, verbatim).
+        static let proposalFootnote = "Yours to change any time."
+
+        /// `habProposal` CTA (§5.05, verbatim) — replaces the shipped "Start".
+        static let proposalCTA = "Keep these"
+
+        /// `habProposal` per-row swap button (§5.05, verbatim).
+        static let swapLabel = "Swap"
     }
 
 }
