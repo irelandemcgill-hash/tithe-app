@@ -1111,6 +1111,37 @@ enum TitheType {
     /// Screen headline, slightly larger — 34pt.
     static let title34 = Font.custom(Face.regular, size: 34, relativeTo: .title)
 
+    /// `title34`, BOLD — 34pt (Task 18(c), dated scope addition 2026-09-01,
+    /// from Task 16's review). Its own role rather than redefining `title34`
+    /// in place: `title34` has exactly two consumers today
+    /// (`Screen13_Paywall.contentColumn`, `CommitReviewView.contentColumn`),
+    /// and this task verifies each one PER-CONSUMER against its own node
+    /// rather than assuming both need the same fix (the same discipline
+    /// `ctaLabel15`/`ctaLabel17`'s split takes below, and for the same
+    /// reason — bolding a call site this task never checked would repeat
+    /// the exact mistake the §L.1 border ruling made).
+    ///
+    /// `Screen13_Paywall`: verified `700` directly against its own node
+    /// (`node-paywall.html` `data-dc-tpl="79"`, `font-weight:700;
+    /// font-size:34px` — the same node this screen's Task 16 rebuild
+    /// already reads its headline copy and `Tracking.paywallHeadline34`
+    /// from). `CommitReviewView`: verified `700` against its own governing
+    /// artifact, `Tithe Commit Flow.dc.html`'s `isReview` branch (the same
+    /// file `factValue19`'s doc comment already cites for this screen's
+    /// `reviewCells` styling) — `font-weight:700` on that branch's headline
+    /// div, consistent across the 2026-08-28/-30/-31 drops. That branch's
+    /// headline TEXT ("Two hours. Reclaim them.") and size (30px) differ
+    /// from what ships (`CopyBank.CommitReview.headline` = "Your Tithe",
+    /// rendered at 34pt) — a pre-existing content/size divergence this task
+    /// does not touch (out of scope: Task 18 corrects WEIGHT, not copy or
+    /// size) — but the WEIGHT signal itself (bold, not regular) is the one
+    /// this token exists to fix, and it is unambiguous across every drop.
+    /// No paired `Tracking` constant: like `title34` itself, this token
+    /// carries no built-in tracking — `Screen13_Paywall` keeps applying its
+    /// own `Tracking.paywallHeadline34` separately, and `CommitReviewView`
+    /// stays untracked, exactly as before this token existed.
+    static let title34Bold = Font.custom("HelveticaNeue-Bold", size: 34, relativeTo: .title)
+
     /// The app-selection confirmation's terminal word ("Set.", Onboarding
     /// Redesign Task 8) — 52pt BOLD, `HelveticaNeue-Bold` (this dark
     /// scale's bold weight — the same face `title27`/`title29`/
@@ -1126,6 +1157,19 @@ enum TitheType {
 
     /// The single weighted consequence line (commitUnlock/exitPending) — 38pt.
     static let statement38 = Font.custom(Face.regular, size: 38, relativeTo: .largeTitle)
+
+    /// sessionComplete's own headline (Task 11, spec §4.8) — 38pt BOLD.
+    /// Task 18(a) verification pass (2026-09-01): reading `node-
+    /// sessionComplete.html` directly (`data-dc-tpl="77"`) against the
+    /// shipped screen turned up a build gap the automated delta report never
+    /// flagged — the node draws this headline at `font-weight:700`, not the
+    /// `statement38` `Face.regular` it shipped with. Its own role rather
+    /// than redefining `statement38` in place: that token's other two
+    /// consumers (commitUnlock, exitPending) are NOT verified against their
+    /// own nodes by this task, so bolding `statement38` itself would risk
+    /// silently bolding two screens this task never checked — the identical
+    /// mistake the §L.1 border ruling warns against for `ctaLabel15`.
+    static let sessionCompleteHeadline38 = Font.custom("HelveticaNeue-Bold", size: 38, relativeTo: .largeTitle)
 
     /// sessionSetup's stake figure (spec §4.1) — 62pt tabular, tracked at
     /// −0.035em (`Tracking.stakeFigure62` below). Its own role rather than a
@@ -1200,6 +1244,31 @@ enum TitheType {
     /// diverge on both weight and tracking; folding them into one role would
     /// force a caller to override one or the other at every site.
     static let ctaLabel15 = Font.custom(Face.medium, size: 15, relativeTo: .subheadline)
+
+    /// Filled-PRIMARY-PILL CTA label (Task 18(b), §L.1/§L.2 correction,
+    /// 2026-09-01) — 17pt BOLD, `letter-spacing:0.02em`
+    /// (`Tracking.ctaLabel17` below), the "All Flows" drop's own uniform
+    /// primary-pill grammar (`data-dc-tpl="261"`/"253", `font-weight:700;
+    /// font-size:17px;letter-spacing:0.02em`, verified across every node
+    /// this task retargets a consumer against). `Face` carries no bold
+    /// alias in this scale (see `Face` above), so this is a literal-string
+    /// bold `Font.custom`, the same convention `title27`/`title29`/
+    /// `terminalWord52` already use.
+    ///
+    /// NOT a redefinition of `ctaLabel15` in place — `ctaLabel15` is
+    /// overloaded across two roles (7 primary-filled-pill call sites, 3
+    /// quiet-secondary-text-button call sites reusing the same token purely
+    /// for size convenience: `CommitUnlockView.endNowCTA`,
+    /// `ActiveSessionView.unlockOptions`, `ExitConfirmView.goBackCTA`), and
+    /// the node's own quiet secondary actions render smaller and unbolded
+    /// (e.g. `node-linkChecking.html`'s "I'll do this later",
+    /// `data-dc-tpl="263"`, 16px/regular/untracked). Redefining `ctaLabel15`
+    /// itself would have silently bolded those three secondary buttons too
+    /// — the §L.1 border ruling's "TABS inherits by merge order" framing
+    /// assumed a single-role token and is corrected here (§L.2 item 2):
+    /// primary and secondary stay two separate tokens, and a screen adopts
+    /// `ctaLabel17` only by an explicit retarget at its own call site.
+    static let ctaLabel17 = Font.custom("HelveticaNeue-Bold", size: 17, relativeTo: .subheadline)
 
     /// commitReview's FactCell value line (spec §4.3, fix wave 2026-08-30) —
     /// 19pt MEDIUM weight, the v2 node's own `font-weight:500;font-size:
@@ -1287,6 +1356,10 @@ enum TitheType {
         static let title29: CGFloat = 0.01 * 29
         /// Tracking (pt) for `ctaLabel15` — 0.1em × 15pt (spec §4.4 comp).
         static let ctaLabel15: CGFloat = 0.1 * 15
+        /// Tracking (pt) for `ctaLabel17` (Task 18(b), §L.1/§L.2) — 0.02em ×
+        /// 17pt, the "All Flows" drop's own primary-pill
+        /// `letter-spacing:0.02em`.
+        static let ctaLabel17: CGFloat = 0.02 * 17
         /// Tracking (pt) for `display68` — −0.045em × 68pt (spec §4.5's
         /// commitUnlock hero figure; the comp's own
         /// `letter-spacing:-0.045em` on that node).
@@ -1299,9 +1372,15 @@ enum TitheType {
         /// Tracking (pt) for `title27` reused as commitUnlock's tile
         /// figures (Task 9) — −0.03em × 27pt (spec §4.5 comp).
         static let tileFigure27: CGFloat = -0.03 * 27
-        /// Tracking (pt) for `statement38` reused as sessionComplete's
-        /// headline (Task 11) — −0.036em × 38pt (spec §4.8).
-        static let sessionCompleteHeadline38: CGFloat = -0.036 * 38
+        /// Tracking (pt) for `sessionCompleteHeadline38` — −0.038em × 38pt.
+        /// CORRECTED 2026-09-01 (Task 18(a) verification pass) from the
+        /// original −0.036em: reading `node-sessionComplete.html` directly
+        /// (`data-dc-tpl="77"`, `letter-spacing:-0.038em`) against the
+        /// shipped spec §4.8 value found the two off by 0.002em — a build
+        /// gap the automated delta report did not flag (see this token's
+        /// paired Font doc comment above for the weight half of the same
+        /// finding).
+        static let sessionCompleteHeadline38: CGFloat = -0.038 * 38
         /// Tracking (pt) for `pathCellName22` (Onboarding Redesign Task 6,
         /// OB-3) — −0.02em × 22pt, the fork node's own `pathCells` name
         /// style.

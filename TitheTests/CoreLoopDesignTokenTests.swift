@@ -193,6 +193,77 @@ final class CoreLoopDesignTokenTests: XCTestCase {
             )
         }
     }
+
+    // MARK: - Task 18(b): ctaLabel17 (primary pills) split from ctaLabel15 (secondary), §L.1/§L.2
+
+    /// `ctaLabel15`'s regression pin — "proves the split, not a merge"
+    /// (task brief). Its face/size/tracking are UNCHANGED by Task 18: the
+    /// three quiet-secondary call sites (`CommitUnlockView.endNowCTA`,
+    /// `ActiveSessionView.unlockOptions`, `ExitConfirmView.goBackCTA`)
+    /// still resolve through this exact token.
+    func testCtaLabel15FaceSizeTrackingAreUnchangedByTheSplit() {
+        XCTAssertEqual(
+            TitheType.ctaLabel15,
+            Font.custom(TitheType.Face.medium, size: 15, relativeTo: .subheadline)
+        )
+        XCTAssertEqual(TitheType.Tracking.ctaLabel15, 0.1 * 15)
+    }
+
+    /// `ctaLabel17`'s characterization pin — 17pt, `HelveticaNeue-Bold`
+    /// (literal string; this scale's `Face` carries no bold alias),
+    /// `.subheadline` relative style, 0.02em tracking. Mutant (task
+    /// brief): flip the weight back to `Face.medium` (i.e. redefine as
+    /// `Font.custom(Face.medium, size: 17, ...)`) — this pin dies on the
+    /// face-string mismatch.
+    func testCtaLabel17FaceSizeTrackingCharacterization() {
+        XCTAssertEqual(
+            TitheType.ctaLabel17,
+            Font.custom("HelveticaNeue-Bold", size: 17, relativeTo: .subheadline)
+        )
+        XCTAssertEqual(TitheType.Tracking.ctaLabel17, 0.02 * 17)
+        XCTAssertNotNil(
+            UIFont(name: "HelveticaNeue-Bold", size: 16),
+            "ctaLabel17's face \"HelveticaNeue-Bold\" failed to resolve — Font.custom would fall back to the system face silently"
+        )
+    }
+
+    // MARK: - Task 18(c): title34Bold (dated scope addition, 2026-09-01)
+
+    /// `title34Bold`'s characterization pin — 34pt BOLD
+    /// (`HelveticaNeue-Bold`), `.title` relative style, matching `title34`
+    /// on everything but weight. Mutant: flip the weight back to
+    /// `Face.regular` — this pin dies on the face-string mismatch.
+    func testTitle34BoldFaceSizeCharacterization() {
+        XCTAssertEqual(
+            TitheType.title34Bold,
+            Font.custom("HelveticaNeue-Bold", size: 34, relativeTo: .title)
+        )
+        XCTAssertNotEqual(
+            TitheType.title34Bold, TitheType.title34,
+            "title34Bold must render DIFFERENTLY from title34 — the whole point of the split"
+        )
+    }
+
+    // MARK: - Task 18(a): sessionCompleteHeadline38 (verification pass, 2026-09-01)
+
+    /// `sessionCompleteHeadline38`'s characterization pin — 38pt BOLD
+    /// (`HelveticaNeue-Bold`), `.largeTitle` relative style. Distinct from
+    /// the shared `statement38` (`Face.regular`) — commitUnlock/exitPending
+    /// stay on `statement38` untouched by this task. Tracking corrected
+    /// from -0.036em to -0.038em against the node's own
+    /// `letter-spacing:-0.038em`. Mutant: flip the weight back to
+    /// `Face.regular` — this pin dies on the face-string mismatch.
+    func testSessionCompleteHeadline38FaceSizeTrackingCharacterization() {
+        XCTAssertEqual(
+            TitheType.sessionCompleteHeadline38,
+            Font.custom("HelveticaNeue-Bold", size: 38, relativeTo: .largeTitle)
+        )
+        XCTAssertEqual(TitheType.Tracking.sessionCompleteHeadline38, -0.038 * 38, accuracy: 0.0001)
+        XCTAssertNotEqual(
+            TitheType.sessionCompleteHeadline38, TitheType.statement38,
+            "sessionCompleteHeadline38 must render DIFFERENTLY from the shared statement38 — commitUnlock/exitPending are unverified by this task and must not silently inherit bold"
+        )
+    }
 }
 
 // MARK: - Test-only hex/alpha resolution

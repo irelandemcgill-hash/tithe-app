@@ -97,10 +97,17 @@ struct EarlyExitDecisionView: View {
     // (`ExitConfirmView.swift`'s own doc comment on its `controls` names
     // that wave; this view carried no equivalent comment, confirming the
     // miss). Matches `ExitConfirmView.controls`'s primary button exactly:
-    // no `.textCase(.uppercase)`, no `.tracking(...)`, `minHeight: 58` (was
-    // 60). No `CopyBank` string changed — `CopyBank.ExitPending
-    // .keepGoingCTA` ("Keep going") was already correct; this is
-    // rendering-only, same class of fix as `ExitConfirmView`'s own.
+    // no `.textCase(.uppercase)`, no `.tracking(TitheType.Tracking.
+    // ctaLabel15)` (that uppercase-tracking value, specifically — see
+    // `ctaLabel17` below), `minHeight: 58` (was 60). No `CopyBank` string
+    // changed — `CopyBank.ExitPending.keepGoingCTA` ("Keep going") was
+    // already correct; this is rendering-only, same class of fix as
+    // `ExitConfirmView`'s own.
+    //
+    // Font retargeted `ctaLabel15` -> `ctaLabel17` (Task 18(b), §L.1/§L.2,
+    // 2026-09-01): a primary filled pill, the node's own 17px/700/0.02em
+    // CTA grammar (`node-exitPending.html` data-dc-tpl="253", "Keep
+    // going").
 
     private var controls: some View {
         VStack(spacing: 10) {
@@ -109,7 +116,8 @@ struct EarlyExitDecisionView: View {
                 sessionService.reapplyShields()
             } label: {
                 Text(CopyBank.ExitPending.keepGoingCTA)
-                    .font(TitheType.ctaLabel15)
+                    .font(TitheType.ctaLabel17)
+                    .tracking(TitheType.Tracking.ctaLabel17)
                     .foregroundColor(TitheDark.inkOnBlue)
                     .frame(maxWidth: .infinity, minHeight: 58)
                     .background(TitheDark.blue, in: Capsule())

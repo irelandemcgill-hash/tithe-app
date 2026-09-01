@@ -460,6 +460,24 @@ final class HowItWorksPathConcreteYourTitheCopyTests: XCTestCase {
         XCTAssertEqual(CopyBank.YourTithe.cta, "Continue")
     }
 
+    /// Font retarget pin (Task 18(b), §L.1/§L.2, 2026-09-01): a primary
+    /// filled pill, verified against `node-theDeal.html`
+    /// (`data-dc-tpl="261"`, `font-weight:700;font-size:17px;
+    /// letter-spacing:0.02em`). Source-scan, same posture as
+    /// `testScreen6CUsesTheCopyBankHeadline` above — the mutant this
+    /// guards is reverting the CTA's font back to `ctaLabel15`.
+    func testYourTitheCTAUsesCtaLabel17() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen6C_YourTithe.swift")
+        XCTAssertTrue(
+            source.contains(".font(TitheType.ctaLabel17)"),
+            "Screen6C_YourTithe's continue CTA must render through ctaLabel17 (Task 18(b))"
+        )
+        XCTAssertTrue(
+            source.contains(".tracking(TitheType.Tracking.ctaLabel17)"),
+            "Screen6C_YourTithe's continue CTA must carry the ctaLabel17 tracking modifier"
+        )
+    }
+
     /// The fact-cell triplet, method-aware, verified directly against the
     /// pure function for all three real paths. Node verbatim
     /// (`Tithe Prototype.dc.html`, case 'theDeal').
@@ -1454,6 +1472,44 @@ final class PaywallCopyTests: XCTestCase {
     /// else in this file changes.
     func testCTALabelIsPinnedVerbatimPendingFounderReview() {
         XCTAssertEqual(CopyBank.OnboardingRedesignPaywall.startTrialCTA, "Start the trial")
+    }
+
+    // MARK: Typography wave (Task 18, dated scope addition 2026-09-01)
+
+    /// The CTA is explicitly retargeted by name in the dated scope addition
+    /// ("Task 18 explicitly retargets the paywall CTA to ctaLabel17 — it
+    /// rides interim ctaLabel15 today"). Verified against this screen's own
+    /// node (`node-paywall.html` data-dc-tpl="261", 17px/700/0.02em).
+    /// Source-scan, same posture as `testFootnoteKeepsTheDynamicCompliance
+    /// StringNotTheNodesLiteral` above. Mutant: reverting the font back to
+    /// `ctaLabel15` dies against this pin.
+    func testPrimaryCTAUsesCtaLabel17() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen13_Paywall.swift")
+        XCTAssertTrue(
+            source.contains(".font(TitheType.ctaLabel17)"),
+            "Screen13_Paywall's primary CTA must render through ctaLabel17 (Task 18(b), dated scope addition)"
+        )
+        XCTAssertTrue(
+            source.contains(".tracking(TitheType.Tracking.ctaLabel17)"),
+            "Screen13_Paywall's primary CTA must carry the ctaLabel17 tracking modifier"
+        )
+    }
+
+    /// The display-weight gap the dated scope addition names directly:
+    /// the node draws this headline at `font-weight:700` (`node-
+    /// paywall.html` data-dc-tpl="79") but `title34` shipped `Face.regular`.
+    /// Source-scan pin. Mutant: reverting the font back to `title34` dies
+    /// against this pin.
+    func testHeadlineUsesTitle34Bold() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen13_Paywall.swift")
+        XCTAssertTrue(
+            source.contains(".font(TitheType.title34Bold)"),
+            "Screen13_Paywall's headline must render through title34Bold (Task 18(c), dated scope addition)"
+        )
+        XCTAssertTrue(
+            source.contains(".tracking(TitheType.Tracking.paywallHeadline34)"),
+            "Screen13_Paywall's headline must keep its existing paywallHeadline34 tracking unchanged"
+        )
     }
 
     func testCopyNeverUsesBannedVocabulary() {

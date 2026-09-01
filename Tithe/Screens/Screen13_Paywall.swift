@@ -187,8 +187,16 @@ struct Screen13_Paywall: View {
             // chevron on every supported device.
             Spacer().frame(height: 76)
 
+            // Font retargeted `title34` -> `title34Bold` (Task 18(c), dated
+            // scope addition 2026-09-01): verified directly against this
+            // screen's own node (`node-paywall.html` data-dc-tpl="79",
+            // `font-weight:700;font-size:34px`) — the same node this
+            // screen's Task 16 rebuild already reads its headline copy and
+            // `Tracking.paywallHeadline34` from. Tracking is unchanged —
+            // `title34Bold` carries no tracking of its own, same as
+            // `title34`.
             Text(CopyBank.OnboardingRedesignPaywall.headline)
-                .font(TitheType.title34)
+                .font(TitheType.title34Bold)
                 .tracking(TitheType.Tracking.paywallHeadline34)
                 .foregroundColor(TitheDark.ink)
                 .multilineTextAlignment(.leading)
@@ -406,20 +414,18 @@ struct Screen13_Paywall: View {
                     ProgressView()
                         .tint(TitheDark.inkOnBlue)
                 } else {
-                    // Interim token: the node specs this filled-pill CTA at
-                    // 17px/700/0.02em (`TitheType.ctaLabel17`, Task 18(b)),
-                    // which does not exist yet — this screen is a fifth
-                    // consumer on that task's own retarget list, its
-                    // pickup, not this one's. `ctaLabel15` sentence-case,
-                    // untracked (no `.textCase(.uppercase)`, no
-                    // `.tracking(...)`) matches the established filled-pill
-                    // convention this dark family already carries at
-                    // `ExitConfirmView`'s primary CTA and
-                    // `StatementContinueCTA` — both sentence-case, both
-                    // this same token, both flagged for the same Task 18
-                    // retarget.
+                    // Font retargeted `ctaLabel15` -> `ctaLabel17` (Task
+                    // 18(b), dated scope addition 2026-09-01: this screen's
+                    // CTA is explicitly named as one of the retargets, not
+                    // left to the interim token). Sentence case, matching
+                    // the established filled-pill convention this dark
+                    // family already carries at `ExitConfirmView`'s primary
+                    // CTA and `StatementContinueCTA` — same node grammar
+                    // (`node-paywall.html` data-dc-tpl="261", 17px/700/
+                    // 0.02em), same token, same retarget.
                     Text(CopyBank.OnboardingRedesignPaywall.startTrialCTA)
-                        .font(TitheType.ctaLabel15)
+                        .font(TitheType.ctaLabel17)
+                        .tracking(TitheType.Tracking.ctaLabel17)
                 }
             }
             .foregroundColor(TitheDark.inkOnBlue)

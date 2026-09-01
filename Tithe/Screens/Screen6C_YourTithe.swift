@@ -118,13 +118,18 @@ struct Screen6C_YourTithe: View {
 
     // MARK: - CTA (filled pill, TitheDark family — see Screen1_Thesis's
     // matching comment for the color-token derivation from the node).
+    //
+    // Font retargeted `ctaLabel15` -> `ctaLabel17` (Task 18(b), §L.1/§L.2,
+    // 2026-09-01): a primary filled pill, the node's own 17px/700/0.02em
+    // CTA grammar (`node-theDeal.html` data-dc-tpl="261", "Continue").
 
     private var continueCTA: some View {
         Button {
             state.advance()
         } label: {
             Text(CopyBank.YourTithe.cta)
-                .font(TitheType.ctaLabel15)
+                .font(TitheType.ctaLabel17)
+                .tracking(TitheType.Tracking.ctaLabel17)
                 .foregroundColor(TitheDark.inkOnBlue)
                 .frame(maxWidth: .infinity, minHeight: 58)
                 .background(TitheDark.blue, in: Capsule())

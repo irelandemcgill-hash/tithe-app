@@ -174,6 +174,23 @@ final class CoreLoopCopyTests: XCTestCase {
         XCTAssertEqual(CopyBank.CommitReview.slideReleaseLabel, "Release to commit")
     }
 
+    // MARK: - commitReview typography wave (Task 18(c), dated scope addition, 2026-09-01)
+
+    /// Verified against this screen's own governing artifact,
+    /// `Tithe Commit Flow.dc.html`'s `isReview` branch (`font-weight:700`
+    /// on its headline div, consistent across every drop) — see
+    /// `title34Bold`'s own doc comment in `TitheDesignSystem.swift` for the
+    /// full reasoning, including the documented text/size divergence this
+    /// task does not touch. Mutant: reverting the font back to `title34`
+    /// dies against this pin.
+    func testCommitReviewHeadlineUsesTitle34Bold() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/CommitReviewView.swift")
+        XCTAssertTrue(
+            source.contains(".font(TitheType.title34Bold)"),
+            "CommitReviewView's headline must render through title34Bold (Task 18(c))"
+        )
+    }
+
     // MARK: - Banned-vocab sweep (D10 register) — commitPaths/commitReview
 
     func testCommitPathsAndReviewCopyNeverUsesBannedVocabulary() {
@@ -233,6 +250,25 @@ final class CoreLoopCopyTests: XCTestCase {
         CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.Shield")
     }
 
+    /// File-ownership border pin (Task 18(b), §L.1/§L.2, 2026-09-01):
+    /// `ActiveSessionView` is a Home/session-loop surface, Tabs-owned per
+    /// the plan's Global Constraints — mirrors
+    /// `testCommitUnlockViewStaysOnCtaLabel15NotTouchedByThisTask` above.
+    /// Both the primary pill (`stayFocused`, tracked uppercase) and the
+    /// secondary text button (`unlockOptions`) must still reference
+    /// `ctaLabel15`.
+    func testActiveSessionViewStaysOnCtaLabel15NotTouchedByThisTask() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/ActiveSessionView.swift")
+        XCTAssertFalse(
+            source.contains("ctaLabel17"),
+            "ActiveSessionView is Tabs-owned — this task must not introduce ctaLabel17 here"
+        )
+        XCTAssertTrue(
+            source.contains(".font(TitheType.ctaLabel15)\n                    .tracking(TitheType.Tracking.ctaLabel15)"),
+            "ActiveSessionView's primary pill (stayFocused) must still be font+tracking ctaLabel15"
+        )
+    }
+
     // MARK: - commitUnlock (spec §4.5, CL-3/CL-4, Task 9)
 
     func testCommitUnlockEyebrowAndHeadlineArePinnedVerbatim() {
@@ -261,6 +297,27 @@ final class CoreLoopCopyTests: XCTestCase {
     func testCommitUnlockCTALabelsArePinnedVerbatim() {
         XCTAssertEqual(CopyBank.CommitUnlock.keepReclaimingCTA, "Keep reclaiming")
         XCTAssertEqual(CopyBank.CommitUnlock.endNowCTA, "End now")
+    }
+
+    /// File-ownership border pin (Task 18(b), §L.1/§L.2, 2026-09-01):
+    /// `CommitUnlockView` is a Home/session-loop surface, Tabs-owned per
+    /// the plan's Global Constraints — this task does NOT touch it, and
+    /// because the `ctaLabel15`/`ctaLabel17` fix is a token SPLIT (not a
+    /// redefinition), nothing here changes automatically ("TABS inherits
+    /// by merge order" was the corrected premise — see `ctaLabel17`'s own
+    /// doc comment). Both the primary pill (`keepReclaimingCTA`, tracked
+    /// uppercase) and the secondary text button (`endNowCTA`) must still
+    /// reference `ctaLabel15` — documents the boundary, not an oversight.
+    func testCommitUnlockViewStaysOnCtaLabel15NotTouchedByThisTask() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/CommitUnlockView.swift")
+        XCTAssertFalse(
+            source.contains("ctaLabel17"),
+            "CommitUnlockView is Tabs-owned — this task must not introduce ctaLabel17 here"
+        )
+        XCTAssertTrue(
+            source.contains(".font(TitheType.ctaLabel15)\n                    .tracking(TitheType.Tracking.ctaLabel15)"),
+            "CommitUnlockView's primary pill (keepReclaimingCTA) must still be font+tracking ctaLabel15"
+        )
     }
 
     func testCommitUnlockCopyNeverUsesBannedVocabulary() {
@@ -426,6 +483,33 @@ final class CoreLoopCopyTests: XCTestCase {
         )
     }
 
+    // MARK: - exitPending typography wave (Task 18(b), §L.1/§L.2, 2026-09-01)
+
+    /// A primary filled pill — retargeted `ctaLabel15` -> `ctaLabel17`.
+    /// Verified against this screen's own node (`node-exitPending.html`
+    /// `data-dc-tpl="253"`, "Keep going", 17px/700/0.02em). Reuses the same
+    /// block-extraction posture as
+    /// `testEarlyExitDecisionViewKeepGoingButtonIsSentenceCaseNotUppercase`
+    /// above.
+    func testEarlyExitDecisionViewKeepGoingButtonUsesCtaLabel17() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/EarlyExitDecisionView.swift")
+        guard let controlsRange = source.range(of: "private var controls: some View {"),
+              let keepGoingRange = source.range(of: "Text(CopyBank.ExitPending.keepGoingCTA)", range: controlsRange.upperBound..<source.endIndex),
+              let buttonEndRange = source.range(of: "\n            }\n", range: keepGoingRange.upperBound..<source.endIndex) else {
+            XCTFail("could not locate the Keep going button's label block")
+            return
+        }
+        let keepGoingButtonBlock = source[keepGoingRange.lowerBound..<buttonEndRange.upperBound]
+        XCTAssertTrue(
+            keepGoingButtonBlock.contains(".font(TitheType.ctaLabel17)"),
+            "the Keep going button must render through ctaLabel17 (Task 18(b))"
+        )
+        XCTAssertTrue(
+            keepGoingButtonBlock.contains(".tracking(TitheType.Tracking.ctaLabel17)"),
+            "the Keep going button must carry the ctaLabel17 tracking modifier"
+        )
+    }
+
     // MARK: - exitConfirm (spec §4.7, Task 10) — ExitConfirmView, the money
     // gate
 
@@ -478,6 +562,50 @@ final class CoreLoopCopyTests: XCTestCase {
             CopyBank.ExitConfirm.goBackCTA,
         ]
         CoreLoopCopySupport.assertNoBannedVocabulary(in: strings, surface: "CopyBank.ExitConfirm")
+    }
+
+    // MARK: - exitConfirm typography wave (Task 18(b), §L.1/§L.2, 2026-09-01)
+    //
+    // The primary pill ("Move it and step away") retargets to `ctaLabel17`
+    // (verified against `node-exitConfirm.html` data-dc-tpl="261", 17px/
+    // 700/0.02em). The quiet secondary text button ("Go back") STAYS on
+    // `ctaLabel15` — the node renders the secondary role smaller and
+    // unbolded (e.g. `node-linkChecking.html`'s "I'll do this later",
+    // data-dc-tpl="263", 16px/regular/untracked), so this is the primary/
+    // secondary split holding, not an oversight.
+
+    func testExitConfirmPrimaryCTAUsesCtaLabel17AndSecondaryStaysOnCtaLabel15() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/ExitConfirmView.swift")
+        guard let controlsRange = source.range(of: "private var controls: some View {"),
+              let primaryRange = source.range(of: "Text(CopyBank.ExitConfirm.moveAndStepAwayCTA)", range: controlsRange.upperBound..<source.endIndex),
+              let primaryEndRange = source.range(of: "\n            }\n", range: primaryRange.upperBound..<source.endIndex) else {
+            XCTFail("could not locate the primary CTA's label block")
+            return
+        }
+        let primaryBlock = source[primaryRange.lowerBound..<primaryEndRange.upperBound]
+        XCTAssertTrue(
+            primaryBlock.contains(".font(TitheType.ctaLabel17)"),
+            "the primary CTA (moveAndStepAwayCTA) must render through ctaLabel17 (Task 18(b))"
+        )
+        XCTAssertTrue(
+            primaryBlock.contains(".tracking(TitheType.Tracking.ctaLabel17)"),
+            "the primary CTA must carry the ctaLabel17 tracking modifier"
+        )
+
+        guard let secondaryRange = source.range(of: "Text(CopyBank.ExitConfirm.goBackCTA)", range: primaryEndRange.upperBound..<source.endIndex),
+              let secondaryEndRange = source.range(of: "\n            }\n", range: secondaryRange.upperBound..<source.endIndex) else {
+            XCTFail("could not locate the secondary CTA's label block")
+            return
+        }
+        let secondaryBlock = source[secondaryRange.lowerBound..<secondaryEndRange.upperBound]
+        XCTAssertTrue(
+            secondaryBlock.contains(".font(TitheType.ctaLabel15)"),
+            "the quiet secondary CTA (goBackCTA) must stay on ctaLabel15 — the node renders this role smaller and unbolded"
+        )
+        XCTAssertFalse(
+            secondaryBlock.contains("ctaLabel17"),
+            "the quiet secondary CTA (goBackCTA) must not be retargeted to ctaLabel17"
+        )
     }
 
     // MARK: - Routing re-assertion (spec §4.7 — wellbeing never reaches
@@ -641,19 +769,64 @@ final class CoreLoopCopyTests: XCTestCase {
     }
 
     // MARK: - sessionComplete imagery mount (spec §4.8/§6, Task 11)
+    //
+    // Task 18(a) verification pass (§L.1/§L.2, 2026-09-01): the session-loop
+    // delta report (`scratchpad/all-flows-delta-sessionloop.md:151-184`)
+    // claimed the new node dropped this photo — WRONG, disproven directly
+    // against `node-sessionComplete.html:4` (a real ~106KB embedded JPEG the
+    // report's own grep missed). This pin — already load-bearing since
+    // Task 11 — is now ALSO the §L.2 reversal's tripwire: it must never go
+    // green on a removed mount.
 
     func testSessionCompleteViewMountsTheSessionCompleteGroundSlot() throws {
         let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/SessionCompleteView.swift")
         XCTAssertTrue(
             source.contains("EditorialImageView(slot: .sessionCompleteGround)"),
-            "SessionCompleteView must render the full-bleed photo through EditorialImageView(slot: .sessionCompleteGround) (spec §4.8)"
+            "SessionCompleteView must render the full-bleed photo through EditorialImageView(slot: .sessionCompleteGround) (spec §4.8; §L.2 reversal, Task 18(a): the node's photo mount is KEPT, not removed)"
         )
     }
 
     func testSessionCompleteGroundSlotIsMounted() {
         XCTAssertTrue(
             ImagerySlot.sessionCompleteGround.contract.mounted,
-            "Task 11 mounts sessionCompleteGround on SessionCompleteView — the registry flag must agree"
+            "Task 11 mounts sessionCompleteGround on SessionCompleteView — the registry flag must agree (§L.2 reversal, Task 18(a): still mounted)"
+        )
+    }
+
+    // MARK: - sessionComplete typography wave (Task 18, 2026-09-01)
+
+    /// The CTA is a primary filled pill — retargeted `ctaLabel15` ->
+    /// `ctaLabel17` (Task 18(b), §L.1/§L.2). Verified against this screen's
+    /// own node (`node-sessionComplete.html` data-dc-tpl="261", 17px/700/
+    /// 0.02em). Source-scan, same posture as the imagery-mount pin above.
+    func testSessionCompleteDoneButtonUsesCtaLabel17() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/SessionCompleteView.swift")
+        XCTAssertTrue(
+            source.contains(".font(TitheType.ctaLabel17)"),
+            "SessionCompleteView's Done button must render through ctaLabel17 (Task 18(b))"
+        )
+        XCTAssertTrue(
+            source.contains(".tracking(TitheType.Tracking.ctaLabel17)"),
+            "SessionCompleteView's Done button must carry the ctaLabel17 tracking modifier"
+        )
+    }
+
+    /// Task 18(a) verification-pass finding: the node draws this headline
+    /// BOLD (`node-sessionComplete.html` data-dc-tpl="77",
+    /// `font-weight:700;letter-spacing:-0.038em`), a build gap the
+    /// automated delta report never flagged. Retargeted `statement38` ->
+    /// the dedicated `sessionCompleteHeadline38` (not `statement38` in
+    /// place — that token's other two consumers, commitUnlock/exitPending,
+    /// are unverified by this task).
+    func testSessionCompleteHeadlineUsesTheDedicatedBoldToken() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Screens/SessionCompleteView.swift")
+        XCTAssertTrue(
+            source.contains(".font(TitheType.sessionCompleteHeadline38)"),
+            "SessionCompleteView's headline must render through the dedicated bold sessionCompleteHeadline38 token (Task 18(a))"
+        )
+        XCTAssertFalse(
+            source.contains(".font(TitheType.statement38)"),
+            "SessionCompleteView's headline must not fall back to the shared statement38 (Face.regular) — that would silently lose the node's bold weight"
         )
     }
 
@@ -674,6 +847,32 @@ final class CoreLoopCopyTests: XCTestCase {
             source.contains("private var accessibilityLayout: some View {") &&
             source.range(of: "private var accessibilityLayout: some View \\{[^}]*ScrollView", options: .regularExpression) != nil,
             "SessionCompleteBody's accessibility branch must wrap content in a ScrollView so the Done CTA stays reachable at AX5"
+        )
+    }
+
+    // MARK: - StatementContinueCTA typography wave (Task 18(b), §L.1/§L.2, 2026-09-01)
+    //
+    // The shared onboarding-statement primary-pill CTA (`Tithe/Components/
+    // StatementChrome.swift`) — retargeted `ctaLabel15` -> `ctaLabel17`.
+    // Enumerated every call site by grep before trusting the task brief's
+    // "six screens" scope claim (house method): sixteen call sites across
+    // ten files, not six — every one verified individually against its own
+    // node before this shared retarget (see `StatementContinueCTA`'s own
+    // doc comment for the full per-file/per-node accounting).
+
+    func testStatementContinueCTAUsesCtaLabel17() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Components/StatementChrome.swift")
+        XCTAssertTrue(
+            source.contains(".font(TitheType.ctaLabel17)"),
+            "StatementContinueCTA must render through ctaLabel17 (Task 18(b))"
+        )
+        XCTAssertTrue(
+            source.contains(".tracking(TitheType.Tracking.ctaLabel17)"),
+            "StatementContinueCTA must carry the ctaLabel17 tracking modifier"
+        )
+        XCTAssertFalse(
+            source.contains(".font(TitheType.ctaLabel15)"),
+            "StatementContinueCTA must not still reference ctaLabel15 — this is a full retarget, not an addition"
         )
     }
 

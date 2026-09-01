@@ -104,8 +104,23 @@ struct CommitReviewView: View {
     /// has real room to expand and reproduces the node's stacking exactly.
     private var contentColumn: some View {
         VStack(spacing: 0) {
+            // Font retargeted `title34` -> `title34Bold` (Task 18(c), dated
+            // scope addition 2026-09-01). Verified against this screen's
+            // own governing artifact, `Tithe Commit Flow.dc.html`'s
+            // `isReview` branch (the same file `factValue19`'s doc comment
+            // already cites for this screen's `reviewCells` styling):
+            // `font-weight:700` on that branch's headline div, consistent
+            // across the 2026-08-28/-30/-31 drops. That branch's headline
+            // text ("Two hours. Reclaim them.") and size (30px) differ from
+            // what ships here ("Your Tithe" at 34pt) — a pre-existing
+            // content/size divergence this task does not touch (Task 18
+            // corrects WEIGHT, not copy or size) — but the weight signal
+            // itself is unambiguous and this is the only concrete style
+            // evidence for this screen's review-headline role. No tracking
+            // change — `title34Bold` carries no tracking of its own, same
+            // as `title34`, and this call site was untracked before.
             Text(CopyBank.CommitReview.headline)
-                .font(TitheType.title34)
+                .font(TitheType.title34Bold)
                 .foregroundColor(TitheDark.ink)
                 .multilineTextAlignment(.center)
 

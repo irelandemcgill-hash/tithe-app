@@ -79,7 +79,7 @@ struct SessionCompleteView: View {
     private var headlineBlock: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(headlineText)
-                .font(TitheType.statement38)
+                .font(TitheType.sessionCompleteHeadline38)
                 .tracking(TitheType.Tracking.sessionCompleteHeadline38)
                 .foregroundColor(TitheDark.ink)
                 .multilineTextAlignment(.leading)
@@ -398,13 +398,18 @@ struct SessionCompleteView: View {
     // `ExitConfirmView.moveAndStepAwayCTA` documents (founder-gate-2 §6,
     // verified against the node, fix-wave micro-round 2026-08-30). No
     // CopyBank string changed — rendering-only.
+    //
+    // Font retargeted `ctaLabel15` -> `ctaLabel17` (Task 18(b), §L.1/§L.2,
+    // 2026-09-01): this is a primary filled pill, the node's own 17px/700/
+    // 0.02em CTA grammar (`node-sessionComplete.html` data-dc-tpl="261").
 
     private var doneButton: some View {
         Button(action: {
             sessionService.returnToIdle()
         }) {
             Text(CopyBank.SessionComplete.doneCTA)
-                .font(TitheType.ctaLabel15)
+                .font(TitheType.ctaLabel17)
+                .tracking(TitheType.Tracking.ctaLabel17)
                 .foregroundColor(TitheDark.inkOnBlue)
                 .frame(maxWidth: .infinity, minHeight: 58)
                 .background(TitheDark.blue, in: Capsule())

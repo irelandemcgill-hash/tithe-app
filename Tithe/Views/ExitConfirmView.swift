@@ -117,6 +117,13 @@ struct ExitConfirmView: View {
     // micro-round, 2026-08-30). `SessionCompleteView.doneCTA` carries the
     // identical correction for the same reason. No CopyBank string changed
     // — the pin still holds "Move it and step away"; this is rendering-only.
+    //
+    // Font retargeted `ctaLabel15` -> `ctaLabel17` (Task 18(b), §L.1/§L.2,
+    // 2026-09-01), PRIMARY pill only: the "All Flows" drop's own uniform
+    // 17px/700/0.02em CTA grammar (`node-exitConfirm.html`
+    // data-dc-tpl="261", "Move it and step away"). `goBackCTA` below stays
+    // on `ctaLabel15` — it is the quiet secondary text button, which the
+    // node renders smaller and unbolded, not this primary pill's role.
 
     private var controls: some View {
         VStack(spacing: 10) {
@@ -125,7 +132,8 @@ struct ExitConfirmView: View {
                 sessionService.confirmTitheAndExit()
             } label: {
                 Text(CopyBank.ExitConfirm.moveAndStepAwayCTA)
-                    .font(TitheType.ctaLabel15)
+                    .font(TitheType.ctaLabel17)
+                    .tracking(TitheType.Tracking.ctaLabel17)
                     .foregroundColor(TitheDark.inkOnBlue)
                     .frame(maxWidth: .infinity, minHeight: 58)
                     .background(TitheDark.blue, in: Capsule())

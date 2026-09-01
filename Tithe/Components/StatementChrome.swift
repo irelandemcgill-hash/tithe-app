@@ -88,13 +88,31 @@ struct StatementBackButton: View {
 
 // MARK: - StatementContinueCTA (filled pill, TitheDark family)
 //
-// `TitheType.ctaLabel15` on `TitheDark.blue`/`inkOnBlue`, sentence case, not
+// `TitheType.ctaLabel17` on `TitheDark.blue`/`inkOnBlue`, sentence case, not
 // tracked caps — the same posture `SessionCompleteView.doneButton` and
 // `ExitConfirmView`'s filled CTA hold for this same token pair, transcribed
 // verbatim from the five consumers this replaces. `isEnabled` defaults to
 // `true`, which renders EXACTLY as every existing call site did (none of
 // the five needed a disabled state) — the fork (OB-3) is the first caller
 // to pass `isEnabled: false` while no path is yet chosen.
+//
+// Font retargeted `ctaLabel15` -> `ctaLabel17` (Task 18(b), §L.1/§L.2,
+// 2026-09-01). The task brief named six screens (thesis/problem/tagline/
+// howItWorks/pathConcrete/fork); a full `grep` of every call site (house
+// method: enumerate every call site before trusting a scope claim) found
+// SIXTEEN, across ten files — the six named plus `AuditFlowView` (five
+// calls: introStep/platforms/commitments/ratings/noted),
+// `Screen8_AppSelection` (two calls), `Screen14_Celebration`, and
+// `ReAuthorizationModalView`. Verified each ADDITIONAL consumer
+// individually against its own node before retargeting the shared
+// component (same discipline this task applies everywhere else):
+// `node-auditIntro/-auditPlatforms/-auditCommitments/-auditRatings/
+// -auditNoted/-appSelection/-celebration/-gateScreenTime.html` all render
+// their primary CTA at the identical 17px/700/0.02em grammar
+// (`data-dc-tpl="261"`) as the six named screens — a genuinely universal
+// primary-pill treatment across the whole "All Flows" drop, not a
+// coincidence scoped to the six the brief happened to name. This one
+// retarget therefore correctly fixes all sixteen call sites at once.
 
 struct StatementContinueCTA: View {
     let title: String
@@ -107,7 +125,8 @@ struct StatementContinueCTA: View {
             action()
         } label: {
             Text(title)
-                .font(TitheType.ctaLabel15)
+                .font(TitheType.ctaLabel17)
+                .tracking(TitheType.Tracking.ctaLabel17)
                 .foregroundColor(isEnabled ? TitheDark.inkOnBlue : TitheDark.inkOnBlue.opacity(0.6))
                 .frame(maxWidth: .infinity, minHeight: 58)
                 .background(isEnabled ? TitheDark.blue : TitheDark.blue.opacity(0.4), in: Capsule())
