@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1365
+MIN_IOS_TESTS=1373
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1290,6 +1290,19 @@ MIN_BACKEND_TESTS=99
 #   regression pin; verified it dies against the reintroduced @Published,
 #   reverted). Full suite: 1365 total (1361 passed, 4 skipped, 0 failed).
 #   Floor 1364 -> 1365.
+# 2026-09-01 worthy-habits Task 7 (habAdd library sheet): rebuilt
+#   AddHabitSheet.swift to the node's single-scroll grammar (tab switcher
+#   removed) and added HabitsService.toggleLibraryMembership(_:). +8 in
+#   AddHabitSheetTests (locked copy x2, tab-switcher-removed source-scan, add
+#   round-trip, duplicate-add-attempt, dismiss-without-adding, a WIRING-FLAG
+#   nav-destination pin XCTExpectFailure-wrapped until Task 8, VoiceOver
+#   source-scan). Re-baselined via a clean `git stash` before/after
+#   comparison at the same commit (the first same-tree measurement showed a
+#   spurious 1414 from stale lane-private DerivedData objects — discarded,
+#   not used for this floor): baseline 1365 total (1361 passed, 4 skipped, 0
+#   failed, 0 expected) -> with this task 1373 total (1368 passed, 4 skipped,
+#   0 failed, 1 expected failure) — xcresulttool test-results summary,
+#   authoritative. Floor 1365 -> 1373.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
