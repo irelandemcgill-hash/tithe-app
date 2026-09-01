@@ -196,11 +196,24 @@ final class SharedMomentTests: XCTestCase {
     func testShareWritePathReferencesOnlyTheEnumeratedFields() throws {
         let body = try Self.shareFunctionBody()
 
-        let quotedKeyPattern = try NSRegularExpression(pattern: "\"([a-zA-Z]+)\"\\s*:")
+        // Matches both a dictionary-literal key (`"key": value`) and a
+        // bracket-subscript assignment (`payload["key"] = value`) — the
+        // Task 2 review flagged the literal-only pattern as evadable by a
+        // deliberately obfuscated regression that builds the write
+        // dictionary via subscript assignment instead of a literal. Both
+        // forms land in capture group 1 so the rest of the assertion is
+        // unchanged (2026-08-31 hardening follow-up).
+        let quotedKeyPattern = try NSRegularExpression(
+            pattern: "\"([a-zA-Z]+)\"\\s*:|\\[\\s*\"([a-zA-Z]+)\"\\s*\\]\\s*="
+        )
         let matches = quotedKeyPattern.matches(in: body, range: NSRange(body.startIndex..., in: body))
         let writtenKeys = Set(matches.compactMap { match -> String? in
-            guard let range = Range(match.range(at: 1), in: body) else { return nil }
-            return String(body[range])
+            for groupIndex in 1...2 {
+                if let range = Range(match.range(at: groupIndex), in: body) {
+                    return String(body[range])
+                }
+            }
+            return nil
         })
 
         XCTAssertEqual(writtenKeys, SharedMoment.writableFieldEnumeration,

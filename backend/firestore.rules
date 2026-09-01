@@ -244,6 +244,12 @@ service cloud.firestore {
         && request.resource.data.firstName.size() <= 40
         && request.resource.data.durationMinutes is int
         && request.resource.data.durationMinutes > 0
+        // A session cannot exceed 24h (1440 minutes) — a client-supplied
+        // duration above that is either a corrupted read or a griefing
+        // write; the field never gates money or consequence logic, but an
+        // unbounded value costs nothing to reject (Task 2 review finding,
+        // 2026-08-31).
+        && request.resource.data.durationMinutes <= 1440
         && request.resource.data.pathLabel in ['Future', 'Fitness', 'Philanthropy']
         && request.resource.data.sharedAt == request.time
         && request.resource.data.reportCount == 0
@@ -275,6 +281,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['reporterUID', 'momentId', 'reportedAt'])
         && request.resource.data.momentId is string
         && request.resource.data.momentId.size() > 0
+        // Bounded to the Firestore auto-ID length (`.document()` with no
+        // explicit path generates a 20-character ID, the only shape
+        // `report(momentId:)` ever passes) — an oversized string is either
+        // a corrupted client or a griefing write into a collection nobody
+        // but the founder reads (Task 2 review finding, 2026-08-31).
+        && request.resource.data.momentId.size() <= 20
         && request.resource.data.reportedAt == request.time;
       allow read, update, delete: if false;
     }
