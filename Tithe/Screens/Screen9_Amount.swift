@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Screen 09 — What's it worth? (Onboarding Redesign Task 9 — suede
+// MARK: - Screen 09 — Set your Tithe. (Onboarding Redesign Task 9 — suede
 // token family, spec §3/§4)
 //
 // Suede wash ground, left-aligned. The stake is the hero: a rouge $ amount
@@ -12,20 +12,40 @@ import SwiftUI
 // that Task 7 (audit restyle) already established as this app's light
 // onboarding family, in place of the pre-redesign `AppColor`/`AppFont`.
 //
-// COPY, DELIBERATELY UNCHANGED (see CopyBank.swift's Task 9 header comment
-// for the full record): the design spec's §3 names the node's own headline
-// for the Future rail money moment as this screen's locked copy, and this
-// task's own hard constraint scopes "Screen9_Amount gets that headline's
-// visual treatment ONLY" — read here as scoping that instruction to the
-// restyle below, not as authorization to overwrite the founder ruling
-// immediately below this comment. That ruling is dated AFTER this screen
-// shipped and reasoned specifically about why the node's headline does not
-// belong on THIS screen; nothing in this task's brief or the design spec's
-// rulings (§2) revisits or supersedes it by name. Flagged for founder
-// review in task-9-report.md; not silently decided either way.
+// DATED CORRECTION, Task 17 §L.1(a), 2026-09-01: the headline/sub below
+// now render `CopyBank.OnboardingRedesignAmount.headline`/`.sub` — the
+// node's own copy — superseding the 2026-07-31 founder ruling recorded in
+// the retained paragraphs immediately below (kept in place, not deleted,
+// as the record of the ruling this correction supersedes). Register §L.1's
+// 2026-09-01 corrections drop re-confirms `node-amountFuture.html`/
+// `node-amountCause.html` with no carve-out for this screen, closing the
+// "flagged for founder review, not silently decided" loop those paragraphs
+// left open — see `CopyBank.swift`'s matching dated correction (above its
+// `FutureRail` header comment) for the full ruling history. FOUNDER VETO
+// WINDOW OPEN on this exact point: the regression pin that guarded the
+// 2026-07-31 wording (`FuturePhilanthropyRailsCopyTests
+// .testAmountScreenHeadlineIsUnchangedByTheRestyle`) is retargeted, not
+// deleted, to guard the new pair instead — a veto reverts that pin and
+// this screen's two `Text(...)` calls to the prior literals, a one-string
+// swap, not an archaeology exercise.
 //
-// Founder ruling 2026-07-31: the node's locked headline for this beat was
-// replaced with the question below — "What's it worth?"
+// COPY, DELIBERATELY UNCHANGED (original Task 9 record, now superseded —
+// see the dated correction above): the design spec's §3 names the node's
+// own headline for the Future rail money moment as this screen's locked
+// copy, and this task's own hard constraint scopes "Screen9_Amount gets
+// that headline's visual treatment ONLY" — read here as scoping that
+// instruction to the restyle below, not as authorization to overwrite the
+// founder ruling immediately below this comment. That ruling is dated
+// AFTER this screen shipped and reasoned specifically about why the
+// node's headline does not belong on THIS screen; nothing in this task's
+// brief or the design spec's rulings (§2) revisits or supersedes it by
+// name. Flagged for founder review in task-9-report.md; not silently
+// decided either way.
+//
+// Founder ruling 2026-07-31 (superseded 2026-09-01, see above): the
+// node's locked headline for this beat was replaced with a question —
+// what the value of this time was to the member, phrased in five words
+// ending in a question mark.
 //
 // Was the only imperative in an onboarding sequence that otherwise
 // asks — screen 05 opens "What do you value?", and 05B closes on
@@ -44,7 +64,9 @@ import SwiftUI
 // are zero U+2019 characters in Screens/; the curly-quote fix from
 // this period was on the website, a different font stack. Do not
 // "smarten" this one in isolation — if the app moves to typographic
-// quotes it is a sweep, not a one-line edit.
+// quotes it is a sweep, not a one-line edit. (No longer load-bearing
+// for the current headline/sub, which carry no apostrophe — kept for
+// the retained record above and in case the founder veto restores them.)
 
 struct Screen9_Amount: View {
     @EnvironmentObject var state: OnboardingState
@@ -70,7 +92,7 @@ struct Screen9_Amount: View {
                     Spacer()
                 }
 
-                Text("What's it worth?")
+                Text(CopyBank.OnboardingRedesignAmount.headline)
                     .font(TitheTypography.suedeTitleEmphatic)
                     .tracking(-0.3)
                     .foregroundColor(TitheColors.espressoDeep)
@@ -82,7 +104,13 @@ struct Screen9_Amount: View {
                 // the sentence was doing no work: it re-taught a premise the member had
                 // already been given, and restating it at the money moment makes the
                 // moment smaller. The setup lives on 05B; this screen collects.
-                Text("This is the first time you're setting the value.")
+                //
+                // Task 17 §L.1(a), 2026-09-01: the headline is no longer a question
+                // (see file header's dated correction), so the rationale above is
+                // historical — retained rather than deleted, per house convention, as
+                // the record of why the prior sub was cut. The sub now rendered is
+                // the node's own, `CopyBank.OnboardingRedesignAmount.sub`.
+                Text(CopyBank.OnboardingRedesignAmount.sub)
                     .font(TitheTypography.suedeSub)
                     .foregroundColor(TitheColors.ink70)
                     .lineSpacing(6)

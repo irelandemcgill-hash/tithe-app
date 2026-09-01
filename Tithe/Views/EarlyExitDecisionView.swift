@@ -90,6 +90,17 @@ struct EarlyExitDecisionView: View {
     }
 
     // MARK: - Controls (spec §4.6)
+    //
+    // The filled "Keep going" CTA renders sentence case (NOT
+    // `.textCase(.uppercase)`) — Task 17 §L.1(d), 2026-09-01: the one CTA
+    // in the exit-chain family the 2026-08-30 sentence-case fix-wave missed
+    // (`ExitConfirmView.swift`'s own doc comment on its `controls` names
+    // that wave; this view carried no equivalent comment, confirming the
+    // miss). Matches `ExitConfirmView.controls`'s primary button exactly:
+    // no `.textCase(.uppercase)`, no `.tracking(...)`, `minHeight: 58` (was
+    // 60). No `CopyBank` string changed — `CopyBank.ExitPending
+    // .keepGoingCTA` ("Keep going") was already correct; this is
+    // rendering-only, same class of fix as `ExitConfirmView`'s own.
 
     private var controls: some View {
         VStack(spacing: 10) {
@@ -99,10 +110,8 @@ struct EarlyExitDecisionView: View {
             } label: {
                 Text(CopyBank.ExitPending.keepGoingCTA)
                     .font(TitheType.ctaLabel15)
-                    .tracking(TitheType.Tracking.ctaLabel15)
-                    .textCase(.uppercase)
                     .foregroundColor(TitheDark.inkOnBlue)
-                    .frame(maxWidth: .infinity, minHeight: 60)
+                    .frame(maxWidth: .infinity, minHeight: 58)
                     .background(TitheDark.blue, in: Capsule())
             }
             .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))

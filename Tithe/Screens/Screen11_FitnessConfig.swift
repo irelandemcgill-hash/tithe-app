@@ -223,6 +223,23 @@ struct Screen11_FitnessConfig: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, Space.lg)
 
+                // Task 17 §L.1(b), 2026-09-01 — `node-fitTarget.html`'s sub
+                // (`data-dc-tpl="81"`), rendered here (matching the node's
+                // layout position, immediately under the headline, before
+                // the big-figure dial) for the first time — an oversight
+                // per the delta report, no prior dated ruling covered it.
+                // Same style treatment as `fitGoalView`'s `goalSub` above,
+                // this screen's other sub. ALONGSIDE `changeableNote`
+                // below, not replacing it — the two state different facts
+                // (see `CopyBank.FitnessConfig.targetSub`'s doc comment).
+                Text(CopyBank.FitnessConfig.targetSub)
+                    .font(AppFont.body)
+                    .foregroundColor(AppColor.ink62)
+                    .lineSpacing(6)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+                    .frame(maxWidth: 330, alignment: .leading)
+
                 Spacer().frame(height: Space.xl)
 
                 AppText.eyebrow(Self.goalOptionLabel(for: selectedUnit))

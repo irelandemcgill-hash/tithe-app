@@ -1070,12 +1070,18 @@ final class FitnessConfigCopyTests: XCTestCase {
         XCTAssertEqual(CopyBank.FitnessConfig.targetHeadline, "How much?")
     }
 
+    /// Task 17 §L.1(b), 2026-09-01 — `node-fitTarget.html`'s sub, verbatim.
+    func testTargetSubIsPinnedVerbatim() {
+        XCTAssertEqual(CopyBank.FitnessConfig.targetSub, "This is what is carried if you step away early.")
+    }
+
     func testFitnessConfigCopyNeverUsesBannedVocabulary() {
         OnboardingRedesignCopySupport.assertNoBannedVocabulary(
             in: [
                 CopyBank.FitnessConfig.goalHeadline,
                 CopyBank.FitnessConfig.goalSub,
                 CopyBank.FitnessConfig.targetHeadline,
+                CopyBank.FitnessConfig.targetSub,
                 CopyBank.FitnessConfig.changeableNote,
             ],
             surface: "CopyBank.FitnessConfig"
@@ -1097,6 +1103,7 @@ final class FitnessConfigCopyTests: XCTestCase {
             CopyBank.FitnessConfig.goalHeadline,
             CopyBank.FitnessConfig.goalSub,
             CopyBank.FitnessConfig.targetHeadline,
+            CopyBank.FitnessConfig.targetSub,
             CopyBank.FitnessConfig.changeableNote,
         ]
         for string in strings {
@@ -1115,6 +1122,7 @@ final class FitnessConfigCopyTests: XCTestCase {
         XCTAssertTrue(source.contains("CopyBank.FitnessConfig.goalHeadline"))
         XCTAssertTrue(source.contains("CopyBank.FitnessConfig.goalSub"))
         XCTAssertTrue(source.contains("CopyBank.FitnessConfig.targetHeadline"))
+        XCTAssertTrue(source.contains("CopyBank.FitnessConfig.targetSub"))
         XCTAssertTrue(source.contains("CopyBank.FitnessConfig.changeableNote"))
         XCTAssertFalse(
             source.contains("Let your body unlock"),
@@ -1123,6 +1131,40 @@ final class FitnessConfigCopyTests: XCTestCase {
         XCTAssertFalse(
             source.contains("Add active minutes"),
             "the retired compound-secondary toggle copy must not remain"
+        )
+    }
+
+    /// Task 17 §L.1(b) named mutant, 2026-09-01: `targetSub` and
+    /// `changeableNote` state two DIFFERENT facts (the consequence amount
+    /// vs. the target being editable later) and must both render as their
+    /// own `Text(...)` call — collapsing them into one string (or one call)
+    /// silently drops a fact the screen states nowhere else. Source-scan
+    /// for two SEPARATE `Text(CopyBank.FitnessConfig.*)` call sites, plus
+    /// the node-matching order: `targetSub` before the dial
+    /// (`MetricDial(value: $target`), `changeableNote` after it.
+    func testFitTargetRendersBothTargetSubAndChangeableNoteAsSeparateTextCalls() throws {
+        let source = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen11_FitnessConfig.swift")
+        XCTAssertTrue(
+            source.contains("Text(CopyBank.FitnessConfig.targetSub)"),
+            "targetSub must render through its own Text(...) call, not be folded into another string"
+        )
+        XCTAssertTrue(
+            source.contains("Text(CopyBank.FitnessConfig.changeableNote)"),
+            "changeableNote must still render through its own Text(...) call — a real, distinct fact targetSub does not cover"
+        )
+        guard let targetSubRange = source.range(of: "Text(CopyBank.FitnessConfig.targetSub)"),
+              let dialRange = source.range(of: "MetricDial(value: $target"),
+              let changeableNoteRange = source.range(of: "Text(CopyBank.FitnessConfig.changeableNote)") else {
+            XCTFail("expected all three anchors (targetSub, the dial, changeableNote) to be present")
+            return
+        }
+        XCTAssertTrue(
+            targetSubRange.lowerBound < dialRange.lowerBound,
+            "targetSub must render BEFORE the dial (node layout position, data-dc-tpl=\"71\" block)"
+        )
+        XCTAssertTrue(
+            dialRange.lowerBound < changeableNoteRange.lowerBound,
+            "changeableNote must still render AFTER the dial, where it already shipped"
         )
     }
 
@@ -1460,6 +1502,22 @@ final class PaywallCopyTests: XCTestCase {
     /// literal lands in the rebuilt screen or its CopyBank block — the
     /// price must always route through `Product.displayPrice` /
     /// `SubscriptionService.fallback*Price`.
+    ///
+    /// Task 17 §L.1 Step 0 correction (2026-09-01): despite its name, this
+    /// test previously scanned ONLY `Screen13_Paywall.swift` — the "or
+    /// CopyBank" half of the doc comment above was never implemented. Now
+    /// also scans `CopyBank.OnboardingRedesignPaywall`'s own source block
+    /// (the enum this screen actually reads its card copy from), not the
+    /// whole file: `CopyBank.swift` legitimately carries a second, UNRELATED
+    /// hardcoded-price string outside that block —
+    /// `CopyBank.SignIn.aboutBody` ("Fourteen days, then $9.99 a month or
+    /// $79.99 a year...", `CopyBank.swift:129`), the sign-in threshold's
+    /// trial-terms copy. That string is a different ruling (D10: "pricing
+    /// CONFIRMED as written; must match the live StoreKit config before
+    /// shipping") for a different surface, already pinned verbatim
+    /// elsewhere (`SignInThresholdTests`, `LinkFailureCopyTests`) — this
+    /// task does not touch it, and a whole-file scan would false-positive
+    /// against it. Reported, not deleted, per the task's own instruction.
     func testNoHardcodedPriceLiteralsInScreenOrCopyBank() throws {
         let screenSource = try OnboardingRedesignCopySupport.sourceFile("Tithe/Screens/Screen13_Paywall.swift")
         XCTAssertFalse(screenSource.contains("\"$79.99\""), "no bare $79.99 literal — annual price must be live StoreKit text")
@@ -1472,6 +1530,22 @@ final class PaywallCopyTests: XCTestCase {
         XCTAssertTrue(
             screenSource.contains("monthlyProduct?.displayPrice ?? SubscriptionService.fallbackMonthlyPrice"),
             "the monthly card must render live StoreKit pricing with the existing fallback constant"
+        )
+
+        let copyBankSource = try OnboardingRedesignCopySupport.sourceFile("Tithe/Utilities/CopyBank.swift")
+        guard let enumStart = copyBankSource.range(of: "enum OnboardingRedesignPaywall {"),
+              let enumEnd = copyBankSource.range(of: "\n    }\n", range: enumStart.upperBound..<copyBankSource.endIndex) else {
+            XCTFail("could not locate CopyBank.OnboardingRedesignPaywall's source block to scan")
+            return
+        }
+        let paywallCopyBankBlock = String(copyBankSource[enumStart.lowerBound..<enumEnd.upperBound])
+        XCTAssertFalse(
+            paywallCopyBankBlock.contains("\"$79.99\""),
+            "no bare $79.99 literal in CopyBank.OnboardingRedesignPaywall — annual price must be live StoreKit text"
+        )
+        XCTAssertFalse(
+            paywallCopyBankBlock.contains("\"$9.99\""),
+            "no bare $9.99 literal in CopyBank.OnboardingRedesignPaywall — monthly price must be live StoreKit text"
         )
     }
 

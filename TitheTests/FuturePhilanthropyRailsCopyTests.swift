@@ -22,10 +22,23 @@ final class FutureRailCopyTests: XCTestCase {
     func testSubsKeepShippedContentWithTheCapitalizationFix() {
         XCTAssertEqual(CopyBank.FutureRail.destinationSub,
                        "Choose where your money redirects when focus breaks.")
-        XCTAssertEqual(CopyBank.FutureRail.sourceSub,
-                       "This is where your Tithe is drawn from when you break focus early.")
         XCTAssertEqual(CopyBank.FutureRail.destinationLinkSub,
                        "This is where your Tithe lands when you break focus early.")
+    }
+
+    /// Task 17 §L.1(c), 2026-09-01 — retargeted from the Task 9 placeholder
+    /// value ("This is where your Tithe is drawn from when you break focus
+    /// early.") to `node-linkChecking.html`'s own verbatim
+    /// credentials-reassurance line, now that the node is available (Task
+    /// 9's header comment recorded `sourceSub` as "NOT node-sourced" for
+    /// exactly this reason). Split out of `testSubsKeepShippedContentWith
+    /// TheCapitalizationFix` above since this is a retarget, not a
+    /// capitalization-only fix — the mutant this guards: `sourceSub`
+    /// reverting to the placeholder string, or drifting from the node's
+    /// exact wording.
+    func testSourceSubIsRetargetedToTheNodesCredentialsLine() {
+        XCTAssertEqual(CopyBank.FutureRail.sourceSub,
+                       "You will sign in with your bank. Tithe never sees your credentials.")
     }
 
     /// The capitalization law (spec §6): member-facing "Tithe" the value
@@ -84,20 +97,31 @@ final class PhilanthropyCopyTests: XCTestCase {
 
 final class AmountHeadlineRegressionTests: XCTestCase {
 
-    /// Protects the 2026-07-31 founder ruling (Screen9_Amount.swift's own
-    /// file header) that replaced "Set your Tithe." with "What's it worth?"
-    /// on this specific screen. This task's brief carries "Set your Tithe."
-    /// as this screen's locked copy (spec §3); this task's hard constraint
-    /// scopes that to "visual treatment only". Source-scan so the pin fails
-    /// loudly if a future change reintroduces the node's literal headline
-    /// text here — that would be a real, discussable copy decision, not a
-    /// silent restyle side effect.
+    /// RETARGETED, Task 17 §L.1(a), 2026-09-01 (not deleted — see the dated
+    /// correction in `CopyBank.swift`'s `FutureRail` header comment and in
+    /// `Screen9_Amount.swift`'s own file header for the full ruling
+    /// history). This pin used to guard the 2026-07-31 founder ruling
+    /// ("What's it worth?" in place of the node's "Set your Tithe.");
+    /// register §L.1's 2026-09-01 corrections drop superseded that ruling
+    /// with no carve-out, so this pin now guards the OPPOSITE direction —
+    /// the screen must render the node's headline/sub through the new
+    /// `CopyBank.OnboardingRedesignAmount` symbols, not a raw literal of
+    /// either generation. FOUNDER VETO WINDOW OPEN: a veto reverts this
+    /// pin (and the two `Text(...)` calls it guards) back to the prior
+    /// literals — a one-string swap, not an archaeology exercise.
     func testAmountScreenHeadlineIsUnchangedByTheRestyle() throws {
         let source = try FuturePhilanthropyRailsCopySupport.sourceFile("Tithe/Screens/Screen9_Amount.swift")
-        XCTAssertTrue(source.contains("\"What's it worth?\""),
-                     "Screen9_Amount's headline must stay \"What's it worth?\" (2026-07-31 founder ruling) unless a new ruling supersedes it")
-        XCTAssertFalse(source.contains("\"Set your Tithe.\""),
-                      "the locked \"Set your Tithe.\" node text was ruled OUT for this screen specifically; adopting it here silently would contradict the file's own ruling comment")
+        XCTAssertTrue(source.contains("CopyBank.OnboardingRedesignAmount.headline"),
+                     "Screen9_Amount's headline must render CopyBank.OnboardingRedesignAmount.headline (2026-09-01 §L.1 correction) not a raw literal")
+        XCTAssertTrue(source.contains("CopyBank.OnboardingRedesignAmount.sub"),
+                     "Screen9_Amount's sub must render CopyBank.OnboardingRedesignAmount.sub (2026-09-01 §L.1 correction) not a raw literal")
+        XCTAssertFalse(source.contains("\"What's it worth?\""),
+                      "the superseded 2026-07-31 headline literal must not remain as a raw string")
+        XCTAssertEqual(CopyBank.OnboardingRedesignAmount.headline, "Set your Tithe.")
+        XCTAssertEqual(
+            CopyBank.OnboardingRedesignAmount.sub,
+            "What is this time worth to you? Choose the amount that moves if you end early."
+        )
     }
 
     /// TitheAmountPolicy logic must stay untouched by this task (hard

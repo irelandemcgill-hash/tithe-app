@@ -385,6 +385,47 @@ final class CoreLoopCopyTests: XCTestCase {
         )
     }
 
+    // MARK: - exitPending "Keep going" sentence-case fix (Task 17 §L.1(d), 2026-09-01)
+    //
+    // The one CTA in the exit-chain family the 2026-08-30 sentence-case
+    // fix-wave missed (`ExitConfirmView.swift`'s own doc comment on its
+    // `controls` names that wave). Matches `ExitConfirmView.controls`'s
+    // primary button exactly: no `.textCase(.uppercase)`, no
+    // `.tracking(...)`, `minHeight: 58` (was 60). No `CopyBank` string
+    // changed — rendering-only. Source-scan, same posture as
+    // `testEarlyExitDecisionViewWiresHoldToConfirmAtTheDefault900ms` above:
+    // XCTest can't read a live view's `.textCase`/`.tracking` modifiers off
+    // a mounted `Text`, so this reads the source the way the compiler
+    // does — the mutant this guards (re-adding `.textCase(.uppercase)`,
+    // `.tracking(TitheType.Tracking.ctaLabel15)`, or `minHeight: 60` to the
+    // "Keep going" button) dies against this pin.
+    func testEarlyExitDecisionViewKeepGoingButtonIsSentenceCaseNotUppercase() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/EarlyExitDecisionView.swift")
+        guard let controlsRange = source.range(of: "private var controls: some View {"),
+              let keepGoingRange = source.range(of: "Text(CopyBank.ExitPending.keepGoingCTA)", range: controlsRange.upperBound..<source.endIndex),
+              let buttonEndRange = source.range(of: "\n            }\n", range: keepGoingRange.upperBound..<source.endIndex) else {
+            XCTFail("could not locate the Keep going button's label block")
+            return
+        }
+        let keepGoingButtonBlock = source[keepGoingRange.lowerBound..<buttonEndRange.upperBound]
+        XCTAssertFalse(
+            keepGoingButtonBlock.contains(".textCase(.uppercase)"),
+            "the Keep going button must not force uppercase — sentence case, matching ExitConfirmView.controls's primary button"
+        )
+        XCTAssertFalse(
+            keepGoingButtonBlock.contains(".tracking(TitheType.Tracking.ctaLabel15)"),
+            "the Keep going button must not carry the uppercase-tracking modifier"
+        )
+        XCTAssertFalse(
+            keepGoingButtonBlock.contains("minHeight: 60"),
+            "the Keep going button's minHeight must be 58 (matching ExitConfirmView.controls), not the prior 60"
+        )
+        XCTAssertTrue(
+            keepGoingButtonBlock.contains("minHeight: 58"),
+            "the Keep going button must render at minHeight: 58, matching ExitConfirmView.controls's primary button exactly"
+        )
+    }
+
     // MARK: - exitConfirm (spec §4.7, Task 10) — ExitConfirmView, the money
     // gate
 

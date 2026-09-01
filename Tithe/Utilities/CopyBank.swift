@@ -2577,9 +2577,33 @@ enum CopyBank {
     // Tithe go?' / 'Which account does it leave from?'" and "Philanthropy:
     // 'Which cause?'").
     //
-    // AMOUNT SCREEN, DELIBERATELY NOT HERE: spec §3's "Set your Tithe."
-    // is the node's own label for the money-moment beat, but
-    // `Screen9_Amount.swift` carries a dated, reasoned founder ruling
+    // AMOUNT SCREEN — DATED CORRECTION, Task 17 §L.1(a), 2026-09-01: the
+    // paragraph immediately below (Task 9, 2026-08-31) recorded that
+    // `Screen9_Amount.swift` carried a dated, reasoned founder ruling
+    // (2026-07-31, in the screen's own file header) replacing spec §3's
+    // "Set your Tithe." with "What's it worth?" for this beat, and that the
+    // question of whether Task 9's own restyle-only hard constraint
+    // reopened that ruling was left for founder review rather than
+    // silently decided. The register's 2026-09-01 corrections drop
+    // (§L.1's own interpretation ruling) re-confirms `node-amountFuture
+    // .html`/`node-amountCause.html` with no carve-out for this screen —
+    // closing that open loop in favor of the node's headline/sub pair.
+    // Screen9_Amount.swift now renders `OnboardingRedesignAmount.headline`/
+    // `.sub` (below) instead of the 2026-07-31 literals; that screen's own
+    // file header carries the matching dated correction. FOUNDER VETO
+    // WINDOW OPEN on this exact point (same posture as
+    // `OnboardingRedesignPaywall.startTrialCTA`'s veto-pending note below):
+    // the pin that guarded the 2026-07-31 ruling (`FuturePhilanthropyRails
+    // CopyTests.testAmountScreenHeadlineIsUnchangedByTheRestyle`) is
+    // retargeted, not deleted, to guard THIS pair instead, so a veto is a
+    // one-string swap back, not an archaeology exercise. The original
+    // paragraph is left below, unedited, as the record of the ruling this
+    // correction supersedes.
+    //
+    // AMOUNT SCREEN, DELIBERATELY NOT HERE (original Task 9 record, now
+    // superseded — see the dated correction immediately above): spec §3's
+    // "Set your Tithe." is the node's own label for the money-moment beat,
+    // but `Screen9_Amount.swift` carries a dated, reasoned founder ruling
     // (2026-07-31, in the screen's own file header) that replaced exactly
     // that line with "What's it worth?" and explains — twice — why it does
     // not belong on this screen or on `Screen9B_LinkAccounts.swift` either.
@@ -2606,9 +2630,33 @@ enum CopyBank {
         static let destinationSub = "Choose where your money redirects when focus breaks."
 
         static let sourceHeadline = "Which account does it leave from?"
-        static let sourceSub = "This is where your Tithe is drawn from when you break focus early."
+
+        /// Task 17 §L.1(c), 2026-09-01 — retargeted to `node-linkChecking
+        /// .html`'s (`data-dc-tpl="81"`) verbatim credentials-reassurance
+        /// line, superseding the shipped "This is where your Tithe is
+        /// drawn from when you break focus early." (a Task 9 placeholder —
+        /// that task's own header comment above notes `sourceSub` was "NOT
+        /// node-sourced (no bundle access this task)"; the node is now
+        /// available and this is a straight string swap). String-only —
+        /// the real Plaid Link flow (money-path, hard gate) on
+        /// `Screen9B_LinkAccounts.swift:189-211` is untouched.
+        static let sourceSub = "You will sign in with your bank. Tithe never sees your credentials."
 
         static let destinationLinkSub = "This is where your Tithe lands when you break focus early."
+    }
+
+    // ============================================================
+    // Onboarding Redesign, Task 17 §L.1(a), 2026-09-01 — Screen9_Amount's
+    // headline/sub, moved off raw literals into a named CopyBank surface
+    // (matching every sibling screen's convention) as part of retargeting
+    // the 2026-07-31 founder ruling. Verbatim `node-amountFuture.html` /
+    // `node-amountCause.html` (byte-identical, `data-dc-tpl="79"`/`"81"`).
+    // See the dated correction in the `FutureRail` header comment above for
+    // the full ruling history — founder veto window open on this exact
+    // point.
+    enum OnboardingRedesignAmount {
+        static let headline = "Set your Tithe."
+        static let sub = "What is this time worth to you? Choose the amount that moves if you end early."
     }
 
     // ============================================================
@@ -2641,6 +2689,18 @@ enum CopyBank {
         static let goalHeadline = "How do you want it measured?"
         static let goalSub = "Pick the one your body already tracks."
         static let targetHeadline = "How much?"
+
+        /// Task 17 §L.1(b), 2026-09-01 — `node-fitTarget.html`
+        /// (`data-dc-tpl="81"`), verbatim. Renders ALONGSIDE
+        /// `changeableNote` below, not in place of it: this line covers the
+        /// consequence fact (what moves if the member steps away early);
+        /// `changeableNote` covers a different, real fact (the target is
+        /// editable later) that this line does not state and that renders
+        /// nowhere else on this screen. The node's sub text rendered
+        /// nowhere on this screen before this task — an oversight per the
+        /// delta report, no prior dated ruling covered it.
+        static let targetSub = "This is what is carried if you step away early."
+
         static let changeableNote = "Changeable in Settings."
     }
 
