@@ -9,16 +9,16 @@ import SwiftUI
 /// deck).
 ///
 /// Three content slots, matching the comp's `card.name` / `card.value` /
-/// `card.line`: `title` (the card's name), an OPTIONAL bold `value` (a big
-/// standalone figure — obDebtSettle's "$50" or "10,000 steps"), and
-/// `subtitle` (the supporting sentence). `value` is optional because
-/// `FitnessExitDecisionView`'s existing subtitle builders
-/// (`carriedGapSubtitle`, `earnBackSubtitle`) already fold the figure INTO
-/// one full sentence — pinned verbatim by `FitnessExitDecisionCopyTests` —
-/// and splitting them to force a separate bold figure would rewrite pinned,
-/// unrelated copy this task has no mandate to touch. A caller with a true
-/// standalone figure (obDebtSettle) passes `value`; a caller whose figure is
-/// already prose (this screen) leaves it `nil`.
+/// `card.line`: `title` (the card's name, shown ONLY as the external
+/// selected-name caption below the deck — see `cardView`'s dated comment),
+/// an OPTIONAL bold `value` (a big standalone figure — fitnessExit's
+/// "1,500 steps" / "3h", or obDebtSettle's likely "$50"), and `subtitle`
+/// (the supporting caption sentence). `value` stays optional, not because
+/// any current caller omits it (both of `FitnessExitDecisionView`'s cards
+/// pass one as of the 2026-09-01 §L.1 correction), but because a future
+/// card shape with no standalone figure — prose folded entirely into
+/// `subtitle` — is still a legitimate composition this component should
+/// support without a caller having to invent a placeholder value.
 struct TitheSwipeDeckCard: Identifiable, Equatable {
     let id: Int
     let icon: String
@@ -210,6 +210,26 @@ struct TitheSwipeDeck: View {
 
     // MARK: - Card content (shared between both layouts)
 
+    /// 2026-09-01 §L.1 CORRECTION (Tabs & Surfaces Task 6 fix round): no
+    /// longer prints `card.title` as a visible line inside the card box.
+    /// The All-Flows authority node's own DOM (`node-fitnessExit.html`
+    /// dc-tpl 150) has exactly icon + big value + one caption line inside
+    /// each card — the card's NAME appears only once, below the deck, as
+    /// the selected-card caption (`selectedNameCaption`, unchanged by this
+    /// correction). This affects both consumers of this shared component
+    /// identically (fitnessExit today, `obDebtSettle` per Task 4), which is
+    /// the point of fixing it here rather than only in the caller.
+    ///
+    /// VoiceOver stays whole: `.accessibilityElement(children: .combine)`
+    /// would have silently DROPPED the title from the accessible content
+    /// the moment its `Text` stopped being a visible child — sighted users
+    /// can still infer a card's identity from its icon/value/caption plus
+    /// the (visually adjacent, if accessibility-hidden) caption below, but
+    /// a VoiceOver user landing directly on a card via swipe-navigation has
+    /// no such adjacent context. Replaced with an explicit, hand-composed
+    /// `.accessibilityLabel` that states the title FIRST regardless of
+    /// what's visually drawn — native accessibility behavior outranking
+    /// the node's literal (accessibility-silent) markup, per K.10.
     private func cardView(_ card: TitheSwipeDeckCard, isCentered: Bool) -> some View {
         let isSelected = selectedIndex == card.id
         return VStack(alignment: .leading, spacing: 6) {
@@ -227,10 +247,6 @@ struct TitheSwipeDeck: View {
                     .foregroundColor(TitheColors.immersiveText)
             }
 
-            Text(card.title)
-                .font(TitheTypography.labelLarge)
-                .foregroundColor(TitheColors.immersiveText)
-
             Text(card.subtitle)
                 .font(TitheTypography.bodySmall)
                 .foregroundColor(TitheColors.immersiveSubtle)
@@ -247,10 +263,21 @@ struct TitheSwipeDeck: View {
                 )
                 .shadow(color: Color.black.opacity(isCentered ? 0.3 : 0), radius: 20, y: 12)
         )
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.accessibilityLabel(for: card))
         .accessibilityAddTraits(.isButton)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint("Double tap to select this option")
+    }
+
+    /// The composed VoiceOver label for a card whose `title` is no longer a
+    /// visible child of `cardView` — see that function's dated comment.
+    /// Static and pure so it's directly testable without hosting a view.
+    static func accessibilityLabel(for card: TitheSwipeDeckCard) -> String {
+        if let value = card.value {
+            return "\(card.title). \(value). \(card.subtitle)"
+        }
+        return "\(card.title). \(card.subtitle)"
     }
 
     // MARK: - Selected-name caption (comp's `swipeSelectedName`)

@@ -27,23 +27,30 @@ final class FitnessExitDecisionViewTests: XCTestCase {
 
     // MARK: - 1 & 2. Deck order + label pin (mutation target: swap the cards)
 
-    /// `FitnessExitDecisionView.deckCards` is the exact array `optionCards`
-    /// hands to `TitheSwipeDeck` — reading it directly (rather than trying to
-    /// inspect the rendered view, which this codebase has no tooling for)
-    /// still observes a real swap: `optionCards` has no card-building logic
-    /// of its own left to diverge from this property.
+    /// `FitnessExitDecisionView.deckCards(earnBackValue:)` is the exact
+    /// array `optionCards` hands to `TitheSwipeDeck` — reading it directly
+    /// (rather than trying to inspect the rendered view, which this
+    /// codebase has no tooling for) still observes a real swap:
+    /// `optionCards` has no card-building logic of its own left to diverge
+    /// from this function. `earnBackValue` is passed a literal here — see
+    /// `deckCards`'s own doc comment for why the live figure
+    /// (`sessionService.remainingSeconds`) can't be read on a bare,
+    /// environment-less `FitnessExitDecisionView()` the way these tests
+    /// construct it.
     ///
     /// MUTANT: swap the two `TitheSwipeDeckCard` entries in `deckCards` (or
     /// swap their `id:` values) — either kills this test.
     func testDeckCardOrderMatchesTheComp() {
         let view = FitnessExitDecisionView()
-        let cards = view.deckCards
+        let cards = view.deckCards(earnBackValue: "3h")
 
         XCTAssertEqual(cards.count, 2, "the comp's fitnessExit node shows exactly two swipeCards")
 
         XCTAssertEqual(cards[0].id, 0)
-        XCTAssertEqual(cards[0].title, "Carry the gap forward",
-                       "card 0 must be the carry-forward option — the comp's swipeCards[0].name is 'Carry it forward', and this screen keeps its own pre-existing, more specific title")
+        XCTAssertEqual(cards[0].title, CopyBank.FitnessExit.carryItForwardCardLabel,
+                       "card 0 must be the carry-forward option — the All-Flows authority node's swipeCards[0].name, and the founder's own quoted ruling wording")
+        XCTAssertEqual(CopyBank.FitnessExit.carryItForwardCardLabel, "Carry it forward",
+                       "§L.1 correction: was 'Carry the gap forward', a Task 6 drift from both the ruling and the node")
 
         XCTAssertEqual(cards[1].id, 1)
         XCTAssertEqual(cards[1].title, CopyBank.FitnessExit.keepReclaimingCardLabel,
@@ -60,8 +67,95 @@ final class FitnessExitDecisionViewTests: XCTestCase {
     /// only a code-reading claim.
     func testDeckHasExactlyTwoCardsNeverThree() {
         let view = FitnessExitDecisionView()
-        XCTAssertEqual(view.deckCards.map(\.title), ["Carry the gap forward", "Keep reclaiming"],
+        XCTAssertEqual(view.deckCards(earnBackValue: "3h").map(\.title), ["Carry it forward", "Keep reclaiming"],
                        "no charity card — .charity was never reachable through this screen even before its case was removed (optionCards never built one), and removing the case cannot have added a path to it")
+    }
+
+    // MARK: - §L.1 correction: card composition (icons + big-figure/caption)
+
+    /// Icons transcribed from the All-Flows authority node
+    /// (`node-fitnessExit.html` dc-tpl 153/160): clock for card 0, filled
+    /// play-triangle for card 1. MUTANT: swap either icon, or revert either
+    /// to the pre-§L.1 SF Symbols ("arrow.forward.circle" /
+    /// "figure.walk") — dies.
+    func testDeckCardIconsMatchTheNode() {
+        let view = FitnessExitDecisionView()
+        let cards = view.deckCards(earnBackValue: "3h")
+        XCTAssertEqual(cards[0].icon, "clock")
+        XCTAssertEqual(cards[1].icon, "play.fill")
+    }
+
+    /// Both cards now carry a standalone big-figure `value`, matching the
+    /// node's icon+value+caption card composition — replacing the pre-§L.1
+    /// build, where both cards passed `value: nil` and folded everything
+    /// into one prose `subtitle` sentence.
+    ///
+    /// Card 1's value is asserted by WIRING, not by a literal figure: it
+    /// passes straight through from the `earnBackValue` parameter (in
+    /// production, `sessionService.remainingSeconds` formatted — see
+    /// `deckCards`'s doc comment for why that live read can't happen on
+    /// this bare, environment-less view), so a real bug here would be the
+    /// parameter landing on the WRONG card, or being dropped — both of
+    /// which this assertion catches.
+    func testDeckCardsCarryABigFigureValue() {
+        for key in [AppGroup.Keys.fitnessGoalTarget, AppGroup.Keys.fitnessGoalCurrent, AppGroup.Keys.fitnessGoalType] {
+            AppGroup.defaults.removeObject(forKey: key)
+        }
+        AppGroup.defaults.set(10_000.0, forKey: AppGroup.Keys.fitnessGoalTarget)
+        AppGroup.defaults.set(7_000.0, forKey: AppGroup.Keys.fitnessGoalCurrent)
+        AppGroup.defaults.set(FitnessGoalType.steps.rawValue, forKey: AppGroup.Keys.fitnessGoalType)
+        defer {
+            for key in [AppGroup.Keys.fitnessGoalTarget, AppGroup.Keys.fitnessGoalCurrent, AppGroup.Keys.fitnessGoalType] {
+                AppGroup.defaults.removeObject(forKey: key)
+            }
+        }
+
+        let view = FitnessExitDecisionView()
+        let cards = view.deckCards(earnBackValue: "3h")
+
+        // FitnessDebt's own worked example: 10K goal broken at 7K -> gap
+        // 3,000 -> 1,500/day for 2 days (FitnessDebt.swift:11-12) — the
+        // exact figure the node's card 0 shows.
+        XCTAssertEqual(cards[0].value, "1,500 steps",
+                       "card 0's value is the PER-DAY carried gap, matching FitnessDebt's own worked example and the node's '1,500 steps'")
+        XCTAssertEqual(cards[0].subtitle, "Two days to deliver the movement.",
+                       "card 0's caption states the window, not a second copy of the figure — verbatim node text")
+
+        XCTAssertEqual(cards[1].value, "3h", "the earnBackValue parameter must land on card 1, unmodified")
+        XCTAssertEqual(cards[1].subtitle, "Still to reclaim. Nothing is carried.",
+                       "card 1's caption is the node's exact static sentence, replacing the pre-§L.1 enforcement-mechanic sentence")
+    }
+
+    /// `FitnessExitDecisionView.dayWindowPhrase` — the pure builder behind
+    /// card 0's caption. MUTANT: hardcoding "Two days" as a literal instead
+    /// of deriving it from `FitnessDebt.carryForwardDays` would pass today
+    /// (the constant is currently 2) but silently drift the moment that
+    /// constant changed; this test pins the FUNCTION's behavior across the
+    /// range, not just today's constant value.
+    func testDayWindowPhraseSpellsOutOneAndTwoDaysOnly() {
+        XCTAssertEqual(FitnessExitDecisionView.dayWindowPhrase(days: 1), "One day")
+        XCTAssertEqual(FitnessExitDecisionView.dayWindowPhrase(days: 2), "Two days")
+        XCTAssertEqual(FitnessExitDecisionView.dayWindowPhrase(days: 5), "5 days")
+    }
+
+    // MARK: - §L.1 correction: headline + CTA
+
+    /// The DECISION state's headline is the node's own copy — replacing the
+    /// pre-§L.1 build's unpinned "Your session ended early." literal, which
+    /// never appeared in the node at all.
+    func testDecisionHeadlineMatchesTheNode() {
+        XCTAssertEqual(CopyBank.FitnessExit.decisionHeadline, "How do you want to settle it?")
+    }
+
+    /// The confirm CTA is now static — "Continue" regardless of which card
+    /// is selected, matching the node's single button text. MUTANT: make
+    /// `confirmButtonLabel` branch on `selectedOption` again (the pre-§L.1
+    /// "Select an option" / per-card label) — dies, since this asserts the
+    /// SAME string across both a nil and a non-nil selection.
+    func testConfirmButtonLabelIsStaticContinue() {
+        let view = FitnessExitDecisionView()
+        XCTAssertEqual(view.confirmButtonLabel, "Continue")
+        XCTAssertEqual(CopyBank.FitnessExit.continueCTA, "Continue")
     }
 
     // MARK: - 3. Mutation-verify: card 2 must route to the earn-back mechanic,

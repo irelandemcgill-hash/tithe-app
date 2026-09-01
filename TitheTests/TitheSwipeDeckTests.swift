@@ -64,4 +64,34 @@ final class TitheSwipeDeckTests: XCTestCase {
             0, "already on the first card — a further rightward drag has nowhere to go"
         )
     }
+
+    // MARK: - §L.1 correction: accessibility label composition
+    //
+    // 2026-09-01. `cardView` no longer prints `card.title` as a visible
+    // child (matching the All-Flows authority node's own card markup —
+    // icon + big value + one caption line, name shown only via the
+    // selected-name caption below the deck). That would silently drop the
+    // title from VoiceOver's auto-combined accessibility content the
+    // moment the `Text` stopped being a visible child, so `cardView`
+    // switched to an explicit, hand-composed `.accessibilityLabel` via
+    // this pure function instead of `.accessibilityElement(children:
+    // .combine)`. Pinned here so a future edit that reintroduces `.combine`
+    // (silently losing the title again) has a test to break.
+
+    func testAccessibilityLabelStatesTitleFirstThenValueThenCaption() {
+        let card = TitheSwipeDeckCard(id: 0, icon: "clock", title: "Carry it forward", value: "1,500 steps", subtitle: "Two days to deliver the movement.")
+        XCTAssertEqual(
+            TitheSwipeDeck.accessibilityLabel(for: card),
+            "Carry it forward. 1,500 steps. Two days to deliver the movement."
+        )
+    }
+
+    func testAccessibilityLabelOmitsTheValueSegmentWhenThereIsNoValue() {
+        let card = TitheSwipeDeckCard(id: 0, icon: "clock", title: "A card", subtitle: "A caption.")
+        XCTAssertEqual(
+            TitheSwipeDeck.accessibilityLabel(for: card),
+            "A card. A caption.",
+            "no value means no dangling '. .' in the composed label"
+        )
+    }
 }

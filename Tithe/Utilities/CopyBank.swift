@@ -2239,8 +2239,14 @@ enum CopyBank {
         /// reservation this comment describes. This escape control stays
         /// exactly as it was: the deck replaced the two option cards, not
         /// this route, and "Continue session" no longer collides with
-        /// anything ("Carry the gap forward" is now a swipe-deck card
-        /// title, not an option-card label competing for the same word).
+        /// anything ("Carry it forward" is now a swipe-deck card title, not
+        /// an option-card label competing for the same word).
+        ///
+        /// 2026-09-01 §L.1: the All-Flows authority node for this screen
+        /// (`node-fitnessExit.html`) does not draw this control at all —
+        /// see the dated comment at `FitnessExitDecisionView.goBackButton`
+        /// for the founder-pending disposition. The route and label stay
+        /// exactly as shipped; nothing here changed.
         static let goBackLabel = "Continue session"
 
         /// The second `TitheSwipeDeck` card's title on the DECISION state
@@ -2250,6 +2256,46 @@ enum CopyBank {
         /// relabeled. Claims the reservation `goBackLabel`'s 2026-08-31
         /// comment named. 2026-09-01, Tabs & Surfaces Task 6.
         static let keepReclaimingCardLabel = "Keep reclaiming"
+
+        /// The first `TitheSwipeDeck` card's title — the `.carryForward`
+        /// mechanic (`SessionService.chooseFitnessDebt()`).
+        ///
+        /// 2026-09-01 §L.1 CORRECTION: the Task 6 build shipped this card
+        /// titled "Carry the gap forward" — a drift from BOTH the founder's
+        /// own quoted ruling (`.planning/TABS-SURFACES-RECON-2026-08-31.md`:
+        /// "Adopt Carry it forward / Keep reclaiming") and the All-Flows
+        /// authority node (`node-fitnessExit.html` dc-tpl 167, the
+        /// selected-card caption below the deck). Corrected to the exact
+        /// ruling wording, visibly, per the engineering method's
+        /// doc-vs-code rule — this is not a silent edit.
+        static let carryItForwardCardLabel = "Carry it forward"
+
+        /// The DECISION state's headline (`FitnessExitDecisionView
+        /// .headerSection`) — the All-Flows authority node's own copy
+        /// (`node-fitnessExit.html` dc-tpl 77, 38px statement weight).
+        ///
+        /// 2026-09-01 §L.1 CORRECTION: the Task 6 build shipped
+        /// "Your session ended early." here — a raw, unpinned literal that
+        /// never matched this node (the delta analysis in
+        /// `scratchpad/all-flows-delta-sessionloop.md` found the node's
+        /// headline "does not appear anywhere in this file"). Applies to
+        /// the DECISION state only — the DISCHARGED state (founder ruling
+        /// R1, a member with nothing outstanding) is a different screen the
+        /// node does not depict, and keeps its prior headline unchanged.
+        static let decisionHeadline = "How do you want to settle it?"
+
+        /// The DECISION state's single filled CTA — the node's static
+        /// "Continue" (`node-fitnessExit.html` dc-tpl 261), one label
+        /// regardless of which card is selected.
+        ///
+        /// 2026-09-01 §L.1 CORRECTION: the Task 6 build shipped a DYNAMIC
+        /// label ("Select an option" / "Carry it forward" / "Return to
+        /// yourself") the node does not show — the node's button text never
+        /// changes with selection. The DISABLED-until-selected safety
+        /// invariant (`confirmButton.disabled(selectedOption == nil)`) is
+        /// untouched by this correction: only the button's TEXT is now
+        /// static, not whether it can be tapped.
+        static let continueCTA = "Continue"
     }
 
     // ============================================================

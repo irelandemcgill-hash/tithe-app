@@ -258,6 +258,16 @@ struct FitnessExitDecisionView: View {
     }
 
     /// The decision screen's progress line.
+    ///
+    /// 2026-09-01 §L.1: no longer wired into `headerSection` — the
+    /// All-Flows authority node drops the decision state's progress
+    /// subhead entirely (see `headerSection`'s doc comment). Kept, not
+    /// deleted: it is spec §4.4's own worked-example vocabulary, still
+    /// pinned by `FitnessExitDecisionCopyTests
+    /// .testDecisionProgressLineLeadsWithTheMembersProgress`, and a plain
+    /// pure builder with no dependents to break by staying — a candidate
+    /// for `refactor-cleaner` if a later audit confirms nothing will ever
+    /// call it again, not a defect to fix in this pass.
     static func decisionProgressLine(progressPhrase: String) -> String {
         "You've hit \(progressPhrase)."
     }
@@ -311,26 +321,52 @@ struct FitnessExitDecisionView: View {
 
     // MARK: - Header
 
+    /// 2026-09-01 §L.1 CORRECTION: split by `exitState`. The DECISION
+    /// branch now matches the All-Flows authority node
+    /// (`node-fitnessExit.html`) exactly — a single headline
+    /// (`CopyBank.FitnessExit.decisionHeadline`), no separate progress
+    /// subhead. The node's own DOM has exactly one header text element
+    /// (dc-tpl 77) and nothing else between it and the deck; the prior
+    /// build's progress line ("You've hit 6,400 of 10,000 steps.") is
+    /// dropped for THIS state because the deck's own cards now carry that
+    /// figure directly (`carryForwardValue`/`carryForwardCaption` below,
+    /// and the earn-back card's reclaimable-time value) — restating it
+    /// above the deck would be the same number twice, once as prose and
+    /// once as the card's own big figure.
+    ///
+    /// The DISCHARGED branch (founder ruling R1 — every goal already met)
+    /// is UNCHANGED: this node does not depict that screen at all (flagged
+    /// "not-yet-checked" in the delta analysis), so its headline + the
+    /// existing `dischargedAcknowledgment` subhead stay exactly as shipped.
+    @ViewBuilder
     private var headerSection: some View {
-        VStack(spacing: 16) {
-            Text("Your session ended early.")
+        switch exitState {
+        case .decision:
+            Text(CopyBank.FitnessExit.decisionHeadline)
                 .font(TitheTypography.headlineLarge)
                 .foregroundColor(TitheColors.immersiveText)
                 .multilineTextAlignment(.center)
+        case .discharged:
+            VStack(spacing: 16) {
+                Text("Your session ended early.")
+                    .font(TitheTypography.headlineLarge)
+                    .foregroundColor(TitheColors.immersiveText)
+                    .multilineTextAlignment(.center)
 
-            Text(subheadText)
-                .font(TitheTypography.bodyMedium)
-                .foregroundColor(TitheColors.immersiveSubtle)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 300)
+                Text(dischargedSubheadText)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundColor(TitheColors.immersiveSubtle)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+            }
         }
     }
 
-    /// Both states lead with the member's real figures (spec §4.4). The decision
-    /// state's old subhead was "Two ways forward." — true, and it spent the one line
-    /// above the fold on the screen's own structure instead of on the member's
-    /// progress, which is what §4.4's worked example puts there.
-    private var subheadText: String {
+    /// The DISCHARGED state's progress acknowledgment (spec §4.4). Renamed
+    /// from `subheadText` — it no longer serves the decision state (see
+    /// `headerSection`'s §L.1 comment above), so the old name's implicit
+    /// "both states" claim was no longer true.
+    private var dischargedSubheadText: String {
         let p = progress
         let phrase = Self.progressPhrase(
             current: p.current,
@@ -340,10 +376,7 @@ struct FitnessExitDecisionView: View {
             secondaryTarget: p.secondaryTarget,
             secondaryUnit: secondaryGoalTypeLabel
         )
-        switch exitState {
-        case .discharged: return Self.dischargedAcknowledgment(progressPhrase: phrase)
-        case .decision:   return Self.decisionProgressLine(progressPhrase: phrase)
-        }
+        return Self.dischargedAcknowledgment(progressPhrase: phrase)
     }
 
     // MARK: - Repeat-Break Record Line
@@ -364,74 +397,145 @@ struct FitnessExitDecisionView: View {
     ///
     /// ORDER PINNED (mutation target): card 0 is `.carryForward`, card 1 is
     /// `.earnBack` — matching the comp's `fitnessExit` node's own
-    /// `swipeCards` array (`Tithe Prototype.dc.html`) verbatim. This is a
-    /// deliberate SWAP from the pre-deck screen, which listed `.earnBack`
-    /// first.
+    /// `swipeCards` array (`Tithe Prototype.dc.html`, confirmed
+    /// byte-identical against the All-Flows authority node
+    /// `node-fitnessExit.html`) verbatim. This is a deliberate SWAP from
+    /// the pre-deck screen, which listed `.earnBack` first.
     ///
     /// Card 1's title, "Keep reclaiming", claims the reservation
     /// `CopyBank.FitnessExit.keepReclaimingCardLabel` names — see that
     /// constant's doc comment. It replaces "Move to unlock now" as the
     /// CARD's title; the mechanic underneath is unchanged
-    /// (`chooseFitnessEarnBack`, wired below in `confirmButton`), and so is
-    /// its subtitle (`earnBackSubtitle`, unchanged copy).
+    /// (`chooseFitnessEarnBack`, wired below in `confirmButton`).
+    ///
+    /// 2026-09-01 §L.1 CORRECTION: card 0's title corrected to
+    /// `CopyBank.FitnessExit.carryItForwardCardLabel` ("Carry it forward" —
+    /// see that constant's doc comment for what this replaces and why).
+    /// Both cards' `value`/`subtitle` are rebuilt to the node's big-figure +
+    /// caption composition (icon, one bold standalone figure, one short
+    /// sentence) — see `carryForwardValue`/`carryForwardCaption` and
+    /// `earnBackValue`/`earnBackCaption` below. `TitheSwipeDeck.cardView`
+    /// no longer prints a card's `title` as a visible line inside the card
+    /// box (only via the external selected-name caption beneath the deck)
+    /// to match the node's own DOM, which has icon+value+line inside the
+    /// card and the name ONLY below it — see that file's own dated comment.
     private var optionCards: some View {
-        TitheSwipeDeck(cards: deckCards, selectedIndex: $selectedCardIndex)
+        TitheSwipeDeck(cards: deckCards(earnBackValue: earnBackValueLive), selectedIndex: $selectedCardIndex)
     }
 
-    /// The deck's two cards, in render order. Non-private and computed
-    /// (same rationale as `carriedDailyGap`) so the ORDER PIN
+    /// The live "time still yours" figure for card 1 — the SAME source
+    /// `EarlyExitDecisionView.heroBlock` reads (`sessionService
+    /// .remainingSeconds` / `TitheType.fmtDur`). Kept OUT of `deckCards`
+    /// itself and passed in as a parameter instead: `deckCards` is
+    /// exercised by `FitnessExitDecisionViewTests` on a bare
+    /// `FitnessExitDecisionView()` with no environment injected, and
+    /// `@EnvironmentObject` traps on ANY access without one (there is no
+    /// safe/optional read). `optionCards` is the only call site — it only
+    /// ever runs inside `body`, always within a fully-injected environment,
+    /// since this screen is never presented without a live `SessionService`.
+    private var earnBackValueLive: String {
+        TitheType.fmtDur(max(0, sessionService.remainingSeconds))
+    }
+
+    /// The deck's two cards, in render order. Non-private and a function of
+    /// `earnBackValue` (same rationale `exitState(target:current:
+    /// secondaryTarget:secondaryCurrent:)` uses for its own explicit reads)
+    /// so the ORDER PIN
     /// (`FitnessExitDecisionViewTests.testDeckCardOrderMatchesTheComp`) can
-    /// assert index 0 / index 1 directly, without hosting a view — a test
-    /// that reaches through `optionCards` instead could not see a swapped
-    /// order, since SwiftUI view bodies aren't inspectable without a
-    /// third-party library this codebase does not carry.
-    var deckCards: [TitheSwipeDeckCard] {
+    /// assert index 0 / index 1 directly, without hosting a view or an
+    /// injected `SessionService` — a test that reaches through
+    /// `optionCards` instead could not see a swapped order, since SwiftUI
+    /// view bodies aren't inspectable without a third-party library this
+    /// codebase does not carry.
+    ///
+    /// Icons transcribed from the node (`node-fitnessExit.html` dc-tpl 153
+    /// and 160): card 0's clock (a circle + a short hand, SF Symbol
+    /// `"clock"`) and card 1's play-triangle (SF Symbol `"play.fill"`) —
+    /// replacing the pre-§L.1 build's `"arrow.forward.circle"` /
+    /// `"figure.walk"`, neither of which the node draws. 2026-09-01 §L.1.
+    func deckCards(earnBackValue: String) -> [TitheSwipeDeckCard] {
         [
             TitheSwipeDeckCard(
                 id: 0,
-                icon: "arrow.forward.circle",
-                // Was "Carry the weight forward". "Weight" is punishment
-                // vocabulary — it names a burden rather than the thing
-                // that actually moves, and the arithmetic under the
-                // title has been the GAP since §4.1. The title now names
-                // what the number below it is.
-                title: "Carry the gap forward",
-                subtitle: carryForwardSubtitle
+                icon: "clock",
+                title: CopyBank.FitnessExit.carryItForwardCardLabel,
+                value: carryForwardValue,
+                subtitle: carryForwardCaption
             ),
             TitheSwipeDeckCard(
                 id: 1,
-                icon: "figure.walk",
+                icon: "play.fill",
                 title: CopyBank.FitnessExit.keepReclaimingCardLabel,
-                subtitle: earnBackSubtitle
+                value: earnBackValue,
+                subtitle: earnBackCaption
             )
         ]
     }
 
-    private var earnBackSubtitle: String {
-        // The apps stay locked until the goal(s) are met. Name both metrics when
-        // the session is compound so the user knows exactly what unlocks the block.
-        if let secondaryLabel = secondaryGoalTypeLabel {
-            let steps = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget))
-            let secondary = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalSecondaryTarget))
-            // `.formatted()` on the secondary too: it was the one figure on this
-            // screen printing ungrouped, so a 1,200-calorie compound target rendered
-            // "1200 calories" beside "10,000 steps" in the same sentence. Same defect
-            // `LedgerView.goalDescription` was hoisted static to prevent. (task #36
-            // minor, free in a file already open)
-            return "Apps stay blocked until you hit \(steps.formatted()) \(goalTypeLabel) and \(secondary.formatted()) \(secondaryLabel)."
-        }
-        let target = Int(AppGroup.defaults.double(forKey: AppGroup.Keys.fitnessGoalTarget))
-        return "Apps stay blocked until you hit \(target.formatted()) \(goalTypeLabel)."
-    }
+    // MARK: - Card 0 (Carry it forward): big-figure value + caption
+    //
+    // 2026-09-01 §L.1. The node's worked example (`node-fitnessExit.html`
+    // dc-tpl 163/165) is value "1,500 steps", caption "Two days to deliver
+    // the movement." — which is exactly `FitnessDebt`'s own worked example
+    // ("10K step goal, member breaks at 7K -> gap 3,000 -> 1,500/day for 2
+    // days", `FitnessDebt.swift:11-12`): the node's VALUE is the PER-DAY
+    // carried figure (`carriedDailyGap`, computed above for the seam this
+    // screen shares with `FitnessDebt`), and the CAPTION states the window
+    // length, not a second copy of the figure. Reuses `carriedGapPhrase`
+    // (the same zero-skipping/compound-joining rule
+    // `SessionCompleteView.expiredDetail` shares) so a member whose primary
+    // metric is already met but whose secondary metric still carries sees
+    // only the metric that's real — same rule the pre-§L.1
+    // `carryForwardSubtitle` this replaces already enforced.
 
-    private var carryForwardSubtitle: String {
-        Self.carriedGapSubtitle(
+    private var carryForwardValue: String? {
+        Self.carriedGapPhrase(
             primaryGap: carriedDailyGap,
             primaryUnit: goalTypeLabel,
             secondaryGap: secondaryGoalTypeLabel == nil ? nil : secondaryCarriedDailyGap,
-            secondaryUnit: secondaryGoalTypeLabel,
-            days: FitnessDebt.carryForwardDays
+            secondaryUnit: secondaryGoalTypeLabel
         )
+    }
+
+    private var carryForwardCaption: String {
+        guard carryForwardValue != nil else { return "Nothing carries forward." }
+        return "\(Self.dayWindowPhrase(days: FitnessDebt.carryForwardDays)) to deliver the movement."
+    }
+
+    /// "One day" / "Two days" / "\(n) days" — spelled out for 1-2 to match
+    /// the node's own "Two days" without hardcoding it as a literal:
+    /// `carryForwardDays` is currently 2 but is a named, changeable
+    /// constant (`FitnessDebt.swift:42`), and this screen previews the
+    /// window before any `FitnessDebt` exists — hardcoding "Two days" here
+    /// would silently drift the moment that constant changed. Pure and
+    /// static for the same testability reason as `breakOrdinal`.
+    static func dayWindowPhrase(days: Int) -> String {
+        switch days {
+        case 1:  return "One day"
+        case 2:  return "Two days"
+        default: return "\(days) days"
+        }
+    }
+
+    // MARK: - Card 1 (Keep reclaiming): big-figure caption
+    //
+    // 2026-09-01 §L.1. The node's worked example (dc-tpl 163/165) is value
+    // "3h", caption "Still to reclaim. Nothing is carried." — the SAME
+    // "time still yours" figure `EarlyExitDecisionView.heroBlock` shows via
+    // `sessionService.remainingSeconds` / `TitheType.fmtDur`, not a new
+    // figure this screen has to invent: choosing "Keep reclaiming" means
+    // finishing the goal now and getting exactly this remaining block of
+    // time back, so the value IS the session's own remaining-time clock —
+    // see `earnBackValueLive`, above `optionCards`, for why that read lives
+    // there and not here. The caption is the node's exact static sentence —
+    // it replaces the pre-§L.1 build's `earnBackSubtitle`, which stated the
+    // ENFORCEMENT mechanic ("Apps stay blocked until you hit N steps.")
+    // rather than the node's reclaimed-time framing; the mechanic itself
+    // (`chooseFitnessEarnBack`, wired in `confirmAction(for:)`) is
+    // unchanged, only what this card SAYS about it.
+
+    private var earnBackCaption: String {
+        "Still to reclaim. Nothing is carried."
     }
 
     /// What the carry costs per day, naming only the metrics that actually carry.
@@ -445,6 +549,11 @@ struct FitnessExitDecisionView: View {
     /// never reaches here): it is a member whose target key is absent, whom
     /// `chooseFitnessDebt` clears out through its own `target > 0` guard. The string
     /// below is what they see for the beat before they tap, and it is true.
+    ///
+    /// 2026-09-01 §L.1: no longer wired into `deckCards` (see
+    /// `carryForwardCaption` above, which composes the window phrase
+    /// directly). Kept for `FitnessExitDecisionCopyTests` — still a valid,
+    /// separately pinned pure builder over the same zero-skipping rule.
     static func carriedGapSubtitle(
         primaryGap: Double,
         primaryUnit: String,
@@ -541,12 +650,22 @@ struct FitnessExitDecisionView: View {
         .disabled(selectedOption == nil)
     }
 
-    private var confirmButtonLabel: String {
-        guard let option = selectedOption else { return "Select an option" }
-        switch option {
-        case .earnBack: return "Return to yourself"
-        case .carryForward: return "Carry it forward"
-        }
+    /// 2026-09-01 §L.1 CORRECTION: static, matching the node's own single
+    /// button text (`node-fitnessExit.html` dc-tpl 261, "Continue" —
+    /// unconditional, no per-selection variant anywhere in the DOM).
+    /// Replaces the pre-§L.1 dynamic label ("Select an option" / "Carry it
+    /// forward" / "Return to yourself"). The DISABLED-until-selected
+    /// styling above (`selectedOption != nil ? ... : ...`) and
+    /// `.disabled(selectedOption == nil)` are untouched — this correction
+    /// is scoped to the button's TEXT, not the existing safety invariant
+    /// around whether it can be tapped (a separate, already-flagged
+    /// judgment call — see `TitheSwipeDeck`'s doc comment).
+    ///
+    /// Non-private — same rationale as `deckCards`: lets
+    /// `FitnessExitDecisionViewTests.testConfirmButtonLabelIsStaticContinue`
+    /// assert it directly, without hosting a view.
+    var confirmButtonLabel: String {
+        CopyBank.FitnessExit.continueCTA
     }
 
     /// The SessionService action a given option performs — the ROUTING
@@ -573,6 +692,23 @@ struct FitnessExitDecisionView: View {
 
     // MARK: - Go Back
 
+    /// 2026-09-01 §L.1 — FOUNDER-PENDING, KEPT AS-IS. The All-Flows
+    /// authority node for this screen (`node-fitnessExit.html`) does not
+    /// draw this control at all: its DOM has exactly one filled CTA
+    /// ("Continue") below the deck and nothing else. Whether that means the
+    /// escape hatch should be REMOVED from this exit gate, or the node
+    /// simply doesn't depict it (a static snapshot can omit a control
+    /// without meaning "delete it"), is a behavior/safety question, not a
+    /// visual-fidelity one — removing the one non-selection way off a
+    /// consequence-bearing decision screen is not this fix round's call to
+    /// make unilaterally. Sitting in the founder's decision queue alongside
+    /// the two other §L.1 judgment calls already flagged on this screen
+    /// (the card-mapping ruling and `TitheSwipeDeck`'s default-unselected
+    /// start state). Until resolved: this button, its route
+    /// (`reapplyShields()`), and its label (`CopyBank.FitnessExit
+    /// .goBackLabel`, "Continue session") stay exactly as shipped, and the
+    /// deck above it is verified (build + full suite, this fix round) to
+    /// render correctly with it still present below.
     private var goBackButton: some View {
         Button {
             sessionService.reapplyShields()
