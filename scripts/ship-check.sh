@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1345
+MIN_IOS_TESTS=1347
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1242,6 +1242,16 @@ MIN_BACKEND_TESTS=99
 #   test_setBoundCanClear) that exercised behavior now physically gated off.
 #   xcresulttool test-results summary on the full suite: 1345 total (1341
 #   passed, 4 skipped, 0 failed). Floor 1344 -> 1345.
+# 2026-08-31 worthy-habits Task 3 (habQuizValues + habQuizUnanswered +
+#   habQuizWeighs): +2 in new HabitsQuizCopyTests —
+#   test_canProceedFromWhatMattersRequiresOnlyOne (RED-first pin for
+#   QuizViewModel.canProceedFromWhatMatters loosening from the shipped 2-4
+#   band to any nonzero selection, per WORTHY_HABITS.md §5.02/§5.10) and
+#   test_quizValuesHeadlineAndSub (the five habQuizValues/habQuizWeighs node
+#   strings, now in CopyBank.HabitsQuiz). QuizViewModelTests's prior shipped-
+#   band tests are retargeted in place (net 0), not deleted. xcresulttool
+#   test-results summary on the full suite: 1347 total (1343 passed, 4
+#   skipped, 0 failed). Floor 1345 -> 1347.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
