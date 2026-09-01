@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1537
+MIN_IOS_TESTS=1541
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1493,6 +1493,30 @@ MIN_BACKEND_TESTS=99
 #   4 skipped, 0 failed). Floor 1528 -> 1537 (this task's own +9 net-new;
 #   the prior 1523 -> 1528 bump landed in an external session's Task 15,
 #   already reflected in the constant above but not logged here).
+# 2026-09-01 Task 17 (copy corrections batch — amount/fitTarget/
+#   linkChecking/exitPending, §L.1): +4 pins, all NEW —
+#   FitnessConfigCopyTests.testTargetSubIsPinnedVerbatim and
+#   testFitTargetRendersBothTargetSubAndChangeableNoteAsSeparateTextCalls
+#   (OnboardingRedesignCopyTests.swift, the two-strings-both-present named
+#   mutant target — targetSub/changeableNote collapsed into one string
+#   dies it); FuturePhilanthropyRailsCopyTests.testSourceSubIsRetargeted
+#   ToTheNodesCredentialsLine (split out of the pre-existing subs pin, not
+#   a net-new surface but a net-new test method);
+#   CoreLoopCopyTests.testEarlyExitDecisionViewKeepGoingButtonIsSentence
+#   CaseNotUppercase (source-scan for absence of .textCase(.uppercase)/
+#   .tracking(...)/minHeight: 60 on the Keep going button). The Amount
+#   headline pin (FuturePhilanthropyRailsCopyTests.testAmountScreenHeadline
+#   IsUnchangedByTheRestyle) was RETARGETED in place, not added — same
+#   method, opposite assertion (guards the new CopyBank.OnboardingRedesign
+#   Amount pair instead of the superseded 2026-07-31 literals). Step 0
+#   (T16 review fix) extended testNoHardcodedPriceLiteralsInScreenOrCopy
+#   Bank to actually scan CopyBank.OnboardingRedesignPaywall's own source
+#   block, as its name always promised — zero new test methods (existing
+#   test extended), reports (not deletes) a second, unrelated, already-
+#   ruled hardcoded-price string it found outside that scope
+#   (CopyBank.SignIn.aboutBody, D10-ruled, pinned in SignInThresholdTests/
+#   LinkFailureCopyTests). xcresulttool test-results summary on the tree:
+#   1541 total (1537 passed, 4 skipped, 0 failed). Floor 1537 -> 1541.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
