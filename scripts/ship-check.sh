@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1347
+MIN_IOS_TESTS=1348
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1252,6 +1252,17 @@ MIN_BACKEND_TESTS=99
 #   band tests are retargeted in place (net 0), not deleted. xcresulttool
 #   test-results summary on the full suite: 1347 total (1343 passed, 4
 #   skipped, 0 failed). Floor 1345 -> 1347.
+# 2026-09-01 worthy-habits Task 3 fix round (controller ruling — node
+#   authority over the plan's own text): QuizViewModel
+#   .canProceedFromStressSources never gates the CTA (was: required nonzero),
+#   per Tithe Habits.dc.html's own `quizBlocked = isValues && !anySelected`
+#   logic — overrules the plan's explicit "stays unchanged" Task 3
+#   instruction. +1 in HabitsQuizCopyTests —
+#   test_canProceedFromStressSourcesNeverGates (RED-first pin, verified
+#   failing against the shipped gate before the fix). QuizViewModelTests's
+#   prior shipped-gate test retargeted in place (net 0), not deleted.
+#   xcresulttool test-results summary on the full suite: 1348 total (1344
+#   passed, 4 skipped, 0 failed). Floor 1347 -> 1348.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
