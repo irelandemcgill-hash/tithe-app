@@ -50,10 +50,17 @@ final class QuizViewModelTests: XCTestCase {
         XCTAssertTrue(vm.canProceedFromWhatMatters)
     }
 
-    func testCanProceedFromStressSources_requiresAtLeast1() {
+    // Retargeted 2026-09-01 (worthy-habits Task 3 fix round): the shipped
+    // nonzero requirement is gone — controller ruling overturns the plan's
+    // own "stays unchanged" instruction in favor of the design authority
+    // (`Tithe Habits.dc.html`'s `quizBlocked` logic, WORTHY_HABITS.md §5.10).
+    // Coverage kept, not deleted;
+    // `HabitsQuizCopyTests.test_canProceedFromStressSourcesNeverGates`
+    // carries the RED-first pin for this same change.
+    func testCanProceedFromStressSources_neverGates() {
         let vm = QuizViewModel()
         vm.selectedStressSources = []
-        XCTAssertFalse(vm.canProceedFromStressSources)
+        XCTAssertTrue(vm.canProceedFromStressSources)
 
         vm.selectedStressSources = [.work]
         XCTAssertTrue(vm.canProceedFromStressSources)

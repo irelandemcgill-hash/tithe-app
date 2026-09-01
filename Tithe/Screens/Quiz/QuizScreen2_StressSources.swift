@@ -1,9 +1,12 @@
 import SwiftUI
 
 // MARK: - Quiz Screen 2 — Stress Sources
-// Multi-select from 7 StressSource options. At least 1 required — not gated
-// the same way as Q1 (WORTHY_HABITS.md §5.10: "Questions 2 and 3 are not
-// gated" past their own minimum; Q2's own minimum is nonzero, unchanged).
+// Multi-select from 7 StressSource options. Never gated — a member may
+// legitimately have nothing weighing on them (WORTHY_HABITS.md §5.10;
+// `Tithe Habits.dc.html` line 459's own `quizBlocked` logic confirms the CTA
+// is never disabled for this node, zero selections included). Controller
+// ruling, 2026-09-01 (worthy-habits Task 3 fix round), overturning the
+// plan's own "stays unchanged" Task 3 instruction — design authority wins.
 // Pattern: Screen5_Intent pill pattern. Voice: direct, no clinical language.
 
 struct QuizScreen2_StressSources: View {

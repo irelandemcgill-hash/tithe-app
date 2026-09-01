@@ -34,8 +34,24 @@ class QuizViewModel: ObservableObject {
         !selectedCategories.isEmpty
     }
 
+    // Never gates 2026-09-01 (worthy-habits Task 3 fix round — controller
+    // ruling, node authority over the plan's own Task 3 text). The plan had
+    // instructed "stays unchanged" (requires nonzero), reading WORTHY_HABITS.md
+    // §5.10's "Questions 2 and 3 are not gated" as scoped to the inert-CTA UI
+    // treatment only. The design authority's own prototype logic
+    // (`Tithe Habits.dc.html` line 459: `const quizBlocked = isValues &&
+    // !anySelected;`) is unambiguous: `quizBlocked` — which drives both the
+    // CTA's disabled visual state and whether tapping it is a no-op — is
+    // `false` whenever `isValues` is false, i.e. always for habQuizWeighs/Q2,
+    // regardless of selection count. A member may legitimately have nothing
+    // weighing on them. Kept as a property (rather than removed at the call
+    // site) for symmetry with `canProceedFromWhatMatters` and so this stays
+    // directly pinned — see `HabitsQuizCopyTests
+    // .test_canProceedFromStressSourcesNeverGates`; the retired gate's
+    // coverage lives on, retargeted, in
+    // `QuizViewModelTests.testCanProceedFromStressSources_neverGates`.
     var canProceedFromStressSources: Bool {
-        !selectedStressSources.isEmpty
+        true
     }
 
     var confirmedHabits: [CuratedHabit] {
