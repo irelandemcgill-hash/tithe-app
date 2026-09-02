@@ -13,74 +13,143 @@ import XCTest
 // string lives in `HabitCategory`/the curated library, not on the member's
 // own row), so the risk is specifically the free-text field a member types.
 //
-// WHAT IT CHECKS. Two surfaces:
+// WHAT IT CHECKS. Three surfaces:
 //
-//   1. DIRECTORY-GLOB whole-file scan, not a hardcoded file list. Task 2's
-//      original version of this file (commit 2aa42d6) hardcoded three
-//      filenames — CommunityService.swift, CommunityFeedService.swift,
-//      ConsequenceTelemetry.swift — which is not add-proof: it silently
-//      misses `Tithe/Screens/Community/`'s own seven view files (none of
-//      them were swept before this task; verified 2026-09-02, zero `.name`
-//      matches in any of them, so widening the sweep introduces no false
-//      positive) and any FUTURE Community/telemetry/export file, since a new
-//      file is invisible to a fixed array until someone remembers to add it.
-//      This version discovers its targets by walking the real directory
-//      tree at test-run time (`discoverScanTargets`) against three
-//      predicates instead: (a) every `.swift` file under
-//      `Tithe/Screens/Community/` — the Community SURFACE, not just its
-//      services; (b) every `Tithe/Services/*.swift` file named `Community*`
-//      — catches a future `CommunityXService.swift` without a list edit;
-//      (c) every `.swift` file anywhere under `Tithe/` named `*Telemetry*`
-//      or `*Analytics*`, and separately `*Export*` for the v1
-//      support-fulfilled export path. No export-path file exists yet
-//      (verified 2026-09-02, zero `*Export*.swift` matches under `Tithe/`)
-//      — the glob means the day one ships, this pin sweeps it automatically,
-//      with no author having to remember to register it.
-//   2. Function-scoped: `HabitsService.swift`'s own Firestore sync method
-//      (`syncBindingPreferenceIfSignedIn`, Task 2) is the one place in the
-//      Habits lane that already talks to Firestore, and the isolation
-//      guarantee has to hold at THAT boundary too, not just the UI boundary
-//      — a future sync method that starts writing `habit.name`
-//      unconditionally must fail here even though it lives inside the
-//      Habits-owned file, which is otherwise exempt from the glob (its
-//      `record(from:)` mapping legitimately reads `habit.name` to populate
-//      `HabitRecord.name` for on-device use — that is the authoring surface
-//      itself, not a leak).
+//   1. DIRECTORY-GLOB whole-file scan of the `Tithe/` app target, not a
+//      hardcoded file list. Task 2's original version of this file (commit
+//      2aa42d6) hardcoded three filenames — CommunityService.swift,
+//      CommunityFeedService.swift, ConsequenceTelemetry.swift — which is not
+//      add-proof: it silently missed `Tithe/Screens/Community/`'s own seven
+//      view files (verified 2026-09-02, zero `.name` matches in any of them,
+//      so widening the sweep introduced no false positive) and any FUTURE
+//      Community/telemetry/export file. Task 8 (commit d255275) replaced the
+//      list with `discoverScanTargets`, a directory walk against three
+//      predicates: (a) every `.swift` file under `Tithe/Screens/Community/`
+//      — the Community SURFACE, not just its services; (b) every
+//      `Tithe/Services/*.swift` file named `Community*`; (c) every `.swift`
+//      file anywhere under `Tithe/` named `*Telemetry*`/`*Analytics*`, and
+//      separately `*Export*` for the v1 support-fulfilled export path (none
+//      exists yet — verified — so this glob sweeps zero there today and
+//      picks up the first one automatically).
+//   2. FIX ROUND 1 (review MEDIUM 1, 2026-09-02): widened to the OTHER
+//      top-level compiled targets in this Xcode project, which the original
+//      walk never reached at all — `TitheWidgets/`, `DeviceActivityMonitor
+//      Extension/`, `ShieldActionExtension/`, `ShieldConfigExtension/`, and
+//      `TitheWatch/` were structurally unreachable, not verified clean.
+//      Unlike `Tithe/`'s targeted name-pattern globs, each of these is swept
+//      IN FULL — every `.swift` file, no naming filter — because each is
+//      small (one file apiece today) and each is a genuinely different
+//      surface than the main app UI (a widget renders to the springboard, a
+//      Shield extension renders a block screen, DeviceActivityMonitor runs
+//      in the background): a habit name showing up in any of them is
+//      exactly the kind of leak §3 forbids, regardless of what the file
+//      happens to be named. Verified 2026-09-02: zero `.name` references in
+//      any of the five (`TitheWidgetsBundle.swift`,
+//      `DeviceActivityMonitorExtension.swift`, `ShieldActionExtension.swift`,
+//      `ShieldConfigurationProvider.swift`, `TitheWatchApp.swift`) — this
+//      sweep turns that from "can't see" into "verified clean," and because
+//      it is a directory walk (not a file list), a NEW file dropped into any
+//      of these five targets is caught automatically too.
+//   3. FUNCTION-SCOPED + ALLOWLISTED: `HabitsService.swift` is otherwise
+//      exempt from the whole-file scan (it is the authoring/on-device
+//      boundary itself — `record(from:)` legitimately reads `habit.name` to
+//      populate `HabitRecord.name`, and `createCustomHabit` legitimately
+//      writes it). Task 2 checked exactly one named function inside it
+//      (`syncBindingPreferenceIfSignedIn`, its Firestore sync). FIX ROUND 1
+//      (review MEDIUM 2, 2026-09-02): that left a real evasion — ANY OTHER
+//      new non-private function added to this file that touches custom text
+//      went completely unchecked, since the file as a whole is exempt.
+//      `test_habitsServiceNonPrivateAccessorsMatchTheSanctionedAllowlist`
+//      closes this: it enumerates EVERY non-private (no `private` modifier)
+//      function declared in `HabitsService.swift`, flags one as "touches
+//      custom text" if its declared return type mentions `HabitRecord`
+//      (the type whose `.name` field carries it) OR its own body contains a
+//      `.name` member access, and asserts that exact SET equals a hardcoded,
+//      commented allowlist. A brand-new accessor that touches custom text —
+//      whatever it is named — makes the sets diverge and the test fails,
+//      forcing a conscious, commented allowlist edit rather than a silent
+//      pass. `syncBindingPreferenceIfSignedIn` stays covered by its own
+//      dedicated function-scoped check (point 3 above) since it is
+//      `private` and therefore outside the allowlist's non-private scope by
+//      design — a private function cannot be called from outside this file,
+//      so it cannot itself be a direct Community/telemetry/export leak, but
+//      its own body is still checked because it is this file's one existing
+//      Firestore boundary.
 //
 // ADD-PROOF, DEMONSTRATED: `test_discoveryFindsNewFilesByGlobNotByName`
 // builds a synthetic directory tree (not the real repo) with a brand-new
-// Community file the test has never seen before, and asserts the discovery
-// function finds it anyway — proving the mechanism generalizes, not just
-// documenting intent. Separately, the NAMED MUTANT for the real tree was
-// run by hand during implementation: a temporary `let x = habit.name` line
-// was added to the real `Tithe/Screens/Community/CommunityView.swift`, the
-// full `HabitsIsolationTests` target was re-run and observed to FAIL
-// (`test_customHabitFieldNeverLeavesAuthorSurface`), and the line was then
-// reverted and the target re-run and observed to PASS — see the Task 8
-// report for the exact commands and output. That mutation is NOT left in
-// this file (a permanently-failing pin would break the gate); this comment
-// and the report are the record that it was actually exercised.
+// Community file AND a brand-new file under a synthetic
+// `DeviceActivityMonitorExtension/`-shaped directory, and asserts the
+// discovery function finds both anyway — proving the mechanism generalizes,
+// not just documenting intent — while a file outside every swept
+// directory/target is not discovered, proving the sweep is scoped, not
+// accidentally global.
+//
+// NAMED MUTANTS, run by hand during implementation, NOT left in the tree
+// (see the Task 8 report for the exact commands/output of each):
+//   (a) Whole-file sweep: `let x = habit.name` appended to the real
+//       `Tithe/Screens/Community/CommunityView.swift` made
+//       `test_customHabitFieldNeverLeavesAuthorSurface` FAIL; reverted,
+//       re-ran GREEN.
+//   (b) Widened top-level-target sweep (fix round 1): temporarily dropped
+//       `ShieldActionExtension` from `otherTopLevelTargets` and added a
+//       synthetic leak line to the real `ShieldActionExtension.swift` —
+//       observed the pin PASS incorrectly (the gap the fix closes);
+//       restored `ShieldActionExtension` to the list with the leak line
+//       still present — observed the pin correctly FAIL; reverted the leak
+//       line, re-ran GREEN.
+//   (c) Service-accessor allowlist (fix round 1): added a temporary
+//       non-private `leakedCustomText() -> String { activeHabits().first?
+//       .name ?? "" }` to `HabitsService.swift` — made
+//       `test_habitsServiceNonPrivateAccessorsMatchTheSanctionedAllowlist`
+//       FAIL (the new name was not in the allowlist); reverted, re-ran
+//       GREEN.
 //
 // LIMITATION, STATED HONESTLY. This is a substring/regex scan of raw source,
 // not a parser — it does not distinguish code from comments the way
 // `MiddleDotBanTests`' lexer does. That is deliberately conservative here: a
 // comment that spells out the pattern being guarded against would also trip
 // it, which is an acceptable false positive for a pin whose job is "stay at
-// zero," not an exhaustive style sweep.
+// zero," not an exhaustive style sweep. The allowlist mechanism (point 3)
+// resolves function bodies by TEXT, not by call graph: a function that
+// leaks custom text ONLY by calling another already-allowlisted function,
+// without itself ever writing `.name` or declaring a `HabitRecord`-carrying
+// return type, would not be flagged. In practice this requires Swift's
+// dot-member-access syntax to read the field at all (`habit.name`,
+// `record.name`, `?.name`, ...), which the regex catches at every real call
+// site observed in this file today; a `KeyPath`-based read (`habit[keyPath:
+// \.name]`) would evade it and is not defended against here.
 final class HabitsIsolationTests: XCTestCase {
 
     /// The one Habits-owned file with its own Firestore sync surface, scanned
-    /// only within the named function's body (see file header, point 2).
+    /// only within the named function's body (see file header, point 3).
     private static let functionScopedScanTarget = (
         path: "Tithe/Services/HabitsService.swift",
         functionName: "syncBindingPreferenceIfSignedIn"
     )
 
+    /// Non-private `HabitsService.swift` functions sanctioned to touch
+    /// custom-habit text — the authoring/on-device boundary itself. Adding a
+    /// name here must come with a comment explaining why the new accessor
+    /// stays author-surface-only; see file header, point 3.
+    private static let sanctionedHabitsServiceAccessors: Set<String> = [
+        // The main author-facing register read: HabitsView/AddHabitSheet
+        // read HabitRecord.name for on-device display. This IS the
+        // authoring surface's own read path, not a leak.
+        "activeHabits",
+        // The authoring construction point: builds the very HabitRecord
+        // carrying the custom text a member just typed, from raw entry-field
+        // input. This is where custom text is created, not consumed.
+        "makeCustomRecord",
+        // The SwiftData-writing counterpart of makeCustomRecord: persists
+        // record.name onto SchemaV3.WorthyHabit. Same authoring boundary.
+        "createCustomHabit",
+    ]
+
     func test_customHabitFieldNeverLeavesAuthorSurface() throws {
         let root = try Self.repositoryRoot()
-        let titheDir = root.appendingPathComponent("Tithe")
 
-        let targets = Self.discoverScanTargets(underTitheRoot: titheDir)
+        let targets = Self.discoverScanTargets(repositoryRoot: root)
         XCTAssertFalse(targets.isEmpty, "the glob discovery must find at least the known Community/telemetry files — an empty result means the glob itself is broken, not that nothing needs scanning")
 
         for url in targets {
@@ -88,7 +157,7 @@ final class HabitsIsolationTests: XCTestCase {
             let relativePath = url.path.replacingOccurrences(of: root.path + "/", with: "")
             XCTAssertFalse(
                 Self.readsNameField(in: source),
-                "\(relativePath) references `.name` — §3 forbids any custom-habit text from reaching Community/telemetry/export surfaces"
+                "\(relativePath) references `.name` — §3 forbids any custom-habit text from reaching Community/telemetry/export/extension surfaces"
             )
         }
 
@@ -104,15 +173,31 @@ final class HabitsIsolationTests: XCTestCase {
         )
     }
 
+    /// Fix round 1 (review MEDIUM 2): every non-private function in
+    /// `HabitsService.swift` that touches custom-habit text must be on the
+    /// sanctioned allowlist above. See file header, point 3.
+    func test_habitsServiceNonPrivateAccessorsMatchTheSanctionedAllowlist() throws {
+        let root = try Self.repositoryRoot()
+        let source = try String(
+            contentsOf: root.appendingPathComponent("Tithe/Services/HabitsService.swift"),
+            encoding: .utf8
+        )
+
+        let touching = Self.nonPrivateFunctionsTouchingCustomText(in: source)
+        XCTAssertEqual(
+            touching, Self.sanctionedHabitsServiceAccessors,
+            "a non-private HabitsService function now touches custom-habit text (its return type mentions HabitRecord, or its own body reads `.name`) that is not on the sanctioned allowlist — add it ONLY after confirming it stays an author-surface-only consumer, with a comment saying why"
+        )
+    }
+
     /// Enumerates the actual swept file set for this task's report — not an
     /// assertion by itself, but pins the COUNT so a future change to the
     /// predicates (accidentally narrowing them) shows up as a diff here
     /// rather than silently sweeping fewer files.
     func test_discoveredTargetsIncludeTheKnownCommunityAndTelemetryFiles() throws {
         let root = try Self.repositoryRoot()
-        let titheDir = root.appendingPathComponent("Tithe")
         let relativePaths = Set(
-            Self.discoverScanTargets(underTitheRoot: titheDir).map {
+            Self.discoverScanTargets(repositoryRoot: root).map {
                 $0.path.replacingOccurrences(of: root.path + "/", with: "")
             }
         )
@@ -124,41 +209,88 @@ final class HabitsIsolationTests: XCTestCase {
         XCTAssertTrue(relativePaths.contains("Tithe/Services/ConsequenceTelemetry.swift"))
 
         // The Community SCREENS the hardcoded list never covered — the real
-        // gap this task's widened sweep closes.
+        // gap Task 8's widened sweep closed.
         XCTAssertTrue(relativePaths.contains("Tithe/Screens/Community/CommunityView.swift"))
         XCTAssertTrue(relativePaths.contains("Tithe/Screens/Community/CommunityFeedView.swift"))
         XCTAssertTrue(relativePaths.contains("Tithe/Screens/Community/AggregateStatsView.swift"), "AggregateStatsView is the literal \"no aggregate\" surface named in spec §3 and must be swept")
     }
 
+    /// Fix round 1: proves the five other top-level targets are actually
+    /// WALKED now (not merely absent from an empty result — verified
+    /// clean, not unreachable) by confirming their one known file apiece
+    /// shows up in `allSwiftFiles`, and that none of them trip the leak
+    /// scan. See file header, point 2.
+    func test_otherTopLevelTargetsAreWalkedAndVerifiedClean() throws {
+        let root = try Self.repositoryRoot()
+        let expectedFiles = [
+            "TitheWidgets": "TitheWidgetsBundle.swift",
+            "DeviceActivityMonitorExtension": "DeviceActivityMonitorExtension.swift",
+            "ShieldActionExtension": "ShieldActionExtension.swift",
+            "ShieldConfigExtension": "ShieldConfigurationProvider.swift",
+            "TitheWatch": "TitheWatchApp.swift",
+        ]
+
+        for (targetDir, expectedFileName) in expectedFiles {
+            let files = Self.allSwiftFiles(under: root.appendingPathComponent(targetDir))
+            XCTAssertTrue(
+                files.contains { $0.lastPathComponent == expectedFileName },
+                "\(targetDir)/ must be reachable by the walk and contain \(expectedFileName) — if this fails, the target was renamed/moved and otherTopLevelTargets needs updating, not silently skipped"
+            )
+            for url in files {
+                let source = try String(contentsOf: url, encoding: .utf8)
+                XCTAssertFalse(Self.readsNameField(in: source), "\(targetDir)/\(url.lastPathComponent) references `.name` — verified-clean claim would be false")
+            }
+        }
+    }
+
     /// The glob's own add-proof: a synthetic tree with a brand-new Community
-    /// file the discovery function has never been told about by name, plus a
-    /// file OUTSIDE any swept directory to prove the sweep is scoped, not
-    /// accidentally global.
+    /// file AND a brand-new file under a synthetic other-top-level-target
+    /// directory, neither the discovery function has been told about by
+    /// name, plus a file OUTSIDE any swept directory/target to prove the
+    /// sweep is scoped, not accidentally global.
     func test_discoveryFindsNewFilesByGlobNotByName() throws {
         let fm = FileManager.default
         let tempRoot = fm.temporaryDirectory.appendingPathComponent("HabitsIsolationGlobTest-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: tempRoot) }
 
-        let communityScreensDir = tempRoot.appendingPathComponent("Screens/Community")
-        let otherScreensDir = tempRoot.appendingPathComponent("Screens/Other")
+        let communityScreensDir = tempRoot.appendingPathComponent("Tithe/Screens/Community")
+        let otherScreensDir = tempRoot.appendingPathComponent("Tithe/Screens/Other")
+        let shieldExtensionDir = tempRoot.appendingPathComponent("ShieldActionExtension")
+        let unswepTopLevelDir = tempRoot.appendingPathComponent("SomeUnrelatedTarget")
         try fm.createDirectory(at: communityScreensDir, withIntermediateDirectories: true)
         try fm.createDirectory(at: otherScreensDir, withIntermediateDirectories: true)
+        try fm.createDirectory(at: shieldExtensionDir, withIntermediateDirectories: true)
+        try fm.createDirectory(at: unswepTopLevelDir, withIntermediateDirectories: true)
 
         let brandNewCommunityFile = communityScreensDir.appendingPathComponent("NeverSeenBeforeFeedView.swift")
         try "let x = habit.name".write(to: brandNewCommunityFile, atomically: true, encoding: .utf8)
 
+        let brandNewExtensionFile = shieldExtensionDir.appendingPathComponent("NeverSeenBeforeHelper.swift")
+        try "let x = habit.name".write(to: brandNewExtensionFile, atomically: true, encoding: .utf8)
+
         let unrelatedFile = otherScreensDir.appendingPathComponent("SomeOtherView.swift")
         try "let x = habit.name".write(to: unrelatedFile, atomically: true, encoding: .utf8)
 
-        let discovered = Set(Self.discoverScanTargets(underTitheRoot: tempRoot).map(\.path))
+        let unswepFile = unswepTopLevelDir.appendingPathComponent("SomeOtherThing.swift")
+        try "let x = habit.name".write(to: unswepFile, atomically: true, encoding: .utf8)
+
+        let discovered = Set(Self.discoverScanTargets(repositoryRoot: tempRoot).map(\.path))
 
         XCTAssertTrue(
             discovered.contains(brandNewCommunityFile.path),
-            "a file dropped into Screens/Community/ must be discovered by directory glob even though this test never registered its name anywhere"
+            "a file dropped into Tithe/Screens/Community/ must be discovered by directory glob even though this test never registered its name anywhere"
+        )
+        XCTAssertTrue(
+            discovered.contains(brandNewExtensionFile.path),
+            "a file dropped into a swept OTHER top-level target (ShieldActionExtension/) must be discovered by the full-target walk, unfiltered by name"
         )
         XCTAssertFalse(
             discovered.contains(unrelatedFile.path),
-            "a file outside any swept directory/naming pattern must NOT be swept — proves the glob is scoped, not accidentally global"
+            "a file outside any swept directory/naming pattern within Tithe/ must NOT be swept — proves the Tithe/ glob is scoped, not accidentally global"
+        )
+        XCTAssertFalse(
+            discovered.contains(unswepFile.path),
+            "a file under a top-level directory that isn't Tithe/ or one of the enumerated other targets must NOT be swept — proves the target-root list is exhaustive, not open-ended"
         )
     }
 
@@ -188,6 +320,31 @@ final class HabitsIsolationTests: XCTestCase {
         XCTAssertTrue(body!.contains("habitsBound"))
     }
 
+    /// Mutation evidence for the allowlist mechanism itself: a synthetic
+    /// source with one sanctioned-shaped function and one unsanctioned one,
+    /// proving the extraction finds exactly the functions that touch custom
+    /// text and none that don't.
+    func test_nonPrivateFunctionsTouchingCustomText_findsReturnTypeAndBodyMatches() {
+        let source = """
+        final class Fake {
+            func activeHabits() -> [HabitRecord] {
+                return habits.map(Self.record(from:))
+            }
+            func unmarkedTodayCount() -> Int {
+                return activeHabits().count
+            }
+            private func todaysCompletion(for id: UUID) -> HabitCompletion? {
+                return nil
+            }
+            func leakedCustomText() -> String {
+                return activeHabits().first?.name ?? ""
+            }
+        }
+        """
+        let touching = Self.nonPrivateFunctionsTouchingCustomText(in: source)
+        XCTAssertEqual(touching, ["activeHabits", "leakedCustomText"], "activeHabits (HabitRecord return type) and leakedCustomText (.name in its own body) must both be found; unmarkedTodayCount (Int, no .name) must not; todaysCompletion must not (private)")
+    }
+
     // MARK: - The scan
 
     private static func readsNameField(in source: String) -> Bool {
@@ -196,8 +353,8 @@ final class HabitsIsolationTests: XCTestCase {
 
     /// Brace-matched extraction of one function's body, starting at its `{`
     /// (inclusive) through the matching `}` (inclusive). Not string/comment
-    /// aware — safe for the one function this pin targets today, which
-    /// contains no literal braces inside a string.
+    /// aware — safe for the functions this pin targets today, none of which
+    /// contain a literal brace inside a string.
     private static func functionBody(named functionName: String, in source: String) -> String? {
         guard let signatureRange = source.range(of: "func \(functionName)") else { return nil }
         guard let openBrace = source[signatureRange.upperBound...].firstIndex(of: "{") else { return nil }
@@ -217,23 +374,73 @@ final class HabitsIsolationTests: XCTestCase {
         return nil
     }
 
+    // MARK: - Service-accessor allowlist (fix round 1 — see file header, point 3)
+
+    /// Every non-private (no `private` modifier) function declared at the
+    /// class's own member level, flagged as "touches custom text" if its
+    /// signature (from `func` to the opening `{`) mentions `HabitRecord` —
+    /// the type whose `.name` field carries it — or its own body contains a
+    /// `.name` member access. See the file header's stated limitation: this
+    /// is a text scan, not a call-graph analysis.
+    private static func nonPrivateFunctionsTouchingCustomText(in source: String) -> Set<String> {
+        var result = Set<String>()
+        guard let regex = try? NSRegularExpression(pattern: #"(?m)^ {4}(?!private)(?:static\s+)?func\s+(\w+)"#) else {
+            return result
+        }
+        let nsSource = source as NSString
+        let matches = regex.matches(in: source, range: NSRange(location: 0, length: nsSource.length))
+
+        for match in matches {
+            guard match.numberOfRanges > 1 else { continue }
+            let name = nsSource.substring(with: match.range(at: 1))
+
+            let searchStart = match.range.location
+            let searchRange = NSRange(location: searchStart, length: nsSource.length - searchStart)
+            let braceRange = nsSource.range(of: "{", options: [], range: searchRange)
+            guard braceRange.location != NSNotFound else { continue }
+            let signature = nsSource.substring(with: NSRange(location: searchStart, length: braceRange.location - searchStart))
+
+            guard let body = functionBody(named: name, in: source) else { continue }
+
+            if signature.contains("HabitRecord") || readsNameField(in: body) {
+                result.insert(name)
+            }
+        }
+        return result
+    }
+
     // MARK: - Directory-glob discovery (add-proof — see file header)
 
-    /// `titheRoot` is the `Tithe/` directory itself (NOT the repo root), so
-    /// this function is independently testable against any synthetic
-    /// directory shaped the same way — see
-    /// `test_discoveryFindsNewFilesByGlobNotByName`.
-    static func discoverScanTargets(underTitheRoot titheRoot: URL) -> [URL] {
-        let allSwiftFiles = Self.allSwiftFiles(under: titheRoot)
+    /// Other top-level compiled targets in this Xcode project besides
+    /// `Tithe` itself — each ships as its own extension/app binary. Swept
+    /// IN FULL (every `.swift` file, no naming filter) unlike `Tithe/`'s
+    /// targeted globs, because each is small enough that a blanket sweep
+    /// costs nothing. Fix round 1 (review MEDIUM 1) — see file header,
+    /// point 2.
+    private static let otherTopLevelTargets = [
+        "TitheWidgets",
+        "DeviceActivityMonitorExtension",
+        "ShieldActionExtension",
+        "ShieldConfigExtension",
+        "TitheWatch",
+    ]
 
-        let communitySurface = allSwiftFiles.filter { url in
+    /// `repositoryRoot` is the checkout root (the directory containing
+    /// `Tithe.xcodeproj`), so this function is independently testable
+    /// against any synthetic directory shaped the same way — see
+    /// `test_discoveryFindsNewFilesByGlobNotByName`.
+    static func discoverScanTargets(repositoryRoot: URL) -> [URL] {
+        let titheDir = repositoryRoot.appendingPathComponent("Tithe")
+        let titheSwiftFiles = Self.allSwiftFiles(under: titheDir)
+
+        let communitySurface = titheSwiftFiles.filter { url in
             let path = url.path
             if path.contains("/Screens/Community/") { return true }
             let isServicesFile = url.deletingLastPathComponent().lastPathComponent == "Services"
             return isServicesFile && url.lastPathComponent.hasPrefix("Community")
         }
 
-        let telemetryOrAnalytics = allSwiftFiles.filter { url in
+        let telemetryOrAnalytics = titheSwiftFiles.filter { url in
             let name = url.lastPathComponent
             return name.contains("Telemetry") || name.contains("Analytics")
         }
@@ -241,11 +448,15 @@ final class HabitsIsolationTests: XCTestCase {
         // The v1 support-fulfilled export path (spec §3). No such file
         // exists yet (verified 2026-09-02) — this glob is here so the day
         // one ships, it is swept automatically.
-        let exportPath = allSwiftFiles.filter { $0.lastPathComponent.contains("Export") }
+        let exportPath = titheSwiftFiles.filter { $0.lastPathComponent.contains("Export") }
+
+        let otherTargetFiles = otherTopLevelTargets.flatMap { relativeRoot in
+            Self.allSwiftFiles(under: repositoryRoot.appendingPathComponent(relativeRoot))
+        }
 
         var seen = Set<String>()
         var result: [URL] = []
-        for url in communitySurface + telemetryOrAnalytics + exportPath where seen.insert(url.path).inserted {
+        for url in communitySurface + telemetryOrAnalytics + exportPath + otherTargetFiles where seen.insert(url.path).inserted {
             result.append(url)
         }
         return result.sorted { $0.path < $1.path }
