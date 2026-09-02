@@ -761,6 +761,18 @@ private func dismissToTransferPending() {
 
 ### Task 9: fulfill — sheet vs screen grammar
 
+> **Dated correction (controller, 2026-09-01, register §L delta batch):** Step 2's "Comp copy"
+> block below is STALE against the new authority (node-fulfill.html supersedes). The corrected
+> node adds: a SECOND standalone 34px headline ("Link the account you put it into."), a reworded
+> sub, and an itemized Amount/Into detail-row list. The implementer reads
+> scratchpad/all-flows-unpacked/node-fulfill.html as the copy/structure authority and treats the
+> stale block as historical; every string byte-verbatim from the node, pinned. The sheet-vs-
+> screen grammar question resolves against the NEW node's own presentation.
+
+> **Dated scope note (controller, 2026-09-01, from Task 8's review MEDIUM-2 — for TASK 11, not
+> this task):** recorded here only if Task 11's own section is missed — the lapsedCoverBinding /
+> activeCoverBinding presentation race is Task 11's to fix.
+
 **Files:**
 - Modify: `Tithe/Screens/LedgerView.swift:619-` (`FulfillSheet`, currently a
   `.sheet`-presented summary — verify the exact presentation modifier at the
@@ -913,6 +925,12 @@ date) — a pure function, table-tested at the boundary.
 ---
 
 ### Task 11: Home — remaining S/M-tier chrome parity
+
+> **Dated scope addition 2 (controller, 2026-09-01, from Task 8's review):** the automatic
+> lapsedCoverBinding (HomeView.swift:386-391) and the sibling activeCoverBinding can race when a
+> .pending record ages into .lapsed while a stale session keeps phase.isActive true (pre-existing
+> multi-auto-cover pattern; SwiftUI resolves as a presentation race, no crash). Fix here with a
+> deterministic precedence rule between the automatic covers, pinned.
 
 > **Dated scope addition (controller, 2026-09-01, from Task 7's review):** the Home standing
 > card's "N days remaining" text never reads "Closed" for a closed window (pre-existing
