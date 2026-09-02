@@ -97,7 +97,7 @@ Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnima
 - Screen transitions: fade, or fade plus a short (≤10pt) upward rise. Never slide or push.
 - Hold-to-confirm gestures run 900ms with a progress fill (step-away and destructive actions).
 - The countdown on an active session ticks per second from persisted `startedAt`.
-- No confetti, no celebration animation, or gamification. Completion is stated, not performed.
+- No confetti, no celebration animation, no gamification. Completion is stated, not performed.
 - Respect Reduce Motion: wrap imperative animation in `TitheAnimation.motion(_:reduceMotion:)`.
 
 ## Visual verification is a hard gate (redesign, Sept 2026)
