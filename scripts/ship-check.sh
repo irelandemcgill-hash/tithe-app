@@ -1182,8 +1182,18 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1448
+MIN_IOS_TESTS=1449
 MIN_BACKEND_TESTS=99
+# 2026-09-02 redesign Phase 2 batch 3 fix round (signIn photo crop, per
+#   signin-crop-diagnosis.md): +1 net-new
+#   (testSignInPhotoCropMatchesTheDerivedPanFormula in
+#   OnboardingFinalScreensPinTests.swift — pins the four Metrics constants
+#   derived from the prototype's own image-slot pan-tool formula, replacing
+#   the prior ~41%-over-zoomed empirical values). One named mutant run and
+#   reverted this task: restored the old empirical `photoDisplayWidth: CGFloat
+#   = 1206 * 1.55`, confirmed the pin fails, reverted. xcresulttool
+#   test-results summary: 1449 total (1445 passed, 4 skipped, 0 failed). Floor
+#   1448 -> 1449.
 # 2026-09-02 redesign Phase 2 batch 3 (Onboarding final screens — signIn,
 #   permissions, appSelection): +16 net-new, all in
 #   TitheTests/OnboardingFinalScreensPinTests.swift (router-resolution pins for
