@@ -374,6 +374,8 @@
 		RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNPTFR /* TithePrimitivesPinTests.swift */; };
 		HMIDSCBF /* HomeIdleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = HMIDSCFR /* HomeIdleScreen.swift */; };
 		HMIDTSBF /* HomeIdleScreenPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = HMIDTSFR /* HomeIdleScreenPinTests.swift */; };
+		GTSCSCBF /* GateScreenTimeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = GTSCSCFR /* GateScreenTimeScreen.swift */; };
+		GTSCTSBF /* GateScreenTimeScreenPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = GTSCTSFR /* GateScreenTimeScreenPinTests.swift */; };
 		DBGRBF01 /* DebugScreenRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBGRFR01 /* DebugScreenRouter.swift */; };
 		DBGFBF01 /* ScreenFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBGFFR01 /* ScreenFixtures.swift */; };
 		DBGTBF01 /* DebugScreenRouterPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBGTFR01 /* DebugScreenRouterPinTests.swift */; };
@@ -807,6 +809,8 @@
 		RDSNTBFR /* TitheTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTabBar.swift; path = Tithe/Components/Redesign/TitheTabBar.swift; sourceTree = SOURCE_ROOT; };
 		HMIDSCFR /* HomeIdleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeIdleScreen.swift; path = Tithe/Screens/Redesign/HomeIdleScreen.swift; sourceTree = SOURCE_ROOT; };
 		HMIDTSFR /* HomeIdleScreenPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeIdleScreenPinTests.swift; path = TitheTests/HomeIdleScreenPinTests.swift; sourceTree = SOURCE_ROOT; };
+		GTSCSCFR /* GateScreenTimeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GateScreenTimeScreen.swift; path = Tithe/Screens/Redesign/GateScreenTimeScreen.swift; sourceTree = SOURCE_ROOT; };
+		GTSCTSFR /* GateScreenTimeScreenPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GateScreenTimeScreenPinTests.swift; path = TitheTests/GateScreenTimeScreenPinTests.swift; sourceTree = SOURCE_ROOT; };
 		DBGRFR01 /* DebugScreenRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DebugScreenRouter.swift; path = Tithe/Debug/DebugScreenRouter.swift; sourceTree = SOURCE_ROOT; };
 		DBGFFR01 /* ScreenFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScreenFixtures.swift; path = Tithe/Debug/ScreenFixtures.swift; sourceTree = SOURCE_ROOT; };
 		DBGTFR01 /* DebugScreenRouterPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DebugScreenRouterPinTests.swift; path = TitheTests/DebugScreenRouterPinTests.swift; sourceTree = SOURCE_ROOT; };
@@ -1091,6 +1095,7 @@
 			isa = PBXGroup;
 			children = (
 				HMIDSCFR /* HomeIdleScreen.swift */,
+				GTSCSCFR /* GateScreenTimeScreen.swift */,
 			);
 			name = Redesign;
 			path = Redesign;
@@ -1374,6 +1379,7 @@
 				RDSNPTFR /* TithePrimitivesPinTests.swift */,
 				DBGTFR01 /* DebugScreenRouterPinTests.swift */,
 				HMIDTSFR /* HomeIdleScreenPinTests.swift */,
+				GTSCTSFR /* GateScreenTimeScreenPinTests.swift */,
 				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
 				C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
@@ -1998,6 +2004,7 @@
 				RDSNTSBF /* TitheTermsSheet.swift in Sources */,
 				RDSNTBBF /* TitheTabBar.swift in Sources */,
 				HMIDSCBF /* HomeIdleScreen.swift in Sources */,
+				GTSCSCBF /* GateScreenTimeScreen.swift in Sources */,
 				DBGRBF01 /* DebugScreenRouter.swift in Sources */,
 				DBGFBF01 /* ScreenFixtures.swift in Sources */,
 			);
@@ -2122,6 +2129,7 @@
 				RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */,
 				DBGTBF01 /* DebugScreenRouterPinTests.swift in Sources */,
 				HMIDTSBF /* HomeIdleScreenPinTests.swift in Sources */,
+				GTSCTSBF /* GateScreenTimeScreenPinTests.swift in Sources */,
 				D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */,
 				D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,

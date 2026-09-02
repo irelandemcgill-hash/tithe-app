@@ -52,6 +52,17 @@ struct DebugScreenRouter: View {
         /// Task 6: `homeIdle` rebuilt for real from `Tithe/Components/Redesign/` primitives —
         /// see `Tithe/Screens/Redesign/HomeIdleScreen.swift`.
         case homeIdle
+        /// Phase 1 (Cold Start): the app's SHIPPED `SplashView` (`Tithe/Screens/SplashView.swift`),
+        /// already wired into the real launch sequence in `TitheApp.swift`. Routing here does
+        /// NOT touch that call site or any launch-sequencing logic — it only reuses the same
+        /// pure, side-effect-free view from a second, debug-only call site. See the Phase 1
+        /// report for the boundary trace.
+        case splash
+        /// Phase 1 (Cold Start): `Tithe/Screens/Redesign/GateScreenTimeScreen.swift` — the
+        /// Screen Time re-authorization STATE screen. Router-only (see that file's own BOUNDARY
+        /// note): `HomeView`'s real `.shieldFailure` state still renders the pre-existing
+        /// `HomeRepairHero`, unchanged.
+        case gateScreenTime
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -69,6 +80,10 @@ struct DebugScreenRouter: View {
         switch node {
         case .homeIdle:
             return .homeIdle
+        case .splash:
+            return .splash
+        case .gateScreenTime:
+            return .gateScreenTime
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -86,6 +101,10 @@ struct DebugScreenRouter: View {
                 reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
                 comparisonLabel: ScreenFixtures.reclaimedComparisonLabel
             )
+        case .splash:
+            SplashView()
+        case .gateScreenTime:
+            GateScreenTimeScreen()
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
         }

@@ -33,6 +33,16 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertEqual(DebugScreenRouter.resolve("homeIdle"), .homeIdle)
     }
 
+    /// Phase 1 (Cold Start).
+    func testSplashResolvesToItsOwnCase() {
+        XCTAssertEqual(DebugScreenRouter.resolve("splash"), .splash)
+    }
+
+    /// Phase 1 (Cold Start).
+    func testGateScreenTimeResolvesToItsOwnCase() {
+        XCTAssertEqual(DebugScreenRouter.resolve("gateScreenTime"), .gateScreenTime)
+    }
+
     /// A real, known-but-not-yet-rebuilt node id — distinct from homeIdle — resolves to the
     /// honest placeholder, carrying its own id through.
     func testKnownNonHomeIdleNodeResolvesToNotYetRebuiltWithItsOwnId() {
@@ -140,6 +150,59 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertTrue(caseBody.contains("ScreenFixtures.dateLabel"))
         XCTAssertTrue(caseBody.contains("ScreenFixtures.reclaimedThisMonth.label"))
         XCTAssertTrue(caseBody.contains("ScreenFixtures.reclaimedComparisonLabel"))
+    }
+
+    // MARK: - 7 · Router mapping (Phase 1) — splash and gateScreenTime route to their real screens
+
+    /// `splash` constructs the app's SHIPPED `SplashView` (not a placeholder, not a duplicate
+    /// screen) — the boundary trace for why this is a safe, zero-behavior-change addition lives
+    /// in `GateScreenTimeScreen.swift`'s and the Phase 1 report's own notes.
+    func testSplashCaseRoutesToTheShippedSplashView() throws {
+        let source = try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift")
+        guard let bodyStart = source.range(of: "var body: some View {") else {
+            XCTFail("expected `var body: some View {` in DebugScreenRouter.swift")
+            return
+        }
+        let bodySource = source[bodyStart.upperBound...]
+        guard let caseRange = bodySource.range(of: "case .splash:"),
+              let nextCaseRange = bodySource.range(of: "case .gateScreenTime:", range: caseRange.upperBound..<bodySource.endIndex)
+        else {
+            XCTFail("expected `case .splash:` followed by `case .gateScreenTime:` in DebugScreenRouter.body")
+            return
+        }
+        let caseBody = stripComments(bodySource[caseRange.upperBound..<nextCaseRange.lowerBound])
+        XCTAssertTrue(caseBody.contains("SplashView()"))
+    }
+
+    /// `gateScreenTime` constructs `GateScreenTimeScreen` — router-only per that file's own
+    /// BOUNDARY note, never `HomeView`/`HomeRepairHero`.
+    func testGateScreenTimeCaseRoutesToTheRealScreen() throws {
+        let source = try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift")
+        guard let bodyStart = source.range(of: "var body: some View {") else {
+            XCTFail("expected `var body: some View {` in DebugScreenRouter.swift")
+            return
+        }
+        let bodySource = source[bodyStart.upperBound...]
+        guard let caseRange = bodySource.range(of: "case .gateScreenTime:"),
+              let nextCaseRange = bodySource.range(of: "case .notYetRebuilt", range: caseRange.upperBound..<bodySource.endIndex)
+        else {
+            XCTFail("expected `case .gateScreenTime:` followed by `case .notYetRebuilt` in DebugScreenRouter.body")
+            return
+        }
+        let caseBody = stripComments(bodySource[caseRange.upperBound..<nextCaseRange.lowerBound])
+        XCTAssertTrue(caseBody.contains("GateScreenTimeScreen()"))
+    }
+
+    /// Shared helper: strip trailing `//` comments per line before a `.contains` check, so a
+    /// mutant that leaves old code in a comment still fails the pin (same gap
+    /// `testHomeIdleCaseRoutesToTheRealScreen`'s own doc comment documents catching live).
+    private func stripComments(_ text: Substring) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> Substring in
+                if let commentRange = line.range(of: "//") { return line[line.startIndex..<commentRange.lowerBound] }
+                return line
+            }
+            .joined(separator: "\n")
     }
 
     // MARK: - 5 · #if DEBUG fence — source scan
