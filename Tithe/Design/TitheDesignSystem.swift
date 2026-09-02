@@ -502,6 +502,27 @@ enum TitheColors {
     /// Warning/consequence text on a dark ground. Oxblood at full strength is
     /// unreadable there; this is the brand rouge lifted to carry AA on espresso.
     static let immersiveDestructive = Color(hex: "E8908F")
+
+    // MARK: - Redesign grounds (Sept 2026) — 02-TOKENS §2, values read from the
+    // prototype source verbatim. `ground` intentionally reuses `espressoDeep`'s
+    // hex (1E1515) under a new semantic name — the prototype calls out the app
+    // default dark ground on its own terms, and the design linter
+    // (.claude/hooks/tithe-design-linter.sh) has no duplicate-hex check, only a
+    // hardcoded-`Color(hex:)`-outside-this-file guard, so the alias is inert
+    // for lint purposes. Precedent for a deliberate same-hex alias in this file:
+    // `deepOlive`/`onboardingDark` already alias `espressoDeep` (line 84/98),
+    // though those reference the constant rather than re-declaring the literal;
+    // this block matches 02-TOKENS' literal form instead, per the verbatim
+    // instruction.
+    static let ground       = Color(hex: "1E1515")  // app default dark ground (== espressoDeep)
+    static let groundTile   = Color(hex: "241A18")  // unselected path tile, used at 0.92 alpha
+    static let scrimBase    = Color(hex: "140E0C")  // photo scrim gradient base
+    static let paper        = Color(hex: "FAF8F0")  // warm paper ground (light screens)
+    static let creamInk     = Color(hex: "F1F1EB")  // primary text on dark grounds
+    static let statementInk = Color(hex: "F5F1EA")  // statement headlines and block titles
+    static let inkLightMode = Color(hex: "2B1F14")  // primary text on paper/bone
+    static let insightSlate = Color(hex: "1F2A31")  // Clarity insight surface
+    static let pendingGold  = Color(hex: "E3C87E")  // transfer pending eyebrow / value
 }
 
 // MARK: - Typography Tokens
@@ -612,13 +633,40 @@ struct TitheTypography {
 
     // Body — Inter Regular (interface font, 18pt optical cut).
     static let bodyLarge = Font.custom(Face.roman, size: 18, relativeTo: .body)
-    static let bodyMedium = Font.custom(Face.roman, size: 16, relativeTo: .body)
+    /// "Record cell label" (02-TOKENS §3). UPDATED 2026-09-02 — table wins per
+    /// the redesign token-conflict resolution policy: was `size: 16`; the
+    /// table specifies Roman 17pt (face unchanged, size only). `relativeTo`
+    /// unchanged. KNOWN BLAST RADIUS (grep, 2026-09-02): 28 existing call
+    /// sites (Theme.swift, PresetsManagementView, LedgerView,
+    /// AuditHistoryView, AuditCheckInView, SessionHistoryView, AddHabitSheet,
+    /// HomeView, SignInView, ScheduleMonthView, +18 more) — none are redesign
+    /// screens and none have been visually re-verified against a reference
+    /// PNG. Flagged for founder/dispatcher review in the Phase 0 Task 2
+    /// report; `BrandFontTests.characterizationTable` updated in this commit.
+    static let bodyMedium = Font.custom(Face.roman, size: 17, relativeTo: .body)
     static let bodySmall = Font.custom(Face.roman, size: 16, relativeTo: .subheadline)  // 16 = brand body minimum
     static let bodyXSmall = Font.custom(Face.roman, size: 14, relativeTo: .footnote)
 
     // Labels + Captions — Inter Regular.
-    static let labelLarge = Font.custom(Face.roman, size: 17, relativeTo: .callout)
-    static let labelMedium = Font.custom(Face.roman, size: 15, relativeTo: .subheadline)
+    /// "Choice name, settle title" (02-TOKENS §3). UPDATED 2026-09-02 — table
+    /// wins: was `Font.custom(Face.roman, size: 17, relativeTo: .callout)`;
+    /// the table specifies Medium 19pt. `relativeTo` unchanged. KNOWN BLAST
+    /// RADIUS (grep, 2026-09-02): 6 existing call sites (SignInView,
+    /// CommunityFeedView, ScheduleOverviewRow, CommunityPieceReaderView,
+    /// FitnessExitDecisionView, +1) — none re-verified visually. Flagged for
+    /// founder/dispatcher review; `BrandFontTests.characterizationTable`
+    /// updated in this commit.
+    static let labelLarge = Font.custom(Face.medium, size: 19, relativeTo: .callout)
+    /// "Terms value" (02-TOKENS §3). UPDATED 2026-09-02 — table wins: was
+    /// `Font.custom(Face.roman, size: 15, relativeTo: .subheadline)`; the
+    /// table specifies Medium 18pt. `relativeTo` unchanged. KNOWN BLAST
+    /// RADIUS (grep, 2026-09-02): 23 existing call sites
+    /// (PresetsManagementView, SettingsView, HomeView, AddHabitSheet,
+    /// HabitsView, SessionHistoryView, ScheduleDayView, CommunityFeedView,
+    /// CommunityView, InviteLinkView, +13 more) — none re-verified visually.
+    /// Flagged for founder/dispatcher review; `BrandFontTests.characterizationTable`
+    /// updated in this commit.
+    static let labelMedium = Font.custom(Face.medium, size: 18, relativeTo: .subheadline)
     static let labelSmall = Font.custom(Face.roman, size: 14, relativeTo: .footnote)
     static let labelXSmall = Font.custom(Face.roman, size: 13, relativeTo: .footnote)
     static let captionLarge = Font.custom(Face.roman, size: 12, relativeTo: .caption)
@@ -766,6 +814,59 @@ struct TitheTypography {
     /// Vignette notification meta ("now") — comp SF 11.
     static let flowMockMeta = Font.custom(Face.roman, size: 11, relativeTo: .caption2)
 
+    // MARK: - Redesign type scale (Sept 2026) — 02-TOKENS §3, swift block verbatim
+    //
+    // The exact set the prototype uses. Do not interpolate new sizes.
+
+    static let amountFigure      = Font.custom(Face.bold,   size: 88, relativeTo: .largeTitle)
+    static let clockFigure       = Font.custom(Face.bold,   size: 76, relativeTo: .largeTitle)
+    static let heroFigure        = Font.custom(Face.bold,   size: 68, relativeTo: .largeTitle)
+    static let displayHeadline   = Font.custom(Face.bold,   size: 44, relativeTo: .title)
+    static let statementHeadline = Font.custom(Face.bold,   size: 38, relativeTo: .title)
+    static let headlineBold      = Font.custom(Face.bold,   size: 34, relativeTo: .title)
+    static let blockTitle        = Font.custom(Face.bold,   size: 22, relativeTo: .title3)
+    static let subLarge          = Font.custom(Face.roman,  size: 19, relativeTo: .body)
+    static let ctaLabel          = Font.custom(Face.bold,   size: 17, relativeTo: .body)
+    static let microLabel        = Font.custom(Face.accent, size: 11, relativeTo: .caption)
+    static let microValue        = Font.custom(Face.accent, size: 12, relativeTo: .caption)
+
+    // MARK: Redesign type scale — remaining §3 table rows (not in the verbatim
+    // swift block; `relativeTo` not specified by 02-TOKENS for these three, so
+    // it is chosen here by the same size→TextStyle mapping `Focus.style(for:)`
+    // already uses elsewhere in this file (25≤size<31 → .title, 21≤size<25 →
+    // .title2, size<21 → .title3), for consistency with the rest of the ramp.
+
+    /// Card price / deck value — 02-TOKENS §3 "Card price / deck value", Bold 26.
+    static let priceFigure = Font.custom(Face.bold, size: 26, relativeTo: .title)
+    /// Clock cell value — 02-TOKENS §3 "Clock cell value", Medium 24.
+    static let cellFigure = Font.custom(Face.medium, size: 24, relativeTo: .title2)
+    /// Step text, deal sentence — 02-TOKENS §3 gives a 20–21 range for this one
+    /// role ("Step text, deal sentence | Medium | 20–21"); the token fixes 20pt
+    /// as the base value. A call site needing the 21pt "deal sentence" variant
+    /// applies its own `.font(.custom(Face.medium, size: 21, relativeTo: .title2))`
+    /// until the handoff resolves the range to two named tokens.
+    static let stepBody = Font.custom(Face.medium, size: 20, relativeTo: .title3)
+
+    // MARK: Redesign tracking values (pt) — 02-TOKENS §3: "SwiftUI takes
+    // tracking in points, not em: tracking(size × em)." Computed size × em for
+    // every redesign token above; apply with `.tracking()` at the call site.
+    enum RedesignTracking {
+        static let amountFigure: CGFloat = -3.96      // 88 × -0.045
+        static let clockFigure: CGFloat = -3.42       // 76 × -0.045
+        static let heroFigure: CGFloat = -3.06        // 68 × -0.045
+        static let displayHeadline: CGFloat = -1.672  // 44 × -0.038
+        static let statementHeadline: CGFloat = -1.444 // 38 × -0.038 (doc's own worked example)
+        static let headlineBold: CGFloat = -1.02      // 34 × -0.030
+        static let priceFigure: CGFloat = -0.676      // 26 × -0.026
+        static let cellFigure: CGFloat = -0.624       // 24 × -0.026
+        static let blockTitle: CGFloat = -0.44        // 22 × -0.020
+        static let stepBody: CGFloat = -0.40          // 20 × -0.020
+        static let subLarge: CGFloat = -0.285         // 19 × -0.015
+        static let ctaLabel: CGFloat = 0.34           // 17 × 0.02
+        static let microLabel: CGFloat = 2.42         // 11 × 0.22 (doc's own worked example)
+        static let microValue: CGFloat = 1.92         // 12 × 0.16
+    }
+
     // MARK: - Token registry
     //
     // ⚠️ APPEND WHEN YOU ADD A TOKEN. The suite walks these arrays to prove no
@@ -814,6 +915,13 @@ struct TitheTypography {
         ("flowMockDate", flowMockDate), ("flowMockTime", flowMockTime),
         ("flowMockTitle", flowMockTitle), ("flowMockBody", flowMockBody),
         ("flowMockMeta", flowMockMeta),
+        // Redesign type scale (Sept 2026) — 02-TOKENS §3.
+        ("amountFigure", amountFigure), ("clockFigure", clockFigure),
+        ("heroFigure", heroFigure), ("displayHeadline", displayHeadline),
+        ("statementHeadline", statementHeadline), ("headlineBold", headlineBold),
+        ("blockTitle", blockTitle), ("subLarge", subLarge), ("ctaLabel", ctaLabel),
+        ("microLabel", microLabel), ("microValue", microValue),
+        ("priceFigure", priceFigure), ("cellFigure", cellFigure), ("stepBody", stepBody),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not
@@ -1075,6 +1183,10 @@ enum TitheDark {
 // at the 11pt equivalent. The layout-fitting AX cap for display figures is
 // per-screen work (later tasks) — this token only fixes the scaling curve, not
 // the ceiling.
+//
+// FROZEN 2026-09-02 — CL-2 transcribed the prototype's fallback font; the
+// redesign scale is TitheTypography (Neue Haas). No new consumers; retired
+// screen-by-screen as phases rebuild. Register §M.
 enum TitheType {
 
     /// Helvetica Neue PostScript names actually installed on iOS — no
@@ -1320,6 +1432,16 @@ enum TitheSpacing {
     static let onboardingHorizontal: CGFloat = 40
     static let onboardingBottom: CGFloat = 60
 
+    // MARK: Redesign (Sept 2026) — 02-TOKENS §4. `sm`/`lg`/`xxxl` above
+    // already match the table's tight/default/section stack gaps (8/16/32)
+    // — verified 2026-09-02, no change needed there.
+    /// Screen gutter, default screens.
+    static let gutter: CGFloat = 34
+    /// Screen gutter, dense/utility screens.
+    static let gutterDense: CGFloat = 24
+    /// Content bottom inset.
+    static let contentBottom: CGFloat = 38
+
     // MARK: Corner Radii (forwarded from TitheRadius for compatibility)
 
     static var radiusSm: CGFloat { TitheRadius.sm }
@@ -1357,6 +1479,16 @@ enum TitheRadius {
     /// Emphasized card radius for the recommended/selected card in a set
     /// (e.g. the recommended paywall plan). Replaces raw `18`.
     static let cardEmphasis: CGFloat = 18
+
+    // MARK: Redesign (Sept 2026) — 02-TOKENS §4. `card` (16) and `circle`
+    // (9999, used as the CTA radius) already match the table — verified
+    // 2026-09-02, no change needed there.
+    /// Block / path cell radius.
+    static let block: CGFloat = 18
+    /// Plan card radius.
+    static let cardLarge: CGFloat = 22
+    /// Exit deck card radius.
+    static let deck: CGFloat = 24
 
     // MARK: Suede CTA generations (design reference 2026-06)
     /// Act-1 / photo-screen CTA: rectangular, h58.
@@ -1573,9 +1705,16 @@ enum TitheOpacity {
     /// Light wash — selection backgrounds, inactive states.
     static let light: Double = 0.15
 
-    /// Faint but present — subtle fills/overlays that need more body than
-    /// `light`. Tokenizes the raw `0.2` that recurred across views.
-    static let faint: Double = 0.2
+    /// RENAMED 2026-09-02 (02-TOKENS §2 name collision): 02-TOKENS defines a
+    /// NEW `faint` role at 0.58 (the redesign's ink-opacity ladder — see
+    /// below) which collides with this pre-redesign name. This constant
+    /// preserves the exact pre-redesign value (0.2, "subtle fills/overlays
+    /// that need more body than `light`") under a new name so its one
+    /// surviving call site (`HabitsView.swift:188`, the expanded-row
+    /// indicator fill) keeps rendering byte-identically; that call site was
+    /// repointed to `faintPreRedesign` in this same commit. Do not add new
+    /// call sites — use `faint` (0.58) for redesign work.
+    static let faintPreRedesign: Double = 0.2
 
     /// Softer than `medium`, audible but distinctly subordinate. Used for
     /// secondary text that is softer than `heavy` body copy but more
@@ -1609,6 +1748,42 @@ enum TitheOpacity {
 
     /// Fully opaque.
     static let full: Double = 1.0
+
+    // MARK: - Redesign ink-opacity ladder (Sept 2026) — 02-TOKENS §2
+    //
+    // The prototype's actual alphas. NOT symmetric between dark and light
+    // grounds: 0.58 cream on espresso clears 6:1, while 0.58 espresso on
+    // paper is only 3.98:1, so the light-mode values are deliberately
+    // heavier (the `*Light` pair below). See the `faint` name-collision note
+    // above `faintPreRedesign` — this `faint` is the NEW redesign value.
+
+    /// Soft — supporting sentence, secondary CTA (on `creamInk`).
+    static let soft: Double = 0.66
+    /// Faint — labels, footnotes, captions (on `creamInk`). NOT the
+    /// pre-redesign `faint` value (0.2) — see `faintPreRedesign`.
+    static let faint: Double = 0.58
+    /// Statement sub.
+    static let statementSub: Double = 0.76
+    /// Hairline / divider.
+    static let hairline: Double = 0.14
+    /// Hairline strong — selector ring, stepper border.
+    static let hairlineStrong: Double = 0.30
+    /// Cell fill.
+    static let cellFill: Double = 0.06
+    /// Soft, light-mode pair (on `inkLightMode`).
+    static let softLight: Double = 0.70
+    /// Faint, light-mode pair (on `inkLightMode`).
+    static let faintLight: Double = 0.68
+
+    // MARK: - Redesign button opacities (Sept 2026) — 02-TOKENS §5
+    //
+    // `light` (0.15) above already matches the Outline (on dark) border alpha
+    // — verified 2026-09-02, reused as-is, no new token needed for that row.
+
+    /// Quiet (secondary) button ink alpha — `creamInk @ 0.78`.
+    static let quietButtonInk: Double = 0.78
+    /// Outline (on paper) button border alpha — `espressoDeep @ 0.14`.
+    static let outlineBorderPaper: Double = 0.14
 }
 
 // MARK: - Shadow Tokens
@@ -1664,12 +1839,49 @@ enum TitheShadowLevel {
 
 enum TitheLayout {
     /// Apple HIG minimum tap target. All interactive elements must meet this.
+    /// Matches 02-TOKENS §4's "Min tap target 44" row — verified 2026-09-02,
+    /// no change needed.
     static let minTapTarget: CGFloat = 44
 
     /// Hairline stroke for card borders and dividers. Tokenizes the 0.5 the
     /// Community surfaces already draw inline; new code uses this token
     /// (existing 0.5 call sites migrate opportunistically, not in bulk).
     static let hairline: CGFloat = 0.5
+
+    // MARK: - Redesign layout constants (Sept 2026) — 02-TOKENS §4
+
+    /// CTA height.
+    static let ctaHeight: CGFloat = 58
+    /// Amount stepper height. Sanctioned exception: steppers are 52pt
+    /// OUTLINE buttons, not 58pt filled pills — do not "fix" to `ctaHeight`.
+    static let stepperHeight: CGFloat = 52
+    /// Rating pill height.
+    static let pillHeight: CGFloat = 40
+    /// Content top inset — default screens.
+    static let contentTopDefault: CGFloat = 124
+    /// Content top inset — centered layout.
+    static let contentTopCentered: CGFloat = 142
+    /// Content top inset — low (bottom-anchored) layout.
+    static let contentTopLow: CGFloat = 583
+    /// Shield panel CTA width. Sanctioned exception: 272pt wide, NOT full
+    /// width like every other CTA — do not "fix" to fill the gutter.
+    static let shieldCTAWidth: CGFloat = 272
+}
+
+// MARK: - Redesign button motion (Sept 2026) — 02-TOKENS §5
+//
+// "Press: brightness(0.96) and a 1pt settle." Named constants for Task 3's
+// primitives (TithePillButton etc.) to consume instead of hand-rolled
+// literals. This enum holds motion values only; the fill/ink/border pairs
+// per button style resolve to existing color + `TitheOpacity` tokens
+// (`skye`/`espressoDeep`/`creamInk`/`rouge`, `TitheOpacity.quietButtonInk`,
+// `.light`, `.outlineBorderPaper`) rather than a parallel token set.
+enum TitheButtonMotion {
+    /// Press-state brightness multiplier, passed to SwiftUI's
+    /// `.brightness()` — the doc's "brightness(0.96)".
+    static let pressBrightness: Double = 0.96
+    /// Press-state vertical settle, in points — the doc's "a 1pt settle".
+    static let pressSettle: CGFloat = 1
 }
 
 // MARK: - Accessibility

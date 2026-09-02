@@ -185,7 +185,10 @@ struct HabitsView: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 1)
-                            .fill(isExpanded ? TitheColors.accentForeground.opacity(TitheOpacity.faint) : TitheColors.divider)
+                            // 2026-09-02: TitheOpacity.faint was repointed to the redesign's
+                            // ink-opacity ladder (0.58, 02-TOKENS §2); this site keeps its
+                            // pre-redesign rendering via .faintPreRedesign (0.2, unchanged).
+                            .fill(isExpanded ? TitheColors.accentForeground.opacity(TitheOpacity.faintPreRedesign) : TitheColors.divider)
                             .frame(height: 2)
                         RoundedRectangle(cornerRadius: 1)
                             .fill(isExpanded ? TitheColors.accentForeground : TitheColors.interactive)

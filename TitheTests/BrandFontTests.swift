@@ -88,11 +88,18 @@ final class BrandFontTests: XCTestCase {
         (name: "subtitleMedium", font: TitheTypography.subtitleMedium, face: Face.roman, size: 16, style: .subheadline),
         (name: "subtitleSmall", font: TitheTypography.subtitleSmall, face: Face.roman, size: 14, style: .footnote),
         (name: "bodyLarge", font: TitheTypography.bodyLarge, face: Face.roman, size: 18, style: .body),
-        (name: "bodyMedium", font: TitheTypography.bodyMedium, face: Face.roman, size: 16, style: .body),
+        // UPDATED 2026-09-02 (02-TOKENS §3): was Face.roman/16/.body (size
+        // only). See the dated doc comment at TitheTypography.bodyMedium.
+        (name: "bodyMedium", font: TitheTypography.bodyMedium, face: Face.roman, size: 17, style: .body),
         (name: "bodySmall", font: TitheTypography.bodySmall, face: Face.roman, size: 16, style: .subheadline),
         (name: "bodyXSmall", font: TitheTypography.bodyXSmall, face: Face.roman, size: 14, style: .footnote),
-        (name: "labelLarge", font: TitheTypography.labelLarge, face: Face.roman, size: 17, style: .callout),
-        (name: "labelMedium", font: TitheTypography.labelMedium, face: Face.roman, size: 15, style: .subheadline),
+        // UPDATED 2026-09-02 (02-TOKENS §3, redesign token-conflict resolution
+        // policy — table wins): was Face.roman/17/.callout. See the dated doc
+        // comment at TitheTypography.labelLarge for the blast-radius note.
+        (name: "labelLarge", font: TitheTypography.labelLarge, face: Face.medium, size: 19, style: .callout),
+        // UPDATED 2026-09-02 (02-TOKENS §3): was Face.roman/15/.subheadline.
+        // See the dated doc comment at TitheTypography.labelMedium.
+        (name: "labelMedium", font: TitheTypography.labelMedium, face: Face.medium, size: 18, style: .subheadline),
         (name: "labelSmall", font: TitheTypography.labelSmall, face: Face.roman, size: 14, style: .footnote),
         (name: "labelXSmall", font: TitheTypography.labelXSmall, face: Face.roman, size: 13, style: .footnote),
         (name: "captionLarge", font: TitheTypography.captionLarge, face: Face.roman, size: 12, style: .caption),
@@ -156,6 +163,21 @@ final class BrandFontTests: XCTestCase {
         (name: "Handoff.ctaLabel", font: TitheTypography.Handoff.ctaLabel, face: Face.medium, size: 13, style: .caption),
         (name: "Handoff.thresholdAction", font: TitheTypography.Handoff.thresholdAction, face: Face.accent, size: 19, style: .body),
         (name: "Handoff.thresholdMinor", font: TitheTypography.Handoff.thresholdMinor, face: Face.accent, size: 17, style: .callout),
+        // Redesign type scale (Sept 2026) — 02-TOKENS §3.
+        (name: "amountFigure", font: TitheTypography.amountFigure, face: Face.bold, size: 88, style: .largeTitle),
+        (name: "clockFigure", font: TitheTypography.clockFigure, face: Face.bold, size: 76, style: .largeTitle),
+        (name: "heroFigure", font: TitheTypography.heroFigure, face: Face.bold, size: 68, style: .largeTitle),
+        (name: "displayHeadline", font: TitheTypography.displayHeadline, face: Face.bold, size: 44, style: .title),
+        (name: "statementHeadline", font: TitheTypography.statementHeadline, face: Face.bold, size: 38, style: .title),
+        (name: "headlineBold", font: TitheTypography.headlineBold, face: Face.bold, size: 34, style: .title),
+        (name: "blockTitle", font: TitheTypography.blockTitle, face: Face.bold, size: 22, style: .title3),
+        (name: "subLarge", font: TitheTypography.subLarge, face: Face.roman, size: 19, style: .body),
+        (name: "ctaLabel", font: TitheTypography.ctaLabel, face: Face.bold, size: 17, style: .body),
+        (name: "microLabel", font: TitheTypography.microLabel, face: Face.accent, size: 11, style: .caption),
+        (name: "microValue", font: TitheTypography.microValue, face: Face.accent, size: 12, style: .caption),
+        (name: "priceFigure", font: TitheTypography.priceFigure, face: Face.bold, size: 26, style: .title),
+        (name: "cellFigure", font: TitheTypography.cellFigure, face: Face.medium, size: 24, style: .title2),
+        (name: "stepBody", font: TitheTypography.stepBody, face: Face.medium, size: 20, style: .title3),
     ]
 
     /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,
@@ -288,7 +310,7 @@ final class BrandFontTests: XCTestCase {
         XCTAssertNotEqual(TitheTypography.bodyLarge, TitheTypography.Handoff.bodyLarge,
                           "outer Roman 18/.body vs Handoff Roman 16.5/.body")
         XCTAssertNotEqual(TitheTypography.bodyMedium, TitheTypography.Handoff.bodyMedium,
-                          "outer ROMAN 16/.body vs Handoff MEDIUM 15/.body — different face AND size")
+                          "outer ROMAN 17/.body (updated 2026-09-02, 02-TOKENS §3) vs Handoff MEDIUM 15/.body — different face AND size")
         XCTAssertNotEqual(TitheTypography.bodySmall, TitheTypography.Handoff.bodySmall,
                           "outer Roman 16/.subheadline vs Handoff Roman 13.5/.footnote")
     }
