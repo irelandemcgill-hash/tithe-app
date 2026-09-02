@@ -1182,8 +1182,12 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1383
+MIN_IOS_TESTS=1394
 MIN_BACKEND_TESTS=99
+# 2026-09-02 redesign Phase 1 (Cold Start — splash, gateScreenTime): +11 net-new
+#   (4 DebugScreenRouterPinTests router-mapping pins for splash/gateScreenTime,
+#   7 GateScreenTimeScreenPinTests copy/structural pins). xcresulttool test-results
+#   summary: 1394 total (1390 passed, 4 skipped, 0 failed). Floor 1383 -> 1394.
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
 # 2026-08-31 audit-deltas (T1-T3: manifesto CTA, ledger tone neutralization,
