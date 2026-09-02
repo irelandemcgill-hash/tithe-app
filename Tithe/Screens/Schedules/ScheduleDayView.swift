@@ -3,6 +3,13 @@ import SwiftData
 
 // MARK: - ScheduleDayView (mid-fi board 01B — day time-blocks + week strip)
 //
+// UNREFERENCED as of task 12 (MONTH → WEEK rebuild): ScheduleMonthView's
+// week board now shows the selected day's agenda inline instead of pushing
+// here (grepped — no call site remains anywhere in the target). Left in
+// place rather than deleted (outside this task's file list); disclosed for
+// the refactor-cleaner queue rather than silently carried. Compiles and
+// behaves as before if something re-adopts it.
+//
 // OUTLINE for the Tuesday demo. A single day's schedule: the boards' 7-day
 // week strip as the header (one treatment covers the "week overview"
 // inventory row — tapping a strip day switches the displayed date), the

@@ -499,7 +499,8 @@ struct TitheApp: App {
                         }
                     } schedule: {
                         // Schedule tab (designer boards, Schedule Active) —
-                        // month-view home; ScheduleListView remains the
+                        // week-view home as of task 12 (MONTH → WEEK
+                        // rebuild, J.3); ScheduleListView remains the
                         // secondary list surface reachable from settings.
                         //
                         // `isStoreUnreadable` is the §19.2 register's real

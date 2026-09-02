@@ -1168,27 +1168,43 @@ enum CopyBank {
         /// Denied sheet quiet dismiss.
         static let deniedDismiss = "Not now"
 
-        // Schedule tab permission banner (UI spec §19.3) — the SAME
-        // condition as the denied sheet above (sync is on, OS-level access
-        // has since been revoked), stated for the tab surface. A BANNER
-        // above the working board, not a takeover (reviewer ruling: the tab
-        // renders SwiftData schedules, and calendar access governs a
-        // different feature). ONE copy source: the banner's title is
-        // `deniedTitle` and its action is `deniedPrimary`, shared with the
-        // sheet; only this body line is tab-specific. The comp (Tithe
-        // Tabs.dc.html, calBlocked) says "Tithe needs calendar access to
-        // shield your events." — our mechanic starts sessions from events
-        // rather than shielding the events themselves, so the line states
-        // what actually stops.
+        // Schedule tab permission TAKEOVER (task 12, J.3 — 2026-09-02). The
+        // SAME condition as the denied sheet above (sync is on, OS-level
+        // access has since been revoked), stated for the tab surface.
+        //
+        // SUPERSEDED RULING, kept for the record rather than deleted: this
+        // was previously a BANNER over the working board, not a takeover,
+        // per a reviewer ruling that the tab renders SwiftData schedules
+        // (not calendar events) and calendar access governs a different
+        // feature, so blocking the board denied a fact-check the member did
+        // not need. J.3 is the plan's explicit, later authority for this
+        // task and overrides that ruling for PRESENTATION (banner →
+        // full-screen takeover matching the comp's calBlocked markup); it
+        // does not relitigate the reviewer's underlying data point, which
+        // is still true post-rebuild (the week grid below is still
+        // FocusSchedule-derived, not EventKit-derived) — see task-12-report
+        // for the disclosed tension. ONE copy source either way: the
+        // takeover's title is `deniedTitle` and its action is
+        // `deniedPrimary`, shared with the sheet; only this body line is
+        // tab-specific. The comp (Tithe Tabs.dc.html, calBlocked) says
+        // "Tithe needs calendar access to shield your events." — our
+        // mechanic starts sessions from events rather than shielding the
+        // events themselves, so the line states what actually stops (this
+        // divergence from the comp's literal wording is unchanged by J.3 —
+        // J.3 governs the takeover/banner choice, not this accuracy fix).
         // pending review
 
-        /// Schedule tab permission-banner body — condition, then BOTH paths
-        /// out: allow access again, or turn the sync off if the revocation
-        /// was deliberate (the member who revoked on purpose needs a stated
-        /// exit, not a permanent banner). Never blaming, never pleading.
-        /// "Sync with Calendar" is `syncToggleLabel` verbatim; "Tithe's
-        /// Settings" because "iPhone Settings" is already claimed earlier in
-        /// the sentence.
+        /// Schedule tab permission-takeover body — condition, then BOTH
+        /// paths out: allow access again, or turn the sync off if the
+        /// revocation was deliberate (the member who revoked on purpose
+        /// gets a stated exit, not a dead end). Never blaming, never
+        /// pleading. "Sync with Calendar" is `syncToggleLabel` verbatim;
+        /// "Tithe's Settings" because "iPhone Settings" is already claimed
+        /// earlier in the sentence. Also the primary way this full-screen
+        /// surface avoids being a trap: `deniedPrimary` opens Settings.app
+        /// for real, and this line spells out the second exit in words —
+        /// see ScheduleMonthView.permissionTakeover's own note on why the
+        /// surface cannot trap a member who declines forever.
         static let scheduleTabDeniedBody = "Calendar sync is on, but calendar access is off in iPhone Settings. Sessions from your calendar can't start until it's allowed again — or turn off Sync with Calendar in Tithe's Settings."
 
         // Session history — witness register, no celebration.
@@ -1202,9 +1218,13 @@ enum CopyBank {
     // MARK: - Schedule Tab States
     //
     // ScheduleMonthView's three-state register (UI spec §19: unreadable >
-    // empty > normal; the comp's fourth state, permission-needed, demoted
-    // to a banner over the working board — reviewer ruling, copy in
-    // `CalendarSync` above). `empty` and `unreadable` are two DIFFERENT
+    // empty > normal; the comp's fourth state, permission-needed, is a
+    // full-screen takeover as of task 12 (J.3) — copy in `CalendarSync`
+    // above. Was a banner over the working board per an earlier reviewer
+    // ruling; J.3 is the plan's later, explicit authority and reverses the
+    // PRESENTATION only — see the dated note on `CalendarSync` above and
+    // task-12-report for the disclosed tension this reversal reopens).
+    // `empty` and `unreadable` are two DIFFERENT
     // facts and must never be collapsed — the same law `Ledger` above
     // legislates for tithe history:
     // an unreadable store decodes to zero schedules, so a screen that only

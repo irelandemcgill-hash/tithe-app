@@ -111,7 +111,10 @@ struct FriendStatus: Identifiable, Equatable {
 /// are mapped in CommunityFeedService (Timestamp → Date lives there so this
 /// file stays Foundation-only). `Hashable` (synthesized, all stored fields)
 /// exists for `navigationDestination(item:)` — the feed pushes a piece into
-/// CommunityPieceReaderView (same pattern as ScheduleMonthView.PushedDay).
+/// CommunityPieceReaderView (same `navigationDestination(item:)` pattern
+/// ScheduleMonthView's month-grid day-push used before task 12's MONTH →
+/// WEEK rebuild retired that push in favor of inline day selection —
+/// dated correction, the precedent named here no longer exists).
 struct CommunityPost: Identifiable, Equatable, Hashable, Decodable {
     let slug: String
     let title: String

@@ -208,13 +208,25 @@ final class ScheduleServiceTests: XCTestCase {
 // MARK: - ScheduleStateCopyTests
 //
 // The Schedule tab's three-state register (UI spec §19: unreadable > empty >
-// normal) plus the calendar-permission BANNER fact (a separate overlay over
-// the working board, never a screen state — reviewer ruling): the pure
-// selection function, the permission fact, the banner flag, the rule-line
-// grammar, and the copy pins that keep "empty" and "unreadable" two
-// different sentences. Lives in this file rather than its own — same
-// Schedule domain, and the project has no file-system-synchronized groups
-// (a new test file means hand-editing project.pbxproj in four sections).
+// normal) plus the calendar-permission TAKEOVER fact (task 12, J.3 — a
+// full-screen replacement of the board, not a screen state itself, and no
+// longer the banner overlay a since-superseded reviewer ruling shipped —
+// see the dated note on `CopyBank.CalendarSync`): the pure selection
+// function, the permission fact, the takeover flag, the rule-line grammar,
+// the week-board geometry (task 12: `gridHourRange`/`blockFrame`/
+// `hourMarks`/`ScheduleBoardCalendar.weekDates`), and the copy pins that
+// keep "empty" and "unreadable" two different sentences.
+//
+// DATED CORRECTION (task 12): the plan for this task asked for a NEW file
+// `TitheTests/ScheduleStateCopyTests.swift`. That class already existed
+// here, nested in this file, for the reason its own comment states below —
+// the project has no file-system-synchronized groups, so a genuinely new
+// file means hand-editing project.pbxproj across four sections (verified:
+// `grep -c PBXFileSystemSynchronizedRootGroup project.pbxproj` returns 0).
+// That constraint is unchanged, so this task EXPANDS the existing class in
+// place rather than risk a hand-edited pbxproj for zero functional
+// difference — the plan's "(new)" was a stale assumption, corrected here
+// rather than followed blindly, per this codebase's established practice.
 final class ScheduleStateCopyTests: XCTestCase {
 
     // MARK: - State selection (pure)
@@ -252,35 +264,37 @@ final class ScheduleStateCopyTests: XCTestCase {
         }
     }
 
-    // MARK: - The banner fact (pure)
+    // MARK: - The takeover fact (pure)
 
-    /// Calendar permission is an overlay over a working board, not a screen
-    /// state (reviewer ruling): the banner shows in BOTH normal and empty
-    /// when the permission fact holds, and never otherwise. The unreadable
-    /// cell was left open by the reviewer; absent is the documented choice —
-    /// the takeover already reports the graver fact (the screen cannot read
-    /// its own store), the board the banner belongs above is not rendered
-    /// there, and a calendar demand on top of that admission would rank the
-    /// lesser fact over the graver one.
-    func testCalendarPermissionBannerTable() {
+    /// Task 12 (J.3): calendar permission now drives a full-screen TAKEOVER
+    /// that REPLACES the board, not a banner overlaid above it. The flag
+    /// fires in BOTH normal and empty when the permission fact holds, and
+    /// never otherwise — unchanged truth table from the prior banner flag,
+    /// only the presentation changed (see `ScheduleMonthView.
+    /// permissionTakeover` and the dated note on `CopyBank.CalendarSync`).
+    /// The unreadable cell stays false, unchanged: the unreadable screen
+    /// already reports the graver fact (the store cannot be read), and a
+    /// calendar demand on top of that admission would rank the lesser fact
+    /// over the graver one.
+    func testShowsPermissionTakeoverTable() {
         typealias Row = (
             state: ScheduleMonthView.DisplayState, missing: Bool,
             expected: Bool, because: String
         )
         let rows: [Row] = [
             (.normal, true, true,
-             "permission missing over a working board is the banner's whole reason to exist"),
+             "permission missing over a working board is the takeover's whole reason to exist"),
             (.empty, true, true,
-             "the empty state keeps its Add CTA with the banner above it — suppressing the banner here hides the condition from exactly the first-run member the reviewer named"),
+             "the empty state's Add CTA is replaced by the takeover too — task 12/J.3 changed this from the prior banner's 'both show' behavior to 'takeover instead of the board', in both normal and empty"),
             (.unreadable, true, false,
-             "no banner over the unreadable takeover — the screen already reports the graver fact (documented choice)"),
-            (.normal, false, false, "permission held: no banner"),
-            (.empty, false, false, "permission held on empty: no banner"),
-            (.unreadable, false, false, "permission held on unreadable: no banner"),
+             "no takeover over the unreadable register — the screen already reports the graver fact (documented choice, unchanged)"),
+            (.normal, false, false, "permission held: no takeover"),
+            (.empty, false, false, "permission held on empty: no takeover"),
+            (.unreadable, false, false, "permission held on unreadable: no takeover"),
         ]
         for row in rows {
             XCTAssertEqual(
-                ScheduleMonthView.showsCalendarPermissionBanner(
+                ScheduleMonthView.showsPermissionTakeover(
                     displayState: row.state,
                     isCalendarPermissionMissing: row.missing
                 ),
@@ -290,17 +304,19 @@ final class ScheduleStateCopyTests: XCTestCase {
         }
 
         // Never when sync is off — composed through the permission fact the
-        // banner flag derives from: sync off means the fact is false
-        // whatever the OS says, so no banner however hard access is denied.
+        // takeover flag derives from: sync off means the fact is false
+        // whatever the OS says, so no takeover however hard access is
+        // denied. This is the mutant that guards against the takeover ever
+        // trapping a member who never opted into calendar sessions at all.
         XCTAssertFalse(
-            ScheduleMonthView.showsCalendarPermissionBanner(
+            ScheduleMonthView.showsPermissionTakeover(
                 displayState: .normal,
                 isCalendarPermissionMissing: ScheduleMonthView.isCalendarPermissionMissing(
                     syncEnabled: false,
                     authorizationStatus: .denied
                 )
             ),
-            "sync off: the member never asked for calendar sessions, so the banner must not show whatever the OS says"
+            "sync off: the member never asked for calendar sessions, so the takeover must not show whatever the OS says"
         )
     }
 
@@ -356,13 +372,15 @@ final class ScheduleStateCopyTests: XCTestCase {
                           "the schedule store and the tithe ledger are different stores; a shared sentence would claim the wrong thing is unreadable")
     }
 
-    /// The permission banner reuses the calendar-connection idiom Settings
+    /// The permission takeover reuses the calendar-connection idiom Settings
     /// already carries — ONE copy source. The title and action ARE the
     /// CalendarSync constants; only the body line is tab-specific, and it
     /// lives beside them, never in a second bank. The body carries BOTH
     /// exits: allow access again, or turn sync off — the member who revoked
-    /// deliberately gets a stated way out of a persistent banner.
-    func testPermissionBannerSharesTheSettingsCopySource() {
+    /// deliberately gets a stated way out of a full-screen surface, the same
+    /// discipline the prior banner carried (task 12/J.3 changed the
+    /// presentation, not this guarantee).
+    func testPermissionTakeoverSharesTheSettingsCopySource() {
         XCTAssertEqual(CopyBank.CalendarSync.deniedTitle, "Calendar access is off.")
         XCTAssertEqual(CopyBank.CalendarSync.deniedPrimary, "Open Settings")
         XCTAssertEqual(
@@ -398,6 +416,116 @@ final class ScheduleStateCopyTests: XCTestCase {
             CopyBank.ScheduleStates.ruleLine(names: ["Morning routine", "Deep work", "Gym"]),
             "Morning routine, Deep work and Gym are shielded automatically, every week.",
             "three names reproduce the comp's exact line — comma-separated, no Oxford comma before the 'and'"
+        )
+    }
+
+    // MARK: - Week-board geometry (task 12, pure)
+
+    /// `ScheduleBoardCalendar.weekDates` — Monday-first, 7 dates, offset by
+    /// whole weeks. Uses a fixed Wednesday reference so the assertion does
+    /// not depend on the day this test happens to run.
+    func testWeekDatesIsMondayFirstAndOffsets() {
+        let calendar = Calendar(identifier: .gregorian)
+        // 2026-08-12 is a Wednesday.
+        let reference = calendar.date(from: DateComponents(year: 2026, month: 8, day: 12))!
+
+        let thisWeek = ScheduleBoardCalendar.weekDates(offset: 0, referenceDate: reference, calendar: calendar)
+        XCTAssertEqual(thisWeek.count, 7, "a full Monday-first week")
+        XCTAssertEqual(
+            calendar.component(.day, from: thisWeek[0]), 10,
+            "Monday of the week containing Wed Aug 12 is Aug 10 — index 0 must be Monday, not the reference day itself"
+        )
+        XCTAssertEqual(calendar.component(.day, from: thisWeek[6]), 16, "index 6 is Sunday")
+
+        let nextWeek = ScheduleBoardCalendar.weekDates(offset: 1, referenceDate: reference, calendar: calendar)
+        XCTAssertEqual(calendar.component(.day, from: nextWeek[0]), 17, "offset 1 is exactly 7 days later")
+
+        let lastWeek = ScheduleBoardCalendar.weekDates(offset: -1, referenceDate: reference, calendar: calendar)
+        XCTAssertEqual(calendar.component(.day, from: lastWeek[0]), 3, "offset -1 is exactly 7 days earlier")
+    }
+
+    /// `ScheduleMonthView.gridHourRange` — the comp's 6 AM–10 PM default,
+    /// WIDENED (never narrowed) to include every real schedule's hours. The
+    /// clipping mutant this guards: a schedule outside 6–22 silently losing
+    /// its block off the top/bottom of the grid.
+    func testGridHourRangeWidensForOutOfDefaultSchedules() {
+        let calendar = Calendar(identifier: .gregorian)
+
+        let defaultRange = ScheduleMonthView.gridHourRange(schedules: [])
+        XCTAssertEqual(defaultRange.start, 6, "no schedules: the comp's own default start")
+        XCTAssertEqual(defaultRange.end, 22, "no schedules: the comp's own default end")
+
+        let lateNight = SchemaV4.FocusSchedule(
+            dayOfWeek: 2,
+            startTime: calendar.date(from: DateComponents(hour: 23, minute: 0))!,
+            endTime: calendar.date(from: DateComponents(hour: 23, minute: 45))!
+        )
+        let widened = ScheduleMonthView.gridHourRange(schedules: [lateNight])
+        XCTAssertGreaterThanOrEqual(
+            widened.end, 24,
+            "an 11 PM–11:45 PM schedule must not be clipped by a grid that stops at 10 PM — this is the exact regression a min/narrow mutant would reintroduce"
+        )
+
+        let earlyMorning = SchemaV4.FocusSchedule(
+            dayOfWeek: 2,
+            startTime: calendar.date(from: DateComponents(hour: 5, minute: 0))!,
+            endTime: calendar.date(from: DateComponents(hour: 5, minute: 30))!
+        )
+        let widenedStart = ScheduleMonthView.gridHourRange(schedules: [earlyMorning])
+        XCTAssertLessThanOrEqual(widenedStart.start, 5, "a 5 AM schedule widens the start earlier than the 6 AM default")
+
+        let typical = SchemaV4.FocusSchedule(
+            dayOfWeek: 2,
+            startTime: calendar.date(from: DateComponents(hour: 9, minute: 0))!,
+            endTime: calendar.date(from: DateComponents(hour: 10, minute: 0))!
+        )
+        let unwidened = ScheduleMonthView.gridHourRange(schedules: [typical])
+        XCTAssertEqual(unwidened.start, 6, "a schedule fully inside the default window never widens the start")
+        XCTAssertEqual(unwidened.end, 22, "a schedule fully inside the default window never widens the end")
+    }
+
+    /// `ScheduleMonthView.blockFrame` — pure vertical geometry. Pinned
+    /// against hand-computed values so an off-by-something in the
+    /// minutes/points conversion fails loudly rather than only looking
+    /// slightly wrong on a real device.
+    func testBlockFrameMatchesHandComputedGeometry() {
+        let calendar = Calendar(identifier: .gregorian)
+        let start = calendar.date(from: DateComponents(hour: 9, minute: 0))!
+        let end = calendar.date(from: DateComponents(hour: 12, minute: 30))!
+
+        let frame = ScheduleMonthView.blockFrame(
+            startTime: start, endTime: end, gridStartHour: 6, rowHeight: 19, calendar: calendar
+        )
+        // 9:00 is 3 hours after a 6 AM grid start: 3 * 19 = 57pt.
+        XCTAssertEqual(frame.top, 57, accuracy: 0.01)
+        // 3.5 hours at 19pt/hour = 66.5pt — above the 44pt tap floor, so
+        // the raw geometry (not the floor) must win here.
+        XCTAssertEqual(frame.height, 66.5, accuracy: 0.01)
+
+        let shortStart = calendar.date(from: DateComponents(hour: 21, minute: 30))!
+        let shortEnd = calendar.date(from: DateComponents(hour: 21, minute: 45))!
+        let shortFrame = ScheduleMonthView.blockFrame(
+            startTime: shortStart, endTime: shortEnd, gridStartHour: 6, rowHeight: 19, calendar: calendar
+        )
+        XCTAssertEqual(
+            shortFrame.height, TitheLayout.minTapTarget,
+            "a 15-minute block floors at the 44pt tap target rather than rendering an untappable sliver"
+        )
+    }
+
+    /// `ScheduleMonthView.hourMarks` — the comp's 4-hour cadence
+    /// (6a/10a/2p/6p/10p), generated from whatever range is passed in.
+    func testHourMarksFollowsFourHourCadence() {
+        let marks = ScheduleMonthView.hourMarks(range: (start: 6, end: 22))
+        XCTAssertEqual(marks.map(\.label), ["6a", "10a", "2p", "6p", "10p"], "the comp's exact default cadence")
+
+        XCTAssertEqual(
+            ScheduleMonthView.hourMarks(range: (start: 5, end: 5)).count, 1,
+            "a zero-width range still returns its single boundary mark, not an empty or crashing stride"
+        )
+        XCTAssertTrue(
+            ScheduleMonthView.hourMarks(range: (start: 5, end: 4)).isEmpty,
+            "an invalid (end before start) range returns no marks rather than trapping on a reversed stride"
         )
     }
 }

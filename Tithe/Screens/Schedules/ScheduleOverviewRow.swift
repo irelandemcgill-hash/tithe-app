@@ -4,9 +4,19 @@ import FamilyControls
 // MARK: - Schedule board shared layer (mid-fi boards 01A / 01B)
 //
 // Shared pieces for the Schedule calendar suite outline: the "Schedule
-// Overview" row + section used by both ScheduleMonthView (board 01A) and
-// ScheduleDayView (board 01B), the member's read-only method + rate summary,
-// and the Monday-first calendar helpers both boards draw.
+// Overview" row + section, the member's read-only method + rate summary,
+// and the Monday-first calendar helpers.
+//
+// Task 12 (MONTH → WEEK rebuild): ScheduleMonthView's week board now shows
+// its own per-day agenda inline (day-strip/grid selection drives
+// `ScheduleOverviewSection` filtered to the selected day) rather than
+// pushing to a separate day screen — the comp's own day-strip tap does the
+// same thing (sets selection state, no navigation). ScheduleDayView (board
+// 01B) is UNREFERENCED as of this task — its month-grid push site was
+// retired, and no other call site exists (grepped). Left in place rather
+// than deleted (out of this task's file list) and disclosed for the
+// refactor-cleaner queue, per this codebase's established practice of
+// disclosing rather than silently deleting or silently carrying dead code.
 //
 // DATA IS READ-ONLY here. Rows display `SchemaV4.FocusSchedule` (the same
 // SwiftData source ScheduleListView queries) and never mutate it — the
@@ -27,9 +37,17 @@ import FamilyControls
 /// capitalization, no exclamation points, no em dashes (voice v2).
 enum ScheduleBoardCopy {
 
-    // Board 01A — top bar
-    static let monthViewToggle = "Month View"
+    // Board 01A — top bar (task 12: week board — comp `calViews`/day-strip)
     static let addSchedule = "Add Schedule"
+
+    /// Week-paging accessibility labels (task 12 — the comp draws no
+    /// prev/next control for this board; real, working paging added per
+    /// the plan's Screen Interrogation requirement rather than shipping a
+    /// third decorative chevron — the pre-task-12 month grid's own chevron
+    /// was explicitly "static until month paging lands", and
+    /// ScheduleDayView.dayHeader's still is, in the now-unreferenced file).
+    static let previousWeek = "Previous week"
+    static let nextWeek = "Next week"
 
     // Board 01A/01B — overview section
     static let overviewHeader = "Schedule Overview"
@@ -69,10 +87,6 @@ enum ScheduleBoardCopy {
 
     // Accessibility
     static let rowHint = "Opens the schedule editor"
-    static let monthToggleExpanded = "Expanded"
-    static let monthToggleCollapsed = "Collapsed"
-    static let monthToggleHint = "Shows or hides the month grid"
-    static let dayCellHint = "Shows the day's schedule"
     static let todaySuffix = "today"
 
     /// "July 21, 2 scheduled blocks" (+ ", today" when applicable).
@@ -127,6 +141,29 @@ enum ScheduleBoardCalendar {
         case 17..<22: return "evening"
         default: return "night"
         }
+    }
+
+    /// The Monday-first week `offset` weeks from the week containing
+    /// `referenceDate` (0 = this week, -1 = last week, 1 = next week). Pure
+    /// and testable — the week board's day-strip and hourly grid (task 12)
+    /// both read this for their 7 dates; `ScheduleDayView.weekDays` used to
+    /// duplicate this same math as a private instance computed var before
+    /// this task centralized it here alongside its sibling calendar helpers.
+    /// Real date math only — `FocusSchedule` is weekday-recurring, not
+    /// date-specific, so paging weeks changes which calendar dates the
+    /// strip shows without changing which schedules render on them (this is
+    /// the honest shape of the data, not a bug: see task-12-report).
+    static func weekDates(offset: Int, referenceDate: Date, calendar: Calendar = .current) -> [Date] {
+        let weekday = calendar.component(.weekday, from: referenceDate)
+        let mondayOffset = mondayFirstIndex(ofWeekday: weekday)
+        guard
+            let thisMonday = calendar.date(
+                byAdding: .day, value: -mondayOffset,
+                to: calendar.startOfDay(for: referenceDate)
+            ),
+            let targetMonday = calendar.date(byAdding: .day, value: offset * 7, to: thisMonday)
+        else { return [] }
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: targetMonday) }
     }
 
     /// Deterministic overview ordering: Monday-first day, then start time.
