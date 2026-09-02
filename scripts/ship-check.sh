@@ -1182,8 +1182,25 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1409
+MIN_IOS_TESTS=1418
 MIN_BACKEND_TESTS=104
+# 2026-09-02 tabs-surfaces Task 8 (obLapsed full-screen escalation): +9
+# net-new iOS. LapsedObligationViewTests (new file, 9 test methods) pins the
+# two pure seams the new escalation cover is wired through —
+# HomeView.isLapsed(_:) (5 tests: only `.lapsed` fires the cover, not
+# `.outstanding`/`.pending`/`.none`/`.settledRecede`) and
+# HomeView.obligationCTATitle(record:unlinked:) (4 tests: the unlinked/cause/
+# else branch order, shared with the pre-existing inline HomeOutstandingHero
+# card so the two surfaces can never disagree about the CTA verb). Both
+# mutants (widening isLapsed's case match; swapping the CTA branch order)
+# verified live: mutate, run -only-testing:TitheTests/LapsedObligationViewTests,
+# confirm RED, restore, confirm GREEN. No other tests touched; the
+# CopyBank.Obligation.lapsedSub pin landed inside the EXISTING
+# testInstructionsArePinned method (ObligationCopyTests), not a new test
+# method, so it does not add to this count. xcresulttool test-results summary
+# on the isolated simulator (91BC2194-2539-4158-B8DE-62C41AF901E5,
+# tithe-tabs-t8-sim): 1418 total (1414 passed, 4 skipped, 0 failed). Floor
+# 1409 -> 1418.
 # 2026-09-02 tabs-surfaces Task 7 fix round (review MEDIUM-1 + LOW-1): +3
 # net-new iOS. testConseqStatement38TrackingMatchesBothNodes
 # (ConsequenceConfirmationViewTests) and testTitle34BoldTrackingMatchesBothNodes
