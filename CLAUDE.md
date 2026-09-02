@@ -44,29 +44,97 @@
 SwiftUI iOS app. iPhone-only, portrait, iOS 17+. Feature-complete, pre-launch QA phase.
 Design system: TitheDesignSystem.swift (TitheColors, TitheTypography, TitheAnimation, TitheHaptics, plus radius/spacing/opacity tokens). Brand: NVA identity.
 
-## Design System Rules
+> Superseded 2026-09-02 by the redesign rules below; the prior block described the
+> pre-redesign visual language — see register §M.
 
-- ALL colors must use `TitheColors.*` tokens. Never use `Color(hex:)` in Screens/, Views/, Components/.
-- ALL fonts must use `TitheTypography.*` tokens. Never use `.custom("fontName"` directly.
-- `.system(size:)` is allowed ONLY for SF Symbol sizing on `Image(systemName:)`.
-- Never use deprecated aliases: courtGreen, forest, deepOlive, chartreuse, ink, charcoal, sage, parchmentBorder, cognac. See TitheDesignSystem.swift for canonical replacements.
+## Design System Rules (redesign, Sept 2026)
 
-## Brand Voice Rules
+- Canonical layer: `Tithe/Design/TitheDesignSystem.swift`. `TitheColors.*` and
+  `TitheTypography.*` only — never `Color(hex:)` or `.custom("…")` in Screens/, Views/,
+  Components/. `.system(size:)` only for `Image(systemName:)`.
+- `AppDesignSystem.swift` and `FocusHome.swift` are FROZEN. Do not add to them, do not
+  reference them in new code. Their values were folded into `TitheColors` (see
+  `_claude_code/02-TOKENS.md`).
+- `.planning/audit-intake/DESIGN-TOKENS-CHEATSHEET.md` is STALE (it names Figtree + Inter).
+  The type system is Neue Haas Grotesk Display Pro: `NeueHaasDisplay-Bold`,
+  `NeueHaasDisplay-Mediu`, `NeueHaasDisplay-Roman`, plus `FuturaCyrillicBook` for
+  tracked-caps micro labels only.
+- Screens compose the primitives in `Tithe/Components/Redesign/` (TithePillButton,
+  TitheFactCell, TitheHeroFigure, TitheMicroLabel, TitheGroundScreen, TitheStatementScreen,
+  TitheDecisionScreen, TitheHoldButton, TitheTermsSheet). Do not hand-roll a button, a cell,
+  or a sheet.
+- No drop shadows anywhere. Elevation is surface tone, hairlines, spacing. Single sanctioned
+  exception: the Shield panel.
 
-- No em dashes. No exclamation points. No emoji in user-facing text.
-- No bold or semibold emphasis. Italic is the only emphasis style. Hierarchy via size, spacing, opacity.
-- No motivational cliches ("Let's go", "Start your journey", "You got this").
-- No urgency language ("hurry", "limited time", "don't miss").
-- Ownership language over product language ("Set your rate" not "Choose an amount").
-- Headers are lowercase quiet convictions, not headlines.
-- No feature benefit bullets on any surface.
+> Superseded 2026-09-02 by the redesign rules below; the prior block described the
+> pre-redesign visual language — see register §M.
 
-## Animation Rules
+## Brand Voice Rules (redesign, Sept 2026)
 
-- Screen transitions: dissolve only. Never slide, push, or swipe. ~400ms ease-in-out.
-- Text fade-ins: opacity only. No movement, no scale.
-- No loading spinners (transitions absorb wait states).
-- No confetti, celebration animations, or gamification.
+- Binding law: `design_handoff_tithe_app/design-law.md`. Read it before touching any string.
+- Copy in the prototypes is FINAL and founder-reviewed. Reproduce it verbatim. Do not rewrite,
+  shorten, or regenerate a member-facing string; a copy change is a founder decision.
+- Vocabulary: Member (not user), Tithe (the value attached to attention, never the time
+  period), Shielded, Reclaimed, Carried, Settled. "Window" is retired from member-facing
+  copy — rewrite around time / start reclaiming / N left to reclaim / end early / reclaimed.
+- Paths are always ordered Future → Fitness → Philanthropy, and are equal peers.
+- Banned: failure, winning/losing, punishment, fines, streaks, discipline, guilt, "owed".
+- Voice law: acknowledge the act, never judge the person. "7,000 of 10,000 steps delivered."
+  Never cheer, never scold. Completion is not celebrated over carrying.
+- No em dashes in UI copy, no exclamation points, no emoji.
+- **Bold IS the redesign's headline weight** (this reverses the old "no bold or semibold"
+  rule): headlines and hero figures are NeueHaasDisplay-Bold with negative tracking. Italic
+  is not used. Hierarchy is type size and weight first, then spacing.
+- No middle-dot separators, and no punctuation-dense metadata strings. Separate concepts with
+  layout.
+
+> Superseded 2026-09-02 by the redesign rules below; the prior block described the
+> pre-redesign visual language — see register §M.
+
+## Animation Rules (redesign, Sept 2026)
+
+- Durations 140–420ms, ease-out. No springs, no bounces, no infinite loops.
+- Screen transitions: fade, or fade plus a short (≤10pt) upward rise. Never slide or push.
+- Hold-to-confirm gestures run 900ms with a progress fill (step-away and destructive actions).
+- The countdown on an active session ticks per second from persisted `startedAt`.
+- No confetti, no celebration animation, or gamification. Completion is stated, not performed.
+- Respect Reduce Motion: wrap imperative animation in `TitheAnimation.motion(_:reduceMotion:)`.
+
+## Visual verification is a hard gate (redesign, Sept 2026)
+
+The design linter proves token usage. It cannot prove the screen looks right, and the founder
+judges pictures. So:
+
+- Every rebuilt screen has a reference PNG (`_claude_code/reference/<nodeId>.png`, 402×874pt).
+- A screen is DONE only when its simulator screenshot diffs against that reference under the
+  threshold in `_claude_code/05-VISUAL-VERIFICATION.md` (< 1.0% differing pixels; < 2.0% for
+  screens with photography). Record the number in the report.
+- Never report a screen complete on the strength of a passing build, a passing lint, or your
+  own description of the layout. Attach the diff number and the screenshot.
+- If a reference PNG is missing, generate it with `_claude_code/tools/capture-references.mjs`
+  before building the screen. Never build a screen you have not looked at.
+
+## Do NOT — the specific mistakes that keep happening
+
+1. Do not design from `DESIGN-TOKENS-CHEATSHEET.md` (Figtree/Inter — stale).
+2. Do not pull values from `AppDesignSystem.swift` or `FocusHome.swift`. Frozen.
+3. Do not use uppercase tracked labels on pill CTAs. CTA labels are sentence case,
+   NeueHaasDisplay-Bold 17pt, tracking 0.02em, 58pt tall, fully rounded.
+4. Do not square a button. Every button is a Capsule.
+5. Do not add a drop shadow to gain separation. Change the surface tone.
+6. Do not put a prominent CTA on an active-session screen. It is deliberately calm.
+7. Do not celebrate. No confetti, no "Great job", no green success color, no red failure color.
+8. Do not fill an empty module with zeros or a placeholder. Empty modules disappear; Home gets
+   shorter with less to show.
+9. Do not merge the empty state and the unreadable state. They are different screens with
+   different copy.
+10. Do not flatten the type hierarchy to system sizes. Hero figures are 60–76pt; a screen with
+    every line at 17pt is wrong even if it is on-token.
+11. Do not reorder the paths. Future → Fitness → Philanthropy.
+12. Do not show dollars for a Fitness obligation. Native units only (steps, calories, minutes,
+    workouts).
+13. Do not rewrite copy to fit a layout. Change the layout.
+14. Do not skip the reference PNG.
 
 ## Agent Cadence — Tier 2 (Per-Session)
 
