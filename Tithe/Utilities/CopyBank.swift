@@ -1205,7 +1205,24 @@ enum CopyBank {
         /// for real, and this line spells out the second exit in words —
         /// see ScheduleMonthView.permissionTakeover's own note on why the
         /// surface cannot trap a member who declines forever.
-        static let scheduleTabDeniedBody = "Calendar sync is on, but calendar access is off in iPhone Settings. Sessions from your calendar can't start until it's allowed again — or turn off Sync with Calendar in Tithe's Settings."
+        ///
+        /// FIX (task 12 review, 2026-09-02): this line carried an em dash
+        /// before the "or turn off" clause — a pre-existing violation of
+        /// the house no-em-dashes brand rule that the takeover promoted
+        /// from a secondary banner line to a full-screen surface's SOLE
+        /// content, raising its severity to MEDIUM. Reworded to the exact
+        /// comma-"or" construction this file already uses for the identical
+        /// "try again, or turn X on" shape (see `ScreenTimeFailure` above,
+        /// `body(for:)`'s `.generic` case, "You can try again, or turn
+        /// access on in Settings." and `line(for:)`'s `.generic` case, "You
+        /// can try again, or turn it on in Settings."). Meaning and register
+        /// unchanged, house pattern followed rather than invented.
+        /// Pin retargeted in `ScheduleStateCopyTests.
+        /// testPermissionTakeoverSharesTheSettingsCopySource`; the sweep
+        /// this same test file gained (`testScheduleTabCopyNeverCarriesAnEmDashOrExclamation`)
+        /// now fails RED on any future em dash across this Schedule-tab copy
+        /// surface, not just this one string.
+        static let scheduleTabDeniedBody = "Calendar sync is on, but calendar access is off in iPhone Settings. Sessions from your calendar can't start until it's allowed again, or turn off Sync with Calendar in Tithe's Settings."
 
         // Session history — witness register, no celebration.
         // pending review

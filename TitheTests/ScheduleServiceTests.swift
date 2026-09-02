@@ -383,14 +383,71 @@ final class ScheduleStateCopyTests: XCTestCase {
     func testPermissionTakeoverSharesTheSettingsCopySource() {
         XCTAssertEqual(CopyBank.CalendarSync.deniedTitle, "Calendar access is off.")
         XCTAssertEqual(CopyBank.CalendarSync.deniedPrimary, "Open Settings")
+        // FIX (task 12 review, 2026-09-02): pin retargeted — the em dash
+        // before "or turn off" (a pre-existing brand-voice violation this
+        // takeover promoted to a full-screen surface's sole content) is
+        // replaced by the exact comma-"or" construction CopyBank.
+        // ScreenTimeFailure already uses for the identical shape. See the
+        // dated note on `CopyBank.CalendarSync.scheduleTabDeniedBody`.
         XCTAssertEqual(
             CopyBank.CalendarSync.scheduleTabDeniedBody,
-            "Calendar sync is on, but calendar access is off in iPhone Settings. Sessions from your calendar can't start until it's allowed again — or turn off Sync with Calendar in Tithe's Settings."
+            "Calendar sync is on, but calendar access is off in iPhone Settings. Sessions from your calendar can't start until it's allowed again, or turn off Sync with Calendar in Tithe's Settings."
         )
         XCTAssertTrue(
             CopyBank.CalendarSync.scheduleTabDeniedBody.contains(CopyBank.CalendarSync.syncToggleLabel),
             "the second exit names the actual toggle — \(CopyBank.CalendarSync.syncToggleLabel) — verbatim, so the member can find it"
         )
+    }
+
+    // MARK: - Brand-voice sweep (task 12 review, 2026-09-02)
+
+    /// The reviewed MEDIUM: `scheduleTabDeniedBody` carried an em dash,
+    /// pre-existing but promoted from a secondary banner line to a
+    /// full-screen surface's SOLE content by this task's takeover. No
+    /// repo-wide brand-voice sweep test covers CopyBank generally (each
+    /// domain pins its own live strings — see LedgerViewTests/
+    /// CommunityModelsTests/WitnessConsentTests for the same house
+    /// pattern this follows); this is that pin for the Schedule tab's own
+    /// copy surface, so a future em dash or exclamation point anywhere in
+    /// it dies here rather than shipping again.
+    func testScheduleTabCopyNeverCarriesAnEmDashOrExclamation() {
+        let liveStrings = [
+            CopyBank.CalendarSync.deniedTitle,
+            CopyBank.CalendarSync.deniedBody,
+            CopyBank.CalendarSync.deniedPrimary,
+            CopyBank.CalendarSync.deniedDismiss,
+            CopyBank.CalendarSync.scheduleTabDeniedBody,
+            CopyBank.CalendarSync.googleSourceHint,
+            CopyBank.CalendarSync.historySourceLine,
+            CopyBank.ScheduleStates.unreadable,
+            CopyBank.ScheduleStates.unreadableBody,
+            CopyBank.ScheduleStates.rulesTag,
+            ScheduleBoardCopy.emptyTitle,
+            ScheduleBoardCopy.emptySubtitle,
+            ScheduleBoardCopy.emptyCTA,
+            ScheduleBoardCopy.dayEmptyOverview,
+            ScheduleBoardCopy.overviewHeader,
+            ScheduleBoardCopy.activePill,
+            ScheduleBoardCopy.pausedPill,
+            ScheduleBoardCopy.addSchedule,
+            ScheduleBoardCopy.previousWeek,
+            ScheduleBoardCopy.nextWeek,
+        ]
+        for line in liveStrings {
+            XCTAssertFalse(line.contains("\u{2014}"), "Em dash found in: \(line)")
+            XCTAssertFalse(line.contains("!"), "Exclamation found in: \(line)")
+        }
+
+        // ruleLine is a function of the member's real enabled-schedule
+        // names, not a fixed string — sweep representative arities (the
+        // grammar test above already pins the exact wording for 1/2/3).
+        for names in [["Monday morning"], ["Monday morning", "Thursday evening"],
+                      ["Morning routine", "Deep work", "Gym"]] {
+            if let ruleLine = CopyBank.ScheduleStates.ruleLine(names: names) {
+                XCTAssertFalse(ruleLine.contains("\u{2014}"), "Em dash found in: \(ruleLine)")
+                XCTAssertFalse(ruleLine.contains("!"), "Exclamation found in: \(ruleLine)")
+            }
+        }
     }
 
     // MARK: - Rule line grammar
