@@ -98,11 +98,21 @@ struct HabitCustomView: View {
     // MARK: - Field (§5.08: "Single-line field: no box, 1px rail bottom border")
 
     private var field: some View {
+        // AX5 fix (Task 11 gate walk finding): a plain single-line TextField
+        // scrolls horizontally at accessibility-XXXL, hiding the START of
+        // long typed input behind the cursor (observed: "Stretch my legs"
+        // displayed as "retch my legs"). `axis: .vertical` (iOS 16+) lets
+        // the field grow downward and wrap instead — no house precedent
+        // existed for this yet (grepped: zero `axis: .vertical` usages
+        // anywhere under Tithe/), so this is the first. The 60-char cap
+        // (onChange clamp below + HabitsService.makeCustomRecord) already
+        // bounds how tall it can grow.
         TextField(
             "",
             text: $text,
             prompt: Text(CopyBank.HabitsCustom.fieldPlaceholder)
-                .foregroundColor(TitheColors.Habits.inkQuiet)
+                .foregroundColor(TitheColors.Habits.inkQuiet),
+            axis: .vertical
         )
         .focused($fieldFocused)
         .font(TitheTypography.headlineSmall)
@@ -120,8 +130,17 @@ struct HabitCustomView: View {
 
     // MARK: - Split row (§5.08: hold-footnote left, live remaining count right)
 
+    // AX5 fix (Task 11 gate walk finding): the node's own row
+    // (`Tithe Habits.dc.html:254-256`) is `display:flex;flex-direction:row`
+    // with no `align-items` override — CSS's default `stretch`, which for
+    // two text nodes reads as top-of-line, not vertically centered.
+    // SwiftUI's `HStack` defaults to `.center`, which at accessibility-XXXL
+    // (the footnote wraps to 3 lines) put the counter floating mid-paragraph
+    // against the wrapped middle line instead of anchored at the top —
+    // observed as "Tithe can hold this, but never [45 left] check it."
+    // `alignment: .top` matches the node's actual spacing intent.
     private var counterRow: some View {
-        HStack(spacing: 16) {
+        HStack(alignment: .top, spacing: 16) {
             Text(CopyBank.HabitsCustom.holdFootnote)
                 .font(TitheTypography.labelXSmall)
                 .foregroundColor(TitheColors.Habits.inkQuiet)

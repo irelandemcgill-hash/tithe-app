@@ -17,12 +17,17 @@ struct QuizScreen1_WhatMatters: View {
 
             Spacer().frame(height: 60)
 
-            // Headline (habQuizValues §5.02, verbatim)
+            // Headline (habQuizValues §5.02, verbatim). AX5 fix (Task 11 gate
+            // walk finding): without fixedSize this Text truncated to "What
+            // matter…" at accessibility-XXXL instead of wrapping — every
+            // other headline in this flow (SessionCompleteView, HabitCustom
+            // View) already carries this modifier; this one was missing it.
             Text(CopyBank.HabitsQuiz.valuesHeadline)
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer().frame(height: 8)
 

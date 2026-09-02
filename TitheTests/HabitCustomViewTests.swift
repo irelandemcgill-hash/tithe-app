@@ -208,6 +208,28 @@ final class HabitCustomViewTests: XCTestCase {
         )
     }
 
+    // MARK: - AX5 layout fixes (Task 11 gate walk findings, fix-before-gate
+    // round). Source-scan pins, same convention as the tests above — this
+    // screen's layout can't be rendered in an XCTest host, so the guarantee
+    // is "the modifier is present in the file," matching
+    // `test_fieldClampsAtEntry`/`test_categoryStateIsSingleSelectByType`.
+
+    func test_counterRowTopAlignsAtAX5() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Habits/HabitCustomView.swift")
+        XCTAssertTrue(
+            source.contains("HStack(alignment: .top, spacing: 16) {"),
+            "counterRow must top-align (not center) so the counter doesn't float mid-paragraph against the wrapped footnote at AX5 — matches the node's own align-items:stretch default (Tithe Habits.dc.html:254-256)"
+        )
+    }
+
+    func test_fieldGrowsVerticallyAtAX5() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Habits/HabitCustomView.swift")
+        XCTAssertTrue(
+            source.contains("axis: .vertical"),
+            "the entry field must use axis: .vertical so it wraps instead of horizontally scrolling at AX5 — a plain single-line TextField hides the start of long typed input behind the cursor"
+        )
+    }
+
     // MARK: - Helpers (same pattern as AddHabitSheetTests/HabitsServiceTests)
 
     private static func readSource(relativePath: String) throws -> String {

@@ -20,12 +20,16 @@ struct QuizScreen2_StressSources: View {
 
             Spacer().frame(height: 60)
 
-            // Headline (habQuizWeighs §5.03, verbatim)
+            // Headline (habQuizWeighs §5.03, verbatim). AX5 fix (Task 11 gate
+            // walk finding, same root cause as habQuizValues's headline):
+            // fixedSize prevents truncation and lets the headline wrap at
+            // accessibility-XXXL instead.
             Text(CopyBank.HabitsQuiz.weighsHeadline)
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer().frame(height: 8)
 

@@ -20,12 +20,16 @@ struct QuizScreen3_Pace: View {
 
             Spacer().frame(height: 100)
 
-            // Headline (habQuizPace §5.04, verbatim)
+            // Headline (habQuizPace §5.04, verbatim). AX5 fix (Task 11 gate
+            // walk finding, same root cause as habQuizValues's headline):
+            // fixedSize prevents truncation and lets the headline wrap at
+            // accessibility-XXXL instead.
             Text(CopyBank.HabitsQuiz.paceHeadline)
                 .font(TitheTypography.headlineMedium)
                 .foregroundColor(TitheColors.cream)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer().frame(height: 8)
 

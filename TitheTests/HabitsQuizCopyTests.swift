@@ -146,6 +146,66 @@ final class HabitsQuizCopyTests: XCTestCase {
         XCTAssertEqual(CuratedHabit.library.count, 22)   // "22 habits, written small on purpose."
     }
 
+    // MARK: - AX5 headline wrap (Task 11 gate walk finding, fix-before-gate
+    // round). Source-scan pins — none of these three screens can be
+    // rendered in an XCTest host, so the guarantee is "fixedSize is present
+    // on the headline," same convention `HabitCustomViewTests` already uses
+    // for its own AX5 pins. Mutant: removing any one `.fixedSize(horizontal:
+    // false, vertical: true)` line from its screen's Text chain fails the
+    // matching test below.
+
+    func test_valuesHeadlineWrapsAtAX5() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Quiz/QuizScreen1_WhatMatters.swift")
+        XCTAssertTrue(
+            source.range(of: "Text\\(CopyBank\\.HabitsQuiz\\.valuesHeadline\\)[^\\n]*\\n(?:[^\\n]*\\n)*?[^\\n]*\\.fixedSize\\(horizontal: false, vertical: true\\)", options: .regularExpression) != nil,
+            "habQuizValues's headline must carry fixedSize(horizontal: false, vertical: true) — without it the headline truncates to \"What matter…\" at accessibility-XXXL instead of wrapping"
+        )
+    }
+
+    func test_weighsHeadlineWrapsAtAX5() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Quiz/QuizScreen2_StressSources.swift")
+        XCTAssertTrue(
+            source.range(of: "Text\\(CopyBank\\.HabitsQuiz\\.weighsHeadline\\)[^\\n]*\\n(?:[^\\n]*\\n)*?[^\\n]*\\.fixedSize\\(horizontal: false, vertical: true\\)", options: .regularExpression) != nil,
+            "habQuizWeighs's headline must carry fixedSize(horizontal: false, vertical: true), same AX5 fix as habQuizValues"
+        )
+    }
+
+    func test_paceHeadlineWrapsAtAX5() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Quiz/QuizScreen3_Pace.swift")
+        XCTAssertTrue(
+            source.range(of: "Text\\(CopyBank\\.HabitsQuiz\\.paceHeadline\\)[^\\n]*\\n(?:[^\\n]*\\n)*?[^\\n]*\\.fixedSize\\(horizontal: false, vertical: true\\)", options: .regularExpression) != nil,
+            "habQuizPace's headline must carry fixedSize(horizontal: false, vertical: true), same AX5 fix as habQuizValues"
+        )
+    }
+
+    // MARK: - Helpers (same pattern as HabitCustomViewTests/AddHabitSheetTests)
+
+    private static func readSource(relativePath: String) throws -> String {
+        let root = try repositoryRoot()
+        return try String(contentsOf: root.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    private enum SweepError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from):
+                return "could not locate Tithe.xcodeproj walking up from \(from) — the source scan cannot verify a tree it cannot find"
+            }
+        }
+    }
+
+    private static func repositoryRoot(from filePath: String = #filePath) throws -> URL {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return directory
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw SweepError.rootNotFound(filePath)
+    }
+
     func test_libraryIDsAreStableForPersistedCuratedID() {
         XCTAssertEqual(CuratedHabit.library.map(\.id), [
             "health-10min-walk", "health-stretch", "health-breathe", "health-water",
