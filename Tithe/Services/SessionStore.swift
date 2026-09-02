@@ -38,6 +38,17 @@ class SessionStore: ObservableObject {
         loadFailed = false
     }
 
+    // MARK: - Readability
+
+    /// True when the persisted session history exists but failed to decode.
+    /// Distinct from "no sessions" — mirrors `ConsequenceStore.isUnreadable`
+    /// (same corrupt-blob-vs-empty distinction, same reason: a two-state
+    /// screen that only knows "empty" tells a member with real history that
+    /// they have none). Added for Task 13 (Clarity) — the Clarity tab is the
+    /// first consumer that needs this store's readability as a screen-level
+    /// signal rather than a private load-time detail.
+    var isUnreadable: Bool { loadFailed }
+
     // MARK: - Computed Stats
 
     var totalSessions: Int {

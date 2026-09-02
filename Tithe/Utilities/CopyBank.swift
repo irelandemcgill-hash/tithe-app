@@ -378,6 +378,45 @@ enum CopyBank {
         static let unreadable = "We can't read your Tithe history right now."
     }
 
+    /// Clarity tab home (Task 13, K.1 v1 analytics foundation). The old
+    /// prototype authority's `clarNormal`/`clarEmpty`/`clarUnread` nodes
+    /// (`Tithe Tabs.dc.html`, `isClarity` branch) — verbatim except where
+    /// noted.
+    // approved
+    enum Clarity {
+        /// `clarEmpty` headline. Verbatim node text.
+        static let emptyHeadline = "Your first session starts the record."
+        /// `clarEmpty` body. Verbatim node text.
+        static let emptyBody = "What you reclaim, and where it goes, will show here."
+
+        /// `clarUnread` headline. Byte-identical to `Ledger.unreadable` — same
+        /// sentence, same underlying fact (a corrupt store), one copy source.
+        static let unreadable = Ledger.unreadable
+        /// `clarUnread` body. Verbatim node text.
+        static let unreadableBody = "Nothing is lost. It just can't be shown yet."
+
+        static let scopeMonth = "This month"
+        static let scopeAllTime = "All time"
+        static let viewRecord = "The record"
+        static let viewDays = "Days"
+
+        static let whereItWentHeading = "Where it went"
+        static let historyHeading = "History"
+        static let viewAllHistory = "View all"
+        static let auditCardTitle = "The Audit"
+        static let auditRetakeCTA = "Retake"
+        static let auditTakenPrefix = "Taken "
+        static let auditMostVulnerableLabel = "Most vulnerable"
+        static let auditWhereItGoesLabel = "Where it goes"
+        static let auditWhatMattersLabel = "What matters"
+        /// Shown in the Audit card when no audit has been saved yet — states
+        /// the condition, offers the one true next step (§2.3: absence over
+        /// false completeness).
+        static let auditNotYetTaken = "Not taken yet."
+
+        static let daysCaption = "days with time reclaimed"
+    }
+
     /// Home tab (Slice B) — the §8.22 component set, extracted from the
     /// founder's comp ("Tithe Tabs.dc.html", `homeState` branches). Every
     /// string below is the comp's verbatim unless a ruling supersedes it:

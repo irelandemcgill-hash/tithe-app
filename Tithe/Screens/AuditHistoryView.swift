@@ -157,66 +157,10 @@ private struct AuditHistoryRow: View {
     }
 }
 
-// MARK: - ClarityHomeView (designer boards: Clarity tab home)
-//
-// The Clarity tab's landing surface: audit entry, goals, patterns. Composes
-// existing surfaces only — AuditRetakeView (fullScreenCover, reads services
-// from the environment) and DashboardHabitCard (self-contained goals card).
-// Temporary file home: rides here pending the post-demo file-organization
-// pass so tonight's build adds no new project-file entries.
-
-struct ClarityHomeView: View {
-    @State private var showAudit = false
-
-    var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: TitheSpacing.xxl) {
-
-                // Attention audit entry (board: "Where are you spending your attention?")
-                VStack(alignment: .leading, spacing: TitheSpacing.sm) {
-                    Text("Where are you spending your attention?")
-                        .font(TitheTypography.headlineSmall)
-                        .foregroundColor(TitheColors.primaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Six questions. Your answers shape what happens next.")
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    SolidPill(title: "Begin the Audit") { showAudit = true }
-                        .padding(.top, TitheSpacing.sm)
-                }
-                .padding(TitheSpacing.xl)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(TitheColors.surface)
-                .cornerRadius(TitheRadius.md)
-
-                // Goals (board: "What are you building towards?")
-                DashboardHabitCard()
-
-                // Patterns (board: "When your attention moves.")
-                VStack(alignment: .leading, spacing: TitheSpacing.sm) {
-                    Text("When your attention moves.")
-                        .font(TitheTypography.headlineSmall)
-                        .foregroundColor(TitheColors.primaryText)
-                    Text("Patterns surface after a week of sessions. Come back then.")
-                        .font(TitheTypography.bodySmall)
-                        .foregroundColor(TitheColors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(TitheSpacing.xl)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(TitheColors.surface)
-                .cornerRadius(TitheRadius.md)
-            }
-            .padding(.horizontal, TitheSpacing.xxl)
-            .padding(.top, TitheSpacing.md)
-            .padding(.bottom, TitheSpacing.bottom)
-        }
-        .background(TitheColors.background.ignoresSafeArea())
-        .navigationTitle(CopyBank.Redesign.Navigation.clarityTab)
-        .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(isPresented: $showAudit) {
-            AuditRetakeView()
-        }
-    }
-}
+// NOTE: ClarityHomeView (the Clarity tab's landing surface) moved to its own
+// file, `Tithe/Screens/Clarity/ClarityHomeView.swift`, as part of Task 13's
+// v1 analytics foundation rebuild (K.1) — the temporary file-home noted in
+// the removed doc comment above is resolved. AuditHistoryView/AuditHistoryRow
+// above this marker are untouched and remain the audit-history list surface
+// (`AuditHistoryView.historyTitle`, reached from Settings), unrelated to the
+// Clarity tab.
