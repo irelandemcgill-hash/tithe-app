@@ -1182,8 +1182,15 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1411
+MIN_IOS_TESTS=1412
 MIN_BACKEND_TESTS=99
+# 2026-09-02 worthy-habits Task 11 gate walk, self-caught regression fix
+#   (5641531): the prior AX5 field fix's bare `axis: .vertical` collapsed
+#   HabitCustomView's entry field to zero height at every content size, not
+#   just AX5 — caught re-capturing evidence at Standard size, before the
+#   founder ever saw it. `.lineLimit(1...4)` alongside `axis: .vertical`
+#   fixes it; +1 regression pin. xcresulttool: 1412 total (1408 passed,
+#   4 skipped, 0 failed). Floor 1411 -> 1412.
 # 2026-09-02 worthy-habits Task 11 gate walk, fix-before-gate round: 3 AX5
 #   layout defects found during the Phase 1 screenshot walk, fixed same-task
 #   per controller ruling rather than deferred to the founder gate. (1)
