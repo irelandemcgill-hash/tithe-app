@@ -1182,8 +1182,27 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1406
+MIN_IOS_TESTS=1411
 MIN_BACKEND_TESTS=99
+# 2026-09-02 worthy-habits Task 11 gate walk, fix-before-gate round: 3 AX5
+#   layout defects found during the Phase 1 screenshot walk, fixed same-task
+#   per controller ruling rather than deferred to the founder gate. (1)
+#   habQuizValues/habQuizWeighs/habQuizPace headlines (QuizScreen1/2/3.swift)
+#   truncated ("What matter…") instead of wrapping at accessibility-XXXL —
+#   missing fixedSize(horizontal: false, vertical: true), the same modifier
+#   every other headline in the flow already carries. (2) HabitCustomView's
+#   counterRow HStack defaulted to center alignment, crowding the live
+#   counter against the wrapped 3-line footnote at AX5 — changed to
+#   alignment: .top, matching the node's own align-items:stretch default
+#   (Tithe Habits.dc.html:254-256). (3) HabitCustomView's entry field was a
+#   plain single-line TextField that scrolled horizontally at AX5, hiding
+#   the start of long typed input — switched to axis: .vertical (iOS16+;
+#   grepped first, no house precedent existed). +5 source-scan pins
+#   (3 in HabitsQuizCopyTests, 2 in HabitCustomViewTests) — same "the
+#   modifier is present in the file" convention those files' existing AX5-
+#   adjacent pins already use; these screens cannot be rendered in an
+#   XCTest host. xcresulttool test-results summary: 1411 total (1407
+#   passed, 4 skipped, 0 failed). Floor 1406 -> 1411 (net +5, exact).
 # 2026-09-02 worthy-habits Task 10 (Settings row wiring): documentation-only
 #   pin at habitsSection (SettingsView.swift:960-964, the lane's one
 #   sanctioned hard-border touch) — recon confirmed the "Manage habits" row
