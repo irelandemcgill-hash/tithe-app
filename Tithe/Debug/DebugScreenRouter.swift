@@ -1,0 +1,151 @@
+import SwiftUI
+
+// MARK: - DebugScreenRouter
+//
+// Redesign Phase 0 Task 4 (`_claude_code/05-VISUAL-VERIFICATION.md` §2). Every screen must be
+// reachable in one launch, without walking the flow, or the visual-verification loop is too
+// slow to run and gets skipped. `TitheApp` fences the call site with `#if DEBUG` (see
+// `TitheApp.gatedRootContent`'s sibling branch) and passes the `-titheScreen <node>` launch
+// argument straight through as `node`.
+//
+// Entirely `#if DEBUG`: this type — and the launch-arg parsing helper below it — must have
+// zero release-path footprint, proved by the fact that it does not exist outside a DEBUG
+// build at all (see `DebugScreenRouterPinTests`'s source-scan pins, §5).
+//
+// §2's pseudocode is `AnyView(DebugScreenRouter(node: node))`; that literal shape does not
+// compile at the `Scene` level `TitheApp.body` returns from, so the real hook wraps
+// `TitheApp`'s existing four-gate root (`storeOutcome` → onboarding → auth → paywall → tab
+// shell) in a sibling `Group` branch instead of replacing the whole `Scene` — see that file's
+// `#if DEBUG` block for the actual wiring, documented there.
+#if DEBUG
+struct DebugScreenRouter: View {
+    let node: String
+
+    /// The full screen universe: every node id in `_claude_code/screen-index.json`'s
+    /// `"Flow - All Flows.dc.html"` array (99 entries, verified unique), in that array's own
+    /// order. Generated 2026-09-02 from that file — regenerate this list by hand if the
+    /// handoff's screen-index.json ever changes its id set or count; nothing here re-parses
+    /// the JSON at build or run time.
+    enum ScreenNode: String, CaseIterable {
+        case splash, gateScreenTime, manifesto, thesis, problem, tagline, howItWorks, fork,
+             pathConcrete, theDeal, auditIntro, auditPlatforms, auditRatings, auditCommitments,
+             auditNoted, signIn, permissions, appSelection, amountFuture, linkChoose,
+             linkChecking, linkConsent, linkComplete, fitGoal, fitTarget, amountCause,
+             charityPicker, paywall, startingSchedule, celebration, homeFailure, obOutstanding,
+             obDayTen, homeActive, homeSoon, homeReclaimed, obPending, obVerified, homeIdle,
+             homeEmpty, homeUnreadable, sessionSetup, commitPaths, commitReview,
+             sessionSetupDark, sessionActive, shield, shieldConfirm, shieldEnded, commitUnlock,
+             exitPending, exitConfirm, sessionComplete, fitnessExit, conseqActive,
+             conseqCompleted, conseqExpired, conseqConfirm, obLapsed, obDebtSettle, fulfill,
+             ledger, schedNormal, schedEmpty, schedPerm, schedUnread, clarNormal, clarEmpty,
+             clarUnread, commNormal, commQuiet, clarHabits, habQuizValues, habQuizWeighs,
+             habQuizPace, habProposal, habView, habAdd, habCustom, clarHabitsUnset,
+             habQuizUnanswered, habNone, habAll, habEmpty, habUnreadable, habViewLight,
+             habBind, habViewBound, clarHabitsBound, homeActiveBound, habHold, habHoldClear,
+             habLifted, profile, setLinked, setPresets, setHistory, setData, setDelete
+    }
+
+    /// What a resolved node id renders as. Pure — no SwiftUI dependency — so it is pinnable
+    /// without instantiating a view, per house test convention (mirrors Task 3's `Metrics`
+    /// namespaces on the primitives).
+    enum Resolution: Equatable {
+        /// Phase 0's one built screen: a placeholder VStack standing in for `homeIdle` until
+        /// Task 6 rebuilds it for real from `Tithe/Components/Redesign/` primitives.
+        case calibrationTarget
+        /// Every other node id — and any string that is not a recognized node id at all: an
+        /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
+        /// argument verbatim, so an unrecognized string is still labeled with what was
+        /// actually asked for rather than silently substituting something else.
+        case notYetRebuilt(nodeId: String)
+    }
+
+    /// Resolves a raw `-titheScreen` argument. Never returns nil: an unrecognized string still
+    /// resolves to `.notYetRebuilt`, which is the whole point — the router must never produce
+    /// a blank screen, so "not mapped" and "not a real node id at all" are the SAME outcome.
+    static func resolve(_ rawNodeId: String) -> Resolution {
+        guard let node = ScreenNode(rawValue: rawNodeId) else {
+            return .notYetRebuilt(nodeId: rawNodeId)
+        }
+        switch node {
+        case .homeIdle:
+            return .calibrationTarget
+        default:
+            return .notYetRebuilt(nodeId: node.rawValue)
+        }
+    }
+
+    var body: some View {
+        switch Self.resolve(node) {
+        case .calibrationTarget:
+            HomeIdleCalibrationPlaceholder()
+        case .notYetRebuilt(let nodeId):
+            NotYetRebuiltPlaceholder(nodeId: nodeId)
+        }
+    }
+}
+
+/// Phase 0 stand-in for `homeIdle` (`_claude_code/screens/05-home.md`). Task 6 replaces this
+/// with the real screen, built from `Tithe/Components/Redesign/` primitives and driven by
+/// `ScreenFixtures`. Shows the date/time fixtures now, ahead of Task 6, so a run of the router
+/// today already proves `ScreenFixtures` is wired in.
+private struct HomeIdleCalibrationPlaceholder: View {
+    var body: some View {
+        ZStack {
+            TitheColors.ground.ignoresSafeArea()
+            VStack(spacing: 12) {
+                Text("homeIdle")
+                    .font(TitheTypography.headlineSmall)
+                    .foregroundStyle(TitheColors.creamInk)
+                Text("calibration target — Task 6 rebuilds this screen")
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                    .multilineTextAlignment(.center)
+                VStack(spacing: 2) {
+                    Text(ScreenFixtures.dateLabel)
+                    Text(ScreenFixtures.timeLabel)
+                }
+                .font(TitheTypography.captionLarge)
+                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+            }
+            .padding(.horizontal, 34)
+        }
+    }
+}
+
+/// The honest placeholder for every screen Phase 0 has not rebuilt: dark ground, the node id,
+/// and "not yet rebuilt" in plain text. Never a blank screen — this is the whole point of
+/// `05-VISUAL-VERIFICATION.md` §2's router.
+private struct NotYetRebuiltPlaceholder: View {
+    let nodeId: String
+
+    var body: some View {
+        ZStack {
+            TitheColors.ground.ignoresSafeArea()
+            VStack(spacing: 12) {
+                Text(nodeId)
+                    .font(TitheTypography.headlineSmall)
+                    .foregroundStyle(TitheColors.creamInk)
+                Text("not yet rebuilt")
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+            }
+            .padding(.horizontal, 34)
+        }
+    }
+}
+
+extension Array where Element == String {
+    /// Reads the value following `flag` in a `ProcessInfo.arguments`-shaped array, e.g.
+    /// `["-titheScreen", "homeIdle"].value(after: "-titheScreen") == "homeIdle"`. Mirrors
+    /// `05-VISUAL-VERIFICATION.md` §2's `arguments.value(after:)` call site. Returns nil both
+    /// when the flag is absent and when it is the last argument (no value follows it) —
+    /// either way there is nothing to route on, so `TitheApp` falls through to the normal
+    /// boot gates rather than routing on a missing value.
+    func value(after flag: String) -> String? {
+        guard let flagIndex = firstIndex(of: flag) else { return nil }
+        let valueIndex = index(after: flagIndex)
+        guard valueIndex < endIndex else { return nil }
+        return self[valueIndex]
+    }
+}
+#endif

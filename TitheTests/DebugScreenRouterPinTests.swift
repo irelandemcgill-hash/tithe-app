@@ -1,0 +1,184 @@
+import XCTest
+@testable import Tithe
+
+// MARK: - DebugScreenRouterPinTests
+//
+// Redesign Phase 0 Task 4 (`_claude_code/05-VISUAL-VERIFICATION.md` §2) — pins:
+//
+//   1. `DebugScreenRouter.resolve(_:)` — the pure, renderer-independent routing decision
+//      (mirrors house convention: no SwiftUI instantiation needed to pin behavior). homeIdle
+//      resolves to the Phase 0 calibration target; every other known node id, AND any string
+//      that is not a recognized node id at all, resolves to the honest "not yet rebuilt"
+//      placeholder — never nil, never a crash.
+//   2. `ScreenNode` carries the full 99-id universe from `_claude_code/screen-index.json`'s
+//      `"Flow - All Flows.dc.html"` array.
+//   3. `[String].value(after:)` — the `-titheScreen <node>` launch-arg parser.
+//   4. `ScreenFixtures` — every fixture value `05-VISUAL-VERIFICATION.md` §2 specifies
+//      verbatim.
+//   5. The `#if DEBUG` fence itself, via source scan: `DebugScreenRouter.swift` and
+//      `ScreenFixtures.swift` are entirely DEBUG-fenced, and `TitheApp.swift`'s router call
+//      site sits inside a `#if DEBUG` block whose `#else` reaches the exact same
+//      `gatedRootContent` unconditionally — so Release carries none of this.
+//
+// Named mutant (Phase 0 plan): `DebugScreenRouter.resolve(_:)`'s unmapped-id fallback changed
+// from `.notYetRebuilt(nodeId:)` to `nil` (function retyped `-> Resolution?`) — verified to
+// fail `testUnrecognizedStringResolvesToNotYetRebuiltPlaceholder` (and the other
+// notYetRebuilt-asserting pins), then restored byte-identical. See the Task 4 report for the
+// verification transcript.
+final class DebugScreenRouterPinTests: XCTestCase {
+
+    // MARK: - 1 · resolve(_:)
+
+    func testHomeIdleResolvesToCalibrationTarget() {
+        XCTAssertEqual(DebugScreenRouter.resolve("homeIdle"), .calibrationTarget)
+    }
+
+    /// A real, known-but-not-yet-rebuilt node id — distinct from homeIdle — resolves to the
+    /// honest placeholder, carrying its own id through.
+    func testKnownNonHomeIdleNodeResolvesToNotYetRebuiltWithItsOwnId() {
+        XCTAssertEqual(DebugScreenRouter.resolve("profile"), .notYetRebuilt(nodeId: "profile"))
+        XCTAssertEqual(DebugScreenRouter.resolve("shield"), .notYetRebuilt(nodeId: "shield"))
+    }
+
+    /// Named-mutant target: a string that is not a recognized node id at all must still
+    /// resolve to the placeholder (carrying the raw string through), never nil, never a crash.
+    func testUnrecognizedStringResolvesToNotYetRebuiltPlaceholder() {
+        XCTAssertEqual(
+            DebugScreenRouter.resolve("totallyUnknownScreen"),
+            .notYetRebuilt(nodeId: "totallyUnknownScreen")
+        )
+        XCTAssertEqual(DebugScreenRouter.resolve(""), .notYetRebuilt(nodeId: ""))
+    }
+
+    // MARK: - 2 · ScreenNode — the full 99-id universe
+
+    /// `_claude_code/screen-index.json`'s `"Flow - All Flows.dc.html"` array has exactly 99
+    /// entries, verified unique by node id (checked at handoff-read time, Task 4 report).
+    func testScreenNodeCoversAllNinetyNineHandoffIds() {
+        XCTAssertEqual(DebugScreenRouter.ScreenNode.allCases.count, 99)
+    }
+
+    func testScreenNodeIncludesHomeIdleAndASampleAcrossTheUniverse() {
+        let raw = Set(DebugScreenRouter.ScreenNode.allCases.map(\.rawValue))
+        XCTAssertTrue(raw.contains("homeIdle"))
+        XCTAssertTrue(raw.contains("splash"))
+        XCTAssertTrue(raw.contains("setDelete"))
+        XCTAssertTrue(raw.contains("habLifted"))
+    }
+
+    // MARK: - 3 · [String].value(after:)
+
+    func testValueAfterReturnsTheArgumentFollowingTheFlag() {
+        XCTAssertEqual(["-titheScreen", "homeIdle"].value(after: "-titheScreen"), "homeIdle")
+        XCTAssertEqual(
+            ["/path/to/Tithe", "-titheScreen", "profile", "-otherFlag"].value(after: "-titheScreen"),
+            "profile"
+        )
+    }
+
+    func testValueAfterReturnsNilWhenFlagAbsentOrTrailing() {
+        XCTAssertNil(["-someOtherFlag", "value"].value(after: "-titheScreen"))
+        XCTAssertNil(["-titheScreen"].value(after: "-titheScreen"))
+        XCTAssertNil([String]().value(after: "-titheScreen"))
+    }
+
+    // MARK: - 4 · ScreenFixtures (05-VISUAL-VERIFICATION.md §2, verbatim)
+
+    func testScreenFixturesPinTheVerbatimHandoffNumbers() {
+        XCTAssertEqual(ScreenFixtures.dateLabel, "Thursday, Aug 28")
+        XCTAssertEqual(ScreenFixtures.timeLabel, "9:41")
+        XCTAssertEqual(ScreenFixtures.reclaimedThisMonth, .init(hours: 42, minutes: 18))
+        XCTAssertEqual(ScreenFixtures.reclaimedThisMonth.label, "42h 18m")
+        XCTAssertEqual(ScreenFixtures.futureAmount, Decimal(25))
+        XCTAssertEqual(ScreenFixtures.futureAmountLabel, "$25")
+        XCTAssertEqual(ScreenFixtures.shieldedAppCount, 14)
+        XCTAssertEqual(ScreenFixtures.sessionDuration, .init(hours: 2, minutes: 30))
+        XCTAssertEqual(ScreenFixtures.sessionDuration.label, "2h 30m")
+        XCTAssertEqual(ScreenFixtures.fitnessStepTarget, 1_500)
+        XCTAssertEqual(ScreenFixtures.fitnessStepTargetLabel, "1,500 steps")
+    }
+
+    // MARK: - 5 · #if DEBUG fence — source scan
+    //
+    // Reads the checkout's own source (not the built binary), same approach as
+    // MiddleDotBanTests.repositoryRoot / LinkFailureCopyTests.sourceFile — duplicated locally
+    // rather than shared, since there is no test-utilities target in this project.
+
+    private enum SourceScanError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from): return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    private static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw SourceScanError.rootNotFound(filePath)
+    }
+
+    /// `DebugScreenRouter.swift` has zero release-path footprint because the type does not
+    /// exist outside DEBUG at all: the file's first non-blank/non-comment/non-import line is
+    /// `#if DEBUG`, and its last non-blank line is `#endif`.
+    func testDebugScreenRouterFileIsEntirelyDebugFenced() throws {
+        let source = try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift")
+        let codeLines = source
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("//") && !$0.hasPrefix("import ") }
+        XCTAssertEqual(codeLines.first, "#if DEBUG")
+        XCTAssertEqual(codeLines.last, "#endif")
+    }
+
+    /// `ScreenFixtures.swift` — same fence, same reasoning: fixture numbers are launch-arg
+    /// calibration data, never real member data, and must never reach Release.
+    func testScreenFixturesFileIsEntirelyDebugFenced() throws {
+        let source = try Self.sourceFile("Tithe/Debug/ScreenFixtures.swift")
+        let codeLines = source
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("//") && !$0.hasPrefix("import ") }
+        XCTAssertEqual(codeLines.first, "#if DEBUG")
+        XCTAssertEqual(codeLines.last, "#endif")
+    }
+
+    /// `TitheApp.swift`'s router call site is fenced: the `DebugScreenRouter(node:)`
+    /// construction appears inside a `#if DEBUG ... #else ... #endif` block whose `#else`
+    /// branch reaches `gatedRootContent` — the same content the DEBUG branch falls back to
+    /// when no `-titheScreen` argument is present — unconditionally. A Release build's `Group`
+    /// body is therefore exactly `gatedRootContent`, nothing else.
+    func testTitheAppRouterCallSiteIsFencedWithAMatchingReleaseFallback() throws {
+        let source = try Self.sourceFile("Tithe/TitheApp.swift")
+        guard let routerRange = source.range(of: "DebugScreenRouter(node: node)"),
+              // The file has several `#if DEBUG` blocks (Crashlytics setup, the funnel
+              // telemetry gate, `debugSessionPhaseActive`); find the one immediately
+              // enclosing the router construction, not just any earlier one.
+              let debugRange = source.range(
+                of: "#if DEBUG", options: .backwards, range: source.startIndex..<routerRange.lowerBound
+              ),
+              let elseRange = source.range(of: "#else", range: routerRange.upperBound..<source.endIndex),
+              let endifRange = source.range(of: "#endif", range: elseRange.upperBound..<source.endIndex)
+        else {
+            XCTFail("expected #if DEBUG ... DebugScreenRouter(node:) ... #else ... #endif in TitheApp.swift")
+            return
+        }
+        // No #endif between the nearest preceding #if DEBUG and the router construction —
+        // i.e. that #if DEBUG is genuinely still open when the router is built, not closed
+        // and reopened by an unrelated block in between.
+        let betweenDebugAndRouter = source[debugRange.upperBound..<routerRange.lowerBound]
+        XCTAssertFalse(betweenDebugAndRouter.contains("#endif"),
+                        "the #if DEBUG immediately preceding DebugScreenRouter(node:) must still be open there")
+        // The #else branch (Release path) must reach `gatedRootContent` with no further
+        // `#if DEBUG` between it and the matching #endif — i.e. it is unconditional there.
+        let elseBody = source[elseRange.upperBound..<endifRange.lowerBound]
+        XCTAssertTrue(elseBody.contains("gatedRootContent"))
+        XCTAssertFalse(elseBody.contains("#if"), "the #else (Release) branch must be unconditional")
+    }
+}

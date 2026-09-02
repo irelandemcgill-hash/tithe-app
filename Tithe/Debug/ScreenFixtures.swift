@@ -1,0 +1,55 @@
+import Foundation
+
+// MARK: - ScreenFixtures
+//
+// Redesign Phase 0 Task 4 (`_claude_code/05-VISUAL-VERIFICATION.md` §2). The fixture numbers
+// the section specifies VERBATIM — the same numbers the prototypes show, so a diff between a
+// simulator capture and `reference/<nodeId>.png` is a design difference, never a data
+// difference:
+//
+//   fixed date `Thursday, Aug 28`, time `9:41`, `42h 18m` reclaimed this month, `$25` Tithe
+//   into Future, 14 apps shielded, `2h 30m` duration, `1,500 steps` Fitness target.
+//
+// Entirely `#if DEBUG`: these are launch-arg-driven calibration values, never real member
+// data, and must have zero release-path footprint. `DebugScreenRouter`'s Phase 0 placeholders
+// consume `dateLabel`/`timeLabel` today; screens rebuilt from Task 6 onward read the rest of
+// this file when driven by `-titheScreen`.
+#if DEBUG
+enum ScreenFixtures {
+
+    /// "Thursday, Aug 28" — the fixed date every fixture-driven screen shows.
+    static let dateLabel = "Thursday, Aug 28"
+
+    /// "9:41" — the in-screen clock reads this; the runbook additionally sets the simulator's
+    /// OWN status bar to match via `simctl status_bar override`, so the status bar is never
+    /// the thing a pixel diff reports.
+    static let timeLabel = "9:41"
+
+    /// 42h 18m reclaimed this month.
+    static let reclaimedThisMonth = HoursMinutes(hours: 42, minutes: 18)
+
+    /// $25 Tithe into Future.
+    static let futureAmount = Decimal(25)
+    static let futureAmountLabel = "$25"
+
+    /// 14 apps shielded.
+    static let shieldedAppCount = 14
+
+    /// 2h 30m session / consequence duration.
+    static let sessionDuration = HoursMinutes(hours: 2, minutes: 30)
+
+    /// 1,500 steps Fitness target.
+    static let fitnessStepTarget = 1_500
+    static let fitnessStepTargetLabel = "1,500 steps"
+
+    /// An hours+minutes pair with the prototypes' literal "NNh NNm" formatting, shared by the
+    /// two duration fixtures above rather than each carrying its own raw Int pair.
+    struct HoursMinutes: Equatable {
+        let hours: Int
+        let minutes: Int
+
+        /// "42h 18m" / "2h 30m" — matches the prototypes' formatting byte for byte.
+        var label: String { "\(hours)h \(minutes)m" }
+    }
+}
+#endif

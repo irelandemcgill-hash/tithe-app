@@ -424,270 +424,299 @@ struct TitheApp: App {
         #endif
     }
 
+    /// The normal four-gate boot chain -- store availability, onboarding, auth,
+    /// paywall, then the five-tab shell. Extracted unchanged from the pre-redesign
+    /// `body` (same gates, same order, same modifiers) so the `#if DEBUG`
+    /// `-titheScreen` router branch in `body` below can sit as a sibling to this
+    /// property instead of requiring the whole chain to be duplicated once per
+    /// build configuration.
+    @ViewBuilder
+    private var gatedRootContent: some View {
+        if storeOutcome == .ephemeral {
+            // Gate 0: no local store could be opened OR created, so the
+            // container is in-memory and nothing persists. This sits
+            // ahead of onboarding, auth and the paywall deliberately:
+            // Tithe is a money app, and a session run against a store
+            // that cannot record it can still fire a real consequence.
+            // Blocking is the only honest state.
+            StoreUnavailableView()
+        } else if !onboardingState.isOnboardingComplete {
+            // Gate 1: Onboarding (sign-in deferred to after app selection; trial paywall after notifications)
+            OnboardingContainerView()
+                .environmentObject(onboardingState)
+                .environmentObject(authService)
+                .environmentObject(bankService)
+                .environmentObject(donationService)
+                .environmentObject(sessionService)
+                .environmentObject(focusAuthService)
+                .environmentObject(subscriptionService)
+                .environmentObject(healthKitService)
+                .environmentObject(auditService)
+                .environmentObject(scheduleService)
+        } else if authService.currentUser == nil && !debugSessionPhaseActive {
+            // Gate 2: Auth safety net — catches returning users who signed out post-onboarding
+            SignInView()
+                .environmentObject(authService)
+        } else if subscriptionService.hasResolvedEntitlements && !subscriptionService.isSubscribed && sessionService.phase == .idle && !debugSessionPhaseActive {
+            // Gate 3: No entitlement — hard paywall for anyone past onboarding
+            // who is neither subscribed nor in trial.
+            //
+            // Was `trialExpired && !isSubscribed`, which failed OPEN: `trialExpired`
+            // requires `trialStartDate`, and that key is written ONLY on a successful
+            // purchase (see SubscriptionService), so a member who never bought could
+            // never trip it. The gate held solely because Screen13_Paywall ships no
+            // skip button — one dismiss control away from free access to a paid app.
+            // Now it asks the question directly: is there an entitlement?
+            //
+            // `hasResolvedEntitlements` is what makes failing closed safe — see its
+            // doc comment. Without it this would paywall real subscribers on every
+            // cold launch until StoreKit answered. A trial member is entitled
+            // (`isSubscribed == true` during trial), so trials pass untouched; that
+            // also holds on iOS 17.0/17.1, where `isInTrial` is undetectable and
+            // testing it instead would have locked trial members out.
+            //
+            // Deferred while a session is in progress to avoid yanking user mid-focus.
+            PaywallView()
+                .environmentObject(subscriptionService)
+        } else {
+            // Gate 4: Authenticated + entitled — the five-tab shell.
+            //
+            // CHROME, not content: the bar's surface, hairline, item
+            // colors and label type come from `TitheTabsTheme`, installed
+            // as a `UITabBarAppearance` in `init()`. Slice A restyles no
+            // tab-root layout — those are Slices B–F — but the change is
+            // NOT fully contained to the bar: `.tint` below propagates
+            // through the environment to every descendant (see its
+            // comment for the two known off-bar effects).
+            //
+            // The TabView itself lives in `TitheTabShell` (review C1,
+            // 2026-08-12): symbols, R10b conditional titles, tags, and
+            // the writer that carries the five VoiceOver names onto the
+            // live `UITabBarItem`s — extracted so the accessibility pin
+            // in `TabShellAccessibilityTests` hosts the REAL shell.
+            // This call site supplies only the five tab roots and the
+            // app-level wiring below.
+            TitheTabShell(selectedTab: $selectedTab) {
+                // Home (Slice B, Task B3): HomeView renders the §8.21
+                // resolver's answer — DashboardView retired with it.
+                NavigationStack {
+                    HomeView(healthKit: healthKitService)
+                }
+            } schedule: {
+                // Schedule tab (designer boards, Schedule Active) —
+                // month-view home; ScheduleListView remains the
+                // secondary list surface reachable from settings.
+                //
+                // `isStoreUnreadable` is the §19.2 register's real
+                // signal. The `.ephemeral` gate above currently blocks
+                // this TabView from ever rendering in that outcome, so
+                // the expression is always false when reached — wired
+                // anyway so the tab stays truthful if that gate is
+                // ever relaxed, rather than silently reading "empty"
+                // off a store that never opened.
+                NavigationStack {
+                    ScheduleMonthView(isStoreUnreadable: storeOutcome == .ephemeral)
+                }
+            } clarity: {
+                // Clarity tab (boards: Clarity home) — audit entry,
+                // goals, patterns.
+                NavigationStack {
+                    ClarityHomeView()
+                }
+            } community: {
+                // Community light V1 (Decision #17, founder GO 2026-07-15):
+                // the tab hosts the Tithe-authored editorial feed — day strip,
+                // pieces, aggregate module. It replaces the coming-soon state
+                // (task #91). The V2 SOCIAL layer stays parked: CommunityView
+                // (friends, invites) never mounts in V1; swapping it in
+                // remains the V2 cutover. Invite deep links stay parked below.
+                NavigationStack {
+                    CommunityFeedView()
+                }
+            } profile: {
+                // Profile tab (boards: Profile main) — the single-scroll
+                // settings surface; the Dashboard gear route remains as
+                // a secondary entry.
+                NavigationStack {
+                    SettingsView()
+                }
+            }
+            .task {
+                // Invite deep links are PARKED for V1: the token stays in
+                // UserDefaults ("tithe.pendingInviteToken") unconsumed, so the
+                // V2 cutover can resolve it. Resolving it now would exercise
+                // the friends/invite backend behind a coming-soon wall.
+            }
+            // The selected item's color. `UITabBarAppearance` already sets
+            // it, but SwiftUI's tint overrides the appearance's icon color
+            // — so the two must NAME THE SAME ROLE or the glyph and its
+            // label end up different colors. Was `TitheColors.interactive`
+            // (rougeDark in light / skye in dark), then Slice A's
+            // `TitheTabsTheme.ink` (THEME selects with ink); R10a moved
+            // the active item onto the tile, so both this and the
+            // appearance now name `tabActive`.
+            //
+            // NOT bar-scoped: `.tint` is an environment value and reaches
+            // every descendant of the TabView. Two TextFields with no
+            // local tint changed caret color with it — the save-preset
+            // field (moved from the retired DashboardView into
+            // HomeView's save-preset sheet, Slice B) and the friends
+            // search field (Community/FriendsListView.swift:114).
+            // Slice A took them to #1E1515 light / #F1F1EB dark; R10a's
+            // repoint keeps light at #1E1515 and moves DARK to #A8C8E6
+            // (the shield blue — on-palette, 10.29:1 on the espresso
+            // ground). Deliberate KEEP, same grounds as Slice A: it is
+            // palette-consistent and DashboardView is retired in Slice B.
+            .tint(TitheTabsTheme.tabActive)
+            .environmentObject(onboardingState)
+            .environmentObject(authService)
+            .environmentObject(bankService)
+            .environmentObject(donationService)
+            .environmentObject(sessionService)
+            .environmentObject(focusAuthService)
+            .environmentObject(consequenceService)
+            .environmentObject(fitnessConsequenceService)
+            .environmentObject(settlementService)
+            .environmentObject(subscriptionService)
+            .environmentObject(scheduleService)
+            .environmentObject(calendarService)
+            .environmentObject(communityService)
+            .environmentObject(auditService)
+            // Re-authorization modal — highest priority, blocks app when unauthorized
+            .fullScreenCover(isPresented: Binding(
+                get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
+                set: { _ in }
+            )) {
+                ReAuthorizationModalView()
+                    .environmentObject(focusAuthService)
+                    .interactiveDismissDisabled()
+            }
+            // The exit chain — commitUnlock (Gate 1, the new leading
+            // gate) / earlyExitPending (Gate 2 — hold-to-confirm) /
+            // earlyExitConfirm (Gate 3 — the money gate; "Confirm and
+            // step away") — as ONE fullScreenCover, switching content
+            // on phase (core-loop-rebuild Task 9, spec §5). This
+            // REPLACES what used to be two separate covers (Gate
+            // 2/Gate 3 each had their own) — `.earlyExitUnlock` had
+            // no cover at all before this task, and giving it a
+            // THIRD separate slot would have pushed this file to six
+            // chained covers, exactly the count the empirical
+            // "sixth chained cover silently never presents" finding
+            // below (`donationService`'s cover) already forced onto
+            // a background node once. Consolidating the three exit-
+            // chain screens into one cover instead frees two of what
+            // would have been six chained slots (spec §5) — this
+            // file now carries FOUR chained covers, not five.
+            //
+            // `SessionPhase.isExitChainGate` is the exhaustive
+            // predicate this presents on; the switch below is
+            // exhaustive too (no `default:`), so a future
+            // `SessionPhase` case is reviewed against both sites
+            // rather than silently falling through either one.
+            // `.fitnessExitDecision` is NOT part of this cover —
+            // fitness routes around the money chain entirely and
+            // keeps its own cover, unchanged, immediately below.
+            .fullScreenCover(isPresented: Binding(
+                get: { sessionService.phase.isExitChainGate },
+                set: { _ in }
+            )) {
+                exitChainCover
+                    .interactiveDismissDisabled()
+            }
+            // Fitness exit decision screen (charity or two-day carry-forward)
+            .fullScreenCover(isPresented: Binding(
+                get: { sessionService.phase == .fitnessExitDecision },
+                set: { _ in }
+            )) {
+                FitnessExitDecisionView()
+                    .environmentObject(sessionService)
+                    .environmentObject(consequenceService)
+                    .environmentObject(onboardingState)
+                    .interactiveDismissDisabled()
+            }
+            // Charity donation hand-off — presents Every.org in-app.
+            // Fresh consequences AND ledger settlements both funnel
+            // through DonationService.startDonation → .donating; this
+            // cover is the single presentation point for both. Live
+            // mode only: mock mode resolves itself and must not flash
+            // a browser. (Restored by the 2026-07 audit — the
+            // presentation was dropped in the early-exit overhaul,
+            // leaving live charity flows to time out unresolved.)
+            //
+            // Hosted on a background node, NOT chained: chaining a
+            // cover this far down the TabView's own modifier chain
+            // silently never presents (binding evaluates true, no
+            // presentation — verified empirically against the prior
+            // five-chained-cover count, before core-loop-rebuild Task
+            // 9 consolidated the exit chain's two covers into one and
+            // brought the chained count down to four — see that
+            // cover's own comment above for the arithmetic). A
+            // Color.clear background provides a separate, always-
+            // installed presentation host, unaffected by how many
+            // covers precede it in the chain.
+            .background(
+                Color.clear
+                    .fullScreenCover(isPresented: Binding(
+                        get: { donationService.mode == .live && donationService.donationState == .donating },
+                        set: { _ in }
+                    )) {
+                        if let charity = donationService.selectedCharity,
+                           let url = donationService.donateURL(charity: charity, amount: donationService.pendingAmount) {
+                            SafariView(url: url, onFinished: {
+                                // Safari's Close button without completing =
+                                // exit_url semantics. ConsequenceService
+                                // branches internally: settle cleanup, fresh
+                                // consequence → .owed, otherwise no-op.
+                                consequenceService.handleDonationExit()
+                            })
+                            .ignoresSafeArea()
+                        } else {
+                            DonationOpenFailedView {
+                                consequenceService.handleDonationExit()
+                            }
+                        }
+                    }
+            )
+            // Consequence confirmation — shown after consequence resolves
+            .fullScreenCover(isPresented: Binding(
+                get: { isConsequenceConfirmed },
+                set: { _ in }
+            )) {
+                ConsequenceConfirmationView()
+                    .environmentObject(consequenceService)
+                    .environmentObject(sessionService)
+                    .interactiveDismissDisabled()
+            }
+            // Periodic audit check-in — behaviour or 30-day trigger
+            .sheet(isPresented: $showAuditCheckIn) {
+                AuditCheckInView(triggerReason: auditCheckInTrigger)
+                    .environmentObject(auditService)
+            }
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
-                if storeOutcome == .ephemeral {
-                    // Gate 0: no local store could be opened OR created, so the
-                    // container is in-memory and nothing persists. This sits
-                    // ahead of onboarding, auth and the paywall deliberately:
-                    // Tithe is a money app, and a session run against a store
-                    // that cannot record it can still fire a real consequence.
-                    // Blocking is the only honest state.
-                    StoreUnavailableView()
-                } else if !onboardingState.isOnboardingComplete {
-                    // Gate 1: Onboarding (sign-in deferred to after app selection; trial paywall after notifications)
-                    OnboardingContainerView()
-                        .environmentObject(onboardingState)
-                        .environmentObject(authService)
-                        .environmentObject(bankService)
-                        .environmentObject(donationService)
-                        .environmentObject(sessionService)
-                        .environmentObject(focusAuthService)
-                        .environmentObject(subscriptionService)
-                        .environmentObject(healthKitService)
-                        .environmentObject(auditService)
-                        .environmentObject(scheduleService)
-                } else if authService.currentUser == nil && !debugSessionPhaseActive {
-                    // Gate 2: Auth safety net — catches returning users who signed out post-onboarding
-                    SignInView()
-                        .environmentObject(authService)
-                } else if subscriptionService.hasResolvedEntitlements && !subscriptionService.isSubscribed && sessionService.phase == .idle && !debugSessionPhaseActive {
-                    // Gate 3: No entitlement — hard paywall for anyone past onboarding
-                    // who is neither subscribed nor in trial.
-                    //
-                    // Was `trialExpired && !isSubscribed`, which failed OPEN: `trialExpired`
-                    // requires `trialStartDate`, and that key is written ONLY on a successful
-                    // purchase (see SubscriptionService), so a member who never bought could
-                    // never trip it. The gate held solely because Screen13_Paywall ships no
-                    // skip button — one dismiss control away from free access to a paid app.
-                    // Now it asks the question directly: is there an entitlement?
-                    //
-                    // `hasResolvedEntitlements` is what makes failing closed safe — see its
-                    // doc comment. Without it this would paywall real subscribers on every
-                    // cold launch until StoreKit answered. A trial member is entitled
-                    // (`isSubscribed == true` during trial), so trials pass untouched; that
-                    // also holds on iOS 17.0/17.1, where `isInTrial` is undetectable and
-                    // testing it instead would have locked trial members out.
-                    //
-                    // Deferred while a session is in progress to avoid yanking user mid-focus.
-                    PaywallView()
-                        .environmentObject(subscriptionService)
+                #if DEBUG
+                // Redesign Phase 0 Task 4 (`_claude_code/05-VISUAL-VERIFICATION.md` §2):
+                // `-titheScreen <node>` renders exactly one screen via `DebugScreenRouter`,
+                // bypassing every boot gate below (store / onboarding / auth / paywall) --
+                // the visual-verification loop needs the target screen on frame one, not
+                // after walking the flow. Entirely fenced: `DebugScreenRouter` itself does
+                // not exist outside DEBUG (see that file), and this whole branch -- including
+                // the `ProcessInfo` read -- compiles out of Release entirely: the `#else`
+                // mirror below is the ENTIRE release-configuration body of this `Group`,
+                // reaching `gatedRootContent` unconditionally with no debug-only code on
+                // its path (source-scan pinned by `DebugScreenRouterPinTests`, §5).
+                if let node = ProcessInfo.processInfo.arguments.value(after: "-titheScreen") {
+                    DebugScreenRouter(node: node)
                 } else {
-                    // Gate 4: Authenticated + entitled — the five-tab shell.
-                    //
-                    // CHROME, not content: the bar's surface, hairline, item
-                    // colors and label type come from `TitheTabsTheme`, installed
-                    // as a `UITabBarAppearance` in `init()`. Slice A restyles no
-                    // tab-root layout — those are Slices B–F — but the change is
-                    // NOT fully contained to the bar: `.tint` below propagates
-                    // through the environment to every descendant (see its
-                    // comment for the two known off-bar effects).
-                    //
-                    // The TabView itself lives in `TitheTabShell` (review C1,
-                    // 2026-08-12): symbols, R10b conditional titles, tags, and
-                    // the writer that carries the five VoiceOver names onto the
-                    // live `UITabBarItem`s — extracted so the accessibility pin
-                    // in `TabShellAccessibilityTests` hosts the REAL shell.
-                    // This call site supplies only the five tab roots and the
-                    // app-level wiring below.
-                    TitheTabShell(selectedTab: $selectedTab) {
-                        // Home (Slice B, Task B3): HomeView renders the §8.21
-                        // resolver's answer — DashboardView retired with it.
-                        NavigationStack {
-                            HomeView(healthKit: healthKitService)
-                        }
-                    } schedule: {
-                        // Schedule tab (designer boards, Schedule Active) —
-                        // month-view home; ScheduleListView remains the
-                        // secondary list surface reachable from settings.
-                        //
-                        // `isStoreUnreadable` is the §19.2 register's real
-                        // signal. The `.ephemeral` gate above currently blocks
-                        // this TabView from ever rendering in that outcome, so
-                        // the expression is always false when reached — wired
-                        // anyway so the tab stays truthful if that gate is
-                        // ever relaxed, rather than silently reading "empty"
-                        // off a store that never opened.
-                        NavigationStack {
-                            ScheduleMonthView(isStoreUnreadable: storeOutcome == .ephemeral)
-                        }
-                    } clarity: {
-                        // Clarity tab (boards: Clarity home) — audit entry,
-                        // goals, patterns.
-                        NavigationStack {
-                            ClarityHomeView()
-                        }
-                    } community: {
-                        // Community light V1 (Decision #17, founder GO 2026-07-15):
-                        // the tab hosts the Tithe-authored editorial feed — day strip,
-                        // pieces, aggregate module. It replaces the coming-soon state
-                        // (task #91). The V2 SOCIAL layer stays parked: CommunityView
-                        // (friends, invites) never mounts in V1; swapping it in
-                        // remains the V2 cutover. Invite deep links stay parked below.
-                        NavigationStack {
-                            CommunityFeedView()
-                        }
-                    } profile: {
-                        // Profile tab (boards: Profile main) — the single-scroll
-                        // settings surface; the Dashboard gear route remains as
-                        // a secondary entry.
-                        NavigationStack {
-                            SettingsView()
-                        }
-                    }
-                    .task {
-                        // Invite deep links are PARKED for V1: the token stays in
-                        // UserDefaults ("tithe.pendingInviteToken") unconsumed, so the
-                        // V2 cutover can resolve it. Resolving it now would exercise
-                        // the friends/invite backend behind a coming-soon wall.
-                    }
-                    // The selected item's color. `UITabBarAppearance` already sets
-                    // it, but SwiftUI's tint overrides the appearance's icon color
-                    // — so the two must NAME THE SAME ROLE or the glyph and its
-                    // label end up different colors. Was `TitheColors.interactive`
-                    // (rougeDark in light / skye in dark), then Slice A's
-                    // `TitheTabsTheme.ink` (THEME selects with ink); R10a moved
-                    // the active item onto the tile, so both this and the
-                    // appearance now name `tabActive`.
-                    //
-                    // NOT bar-scoped: `.tint` is an environment value and reaches
-                    // every descendant of the TabView. Two TextFields with no
-                    // local tint changed caret color with it — the save-preset
-                    // field (moved from the retired DashboardView into
-                    // HomeView's save-preset sheet, Slice B) and the friends
-                    // search field (Community/FriendsListView.swift:114).
-                    // Slice A took them to #1E1515 light / #F1F1EB dark; R10a's
-                    // repoint keeps light at #1E1515 and moves DARK to #A8C8E6
-                    // (the shield blue — on-palette, 10.29:1 on the espresso
-                    // ground). Deliberate KEEP, same grounds as Slice A: it is
-                    // palette-consistent and DashboardView is retired in Slice B.
-                    .tint(TitheTabsTheme.tabActive)
-                    .environmentObject(onboardingState)
-                    .environmentObject(authService)
-                    .environmentObject(bankService)
-                    .environmentObject(donationService)
-                    .environmentObject(sessionService)
-                    .environmentObject(focusAuthService)
-                    .environmentObject(consequenceService)
-                    .environmentObject(fitnessConsequenceService)
-                    .environmentObject(settlementService)
-                    .environmentObject(subscriptionService)
-                    .environmentObject(scheduleService)
-                    .environmentObject(calendarService)
-                    .environmentObject(communityService)
-                    .environmentObject(auditService)
-                    // Re-authorization modal — highest priority, blocks app when unauthorized
-                    .fullScreenCover(isPresented: Binding(
-                        get: { focusAuthService.isMembershipRevoked || !focusAuthService.isAuthorized },
-                        set: { _ in }
-                    )) {
-                        ReAuthorizationModalView()
-                            .environmentObject(focusAuthService)
-                            .interactiveDismissDisabled()
-                    }
-                    // The exit chain — commitUnlock (Gate 1, the new leading
-                    // gate) / earlyExitPending (Gate 2 — hold-to-confirm) /
-                    // earlyExitConfirm (Gate 3 — the money gate; "Confirm and
-                    // step away") — as ONE fullScreenCover, switching content
-                    // on phase (core-loop-rebuild Task 9, spec §5). This
-                    // REPLACES what used to be two separate covers (Gate
-                    // 2/Gate 3 each had their own) — `.earlyExitUnlock` had
-                    // no cover at all before this task, and giving it a
-                    // THIRD separate slot would have pushed this file to six
-                    // chained covers, exactly the count the empirical
-                    // "sixth chained cover silently never presents" finding
-                    // below (`donationService`'s cover) already forced onto
-                    // a background node once. Consolidating the three exit-
-                    // chain screens into one cover instead frees two of what
-                    // would have been six chained slots (spec §5) — this
-                    // file now carries FOUR chained covers, not five.
-                    //
-                    // `SessionPhase.isExitChainGate` is the exhaustive
-                    // predicate this presents on; the switch below is
-                    // exhaustive too (no `default:`), so a future
-                    // `SessionPhase` case is reviewed against both sites
-                    // rather than silently falling through either one.
-                    // `.fitnessExitDecision` is NOT part of this cover —
-                    // fitness routes around the money chain entirely and
-                    // keeps its own cover, unchanged, immediately below.
-                    .fullScreenCover(isPresented: Binding(
-                        get: { sessionService.phase.isExitChainGate },
-                        set: { _ in }
-                    )) {
-                        exitChainCover
-                            .interactiveDismissDisabled()
-                    }
-                    // Fitness exit decision screen (charity or two-day carry-forward)
-                    .fullScreenCover(isPresented: Binding(
-                        get: { sessionService.phase == .fitnessExitDecision },
-                        set: { _ in }
-                    )) {
-                        FitnessExitDecisionView()
-                            .environmentObject(sessionService)
-                            .environmentObject(consequenceService)
-                            .environmentObject(onboardingState)
-                            .interactiveDismissDisabled()
-                    }
-                    // Charity donation hand-off — presents Every.org in-app.
-                    // Fresh consequences AND ledger settlements both funnel
-                    // through DonationService.startDonation → .donating; this
-                    // cover is the single presentation point for both. Live
-                    // mode only: mock mode resolves itself and must not flash
-                    // a browser. (Restored by the 2026-07 audit — the
-                    // presentation was dropped in the early-exit overhaul,
-                    // leaving live charity flows to time out unresolved.)
-                    //
-                    // Hosted on a background node, NOT chained: chaining a
-                    // cover this far down the TabView's own modifier chain
-                    // silently never presents (binding evaluates true, no
-                    // presentation — verified empirically against the prior
-                    // five-chained-cover count, before core-loop-rebuild Task
-                    // 9 consolidated the exit chain's two covers into one and
-                    // brought the chained count down to four — see that
-                    // cover's own comment above for the arithmetic). A
-                    // Color.clear background provides a separate, always-
-                    // installed presentation host, unaffected by how many
-                    // covers precede it in the chain.
-                    .background(
-                        Color.clear
-                            .fullScreenCover(isPresented: Binding(
-                                get: { donationService.mode == .live && donationService.donationState == .donating },
-                                set: { _ in }
-                            )) {
-                                if let charity = donationService.selectedCharity,
-                                   let url = donationService.donateURL(charity: charity, amount: donationService.pendingAmount) {
-                                    SafariView(url: url, onFinished: {
-                                        // Safari's Close button without completing =
-                                        // exit_url semantics. ConsequenceService
-                                        // branches internally: settle cleanup, fresh
-                                        // consequence → .owed, otherwise no-op.
-                                        consequenceService.handleDonationExit()
-                                    })
-                                    .ignoresSafeArea()
-                                } else {
-                                    DonationOpenFailedView {
-                                        consequenceService.handleDonationExit()
-                                    }
-                                }
-                            }
-                    )
-                    // Consequence confirmation — shown after consequence resolves
-                    .fullScreenCover(isPresented: Binding(
-                        get: { isConsequenceConfirmed },
-                        set: { _ in }
-                    )) {
-                        ConsequenceConfirmationView()
-                            .environmentObject(consequenceService)
-                            .environmentObject(sessionService)
-                            .interactiveDismissDisabled()
-                    }
-                    // Periodic audit check-in — behaviour or 30-day trigger
-                    .sheet(isPresented: $showAuditCheckIn) {
-                        AuditCheckInView(triggerReason: auditCheckInTrigger)
-                            .environmentObject(auditService)
-                    }
+                    gatedRootContent
                 }
+                #else
+                gatedRootContent
+                #endif
             }
             .task {
                 #if DEBUG
