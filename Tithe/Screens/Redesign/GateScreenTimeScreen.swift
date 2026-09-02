@@ -11,9 +11,17 @@ import SwiftUI
 // GROUND TRUTH: `Flow - Cold Start.dc.html` imports `Tithe Prototype` node `gateScreenTime` →
 // `Tithe Prototype.dc.html`'s `def(node)` switch, `case 'gateScreenTime'` (ground `#1E1515`,
 // `back: false`, headline/sub/cta/secondaryLabel — all copy strings below are byte-verbatim from
-// that case). `reference/gateScreenTime.png` is the captured target; every geometry value below
-// was measured directly against it (pixelmatch row-scan, not eyeballed) — see the report for the
-// measurement transcript.
+// that case). `reference/gateScreenTime.png` is the captured target; every POSITION/SPACING value
+// below was measured directly against it (pixelmatch row-scan, not eyeballed) — see the Phase 1
+// report for that transcript. That row-scan measured layout, not type-ramp SELECTION: the
+// headline first shipped on the wrong rung (`headlineBold`, 34pt/-0.03em — the prototype's
+// unrelated `isTitle` default-fallback branch) instead of `statementHeadline` (38pt/-0.038em —
+// the `isStatement` branch `Tithe Prototype.dc.html:128` actually sets for this node, and what
+// 02-TOKENS §3 documents as "Statement headline"). Caught by a follow-up glyph-advance
+// simulation, not by the row-scan itself — see `.superpowers/sdd/2026-09-02-redesign-phase0/
+// gate-width-diagnosis.md` for the fontTools measurement that found it and the Phase 1 report's
+// fix-round entry for the before/after numbers. Fixed here; the row-scan claim above is now
+// honest about what it actually verified (position/spacing), not overstated to cover selection.
 //
 // STRUCTURAL DIVERGENCE (reported, not resolved) — `00-SHELL.md`'s generic content-region rule
 // gives non-statement screens `contentTop: 124` with the CTA block pushed down by its own
@@ -72,8 +80,8 @@ struct GateScreenTimeScreen: View {
     private var head: some View {
         VStack(alignment: .leading, spacing: Metrics.headGap) {
             Text(Copy.headline)
-                .font(TitheTypography.headlineBold)
-                .tracking(TitheTypography.RedesignTracking.headlineBold)
+                .font(TitheTypography.statementHeadline)
+                .tracking(TitheTypography.RedesignTracking.statementHeadline)
                 .lineSpacing(Metrics.headlineLineSpacing)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(TitheColors.creamInk)
@@ -121,12 +129,14 @@ struct GateScreenTimeScreen: View {
         // mirroring HomeIdleScreen's own iteration-6 precedent (Metrics.heroGap) for the same
         // class of bundled-font-vs-capture-browser leading mismatch.
         static let headGap: CGFloat = 21
-        // Line-height nudges (iteration 2): the bundled fonts' own natural leading under-shoots
-        // the CSS line-height multiples (34pt/1.10, 19pt/1.45) the same way Task 6 found for
-        // HomeIdleScreen's headline. `.lineSpacing()` adds the measured shortfall; both
-        // converged within ~1pt of the reference's own line pitch by iteration 3.
-        static let headlineLineSpacing: CGFloat = 5  // target pitch ≈39.5pt vs measured 34.6pt (pre-fix)
-        static let subLineSpacing: CGFloat = 10      // target pitch ≈29pt vs measured 23.3pt (pre-fix)
+        // Line-height nudges: the bundled fonts' own natural leading under-shoots the CSS
+        // line-height multiples (38pt/1.02 statement, 19pt/1.45 sub) the same way Task 6 found
+        // for HomeIdleScreen's headline. `.lineSpacing()` adds the measured shortfall. Re-measured
+        // in the fix round after the headlineBold->statementHeadline rung correction (34pt->38pt
+        // changes the font's own natural pitch, so the 34pt-era spacing values no longer apply —
+        // see the Phase 1 report's fix-round entry for the before/after numbers).
+        static let headlineLineSpacing: CGFloat = 1  // target pitch ≈39.5pt vs measured 43.4pt (pre-fix, at 38pt)
+        static let subLineSpacing: CGFloat = 8       // target pitch ≈28.5pt vs measured 30.8pt (pre-fix)
 
         // Head → CTA: see the STRUCTURAL DIVERGENCE note above — this screen's CTA is not
         // separately auto-margined; the whole Head+CTA group is one bottom-packed unit. Literal

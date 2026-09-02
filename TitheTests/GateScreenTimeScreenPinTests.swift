@@ -12,6 +12,17 @@ import XCTest
 // Named mutant (verified this task): dropping the trailing period from `headline` fails
 // `testHeadlineIsByteVerbatim`; changing "Not now" to "Not Now" fails
 // `testSecondaryCTAIsByteVerbatim` — see the Phase 1 report for the transcript.
+//
+// `testHeadlineUsesTheStatementRung` pins the fix-round correction documented in
+// `.superpowers/sdd/2026-09-02-redesign-phase0/gate-width-diagnosis.md`: this screen's
+// prototype data (`Tithe Prototype.dc.html`'s `case 'gateScreenTime'`) sets neither
+// `display` nor `statement`, but `Tithe Prototype.dc.html`'s shared headline block defaults to
+// its `isStatement` branch (line 128, 38px Bold/-0.038em) for a plain state screen like this
+// one — `TitheTypography.statementHeadline`/`RedesignTracking.statementHeadline`, NOT
+// `.headlineBold`/`RedesignTracking.headlineBold` (34pt/-0.03em, the template's unrelated
+// `isTitle` default-fallback rung), which the screen called before the fix. Named mutant
+// (verified this task): swapping back to `.headlineBold`/`RedesignTracking.headlineBold` fails
+// this pin — reverted, re-verified green.
 final class GateScreenTimeScreenPinTests: XCTestCase {
 
     private enum SourceScanError: Error, CustomStringConvertible {
@@ -66,6 +77,30 @@ final class GateScreenTimeScreenPinTests: XCTestCase {
         let source = try Self.source()
         XCTAssertTrue(source.contains(#"static let secondaryCTA = "Not now""#))
         XCTAssertFalse(source.contains(#""Not Now""#))
+    }
+
+    /// The headline is rendered at the "statement" type-ramp rung (38pt Bold, -0.038em tracking),
+    /// not the unrelated "title" rung (34pt, -0.03em) — see the type-level doc comment and this
+    /// class's own header note for the diagnosis. Scoped to the `head` computed property (code,
+    /// not the header-comment prose, which legitimately mentions `headlineBold` while explaining
+    /// the fix) so a mutant that reintroduces the old call site is actually caught.
+    func testHeadlineUsesTheStatementRung() throws {
+        let source = try Self.source()
+        guard let headStart = source.range(of: "private var head: some View {") else {
+            XCTFail("expected `private var head: some View {` in GateScreenTimeScreen.swift")
+            return
+        }
+        guard let headEnd = source.range(of: "\n    }", range: headStart.upperBound..<source.endIndex) else {
+            XCTFail("expected the `head` property's closing brace")
+            return
+        }
+        let headBody = source[headStart.upperBound..<headEnd.lowerBound]
+        XCTAssertTrue(headBody.contains("TitheTypography.statementHeadline"),
+                       "the headline must use the statement rung (38pt Bold) per the width diagnosis")
+        XCTAssertTrue(headBody.contains("TitheTypography.RedesignTracking.statementHeadline"))
+        XCTAssertFalse(headBody.contains("TitheTypography.headlineBold"),
+                        "named-mutant target: reverting to the title rung (34pt) must fail this pin")
+        XCTAssertFalse(headBody.contains("TitheTypography.RedesignTracking.headlineBold"))
     }
 
     /// No eyebrow anywhere in this file — "the screen states the condition, so an eyebrow would
