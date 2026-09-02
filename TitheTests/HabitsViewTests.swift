@@ -156,6 +156,34 @@ final class HabitsViewTests: XCTestCase {
         XCTAssertEqual(HabitsView.tenureText(days: 12), "12 days")
     }
 
+    // MARK: - Settings row seam (Task 10, §9 gated)
+    //
+    // SettingsView.swift:960-964's "Manage habits" row is the ONE
+    // HABITS-owned line in a TABS-owned file (hard border, see
+    // .planning/specs/2026-08-31-worthy-habits-design.md §8). Task 10 makes
+    // NO functional change to it — recon confirmed the row already routes
+    // `NavigationLink(destination: HabitsView())` and the "Retake values
+    // quiz" row already opens `showValuesQuiz`. This pin documents the
+    // Phase 1 floor the seam relies on: `settingsNavRow(label:)` takes a
+    // plain `String` with no value-suffix parameter, and
+    // `HabitsService.isBound()` returns false unconditionally while
+    // `isBindingSchemaLive` is false (HabitsService.swift:258,264-265) — so
+    // the row cannot render "N chosen, in the terms" yet even in principle.
+    // Phase 2 (Task 14+, gated on R-H1 + Task 12b's lockstep migration)
+    // adds the value suffix per WORTHY_HABITS.md §9. Once
+    // `isBindingSchemaLive` flips true, this pin's expectation must be
+    // revisited alongside the row's Phase 2 implementation.
+    func test_manageHabitsRowValueReflectsBinding() {
+        // Phase 1: habitsBound is always false — row reads "Manage habits"
+        // with no value suffix (unchanged from shipped). Phase 2 (Task 14+)
+        // will add the "5 chosen, in the terms" value per
+        // WORTHY_HABITS.md §9 — NOT built here, gated.
+        XCTAssertFalse(
+            service.isBound(),
+            "Phase 1: isBound() must stay false until Task 12b's lockstep migration flips isBindingSchemaLive"
+        )
+    }
+
     // MARK: - Helpers
 
     private func makeHabits(count: Int) -> [SchemaV3.WorthyHabit] {

@@ -961,6 +961,8 @@ struct SettingsView: View {
         settingsGroup(title: "WORTHY HABITS") {
             VStack(spacing: 0) {
                 NavigationLink(destination: HabitsView()) {
+                    // Phase 2 (gated, R-H1): row reads "N chosen, in the
+                    // terms" when HabitsService.isBound() — see Task 14
                     settingsNavRow(label: "Manage habits")
                 }
 
