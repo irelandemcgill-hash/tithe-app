@@ -135,6 +135,7 @@ struct ConsequenceConfirmationView: View {
 
             Text(photoHeadline)
                 .font(TitheType.statement38)
+                .tracking(TitheType.Tracking.conseqStatement38)
                 .foregroundColor(TitheDark.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)

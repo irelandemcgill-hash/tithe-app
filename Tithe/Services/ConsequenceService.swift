@@ -619,6 +619,23 @@ final class ConsequenceService: ObservableObject, ConsequenceServiceProtocol {
     /// so a repeat dismiss (auto-dismiss racing a manual tap, per the
     /// existing idempotency guard this view already carries) cannot
     /// re-stamp the claim moment.
+    ///
+    /// DEPENDENCY (review LOW-1, fix round): "most recent unclaimed `.owed`"
+    /// is safe to treat as THE record this dismissal means to close only
+    /// because at most one unclaimed `.owed` record can ever coexist with a
+    /// startable session — `SessionService.canStartSession`'s
+    /// `obligationGate()` (default: `ObligationPolicy.gatesNextSession`
+    /// over `ConsequenceStore().outstandingOwed()`) refuses to start a NEW
+    /// session, and therefore refuses to reach a NEW consequence trigger and
+    /// a fresh dismiss, while ANY unclaimed `.owed` record is outstanding.
+    /// This method does not re-verify that invariant itself (it lives in a
+    /// different file, by design — the gate is `SessionService`'s job, not
+    /// this service's); `SessionGateTests
+    /// .testCanStartSessionBlocksOnARealUnclaimedOwedRecord_theInvariant
+    /// ClaimJustRecordedIfOwedDependsOn` pins it by name so a future change
+    /// to the gate, `ObligationPolicy.gatesNextSession`, or
+    /// `outstandingOwed()`'s filter that breaks this guarantee fails a test
+    /// that says, in its own name, what depends on it.
     func claimJustRecordedIfOwed(now: Date = Date()) {
         let candidate = consequenceStore.loadAll()
             .filter { $0.outcome == .owed && $0.claimedAt == nil }

@@ -129,6 +129,7 @@ struct ConsequenceStandingView: View {
 
                 Text(headline)
                     .font(TitheType.title34Bold)
+                    .tracking(TitheType.Tracking.title34Bold)
                     .foregroundColor(TitheDark.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -193,6 +194,7 @@ struct ConsequenceStandingView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(headline)
                     .font(TitheType.statement38)
+                    .tracking(TitheType.Tracking.conseqStatement38)
                     .foregroundColor(TitheDark.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

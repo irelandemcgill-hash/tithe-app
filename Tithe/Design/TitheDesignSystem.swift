@@ -1249,6 +1249,22 @@ enum TitheType {
         /// Tracking (pt) for `ctaLabel17` — 0.02em × 17pt (All-Flows node
         /// family, Tabs & Surfaces Task 7 — see that token's doc comment).
         static let ctaLabel17: CGFloat = 0.02 * 17
+        /// Tracking (pt) for `statement38` as conseqConfirm's (`.completed`
+        /// photo statement) AND conseqCompleted's (the trio's settled state)
+        /// headline (Tabs & Surfaces Task 7 fix round, review MEDIUM-1) —
+        /// −0.038em × 38pt, both nodes' own literal
+        /// (`node-conseqConfirm.html` dc-tpl 77, `node-conseqCompleted.html`
+        /// dc-tpl 77 — byte-identical style strings). A DIFFERENT value from
+        /// `sessionCompleteHeadline38` (−0.036em) — per-consumer, read from
+        /// each node directly rather than reused across the two despite the
+        /// close values.
+        static let conseqStatement38: CGFloat = -0.038 * 38
+        /// Tracking (pt) for `title34Bold` as the conseq* trio's
+        /// active/expired headline (Tabs & Surfaces Task 7 fix round, review
+        /// MEDIUM-1) — −0.03em × 34pt (`node-conseqActive.html`/
+        /// `node-conseqExpired.html` dc-tpl 79, byte-identical style
+        /// strings).
+        static let title34Bold: CGFloat = -0.03 * 34
         /// Tracking (pt) for `display68` — −0.045em × 68pt (spec §4.5's
         /// commitUnlock hero figure; the comp's own
         /// `letter-spacing:-0.045em` on that node).

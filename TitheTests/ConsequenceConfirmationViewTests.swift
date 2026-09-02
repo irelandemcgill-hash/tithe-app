@@ -168,4 +168,16 @@ final class ConsequenceConfirmationViewTests: XCTestCase {
             "the template must not hardcode a charity name — a savings destination renders identically"
         )
     }
+
+    // MARK: - Headline tracking (fix round, review MEDIUM-1)
+
+    /// `node-conseqConfirm.html` dc-tpl 77 AND `node-conseqCompleted.html`
+    /// dc-tpl 77 both carry `letter-spacing:-0.038em` on their 38pt
+    /// statement headline (byte-identical style strings) — this ONE token
+    /// backs both screens' headline. Read per-node, not assumed equal to
+    /// the pre-existing `sessionCompleteHeadline38` (-0.036em), which is a
+    /// close but different value from a different node.
+    func testConseqStatement38TrackingMatchesBothNodes() {
+        XCTAssertEqual(TitheType.Tracking.conseqStatement38, -0.038 * 38, accuracy: 0.0001)
+    }
 }

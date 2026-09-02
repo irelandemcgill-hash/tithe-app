@@ -173,4 +173,13 @@ final class ConsequenceStandingViewTests: XCTestCase {
             "1,500 steps delivered."
         )
     }
+
+    // MARK: - Headline tracking (fix round, review MEDIUM-1)
+
+    /// `node-conseqActive.html`/`node-conseqExpired.html` dc-tpl 79 both
+    /// carry `letter-spacing:-0.03em` on their 34pt bold headline
+    /// (byte-identical style strings) — this ONE token backs both states.
+    func testTitle34BoldTrackingMatchesBothNodes() {
+        XCTAssertEqual(TitheType.Tracking.title34Bold, -0.03 * 34, accuracy: 0.0001)
+    }
 }
