@@ -1182,8 +1182,20 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1441
+MIN_IOS_TESTS=1442
 MIN_BACKEND_TESTS=104
+# 2026-09-02 tabs-surfaces Task 12 fix round 1 (review MEDIUM: em dash in
+#   CopyBank.CalendarSync.scheduleTabDeniedBody, brand rule): +1 net-new iOS.
+#   testScheduleTabCopyNeverCarriesAnEmDashOrExclamation (ScheduleStateCopyTests)
+#   sweeps every live Schedule-tab copy string (CalendarSync + ScheduleStates +
+#   ScheduleBoardCopy + ruleLine at three arities) for em dashes/exclamation
+#   points — the house pattern LedgerViewTests/CommunityModelsTests/
+#   WitnessConsentTests already use, now covering this surface too. Mutant
+#   (reintroduce the em dash) verified live: RED on both the sweep and the
+#   retargeted testPermissionTakeoverSharesTheSettingsCopySource pin; restored,
+#   GREEN. xcresulttool test-results summary on the same isolated simulator
+#   (3EDABD53-3B87-461D-9FB8-0DD870674A40, T12-iPhone17): 1442 total (1438
+#   passed, 4 skipped, 0 failed). Floor 1441 -> 1442. Backend unchanged.
 # 2026-09-02 tabs-surfaces Task 12 (Schedule MONTH -> WEEK rebuild + schedPerm
 #   full-screen takeover, J.3): +4 net-new iOS. ScheduleStateCopyTests
 #   (nested in TitheTests/ScheduleServiceTests.swift — see the class's own
