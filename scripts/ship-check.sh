@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1376
+MIN_IOS_TESTS=1393
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1311,6 +1311,59 @@ MIN_BACKEND_TESTS=99
 #   stable-id-list pin, nil-descriptions pin — RED watched (12 failures, 0
 #   unexpected) before the copy change. Full suite: 1376 total (4 skipped,
 #   0 failed, 0 unexpected). Floor 1373 -> 1376.
+# 2026-09-02 worthy-habits Task 8 (habCustom + the isolation pin): new
+#   HabitCustomView.swift (§5.08) — 60-char cap enforced at entry (onChange
+#   clamp) and independently in HabitsService.makeCustomRecord (defense in
+#   depth), honest live counter, single-select category chips (7, via a
+#   small file-scoped FlowLayout), CTA inert until non-whitespace content.
+#   "Write your own" now routes to the real screen; the Task 7
+#   XCTExpectFailure wiring-flag wrapper on
+#   AddHabitSheetTests.test_writeYourOwnRoutesToOwnScreen is removed (that
+#   test already executed and counted as a PASS while wrapped — an expected
+#   failure is not a skip — so removing the wrapper is a net 0 to the count,
+#   confirmed by the measurement below, not assumed).
+#   +15 in new HabitCustomViewTests: locked copy, 60-char cap
+#   (test_sixtyCharacterCapEnforced, the plan's own RED-first pin — mutant-
+#   verified: deleting the `.prefix` clamp in
+#   HabitsService.makeCustomRecord made this and
+#   test_sixtyOneCharsClampedToSixty fail with "Optional(80)"/"Optional(61)"
+#   vs "Optional(60)"; clamp restored, reverified GREEN), exact-60 boundary,
+#   61-char clamp, CTA whitespace-only gate, counter at empty/mid/full text,
+#   empty-text save attempt, save round-trip (register gains a row with
+#   isCustom=true, curatedID=nil), whitespace-trim-before-persist, cancel
+#   (register untouched + exactly-one-call-site source-scan, same technique
+#   as AddHabitSheetTests' dismiss pin), single-select-by-type source-scan,
+#   entry-clamp source-scan, VoiceOver source-scan (field label/hint, live
+#   counter's separate accessibility sentence, CTA label) — Task 7's review
+#   LOW (the placeholder this screen replaces carried zero accessibility
+#   surface) is closed here.
+#   HabitsIsolationTests widened from Task 2's 3-file hardcoded
+#   `wholeFileScanTargets` array to a directory-glob `discoverScanTargets`
+#   (Community surface: every file under Tithe/Screens/Community/ — the
+#   Community SCREENS a hardcoded list never covered, e.g. the literal
+#   "no aggregate" file AggregateStatsView.swift — plus any Tithe/Services/
+#   Community*.swift; telemetry/analytics: any *Telemetry*/*Analytics*.swift
+#   under Tithe/; the v1 export path: any *Export*.swift under Tithe/, none
+#   shipped yet so this glob sweeps zero today and picks the day one lands
+#   with no list edit). +2 tests: test_discoveredTargetsIncludeTheKnown
+#   CommunityAndTelemetryFiles (pins the widened discovery set, including
+#   the previously-unswept Community screens) and
+#   test_discoveryFindsNewFilesByGlobNotByName (synthetic-directory
+#   add-proof: a file the test never names by path is still discovered by
+#   glob; a file outside any swept pattern is not). NAMED MUTANT run by
+#   hand, not left in the tree: `let x = habit.name` appended to the real
+#   Tithe/Screens/Community/CommunityView.swift —
+#   test_customHabitFieldNeverLeavesAuthorSurface failed
+#   ("...CommunityView.swift references `.name`..."); reverted via
+#   `git checkout`, re-ran GREEN. Old file: 3 tests. New file: 5 tests. Net
+#   HabitsIsolationTests: +2.
+#   AddHabitSheetTests: 0 net (test_writeYourOwnRoutesToOwnScreen already
+#   counted; the XCTExpectFailure wrapper's removal only changes it from an
+#   expected-failure PASS to a genuine PASS).
+#   xcresulttool-equivalent summary (T8-Habits-Sim, lane-private DerivedData
+#   tithe-habits-t8): 1393 total, 4 skipped, 0 failures, 0 unexpected — exact
+#   net-new = 1393 - 1376 = 17 (15 + 2 + 0), matching the accounting above.
+#   Floor 1376 -> 1393.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
