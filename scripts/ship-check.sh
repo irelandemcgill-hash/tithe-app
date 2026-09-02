@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1321
+MIN_IOS_TESTS=1338
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1195,6 +1195,12 @@ MIN_BACKEND_TESTS=99
 #   testGoBackButtonReadsKeepReclaiming (FitnessExitDecisionCopyTests).
 #   xcresulttool test-results summary on the tree at cdf3f81: 1321 total
 #   (1317 passed, 4 skipped, 0 failed). Floor 1317 -> 1321.
+# 2026-09-02 redesign Phase 0 Task 2 (02-TOKENS): +17 pins in NEW
+#   TitheTests/RedesignTokenPinTests.swift (grounds/inks hex, opacity ladder,
+#   type scale face/size/tracking, metrics, button motion — every token
+#   02-TOKENS.md §2-§5 adds or changes). xcodebuild test -scheme Tithe
+#   -destination id=44112A5F-97E5-4432-BC6A-9FA43FC75C1F, xcresulttool-
+#   confirmed: 1338 total (1334 passed, 4 skipped, 0 failed). Floor 1321 -> 1338.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
