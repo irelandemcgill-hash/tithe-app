@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1373
+MIN_IOS_TESTS=1376
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1303,6 +1303,14 @@ MIN_BACKEND_TESTS=99
 #   failed, 0 expected) -> with this task 1373 total (1368 passed, 4 skipped,
 #   0 failed, 1 expected failure) — xcresulttool test-results summary,
 #   authoritative. Floor 1365 -> 1373.
+# 2026-09-02 library copy fidelity (out-of-plan fix, flagged during Task 7):
+#   CuratedHabit.library's 22 names re-locked verbatim to the node LIB
+#   (Tithe Habits.dc.html:378, drop 2026-08-31) per WORTHY_HABITS.md §5.07;
+#   ids preserved (curatedID persistence), descriptions nulled (LIB is
+#   label-only). +3 in HabitsQuizCopyTests: per-category verbatim copy pin,
+#   stable-id-list pin, nil-descriptions pin — RED watched (12 failures, 0
+#   unexpected) before the copy change. Full suite: 1376 total (4 skipped,
+#   0 failed, 0 unexpected). Floor 1373 -> 1376.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
