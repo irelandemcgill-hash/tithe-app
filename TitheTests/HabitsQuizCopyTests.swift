@@ -110,4 +110,60 @@ final class HabitsQuizCopyTests: XCTestCase {
         let swapped = QuizScreen4_Results.swap(current: last)
         XCTAssertEqual(swapped.id, alternates.first?.id)
     }
+
+    // MARK: - Library copy fidelity (2026-09-02, plan: 2026-09-02-library-copy-fidelity)
+    //
+    // `CuratedHabit.library` predated the worthy-habits plan and shipped 22
+    // habits whose names diverged from the brand-locked library. Authority:
+    // `Tithe Habits.dc.html` `const LIB` (line 378, design drop 2026-08-31)
+    // per WORTHY_HABITS.md §5.07 ("Library copy is brand-written and must
+    // not be edited by anyone but the brand"). These pins hold the 22
+    // verbatim, in the node's per-category order (`libraryByCategory` uses
+    // order-preserving grouping, so array order IS habAdd display order).
+    // Ids are pinned separately: `WorthyHabit.curatedID` persists them, so
+    // a rename orphans existing members' rows. Descriptions are pinned nil:
+    // the node LIB is label-only and §5.07's rows render label + pill only,
+    // so any sub-copy here is invented, non-brand text.
+
+    private static let nodeLIB: [(HabitCategory, [String])] = [
+        (.healthAndMovement, ["Take a 10-minute walk", "Stretch for five minutes", "Take the stairs today", "Drink water before coffee"]),
+        (.socialAndConnection, ["Text a friend you haven't talked to", "Call someone older than you", "Eat one meal with someone"]),
+        (.learningAndGrowth, ["Read ten pages", "Learn one word in another language", "Watch nothing. Read instead."]),
+        (.lifeAdmin, ["Clear one surface", "Answer the email you've been avoiding", "Make tomorrow's list"]),
+        (.creativeExpression, ["Write something. Anything.", "Take one photograph, on purpose", "Hum, play, or sing something"]),
+        (.financialWellness, ["Review one recurring expense", "Check your balance without flinching", "Move a little to savings"]),
+        (.spiritualAndReflective, ["Sit in silence for 5 minutes", "Write down one thing you're grateful for", "Step outside before your phone"]),
+    ]
+
+    func test_libraryMatchesNodeLIBVerbatim() {
+        for (category, nodeNames) in Self.nodeLIB {
+            let shipped = (CuratedHabit.libraryByCategory[category] ?? []).map(\.name)
+            XCTAssertEqual(
+                shipped, nodeNames,
+                "\(category.displayName) library copy diverges from the node LIB (Tithe Habits.dc.html line 378) — library copy is brand-locked per WORTHY_HABITS.md §5.07"
+            )
+        }
+        XCTAssertEqual(CuratedHabit.library.count, 22)   // "22 habits, written small on purpose."
+    }
+
+    func test_libraryIDsAreStableForPersistedCuratedID() {
+        XCTAssertEqual(CuratedHabit.library.map(\.id), [
+            "health-10min-walk", "health-stretch", "health-breathe", "health-water",
+            "social-text-friend", "social-call", "social-compliment",
+            "learn-read-10", "learn-podcast", "learn-journal",
+            "admin-tidy-10", "admin-inbox", "admin-plan-tomorrow",
+            "create-write", "create-sketch", "create-music",
+            "finance-review", "finance-cancel", "finance-save",
+            "spirit-silence", "spirit-gratitude", "spirit-meditate",
+        ], "library ids are persisted as WorthyHabit.curatedID — renaming one orphans existing members' rows")
+    }
+
+    func test_libraryCarriesNoDescriptions() {
+        for habit in CuratedHabit.library {
+            XCTAssertNil(
+                habit.description,
+                "\(habit.id) carries a description — the node LIB is label-only and habAdd rows render label + pill only (§5.07), so sub-copy here is non-brand text"
+            )
+        }
+    }
 }

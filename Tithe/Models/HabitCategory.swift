@@ -51,43 +51,53 @@ struct CuratedHabit: Identifiable {
 
 extension CuratedHabit {
     /// Built-in habit library. Follows Charity.curated pattern.
-    /// Habit names written in Tithe brand voice: direct, clear, no pressure.
+    ///
+    /// Copy is brand-locked: names come VERBATIM from the design authority's
+    /// `const LIB` (`Tithe Habits.dc.html` line 378, design drop 2026-08-31)
+    /// per WORTHY_HABITS.md §5.07 — "Library copy is brand-written and must
+    /// not be edited by anyone but the brand." Descriptions are nil because
+    /// the LIB is label-only. Array order within a category is the node's
+    /// display order (`libraryByCategory` preserves it). Ids are STABLE and
+    /// predate the 2026-09-02 copy correction: `WorthyHabit.curatedID`
+    /// persists them, so an id may read oddly against its corrected name
+    /// (e.g. `health-breathe` → "Take the stairs today") but must never be
+    /// renamed — pinned in `HabitsQuizCopyTests`.
     static let library: [CuratedHabit] = [
         // Health & Movement
-        CuratedHabit(id: "health-10min-walk", name: "Take a 10-minute walk", categoryRawValue: "health_movement", description: "Step outside and move your body"),
-        CuratedHabit(id: "health-stretch", name: "Stretch for 5 minutes", categoryRawValue: "health_movement", description: nil),
-        CuratedHabit(id: "health-water", name: "Drink a full glass of water", categoryRawValue: "health_movement", description: nil),
-        CuratedHabit(id: "health-breathe", name: "Do a breathing exercise", categoryRawValue: "health_movement", description: "4-7-8 or box breathing"),
+        CuratedHabit(id: "health-10min-walk", name: "Take a 10-minute walk", categoryRawValue: "health_movement", description: nil),
+        CuratedHabit(id: "health-stretch", name: "Stretch for five minutes", categoryRawValue: "health_movement", description: nil),
+        CuratedHabit(id: "health-breathe", name: "Take the stairs today", categoryRawValue: "health_movement", description: nil),
+        CuratedHabit(id: "health-water", name: "Drink water before coffee", categoryRawValue: "health_movement", description: nil),
 
         // Social & Connection
         CuratedHabit(id: "social-text-friend", name: "Text a friend you haven't talked to", categoryRawValue: "social_connection", description: nil),
-        CuratedHabit(id: "social-call", name: "Call someone you care about", categoryRawValue: "social_connection", description: nil),
-        CuratedHabit(id: "social-compliment", name: "Give someone a genuine compliment", categoryRawValue: "social_connection", description: nil),
+        CuratedHabit(id: "social-call", name: "Call someone older than you", categoryRawValue: "social_connection", description: nil),
+        CuratedHabit(id: "social-compliment", name: "Eat one meal with someone", categoryRawValue: "social_connection", description: nil),
 
         // Learning & Growth
-        CuratedHabit(id: "learn-read-10", name: "Read for 10 minutes", categoryRawValue: "learning_growth", description: nil),
-        CuratedHabit(id: "learn-podcast", name: "Listen to a podcast episode", categoryRawValue: "learning_growth", description: nil),
-        CuratedHabit(id: "learn-journal", name: "Write in a journal", categoryRawValue: "learning_growth", description: nil),
+        CuratedHabit(id: "learn-read-10", name: "Read ten pages", categoryRawValue: "learning_growth", description: nil),
+        CuratedHabit(id: "learn-podcast", name: "Learn one word in another language", categoryRawValue: "learning_growth", description: nil),
+        CuratedHabit(id: "learn-journal", name: "Watch nothing. Read instead.", categoryRawValue: "learning_growth", description: nil),
 
         // Life Admin
-        CuratedHabit(id: "admin-tidy-10", name: "Tidy one area for 10 minutes", categoryRawValue: "life_admin", description: nil),
-        CuratedHabit(id: "admin-inbox", name: "Clear 5 emails", categoryRawValue: "life_admin", description: nil),
-        CuratedHabit(id: "admin-plan-tomorrow", name: "Write tomorrow's top 3 priorities", categoryRawValue: "life_admin", description: nil),
+        CuratedHabit(id: "admin-tidy-10", name: "Clear one surface", categoryRawValue: "life_admin", description: nil),
+        CuratedHabit(id: "admin-inbox", name: "Answer the email you've been avoiding", categoryRawValue: "life_admin", description: nil),
+        CuratedHabit(id: "admin-plan-tomorrow", name: "Make tomorrow's list", categoryRawValue: "life_admin", description: nil),
 
         // Creative Expression
-        CuratedHabit(id: "create-sketch", name: "Sketch or doodle for 10 minutes", categoryRawValue: "creative_expression", description: nil),
-        CuratedHabit(id: "create-write", name: "Write something. Anything.", categoryRawValue: "creative_expression", description: "A poem, a paragraph, a thought"),
-        CuratedHabit(id: "create-music", name: "Play or listen to music intentionally", categoryRawValue: "creative_expression", description: nil),
+        CuratedHabit(id: "create-write", name: "Write something. Anything.", categoryRawValue: "creative_expression", description: nil),
+        CuratedHabit(id: "create-sketch", name: "Take one photograph, on purpose", categoryRawValue: "creative_expression", description: nil),
+        CuratedHabit(id: "create-music", name: "Hum, play, or sing something", categoryRawValue: "creative_expression", description: nil),
 
-        // Financial Wellness
-        CuratedHabit(id: "finance-review", name: "Review your spending today", categoryRawValue: "financial_wellness", description: nil),
-        CuratedHabit(id: "finance-save", name: "Move a small amount to savings", categoryRawValue: "financial_wellness", description: nil),
-        CuratedHabit(id: "finance-cancel", name: "Cancel one unused subscription", categoryRawValue: "financial_wellness", description: nil),
+        // Finances
+        CuratedHabit(id: "finance-review", name: "Review one recurring expense", categoryRawValue: "financial_wellness", description: nil),
+        CuratedHabit(id: "finance-cancel", name: "Check your balance without flinching", categoryRawValue: "financial_wellness", description: nil),
+        CuratedHabit(id: "finance-save", name: "Move a little to savings", categoryRawValue: "financial_wellness", description: nil),
 
         // Spiritual & Reflective
-        CuratedHabit(id: "spirit-meditate", name: "Meditate for 5 minutes", categoryRawValue: "spiritual_reflective", description: nil),
-        CuratedHabit(id: "spirit-gratitude", name: "Write down 3 things you're grateful for", categoryRawValue: "spiritual_reflective", description: nil),
-        CuratedHabit(id: "spirit-silence", name: "Sit in silence for 5 minutes", categoryRawValue: "spiritual_reflective", description: "No phone, no music, just be"),
+        CuratedHabit(id: "spirit-silence", name: "Sit in silence for 5 minutes", categoryRawValue: "spiritual_reflective", description: nil),
+        CuratedHabit(id: "spirit-gratitude", name: "Write down one thing you're grateful for", categoryRawValue: "spiritual_reflective", description: nil),
+        CuratedHabit(id: "spirit-meditate", name: "Step outside before your phone", categoryRawValue: "spiritual_reflective", description: nil),
     ]
 
     /// Library grouped by category for the category grid UI
