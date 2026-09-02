@@ -424,8 +424,6 @@ enum CopyBank {
         static let doneCTA = "Done"
         static let protectMoreCTA = "Protect more time"
 
-        static let outstandingInstruction = "Complete the transfer you set."
-
         // Transfer pending (comp `hsPending`, spec §8.9 — the one eyebrow
         // that earns its space).
         static let pendingEyebrow = "Transfer pending"

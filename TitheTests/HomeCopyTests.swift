@@ -45,7 +45,6 @@ final class HomeCopyTests: XCTestCase {
             (CopyBank.Home.reclaimedCaption, "reclaimed", "the §8.11 vocabulary word"),
             (CopyBank.Home.doneCTA, "Done", "reclaimed/settled dismissal"),
             (CopyBank.Home.protectMoreCTA, "Protect more time", "reclaimed quiet action"),
-            (CopyBank.Home.outstandingInstruction, "Complete the transfer you set.", "outstanding instruction (§8.8)"),
             (CopyBank.Home.pendingEyebrow, "Transfer pending", "the one eyebrow that earns its space (§8.9); uppercased at render via textCase"),
             (CopyBank.Home.pendingWatchingLine, "We\u{2019}ll mark this settled once it\u{2019}s verified.", "hsPending's own sub-line (Task 11 Step 1 — restored from the node; was reading ConseqConfirm's watchingLine)"),
             (CopyBank.Home.viewDetailsCTA, "View details", "pending quiet action"),
