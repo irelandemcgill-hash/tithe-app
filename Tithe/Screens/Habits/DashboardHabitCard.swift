@@ -15,15 +15,44 @@ import SwiftData
 //
 // Mount point `AuditHistoryView.swift:194` is UNTOUCHED — that surface is
 // TABS-SURFACES-owned; this task only rebuilds the card's own interior.
-// Card CHROME (20px padding, `moduleCardFill`/`moduleCardBorder`, 16pt
-// radius) is likewise left as-is: the plan's own Step 3 calls it "unchanged
-// card chrome — only the interior grammar changes." (The plan's literal
-// aside — "TitheColors.surface, 20px radius" — does not match what was
-// actually already here — `moduleCardFill`/`moduleCardBorder` at
-// `TitheRadius.card` (16) — a plan transcription slip; "unchanged" is the
-// operative instruction, so the pre-existing chrome is what's preserved,
-// dated correction 2026-09-02, same "design/code wins over plan
-// transcription" precedent this ledger has recorded repeatedly.)
+//
+// CHROME — corrected 2026-09-02 (fix round 1, task-9-review.md §B). The
+// first pass here read the plan's Step 3 ("20px padding, 20px radius,
+// `TitheColors.surface` fill... unchanged card chrome") as a transcription
+// slip and kept the PRE-EXISTING Swift chrome instead
+// (`moduleCardFill`/`moduleCardBorder` at `TitheRadius.card` = 16) — that
+// was a genuine mis-call, not a defensible reading. The plan's numbers are
+// an exact transcription of the node (`Tithe Tabs.dc.html:560`:
+// `padding:20px; border-radius:20px; background:{{cardBg}}`, `hairline`
+// border), and the "design/code wins over plan transcription" precedent
+// this ledger cites elsewhere (Tasks 1/3/5) is about the NODE overruling
+// the plan — not old Swift code (sized for the discarded progress-ring
+// design this task's own content rebuild replaces) overruling it. Applying
+// that precedent to let old code win was backwards; the review caught it.
+//
+// Corrected chrome, hex-verified against the node (not just the review's
+// named candidate — see below): `TitheRadius.lg` (= 20,
+// `TitheDesignSystem.swift:1372`) for the radius; fill/border from the
+// node's `cardBg`/`hairline` (`Tithe Tabs.dc.html:1009,1021`: `cardBg`
+// `#F1F1EB` light / `#241A18` dark; `hairline` `rgba(43,31,20,0.14)` light
+// / `rgba(245,241,234,0.15)` dark).
+//
+// One further correction to the review's own recommendation, made
+// honestly rather than complied with blindly: the review names
+// `TitheColors.surface` as the fill token, but `TitheColors.surface`
+// (`TitheDesignSystem.swift:110-116`) is `#F1F1EB` light / **`#2D2824`**
+// dark — the light value matches the node's `cardBg` exactly, the dark
+// value does not (`#2D2824` ≠ `#241A18`). The token that matches the
+// node's `cardBg` exactly in BOTH grounds is `TitheColors.Habits.sheetBg`
+// (`TitheDesignSystem.swift:1770-1776`: `#241A18` dark / `#F1F1EB` light),
+// used here instead — which also keeps this file's already-established
+// "every other token routes through `TitheColors.Habits`" consistency
+// (Task 1's "no second design system" ruling, already applied to every
+// interior token below). The border uses `TitheColors.Habits.hair`
+// (ink @ 0.15 dark / 0.14 light — ink itself is `#F5F1EA`/`#2B1F14`,
+// matching the node's hairline rgb values exactly), same reasoning.
+// Pinned by `DashboardHabitCardTests.test_cardChromeMatchesNode` (source
+// scan; mutant: reverting the radius to `TitheRadius.card` kills the pin).
 //
 // Node: `Tithe Tabs.dc.html`:560-589 (the actual rendered card — lives in
 // the TABS-owned Clarity-tab file, not `Tithe Habits.dc.html`, since this
@@ -96,7 +125,7 @@ struct DashboardHabitCard: View {
         }
     }
 
-    // MARK: - Card Shell (chrome unchanged — see header note)
+    // MARK: - Card Shell (chrome per the node — see header note)
 
     private func cardShell<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -110,11 +139,11 @@ struct DashboardHabitCard: View {
     }
 
     private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: TitheRadius.card)
-            .fill(TitheColors.moduleCardFill)
+        RoundedRectangle(cornerRadius: TitheRadius.lg)
+            .fill(TitheColors.Habits.sheetBg)
             .overlay(
-                RoundedRectangle(cornerRadius: TitheRadius.card)
-                    .strokeBorder(TitheColors.moduleCardBorder, lineWidth: 1)
+                RoundedRectangle(cornerRadius: TitheRadius.lg)
+                    .strokeBorder(TitheColors.Habits.hair, lineWidth: 1)
             )
     }
 

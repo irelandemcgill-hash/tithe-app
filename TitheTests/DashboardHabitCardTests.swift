@@ -159,4 +159,123 @@ final class DashboardHabitCardTests: XCTestCase {
         let marked = service.activeHabits().filter { service.isCompletedToday($0.id) }.count
         XCTAssertEqual(DashboardHabitCard.headerCountText(isUnset: false, marked: marked, total: service.activeHabits().count), "1 of 1 today")
     }
+
+    // MARK: - Card chrome (fix round 1, task-9-review.md §B: design authority
+    // overrules pre-existing code, not the other way around)
+    //
+    // `body` renders no introspectable corner-radius/color values through
+    // XCTest, so — same convention `HabitsServiceTests`/`AddHabitSheetTests`/
+    // `HabitCustomViewTests` already use for compile-time-only invariants —
+    // this is a source-text pin, not a rendering assertion.
+    //
+    // Node values (`Tithe Tabs.dc.html:560,1009,1021`): `border-radius:20px`,
+    // `cardBg` `#F1F1EB` light / `#241A18` dark, `hairline`
+    // `rgba(43,31,20,0.14)` light / `rgba(245,241,234,0.15)` dark.
+    // `TitheRadius.lg` = 20 (`TitheDesignSystem.swift:1372`).
+    // `TitheColors.Habits.sheetBg` = `#241A18` dark / `#F1F1EB` light
+    // (`TitheDesignSystem.swift:1770-1776`) — exact match both grounds.
+    // `TitheColors.Habits.hair` = ink @ 0.15 dark / 0.14 light, where ink
+    // itself is `#F5F1EA`/`#2B1F14` — exact match to the node's hairline rgb
+    // values both grounds. `TitheColors.surface` (the review's named
+    // candidate) matches only the light value (`#F1F1EB`); its dark value
+    // (`#2D2824`, `TitheDesignSystem.swift:110-116`) does not match the
+    // node's `#241A18` — not used here for that reason.
+    //
+    // Mutant: reverting the radius token back to `TitheRadius.card` (the old
+    // 16pt module-card radius this fix replaces) — pin dies. Hand-verified
+    // during this fix round (temporarily reverted, `test_cardChromeMatchesNode`
+    // failed, reverted back, GREEN again).
+    /// Scoped to the `cardBackground` property's own body, not the whole
+    /// file — the file's header comment legitimately narrates the OLD token
+    /// names (what this fix moved away from, and why), so a whole-file
+    /// substring scan would trip on its own dated-correction prose. Only
+    /// the actual chrome declaration is checked.
+    func test_cardChromeMatchesNode() throws {
+        let fullSource = try Self.readSource(relativePath: "Tithe/Screens/Habits/DashboardHabitCard.swift")
+        let source = try Self.extractProperty("cardBackground", from: fullSource)
+
+        XCTAssertTrue(
+            source.contains("TitheRadius.lg"),
+            "DashboardHabitCard.cardBackground must use TitheRadius.lg (20) for the card corner radius, matching the node's border-radius:20px"
+        )
+        XCTAssertFalse(
+            source.contains("TitheRadius.card"),
+            "DashboardHabitCard.cardBackground still references the old 16pt module-card radius — the node specifies 20px"
+        )
+        XCTAssertTrue(
+            source.contains("TitheColors.Habits.sheetBg"),
+            "DashboardHabitCard.cardBackground must fill the card with TitheColors.Habits.sheetBg — the exact hex match (both grounds) to the node's cardBg"
+        )
+        XCTAssertFalse(
+            source.contains("TitheColors.moduleCardFill"),
+            "DashboardHabitCard.cardBackground still references the old module-card fill token, sized for the discarded progress-ring design"
+        )
+        XCTAssertTrue(
+            source.contains("TitheColors.Habits.hair"),
+            "DashboardHabitCard.cardBackground must border the card with TitheColors.Habits.hair — the exact match to the node's hairline"
+        )
+        XCTAssertFalse(
+            source.contains("TitheColors.moduleCardBorder"),
+            "DashboardHabitCard.cardBackground still references the old module-card border token"
+        )
+    }
+
+    // MARK: - Source-scan helpers (same convention as HabitsServiceTests/
+    // AddHabitSheetTests/HabitCustomViewTests — each file keeps its own copy)
+
+    private static func readSource(relativePath: String) throws -> String {
+        let root = try repositoryRoot()
+        return try String(contentsOf: root.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    /// Extracts a `private var <name>: some View { ... }` (or `private func`)
+    /// body by brace-counting from its declaration — used to scope a source
+    /// pin to one property/function instead of the whole file, so dated
+    /// header-comment prose narrating an OLD token name can't trip a pin
+    /// about the CURRENT declaration.
+    private static func extractProperty(_ name: String, from source: String) throws -> String {
+        guard let declRange = source.range(of: "var \(name)") ?? source.range(of: "func \(name)") else {
+            throw SweepError.declarationNotFound(name)
+        }
+        guard let braceStart = source[declRange.upperBound...].firstIndex(of: "{") else {
+            throw SweepError.declarationNotFound(name)
+        }
+        var depth = 0
+        var index = braceStart
+        while index < source.endIndex {
+            if source[index] == "{" { depth += 1 }
+            if source[index] == "}" {
+                depth -= 1
+                if depth == 0 {
+                    return String(source[braceStart...index])
+                }
+            }
+            index = source.index(after: index)
+        }
+        throw SweepError.declarationNotFound(name)
+    }
+
+    private enum SweepError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        case declarationNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from):
+                return "could not locate Tithe.xcodeproj walking up from \(from) — the source scan cannot verify a tree it cannot find"
+            case .declarationNotFound(let name):
+                return "could not find a `var \(name)`/`func \(name)` declaration to scope the source pin to"
+            }
+        }
+    }
+
+    private static func repositoryRoot(from filePath: String = #filePath) throws -> URL {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return directory
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw SweepError.rootNotFound(filePath)
+    }
 }
