@@ -367,7 +367,15 @@ enum CopyBank {
 
         /// The persisted ledger exists but will not decode. States the condition
         /// and stops; no apology, no alarm, no invented balance.
-        static let unreadable = "We can't read your tithe history right now."
+        ///
+        /// CORRECTED 2026-09-02 (Tabs & Surfaces Task 11, S-tier homeUnreadable
+        /// parity check): was "tithe" (lowercase) — the OLD prototype authority
+        /// for this exact sentence (`Tithe Tabs.dc.html` isHome `hsUnreadable`,
+        /// dc-tpl 216) capitalizes it as the brand name, "Tithe history", and
+        /// `CommunityFeedView.swift`'s own comments already cite this string
+        /// capitalized as the grammar to match. One-character fix, byte-verbatim
+        /// now.
+        static let unreadable = "We can't read your Tithe history right now."
     }
 
     /// Home tab (Slice B) — the §8.22 component set, extracted from the
@@ -423,12 +431,39 @@ enum CopyBank {
         static let pendingEyebrow = "Transfer pending"
         static let viewDetailsCTA = "View details"
 
+        /// hsPending's own sub-line, verbatim (`Tithe Tabs.dc.html` isHome
+        /// dc-tpl 176: "We'll mark this settled once it's verified."). ADDED
+        /// 2026-09-02 (Task 11 Step 1): the live wiring's good-path note had
+        /// been reading `Obligation.watchingLine` ("Tithe is watching for
+        /// it.") instead — that string is `ConseqConfirm`'s own node text
+        /// (Task 7's doc comment on that reuse: "both already match the
+        /// conseqConfirm node's eyebrow/sub verbatim" — a true claim about
+        /// THAT screen, never a claim about hsPending's). Home's authority
+        /// for this state is unchanged by the corrections drop (the OLD
+        /// prototype), so this restores its own line; `watchingLine` and
+        /// `ConseqConfirm` are untouched — still correct for their own
+        /// screen.
+        static let pendingWatchingLine = "We\u{2019}ll mark this settled once it\u{2019}s verified."
+
         // Transfer settled (comp `hsSettled`, spec §8.10 — recedes, no
         // celebration).
         static let settledLabel = "Settled"
 
-        // Shield failure (comp `hsFailure`, §8.22 Repair). Headline/body come
-        // from `ScreenTimeFailure` at wiring time; this is the hero's CTA.
+        // Shield failure (comp `hsFailure`, §8.22 Repair). CORRECTED
+        // 2026-09-02 (Task 11 Step 3): Task B3 originally wired this hero's
+        // eyebrow/headline/body through `ScreenTimeFailure`'s four
+        // per-failure-type buckets — checked against the comp, not assumed:
+        // none of the four match `hsFailure`'s literal pair (closest,
+        // `.generic`, reads "Screen Time couldn't grant access." / "The
+        // request didn't complete..."). The comp's `hsFailure` block carries
+        // NO template variable for eyebrow/headline/body — one fixed
+        // sentence regardless of failure type — so this adopts it verbatim
+        // for Home's ambient signal. `ScreenTimeFailure`'s bucket detail
+        // stays exactly right for Screen7's priming flow (untouched, still
+        // the only other caller) and is not deleted here.
+        static let failureEyebrow = "Nothing is shielded"
+        static let failureHeadline = "Screen Time access is off."
+        static let failureBody = "Tithe can\u{2019}t shield anything without it."
         static let repairCTA = "Restore access"
 
         // Unreadable record (comp `hsUnreadable`, spec §8.19). Headline is

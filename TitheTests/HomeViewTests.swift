@@ -516,6 +516,69 @@ final class HomeViewTests: XCTestCase {
                        "day count keeps climbing well past carryForwardDays and past alertThresholdDays")
     }
 
+    // MARK: - Closed-window arithmetic (dated scope addition, Task 11, from
+    // Task 7's review)
+
+    /// The summary card's window line must never read a fabricated
+    /// "N days remaining" once the 2-day window has closed — it must read
+    /// "Closed" (`ConseqStanding.expiredWindowClosed`, the SAME string
+    /// `standingDestination` already renders for this exact window on the
+    /// destination screen). Named mutant: `carriedWindowText`'s
+    /// `now < endDate` guard weakened to `now <= endDate` (or dropped)
+    /// reverts to the OLD `max(1, ...)` floor's fabricated "1 day
+    /// remaining" for every row below except the still-open one — dies here.
+    func testCarriedWindowTextReadsClosedInsteadOfAFabricatedFloorDay() {
+        let endDate = tuesdayMorning
+
+        // Open: two days out — the ceil'd, capped day count, unchanged.
+        XCTAssertEqual(
+            HomeView.carriedWindowText(endDate: endDate, now: endDate.addingTimeInterval(-2 * 86_400)),
+            "2 days remaining"
+        )
+        // Open: the closing day itself, a few hours before endDate — ceil
+        // keeps this "1 day remaining", not "Closed" yet.
+        XCTAssertEqual(
+            HomeView.carriedWindowText(endDate: endDate, now: endDate.addingTimeInterval(-3_600)),
+            "1 day remaining"
+        )
+        // Closed: the instant the window ends.
+        XCTAssertEqual(
+            HomeView.carriedWindowText(endDate: endDate, now: endDate),
+            CopyBank.ConseqStanding.expiredWindowClosed,
+            "the exact instant now == endDate is closed, not a fabricated floor day"
+        )
+        // Closed: a day after — this is the row the OLD arithmetic got
+        // wrong (`max(1, ...)` floored a negative interval to 1).
+        XCTAssertEqual(
+            HomeView.carriedWindowText(endDate: endDate, now: endDate.addingTimeInterval(86_400)),
+            CopyBank.ConseqStanding.expiredWindowClosed
+        )
+        // Closed: day 9 — the whole stretch up to the Day-10 alert threshold
+        // must read "Closed", never a countdown that implies more time is
+        // coming.
+        XCTAssertEqual(
+            HomeView.carriedWindowText(endDate: endDate, now: endDate.addingTimeInterval(9 * 86_400)),
+            CopyBank.ConseqStanding.expiredWindowClosed
+        )
+
+        // End to end through `standingCards`: a debt three days past its
+        // 2-day window (open on day 5 per the window test above) renders
+        // "Closed" on its window line, not "1 day remaining".
+        let start = tuesdayMorning.addingTimeInterval(-3 * 86_400 - 3_600)
+        let debt = FitnessDebt(
+            goalType: .steps, originalGoal: 10_000, completedProgress: 7_000,
+            startDate: start, weeklyBreakCount: 1
+        )
+        let cards = HomeView.standingCards(
+            debt: debt, deliveredPrimary: 0, deliveredSecondary: 0, now: tuesdayMorning
+        )
+        guard case let .carried(_, _, window) = cards.first else {
+            return XCTFail("day 3 past a 2-day window still carries its card")
+        }
+        XCTAssertEqual(window, CopyBank.ConseqStanding.expiredWindowClosed,
+                       "the live standingCards() path renders the same fix, not just the unit under test")
+    }
+
     // MARK: - Unsettled standing line (Ruling A, §8.6)
 
     /// Locked CMO copy, moved with its rules: silence when nothing is open;
@@ -536,5 +599,58 @@ final class HomeViewTests: XCTestCase {
         XCTAssertEqual(HomeView.unsettledLine(total: 30, count: 1, unreadable: true),
                        CopyBank.Ledger.unreadable,
                        "unreadable outranks any amount the stale reads produced")
+    }
+
+    // MARK: - Automatic cover precedence (dated scope addition 2, Task 11,
+    // 2026-09-01, from Task 8's review)
+
+    /// The exact race the scope addition names: a `.pending` record ages
+    /// into `.lapsed` while a still-running session keeps
+    /// `sessionCoverShowing == true`. `activeCoverBinding` and
+    /// `lapsedCoverBinding` are independent `fullScreenCover`s — both
+    /// conditions true in the same render pass is the race; this pins the
+    /// deterministic answer instead. Named mutant: `lapsedCoverShouldShow`'s
+    /// `!sessionCoverShowing` clause dropped (or `&&` flipped to `||`) makes
+    /// the lapsed escalation fire OVER a showing session cover — dies on the
+    /// race row below.
+    func testLapsedCoverYieldsToASessionCoverShowingThenPresentsOnceItClears() {
+        let record = obligationFixtureRecord()
+        let lapsed = ObligationSurface.lapsed(record, othersCount: 0)
+        let outstanding = ObligationSurface.outstanding(record, othersCount: 0)
+        let none = ObligationSurface.none
+
+        // THE RACE: lapsed just happened, session cover is showing — the
+        // session wins, mirroring HomeStateResolver.resolve's own rank 2→3
+        // ordering (outstandingAction only fires `if !sessionActive`).
+        XCTAssertFalse(
+            HomeView.lapsedCoverShouldShow(surface: lapsed, sessionCoverShowing: true, lapsedCoverHidden: false),
+            "a showing session cover outranks a freshly-lapsed obligation — the resolver's own precedence, not a new rule"
+        )
+        // The instant the session cover stops showing (phase left `.active`,
+        // or the member dismissed it) — same lapsed surface, nothing lost —
+        // the escalation is free to present.
+        XCTAssertTrue(
+            HomeView.lapsedCoverShouldShow(surface: lapsed, sessionCoverShowing: false, lapsedCoverHidden: false),
+            "once the session cover clears, the SAME lapsed record presents — the escalation waited, it didn't vanish"
+        )
+
+        // Every other axis, independently — the precedence rule adds exactly
+        // one clause and touches nothing else.
+        XCTAssertFalse(
+            HomeView.lapsedCoverShouldShow(surface: outstanding, sessionCoverShowing: false, lapsedCoverHidden: false),
+            "an `.outstanding` (not yet lapsed) surface never shows the escalation, session cover or not"
+        )
+        XCTAssertFalse(
+            HomeView.lapsedCoverShouldShow(surface: none, sessionCoverShowing: false, lapsedCoverHidden: false),
+            "no obligation, nothing to show"
+        )
+        XCTAssertFalse(
+            HomeView.lapsedCoverShouldShow(surface: lapsed, sessionCoverShowing: false, lapsedCoverHidden: true),
+            "a member-dismissed escalation stays hidden even with no session cover in the way"
+        )
+        XCTAssertFalse(
+            HomeView.lapsedCoverShouldShow(surface: lapsed, sessionCoverShowing: true, lapsedCoverHidden: true),
+            "both suppressions at once still suppress"
+        )
     }
 }

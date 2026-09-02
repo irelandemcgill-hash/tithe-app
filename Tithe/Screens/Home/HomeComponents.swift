@@ -122,6 +122,8 @@ enum HomeType {
     static let metricValueTracking: CGFloat = -1.54                   // -0.035em × 44
     static let tileValue = TitheTypography.Focus.display(22)          // terms tiles, carried value, upcoming name
     static let tileValueTracking: CGFloat = -0.44                     // -0.02em × 22
+    static let chipValue = TitheTypography.Focus.display(17)          // habits-chip SHELL's count slot
+    static let chipValueTracking: CGFloat = -0.26                     // -0.015em × 17
     static let cardStake = TitheTypography.Focus.display(30)          // outstanding card's amount
     static let cardStakeTracking: CGFloat = -0.75                     // -0.025em × 30
     static let destinationValue = TitheTypography.Focus.display(32)   // destination card figure
@@ -310,6 +312,20 @@ struct HomeActiveHero: View {
     let remainingText: String     // e.g. "1h 42m"
     var appCount: Int? = nil
     var stake: String? = nil      // e.g. "$25"
+    /// Habits-chip SHELL (comp: `habitsBound` block, `Tithe Tabs.dc.html`
+    /// isHome dc-tpl 98-104) — Tabs & Surfaces Task 11, M-tier, under the §9
+    /// hard border with HABITS (Global Constraints): this task builds ONLY
+    /// the chrome — the bordered row's geometry (`HomeActiveHabitsChip`
+    /// below) and its slot in this stack. The two values are HABITS-owned
+    /// per that same border (how many habits are bound to THIS session, and
+    /// the sentence naming it) and are nil at every call site in this slice
+    /// — HABITS has not wired anything into it. The chip renders nothing
+    /// while either is nil, the "shell stays a shell" precedent Task 13's
+    /// Clarity habits section states explicitly, chosen over a permanent
+    /// placeholder because this chip is itself CONDITIONAL in the comp
+    /// (`habitsBound`), not an always-present section header.
+    var habitsChipCount: String? = nil
+    var habitsChipCaption: String? = nil
     var viewTerms: () -> Void = {}
     var endEarly: () -> Void = {}
 
@@ -334,6 +350,10 @@ struct HomeActiveHero: View {
                 Spacer().frame(height: 26)
                 HomeTermsPair(appCount: appCount, stake: stake)
             }
+            if let habitsChipCount, let habitsChipCaption {
+                Spacer().frame(height: 10)
+                HomeActiveHabitsChip(count: habitsChipCount, caption: habitsChipCaption)
+            }
             Spacer().frame(height: 4)
             HStack(spacing: 30) {
                 HomeTextButton(title: CopyBank.Home.viewTermsCTA, action: viewTerms)
@@ -342,6 +362,44 @@ struct HomeActiveHero: View {
             .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The habits-chip SHELL's chrome only (Task 11, M-tier — see
+/// `HomeActiveHero.habitsChipCount`'s doc for the hard-border reasoning).
+/// Geometry transcribed from the comp's `habitsBound` row (`Tithe
+/// Tabs.dc.html` isHome dc-tpl 100): HStack gap 12, padding 14/16, 1px
+/// cream-0.20 border, radius 16, `cardWash` espresso fill. `count`/`caption`
+/// are plain values the caller supplies — this view reads no store, no
+/// service, no HABITS model, matching the file's own "pure presentational"
+/// rule (header note).
+struct HomeActiveHabitsChip: View {
+    let count: String       // e.g. "3" — HABITS-owned figure
+    let caption: String     // e.g. "habits to mark before the shield lifts" — HABITS-owned sentence
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text(count)
+                .font(HomeType.chipValue)
+                .tracking(HomeType.chipValueTracking)
+                .foregroundStyle(HomeOnPhoto.ink)
+                .fixedSize()
+            Text(caption)
+                .font(HomeType.captionTile)
+                .foregroundStyle(HomeOnPhoto.inkNote)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(
+            HomeOnPhoto.cardWash,
+            in: RoundedRectangle(cornerRadius: HomeComponentMetrics.tileRadius, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: HomeComponentMetrics.tileRadius, style: .continuous)
+                .strokeBorder(HomeOnPhoto.tileBorder, lineWidth: 1)
+        )
     }
 }
 
@@ -565,30 +623,44 @@ struct HomeSettledHero: View {
 }
 
 /// Comp `hsFailure` — §8.22 Repair: a permission problem requiring attention.
-/// Headline and body are fed from `CopyBank.ScreenTimeFailure`'s buckets at
-/// wiring time (Task B3) — the plan reuses that one copy source rather than
-/// minting a second set of failure sentences; only the CTA is Home's own.
+/// Headline/body/eyebrow come from `CopyBank.Home` (Task 11 Step 3; see its
+/// own doc comment for the correction from Task B3's original
+/// `ScreenTimeFailure` wiring).
+///
+/// CHROME FIX (Task 11 Step 1): `hsFailure` is the one hero in the isHome
+/// block that is CENTER-aligned (`align-items:center`/`text-align:center`,
+/// headline capped at 300px, body at 280px, `Tithe Tabs.dc.html` isHome
+/// dc-tpl 195-201) — every sibling hero is left-aligned. The prior version
+/// of this component used the shared left-aligned layout; this restores the
+/// node's own composition, including the eyebrow ("Nothing is shielded")
+/// that was missing entirely.
 struct HomeRepairHero: View {
     let headline: String
     let bodyText: String
     var restoreAccess: () -> Void = {}
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .center, spacing: 0) {
+            HomeEyebrow(text: CopyBank.Home.failureEyebrow)
+            Spacer().frame(height: 16)
             Text(headline)
                 .font(HomeType.repairHeadline)
                 .tracking(HomeType.repairHeadlineTracking)
                 .foregroundStyle(HomeOnPhoto.ink)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 300)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer().frame(height: 12)
+            Spacer().frame(height: 14)
             Text(bodyText)
                 .font(HomeType.captionBody)
                 .foregroundStyle(HomeOnPhoto.inkBody)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 280)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer().frame(height: 26)
+            Spacer().frame(height: 34)
             HomePrimaryButton(title: CopyBank.Home.repairCTA, action: restoreAccess)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 
@@ -997,6 +1069,36 @@ struct HomeUpcomingCard: View {
         VStack(alignment: .leading, spacing: 26) {
             HomeIdleHero()
         }
+        .padding(26)
+    }
+    .ignoresSafeArea()
+}
+
+#Preview("Repair hero (hsFailure, center-aligned)") {
+    HomeHero {
+        HomeRepairHero(
+            headline: CopyBank.Home.failureHeadline,
+            bodyText: CopyBank.Home.failureBody
+        )
+        .padding(26)
+    }
+    .ignoresSafeArea()
+}
+
+#Preview("Active hero with the habits-chip SHELL populated") {
+    // Demo values only — HABITS owns the real count/caption (see
+    // `HomeActiveHero.habitsChipCount`'s doc). No production call site
+    // passes these; this preview exists to prove the chrome renders once
+    // HABITS does supply them.
+    HomeHero {
+        HomeActiveHero(
+            headline: "Protected until 11:00.",
+            remainingText: "1h 42m",
+            appCount: 14,
+            stake: "$25",
+            habitsChipCount: "2",
+            habitsChipCaption: "habits to mark before the shield lifts"
+        )
         .padding(26)
     }
     .ignoresSafeArea()

@@ -450,27 +450,48 @@ struct HomeView: View {
         endDate: Date,
         now: Date
     ) -> HomeStanding {
-        // The dashboard line's own day arithmetic, moved with it: ceil keeps
-        // "1 day remaining" true through the closing day; the policy constant
-        // caps a window that started mid-day from reading a day long.
-        let daysLeft = min(
-            FitnessDebt.carryForwardDays,
-            max(1, Int(ceil(endDate.timeIntervalSince(now) / 86_400)))
-        )
         let progressText = String(
             format: CopyBank.Home.carriedProgressFormat,
             Int(max(0, delivered)).formatted(),
             LedgerNarrative.movementPhrase(goalType: goalType, amount: dailyGap)
         )
-        let window = String(
-            format: CopyBank.Home.carriedWindowFormat,
-            "\(daysLeft)",
-            daysLeft == 1 ? CopyBank.Home.windowDayNoun : CopyBank.Home.windowDaysNoun
-        )
         return .carried(
             progressText: progressText,
             fraction: max(0, delivered) / dailyGap,
-            window: window
+            window: carriedWindowText(endDate: endDate, now: now)
+        )
+    }
+
+    /// The summary card's own window line — CORRECTED 2026-09-02 (dated
+    /// scope addition, Task 11, from Task 7's review): the OLD arithmetic's
+    /// `max(1, ...)` floor meant `endDate.timeIntervalSince(now)` going
+    /// negative (the 2-day window closed, `now >= endDate`) still clamped to
+    /// 1 — the card read "1 day remaining" for the entire stretch between
+    /// the window closing and the Day-10 alert, a fabricated countdown for a
+    /// window that had already ended (`standingDestination`'s own WIRING-FLAG
+    /// comment, still above, disclosed this exact gap when Task 7 found it).
+    ///
+    /// Closed now states THAT — reusing `ConseqStanding.expiredWindowClosed`
+    /// ("Closed") verbatim, the SAME string this card's own tap destination
+    /// (`standingDestination` → conseqExpired, Task 7) already renders for a
+    /// closed window, so the summary card and the screen it opens can never
+    /// disagree again. Open renders the ceil'd day count, unchanged.
+    static func carriedWindowText(endDate: Date, now: Date) -> String {
+        guard now < endDate else { return CopyBank.ConseqStanding.expiredWindowClosed }
+        // The dashboard line's own day arithmetic, moved with it: ceil keeps
+        // "1 day remaining" true through the closing day; the policy constant
+        // caps a window that started mid-day from reading a day long. The
+        // `max(1, ...)` floor is now reachable only from the open side
+        // (`now < endDate`), where the interval is already positive — it
+        // guards a same-second edge, not the closed window any more.
+        let daysLeft = min(
+            FitnessDebt.carryForwardDays,
+            max(1, Int(ceil(endDate.timeIntervalSince(now) / 86_400)))
+        )
+        return String(
+            format: CopyBank.Home.carriedWindowFormat,
+            "\(daysLeft)",
+            daysLeft == 1 ? CopyBank.Home.windowDayNoun : CopyBank.Home.windowDaysNoun
         )
     }
 
@@ -506,18 +527,17 @@ struct HomeView: View {
     /// 1 in the ForEach that calls this) automatically names its own unit
     /// without this function needing to know which metric it is.
     ///
-    /// WIRING-FLAG (disclosed, not silently resolved): `standingCards()`
-    /// itself has no "window closed" branch — `carriedStanding`'s `daysLeft`
-    /// floors at 1 forever (`max(1, ...)`), so the SUMMARY CARD keeps
-    /// reading "1 day remaining" even after `debt.endDate` passes, until
-    /// Day-10 escalation. This function does NOT touch that (out of this
-    /// task's scope — it renders the destination screen, not the inline
-    /// card), but DOES independently detect the closed window
-    /// (`now >= debt.endDate`) to route the TAP correctly to conseqExpired.
-    /// The two surfaces can therefore disagree for that window (card says
-    /// "1 day remaining", the screen it opens says "Closed") — a real,
-    /// pre-existing gap in the summary card's own arithmetic that this task
-    /// does not silently paper over.
+    /// WIRING-FLAG RESOLVED (2026-09-02, Task 11, dated scope addition from
+    /// Task 7's review): this comment used to disclose that `carriedStanding`
+    /// floored `daysLeft` at 1 forever, so the summary card kept reading "1
+    /// day remaining" after the window closed while THIS function's own
+    /// `now >= debt.endDate` check already routed the tap to conseqExpired —
+    /// the two surfaces could disagree. `carriedStanding` now calls the same
+    /// `carriedWindowText(endDate:now:)` this task added, which renders
+    /// `ConseqStanding.expiredWindowClosed` ("Closed") once `now >= endDate`
+    /// — the identical wording and the identical threshold this function
+    /// already used below, so the card and the screen it opens now agree by
+    /// construction, not by coincidence.
     static func standingDestination(
         for standing: HomeStanding,
         debt: FitnessDebt?,
@@ -839,14 +859,15 @@ struct HomeView: View {
     private func heroContent(for kind: HomeHeroKind, now: Date) -> some View {
         switch kind {
         case .repair:
-            // §8.22 Repair. Headline/body reuse the ScreenTimeFailure buckets
-            // (one copy source for the four failure shapes — the FC lane's);
-            // only the CTA is Home's own. With no recorded failure the
-            // generic bucket states the condition without inventing a cause.
-            let failure = focusAuthService.lastFailure ?? .generic
+            // §8.22 Repair, node-verbatim (Task 11 Step 3 — dated correction
+            // of Task B3's original choice, see `CopyBank.Home`'s own doc:
+            // `hsFailure` carries ONE fixed eyebrow/headline/body regardless
+            // of failure type; `ScreenTimeFailure`'s per-bucket detail stays
+            // reserved for surfaces that need it, e.g. Screen7's priming
+            // flow, untouched by this change).
             HomeRepairHero(
-                headline: CopyBank.ScreenTimeFailure.headline(for: failure),
-                bodyText: CopyBank.ScreenTimeFailure.body(for: failure),
+                headline: CopyBank.Home.failureHeadline,
+                bodyText: CopyBank.Home.failureBody,
                 restoreAccess: { Task { await focusAuthService.requestAuthorization() } }
             )
 
@@ -909,7 +930,7 @@ struct HomeView: View {
                 let capability = lastCheckCapability.flatMap { $0 == .available ? nil : $0 }
                 HomeStatusHero(
                     amount: String(format: "$%.0f", record.amountOrGoal),
-                    note: capability.map(CopyBank.Obligation.capabilityLine) ?? CopyBank.Obligation.watchingLine,
+                    note: capability.map(CopyBank.Obligation.capabilityLine) ?? CopyBank.Home.pendingWatchingLine,
                     secondaryTitle: capability != nil ? CopyBank.Obligation.attestCTA : nil,
                     secondaryAction: { obligationAttest(record: record) },
                     viewDetails: { showLedgerFromLine = true }
@@ -1147,6 +1168,43 @@ struct HomeView: View {
     static func isLapsed(_ surface: ObligationSurface) -> Bool {
         if case .lapsed = surface { return true }
         return false
+    }
+
+    /// Deterministic precedence between the two automatic full-screen covers
+    /// (dated scope addition 2, Task 11, 2026-09-01, from Task 8's review):
+    /// `activeCoverBinding` and `lapsedCoverBinding` are independent
+    /// `fullScreenCover`s on the same view (`body`, below), each keyed off
+    /// its own condition. A `.pending` record can age into `.lapsed` while a
+    /// still-running session keeps `phase.isActive == true` (foreground
+    /// maintenance can lapse a window mid-session — the exact seam
+    /// `HomeStateResolver`'s own doc comment names). If both flip true in the
+    /// same render pass, which one SwiftUI actually presents is a race, not
+    /// a rule.
+    ///
+    /// RULING: the session cover wins. This is not a new judgment call — it
+    /// is `HomeStateResolver.resolve`'s own ranking, read literally: rank 2
+    /// (`.outstandingAction`, which `.lapsed` feeds) only fires
+    /// `if !i.sessionActive`; rank 3 (`.active`) is reached precisely when a
+    /// session is running, REGARDLESS of a lapsed/outstanding obligation —
+    /// the resolver's own comment states why: "a gating obligation never
+    /// displaces the RUNNING session: it gates the NEXT one... The End-early
+    /// control must survive." A lapsed obligation does not lose anything by
+    /// waiting — `lapsedCoverHidden` stays false, so the ONLY effect of
+    /// suppression here is that the escalation presents on the very next
+    /// render pass where the session cover is no longer showing (the phase
+    /// leaves `.active`, or the member dismisses it). Nothing is lost; the
+    /// escalation simply waits its turn, exactly as the resolver's own hero
+    /// already does for the page state.
+    ///
+    /// Pulled out as a pure `static func`, same convention `isLapsed` and
+    /// `standingDestination` already establish, so the race is
+    /// table-testable without constructing a live `HomeView` render pass.
+    static func lapsedCoverShouldShow(
+        surface: ObligationSurface,
+        sessionCoverShowing: Bool,
+        lapsedCoverHidden: Bool
+    ) -> Bool {
+        isLapsed(surface) && !lapsedCoverHidden && !sessionCoverShowing
     }
 
     /// The unlinked/cause-aware CTA verb — ONE computation shared by the
@@ -1387,9 +1445,17 @@ private extension HomeView {
     /// hides the cover only; the session, shields, and timer continue. The
     /// active hero's "View terms" returns the member to the cover, and any
     /// phase change out of `.active` resets the suppression.
+    ///
+    /// Read by `lapsedCoverBinding` too (dated scope addition 2, Task 11,
+    /// 2026-09-01, from Task 8's review) — see that binding's own doc for
+    /// the precedence this establishes between the two automatic covers.
+    private var sessionCoverShowing: Bool {
+        sessionService.phase.isActive && !sessionCoverHidden
+    }
+
     var activeCoverBinding: Binding<Bool> {
         Binding(
-            get: { sessionService.phase.isActive && !sessionCoverHidden },
+            get: { sessionCoverShowing },
             set: { shown in
                 if !shown && sessionService.phase.isActive { sessionCoverHidden = true }
             }
@@ -1420,9 +1486,17 @@ private extension HomeView {
         return (record, others)
     }
 
+    /// See `Self.lapsedCoverShouldShow`'s own doc for the precedence rule
+    /// against `activeCoverBinding` (dated scope addition 2, Task 11).
     var lapsedCoverBinding: Binding<Bool> {
         Binding(
-            get: { Self.isLapsed(obligationSurface(now: Date())) && !lapsedCoverHidden },
+            get: {
+                Self.lapsedCoverShouldShow(
+                    surface: obligationSurface(now: Date()),
+                    sessionCoverShowing: sessionCoverShowing,
+                    lapsedCoverHidden: lapsedCoverHidden
+                )
+            },
             set: { shown in if !shown { lapsedCoverHidden = true } }
         )
     }

@@ -47,9 +47,13 @@ final class HomeCopyTests: XCTestCase {
             (CopyBank.Home.protectMoreCTA, "Protect more time", "reclaimed quiet action"),
             (CopyBank.Home.outstandingInstruction, "Complete the transfer you set.", "outstanding instruction (§8.8)"),
             (CopyBank.Home.pendingEyebrow, "Transfer pending", "the one eyebrow that earns its space (§8.9); uppercased at render via textCase"),
+            (CopyBank.Home.pendingWatchingLine, "We\u{2019}ll mark this settled once it\u{2019}s verified.", "hsPending's own sub-line (Task 11 Step 1 — restored from the node; was reading ConseqConfirm's watchingLine)"),
             (CopyBank.Home.viewDetailsCTA, "View details", "pending quiet action"),
             (CopyBank.Home.settledLabel, "Settled", "settled micro-label"),
-            (CopyBank.Home.repairCTA, "Restore access", "shield-failure CTA; headline/body reuse ScreenTimeFailure's buckets"),
+            (CopyBank.Home.failureEyebrow, "Nothing is shielded", "hsFailure eyebrow (Task 11 Step 1/3)"),
+            (CopyBank.Home.failureHeadline, "Screen Time access is off.", "hsFailure headline, node-verbatim (Task 11 Step 3 — corrected from the ScreenTimeFailure buckets)"),
+            (CopyBank.Home.failureBody, "Tithe can\u{2019}t shield anything without it.", "hsFailure body, node-verbatim (Task 11 Step 3)"),
+            (CopyBank.Home.repairCTA, "Restore access", "shield-failure CTA"),
             (CopyBank.Home.tryAgainCTA, "Try again", "unreadable recovery"),
             (CopyBank.Home.termsAppsFormat, "%@ apps", "terms tile value shape"),
             (CopyBank.Home.shieldedCaption, "shielded", "terms tile caption"),
@@ -82,8 +86,8 @@ final class HomeCopyTests: XCTestCase {
     /// reuse is the point, so the drift is caught where it breaks.
     func testReusedSentencesStayReused() {
         XCTAssertEqual(CopyBank.Ledger.unreadable,
-                       "We can't read your tithe history right now.",
-                       "the Home unreadable hero renders Ledger.unreadable verbatim (§8.19/§8.6 — one sentence, two surfaces)")
+                       "We can't read your Tithe history right now.",
+                       "the Home unreadable hero renders Ledger.unreadable verbatim (§8.19/§8.6 — one sentence, two surfaces); capital \"Tithe\" per Task 11's node check (was lowercase)")
         XCTAssertEqual(CopyBank.Reclaimed.emptyLine,
                        "Your first session starts the count.",
                        "the Home empty count line renders Reclaimed.emptyLine verbatim (§8.18)")
