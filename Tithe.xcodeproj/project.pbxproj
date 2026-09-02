@@ -207,6 +207,7 @@
 		AAAHB005 /* HabitsQuizCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB005 /* HabitsQuizCopyTests.swift */; };
 		AAAHB006 /* HabitsViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB006 /* HabitsViewTests.swift */; };
 		AAAHB007 /* AddHabitSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB007 /* AddHabitSheetTests.swift */; };
+		AAAHB008 /* HabitCustomViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBHB008 /* HabitCustomViewTests.swift */; };
 		AAACL003 /* CoreLoopControlsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL003 /* CoreLoopControlsTests.swift */; };
 		AAACL007 /* SessionSetupPeripheralsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL007 /* SessionSetupPeripheralsTests.swift */; };
 		AAACL005 /* CoreLoopCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBBCL005 /* CoreLoopCopyTests.swift */; };
@@ -356,6 +357,7 @@
 		FIRE0005 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = FIRE0004 /* FirebaseFirestore */; };
 		HB100001 /* HabitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000001 /* HabitsView.swift */; };
 		HB100002 /* AddHabitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000002 /* AddHabitSheet.swift */; };
+		HB100004 /* HabitCustomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000004 /* HabitCustomView.swift */; };
 		HB100003 /* DashboardHabitCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = HB000003 /* DashboardHabitCard.swift */; };
 		PLAID0003 /* LinkKit in Frameworks */ = {isa = PBXBuildFile; productRef = PLAID0002 /* LinkKit */; };
 		PRIV0003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = PRIV0001 /* PrivacyInfo.xcprivacy */; };
@@ -650,6 +652,7 @@
 		BBBHB005 /* HabitsQuizCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HabitsQuizCopyTests.swift; sourceTree = "<group>"; };
 		BBBHB006 /* HabitsViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HabitsViewTests.swift; sourceTree = "<group>"; };
 		BBBHB007 /* AddHabitSheetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddHabitSheetTests.swift; sourceTree = "<group>"; };
+		BBBHB008 /* HabitCustomViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HabitCustomViewTests.swift; sourceTree = "<group>"; };
 		BBBCL003 /* CoreLoopControlsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopControlsTests.swift; sourceTree = "<group>"; };
 		BBBCL007 /* SessionSetupPeripheralsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionSetupPeripheralsTests.swift; sourceTree = "<group>"; };
 		BBBCL005 /* CoreLoopCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoreLoopCopyTests.swift; sourceTree = "<group>"; };
@@ -784,6 +787,7 @@
 		HB000001 /* HabitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitsView.swift; path = Tithe/Screens/Habits/HabitsView.swift; sourceTree = SOURCE_ROOT; };
 		HB000002 /* AddHabitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddHabitSheet.swift; path = Tithe/Screens/Habits/AddHabitSheet.swift; sourceTree = SOURCE_ROOT; };
 		HB000003 /* DashboardHabitCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DashboardHabitCard.swift; path = Tithe/Screens/Habits/DashboardHabitCard.swift; sourceTree = SOURCE_ROOT; };
+		HB000004 /* HabitCustomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitCustomView.swift; path = Tithe/Screens/Habits/HabitCustomView.swift; sourceTree = SOURCE_ROOT; };
 		PRIV0001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		PRIV0002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		QZ000001 /* HabitRecommendationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitRecommendationEngine.swift; path = Tithe/Services/HabitRecommendationEngine.swift; sourceTree = SOURCE_ROOT; };
@@ -1358,6 +1362,7 @@
 				BBBHB005 /* HabitsQuizCopyTests.swift */,
 				BBBHB006 /* HabitsViewTests.swift */,
 				BBBHB007 /* AddHabitSheetTests.swift */,
+				BBBHB008 /* HabitCustomViewTests.swift */,
 				BBBCL003 /* CoreLoopControlsTests.swift */,
 				BBBCL005 /* CoreLoopCopyTests.swift */,
 				BBBCL007 /* SessionSetupPeripheralsTests.swift */,
@@ -1402,6 +1407,7 @@
 				HB000001 /* HabitsView.swift */,
 				HB000002 /* AddHabitSheet.swift */,
 				HB000003 /* DashboardHabitCard.swift */,
+				HB000004 /* HabitCustomView.swift */,
 			);
 			path = Habits;
 			sourceTree = "<group>";
@@ -1902,6 +1908,7 @@
 				HB100001 /* HabitsView.swift in Sources */,
 				HB100002 /* AddHabitSheet.swift in Sources */,
 				HB100003 /* DashboardHabitCard.swift in Sources */,
+				HB100004 /* HabitCustomView.swift in Sources */,
 				F62CB49E0DF032E7F5BB43F3 /* TitheSelectionPill.swift in Sources */,
 				787E4D3CC4D99273E86C15D3 /* TitheScreenWrapper.swift in Sources */,
 				AAA000SU01 /* TitheSuedeBackground.swift in Sources */,
@@ -1978,6 +1985,7 @@
 				AAAHB005 /* HabitsQuizCopyTests.swift in Sources */,
 				AAAHB006 /* HabitsViewTests.swift in Sources */,
 				AAAHB007 /* AddHabitSheetTests.swift in Sources */,
+				AAAHB008 /* HabitCustomViewTests.swift in Sources */,
 				AAACL003 /* CoreLoopControlsTests.swift in Sources */,
 				AAACL005 /* CoreLoopCopyTests.swift in Sources */,
 				AAACL007 /* SessionSetupPeripheralsTests.swift in Sources */,

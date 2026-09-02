@@ -165,6 +165,61 @@ final class HabitsService: ObservableObject {
         }
     }
 
+    /// `habCustom` §5.08 hard cap — the field's own `maxLength` (node
+    /// `Tithe Habits.dc.html`:252). Declared independently of
+    /// `HabitCustomView.characterLimit` (same number, same design authority)
+    /// so this service holds no dependency on a View type — the value-type
+    /// boundary this file's own header describes runs both directions.
+    private static let customHabitCharacterLimit = 60
+
+    /// Pure, testable derivation of a custom habit record from raw
+    /// entry-field text. Trims whitespace, caps at
+    /// `customHabitCharacterLimit`, and returns `nil` for whitespace-only
+    /// input — mirrors the node's own `customOk` gate
+    /// (`Tithe Habits.dc.html`:446) so an invalid submission never reaches
+    /// SwiftData at all. Static and side-effect-free so it can be pinned
+    /// directly, same convention as `HabitsView.todayCountText`.
+    static func makeCustomRecord(rawText: String, category: HabitCategory) -> HabitRecord? {
+        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let capped = String(trimmed.prefix(customHabitCharacterLimit))
+        return HabitRecord(
+            id: UUID(), name: capped, categoryRawValue: category.rawValue,
+            curatedID: nil, isCustom: true, isActive: true, createdAt: Date()
+        )
+    }
+
+    /// `habCustom` CTA (WORTHY_HABITS.md §5.08). Wraps `SchemaV3.WorthyHabit`
+    /// the same way `toggleLibraryMembership` wraps it for curated habits —
+    /// `curatedID: nil, isCustom: true` is what marks this row exempt from
+    /// the library-membership toggle path (it has no curated identity to
+    /// re-toggle against). Silently no-ops on whitespace-only `name`
+    /// (mirrors `makeCustomRecord`'s own guard): `HabitCustomView`'s CTA is
+    /// already inert in that case (`HabitCustomView.canSubmit`), so reaching
+    /// here with invalid input would only happen from a non-UI caller.
+    ///
+    /// Save-error handling follows THIS file's own established pattern
+    /// (`toggleLibraryMembership`/`toggleCompletionToday` above) rather than
+    /// the plan's citation of `AddHabitSheet.swift:233-239` — Task 7 rebuilt
+    /// that file to the node's single-scroll grammar and it no longer
+    /// contains SwiftData code at all (see its own header note); the plan's
+    /// line reference predates that rebuild and is corrected here, visibly,
+    /// per this repo's engineering method.
+    func createCustomHabit(name: String, category: HabitCategory) {
+        guard let record = Self.makeCustomRecord(rawText: name, category: category) else { return }
+        guard let modelContext else { return }
+        let habit = SchemaV3.WorthyHabit(
+            id: record.id, name: record.name, categoryRawValue: record.categoryRawValue,
+            curatedID: nil, isCustom: true, isActive: true, createdAt: record.createdAt
+        )
+        modelContext.insert(habit)
+        do {
+            try modelContext.save()
+        } catch {
+            TitheLog.general.error("HabitsService: createCustomHabit save failed — \(error.localizedDescription)")
+        }
+    }
+
     private func todaysCompletion(for habitId: UUID) -> SchemaV3.HabitCompletion? {
         guard let modelContext else { return nil }
         let startOfDay = Calendar.current.startOfDay(for: Date())

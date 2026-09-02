@@ -2426,4 +2426,49 @@ enum CopyBank {
         static let doneCTA = "Done"
     }
 
+    // MARK: - HabitsCustom (Task 8, worthy-habits plan 2026-08-31)
+    //
+    // `habCustom` (WORTHY_HABITS.md §5.08, verbatim) — "Write your own." The
+    // strings here are the only user-facing text this screen carries; the
+    // custom habit's own free-text value the member types is NEVER routed
+    // through CopyBank (it is member-authored content, not brand copy) and
+    // is the exact string the isolation pin in `HabitsIsolationTests`
+    // protects.
+    enum HabitsCustom {
+        /// `habCustom` eyebrow (§5.08, verbatim).
+        static let eyebrow = "Your own words"
+
+        /// `habCustom` headline (§5.08, verbatim).
+        static let headline = "Write your own."
+
+        /// `habCustom` sub (§5.08, verbatim).
+        static let sub = "Small enough to do today. Worded however you'd say it."
+
+        /// `habCustom` field placeholder (§5.08, verbatim, node
+        /// `Tithe Habits.dc.html`:252).
+        static let fieldPlaceholder = "Take a 10-minute walk"
+
+        /// `habCustom` split-row left side (§5.08, verbatim).
+        static let holdFootnote = "Tithe can hold this, but never check it."
+
+        /// `habCustom` split-row right side — paired with the live count in
+        /// `HabitCustomView.remainingCount(text:)` (§5.08, verbatim: "46 left").
+        static let remainingSuffix = "left"
+
+        /// `habCustom` category sub-eyebrow (§5.08, verbatim).
+        static let categoryEyebrow = "Where it belongs"
+
+        /// `habCustom` CTA — inert until the field has non-whitespace
+        /// content (§5.08, verbatim).
+        static let ctaTitle = "Add to your habits"
+
+        /// VoiceOver-only label/hint for the entry field — not drawn on
+        /// screen (the node's field has no visible label beyond its
+        /// placeholder), so this exists purely for the accessibility
+        /// surface Task 7's review flagged as missing on the placeholder
+        /// this screen replaces.
+        static let fieldAccessibilityLabel = "Your habit"
+        static let fieldAccessibilityHint = "Up to 60 characters"
+    }
+
 }

@@ -17,13 +17,11 @@ import SwiftData
 //    curated habit), and dismiss-without-adding (no side effect when the
 //    toggle is never called). Same in-memory `SchemaV5` harness
 //    `HabitsServiceTests`/`HabitsViewTests` already use.
-// 4. `test_writeYourOwnRoutesToOwnScreen` — a WIRING-FLAG pin.
-//    `HabitCustomView` doesn't exist until Task 8; this pin is
-//    `XCTExpectFailure`-wrapped so THIS task's own full-suite run stays
-//    green while still documenting and asserting the real intended
-//    destination. Task 8's Step 5 removes the wrapper when it points the
-//    `NavigationLink` at the real screen — see `AddHabitSheet.swift`'s
-//    header note for the same handoff from the other side.
+// 4. `test_writeYourOwnRoutesToOwnScreen` — originally a Task 7 WIRING-FLAG
+//    pin (`XCTExpectFailure`-wrapped, since `HabitCustomView` did not exist
+//    yet). Task 8 built the real screen and points the "Write your own"
+//    `NavigationLink` at it, so this test now asserts the wiring for real —
+//    the wrapper is removed in this same commit (Task 8's Step 5).
 // 5. VoiceOver: source-scan confirming the sheet's interactive rows carry
 //    explicit accessibility labels/values, the same technique this suite
 //    (and `HabitsServiceTests`) already uses for structural properties no
@@ -166,18 +164,14 @@ final class AddHabitSheetTests: XCTestCase {
         XCTAssertEqual(before, 1)
     }
 
-    // MARK: - habCustom nav-destination (WIRING-FLAG — Task 8 satisfies)
+    // MARK: - habCustom nav-destination (Task 8 wired this in)
 
     func test_writeYourOwnRoutesToOwnScreen() throws {
-        try XCTExpectFailure(
-            "HabitCustomView lands in Task 8 (worthy-habits plan) — this pin documents and asserts the real intended destination until then; Task 8's Step 5 removes this wrapper."
-        ) {
-            let source = try Self.readSource(relativePath: "Tithe/Screens/Habits/AddHabitSheet.swift")
-            XCTAssertTrue(
-                source.contains("HabitCustomView("),
-                "the \"Write your own\" row must route to HabitCustomView, not the removed inline customForm tab or a permanent placeholder"
-            )
-        }
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Habits/AddHabitSheet.swift")
+        XCTAssertTrue(
+            source.contains("HabitCustomView("),
+            "the \"Write your own\" row must route to HabitCustomView, not the removed inline customForm tab or a permanent placeholder"
+        )
     }
 
     // MARK: - VoiceOver (Screen Interrogation: accessible names on every interactive control)

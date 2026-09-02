@@ -21,13 +21,12 @@ import SwiftUI
 // the design authority over the previously-shipped behavior, which disabled
 // re-tap on an already-added row instead of letting it be removed.
 //
-// `HabitCustomAddPlaceholder` at the bottom of this file is a WIRING-FLAG,
-// not an invention: the ROUTE to `habCustom` is real (the "Write your own"
-// row is a live `NavigationLink`), but the real destination
-// (`HabitCustomView`) does not exist until Task 8. Task 8's own Step 5
-// replaces this placeholder with the real screen and deletes this stub —
-// see `AddHabitSheetTests.test_writeYourOwnRoutesToOwnScreen`, the
-// `XCTExpectFailure`-wrapped pin that tracks the handoff.
+// The "Write your own" row routes to the real `HabitCustomView`
+// (`Tithe/Screens/Habits/HabitCustomView.swift`, Task 8) as of this commit —
+// `HabitCustomAddPlaceholder`, the Task 7 wiring-flag stub, is removed.
+// `AddHabitSheetTests.test_writeYourOwnRoutesToOwnScreen`'s
+// `XCTExpectFailure` wrapper is removed in the same commit (Task 8's Step 5)
+// since the pin now genuinely passes.
 //
 // Voice: calm, permissive — the library states what it is and stops.
 
@@ -109,7 +108,7 @@ struct AddHabitSheet: View {
 
     private var writeYourOwnRow: some View {
         NavigationLink {
-            HabitCustomAddPlaceholder()
+            HabitCustomView()
         } label: {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -215,20 +214,5 @@ struct AddHabitSheet: View {
         .padding(.horizontal, TitheSpacing.xxl)
         .padding(.top, 14)
         .padding(.bottom, 30)
-    }
-}
-
-// MARK: - habCustom wiring flag (Task 7 → Task 8 handoff)
-//
-// NOT the design authority's `habCustom` screen — a compile-time stand-in so
-// "Write your own" has somewhere real to route TODAY, while the real
-// destination is built in Task 8. Task 8 deletes this type entirely and
-// points the `NavigationLink` above at the real `HabitCustomView` (its own
-// Step 5, worthy-habits plan). Carries zero design or behavior on purpose:
-// any polish spent here is effort spent on a screen with a one-task
-// lifetime.
-private struct HabitCustomAddPlaceholder: View {
-    var body: some View {
-        TitheColors.Habits.ground.ignoresSafeArea()
     }
 }
