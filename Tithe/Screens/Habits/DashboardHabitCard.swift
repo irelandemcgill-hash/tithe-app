@@ -1,234 +1,249 @@
 import SwiftUI
 import SwiftData
 
-// MARK: - Dashboard Habit Card
-// Inline habit rows with checkboxes — replaces progress ring card.
-// Matches the research-informed dashboard: restraint, inline completion,
-// quiet acknowledgment. "2 of 5 today" — no celebration, no pressure.
-// Tapping a row marks it complete. "See all habits" navigates to HabitsView.
+// MARK: - Dashboard Habit Card (clarHabits / clarHabitsUnset)
+//
+// worthy-habits plan Task 9. Near-total content rebuild of what was
+// previously a `@Query<SchemaV3.WorthyHabit>` + direct-`ModelContext` card
+// pre-dating `HabitsService` (Task 2). This file now reads through
+// `HabitsService` exactly like every other Habits screen (`HabitsView.swift`
+// header note) — attestation reads only (`activeHabits()`,
+// `isCompletedToday(_:)`), one attestation write (`toggleCompletionToday(_:)`
+// on row tap), zero measurement. `HabitsService` is injected as
+// `@EnvironmentObject` at `TitheApp.swift:589`, already in scope wherever
+// this card mounts.
+//
+// Mount point `AuditHistoryView.swift:194` is UNTOUCHED — that surface is
+// TABS-SURFACES-owned; this task only rebuilds the card's own interior.
+// Card CHROME (20px padding, `moduleCardFill`/`moduleCardBorder`, 16pt
+// radius) is likewise left as-is: the plan's own Step 3 calls it "unchanged
+// card chrome — only the interior grammar changes." (The plan's literal
+// aside — "TitheColors.surface, 20px radius" — does not match what was
+// actually already here — `moduleCardFill`/`moduleCardBorder` at
+// `TitheRadius.card` (16) — a plan transcription slip; "unchanged" is the
+// operative instruction, so the pre-existing chrome is what's preserved,
+// dated correction 2026-09-02, same "design/code wins over plan
+// transcription" precedent this ledger has recorded repeatedly.)
+//
+// Node: `Tithe Tabs.dc.html`:560-589 (the actual rendered card — lives in
+// the TABS-owned Clarity-tab file, not `Tithe Habits.dc.html`, since this
+// card is the Clarity shell's own dashboard module) + WORTHY_HABITS.md
+// §5.01. Interior tokens route through the adaptive `TitheColors.Habits`
+// namespace (Task 1's ruling: "no second design system") — `ink`/
+// `inkFaint`/`inkFaintest`/`rail`/`accent`/`accentInk` map 1:1 onto the
+// node's own `ink`/`inkFaint`/`inkFaintest`/`plainRail`/accent vocabulary.
+// The node's link color `inkSoft` (ink @ 0.80/0.78) has no equivalent token
+// in `TitheColors.Habits` (only `inkFaint` at 0.70/0.68 exists) — `inkFaint`
+// is used for the two quiet links below rather than inventing a new token,
+// same "reuse what exists" discipline.
+//
+// `clarHabitsUnset` gate: `activeHabits.isEmpty && !hasCompletedQuiz`
+// (WORTHY_HABITS.md §5.01's empty-variant clause, node line 565's
+// `habitsUnset` flag). A genuinely separate edge the plan's own 3-line gate
+// description doesn't spell out — habits ever chosen, quiz taken, but the
+// register is now empty again (every habit later removed) — falls to
+// NEITHER documented variant (`clarHabits`/`clarHabitsUnset` are the only
+// two the node defines for Phase 1); this file follows the pre-existing
+// convention already established by this exact file before the rebuild
+// (`if !activeHabits.isEmpty { cardContent }`) and the design law README.md
+// states plainly ("Empty modules disappear"): the card renders nothing in
+// that one edge case rather than fabricate a third undocumented variant.
+//
+// `clarHabitsBound` (§5.01's third variant, footnote swap only) is
+// Phase-2 gated (R-H1 + Task 12b, `HabitsService.isBound()` always `false`
+// today) — no branch for it here; the seam is this file's own structure
+// (`footnote` computed once, ready to swap on `habitsService.isBound()`
+// once Task 16 wires it, per the controller's Ruling on T9↔T16 in the
+// ledger).
 
 struct DashboardHabitCard: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query(filter: #Predicate<SchemaV3.WorthyHabit> { $0.isActive == true })
-    private var activeHabits: [SchemaV3.WorthyHabit]
+    @EnvironmentObject private var habitsService: HabitsService
+    @Query private var quizResponses: [SchemaV3.HabitQuizResponse]
 
-    @State private var completedIDs: Set<UUID> = []
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showValuesQuiz = false
+    /// Bumped after every row tap — `HabitsService` is a pull-based register
+    /// (no `@Published` cache of completions, same as `HabitsView`'s own
+    /// `completionTick`), so nothing else tells SwiftUI to re-render after
+    /// a toggle mutates the store.
+    @State private var completionTick = 0
 
     var body: some View {
-        if !activeHabits.isEmpty {
-            cardContent
+        let habits = habitsService.activeHabits()
+        let unset = Self.isUnset(activeHabitsCount: habits.count, hasCompletedQuiz: !quizResponses.isEmpty)
+
+        if unset {
+            cardShell { unsetContent }
+        } else if !habits.isEmpty {
+            cardShell { populatedContent(habits: habits) }
         }
     }
 
-    // MARK: - Card Content
+    // MARK: - Card Shell (chrome unchanged — see header note)
 
-    private var cardContent: some View {
-        let completed = activeHabits.filter { $0.isCompletedToday || completedIDs.contains($0.id) }.count
-        let total = activeHabits.count
-
-        return VStack(alignment: .leading, spacing: 0) {
-            // Header
-            cardHeader(completed: completed, total: total)
-
-            // Habit rows (show up to 3)
-            habitRows
-
-            // See all link
-            seeAllLink
+    private func cardShell<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content()
         }
         .padding(20)
         .background(cardBackground)
-    }
-
-    // MARK: - Header
-
-    private func cardHeader(completed: Int, total: Int) -> some View {
-        HStack {
-            Text("Worthy Habits")
-                .font(TitheTypography.ctaMedium)
-                .foregroundColor(TitheColors.primaryText)
-
-            Spacer()
-
-            Text(habitCountLabel(completed: completed, total: total))
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(
-                    colorScheme == .dark
-                        ? TitheColors.skye.opacity(TitheOpacity.strong)
-                        : TitheColors.rouge
-                )
-        }
-        .padding(.bottom, 14)
-    }
-
-    private func habitCountLabel(completed: Int, total: Int) -> String {
-        if completed == total { return "All done today." }
-        return "\(completed) of \(total) today"
-    }
-
-    // MARK: - Habit Rows
-
-    private var habitRows: some View {
-        let visibleHabits = Array(activeHabits.prefix(3))
-
-        return ForEach(visibleHabits) { habit in
-            habitRow(habit)
+        .fullScreenCover(isPresented: $showValuesQuiz) {
+            ValuesQuizContainerView()
         }
     }
-
-    private func habitRow(_ habit: SchemaV3.WorthyHabit) -> some View {
-        let isDone = habit.isCompletedToday || completedIDs.contains(habit.id)
-
-        return Button {
-            guard !isDone else { return }
-            TitheHaptics.tap()
-            let completion = SchemaV3.HabitCompletion()
-            completion.habit = habit
-            modelContext.insert(completion)
-            do {
-                try modelContext.save()
-                // Optimistic UI only after the save actually landed — a
-                // failed save previously still showed the habit as done.
-                withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
-                    completedIDs.insert(habit.id)
-                }
-            } catch {
-                modelContext.delete(completion)
-                TitheLog.general.error("Habit completion save failed: \(error.localizedDescription)")
-            }
-        } label: {
-            habitRowContent(habit, isDone: isDone)
-        }
-        .disabled(isDone)
-        .buttonStyle(.plain)
-        .accessibilityLabel(habit.name)
-        .accessibilityValue(isDone ? "Completed" : "Not completed")
-        .accessibilityAddTraits(isDone ? .isSelected : [])
-        .accessibilityHint(isDone ? "" : "Double tap to mark complete")
-    }
-
-    private func habitRowContent(_ habit: SchemaV3.WorthyHabit, isDone: Bool) -> some View {
-        HStack(spacing: 12) {
-            // Checkbox
-            checkbox(isDone: isDone)
-
-            // Habit info
-            VStack(alignment: .leading, spacing: 2) {
-                Text(habit.name)
-                    .font(TitheTypography.bodyMedium)
-                    .foregroundColor(
-                        isDone
-                            ? TitheColors.secondaryText
-                            : TitheColors.primaryText
-                    )
-                    .strikethrough(isDone, color: TitheColors.secondaryText.opacity(TitheOpacity.half))
-
-                HStack(spacing: 4) {
-                    Circle()
-                        .fill(categoryColor(habit.category))
-                        .frame(width: 5, height: 5)
-
-                    Text(categoryShortName(habit.category))
-                        .font(TitheTypography.captionLarge)
-                        .foregroundColor(TitheColors.secondaryText.opacity(isDone ? 0.4 : 0.6))
-                }
-            }
-
-            Spacer()
-        }
-        .padding(.vertical, 10)
-        .opacity(isDone ? 0.4 : 1)
-        .overlay(alignment: .bottom) {
-            // Separator between rows (not on last)
-            if habit.id != activeHabits.prefix(3).last?.id {
-                Rectangle()
-                    .fill(TitheColors.rowSeparator)
-                    .frame(height: 1)
-            }
-        }
-    }
-
-    // MARK: - Checkbox
-
-    private func checkbox(isDone: Bool) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: TitheRadius.xs)
-                .strokeBorder(
-                    isDone ? Color.clear : TitheColors.controlBorderUnselected,
-                    lineWidth: 1.5
-                )
-                .frame(width: 20, height: 20)
-
-            if isDone {
-                RoundedRectangle(cornerRadius: TitheRadius.xs)
-                    .fill(colorScheme == .dark ? TitheColors.skye : TitheColors.rouge)
-                    .frame(width: 20, height: 20)
-                    .overlay(
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(TitheColors.controlCheckGlyph)
-                    )
-                    .transition(.scale.combined(with: .opacity))
-            }
-        }
-        .frame(width: TitheLayout.minTapTarget, height: TitheLayout.minTapTarget)
-        .contentShape(Rectangle())
-        .animation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion), value: isDone)
-        .accessibilityHidden(true)
-    }
-
-    // MARK: - See All Link
-
-    private var seeAllLink: some View {
-        NavigationLink(destination: HabitsView()) {
-            Text("See all habits")
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(
-                    colorScheme == .dark
-                        ? TitheColors.skye.opacity(TitheOpacity.heavy)
-                        : TitheColors.rouge
-                )
-                .frame(maxWidth: .infinity)
-                .padding(.top, 14)
-        }
-    }
-
-    // MARK: - Card Background
 
     private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 16)
+        RoundedRectangle(cornerRadius: TitheRadius.card)
             .fill(TitheColors.moduleCardFill)
             .overlay(
-                RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: TitheRadius.card)
                     .strokeBorder(TitheColors.moduleCardBorder, lineWidth: 1)
             )
     }
 
-    // MARK: - Helpers
+    // MARK: - Header (shared by both variants)
 
-    private func categoryColor(_ category: HabitCategory) -> Color {
-        switch category {
-        case .healthAndMovement:      return TitheColors.skyeMid
-        case .socialAndConnection:    return TitheColors.skye
-        case .learningAndGrowth:      return TitheColors.parchment
-        case .lifeAdmin:              return TitheColors.stone
-        case .creativeExpression:     return TitheColors.rouge
-        case .financialWellness:      return TitheColors.skyeDeep
-        case .spiritualAndReflective: return TitheColors.rougeDark
+    private func header(marked: Int, total: Int, isUnset: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(CopyBank.ClarHabits.title)
+                .font(TitheTypography.ctaMedium)
+                .foregroundColor(TitheColors.Habits.ink)
+
+            Spacer()
+
+            if let countText = Self.headerCountText(isUnset: isUnset, marked: marked, total: total) {
+                Text(countText)
+                    .font(TitheTypography.labelXSmall)
+                    .foregroundColor(TitheColors.Habits.inkFaintest)
+                    .monospacedDigit()
+            }
         }
     }
 
-    private func categoryShortName(_ category: HabitCategory) -> String {
-        switch category {
-        case .healthAndMovement:     return "Health"
-        case .socialAndConnection:   return "Social"
-        case .learningAndGrowth:     return "Learning"
-        case .lifeAdmin:             return "Admin"
-        case .creativeExpression:    return "Creative"
-        case .financialWellness:     return "Finance"
-        case .spiritualAndReflective: return "Spiritual"
+    // MARK: - clarHabitsUnset
+
+    private var unsetContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header(marked: 0, total: 0, isUnset: true)
+
+            Text(CopyBank.ClarHabits.unsetBody)
+                .font(TitheTypography.bodyMedium)
+                .foregroundColor(TitheColors.Habits.inkFaint)
+                .frame(maxWidth: 260, alignment: .leading)
+                .padding(.top, 10)
+
+            quietLink(CopyBank.ClarHabits.unsetLink) {
+                showValuesQuiz = true
+            }
+            .padding(.top, 14)
         }
+    }
+
+    // MARK: - clarHabits (populated)
+
+    private func populatedContent(habits: [HabitRecord]) -> some View {
+        let marked = habits.filter { habitsService.isCompletedToday($0.id) }.count
+
+        return VStack(alignment: .leading, spacing: 0) {
+            header(marked: marked, total: habits.count, isUnset: false)
+
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(habits) { habit in
+                    habitRow(habit)
+                }
+            }
+            .padding(.top, 8)
+
+            Text(CopyBank.ClarHabits.footnote)
+                .font(TitheTypography.labelXSmall)
+                .foregroundColor(TitheColors.Habits.inkFaintest)
+                .padding(.top, 12)
+
+            NavigationLink(destination: HabitsView()) {
+                linkLabel(CopyBank.ClarHabits.allHabitsLink)
+            }
+            .padding(.top, 12)
+        }
+    }
+
+    private func habitRow(_ habit: HabitRecord) -> some View {
+        let done = habitsService.isCompletedToday(habit.id)
+
+        return Button {
+            TitheHaptics.tap()
+            withAnimation(TitheAnimation.motion(TitheAnimation.default, reduceMotion: reduceMotion)) {
+                habitsService.toggleCompletionToday(habit.id)
+                completionTick += 1
+            }
+        } label: {
+            HStack(spacing: 13) {
+                ZStack {
+                    Circle()
+                        .fill(done ? TitheColors.Habits.accent : Color.clear)
+                    Circle()
+                        .strokeBorder(TitheColors.Habits.rail, lineWidth: done ? 0 : 1.5)
+
+                    if done {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(TitheColors.Habits.accentInk)
+                    }
+                }
+                .frame(width: 26, height: 26)
+
+                Text(habit.name)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundColor(done ? TitheColors.Habits.inkFaintest : TitheColors.Habits.ink)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, 11)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(habit.name)
+        .accessibilityValue(done ? "Marked" : "Not marked")
+        .accessibilityHint(done ? "Double tap to unmark" : "Double tap to mark")
+    }
+
+    // MARK: - Quiet links (§5.01: "All habits" / "Take the values quiz")
+
+    private func quietLink(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            linkLabel(title)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func linkLabel(_ title: String) -> some View {
+        HStack(spacing: 7) {
+            Text(title)
+                .font(TitheTypography.labelMedium)
+                .foregroundColor(TitheColors.Habits.inkFaint)
+
+            Image(systemName: "arrow.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(TitheColors.Habits.inkFaint)
+        }
+    }
+
+    // MARK: - Pure helpers (directly testable — same discipline as
+    // `HabitsView.displayState`/`todayCountText`)
+
+    /// `clarHabitsUnset` gate (§5.01, node line 565's `habitsUnset` flag):
+    /// nothing ever chosen AND the values quiz was never completed.
+    static func isUnset(activeHabitsCount: Int, hasCompletedQuiz: Bool) -> Bool {
+        activeHabitsCount == 0 && !hasCompletedQuiz
+    }
+
+    /// Header count text — `nil` (rendered as no view at all, not an empty
+    /// string) in the unset variant, per §5.01: "no count at all in the
+    /// header (not '0', not 'Not set up')." Mutant: dropping the `isUnset`
+    /// check produces "0 of 5" for a brand-new member — caught by
+    /// `DashboardHabitCardTests.test_unsetHeaderNeverRendersZeroCount`.
+    static func headerCountText(isUnset: Bool, marked: Int, total: Int) -> String? {
+        guard !isUnset else { return nil }
+        return String(format: CopyBank.ClarHabits.countFormat, marked, total)
     }
 }

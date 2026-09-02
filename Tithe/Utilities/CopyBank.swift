@@ -2471,4 +2471,41 @@ enum CopyBank {
         static let fieldAccessibilityHint = "Up to 60 characters"
     }
 
+    // MARK: - ClarHabits (Task 9, worthy-habits plan 2026-08-31)
+    //
+    // `clarHabits` / `clarHabitsUnset` (WORTHY_HABITS.md §5.01, verbatim;
+    // node `Tithe Tabs.dc.html`:560-589 — the Clarity tab's own dashboard
+    // card, TABS-SURFACES-owned shell, HABITS-owned content). `footnote`
+    // duplicates `HabitsView.footnote` deliberately — same verbatim string,
+    // independently locked here since this card renders it from its own
+    // view (same convention `HabitsView.footnote`'s own comment already
+    // documents for the reverse direction).
+    //
+    // `clarHabitsBound` (§5.01's third variant, footnote swap only) is
+    // Phase-2 gated (R-H1 + Task 12b) — no copy added here; its seam is
+    // `DashboardHabitCard`'s own header note (Task 16 wires it later).
+    enum ClarHabits {
+        /// Card title (§5.01, verbatim, node line 562).
+        static let title = "Worthy Habits"
+
+        /// Header count, e.g. "2 of 5 today" (§5.01, verbatim, node line
+        /// 1508). Hidden entirely (not formatted with zeros) in the unset
+        /// variant — `DashboardHabitCard.headerCountText` never calls this
+        /// format when `isUnset` is true.
+        static let countFormat = "%d of %d today"
+
+        /// Footnote, default/populated variant (§5.01, verbatim, node line
+        /// 1504). Not shown in `clarHabitsUnset`.
+        static let footnote = "Marked on your word. Never verified."
+
+        /// Quiet link, populated variant (§5.01, verbatim, node line 586).
+        static let allHabitsLink = "All habits"
+
+        /// Body line, unset variant (§5.01, verbatim, node line 567).
+        static let unsetBody = "Three questions, and Tithe proposes a few. You keep what fits."
+
+        /// Quiet link, unset variant (§5.01, verbatim, node line 568) — same
+        /// destination as `HabitsView.emptyCTA`/`retakeQuizCTA`.
+        static let unsetLink = "Take the values quiz"
+    }
 }
