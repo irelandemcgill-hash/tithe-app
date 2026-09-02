@@ -1,0 +1,205 @@
+import XCTest
+@testable import Tithe
+
+// MARK: - OnboardingFinalScreensPinTests
+//
+// Redesign Phase 2 batch 3 (`_claude_code/screens/02-onboarding.md`) — the 3 final onboarding
+// screens: `signIn` (The Threshold), `permissions` (Permissions sequence), `appSelection`.
+// Router resolution pins, byte-verbatim copy pins (one per screen minimum, per the assignment),
+// the permissions STEP-ORDER pin (the assignment's "permissions sequence-order pin" — the frame
+// draws four ordered steps and the order itself is a locked requirement, not just each step's
+// copy), the D8-overclaim pin (documents the finding is captured, not silently dropped — see
+// `PermissionsScreen.swift`'s own COUNSEL-HISTORY note), the appSelection option-order and
+// default-selection pins, and the router-only-boundary source scan.
+
+final class OnboardingFinalScreensPinTests: XCTestCase {
+
+    private enum SourceScanError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from): return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    private static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw SourceScanError.rootNotFound(filePath)
+    }
+
+    private static func codeOnly(_ source: String) -> String {
+        source.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> Substring in
+                if let range = line.range(of: "//") { return line[line.startIndex..<range.lowerBound] }
+                return line
+            }
+            .joined(separator: "\n")
+    }
+
+    // MARK: - 1 · Router resolution (batch 3's 3 new nodes)
+
+    func testAllThreeNodesResolveToTheirOwnCase() {
+        XCTAssertEqual(DebugScreenRouter.resolve("signIn"), .signIn)
+        XCTAssertEqual(DebugScreenRouter.resolve("permissions"), .permissions)
+        XCTAssertEqual(DebugScreenRouter.resolve("appSelection"), .appSelection)
+    }
+
+    // MARK: - 2 · signIn — byte-verbatim copy pin (threshold + panel + about)
+
+    func testSignInThresholdCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
+        XCTAssertTrue(source.contains(#"static let createAccount = "Create an account""#))
+        XCTAssertTrue(source.contains(#"static let signIn = "Sign in""#))
+    }
+
+    func testSignInPanelCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
+        XCTAssertTrue(source.contains(#"static let createWithApple = "Create with Apple""#))
+        XCTAssertTrue(source.contains(#"static let continueWithApple = "Continue with Apple""#))
+        XCTAssertTrue(source.contains(#"static let orEmail = "Or use your email""#))
+        XCTAssertTrue(source.contains(#"static let createAccountCTA = "Create account""#))
+        XCTAssertTrue(source.contains(#"static let signInCTA = "Sign in""#))
+        XCTAssertTrue(source.contains(#"static let back = "Back""#))
+    }
+
+    func testSignInAboutCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
+        XCTAssertTrue(source.contains(#"static let aboutHeadline = "The world profits from your attention. It is time you did too.""#))
+        XCTAssertTrue(source.contains(#"static let aboutBody = "Fourteen days, then $9.99 a month or $79.99 a year. All are invited. Not all will stay.""#))
+    }
+
+    /// A8/D9 — the email/password panel must stay a no-op visual stub, never a real submit,
+    /// until A8 is superseded (see `SignInScreen.swift`'s own type-level A8/D9 note). Named
+    /// mutant target: wiring `primaryPanelCTA`'s `Button(action: {})` to a real auth call would
+    /// silently cross the A8 boundary this pin exists to hold.
+    func testSignInPanelPrimaryCTAIsStillANoOp() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
+        XCTAssertTrue(source.contains("private var primaryPanelCTA: some View {\n        Button(action: {}) {"))
+    }
+
+    // MARK: - 3 · permissions — byte-verbatim copy pins, per step
+
+    func testPermissionsScreenTimeCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/PermissionsScreen.swift")
+        XCTAssertTrue(source.contains(#"static let step1Headline = "Tithe shields through Screen Time.""#))
+        XCTAssertTrue(source.contains(#"static let step1Sub = "It closes only the apps you choose, for the time you set.""#))
+        XCTAssertTrue(source.contains(#"static let step1CTA = "Connect Screen Time""#))
+        XCTAssertTrue(source.contains(#"static let step1Footnote = "Your information is confidential and protected by Apple. All of your information will stay on your iPhone.""#))
+    }
+
+    func testPermissionsNotificationsCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/PermissionsScreen.swift")
+        XCTAssertTrue(source.contains(#"static let step2Headline = "The shield arrives when you reach for the feed.""#))
+        XCTAssertTrue(source.contains(#"static let step2Sub = "That is all Tithe will ever send you.""#))
+        XCTAssertTrue(source.contains(#"static let step2CTA = "Turn on notifications""#))
+        XCTAssertTrue(source.contains(#"static let step2Secondary = "Not now""#))
+        XCTAssertTrue(source.contains(#"static let step2Footnote = "No reminders. No encouragement. No streaks.""#))
+    }
+
+    /// *** D8-CLASS FINDING PIN *** — this string is a KNOWN legal-adjacent overclaim
+    /// (`.planning/SPEC-DELTA-REGISTER-2026-08-11.md` §D8: the app also reads calories and
+    /// workouts; "Nothing else" is false). Pinned here byte-verbatim per 07-DECISIONS §1
+    /// (ground truth wins; the frame actually renders this sentence — see
+    /// `PermissionsScreen.swift`'s own COUNSEL-HISTORY note) — the pin's job is to make a
+    /// silent "fix" to this string (in either direction) show up as a broken test, not to
+    /// approve the sentence. Anyone changing this string must also update the COUNSEL-HISTORY
+    /// note and the phase report, not just this pin.
+    func testPermissionsHealthFootnoteReproducesTheKnownD8Overclaim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/PermissionsScreen.swift")
+        XCTAssertTrue(source.contains(#"static let step3Footnote = "Tithe reads step count and active minutes. Nothing else.""#))
+    }
+
+    func testPermissionsHealthCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/PermissionsScreen.swift")
+        XCTAssertTrue(source.contains(#"static let step3Headline = "Earn the unlock through movement.""#))
+        XCTAssertTrue(source.contains(#"static let step3Sub = "Only needed if you send your time to Fitness.""#))
+        XCTAssertTrue(source.contains(#"static let step3CTA = "Connect Apple Health""#))
+        XCTAssertTrue(source.contains(#"static let step3Secondary = "Not now""#))
+    }
+
+    func testPermissionsDoneCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/PermissionsScreen.swift")
+        XCTAssertTrue(source.contains(#"static let doneHeadline = "That's all""#))
+        XCTAssertTrue(source.contains(#"static let doneSub = "Set the terms. Start reclaiming.""#))
+        XCTAssertTrue(source.contains(#"static let doneCTA = "Set The Terms""#))
+        XCTAssertTrue(source.contains(#"static let doneFootnote = "You can change any of this later in your profile.""#))
+    }
+
+    /// *** SEQUENCE-ORDER PIN *** — the assignment's "permissions sequence-order pin if the
+    /// frame draws ordered steps" requirement. `PermissionsScreen.Step`'s raw-value order IS
+    /// the sequence order (`advance()`/`goBack()` walk it by `rawValue`) — pinned here so a
+    /// reorder of the enum cases (which would silently reorder the live flow: Screen Time must
+    /// stay first/non-skippable, Done must stay last) breaks this test.
+    func testPermissionsStepOrderIsPinned() {
+        XCTAssertEqual(
+            PermissionsScreen.Step.allCases.map(\.rawValue),
+            [
+                PermissionsScreen.Step.screenTime.rawValue,
+                PermissionsScreen.Step.notifications.rawValue,
+                PermissionsScreen.Step.health.rawValue,
+                PermissionsScreen.Step.done.rawValue,
+            ]
+        )
+        XCTAssertEqual(PermissionsScreen.Step.screenTime.rawValue, 0, "Screen Time must stay first — the only non-skippable step")
+        XCTAssertEqual(PermissionsScreen.Step.done.rawValue, 3, "Done must stay last")
+    }
+
+    /// Named mutant target: swapping `Step.notifications`/`Step.health`'s raw values (a live,
+    /// killable mutation — `advance()`/`goBack()` walk by `rawValue`) would visibly reorder the
+    /// sequence and is caught by `testPermissionsStepOrderIsPinned` above, not a separate test.
+
+    // MARK: - 4 · appSelection — byte-verbatim copy, option order, default selection, footnote
+
+    func testAppSelectionCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/AppSelectionScreen.swift")
+        XCTAssertTrue(source.contains(#"static let headline = "What gets shielded.""#))
+        XCTAssertTrue(source.contains(#"static let sub = "These apps close while you reclaim.""#))
+        XCTAssertTrue(source.contains(#"static let cta = "Continue""#))
+    }
+
+    func testShieldedAppOrderIsPinned() {
+        XCTAssertEqual(
+            RedesignShieldedApp.allCases.map(\.label),
+            ["Instagram", "TikTok", "X", "YouTube", "Reddit", "News", "Safari", "Mail"]
+        )
+    }
+
+    func testShieldedAppDefaultSelectionIsFirstFour() {
+        XCTAssertEqual(
+            RedesignShieldedApp.defaultSelection,
+            [.instagram, .tikTok, .x, .youTube]
+        )
+    }
+
+    func testAppSelectionFixtureMatchesDefaultSelection() {
+        XCTAssertEqual(ScreenFixtures.appSelectionSelection, Set(["Instagram", "TikTok", "X", "YouTube"]))
+    }
+
+    // MARK: - 5 · Router-only boundary — none of these 3 files may touch OnboardingState,
+    // AuthService, FamilyActivitySelection, or FamilyControls. Same comment-stripping
+    // technique `AuditScreensPinTests` already established.
+
+    func testNoScreenFileReferencesShippedStateOrRealAuthOrFamilyControls() throws {
+        let files = [
+            "Tithe/Screens/Redesign/SignInScreen.swift",
+            "Tithe/Screens/Redesign/PermissionsScreen.swift",
+            "Tithe/Screens/Redesign/AppSelectionScreen.swift",
+        ]
+        for file in files {
+            let code = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertFalse(code.contains("OnboardingState"), "\(file) must not reference OnboardingState in code")
+            XCTAssertFalse(code.contains("FamilyActivitySelection"), "\(file) must not reference FamilyActivitySelection in code")
+            XCTAssertFalse(code.contains("import FamilyControls"), "\(file) must not import FamilyControls")
+            XCTAssertFalse(code.contains("AuthorizationCenter"), "\(file) must not call AuthorizationCenter directly")
+            XCTAssertFalse(code.contains("HKHealthStore"), "\(file) must not call HKHealthStore directly")
+            XCTAssertFalse(code.contains("UNUserNotificationCenter"), "\(file) must not call UNUserNotificationCenter directly")
+        }
+    }
+}

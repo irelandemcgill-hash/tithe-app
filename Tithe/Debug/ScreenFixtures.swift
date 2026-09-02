@@ -62,6 +62,14 @@ enum ScreenFixtures {
     /// `auditPlatformSelection` above.
     static let auditCommitmentSelection: [AuditCommitmentOption] = []
 
+    /// Phase 2 batch 3 — `appSelection`'s initial selection: "the first four selected by
+    /// default" (`screens/02-onboarding.md`), matching `Tithe Prototype.dc.html`'s own
+    /// `case 'appSelection'` default `s.apps`. UNLIKE `auditPlatformSelection`/
+    /// `auditCommitmentSelection` above, this screen's reference PNG shows a PRE-SELECTED
+    /// state (looked at before writing `AppSelectionScreen.swift`) — same "verified against
+    /// the reference, not assumed" discipline, opposite conclusion for this particular screen.
+    static let appSelectionSelection: Set<String> = Set(RedesignShieldedApp.defaultSelection.map(\.label))
+
     /// An hours+minutes pair with the prototypes' literal "NNh NNm" formatting, shared by the
     /// two duration fixtures above rather than each carrying its own raw Int pair.
     struct HoursMinutes: Equatable {

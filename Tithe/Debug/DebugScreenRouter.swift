@@ -73,6 +73,12 @@ struct DebugScreenRouter: View {
         /// router-only: `Tithe/Screens/Redesign/Audit{Intro,Platforms,Ratings,Commitments,
         /// Noted}Screen.swift`. Same boundary trace as the batch 1 cases above, not repeated.
         case auditIntro, auditPlatforms, auditRatings, auditCommitments, auditNoted
+        /// Phase 2 batch 3 (Onboarding final screens) — the 3 screens this batch built, all
+        /// router-only: `Tithe/Screens/Redesign/{SignIn,Permissions,AppSelection}Screen.swift`.
+        /// See each file's own header note for its boundary trace — `signIn`/`permissions` are
+        /// bespoke "own screens" (no shared shell, exempt from the spine progress bar);
+        /// `appSelection` uses the shared shell and IS on the spine (index 15, the last step).
+        case signIn, permissions, appSelection
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -120,6 +126,12 @@ struct DebugScreenRouter: View {
             return .auditCommitments
         case .auditNoted:
             return .auditNoted
+        case .signIn:
+            return .signIn
+        case .permissions:
+            return .permissions
+        case .appSelection:
+            return .appSelection
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -167,6 +179,12 @@ struct DebugScreenRouter: View {
             AuditCommitmentsScreen(initialSelection: Set(ScreenFixtures.auditCommitmentSelection.map(\.label)))
         case .auditNoted:
             AuditNotedScreen(commitments: ScreenFixtures.auditCommitmentSelection)
+        case .signIn:
+            SignInScreen()
+        case .permissions:
+            PermissionsScreen()
+        case .appSelection:
+            AppSelectionScreen(initialSelection: ScreenFixtures.appSelectionSelection)
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
         }

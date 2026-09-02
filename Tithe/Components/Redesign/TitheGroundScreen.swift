@@ -143,6 +143,16 @@ struct GrainLayer: View {
     /// copy of this view, per the "add the parameter" guidance `03-PRIMITIVES.md` already
     /// established for `TitheHeroFigure`'s `labelGap`.
     var tileSize: CGFloat = TitheGroundScreen<EmptyView>.Metrics.grainTileSize
+    /// Blend mode for the tiled grain. Default `.softLight` matches every existing call site
+    /// (00-SHELL's shared grain layer) unchanged. Added Phase 2 batch 3 (Onboarding
+    /// signIn/permissions/appSelection) — `Tithe Permissions.dc.html`'s own THEME.espresso
+    /// specifies `mix-blend-mode: overlay` at `opacity: 0.16` for its grain layer, a DIFFERENT
+    /// recipe than 00-SHELL's shared soft-light/0.055 default (permissions is a bespoke "own
+    /// screen" per `screens/02-onboarding.md`, not built from `TitheGroundScreen`, so its own
+    /// component's literal spec value governs). "Add the parameter" per `03-PRIMITIVES.md`'s
+    /// own guidance (same precedent `tileSize` above already established for manifesto's 180pt
+    /// grain), not a second grain view.
+    var blendMode: BlendMode = .softLight
 
     var body: some View {
         GeometryReader { geo in
@@ -159,7 +169,7 @@ struct GrainLayer: View {
                     }
                 }
             }
-            .blendMode(.softLight)
+            .blendMode(blendMode)
             .opacity(opacity)
         }
     }

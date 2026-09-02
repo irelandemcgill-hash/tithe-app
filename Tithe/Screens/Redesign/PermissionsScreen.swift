@@ -1,0 +1,464 @@
+import SwiftUI
+
+// MARK: - PermissionsScreen
+//
+// Redesign Phase 2 batch 3 (`_claude_code/screens/02-onboarding.md`, `permissions` row —
+// "Permissions sequence", "own screen": bespoke, exempt from the 16-step spine progress bar
+// per `00-SHELL.md`'s own acceptance note, same status as `manifesto`/`signIn`).
+//
+// GROUND TRUTH: `Tithe Prototype.dc.html:42` -> `<dc-import name="Tithe Permissions"
+// mode="espresso">` — NO per-step copy props are passed at that call site, so every headline/
+// sub/footnote below renders `Tithe Permissions.dc.html`'s own `STEPS` array FALLBACK values
+// (that file's `copy()` helper: `p['step' + n + field] ?? fallback` — with no matching `p`
+// key, the fallback always wins). Read directly from the raw `.dc.html`, not from
+// `screens/02-onboarding.md`'s summary table alone (which happens to match the STEPS fallback
+// here, byte for byte — confirmed by direct comparison, not assumed).
+//
+// *** COUNSEL-HISTORY FINDING — REPORTED PROMINENTLY, NOT SILENTLY RESOLVED ***
+// `.planning/SPEC-DELTA-REGISTER-2026-08-11.md` §D records TWO prior rulings this exact node's
+// CURRENT ground truth reproduces without incorporating:
+//   - D6/D15: the founder RULED the Notifications step ships the "reminders" philosophy
+//     register (props-default copy, later trimmed by D15), SUPERSEDING the STEPS-fallback
+//     "no reminders, no streaks" register for this surface. `Tithe Permissions.dc.html`'s own
+//     import call site carries NO `step2Headline`/`step2Sub`/`step2Footnote` props, so the
+//     STEPS fallback — the register D6 ruled AGAINST — is what this node's ground truth
+//     actually renders today. Either the D6/D15 ruling did not make it into this handoff drop,
+//     or the drop is stale on this node; either way this is a genuine reconciliation gap, not
+//     resolved in this Swift file (07-DECISIONS §1: divergences are reported, never
+//     self-resolved here).
+//   - D8: the founder RULED the Health footnote's "Tithe reads step count and active minutes.
+//     Nothing else." is a legal-adjacent OVERCLAIM (the app also reads calories and workouts,
+//     `fitnessPrimaryType` benchmarks) and must ship code-true: "Tithe reads steps, active
+//     minutes, calories, and workouts — only what verifies your goal. Nothing else." This
+//     node's ground truth STILL renders the original overclaimed sentence verbatim — the D8
+//     fix did not make it into this drop either.
+// Per the redesign rule ("copy is locked" — 07-DECISIONS §1, ground truth wins, corrections
+// happen in the prototype source, never silently in Swift) `Copy.step2*`/`Copy.step3Footnote`
+// below render the CURRENT ground-truth strings byte-verbatim, reproducing both known issues.
+// This is flagged here at the top of the file, in the phase report, and is the batch's single
+// most important finding — do not let a future edit "fix" this string locally without
+// re-reconciling the prototype source and re-ruling D6/D8 first.
+//
+// BOUNDARY: router-only, same as every screen in this exercise. `screens/02-onboarding.md`
+// asks this step sequence to "wire each to the real API"
+// (`AuthorizationCenter.requestAuthorization(for: .individual)`,
+// `UNUserNotificationCenter.requestAuthorization`, `HKHealthStore.requestAuthorization`) —
+// NOT done here. The shipped equivalents already exist and are real:
+// `focusAuthService.requestAuthorization()` / `NotificationService.shared.requestAuthorization()`
+// / `healthKitService.requestAuthorization()` (`Tithe/Screens/PermissionsSequenceView.swift:
+// 797,804,813`). This visual-verification batch does not touch that flow; `primaryAction`
+// below is a WIRING-FLAG stub (same convention `GateScreenTimeScreen.swift`'s own boundary
+// note established) for `04-STATE-MODEL.md §6` to pick up when this screen is integrated.
+struct PermissionsScreen: View {
+    var primaryAction: (Step) -> Void = { _ in }
+    var laterAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    enum Step: Int, CaseIterable {
+        case screenTime, notifications, health, done
+    }
+
+    @State private var step: Step = .screenTime
+
+    var body: some View {
+        ZStack {
+            Metrics.groundColor.ignoresSafeArea()
+            GrainLayer(opacity: Metrics.grainOpacity, tileSize: Metrics.grainTileSize, blendMode: .overlay)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+
+            // STRUCTURE (measured, iteration 1 -> 2, this task's own loop): "gap 30" in the row
+            // spec ("Content region: top 142, gutter 34, gap 30, bottom 40") is the ordinary
+            // VStack gap between EVERY direct child (head, device mock/connected list,
+            // footnote, primary, secondary) — 00-SHELL's own layout rule for a non-statement
+            // screen is "justify = flex-start", i.e. plain top-down flow, NOT a flexible
+            // spacer pinning the CTA to the bottom (that flex-end treatment is reserved for
+            // statement screens per the same rule). Iteration 1 wrongly used a
+            // `Spacer(minLength: 0)` before `bottomBlock`, which pushed the footnote/CTA well
+            // below their true position once `content`'s own height fell short of the leftover
+            // space (12.20%, mostly a growing vertical drift the whole lower half of the diff
+            // — footnote and both buttons doubled with an increasing vertical gap). Fixed by
+            // making this one plain top-anchored VStack with a uniform `gap` between all five
+            // children, matching the row spec literally.
+            VStack(spacing: Metrics.gap) {
+                head
+                    .id(step)
+                    .transition(.opacity.combined(with: .offset(y: Metrics.entryRise)))
+                if step != .done {
+                    deviceMock
+                        .id(step)
+                        .transition(.opacity.combined(with: .offset(y: Metrics.entryRise)))
+                } else {
+                    connectedList
+                }
+                bottomBlock
+            }
+            .padding(.top, Metrics.contentTop)
+            .padding(.bottom, Metrics.contentBottom)
+            .padding(.horizontal, Metrics.gutter)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .ignoresSafeArea() // same TitheGroundScreen safe-area fix (Phase 2 batch 2) applied by hand — bespoke screen, no shared VStack to inherit it from.
+
+            chrome
+        }
+        .preferredColorScheme(.dark)
+        .animation(.easeOut(duration: 0.44), value: step)
+    }
+
+    // MARK: - Chrome (back / Later — no spine progress bar on this screen)
+
+    private var chrome: some View {
+        ZStack {
+            if step != .screenTime {
+                Button(action: goBack) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 20, weight: .regular))
+                        .foregroundStyle(TitheColors.statementInk)
+                        .frame(width: Metrics.tapTarget, height: Metrics.tapTarget)
+                }
+                .padding(.leading, Metrics.chromeInset)
+                .padding(.top, Metrics.chromeTop)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .accessibilityLabel("Back")
+            }
+            if showsLater {
+                Button(action: advance) {
+                    HStack(spacing: 7) {
+                        Text(Copy.later)
+                        Image(systemName: "arrow.right").font(.system(size: 15))
+                    }
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.faint))
+                    .frame(height: Metrics.tapTarget)
+                    .padding(.horizontal, 12)
+                }
+                .padding(.trailing, Metrics.chromeInset)
+                .padding(.top, Metrics.chromeTop)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .accessibilityLabel(Copy.later)
+            }
+        }
+        .ignoresSafeArea()
+    }
+
+    private var showsLater: Bool { step != .screenTime && step != .done }
+
+    // MARK: - Head
+
+    private var head: some View {
+        VStack(spacing: Metrics.headGap) {
+            Text(stepCopy.headline)
+                .font(TitheTypography.headlineBold)
+                .tracking(TitheTypography.RedesignTracking.headlineBold)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: Metrics.headlineMaxWidth)
+                .foregroundStyle(TitheColors.statementInk)
+            Text(stepCopy.sub)
+                .font(TitheTypography.bodyMedium)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: Metrics.subMaxWidth)
+                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var deviceMock: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 36)
+                .strokeBorder(TitheColors.creamInk.opacity(TitheOpacity.hairlineStrong), lineWidth: 1)
+                .background(RoundedRectangle(cornerRadius: 36).fill(Metrics.deviceBg))
+
+            RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(TitheColors.creamInk.opacity(TitheOpacity.hairlineStrong), lineWidth: 1)
+                .frame(width: 58, height: 16)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(.top, 13)
+
+            switch step {
+            case .screenTime: screenTimeMockContent
+            case .notifications: notificationsMockContent
+            case .health: healthMockContent
+            case .done: EmptyView()
+            }
+        }
+        .frame(width: Metrics.deviceWidth, height: Metrics.deviceHeight)
+        .clipShape(RoundedRectangle(cornerRadius: 36))
+    }
+
+    private var screenTimeMockContent: some View {
+        ZStack {
+            VStack(alignment: .leading, spacing: 11) {
+                HStack(spacing: 9) {
+                    Circle().fill(TitheColors.flowCream).frame(width: 26, height: 26)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Capsule().fill(TitheColors.flowCream).frame(width: 74, height: 8)
+                        Capsule().fill(TitheColors.flowCream).frame(width: 48, height: 7)
+                    }
+                }
+                RoundedRectangle(cornerRadius: 12).fill(TitheColors.flowCream).frame(height: 132)
+                VStack(spacing: 6) {
+                    Capsule().fill(TitheColors.flowCream).frame(height: 8)
+                    Capsule().fill(TitheColors.flowCream).frame(width: 120, height: 8)
+                }
+                RoundedRectangle(cornerRadius: 12).fill(TitheColors.flowCream).frame(height: 92)
+            }
+            .opacity(0.20)
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.top, 48)
+
+            // BUG FIX (same class as `SignInScreen.wordmark` — see that file's own doc
+            // comment): both `Monogram` and `Wordmark` are padded canvases, not tight-cropped
+            // glyphs. `Monogram` (the SwiftUI wrapper type, `AppControls.swift:458`) already
+            // does this math correctly — using bare `Image("Monogram")` with a naive
+            // `scaledToFit` (the mistake originally made here too) undersizes it the same way.
+            VStack(spacing: 22) {
+                Monogram(color: TitheColors.skye, height: 38)
+                TitheWordmark(height: 16.58) // "132×16.58" per Tithe Permissions.dc.html's own inline SVG at this device-mock scale
+                    .foregroundStyle(TitheColors.skye)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(red: 20 / 255, green: 14 / 255, blue: 12 / 255).opacity(0.93))
+        }
+    }
+
+    private var notificationsMockContent: some View {
+        VStack(spacing: 10) {
+            Text("Wednesday, 14 August")
+                .font(.system(size: 13))
+                .foregroundStyle(TitheColors.flowCream.opacity(0.72))
+            Text("2:41")
+                .font(.system(size: 52, weight: .semibold))
+                .foregroundStyle(TitheColors.flowCream)
+            HStack(alignment: .top, spacing: 10) {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(TitheColors.espressoDeep)
+                    .frame(width: 28, height: 28)
+                    .overlay(
+                        Monogram(color: TitheColors.skye, height: 10.5) // 17×10.5 per the frame's own notification-icon glyph size
+                    )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Evening Wind Down Routine Starting Soon")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(TitheColors.espressoDeep)
+                    Text("This is the hour it profits you.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(TitheColors.espressoDeep.opacity(0.72))
+                }
+            }
+            .padding(11)
+            .background(TitheColors.flowCream.opacity(0.9))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal, 13)
+        }
+        .padding(.top, 40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var healthMockContent: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Circle().fill(TitheColors.flowCream).frame(width: 70, height: 70)
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 32))
+                    .foregroundStyle(TitheColors.rouge)
+            }
+            Spacer().frame(height: 24)
+            Text("930 steps recorded.\nThe feed opens at 1,500.")
+                .font(TitheTypography.subtitleSmall)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(TitheColors.flowCream.opacity(0.72))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var connectedList: some View {
+        VStack(spacing: 0) {
+            ForEach(Copy.connected, id: \.name) { row in
+                HStack(spacing: 13) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(TitheColors.skye)
+                    Text(row.name)
+                        .font(TitheTypography.bodyMedium)
+                        .foregroundStyle(TitheColors.creamInk)
+                    Spacer()
+                    Text(row.state)
+                        .font(.system(size: 12, weight: .medium))
+                        .tracking(12 * 0.16)
+                        .textCase(.uppercase)
+                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                }
+                .frame(height: 58)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(TitheColors.creamInk.opacity(TitheOpacity.hairline)).frame(height: 1)
+                }
+            }
+        }
+    }
+
+    // MARK: - Bottom block (footnote, primary, secondary)
+
+    private var bottomBlock: some View {
+        VStack(spacing: 14) {
+            if !stepCopy.footnote.isEmpty {
+                Text(stepCopy.footnote)
+                    .font(TitheTypography.subtitleSmall)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+            }
+            primaryButton
+            if let secondaryLabel = stepCopy.secondary {
+                Button(action: skip) {
+                    Text(secondaryLabel)
+                        .font(TitheTypography.bodySmall)
+                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                        .frame(height: 44)
+                        .padding(.horizontal, 18)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Last step inverts fill/ink ("The last step's CTA inverts to #EDE7D3 fill / #1E1515 ink
+    /// on the espresso theme"). No `TithePillButton` style carries this exact pair either
+    /// (`flowCreamDark` fill / `espressoDeep` ink) — bespoke, same divergence class as
+    /// `SignInScreen`'s own outline/Apple buttons.
+    private var primaryButton: some View {
+        Button(action: { primaryAction(step); advance() }) {
+            Text(stepCopy.cta)
+                .font(TitheTypography.ctaLabel)
+                .tracking(TitheTypography.RedesignTracking.ctaLabel)
+                .foregroundStyle(step == .done ? TitheColors.espressoDeep : TitheColors.inkLightMode)
+                .frame(maxWidth: .infinity)
+                .frame(height: 58)
+                .background(step == .done ? TitheColors.flowCreamDark : TitheColors.skye)
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Navigation
+
+    private func advance() {
+        guard let next = Step(rawValue: step.rawValue + 1) else { return }
+        step = next
+    }
+
+    private func skip() { advance() }
+    private func goBack() {
+        guard step.rawValue > 0, let prev = Step(rawValue: step.rawValue - 1) else { return }
+        step = prev
+    }
+
+    // MARK: - Per-step copy — see the type-level COUNSEL-HISTORY note above.
+    private struct StepCopy {
+        let headline: String
+        let sub: String
+        let cta: String
+        let secondary: String?
+        let footnote: String
+    }
+
+    private var stepCopy: StepCopy {
+        switch step {
+        case .screenTime: return .init(
+            headline: Copy.step1Headline, sub: Copy.step1Sub, cta: Copy.step1CTA,
+            secondary: nil, footnote: Copy.step1Footnote
+        )
+        case .notifications: return .init(
+            headline: Copy.step2Headline, sub: Copy.step2Sub, cta: Copy.step2CTA,
+            secondary: Copy.step2Secondary, footnote: Copy.step2Footnote
+        )
+        case .health: return .init(
+            headline: Copy.step3Headline, sub: Copy.step3Sub, cta: Copy.step3CTA,
+            secondary: Copy.step3Secondary, footnote: Copy.step3Footnote
+        )
+        case .done: return .init(
+            headline: Copy.doneHeadline, sub: Copy.doneSub, cta: Copy.doneCTA,
+            secondary: nil, footnote: Copy.doneFootnote
+        )
+        }
+    }
+
+    private enum Copy {
+        // Step 1 — Screen Time (non-skippable; declining lands on gateScreenTime per the row).
+        static let step1Headline = "Tithe shields through Screen Time."
+        static let step1Sub = "It closes only the apps you choose, for the time you set."
+        static let step1CTA = "Connect Screen Time"
+        static let step1Footnote = "Your information is confidential and protected by Apple. All of your information will stay on your iPhone."
+
+        // Step 2 — Notifications. GROUND TRUTH reproduces the D6-superseded STEPS-fallback
+        // register (see the type-level COUNSEL-HISTORY note).
+        static let step2Headline = "The shield arrives when you reach for the feed."
+        static let step2Sub = "That is all Tithe will ever send you."
+        static let step2CTA = "Turn on notifications"
+        static let step2Secondary = "Not now"
+        static let step2Footnote = "No reminders. No encouragement. No streaks."
+
+        // Step 3 — Health. GROUND TRUTH reproduces the D8 overclaim verbatim (see the
+        // type-level COUNSEL-HISTORY note) — "Nothing else" is false against the shipped app's
+        // own entitlements (calories, workouts also read).
+        static let step3Headline = "Earn the unlock through movement."
+        static let step3Sub = "Only needed if you send your time to Fitness."
+        static let step3CTA = "Connect Apple Health"
+        static let step3Secondary = "Not now"
+        static let step3Footnote = "Tithe reads step count and active minutes. Nothing else."
+
+        // Done
+        static let doneHeadline = "That's all"
+        static let doneSub = "Set the terms. Start reclaiming."
+        static let doneCTA = "Set The Terms"
+        static let doneFootnote = "You can change any of this later in your profile."
+
+        static let later = "Later"
+
+        struct ConnectedRow { let name: String; let state: String }
+        static let connected: [ConnectedRow] = [
+            .init(name: "Screen Time", state: "On"),
+            .init(name: "Notifications", state: "Shield only"),
+            .init(name: "Apple Health", state: "On"),
+        ]
+    }
+
+    private enum Metrics {
+        /// GROUND DIVERGENCE (reported, not resolved): `.planning/SPEC-DELTA-REGISTER-2026-08-11.md`
+        /// §D11 rules "Permissions espresso ground `#2B1F14` -> `#1E1515`" (an R8-spirit token
+        /// recolor). But `Tithe Permissions.dc.html`'s import call site
+        /// (`Tithe Prototype.dc.html:42`, `mode="espresso"`, no `groundColor` override) renders
+        /// `THEME.espresso.ground`'s own literal default, `#2B1F14` — and `reference/
+        /// permissions.png` (looked at before writing this file) visibly shows that warm brown
+        /// tone, not the cooler near-black `TitheColors.ground` (`#1E1515`) `appSelection`'s own
+        /// reference shows. The D11 recolor was evidently never reconciled into this M-handoff
+        /// drop's prototype source. Per 07-DECISIONS §1 (ground truth wins; divergences are
+        /// reported, never silently resolved in Swift), this screen renders the LITERAL
+        /// `#2B1F14` the reference actually shows — not the D11-ruled token — so the pixel-diff
+        /// gate measures something meaningful. Flagged prominently in the phase report for
+        /// prototype-source reconciliation; do not "fix" this to `TitheColors.ground` without
+        /// re-confirming D11 against a re-generated reference first.
+        static let groundColor = Color(hex: "2B1F14")
+        static let contentTop: CGFloat = 142 // "centered-decision" content top
+        static let contentBottom: CGFloat = 40
+        static let gutter: CGFloat = 34
+        static let gap: CGFloat = 30
+        static let headGap: CGFloat = 12
+        static let headlineMaxWidth: CGFloat = 320
+        static let subMaxWidth: CGFloat = 202 // 28ch measured rung, matches the device's own 202pt inner width
+        static let deviceWidth: CGFloat = 204
+        static let deviceHeight: CGFloat = 330
+        static let deviceBg = Color(red: 24 / 255, green: 17 / 255, blue: 16 / 255) // deviceBg (espresso theme) #181110
+        static let grainOpacity: Double = 0.16 // THEME.espresso.grainOpacity (bespoke — see GrainLayer.blendMode doc comment)
+        static let grainTileSize: CGFloat = 160
+        static let tapTarget: CGFloat = 48
+        static let chromeInset: CGFloat = 16
+        static let chromeTop: CGFloat = 64
+        static let entryRise: CGFloat = 10
+    }
+}
+
+#Preview("permissions — screen time") {
+    PermissionsScreen()
+}
