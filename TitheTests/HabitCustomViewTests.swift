@@ -230,6 +230,23 @@ final class HabitCustomViewTests: XCTestCase {
         )
     }
 
+    /// Regression pin (fix-round self-correction, same day): a bare
+    /// `axis: .vertical` on this specific `TextField(_:text:prompt:axis:)`
+    /// overload — an empty `text` binding plus a styled `Text` prompt —
+    /// collapsed the field to zero visible height at EVERY content size,
+    /// not just AX5 (caught manually on-device: the placeholder disappeared
+    /// entirely, field unreachable, even at Standard). `.lineLimit(1...4)`
+    /// is required alongside `axis: .vertical` to keep the prompt/field
+    /// rendering. Without this pin, a future edit could drop lineLimit and
+    /// reintroduce a field nobody can see or type into.
+    func test_fieldHasLineLimitAlongsideVerticalAxis() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Habits/HabitCustomView.swift")
+        XCTAssertTrue(
+            source.contains(".lineLimit(1...4)"),
+            "axis: .vertical alone collapses this field's prompt to zero height at every content size — .lineLimit(1...4) must ride alongside it"
+        )
+    }
+
     // MARK: - Helpers (same pattern as AddHabitSheetTests/HabitsServiceTests)
 
     private static func readSource(relativePath: String) throws -> String {

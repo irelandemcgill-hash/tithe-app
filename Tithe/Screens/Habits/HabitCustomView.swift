@@ -114,6 +114,7 @@ struct HabitCustomView: View {
                 .foregroundColor(TitheColors.Habits.inkQuiet),
             axis: .vertical
         )
+        .lineLimit(1...4)
         .focused($fieldFocused)
         .font(TitheTypography.headlineSmall)
         .foregroundColor(TitheColors.Habits.ink)
