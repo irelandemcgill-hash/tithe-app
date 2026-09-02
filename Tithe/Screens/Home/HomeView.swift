@@ -163,6 +163,17 @@ struct HomeView: View {
     @State private var obligationNotice: String?
     @State private var lastCheckCapability: WitnessCapability?
     @State private var obligationWorking = false
+    /// Dismiss suppression for `LapsedObligationView` (Tabs & Surfaces Task
+    /// 8) — same idiom `sessionCoverHidden` establishes for
+    /// `activeCoverBinding` above: a tap on the escalation screen's back
+    /// chevron sets this true so the cover doesn't immediately re-present
+    /// itself the next render pass. Reset in `refresh()` the moment the
+    /// obligation stops being lapsed (claimed, given, withdrawn, or a fresh
+    /// non-lapsed record takes the gating slot) so a FUTURE lapse — the same
+    /// record recurring is not possible per `ObligationPolicy`, but a
+    /// different one later is — presents again rather than staying
+    /// suppressed for the rest of the app's lifetime.
+    @State private var lapsedCoverHidden = false
     @AppStorage("tithe.upsell.dismissed") private var hasSeenUpsell = false
 
     /// Set by ReceiptView before returnToIdle; consumed in the phase onChange
@@ -730,6 +741,7 @@ struct HomeView: View {
                     consequenceStandingContent = nil
                 }
             }
+            .fullScreenCover(isPresented: lapsedCoverBinding) { lapsedCover }
             .navigationDestination(isPresented: $showLedgerFromReceipt) { LedgerView() }
             .navigationDestination(isPresented: $showLedgerFromLine) { LedgerView() }
             .navigationDestination(isPresented: $showSchedule) {
@@ -848,9 +860,7 @@ struct HomeView: View {
                     reclaimedValue: nil,
                     stake: String(format: "$%.0f", record.amountOrGoal),
                     note: obligationNote(record: record, lapsed: lapsed, unlinked: unlinked, others: others),
-                    ctaTitle: unlinked ? CopyBank.Obligation.linkCTA
-                             : record.method == .cause ? CopyBank.Obligation.giveCTA
-                             : CopyBank.Obligation.claimCTA,
+                    ctaTitle: Self.obligationCTATitle(record: record, unlinked: unlinked),
                     completeTransfer: { obligationPrimaryAction(record: record, unlinked: unlinked) }
                 )
                 .opacity(obligationWorking ? 0.5 : 1)
@@ -1125,6 +1135,33 @@ struct HomeView: View {
         return surface
     }
 
+    /// True only for `.lapsed` (Tabs & Surfaces Task 8) — the ONE predicate
+    /// `lapsedCoverBinding` keys off, pulled out as a pure `static func` so
+    /// it is table-testable without a render pass, same convention
+    /// `standingDestination` above already establishes. The named mutant
+    /// this guards: widening the case match to `.outstanding` as well
+    /// (e.g. `case .outstanding, .lapsed:`) would make the full-screen
+    /// escalation fire for a record that has NOT yet missed its window —
+    /// `HomeViewTests` pins both directions (a `.lapsed` surface answers
+    /// true, an `.outstanding` one answers false) so that mutant dies.
+    static func isLapsed(_ surface: ObligationSurface) -> Bool {
+        if case .lapsed = surface { return true }
+        return false
+    }
+
+    /// The unlinked/cause-aware CTA verb — ONE computation shared by the
+    /// inline `HomeOutstandingHero` card (`.outstanding` case above) and
+    /// `LapsedObligationView`'s full-screen escalation (Task 8), so the two
+    /// surfaces can never disagree about what tapping the primary pill
+    /// does. Lapsed-ness itself does not change the verb — only
+    /// unlinked/cause do — which is why this takes `record`/`unlinked`,
+    /// not the surface case.
+    static func obligationCTATitle(record: ConsequenceRecord, unlinked: Bool) -> String {
+        if unlinked { return CopyBank.Obligation.linkCTA }
+        if record.method == .cause { return CopyBank.Obligation.giveCTA }
+        return CopyBank.Obligation.claimCTA
+    }
+
     /// Unpacks the two gating cases into one card payload.
     private func obligationCard(_ surface: ObligationSurface) -> (ConsequenceRecord, Bool, Int)? {
         switch surface {
@@ -1225,6 +1262,10 @@ struct HomeView: View {
         unsettledTotal = store.outstandingTotal()
         unsettledCount = store.outstandingDollarCount()
         obligationRecords = store.loadAll()   // the surface's one input (Slice 5)
+        // Self-heals the escalation's dismiss-suppression (Task 8) once the
+        // obligation stops being lapsed — see `lapsedCoverHidden`'s own doc
+        // comment for why this can't just stay hidden forever.
+        if lapsedContext == nil { lapsedCoverHidden = false }
 
         storedDebt = FitnessDebtManager.loadStoredDebt()
         if storedDebt != nil {
@@ -1357,6 +1398,69 @@ private extension HomeView {
 
     var terminalCoverBinding: Binding<Bool> {
         Binding(get: { sessionService.phase.isTerminal }, set: { _ in })
+    }
+
+    // MARK: - obLapsed full-screen escalation (Tabs & Surfaces Task 8)
+    //
+    // Fires automatically whenever `ObligationSurface.resolve` answers
+    // `.lapsed` — the plan's own framing: "already the `.outstandingAction`
+    // Home state per `HomeStateResolver` — this task's screen IS the
+    // `.outstandingAction` hero's lapsed-specific full-screen cover, not a
+    // new resolver arm." `HomeStateResolver`/`heroKind(for:)` are UNTOUCHED;
+    // the inline `HomeOutstandingHero` card underneath keeps rendering
+    // exactly as it did before this task (Screen Interrogation: dismissing
+    // this cover reveals that same card, not a blank Home).
+
+    /// The lapsed record and its `othersCount`, or nil when the surface is
+    /// not `.lapsed` right now — the ONE place this task reads the surface
+    /// for cover purposes, so the binding and the cover content can never
+    /// disagree about whether a lapsed record exists.
+    private var lapsedContext: (record: ConsequenceRecord, others: Int)? {
+        guard case .lapsed(let record, let others) = obligationSurface(now: Date()) else { return nil }
+        return (record, others)
+    }
+
+    var lapsedCoverBinding: Binding<Bool> {
+        Binding(
+            get: { Self.isLapsed(obligationSurface(now: Date())) && !lapsedCoverHidden },
+            set: { shown in if !shown { lapsedCoverHidden = true } }
+        )
+    }
+
+    /// Defensive arrival (Screen Interrogation): if `lapsedContext` is nil
+    /// at the moment this closure evaluates — a state race between the
+    /// binding's `get` and this render, since both call the same pure
+    /// `obligationSurface(now:)` at slightly different instants — this
+    /// renders nothing rather than force-unwrapping into a crash. The
+    /// binding will resolve `false` on the very next render pass and the
+    /// cover tears itself down.
+    @ViewBuilder
+    var lapsedCover: some View {
+        if let context = lapsedContext {
+            let unlinked = context.record.method == .future && !settlementService.hasLinkedDestination
+            LapsedObligationView(
+                ctaTitle: Self.obligationCTATitle(record: context.record, unlinked: unlinked),
+                isWorking: obligationWorking,
+                primaryAction: { obligationPrimaryAction(record: context.record, unlinked: unlinked) },
+                // Same "View details" destination the inline card's own
+                // unlinked path already uses (`obligationPrimaryAction`) —
+                // ONE flag, ONE Ledger `navigationDestination`, never a
+                // second parallel route. `showLedgerFromLine`'s own
+                // `navigationDestination` is attached to `homeSurface`, NOT
+                // to this cover — so this action ALSO dismisses the cover
+                // (`lapsedCoverHidden = true`) in the same update, the exact
+                // shape the `.navigationDestination(isPresented:
+                // $showLedgerFromReceipt)` hand-off from `ReceiptView`
+                // (also a `fullScreenCover`) already establishes: the
+                // destination only becomes reachable once the surface
+                // presenting the trigger is itself out of the way.
+                viewDetails: {
+                    lapsedCoverHidden = true
+                    showLedgerFromLine = true
+                },
+                onDismiss: { lapsedCoverHidden = true }
+            )
+        }
     }
 
     var setupCover: some View {

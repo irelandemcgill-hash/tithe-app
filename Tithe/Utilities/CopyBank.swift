@@ -1867,6 +1867,16 @@ enum CopyBank {
         }
         static let linkInstruction = "Link the account you put it into, so Tithe can see it arrive."
         static var lapsedLine: String { "The \(WitnessRule.windowDays) days passed. The transfer hasn\u{2019}t moved." }
+        /// obLapsed's full-screen sub-line (Tabs & Surfaces Task 8, All-Flows
+        /// authority `node-obLapsed.html` dc-tpl 81, verbatim). PLAN
+        /// CORRECTION (dated 2026-09-02): the Task 8 plan text claimed this
+        /// screen's copy was "already locked per recon — no new copy to
+        /// author." `grep -rn "stays open until you move it. Reclaiming"`
+        /// returned zero matches at task-start — only `withdrawnNotice`
+        /// below shares its opening clause. This line did not exist in
+        /// CopyBank before this task; it is authored here, sourced directly
+        /// from the node's own literal text, not invented.
+        static let lapsedSub = "It stays open until you move it. Reclaiming cannot start again until it does."
         static let withdrawnNotice = "Your bank reversed the transfer. It stays open until you move it."
         static let checkFailedNotice = "Couldn\u{2019}t check just now."
         static let watchingLine = "Tithe is watching for it."

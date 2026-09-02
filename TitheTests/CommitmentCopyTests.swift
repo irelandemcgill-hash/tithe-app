@@ -50,6 +50,11 @@ final class ObligationCopyTests: XCTestCase {
         XCTAssertEqual(CopyBank.Obligation.linkInstruction,
                        "Link the account you put it into, so Tithe can see it arrive.")
         XCTAssertEqual(CopyBank.Obligation.lapsedLine, "The 7 days passed. The transfer hasn\u{2019}t moved.")
+        // obLapsed full-screen escalation sub-line (Tabs & Surfaces Task 8,
+        // node-obLapsed.html dc-tpl 81, verbatim — newly authored this
+        // task, see `lapsedSub`'s own doc comment for the plan-correction).
+        XCTAssertEqual(CopyBank.Obligation.lapsedSub,
+                       "It stays open until you move it. Reclaiming cannot start again until it does.")
         XCTAssertEqual(CopyBank.Obligation.withdrawnNotice, "Your bank reversed the transfer. It stays open until you move it.")
         XCTAssertEqual(CopyBank.Obligation.checkFailedNotice, "Couldn\u{2019}t check just now.")
         XCTAssertEqual(CopyBank.Obligation.watchingLine, "Tithe is watching for it.")
