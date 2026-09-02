@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1364
+MIN_IOS_TESTS=1375
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1213,6 +1213,17 @@ MIN_BACKEND_TESTS=99
 #   -destination id=8E84153F-6E7A-4EF9-B6D3-C152077D254A, xcresulttool
 #   test-results summary: 1364 total (1360 passed, 4 skipped, 0 failed).
 #   Floor 1338 -> 1364.
+# 2026-09-02 redesign Phase 0 Task 4 (DEBUG screen router + fixtures): +11 pins
+#   in NEW TitheTests/DebugScreenRouterPinTests.swift — DebugScreenRouter.resolve()
+#   (homeIdle, a known non-homeIdle id, an unrecognized string), the 99-id
+#   ScreenNode universe count, [String].value(after:), every ScreenFixtures
+#   value, and two #if DEBUG fence source-scan pins (Tithe/Debug/*.swift +
+#   TitheApp.swift's call site). Named mutant (unmapped id -> nil instead of
+#   the honest placeholder) verified to kill testUnrecognizedStringResolves-
+#   ToNotYetRebuiltPlaceholder, restored byte-identical. xcodebuild test
+#   -scheme Tithe -destination id=8E84153F-6E7A-4EF9-B6D3-C152077D254A,
+#   xcresulttool test-results summary: 1375 total (1371 passed, 4 skipped,
+#   0 failed). Floor 1364 -> 1375.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
