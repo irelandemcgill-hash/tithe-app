@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1395
+MIN_IOS_TESTS=1413
 MIN_BACKEND_TESTS=99
 # 2026-09-02 redesign Phase 1 (Cold Start — splash, gateScreenTime): +11 net-new
 #   (4 DebugScreenRouterPinTests router-mapping pins for splash/gateScreenTime,
@@ -1192,6 +1192,13 @@ MIN_BACKEND_TESTS=99
 #   gate-width-diagnosis.md): +1 net-new (testHeadlineUsesTheStatementRung, pins
 #   statementHeadline over the wrong headlineBold rung). xcresulttool test-results
 #   summary: 1395 total (1391 passed, 4 skipped, 0 failed). Floor 1394 -> 1395.
+# 2026-09-02 redesign Phase 2 (Onboarding statement beats — manifesto, thesis,
+#   problem, tagline, howItWorks, fork, pathConcrete, theDeal): +18 net-new, all
+#   in TitheTests/OnboardingStatementBeatsPinTests.swift (router-resolution pins
+#   for the 8 new nodes, byte-verbatim copy pins per screen, the fork path ORDER
+#   pin, the theDeal fact-cell STRUCTURE pin, the router-only-boundary source
+#   scan). xcresulttool test-results summary: 1413 total (1409 passed, 4 skipped,
+#   0 failed). Floor 1395 -> 1413.
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
 # 2026-08-31 audit-deltas (T1-T3: manifesto CTA, ledger tone neutralization,
