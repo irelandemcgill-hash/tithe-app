@@ -55,6 +55,13 @@ import SwiftData
 // (`footnote` computed once, ready to swap on `habitsService.isBound()`
 // once Task 16 wires it, per the controller's Ruling on T9↔T16 in the
 // ledger).
+//
+// Unreadable boundary (Task 9's own addition, tracing Task 6's
+// `HabitsView.displayState` pattern): `HabitsService.loadFailed` is checked
+// FIRST, ahead of the unset gate — see `RenderState`/`renderState` below.
+// No dedicated `habUnreadable` visual exists for this card in the node, so
+// the safe behavior is to render nothing rather than either lie that the
+// member never engaged or show data that could not actually be read.
 
 struct DashboardHabitCard: View {
     @EnvironmentObject private var habitsService: HabitsService
@@ -70,11 +77,21 @@ struct DashboardHabitCard: View {
 
     var body: some View {
         let habits = habitsService.activeHabits()
-        let unset = Self.isUnset(activeHabitsCount: habits.count, hasCompletedQuiz: !quizResponses.isEmpty)
+        // `loadFailed` is a side effect of the `activeHabits()` call just
+        // above (see `HabitsService.loadFailed`'s own header note) — read it
+        // AFTER, same ordering `HabitsView.body` uses.
+        let state = Self.renderState(
+            isUnreadable: habitsService.loadFailed,
+            activeHabitsCount: habits.count,
+            hasCompletedQuiz: !quizResponses.isEmpty
+        )
 
-        if unset {
+        switch state {
+        case .hidden:
+            EmptyView()
+        case .unset:
             cardShell { unsetContent }
-        } else if !habits.isEmpty {
+        case .populated:
             cardShell { populatedContent(habits: habits) }
         }
     }
@@ -230,6 +247,37 @@ struct DashboardHabitCard: View {
 
     // MARK: - Pure helpers (directly testable — same discipline as
     // `HabitsView.displayState`/`todayCountText`)
+
+    /// Same three-way shape as `HabitsView.DisplayState`, adapted for this
+    /// card (no dedicated `habUnreadable` visual exists for `clarHabits` —
+    /// the node defines only the populated and unset variants — so the
+    /// safe, non-misleading choice when the register can't be read is to
+    /// render nothing, same as this file's pre-existing "hide when nothing
+    /// to show" convention, rather than either lie that the member never
+    /// engaged (`.unset`) or show stale/empty rows as if they were real
+    /// (`.populated`)).
+    enum RenderState: Equatable {
+        case hidden
+        case unset
+        case populated
+    }
+
+    /// Unreadable outranks everything else — same rule
+    /// `HabitsView.displayState`/`LedgerView.displayState`/
+    /// `ScheduleMonthView.displayState` already enforce for their own
+    /// registers (§7: "Empty and unreadable are different states and must
+    /// never collapse into one another"). A corrupted store also decodes to
+    /// zero active habits, so checking `isUnreadable` FIRST is what stops a
+    /// member with real, unreadable habits from being shown the
+    /// never-engaged invitation. Mutant: dropping this check first (falling
+    /// through to `isUnset` instead) renders `.unset` for an unreadable
+    /// register whenever the quiz was never taken — caught by
+    /// `DashboardHabitCardTests.test_unreadableOutranksUnset`.
+    static func renderState(isUnreadable: Bool, activeHabitsCount: Int, hasCompletedQuiz: Bool) -> RenderState {
+        if isUnreadable { return .hidden }
+        if isUnset(activeHabitsCount: activeHabitsCount, hasCompletedQuiz: hasCompletedQuiz) { return .unset }
+        return activeHabitsCount == 0 ? .hidden : .populated
+    }
 
     /// `clarHabitsUnset` gate (§5.01, node line 565's `habitsUnset` flag):
     /// nothing ever chosen AND the values quiz was never completed.

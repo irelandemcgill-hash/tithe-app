@@ -85,6 +85,46 @@ final class DashboardHabitCardTests: XCTestCase {
         XCTAssertFalse(DashboardHabitCard.isUnset(activeHabitsCount: 3, hasCompletedQuiz: true))
     }
 
+    // MARK: - Unreadable boundary (tracing Task 6's `HabitsView.displayState`)
+
+    /// Named mutant: dropping the `isUnreadable` check first (falling
+    /// through to `isUnset` instead) renders `.unset` for an unreadable
+    /// register whenever the quiz was never taken — a member with real,
+    /// unreadable habits would be told they never engaged. Verified by hand
+    /// (guard temporarily removed, this test failed, reverted, GREEN again)
+    /// during Task 9 implementation.
+    func test_unreadableOutranksUnset() {
+        XCTAssertEqual(
+            DashboardHabitCard.renderState(isUnreadable: true, activeHabitsCount: 0, hasCompletedQuiz: false),
+            .hidden
+        )
+        XCTAssertEqual(
+            DashboardHabitCard.renderState(isUnreadable: true, activeHabitsCount: 5, hasCompletedQuiz: true),
+            .hidden
+        )
+    }
+
+    func test_renderStateAllBranches() {
+        // Unset: nothing chosen, quiz never taken.
+        XCTAssertEqual(
+            DashboardHabitCard.renderState(isUnreadable: false, activeHabitsCount: 0, hasCompletedQuiz: false),
+            .unset
+        )
+        // Populated: real habits exist.
+        XCTAssertEqual(
+            DashboardHabitCard.renderState(isUnreadable: false, activeHabitsCount: 3, hasCompletedQuiz: false),
+            .populated
+        )
+        // Hidden: register genuinely empty but quiz was already taken —
+        // neither documented node variant applies (§5.01 defines only
+        // populated/unset); the card disappears rather than fabricate a
+        // third variant (README.md: "Empty modules disappear").
+        XCTAssertEqual(
+            DashboardHabitCard.renderState(isUnreadable: false, activeHabitsCount: 0, hasCompletedQuiz: true),
+            .hidden
+        )
+    }
+
     /// The quiz-existence half of the gate against a real `SwiftData` fetch,
     /// not just the abstracted `Bool` — `!HabitQuizResponse exists` is what
     /// the plan's Step 3 literally names.
