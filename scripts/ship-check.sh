@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1413
+MIN_IOS_TESTS=1414
 MIN_BACKEND_TESTS=99
 # 2026-09-02 redesign Phase 1 (Cold Start — splash, gateScreenTime): +11 net-new
 #   (4 DebugScreenRouterPinTests router-mapping pins for splash/gateScreenTime,
@@ -1199,6 +1199,14 @@ MIN_BACKEND_TESTS=99
 #   pin, the theDeal fact-cell STRUCTURE pin, the router-only-boundary source
 #   scan). xcresulttool test-results summary: 1413 total (1409 passed, 4 skipped,
 #   0 failed). Floor 1395 -> 1413.
+# 2026-09-02 redesign Phase 2 batch 1 fix round (batch1-residual-diagnosis.md —
+#   balanced-wrap break points on problem/manifesto beat 1, fork pathCell
+#   double-nudge): +1 net-new (testForkPathCellGroupTopMarginIsNotDoubleNudged,
+#   pins TithePathCell.Metrics.groupTopMargin against the reverted double-nudge).
+#   The wrap fixes retargeted 2 existing pins (testProblemCopyIsByteVerbatim,
+#   testManifestoBeatOneIsByteVerbatimAndBold) to the newline-carrying strings —
+#   no count change from those. xcresulttool test-results summary: 1414 total
+#   (1410 passed, 4 skipped, 0 failed). Floor 1413 -> 1414.
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
 # 2026-08-31 audit-deltas (T1-T3: manifesto CTA, ledger tone neutralization,
