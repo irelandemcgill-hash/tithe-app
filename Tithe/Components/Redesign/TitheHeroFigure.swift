@@ -14,6 +14,12 @@ struct TitheHeroFigure: View {
         case clock
         /// `amountFigure` (88pt, tracking −3.96) — the amount picker.
         case amount
+        /// `recordFigure` (54pt, tracking −2.43) — the record-sheet figure
+        /// (`homeIdle`'s "42h 18m", Clarity's "312h 40m"). Added Task 6:
+        /// 03-PRIMITIVES §3 names `homeIdle`'s reclaimed figure as this
+        /// primitive's job but did not enumerate a 54pt variant — the
+        /// missing parameter this doc's own guidance says to add.
+        case record
     }
 
     /// Micro label sits BELOW the figure with a 10pt gap on decision screens,
@@ -28,25 +34,39 @@ struct TitheHeroFigure: View {
     var variant: Variant = .figure
     var labelPosition: LabelPosition = .below
     var ink: Color = TitheColors.creamInk
+    /// Tone the label renders at. Default `.soft` per the original spec;
+    /// `homeIdle`'s record-sheet figure ("RECLAIMED THIS MONTH") overrides
+    /// to `.half` — see `TitheMicroLabel.Tone.half`'s doc comment.
+    var labelTone: TitheMicroLabel.Tone = .soft
+    /// Gap between the figure and its label. Default is the spec's 10pt
+    /// (`Metrics.labelGap`); `homeIdle`'s record sheet overrides to 6pt to
+    /// match `Tithe Commit Flow.dc.html:81`'s `gap:6px` exactly (added
+    /// Task 6 — an "add the parameter" case per 03-PRIMITIVES' own guidance,
+    /// not a hand-rolled bypass of the primitive).
+    var labelGap: CGFloat = Metrics.labelGap
 
     init(
         _ value: String,
         label: String? = nil,
         variant: Variant = .figure,
         labelPosition: LabelPosition = .below,
-        ink: Color = TitheColors.creamInk
+        ink: Color = TitheColors.creamInk,
+        labelTone: TitheMicroLabel.Tone = .soft,
+        labelGap: CGFloat = Metrics.labelGap
     ) {
         self.value = value
         self.label = label
         self.variant = variant
         self.labelPosition = labelPosition
         self.ink = ink
+        self.labelTone = labelTone
+        self.labelGap = labelGap
     }
 
     var body: some View {
-        VStack(spacing: Metrics.labelGap) {
+        VStack(spacing: labelGap) {
             if labelPosition == .above, let label {
-                TitheMicroLabel(label, tone: .soft, ink: ink)
+                TitheMicroLabel(label, tone: labelTone, ink: ink)
             }
             Text(value)
                 .font(Metrics.font(for: variant))
@@ -57,7 +77,7 @@ struct TitheHeroFigure: View {
                 .lineSpacing(0) // figures are single-line; 0.92 line-height is a no-op here
                 .foregroundStyle(ink)
             if labelPosition == .below, let label {
-                TitheMicroLabel(label, tone: .soft, ink: ink)
+                TitheMicroLabel(label, tone: labelTone, ink: ink)
             }
         }
     }
@@ -78,6 +98,7 @@ struct TitheHeroFigure: View {
             case .figure: return TitheTypography.heroFigure
             case .clock: return TitheTypography.clockFigure
             case .amount: return TitheTypography.amountFigure
+            case .record: return TitheTypography.recordFigure
             }
         }
 
@@ -86,6 +107,7 @@ struct TitheHeroFigure: View {
             case .figure: return TitheTypography.RedesignTracking.heroFigure
             case .clock: return TitheTypography.RedesignTracking.clockFigure
             case .amount: return TitheTypography.RedesignTracking.amountFigure
+            case .record: return TitheTypography.RedesignTracking.recordFigure
             }
         }
     }

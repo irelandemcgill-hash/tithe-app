@@ -7,9 +7,9 @@ import XCTest
 //
 //   1. `DebugScreenRouter.resolve(_:)` — the pure, renderer-independent routing decision
 //      (mirrors house convention: no SwiftUI instantiation needed to pin behavior). homeIdle
-//      resolves to the Phase 0 calibration target; every other known node id, AND any string
-//      that is not a recognized node id at all, resolves to the honest "not yet rebuilt"
-//      placeholder — never nil, never a crash.
+//      resolves to `.homeIdle` (Task 6: the real screen, not a placeholder); every other known
+//      node id, AND any string that is not a recognized node id at all, resolves to the honest
+//      "not yet rebuilt" placeholder — never nil, never a crash.
 //   2. `ScreenNode` carries the full 99-id universe from `_claude_code/screen-index.json`'s
 //      `"Flow - All Flows.dc.html"` array.
 //   3. `[String].value(after:)` — the `-titheScreen <node>` launch-arg parser.
@@ -29,8 +29,8 @@ final class DebugScreenRouterPinTests: XCTestCase {
 
     // MARK: - 1 · resolve(_:)
 
-    func testHomeIdleResolvesToCalibrationTarget() {
-        XCTAssertEqual(DebugScreenRouter.resolve("homeIdle"), .calibrationTarget)
+    func testHomeIdleResolvesToItsOwnCase() {
+        XCTAssertEqual(DebugScreenRouter.resolve("homeIdle"), .homeIdle)
     }
 
     /// A real, known-but-not-yet-rebuilt node id — distinct from homeIdle — resolves to the
@@ -96,6 +96,50 @@ final class DebugScreenRouterPinTests: XCTestCase {
         XCTAssertEqual(ScreenFixtures.sessionDuration.label, "2h 30m")
         XCTAssertEqual(ScreenFixtures.fitnessStepTarget, 1_500)
         XCTAssertEqual(ScreenFixtures.fitnessStepTargetLabel, "1,500 steps")
+        XCTAssertEqual(ScreenFixtures.reclaimedComparisonLabel, "+8h 12m from July")
+    }
+
+    // MARK: - 6 · Router mapping (Task 6) — homeIdle renders the real screen
+
+    /// `DebugScreenRouter.body`'s `.homeIdle` case constructs `HomeIdleScreen()`, not the
+    /// retired calibration placeholder — source scan (not view-tree inspection, per house
+    /// convention: pin the routing decision, not SwiftUI internals).
+    func testHomeIdleCaseRoutesToTheRealScreen() throws {
+        let source = try Self.sourceFile("Tithe/Debug/DebugScreenRouter.swift")
+        // Scope to `var body`, not `resolve(_:)` — both contain a `case
+        // .homeIdle:` line, and `.range(of:)` finds the first (resolve's).
+        guard let bodyStart = source.range(of: "var body: some View {") else {
+            XCTFail("expected `var body: some View {` in DebugScreenRouter.swift")
+            return
+        }
+        let bodySource = source[bodyStart.upperBound...]
+        guard let caseRange = bodySource.range(of: "case .homeIdle:"),
+              let nextCaseRange = bodySource.range(of: "case .notYetRebuilt", range: caseRange.upperBound..<bodySource.endIndex)
+        else {
+            XCTFail("expected `case .homeIdle:` followed by `case .notYetRebuilt` in DebugScreenRouter.body")
+            return
+        }
+        // Strip trailing `//` comments per line before checking, so a mutant
+        // that leaves the old code in a comment (e.g. `EmptyView() //
+        // HomeIdleScreen()`) still fails this pin instead of matching the
+        // comment text — caught live in this task, see the report.
+        let caseBody = bodySource[caseRange.upperBound..<nextCaseRange.lowerBound]
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> Substring in
+                if let commentRange = line.range(of: "//") { return line[line.startIndex..<commentRange.lowerBound] }
+                return line
+            }
+            .joined(separator: "\n")
+        XCTAssertTrue(caseBody.contains("HomeIdleScreen("))
+        XCTAssertFalse(caseBody.contains("HomeIdleCalibrationPlaceholder"),
+                        "the Task 4 calibration placeholder must not still be wired for homeIdle")
+        // The router explicitly passes ScreenFixtures.* rather than relying on
+        // HomeIdleScreen's own literal defaults, so the capture is provably
+        // fixture-driven (HomeIdleScreen itself cannot reference ScreenFixtures —
+        // it's real, non-DEBUG code; see HomeIdleScreenPinTests).
+        XCTAssertTrue(caseBody.contains("ScreenFixtures.dateLabel"))
+        XCTAssertTrue(caseBody.contains("ScreenFixtures.reclaimedThisMonth.label"))
+        XCTAssertTrue(caseBody.contains("ScreenFixtures.reclaimedComparisonLabel"))
     }
 
     // MARK: - 5 · #if DEBUG fence — source scan

@@ -178,6 +178,11 @@ final class BrandFontTests: XCTestCase {
         (name: "priceFigure", font: TitheTypography.priceFigure, face: Face.bold, size: 26, style: .title),
         (name: "cellFigure", font: TitheTypography.cellFigure, face: Face.medium, size: 24, style: .title2),
         (name: "stepBody", font: TitheTypography.stepBody, face: Face.medium, size: 20, style: .title3),
+        // Home Act I/II (Sept 2026, Task 6) — read off `Tithe Commit Flow.dc.html`'s
+        // `home` screen state, not 02-TOKENS §3's table (see the doc comments there).
+        (name: "homeCommitHero", font: TitheTypography.homeCommitHero, face: Face.bold, size: 42, style: .title),
+        (name: "recordFigure", font: TitheTypography.recordFigure, face: Face.bold, size: 54, style: .largeTitle),
+        (name: "homeDateLabel", font: TitheTypography.homeDateLabel, face: Face.medium, size: 14, style: .footnote),
     ]
 
     /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,

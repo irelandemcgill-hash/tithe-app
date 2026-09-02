@@ -49,9 +49,9 @@ struct DebugScreenRouter: View {
     /// without instantiating a view, per house test convention (mirrors Task 3's `Metrics`
     /// namespaces on the primitives).
     enum Resolution: Equatable {
-        /// Phase 0's one built screen: a placeholder VStack standing in for `homeIdle` until
-        /// Task 6 rebuilds it for real from `Tithe/Components/Redesign/` primitives.
-        case calibrationTarget
+        /// Task 6: `homeIdle` rebuilt for real from `Tithe/Components/Redesign/` primitives —
+        /// see `Tithe/Screens/Redesign/HomeIdleScreen.swift`.
+        case homeIdle
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -68,7 +68,7 @@ struct DebugScreenRouter: View {
         }
         switch node {
         case .homeIdle:
-            return .calibrationTarget
+            return .homeIdle
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -76,38 +76,18 @@ struct DebugScreenRouter: View {
 
     var body: some View {
         switch Self.resolve(node) {
-        case .calibrationTarget:
-            HomeIdleCalibrationPlaceholder()
+        case .homeIdle:
+            // Explicit fixture pass-through (rather than relying on
+            // `HomeIdleScreen`'s own defaults) so the calibration capture is
+            // provably driven by `ScreenFixtures`, not by coincidentally
+            // matching literals — see `HomeIdleScreen`'s own doc comment.
+            HomeIdleScreen(
+                dateLabel: ScreenFixtures.dateLabel,
+                reclaimedValueLabel: ScreenFixtures.reclaimedThisMonth.label,
+                comparisonLabel: ScreenFixtures.reclaimedComparisonLabel
+            )
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
-        }
-    }
-}
-
-/// Phase 0 stand-in for `homeIdle` (`_claude_code/screens/05-home.md`). Task 6 replaces this
-/// with the real screen, built from `Tithe/Components/Redesign/` primitives and driven by
-/// `ScreenFixtures`. Shows the date/time fixtures now, ahead of Task 6, so a run of the router
-/// today already proves `ScreenFixtures` is wired in.
-private struct HomeIdleCalibrationPlaceholder: View {
-    var body: some View {
-        ZStack {
-            TitheColors.ground.ignoresSafeArea()
-            VStack(spacing: 12) {
-                Text("homeIdle")
-                    .font(TitheTypography.headlineSmall)
-                    .foregroundStyle(TitheColors.creamInk)
-                Text("calibration target — Task 6 rebuilds this screen")
-                    .font(TitheTypography.bodySmall)
-                    .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
-                    .multilineTextAlignment(.center)
-                VStack(spacing: 2) {
-                    Text(ScreenFixtures.dateLabel)
-                    Text(ScreenFixtures.timeLabel)
-                }
-                .font(TitheTypography.captionLarge)
-                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
-            }
-            .padding(.horizontal, 34)
         }
     }
 }

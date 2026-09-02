@@ -15,9 +15,17 @@ struct TitheMicroLabel: View {
         case label, value
     }
 
-    /// Ink alpha: `.soft` (0.66) or `.faint` (0.58) per row.
+    /// Ink alpha: `.soft` (0.66) or `.faint` (0.58) per row. Task 6 adds
+    /// three more, all reusing already-named `TitheOpacity` rungs rather
+    /// than inventing new numbers: `.half` (0.5 — "RECLAIMED THIS MONTH" on
+    /// `homeIdle`'s record sheet AND the home-indicator opacity, both
+    /// `02-TOKENS §2`'s named "Home indicator" row), `.tabActive` (1.0) and
+    /// `.tabInactive` (0.4, `TitheTabBar`'s ground truth — 03-PRIMITIVES'
+    /// own prose says the inactive tab label is `.faint` (0.58); the
+    /// shipped Commit-Flow markup and `reference/homeIdle.png` use 0.4
+    /// instead — reported divergence, ground truth wins).
     enum Tone {
-        case soft, faint
+        case soft, faint, half, tabActive, tabInactive
     }
 
     let text: String
@@ -65,6 +73,9 @@ struct TitheMicroLabel: View {
             switch tone {
             case .soft: return TitheOpacity.soft
             case .faint: return TitheOpacity.faint
+            case .half: return TitheOpacity.half
+            case .tabActive: return TitheOpacity.full
+            case .tabInactive: return TitheOpacity.disabled
             }
         }
     }

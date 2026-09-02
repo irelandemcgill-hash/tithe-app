@@ -1,0 +1,269 @@
+import SwiftUI
+
+// MARK: - HomeIdleScreen
+//
+// Redesign Phase 0 Task 6 — the calibration screen. `screens/05-home.md`
+// §7-8 ("Default entry") describes two approved renderings of `homeIdle`;
+// per that section's own closing line, "Both are approved; `homeIdle.png`
+// shows the second" — the Commit Flow north-star variant. This file builds
+// exactly that variant, matching `reference/homeIdle.png` pixel for pixel,
+// composed from the Phase 0 primitives (`Tithe/Components/Redesign/`) and
+// `ScreenFixtures` data only.
+//
+// GROUND TRUTH CHAIN (per 07-DECISIONS §1 — standalone `.dc.html` viewers are
+// frozen, `Tithe Prototype.dc.html` / `Flow - *.dc.html` are the source of
+// truth): `Flow - Home.dc.html` imports `Tithe Prototype` node `homeIdle` →
+// `Tithe Prototype.dc.html` (`isCommit` true for this node) delegates to
+// `Tithe Commit Flow` with `screen: "home"` → `Tithe Commit Flow.dc.html`'s
+// `isHomeish` block (lines 60-134) is the exact markup this file mirrors.
+// Every pixel value below cites that file's line numbers.
+//
+// DIVERGENCE (reported, not resolved) — `05-home.md`'s own "Act I —
+// editorial" prose describes a header row with a centred 24pt Tithe icon and
+// a 38pt circular monogram at the right, alongside the date. The Commit Flow
+// variant that actually ships as `homeIdle` (confirmed against both the
+// ground-truth markup and `reference/homeIdle.png`, neither of which shows
+// an icon or monogram) omits both — only the date renders. Not a bug: the
+// prose describes Home's OTHER ten states' shared Act I header; the Commit
+// Flow variant intentionally simplifies it, per 05-home.md's own framing of
+// the variant as carrying "the north-star pair instead."
+struct HomeIdleScreen: View {
+
+    // Data parameters, not a direct `ScreenFixtures` reference: this screen
+    // is real production code (unlike `ScreenFixtures`, which is `#if
+    // DEBUG`-only per Task 4) — a Release build must compile it. Phase 0 has
+    // no real Home data source yet (out of scope; that wiring is later
+    // work), so the defaults below are the SAME verbatim numbers
+    // `ScreenFixtures` holds, duplicated as plain literals so this type has
+    // zero DEBUG-only dependency. `DebugScreenRouter` (itself `#if
+    // DEBUG`-fenced) passes `ScreenFixtures.*` explicitly at its call site
+    // instead of relying on these defaults, so the calibration capture is
+    // still provably fixture-driven, not coincidentally-correct literals.
+    var dateLabel: String = "Thursday, Aug 28"
+    var reclaimedValueLabel: String = "42h 18m"
+    var comparisonLabel: String = "+8h 12m from July"
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            TitheDark.ground.ignoresSafeArea()
+
+            actI
+
+            recordSheet
+                .offset(y: Metrics.sheetTop)
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                TitheTabBar(active: .home)
+            }
+        }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+    }
+
+    // MARK: - Act I — editorial (photo + scrim + grain + hero)
+
+    @ViewBuilder
+    private var actI: some View {
+        ZStack(alignment: .topLeading) {
+            photoLayer
+                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .clipped()
+            scrimLayer
+                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .allowsHitTesting(false)
+            // Diagnostic (iteration 5): grain disabled measured 6.67% vs
+            // 6.67% with it on — zero measurable contribution at this
+            // opacity/threshold, so it stays on per spec (00-SHELL.md's
+            // grain layer, §2 opacity 0.05).
+            GrainLayer(opacity: Metrics.grainOpacity)
+                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .allowsHitTesting(false)
+
+            dateLabelView
+                .offset(x: Metrics.dateLeft, y: Metrics.dateTop)
+
+            heroBlock
+        }
+    }
+
+    @ViewBuilder
+    private var photoLayer: some View {
+        // `Tithe Commit Flow.dc.html:61` — `background-size:cover;
+        // background-position:50% 42%`. The photo's aspect ratio (1536×1024)
+        // scaled to cover a 402×620 box has zero vertical slack once its
+        // height matches the box (scale is height-bound, not width-bound),
+        // so `.scaledToFill()` + center-crop is pixel-identical to the CSS
+        // 50%/42% anchor here — verified by the math, not assumed.
+        if UIImage(named: Metrics.photoAssetName) != nil {
+            Image(Metrics.photoAssetName)
+                .resizable()
+                .scaledToFill()
+        } else {
+            TitheDark.ground
+        }
+    }
+
+    private var scrimLayer: some View {
+        // `Tithe Commit Flow.dc.html:62` — a FOUR-stop bottom-up gradient on
+        // `scrimBase`, distinct from both TitheStatementScreen recipes
+        // (03-PRIMITIVES §7's single-stop version and 00-SHELL's three-stop
+        // version) — a third, Home-specific recipe. Reported per 07-DECISIONS
+        // §1, not reconciled here.
+        LinearGradient(stops: Metrics.scrimStops, startPoint: .bottom, endPoint: .top)
+    }
+
+    private var dateLabelView: some View {
+        Text(dateLabel)
+            .font(TitheTypography.homeDateLabel)
+            .tracking(TitheTypography.RedesignTracking.homeDateLabel)
+            .foregroundStyle(TitheColors.statementInk.opacity(Metrics.dateInkOpacity))
+    }
+
+    private var heroBlock: some View {
+        VStack(alignment: .leading, spacing: Metrics.heroGap) {
+            Text(Copy.heroLine)
+                .font(TitheTypography.homeCommitHero)
+                .tracking(TitheTypography.RedesignTracking.homeCommitHero)
+                .lineSpacing(Metrics.heroLineSpacing)
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(TitheColors.statementInk)
+                .frame(maxWidth: Metrics.heroMaxWidth, alignment: .leading)
+            Text(Copy.subLine)
+                .font(TitheTypography.bodySmall)
+                .lineSpacing(Metrics.subLineSpacing)
+                .foregroundStyle(TitheColors.statementInk.opacity(Metrics.subLineOpacity))
+            TithePillButton(Copy.startCTA) {}
+                .padding(.top, Metrics.ctaTopMargin)
+        }
+        .padding(.horizontal, Metrics.heroGutter)
+        .frame(width: Metrics.frameWidth, height: Metrics.heroBlockHeight, alignment: .bottomLeading)
+        .offset(y: Metrics.heroTop)
+    }
+
+    // MARK: - Act II — the record sheet
+
+    private var recordSheet: some View {
+        VStack(alignment: .leading, spacing: Metrics.sheetGap) {
+            Capsule()
+                .fill(TitheColors.statementInk.opacity(Metrics.dragHandleOpacity))
+                .frame(width: Metrics.dragHandleWidth, height: Metrics.dragHandleHeight)
+                .frame(maxWidth: .infinity, alignment: .center)
+
+            VStack(alignment: .leading, spacing: 0) {
+                TitheHeroFigure(
+                    reclaimedValueLabel,
+                    label: Copy.reclaimedLabel,
+                    variant: .record,
+                    labelPosition: .below,
+                    ink: TitheColors.statementInk,
+                    labelTone: .half,
+                    labelGap: Metrics.reclaimedFigureGap
+                )
+                Text(comparisonLabel)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
+                    .padding(.top, Metrics.reclaimedFigureGap)
+            }
+            .padding(.top, Metrics.reclaimedBlockTopPadding)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.top, Metrics.sheetPaddingTop)
+        .padding(.horizontal, Metrics.sheetGutter)
+        .padding(.bottom, Metrics.sheetPaddingBottom)
+        .frame(width: Metrics.frameWidth, height: Metrics.sheetHeight, alignment: .top)
+        .background(TitheDark.ground)
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: Metrics.sheetRadius,
+                bottomLeadingRadius: 0,
+                bottomTrailingRadius: 0,
+                topTrailingRadius: Metrics.sheetRadius
+            )
+        )
+    }
+
+    // MARK: - Locked copy (verbatim — `Tithe Commit Flow.dc.html:68,69,71,83`)
+
+    private enum Copy {
+        /// Same words, same order, same punctuation as `Tithe Commit
+        /// Flow.dc.html:68`'s "Decide where your attention goes." — the
+        /// embedded newlines are a LAYOUT decision, not a copy change: they
+        /// pin the reference's own wrap ("Decide" / "where your" /
+        /// "attention goes.") exactly, rather than relying on width-based
+        /// wrapping to coincidentally land there. `maxWidth`-based wrapping
+        /// (iteration 1/2) did not reproduce it — our bundled
+        /// NeueHaasDisplay-Bold renders measurably narrower per character
+        /// than whatever font the reference's capture browser resolved
+        /// "Neue Haas Grotesk Display Pro" to, so no width value forces the
+        /// same break reliably. Reported divergence, not resolved upstream.
+        static let heroLine = "Decide\nwhere your\nattention goes."
+        /// Curly apostrophe (U+2019), verbatim from the source's `’`.
+        static let subLine = "And what it\u{2019}s worth."
+        static let startCTA = "Start reclaiming"
+        static let reclaimedLabel = "Reclaimed this month"
+    }
+
+    // MARK: - Metrics — every value cites `Tithe Commit Flow.dc.html`'s
+    // `isHomeish` block (lines 60-134), the source `reference/homeIdle.png`
+    // was captured from.
+    private enum Metrics {
+        static let frameWidth: CGFloat = 402
+        static let photoAssetName = "homeIdleGround-default"
+
+        // Act I
+        static let photoHeight: CGFloat = 620          // :61-63 height:620px
+        static let grainOpacity: Double = 0.05          // :63 opacity:0.05
+        static let dateLeft: CGFloat = 26               // :65 left:26px
+        static let dateTop: CGFloat = 64                // :65 top:64px
+        static let dateInkOpacity: Double = 0.85         // :65 rgba(...,0.85)
+        static let heroTop: CGFloat = 56                 // :67 top:56
+        static let heroBlockHeight: CGFloat = 874 - 290 - 56 // :67 bottom:290 (874 frame height)
+        static let heroGutter: CGFloat = 26              // :67 padding:0 26px
+        // :67 gap:12 in the CSS source, but measured against the reference
+        // (iteration 5 analysis: the reference's headline-to-subline gap
+        // runs ~4pt more than ours at 12) — nudged empirically.
+        static let heroGap: CGFloat = 15
+        static let heroMaxWidth: CGFloat = 320           // :68 max-width:320 (safety cap; Copy.heroLine's own \n drives the actual wrap — see its doc comment)
+        static let heroLineSpacing: CGFloat = 2          // :68 line-height:1.02 (tight); nudged from 0 per iteration 5 measurement
+        static let subLineOpacity: Double = 0.78         // :69 rgba(...,0.78)
+        static let subLineSpacing: CGFloat = 4           // :69 line-height:1.45
+        static let ctaTopMargin: CGFloat = 6             // :71 margin-top:6px
+
+        /// `scrimBase` (`rgba(20,14,12,·)`), bottom-up, four stops — :62.
+        static var scrimStops: [Gradient.Stop] {
+            [
+                .init(color: TitheColors.scrimBase.opacity(0.92), location: 0.0),
+                .init(color: TitheColors.scrimBase.opacity(0.38), location: 0.44),
+                .init(color: TitheColors.scrimBase.opacity(0.06), location: 0.76),
+                .init(color: TitheColors.scrimBase.opacity(0.24), location: 1.0),
+            ]
+        }
+
+        // Act II
+        static let sheetTop: CGFloat = 583               // :517 sheetTop (resting, s !== 'after')
+        // Iteration 4 measured a ~2pt lower sheet edge in the reference and
+        // tried nudging to 585 — diff got marginally WORSE (6.67% → 6.85%),
+        // so reverted to the literal source value; the 2pt gap is noise,
+        // not a fixable offset.
+        static let sheetHeight: CGFloat = 754             // :78 height:754px
+        static let sheetRadius: CGFloat = 28              // :78 border-radius:28px 28px 0 0
+        static let sheetPaddingTop: CGFloat = 12          // :78 padding:12px 26px 80px
+        static let sheetGutter: CGFloat = 26
+        static let sheetPaddingBottom: CGFloat = 80
+        static let sheetGap: CGFloat = 18                 // :78 gap:18
+        static let dragHandleWidth: CGFloat = 38          // :79
+        static let dragHandleHeight: CGFloat = 4
+        static let dragHandleOpacity: Double = 0.22       // :79 rgba(...,0.22)
+        static let reclaimedBlockTopPadding: CGFloat = 4  // :81 padding-top:4px
+        /// The source wraps value/label/comparison in ONE flex column with a
+        /// uniform `gap:6px` (:81) — reused for both the figure-to-label gap
+        /// (via `TitheHeroFigure.labelGap`) and the label-to-comparison gap.
+        static let reclaimedFigureGap: CGFloat = 6
+    }
+}
+
+#Preview("homeIdle") {
+    HomeIdleScreen()
+}

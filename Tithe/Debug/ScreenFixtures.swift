@@ -28,6 +28,11 @@ enum ScreenFixtures {
     /// 42h 18m reclaimed this month.
     static let reclaimedThisMonth = HoursMinutes(hours: 42, minutes: 18)
 
+    /// "+8h 12m from July" — `homeIdle`'s month-over-month comparison line
+    /// (`Tithe Commit Flow.dc.html:84`, a literal string in the source, not
+    /// itself computed from another fixture). Added Task 6.
+    static let reclaimedComparisonLabel = "+8h 12m from July"
+
     /// $25 Tithe into Future.
     static let futureAmount = Decimal(25)
     static let futureAmountLabel = "$25"

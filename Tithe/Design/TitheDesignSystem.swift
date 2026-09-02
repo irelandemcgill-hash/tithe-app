@@ -847,6 +847,30 @@ struct TitheTypography {
     /// until the handoff resolves the range to two named tokens.
     static let stepBody = Font.custom(Face.medium, size: 20, relativeTo: .title3)
 
+    // MARK: Home Act I/II sizes (Sept 2026, Task 6) — NOT in 02-TOKENS §3's
+    // table (which says "do not interpolate new sizes"), because these three
+    // are read off the actual ground truth for `homeIdle` — the Commit Flow
+    // component's `home` screen state (`Tithe Commit Flow.dc.html`, the
+    // source `reference/homeIdle.png` was captured from) — rather than off
+    // 02-TOKENS' own table, which does not enumerate them. Reported as a
+    // 02-TOKENS gap, not resolved by inventing a "close enough" existing
+    // token: matching the reference pixels is the hard gate.
+    //
+    // `recordFigure` (54pt) is NOT a one-off — the same 54px Bold −0.045em
+    // figure also renders Clarity's "312h 40m" (same file, `isClarity`
+    // block), confirming it as a real third rung on the hero-figure ladder
+    // (68/76/88 already named; 54 was missing).
+    /// Home's Commit-Flow hero headline — "Decide where your attention
+    /// goes." (`Tithe Commit Flow.dc.html:68`, 42px Bold, tracking −0.038em).
+    static let homeCommitHero = Font.custom(Face.bold, size: 42, relativeTo: .title)
+    /// The record-sheet reclaimed figure — "42h 18m" (`Tithe Commit
+    /// Flow.dc.html:82`, 54px Bold, tracking −0.045em) — and Clarity's
+    /// "312h 40m" (`:303`, same size/weight/tracking).
+    static let recordFigure = Font.custom(Face.bold, size: 54, relativeTo: .largeTitle)
+    /// Home's Act I date line — "Thursday, Aug 28" (`Tithe Commit
+    /// Flow.dc.html:65`, 14px Medium, no letter-spacing).
+    static let homeDateLabel = Font.custom(Face.medium, size: 14, relativeTo: .footnote)
+
     // MARK: Redesign tracking values (pt) — 02-TOKENS §3: "SwiftUI takes
     // tracking in points, not em: tracking(size × em)." Computed size × em for
     // every redesign token above; apply with `.tracking()` at the call site.
@@ -865,6 +889,12 @@ struct TitheTypography {
         static let ctaLabel: CGFloat = 0.34           // 17 × 0.02
         static let microLabel: CGFloat = 2.42         // 11 × 0.22 (doc's own worked example)
         static let microValue: CGFloat = 1.92         // 12 × 0.16
+        // Home Act I/II (Task 6) — see the doc comments on the fonts above.
+        static let homeCommitHero: CGFloat = -1.596   // 42 × -0.038
+        static let recordFigure: CGFloat = -2.43      // 54 × -0.045
+        /// "Thursday, Aug 28" carries no `letter-spacing` in the source —
+        /// named (not omitted) so a call site never guesses a nonzero value.
+        static let homeDateLabel: CGFloat = 0
     }
 
     // MARK: - Token registry
@@ -922,6 +952,9 @@ struct TitheTypography {
         ("blockTitle", blockTitle), ("subLarge", subLarge), ("ctaLabel", ctaLabel),
         ("microLabel", microLabel), ("microValue", microValue),
         ("priceFigure", priceFigure), ("cellFigure", cellFigure), ("stepBody", stepBody),
+        // Home Act I/II (Sept 2026, Task 6) — not in 02-TOKENS §3's table.
+        ("homeCommitHero", homeCommitHero), ("recordFigure", recordFigure),
+        ("homeDateLabel", homeDateLabel),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not
@@ -1784,6 +1817,18 @@ enum TitheOpacity {
     static let quietButtonInk: Double = 0.78
     /// Outline (on paper) button border alpha — `espressoDeep @ 0.14`.
     static let outlineBorderPaper: Double = 0.14
+
+    // MARK: - Home Act I/II/III (Sept 2026, Task 6) — read off `Tithe Commit
+    // Flow.dc.html`'s `home` screen state, the source `reference/homeIdle.png`
+    // was captured from. Not in 02-TOKENS §2's ladder table.
+
+    /// The "+8h 12m from July" comparison line (`Tithe Commit
+    /// Flow.dc.html:84`, `rgba(245,241,234,0.44)`). Does not fit the
+    /// existing soft/faint/statementSub ladder rungs (0.66/0.58/0.76) —
+    /// named here rather than approximated to the nearest existing rung, so
+    /// a diff against the reference is never explained away by a rounded
+    /// token.
+    static let comparisonLine: Double = 0.44
 }
 
 // MARK: - Shadow Tokens
