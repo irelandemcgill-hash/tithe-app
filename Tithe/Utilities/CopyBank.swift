@@ -1909,6 +1909,31 @@ enum CopyBank {
         static func breakMomentLine(destination: String) -> String {
             "Into your \(destination), moved by you. Carried until you deliver it."
         }
+
+        // ------------------------------------------------------------
+        // fulfill (Tabs & Surfaces Task 9, All-Flows authority
+        // `node-fulfill.html`) — the full-screen surface FulfillSheet
+        // rebuilds against. The node depicts exactly ONE state: a `.future`
+        // record with no savings account linked (`Into` reads "Not linked").
+        // These four lines are that state's copy, byte-verbatim from the
+        // node. They are NOT `linkInstruction` above — that line is
+        // HomeView's own inline-card note (a different screen, a different
+        // sentence) and is untouched by this task.
+        // ------------------------------------------------------------
+
+        /// node dc-tpl 79, verbatim.
+        static let fulfillUnlinkedHeadline = "Link the account you put it into."
+        /// node dc-tpl 81, verbatim. Reworded from `linkInstruction`'s
+        /// clause (same fact — Tithe can't see an unlinked transfer arrive
+        /// — different sentence; this screen's own line).
+        static let fulfillUnlinkedSub = "Tithe cannot see it arrive until the account is linked."
+        /// node dc-tpl 258, verbatim.
+        static let fulfillFootnote = "Tithe checks once each time you open it. It cannot move the money for you."
+        /// node dc-tpl 74, verbatim — the "Into" row's value when unlinked.
+        static let fulfillNotLinkedValue = "Not linked"
+        /// node dc-tpl 214 (both rows), verbatim.
+        static let fulfillAmountRowLabel = "Amount"
+        static let fulfillIntoRowLabel = "Into"
     }
 
     // ============================================================

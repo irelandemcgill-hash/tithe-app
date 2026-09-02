@@ -71,13 +71,39 @@ struct LedgerView: View {
             // UserDefaults read + a group-by.
             if newPhase == .active { reload() }
         }
-        .sheet(item: $fulfillTarget) { record in
+        // fullScreenCover, not .sheet — Task 9 (register §L delta): the
+        // All-Flows authority `node-fulfill.html` draws this surface with the
+        // SAME chrome every other node in this flow family uses (status bar
+        // + centered wordmark + back chevron + bottom home-indicator pill,
+        // `pt-in` full-frame animation) and NOT the bottom-sheet rise class
+        // (`th-sheet`/`tithe-sheet` in styles.css) any actual sheet node in
+        // this comp set carries — see FulfillSheet's own doc comment for the
+        // full evidence trail. `.presentationDetents`/`.presentationDragIndicator`
+        // are dropped with the `.sheet`; the node's own back button
+        // (dc-tpl 56) is FulfillSheet's new dismiss affordance.
+        .fullScreenCover(item: $fulfillTarget) { record in
+            // Ruling H boundary: this bool is read-only presentation state
+            // (whether a savings destination is on file), NOT a money-path
+            // decision — the exact same `hasLinkedDestination` fact
+            // HomeView's own unlinked branches already read.
+            let isLinked = record.method != .future || settlementService.hasLinkedDestination
             FulfillSheet(
                 record: record,
                 charityName: donationService.selectedCharity?.name,
+                isLinked: isLinked,
                 performSettle: {
                     let userId = authService.currentUser?.uid ?? ""
                     return await settlementService.settle(record: record, userId: userId)
+                },
+                // NEW seam (Task 9): the node draws a second CTA, "Confirm on
+                // my word". This reaches the ALREADY-SHIPPED, already-tested
+                // attestation path (`SettlementService.attestWithLiveCapability`
+                // -> `ObligationPolicy.attest`, Ruling C) that HomeView's
+                // `.pending` card has called since Slice 5 — no new business
+                // logic, a second surface reaching an existing door.
+                performAttest: {
+                    let userId = authService.currentUser?.uid ?? ""
+                    return await settlementService.attestWithLiveCapability(record: record, userId: userId)
                 },
                 onSettled: { updated in
                     fulfillTarget = nil
@@ -90,10 +116,9 @@ struct LedgerView: View {
                     // which marks the record settled. scenePhase change to .active
                     // on return reloads the list.
                     fulfillTarget = nil
-                }
+                },
+                onDismiss: { fulfillTarget = nil }
             )
-            .presentationDetents([.medium])
-            .presentationDragIndicator(.visible)
         }
     }
 
@@ -616,44 +641,191 @@ private extension ConsequenceRecord {
     }
 }
 
+// MARK: - Fulfill Screen Copy (static for testability, Task 9)
+
+extension LedgerView {
+
+    /// Formats a stake/goal amount as a whole or cents-precise dollar
+    /// string — the same arithmetic the pre-Task-9 sheet used, now shared
+    /// by both the big figure and the "Amount" detail row instead of
+    /// duplicated at two call sites.
+    static func fulfillAmountText(_ amountOrGoal: Double) -> String {
+        let truncated = amountOrGoal.truncatingRemainder(dividingBy: 1) == 0
+        return truncated
+            ? String(format: "$%.0f", amountOrGoal)
+            : String(format: "$%.2f", amountOrGoal)
+    }
+
+    /// The "Into" detail row's value (`node-fulfill.html` dc-tpl 74/215).
+    /// `.future` unlinked reads the node's own literal "Not linked"; every
+    /// other reachable state reuses the SAME per-method destination fact
+    /// the pre-Task-9 sheet's `destinationText` already computed (member-
+    /// named destination, charity name, or their defensive fallbacks) — as
+    /// a row value instead of a full sentence, so the "to " preposition is
+    /// dropped.
+    static func fulfillIntoValue(method: TitheMethod, isLinked: Bool, destinationName: String?, charityName: String?) -> String {
+        switch method {
+        case .future:
+            guard isLinked else { return CopyBank.Obligation.fulfillNotLinkedValue }
+            return destinationName ?? "Your savings"
+        case .cause:
+            if let charityName, !charityName.isEmpty { return charityName }
+            return "Charity"
+        case .wellbeing:
+            return ""  // unreachable — fitness is not settleable, same guard destinationText used
+        }
+    }
+
+    /// The screen's headline + optional sub (`node-fulfill.html` dc-tpl
+    /// 79/81). The node depicts exactly ONE state — `.future`, unlinked —
+    /// and those two lines are reproduced byte-verbatim for it. No node
+    /// evidence exists for the linked-savings or charity states, so rather
+    /// than invent new copy this falls back to the SAME already-shipped,
+    /// already-tested instruction lines `HomeView`'s inline obligation card
+    /// already speaks for those exact states (`CopyBank.Obligation
+    /// .putInstruction`/`.giveInstruction`); sub is omitted (nil) since
+    /// neither instruction line has a node-authored second line to pair
+    /// with.
+    static func fulfillHeadlineSub(
+        method: TitheMethod, isLinked: Bool, amountOrGoal: Double,
+        destinationName: String?, charityName: String?
+    ) -> (headline: String, sub: String?) {
+        switch method {
+        case .future:
+            guard isLinked else {
+                return (CopyBank.Obligation.fulfillUnlinkedHeadline, CopyBank.Obligation.fulfillUnlinkedSub)
+            }
+            let destination = destinationName ?? "your savings"
+            return (CopyBank.Obligation.putInstruction(amount: Int(amountOrGoal), destination: destination), nil)
+        case .cause:
+            let cause = (charityName?.isEmpty == false) ? charityName! : "your cause"
+            return (CopyBank.Obligation.giveInstruction(amount: Int(amountOrGoal), cause: cause), nil)
+        case .wellbeing:
+            return ("", nil)  // unreachable — fitness is not settleable
+        }
+    }
+
+    /// The primary CTA's label (`node-fulfill.html` dc-tpl 261, "I've made
+    /// the transfer" — adopted here as `CopyBank.Obligation.claimCTA`
+    /// rather than a byte-divergent new constant for the node's straight
+    /// apostrophe vs. `claimCTA`'s curly one; every other screen in this
+    /// obligation family already speaks this exact phrase with the curly
+    /// quote, and the export tool is the more likely source of that single
+    /// glyph difference). `failed`/`awaitingWitness` labels are NOT
+    /// depicted by the node (a static mock cannot show them) and are
+    /// carried over unchanged from the pre-Task-9 sheet.
+    ///
+    /// DISCLOSED JUDGMENT CALL: the node's one depicted example pairs this
+    /// label with an UNLINKED "Into" row ("Not linked") — the mock shows
+    /// "I've made the transfer" even where there is nothing yet to check.
+    /// Every OTHER obligation surface in this codebase
+    /// (`HomeView.obligationCTATitle`, reused by `LapsedObligationView`)
+    /// instead swaps to `CopyBank.Obligation.linkCTA` ("Link account") when
+    /// unlinked. This task follows the node's literal byte over that
+    /// sibling precedent — the task's own instruction is "CTA verbs
+    /// preserved... unless the node contradicts, byte-check," and the
+    /// shipped default before this task carried NO unlinked branch to
+    /// preserve, so adding one now would be new logic, not preservation.
+    /// A tap while unlinked still resolves safely either way:
+    /// `SettlementService.settle` guards on `hasLinkedAccount()` first and
+    /// returns `.needsRelink`, which this screen already renders inline
+    /// (unchanged behavior). Flagged for the controller to weigh against
+    /// the sibling screens' branch, not silently resolved.
+    static func fulfillPrimaryCTALabel(failed: Bool, awaitingWitness: Bool) -> String {
+        if awaitingWitness { return "watching for your transfer" }
+        return failed ? "try again" : CopyBank.Obligation.claimCTA
+    }
+}
+
 // MARK: - FulfillSheet
 
-/// Single summary screen for the fulfill action. Honors locked CMO Ruling 1:
-/// NO confirmation modal. There is no "are you sure" copy and no cancel CTA —
-/// the user can swipe down to dismiss (standard iOS), or tap `fulfill` to
-/// run the action as the final tap. The summary exists to give one beat of
-/// consciousness about which obligation is being closed, not to ask permission.
+/// Full-screen fulfill surface (Tabs & Surfaces Task 9, All-Flows authority
+/// `node-fulfill.html`).
 ///
-/// The sheet owns the settle call and renders rail-failure outcomes inline
-/// (`needsRelink` / `failed`) rather than dismissing
-/// silently. Success (`settled`) and the charity hand-off (`awaitingDonation`)
-/// report back to the parent via closures so it can toast + reload or dismiss.
+/// SHEET-VS-SCREEN EVIDENCE (independently re-verified against the
+/// corrected node, per this task's own instruction not to just inherit the
+/// plan's pre-correction conclusion): `node-fulfill.html`'s outer wrapper
+/// (`data-dc-tpl="34" data-node="fulfill"`) is structurally byte-identical
+/// to `node-obLapsed.html`'s (Task 8, shipped as `LapsedObligationView`,
+/// a `fullScreenCover`) — same `animation: ... pt-in` full-frame entrance
+/// (never the bottom-sheet rise classes `th-sheet`/`tithe-sheet` that
+/// `styles.css` defines but NO node in the `all-flows-unpacked` export
+/// uses), same iOS status bar row (9:41 + signal/wifi/battery glyphs) at
+/// the very top of the frame, same centered Tithe wordmark, same
+/// `aria-label="Back"` chevron button, and the same bottom home-indicator
+/// pill (`left: 131px; bottom: 9px`) — the device-chrome signature of a
+/// surface drawn edge-to-edge over the FULL screen, not a partial-height
+/// card sitting below the status bar with a drag grabber (what an actual
+/// `.sheet(.medium)` node in this export would show instead). A
+/// `grep -c "aria-label=\"Back\""`/`grep -c "9:41"` sweep of every
+/// `node-*.html` in the export (41 files) found every one of them —
+/// `fulfill` included — carries this same status-bar-top / home-indicator-
+/// bottom pairing; this is the flow's uniform full-screen grammar, not an
+/// artifact of this one node. Honors the plan's original Step 1 conclusion
+/// (drawn full screen) and the correction's instruction to re-resolve
+/// against the NEW node rather than inherit that conclusion unchecked —
+/// both readings agree.
+///
+/// Reuses the SAME dark full-bleed composition `ConsequenceStandingView`/
+/// `LapsedObligationView` already establish: flat `TitheDark.gateGround`
+/// ground + `ExitGateGrain`, back-chevron-over-centered-monogram top bar.
+/// Two divergences the node itself draws relative to those two siblings:
+/// a centered eyebrow+68pt-figure block ABOVE the headline (dc-tpl 68-70,
+/// `ConsequenceStandingView.standingBody`'s own shape, not
+/// `LapsedObligationView`'s eyebrow-less one), and an itemized Amount/Into
+/// detail-row list (dc-tpl 211-216) neither sibling screen has — built
+/// from the ALREADY-SHIPPED `FactCell` (`CoreLoopControls.swift`,
+/// commitReview's label/value row) plus the same bottom-hairline idiom
+/// `SessionSetupView`/`SessionSetupPeripherals` already use for row
+/// dividers, rather than a new row primitive.
+///
+/// WITNESS BOUNDARY: this screen still owns only PRESENTATION. The two
+/// closures it calls — `performSettle` (`SettlementService.settle`) and
+/// `performAttest` (`SettlementService.attestWithLiveCapability` ->
+/// `ObligationPolicy.attest`, Ruling C) — are the SAME already-shipped,
+/// already-tested seams `HomeView`'s inline obligation card already calls;
+/// nothing about how a claim or an attestation is recorded changes here.
+/// Honors locked CMO Ruling 1: no confirmation modal, no "are you sure"
+/// copy. The dismiss affordance changes from `.sheet`'s swipe-down to the
+/// node's own back button (`fullScreenCover` has no built-in interactive
+/// dismiss) — same intent (leave with no confirmation), new mechanism.
 private struct FulfillSheet: View {
 
     let record: ConsequenceRecord
     let charityName: String?
+    /// Whether a savings destination is linked — read-only presentation
+    /// fact the caller (`LedgerView`) computes from
+    /// `settlementService.hasLinkedDestination`; this screen does no
+    /// service reads of its own.
+    let isLinked: Bool
     let performSettle: () async -> SettlementService.SettleResult
+    let performAttest: () async -> SettlementService.SettleResult
     let onSettled: (ConsequenceRecord) -> Void
     let onAwaitingDonation: () -> Void
+    let onDismiss: () -> Void
 
     @State private var isWorking = false
     @State private var failure: FulfillFailure?
-    /// Ruling H (Slice 4): the member claimed and the witness has not confirmed
-    /// yet. The window is open and the claim already spent the ONE billed
-    /// check, so the CTA must not stay live — a second tap would run another
-    /// `refresh: true` check on the same open window. Latched until the sheet
-    /// is dismissed; the real pending surface is Slice 5.
+    /// Ruling H (Slice 4): the member claimed (or attested, and the witness
+    /// answered "keep watching") and nothing has confirmed yet. The window
+    /// is open and a claim already spent the ONE billed check, so the CTA
+    /// must not stay live — a second tap would run another `refresh: true`
+    /// check on the same open window. Latched until the screen is
+    /// dismissed; the real pending surface is `HomeView`'s `.pending` card.
     @State private var awaitingWitness = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - Failure Surface
 
-    /// Inline failure states the sheet renders without dismissing. Copy stays
-    /// in the brand register: lowercase, non-alarming, and reinforcing the
-    /// integrity stance — an unfulfilled obligation "stays in your ledger"
-    /// rather than disappearing or being framed as the user's error. Echoes
-    /// the locked Ruling B confirmation copy ("it's in your ledger").
+    /// Inline failure states the screen renders without dismissing. Copy
+    /// stays in the brand register: lowercase, non-alarming, and
+    /// reinforcing the integrity stance — an unfulfilled obligation "stays
+    /// in your ledger" rather than disappearing or being framed as the
+    /// user's error. Echoes the locked Ruling B confirmation copy ("it's in
+    /// your ledger"). Unchanged from the pre-Task-9 sheet — the node has no
+    /// evidence for this runtime-only state, so its copy is not touched.
     private enum FulfillFailure: Equatable {
         case needsRelink
         case generic
@@ -669,95 +841,304 @@ private struct FulfillSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer().frame(height: TitheSpacing.xl)
+        ZStack {
+            TitheDark.gateGround.ignoresSafeArea()
+            ExitGateGrain()
 
-            Text(amountText)
-                .font(TitheTypography.displayMedium)
-                .foregroundColor(TitheColors.primaryText)
-                .monospacedDigit()
-
-            Spacer().frame(height: TitheSpacing.sm)
-
-            Text(destinationText)
-                .font(TitheTypography.bodySmall)
-                .foregroundColor(TitheColors.secondaryText)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, TitheSpacing.xl)
-
-            Spacer()
-
-            // Inline failure message — appears above the CTA when a settle
-            // attempt resolves to a rail failure. Non-destructive color
-            // (secondaryText, not red) per the brand's anti-alarm stance;
-            // the obligation persisting IS the consequence, not an error to
-            // panic over.
-            if let failure {
-                Text(failure.message)
-                    .font(TitheTypography.captionLarge)
-                    .foregroundColor(TitheColors.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, TitheSpacing.xl)
-                    .padding(.bottom, TitheSpacing.md)
-                    .transition(.opacity)
-                    .accessibilityLabel(failure.message)
+            VStack(spacing: 0) {
+                topBar
+                if dynamicTypeSize.isAccessibilitySize {
+                    accessibilityBody
+                } else {
+                    standardBody
+                }
             }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 34)
+        }
+        .showThirds()
+    }
 
-            // Single CTA — final action. No "confirm", no "are you sure",
-            // no cancel button. The sheet's swipe-down gesture handles
-            // dismissal universally; we don't reproduce it as a button.
-            // After a failure the label becomes "try again" — same action,
-            // honest about what a second tap does.
-            Button {
-                guard !isWorking, !awaitingWitness else { return }
-                runSettle()
-            } label: {
-                ZStack {
-                    Text(ctaLabel)
-                        .font(TitheTypography.bodyMedium)
-                        .tracking(1.5)
-                        .textCase(.uppercase)
-                        .foregroundColor(TitheColors.espressoDeep)
-                        .opacity(isWorking ? 0 : 1)
+    // MARK: - Top bar (back chevron + centered wordmark — same posture
+    // `ConsequenceStandingView.topBar`/`LapsedObligationView.topBar` already
+    // give every dark full-bleed screen in this family; the node draws this
+    // control at dc-tpl 56-58)
 
-                    if isWorking {
-                        ProgressView()
-                            .tint(TitheColors.espressoDeep)
+    private var topBar: some View {
+        ZStack {
+            Monogram(color: TitheDark.blue.opacity(0.92), height: 26)
+                .accessibilityHidden(true)
+            HStack {
+                Button(action: onDismiss) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundColor(TitheDark.ink80)
+                        .frame(width: 42, height: 42)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+                .accessibilityLabel("Back")
+                Spacer()
+            }
+            .padding(.leading, -6)
+        }
+        .frame(height: 42)
+        .padding(.top, 24)
+    }
+
+    // MARK: - Standard layout (node dc-tpl 66: top-anchored content column,
+    // gap 30, footnote + CTA group pinned toward the bottom)
+
+    private var standardBody: some View {
+        VStack(spacing: 0) {
+            Spacer().frame(height: 24)
+            VStack(spacing: 30) {
+                eyebrowAmountBlock
+                headlineSubBlock
+                detailRows
+            }
+            if let failure {
+                Spacer().frame(height: 20)
+                failureText(failure)
+            }
+            Spacer()
+            footnote
+            Spacer().frame(height: 20)
+            footer
+        }
+    }
+
+    // MARK: - Accessibility-size fallback (AX5 reachability — the same
+    // ScrollView-with-minHeight idiom `LapsedObligationView
+    // .accessibilityBody`/`SessionCompleteBody.accessibilityLayout`
+    // establish for this exact failure mode: a fixed layout that neither
+    // scrolls nor shrinks silently clips content once Dynamic Type grows
+    // past the standard range)
+
+    private var accessibilityBody: some View {
+        GeometryReader { geo in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    VStack(spacing: 30) {
+                        eyebrowAmountBlock
+                        headlineSubBlock
+                        detailRows
                     }
+                    if let failure {
+                        Spacer().frame(height: 20)
+                        failureText(failure)
+                    }
+                    Spacer().frame(height: 30)
+                    footnote
+                    Spacer().frame(height: 20)
+                    footer
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
-                .background(TitheColors.interactive)
-                .cornerRadius(TitheRadius.none)
+                .frame(minHeight: geo.size.height)
+                .padding(.vertical, 4)
             }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    // MARK: - Eyebrow + figure (node dc-tpl 68-70 — `ConsequenceStandingView
+    // .standingBody`'s own shape: centered eyebrow over a big tabular
+    // figure). Eyebrow text reuses `ConsequenceOutcome.owed.ledgerLabel`
+    // ("Outstanding") — this screen is reachable only for
+    // `record.isOutstanding` (`outcome == .owed`), so the label is always
+    // that word; not re-authored as a new literal, and not Task 10's
+    // vocabulary territory (that task's own scope note excludes
+    // `.outstanding` — no comp evidence changes that word).
+
+    private var eyebrowAmountBlock: some View {
+        VStack(spacing: 10) {
+            Text(LedgerView.fulfillAmountText(record.amountOrGoal))
+                .font(TitheType.display68)
+                .tracking(TitheType.Tracking.display68)
+                .monospacedDigit()
+                .foregroundColor(TitheDark.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            Text(record.outcome.ledgerLabel)
+                .textCase(.uppercase)
+                .font(TitheType.eyebrow11)
+                .tracking(TitheType.Tracking.eyebrow11)
+                .foregroundColor(TitheDark.ink62)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Headline + sub (node dc-tpl 71/79/81)
+
+    private var headlineSubBlock: some View {
+        let copy = LedgerView.fulfillHeadlineSub(
+            method: record.method, isLinked: isLinked, amountOrGoal: record.amountOrGoal,
+            destinationName: OnboardingStore().loadDestinationName(), charityName: charityName
+        )
+        return VStack(spacing: 11) {
+            Text(copy.headline)
+                .font(TitheType.title34Bold)
+                .tracking(TitheType.Tracking.title34Bold)
+                .foregroundColor(TitheDark.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            // FD-7 (.planning/FOUNDER-OPEN-DECISIONS.md): the node's own
+            // sub-line style string here (dc-tpl 81: font-size:19px;
+            // letter-spacing:-0.015em) is the SAME 19px-vs-body17 tension
+            // FD-7 already tracks for sessionComplete / conseqConfirm /
+            // conseqCompleted / obLapsed's sub-lines — this screen follows
+            // the same shipped precedent (`body17`) those four already use,
+            // for consistency across the family, rather than adding a
+            // fifth, slightly-different rendering of what the raw CSS says
+            // is one shared role. Unresolved pending founder word; not
+            // fixed here (see FD-7 for the full list this ships alongside).
+            if let sub = copy.sub {
+                Text(sub)
+                    .font(TitheType.body17)
+                    .foregroundColor(TitheDark.ink80)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: Self.subMeasure, alignment: .center)
+            }
+        }
+    }
+
+    /// ≈28ch measure at 17pt (node dc-tpl 81: `max-width: 28ch`).
+    private static let subMeasure: CGFloat = 260
+
+    // MARK: - Amount / Into detail rows (node dc-tpl 211-216: two label/
+    // value rows, each with a top hairline, plus a closing hairline).
+    // `FactCell` (CoreLoopControls.swift, commitReview's own label/value
+    // row) is the exact label-left/value-right/baseline shape the node
+    // draws here; the top-hairline-per-row idiom is the same
+    // `.overlay(alignment: .top) { Rectangle().fill(TitheDark.hairline)
+    // .frame(height: 1) }` `SessionSetupView`/`SessionSetupPeripherals`
+    // already use for row dividers.
+
+    private var detailRows: some View {
+        let intoValue = LedgerView.fulfillIntoValue(
+            method: record.method, isLinked: isLinked,
+            destinationName: OnboardingStore().loadDestinationName(), charityName: charityName
+        )
+        return VStack(spacing: 0) {
+            detailRow(label: CopyBank.Obligation.fulfillAmountRowLabel, value: LedgerView.fulfillAmountText(record.amountOrGoal))
+            detailRow(label: CopyBank.Obligation.fulfillIntoRowLabel, value: intoValue)
+            Rectangle().fill(TitheDark.hairline).frame(height: 1)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func detailRow(label: String, value: String) -> some View {
+        FactCell(eyebrow: label, value: value)
+            .padding(.vertical, 15)
+            .overlay(alignment: .top) { Rectangle().fill(TitheDark.hairline).frame(height: 1) }
+    }
+
+    // MARK: - Footnote (node dc-tpl 258, verbatim — same `fineprint14`/
+    // `ink62` pairing `ConsequenceStandingView`'s own footnote at this
+    // exact node role already uses)
+
+    private var footnote: some View {
+        Text(CopyBank.Obligation.fulfillFootnote)
+            .font(TitheType.fineprint14)
+            .foregroundColor(TitheDark.ink62)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: - Inline failure message (runtime-only state; no node evidence,
+    // copy unchanged from the pre-Task-9 sheet)
+
+    private func failureText(_ failure: FulfillFailure) -> some View {
+        Text(failure.message)
+            .font(TitheType.fineprint14)
+            .foregroundColor(TitheDark.ink70)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .transition(.opacity)
+            .accessibilityLabel(failure.message)
+    }
+
+    // MARK: - Footer (node dc-tpl 260: filled primary pill + quiet text
+    // button, gap 8, centered — same two-control shape
+    // `LapsedObligationView.footer` already builds)
+
+    private var footer: some View {
+        VStack(spacing: 8) {
+            Button {
+                guard !isWorking, !awaitingWitness else { return }
+                run(performSettle)
+            } label: {
+                ZStack {
+                    Text(primaryLabel)
+                        .font(TitheType.ctaLabel17)
+                        .tracking(TitheType.Tracking.ctaLabel17)
+                        .foregroundColor(TitheDark.inkOnBlue)
+                        .opacity(isWorking ? 0 : 1)
+                    if isWorking {
+                        ProgressView().tint(TitheDark.inkOnBlue)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 58)
+                .background(TitheDark.blue, in: Capsule())
+            }
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.85))
             .disabled(isWorking || awaitingWitness)
             .opacity(awaitingWitness ? 0.5 : 1)
-            .padding(.horizontal, TitheSpacing.xl)
-            .padding(.bottom, TitheSpacing.xl)
-            // While the check runs the visual label hides behind the spinner
-            // but VoiceOver kept reading the stale CTA — say what is actually
-            // happening on the money surface (a11y batch item 2).
-            .accessibilityLabel(isWorking ? "Checking for your transfer" : ctaLabel)
+            // While the check runs the visual label hides behind the
+            // spinner but VoiceOver kept reading the stale CTA — say what
+            // is actually happening on the money surface (a11y batch item 2).
+            .accessibilityLabel(isWorking ? "Checking for your transfer" : primaryLabel)
             .accessibilityHint(awaitingWitness
-                               ? "Nothing further to do here. Close this sheet."
+                               ? "Nothing further to do here. Close this screen."
                                : "Final action.")
+
+            // Secondary CTA (node dc-tpl 263, "Confirm on my word") — NEW in
+            // Task 9. Reaches `performAttest` (`SettlementService
+            // .attestWithLiveCapability`) unconditionally, matching the
+            // node's own always-shown depiction; the underlying service
+            // already degrades gracefully when the witness CAN operate
+            // (`.attestationRefused`), which this screen folds into the
+            // SAME `awaitingWitness` latch a `.pendingWitness` result gets
+            // (see `run(_:)`) rather than surfacing it as an error — the
+            // honest answer to "the witness can check, so it will" is
+            // "Tithe is watching", not a failure state.
+            Button {
+                guard !isWorking, !awaitingWitness else { return }
+                run(performAttest)
+            } label: {
+                Text(CopyBank.Obligation.attestCTA)
+                    .font(TitheType.small16)
+                    .foregroundColor(TitheDark.ink.opacity(0.66))
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 18)
+            }
+            .buttonStyle(PressOpacityStyle(pressedOpacity: 0.6))
+            .disabled(isWorking || awaitingWitness)
+            .opacity(awaitingWitness ? 0.5 : 1)
+            .accessibilityLabel(CopyBank.Obligation.attestCTA)
+            .accessibilityHint("Records your word instead of a bank check.")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(TitheColors.background)
+        .frame(maxWidth: .infinity)
     }
 
-    private var ctaLabel: String {
-        if awaitingWitness { return "watching for your transfer" }
-        return failure == nil ? "fulfill" : "try again"
+    private var primaryLabel: String {
+        LedgerView.fulfillPrimaryCTALabel(failed: failure != nil, awaitingWitness: awaitingWitness)
     }
 
-    // MARK: - Settle
+    // MARK: - Action (shared by both CTAs — same `SettleResult` switch the
+    // pre-Task-9 sheet's `runSettle` used, now parameterized over WHICH
+    // async seam produced the result so `performSettle` and `performAttest`
+    // share one handler instead of two near-duplicate ones)
 
-    private func runSettle() {
+    private func run(_ action: @escaping () async -> SettlementService.SettleResult) {
         isWorking = true
         withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = nil }
         Task { @MainActor in
-            let result = await performSettle()
+            let result = await action()
             isWorking = false
             switch result {
             case .settled(let updated):
@@ -777,54 +1158,22 @@ private struct FulfillSheet: View {
                 // stays in the ledger.
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) { failure = .generic }
             case .attested(let updated):
-                // Unreachable from this sheet (it calls settle, never attest),
-                // but an attestation IS a settlement for the member.
+                // An attestation IS a settlement for the member (Ruling C).
                 onSettled(updated)
             case .pendingWitness, .attestationRefused:
+                // `.pendingWitness`: the member claimed and the witness saw
+                // nothing yet. `.attestationRefused`: the member asked to
+                // attest but the witness CAN operate — `ObligationPolicy`'s
+                // own doc calls reaching this "a caller bug" as a STANDING
+                // choice, never a live decision, but tapping it here is not
+                // a bug: it is the honest answer to "the witness can check,
+                // so it will." Both fold into the same "nothing to do but
+                // wait" latch.
                 withAnimation(TitheAnimation.motion(TitheAnimation.subtle, reduceMotion: reduceMotion)) {
                     awaitingWitness = true
                 }
-                // Ruling H (Slice 4, Task 8). A claim the witness has not yet
-                // confirmed is neither a fulfillment nor a failure, and the
-                // real surfaces for it — pending / verified / attested and the
-                // refusal — are Slice 5 comps, founder-gated. Until they land
-                // this sheet must not claim a settlement it does not have, and
-                // must not offer "try again" on a live claim: that would
-                // re-bill a Refresh. So it stops working and stays put.
-                TitheLog.session.info("LedgerView settle: witness outcome with no Slice 4 surface — Slice 5 owns it")
+                TitheLog.session.info("LedgerView fulfill: witness outcome with no dedicated surface here — HomeView's .pending card owns it")
             }
-        }
-    }
-
-    private var amountText: String {
-        let truncated = record.amountOrGoal.truncatingRemainder(dividingBy: 1) == 0
-        return truncated
-            ? String(format: "$%.0f", record.amountOrGoal)
-            : String(format: "$%.2f", record.amountOrGoal)
-    }
-
-    /// Per-method destination subtitle. Charity surfaces the user's chosen
-    /// charity name when available; defaults defensively if not. Savings
-    /// is intentionally generic ("to your savings") — the user already
-    /// knows which account they linked; surfacing the masked account
-    /// number here would add noise without clarity.
-    private var destinationText: String {
-        switch record.method {
-        case .future:
-            // Member-named destination when set (founder-approved display
-            // wiring); the fallback stays the compliance-reviewed line,
-            // verbatim.
-            if let name = OnboardingStore().loadDestinationName() {
-                return "to \(name)"
-            }
-            return "to your savings"
-        case .cause:
-            if let charityName, !charityName.isEmpty {
-                return "to \(charityName)"
-            }
-            return "to charity"
-        case .wellbeing:
-            return ""  // unreachable — fitness is not settleable
         }
     }
 }

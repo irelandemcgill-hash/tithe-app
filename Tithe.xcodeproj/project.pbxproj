@@ -21,6 +21,7 @@
 		CCVT0001 /* ConsequenceConfirmationViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCVT0002 /* ConsequenceConfirmationViewTests.swift */; };
 		CSVT0001 /* ConsequenceStandingViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CSVT0002 /* ConsequenceStandingViewTests.swift */; };
 		LOVT0001 /* LapsedObligationViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = LOVT0002 /* LapsedObligationViewTests.swift */; };
+		FSCT0001 /* FulfillScreenCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FSCT0002 /* FulfillScreenCopyTests.swift */; };
 		SWTT0001 /* SettlementWitnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SWTT0002 /* SettlementWitnessTests.swift */; };
 		SGTT0001 /* SessionGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = SGTT0002 /* SessionGateTests.swift */; };
 		CMCT0001 /* CommitmentCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CMCT0002 /* CommitmentCopyTests.swift */; };
@@ -465,6 +466,7 @@
 		CCVT0002 /* ConsequenceConfirmationViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConsequenceConfirmationViewTests.swift; sourceTree = "<group>"; };
 		CSVT0002 /* ConsequenceStandingViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConsequenceStandingViewTests.swift; sourceTree = "<group>"; };
 		LOVT0002 /* LapsedObligationViewTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LapsedObligationViewTests.swift; sourceTree = "<group>"; };
+		FSCT0002 /* FulfillScreenCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FulfillScreenCopyTests.swift; sourceTree = "<group>"; };
 		SWTT0002 /* SettlementWitnessTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettlementWitnessTests.swift; sourceTree = "<group>"; };
 		SGTT0002 /* SessionGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SessionGateTests.swift; sourceTree = "<group>"; };
 		CMCT0002 /* CommitmentCopyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CommitmentCopyTests.swift; sourceTree = "<group>"; };
@@ -1397,6 +1399,7 @@
 				CCVT0002 /* ConsequenceConfirmationViewTests.swift */,
 				CSVT0002 /* ConsequenceStandingViewTests.swift */,
 				LOVT0002 /* LapsedObligationViewTests.swift */,
+				FSCT0002 /* FulfillScreenCopyTests.swift */,
 				SWTT0002 /* SettlementWitnessTests.swift */,
 				SGTT0002 /* SessionGateTests.swift */,
 				CMCT0002 /* CommitmentCopyTests.swift */,
@@ -2019,6 +2022,7 @@
 				CCVT0001 /* ConsequenceConfirmationViewTests.swift in Sources */,
 				CSVT0001 /* ConsequenceStandingViewTests.swift in Sources */,
 				LOVT0001 /* LapsedObligationViewTests.swift in Sources */,
+				FSCT0001 /* FulfillScreenCopyTests.swift in Sources */,
 				SWTT0001 /* SettlementWitnessTests.swift in Sources */,
 				SGTT0001 /* SessionGateTests.swift in Sources */,
 				CMCT0001 /* CommitmentCopyTests.swift in Sources */,
