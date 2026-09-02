@@ -27,6 +27,8 @@ import SwiftUI
 //   M6 a beat slot registered unmounted                -> the contract test
 //      (and the registry's mount-inventory literal)
 //   M7 closer size reverted to the comp's 17px         -> the D17 size pin
+//   M8 `TitheSuedeBackground` reintroduced into the    -> testNoSuedeGroundTokenRemains
+//      view's source (Task 19 chrome restyle)             (see ManifestoChromeRestyleTests)
 
 // MARK: - Copy (founder-authored; transcription must be exact)
 
@@ -540,5 +542,88 @@ final class ResequenceRoutingTests: XCTestCase {
         skipped.skipAlgorithmAudit()
         XCTAssertEqual(skipped.currentScreen, .signIn,
                        "the audit's Skip lands on the same screen as its Continue — the two exits must never diverge")
+    }
+}
+
+// MARK: - Task 19: chrome restyle off the June suede (2026-09-02)
+//
+// ManifestoView.swift moved off its suede-era chrome (the comp-cream
+// #EDE7D3 constant; a private per-file grain-tiling pass) onto the
+// statement-world TitheDark grammar (`ExitGateGrain`, `TitheDark.ink`, the
+// `ctaLabel17` primary-pill convention) — chrome only. Beat copy,
+// sequencing, the Skip target, dot behavior, and the R-V2-1 "Continue"
+// ctaFinal pin are untouched, and remain covered by
+// `ManifestoCopyTests`/`ManifestoFlowTests` above without modification.
+// The `.manifestoWash` scrim contract is untouched too (a judgment call,
+// documented at `ManifestoView.swift`'s own file header) and stays pinned
+// exactly as before by `ManifestoSlotContractTests`.
+//
+// Source-scanned rather than render-tested, per the house convention
+// (`CoreLoopCopySupport.sourceFile`, `CoreLoopCopyTests.swift`) — reused
+// directly rather than re-declared (no test-utilities target, but this
+// helper is already `internal` and lives in the same test target).
+final class ManifestoChromeRestyleTests: XCTestCase {
+
+    private func source() throws -> String {
+        try CoreLoopCopySupport.sourceFile("Tithe/Screens/ManifestoView.swift")
+    }
+
+    /// Ground/chrome-token source-scan: no suede color token survives the
+    /// restyle. `"SuedeGrain"` (the bundled texture ASSET name, not a color
+    /// token) is deliberately excluded from the banned list — `ExitGateGrain`
+    /// still tiles that asset, the same as every other TitheDark screen's
+    /// grain (see the file header's GRAIN note); banning the asset name
+    /// would fail against the house's own shared grain component, not catch
+    /// a suede regression.
+    ///
+    /// M8 (mutation-verified, see the file-header mutant table above):
+    /// reintroducing `TitheSuedeBackground` into `ManifestoView.swift` kills
+    /// this test; reverted immediately after the observed failure.
+    func testNoSuedeGroundTokenRemains() throws {
+        let src = try source()
+        let bannedTokens = [
+            "TitheSuedeBackground",
+            "TitheColors.suedePowder",
+            "TitheColors.suedeWash",
+            "EDE7D3",
+        ]
+        for token in bannedTokens {
+            XCTAssertFalse(
+                src.contains(token),
+                "ManifestoView.swift must carry no suede ground/chrome token — found \"\(token)\""
+            )
+        }
+    }
+
+    /// Chrome-token pin: the restyled chrome actually reads off the
+    /// statement-world tokens the plan names, not merely the absence of the
+    /// retired ones.
+    func testChromeReadsTheStatementWorldTokens() throws {
+        let src = try source()
+        let requiredTokens = [
+            "TitheDark.ink",        // chromeInk: Skip, prev chevron, dots, outline CTA
+            "TitheDark.blue",       // filled CTA fill
+            "TitheDark.inkOnBlue",  // filled CTA ink
+            "TitheDark.hairline",   // outline CTA border
+            "TitheType.ctaLabel17",
+            "TitheType.Tracking.ctaLabel17",
+            "ExitGateGrain()",
+        ]
+        for token in requiredTokens {
+            XCTAssertTrue(
+                src.contains(token),
+                "ManifestoView.swift must chrome through \"\(token)\" per the Task 19 restyle"
+            )
+        }
+    }
+
+    /// The private per-file grain reimplementation is gone — `body` composes
+    /// the shared component instead of re-tiling the texture itself.
+    func testThePrivateGrainPassIsRetired() throws {
+        let src = try source()
+        XCTAssertFalse(
+            src.contains("private var grain:"),
+            "the bespoke grain pass should be gone — body composes ExitGateGrain() directly"
+        )
     }
 }

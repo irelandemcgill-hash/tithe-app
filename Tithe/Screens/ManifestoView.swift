@@ -7,10 +7,14 @@ import SwiftUI
 // see `ImagerySlotContract.Scrim.manifestoWash` for the judgment record),
 // ALL-CAPS centered beat copy in the comp's per-sentence weights, a Skip
 // that jumps to the final beat, tappable progress dots, and a CTA that
-// morphs from outline "Continue" to filled cream "Set the terms" on the
-// last beat. Comp: "Tithe Manifesto.dc.html" (2026-08-12 intake, register
-// section D). Copy is founder-authored and transcribed exactly —
-// `CopyBank.Manifesto`; the beat-5 closer is the D3 RULED text.
+// morphs from outline to filled "Continue" on the last beat (CORRECTED
+// 2026-09-02, Task 19: this line previously said "filled cream 'Set the
+// terms'" — stale on two counts, independent of the chrome restyle below —
+// the final CTA's label has read "Continue" since R-V2-1, 2026-08-30, and
+// the fill is now `TitheDark.blue`/`inkOnBlue`, not cream; see "CHROME
+// PALETTE" further down). Comp: "Tithe Manifesto.dc.html" (2026-08-12
+// intake, register section D). Copy is founder-authored and transcribed
+// exactly — `CopyBank.Manifesto`; the beat-5 closer is the D3 RULED text.
 //
 // FLOW POSITION — WIRED per founder ruling D14 (2026-08-13, flow-resequence
 // lane). The flow board sequences Splash → Threshold (sign-in) → Manifesto →
@@ -46,13 +50,62 @@ import SwiftUI
 //    'Futura Cyrillic' 500; the app bundles the equivalent faces (D13, no
 //    new fonts): NeueHaasDisplay-Mediu / -Roman, and FuturaCyrillicBook
 //    (Book is the only bundled Futura weight — the comp's 500 renders at
-//    Book, the app-wide eyebrow convention).
-//  - GRAIN — the comp tiles its feTurbulence SVG at 180px, opacity 0.15,
-//    overlay blend; reproduced with the bundled SuedeGrain tile at the
-//    same size/opacity/blend (splash-lane precedent). Collapses to the
-//    flat ground under Reduce Transparency.
+//    Book, the app-wide eyebrow convention). UNCHANGED by Task 19 — beat
+//    copy (text, weights, and the faces that render them) is the HARD KEEP;
+//    the restyle below touches chrome only.
+//  - GRAIN — RESTYLED (Task 19, 2026-09-02): this view used to paint its
+//    own private grain pass (SuedeGrain tile at 180px, opacity 0.15,
+//    overlay blend). It now composes the shared `ExitGateGrain()` — the
+//    house's own TitheDark grain treatment (0.055 opacity, `.softLight`
+//    blend), the same instance `StatementScreen`/`EarlyExitDecisionView`/
+//    `ExitConfirmView` already use — rather than a second bespoke pass.
+//    `ExitGateGrain` still tiles the bundled "SuedeGrain" texture asset
+//    (the actual Assets.xcassets name, shared across every TitheDark
+//    screen's grain — a texture file, not a color token, and out of this
+//    task's scope to rename); what retires here is this file's OWN
+//    reimplementation of the tiling/opacity/blend math, not the asset.
+//    Collapses to the flat ground under Reduce Transparency, same as
+//    before.
 //  - STATUS BAR — the comp draws a fake 9:41 bar; the app's onboarding
 //    container hides the real one, and this surface draws none.
+//  - CHROME PALETTE — RESTYLED (Task 19, 2026-09-02, founder-flagged: "why
+//    is this background treatment still live?"). The comp-cream chrome
+//    constant (Skip, prev chevron, progress dots, outline CTA) is
+//    retired for `TitheDark.ink` — the statement-world ink-ladder rung
+//    every other TitheDark screen already chromes off of. The filled CTA's
+//    espresso-on-cream pairing is retired for the primary-pill convention
+//    (`TitheType.ctaLabel17` on `TitheDark.blue`/`inkOnBlue` — Task 18(b),
+//    the same pairing `StatementContinueCTA`/`EarlyExitDecisionView
+//    .controls` hold); the outline state (beats 1-4) takes `TitheDark
+//    .hairline` for its border, the house's own outline-pill convention
+//    (`SessionSetupView.swift`/`SessionSetupPeripherals.swift`) — a
+//    judgment call, since no comp node measures an outline state under the
+//    dark restyle. Beat copy and closer ink stay pure white / white 0.84
+//    (untouched — not suede, and their AA-large legibility math is pinned
+//    against these exact values in `ManifestoSlotContractTests`).
+//  - GROUND — the photographic ground was ALREADY the TitheDark family
+//    before Task 19: `EditorialImageView`'s own always-espresso floor
+//    (`FocusHomePalette.espresso800`, #1E1515 — the same hex as
+//    `TitheDark.gateGround`/`inkOnBlue`) paints behind every beat slot
+//    structurally, guaranteeing this surface is never suede and never
+//    blank. Nothing to restyle here; recorded for the record per the
+//    task's "ground per the statement-world grammar" requirement.
+//  - SCRIM, Task 19 judgment (dated addendum, 2026-09-02): read against the
+//    `bottomUpFade` family before touching anything — NOT changed.
+//    `.manifestoWash`'s ramp is already R8-spirit recolored to the
+//    canonical espresso anchor #1E1515 (see `Scrim.manifestoWash`'s own
+//    doc comment) — it carries no suede color and nothing here needed
+//    retiring. It is also contract-owned (`ImagerySlot.swift`, out of this
+//    task's file scope) and geometrically incompatible with
+//    `.bottomUpFade`: that family's exempt band assumes bottom-weighted
+//    content (`photographicBand` opens 0.0...0.49, safe because the
+//    headline sits on the lower third), while the manifesto's beat copy is
+//    CENTERED mid-screen with chrome top and CTA/dots bottom — declared
+//    `nil` (no exempt band) for exactly that reason. Swapping scrims would
+//    either reopen a photographic gap behind centered text or require a
+//    new ramp shape entirely — a legibility-contract change, not a chrome
+//    restyle. `.manifestoWash` stays; `ManifestoSlotContractTests` keeps
+//    pinning it unchanged.
 
 // MARK: - ManifestoBeat (pure model)
 
@@ -172,8 +225,12 @@ enum ManifestoFlow {
 
     struct CTA: Equatable {
         let label: String
-        /// false = outline cream on transparent; true = filled cream,
-        /// espresso ink (the final beat only).
+        /// false = outline on transparent; true = filled (the final beat
+        /// only). This pure flag decides only WHICH state renders — the
+        /// view (`ManifestoView.ctaButton`) owns the actual colors, and
+        /// carries them as of the Task 19 chrome restyle (was outline
+        /// cream / filled cream+espresso; now outline ink / filled
+        /// `TitheDark.blue`+`inkOnBlue`, the primary-pill convention).
         let filled: Bool
     }
 
@@ -206,21 +263,37 @@ enum ManifestoFlow {
 
 /// Manifesto-only color roles. Like the splash, this surface is ALWAYS
 /// espresso regardless of appearance mode, so these are fixed values.
+///
+/// RESTYLED (Task 19, 2026-09-02): the comp's cream chrome constant this
+/// enum used to carry (chrome, dots, CTA) is RETIRED — see the file
+/// header's "CHROME PALETTE" note, and `ManifestoChromeRestyleTests` (which
+/// pins its absence — the retired hex is intentionally not repeated
+/// anywhere in this file, only in that test's own comments, so the pin
+/// cannot match its own documentation). `chromeInk` replaces it with
+/// `TitheDark.ink`, the statement-world ink-ladder rung. `TitheColors.cream`
+/// (#FFF6D0) was never the source here either, before or after this
+/// restyle.
 private enum ManifestoPalette {
-    /// The comp's cream #EDE7D3 (chrome, dots, CTA). Not an existing token —
-    /// `TitheColors.cream` is #FFF6D0 — so it is named here and nowhere else
-    /// (the splash lane made the same call for its indicator).
-    static let cream = Color(hex: "EDE7D3")
-    /// Beat copy is pure white in the comp (`color:#FFFFFF`), distinct from
-    /// the cream chrome.
+    /// Chrome ink — Skip, prev chevron, progress dots, outline CTA border
+    /// and label. Replaces the retired comp-cream constant (see the file
+    /// header's "CHROME PALETTE" note).
+    static let chromeInk = TitheDark.ink
+    /// Beat copy is pure white in the comp (`color:#FFFFFF`) — UNCHANGED by
+    /// this restyle (not suede; see the file header note).
     static let beatInk = Color.white
-    /// The closer: white at 0.84 (comp `rgba(255,255,255,0.84)`).
+    /// The closer: white at 0.84 (comp `rgba(255,255,255,0.84)`) — UNCHANGED.
     static let closerInk = Color.white.opacity(0.84)
-    static let skipInk = cream.opacity(0.72)
+    static let skipInk = chromeInk.opacity(0.72)
     static let prevShownOpacity = 0.72
-    /// Filled CTA ink on cream — the canonical espresso anchor (R8).
-    static let ctaFilledInk = TitheColors.espressoDeep
-    static let ctaOutline = cream.opacity(0.55)
+    /// Filled CTA (final beat only) — the primary-pill convention (Task
+    /// 18(b)): `TitheDark.blue` fill, `TitheDark.inkOnBlue` label. Replaces
+    /// the retired espresso-on-cream pairing.
+    static let ctaFilledFill = TitheDark.blue
+    static let ctaFilledInk = TitheDark.inkOnBlue
+    /// Outline CTA (beats 1-4) — `TitheDark.hairline`, the house's own
+    /// outline-pill border convention. Replaces the retired
+    /// `cream.opacity(0.55)`.
+    static let ctaOutline = TitheDark.hairline
 }
 
 // MARK: - Metrics
@@ -255,12 +328,14 @@ private enum ManifestoMetrics {
     static let closerGap: CGFloat = 32
 
     // Bottom stack (comp: 35pt side padding, 40pt bottom, 24pt gap; CTA
-    // 56pt tall, fully rounded; label 17; Skip 16).
+    // 56pt tall, fully rounded; Skip 16). CTA label size is no longer a
+    // local metric — Task 19 retargets the CTA font to `TitheType
+    // .ctaLabel17`, which bakes its own 17pt (the comp's own CTA size, so
+    // no visible change); `ctaSize` retired as dead once nothing reads it.
     static let bottomSideInset: CGFloat = 35
     static let bottomInset: CGFloat = 40
     static let bottomGap: CGFloat = 24
     static let ctaHeight: CGFloat = 56
-    static let ctaSize: CGFloat = 17
     static let skipSize: CGFloat = 16
 
     // Dots (comp: 44pt targets around a 5pt-tall, radius-3 pill).
@@ -274,11 +349,11 @@ private enum ManifestoMetrics {
     static let beatInRise: CGFloat = 10
     static let crossfadeDuration: TimeInterval = 0.32
 
-    // Grain (comp: one pass at 180px tile, opacity 0.15, overlay blend;
-    // SuedeGrain's native tile is 220pt — splash precedent).
-    static let grainTile: CGFloat = 180
-    static let grainTileNative: CGFloat = 220
-    static let grainOpacity = 0.15
+    // Grain metrics RETIRED (Task 19, 2026-09-02): this view's own
+    // grainTile/grainTileNative/grainOpacity drove a private tiling pass
+    // that is now the shared `ExitGateGrain()` instead — see the file
+    // header's "GRAIN" note. `ExitGateGrain` owns its own tile/opacity/
+    // blend constants privately.
 }
 
 // MARK: - View
@@ -315,7 +390,7 @@ struct ManifestoView: View {
             beatImages
 
             if !reduceTransparency {
-                grain
+                ExitGateGrain()
             }
 
             beatCopy
@@ -357,23 +432,9 @@ struct ManifestoView: View {
         .accessibilityHidden(true)
     }
 
-    /// One grain pass at the comp's tile size/opacity/blend (see header).
-    private var grain: some View {
-        GeometryReader { geo in
-            let scale = ManifestoMetrics.grainTile / ManifestoMetrics.grainTileNative
-            Image("SuedeGrain")
-                .resizable(resizingMode: .tile)
-                .frame(width: geo.size.width / scale, height: geo.size.height / scale)
-                .scaleEffect(scale, anchor: .topLeading)
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                .clipped()
-        }
-        .opacity(ManifestoMetrics.grainOpacity)
-        .blendMode(.overlay)
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
+    // The private `grain` pass RETIRED (Task 19, 2026-09-02): `body` now
+    // composes the shared `ExitGateGrain()` directly — see the file
+    // header's "GRAIN" note.
 
     // MARK: Beat copy
 
@@ -501,7 +562,7 @@ struct ManifestoView: View {
         } label: {
             Image(systemName: "chevron.left")
                 .font(.system(size: 17, weight: .medium))
-                .foregroundColor(ManifestoPalette.cream)
+                .foregroundColor(ManifestoPalette.chromeInk)
                 .frame(
                     width: ManifestoMetrics.chromeControl,
                     height: ManifestoMetrics.chromeControl
@@ -548,6 +609,14 @@ struct ManifestoView: View {
         .padding(.bottom, ManifestoMetrics.bottomInset)
     }
 
+    // CTA retargeted to the primary-pill convention (Task 19, 2026-09-02,
+    // per Task 18(b) §L.1/§L.2): `TitheType.ctaLabel17` replaces the
+    // Futura-accent face; the FILLED state (final beat) takes
+    // `TitheDark.blue`/`inkOnBlue`, the same pairing
+    // `StatementContinueCTA`/`EarlyExitDecisionView.controls` hold. The
+    // fill-only morph itself (R-V2-1: label always "Continue", filled ONLY
+    // on the final beat) is untouched — that decision lives in
+    // `ManifestoFlow.cta(at:)`, pinned by `testTheCTAMorphsOnlyOnTheFinalBeat`.
     private var ctaButton: some View {
         let cta = ManifestoFlow.cta(at: index)
         return Button {
@@ -558,12 +627,13 @@ struct ManifestoView: View {
             }
         } label: {
             Text(cta.label)
-                .font(.custom(TitheTypography.Face.accent, size: ManifestoMetrics.ctaSize, relativeTo: .body))
-                .foregroundColor(cta.filled ? ManifestoPalette.ctaFilledInk : ManifestoPalette.cream)
+                .font(TitheType.ctaLabel17)
+                .tracking(TitheType.Tracking.ctaLabel17)
+                .foregroundColor(cta.filled ? ManifestoPalette.ctaFilledInk : ManifestoPalette.chromeInk)
                 .frame(maxWidth: .infinity)
                 .frame(height: ManifestoMetrics.ctaHeight)
                 .background(
-                    Capsule().fill(cta.filled ? ManifestoPalette.cream : Color.clear)
+                    Capsule().fill(cta.filled ? ManifestoPalette.ctaFilledFill : Color.clear)
                 )
                 .overlay(
                     Capsule().strokeBorder(
@@ -583,7 +653,7 @@ struct ManifestoView: View {
                     go(to: n)
                 } label: {
                     RoundedRectangle(cornerRadius: ManifestoMetrics.dotRadius)
-                        .fill(ManifestoPalette.cream)
+                        .fill(ManifestoPalette.chromeInk)
                         .opacity(dot.opacity)
                         .frame(width: dot.width, height: ManifestoMetrics.dotHeight)
                         .frame(
