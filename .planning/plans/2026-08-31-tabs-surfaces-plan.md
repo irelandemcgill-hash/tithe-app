@@ -914,6 +914,11 @@ date) — a pure function, table-tested at the boundary.
 
 ### Task 11: Home — remaining S/M-tier chrome parity
 
+> **Dated scope addition (controller, 2026-09-01, from Task 7's review):** the Home standing
+> card's "N days remaining" text never reads "Closed" for a closed window (pre-existing
+> arithmetic gap, now member-visible because Task 7's tap routing correctly detects the closed
+> window while the card text disagrees). Fix the card's closed-window arithmetic here, pinned.
+
 Covers the 9 states not already touched by Tasks 1/7/8: homeIdle (verify-only,
 R5's `primaryCTA` already reads "Take Your Tithe" — `CopyBank.Home.primaryCTA`,
 confirmed byte-identical to the comp), homeEmpty, homeReclaimed, obPending,
