@@ -248,11 +248,17 @@ final class CoreLoopDesignTokenTests: XCTestCase {
 
     /// `sessionCompleteHeadline38`'s characterization pin — 38pt BOLD
     /// (`HelveticaNeue-Bold`), `.largeTitle` relative style. Distinct from
-    /// the shared `statement38` (`Face.regular`) — commitUnlock/exitPending
-    /// stay on `statement38` untouched by this task. Tracking corrected
-    /// from -0.036em to -0.038em against the node's own
-    /// `letter-spacing:-0.038em`. Mutant: flip the weight back to
-    /// `Face.regular` — this pin dies on the face-string mismatch.
+    /// the shared `statement38` (`Face.regular`) — that token's real
+    /// remaining consumer, `StatementHeadline`'s 11+-screen fan-out, is
+    /// unverified by this task (CORRECTED 2026-09-01, Task 18 review
+    /// Finding 1: the doc comment here previously named
+    /// `commitUnlock`/`exitPending` as `statement38`'s "two other
+    /// consumers" — `commitUnlock` never was one, and `exitPending` is no
+    /// longer one as of this same review's fix round — see `statement38`'s
+    /// own corrected doc comment in `TitheDesignSystem.swift` for the true
+    /// topology). Tracking corrected from -0.036em to -0.038em against the
+    /// node's own `letter-spacing:-0.038em`. Mutant: flip the weight back
+    /// to `Face.regular` — this pin dies on the face-string mismatch.
     func testSessionCompleteHeadline38FaceSizeTrackingCharacterization() {
         XCTAssertEqual(
             TitheType.sessionCompleteHeadline38,
@@ -261,8 +267,23 @@ final class CoreLoopDesignTokenTests: XCTestCase {
         XCTAssertEqual(TitheType.Tracking.sessionCompleteHeadline38, -0.038 * 38, accuracy: 0.0001)
         XCTAssertNotEqual(
             TitheType.sessionCompleteHeadline38, TitheType.statement38,
-            "sessionCompleteHeadline38 must render DIFFERENTLY from the shared statement38 — commitUnlock/exitPending are unverified by this task and must not silently inherit bold"
+            "sessionCompleteHeadline38 must render DIFFERENTLY from the shared statement38 — its remaining StatementHeadline-fan-out consumers are unverified by this task and must not silently inherit bold"
         )
+    }
+
+    // MARK: - Task 18 review fix round, Finding 1 (2026-09-01): exitPending/exitConfirm headline tracking
+
+    /// `Tracking.exitPendingHeadline34` / `Tracking.exitConfirmHeadline34`
+    /// characterization — both -0.03em × 34pt, verified against
+    /// `node-exitPending.html`/`node-exitConfirm.html` (both
+    /// `data-dc-tpl="79"`, `letter-spacing:-0.03em`). Same numeric value as
+    /// `Tracking.paywallHeadline34` by coincidence of the node's own
+    /// grammar, but each screen keeps its own named constant per this dark
+    /// scale's "own tracking constant per reused-token call site"
+    /// convention.
+    func testExitPendingAndExitConfirmHeadlineTrackingCharacterization() {
+        XCTAssertEqual(TitheType.Tracking.exitPendingHeadline34, -0.03 * 34, accuracy: 0.0001)
+        XCTAssertEqual(TitheType.Tracking.exitConfirmHeadline34, -0.03 * 34, accuracy: 0.0001)
     }
 }
 

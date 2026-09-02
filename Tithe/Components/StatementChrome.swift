@@ -100,19 +100,23 @@ struct StatementBackButton: View {
 // 2026-09-01). The task brief named six screens (thesis/problem/tagline/
 // howItWorks/pathConcrete/fork); a full `grep` of every call site (house
 // method: enumerate every call site before trusting a scope claim) found
-// SIXTEEN, across ten files — the six named plus `AuditFlowView` (five
-// calls: introStep/platforms/commitments/ratings/noted),
-// `Screen8_AppSelection` (two calls), `Screen14_Celebration`, and
-// `ReAuthorizationModalView`. Verified each ADDITIONAL consumer
-// individually against its own node before retargeting the shared
-// component (same discipline this task applies everywhere else):
+// FIFTEEN, across ten files — the six named (one call each) plus
+// `AuditFlowView` (five calls: introStep/platforms/commitments/ratings/
+// noted), `Screen8_AppSelection` (two calls), `Screen14_Celebration` (one
+// call), and `ReAuthorizationModalView` (one call). CORRECTED 2026-09-01
+// (Task 18 review, Finding 2): this comment originally said "SIXTEEN" —
+// `grep -rn "StatementContinueCTA(" Tithe/ --include="*.swift" | wc -l`
+// returns 15, not 16; the miscount cascaded into `task-18-report.md`'s "21
+// real call sites" total, corrected there to 20. Verified each ADDITIONAL
+// consumer individually against its own node before retargeting the
+// shared component (same discipline this task applies everywhere else):
 // `node-auditIntro/-auditPlatforms/-auditCommitments/-auditRatings/
 // -auditNoted/-appSelection/-celebration/-gateScreenTime.html` all render
 // their primary CTA at the identical 17px/700/0.02em grammar
 // (`data-dc-tpl="261"`) as the six named screens — a genuinely universal
 // primary-pill treatment across the whole "All Flows" drop, not a
 // coincidence scoped to the six the brief happened to name. This one
-// retarget therefore correctly fixes all sixteen call sites at once.
+// retarget therefore correctly fixes all fifteen call sites at once.
 
 struct StatementContinueCTA: View {
     let title: String

@@ -1111,35 +1111,53 @@ enum TitheType {
     /// Screen headline, slightly larger — 34pt.
     static let title34 = Font.custom(Face.regular, size: 34, relativeTo: .title)
 
-    /// `title34`, BOLD — 34pt (Task 18(c), dated scope addition 2026-09-01,
-    /// from Task 16's review). Its own role rather than redefining `title34`
-    /// in place: `title34` has exactly two consumers today
-    /// (`Screen13_Paywall.contentColumn`, `CommitReviewView.contentColumn`),
-    /// and this task verifies each one PER-CONSUMER against its own node
-    /// rather than assuming both need the same fix (the same discipline
-    /// `ctaLabel15`/`ctaLabel17`'s split takes below, and for the same
-    /// reason — bolding a call site this task never checked would repeat
-    /// the exact mistake the §L.1 border ruling made).
+    /// `title34`-sized BOLD statement headline — 34pt (Task 18(c), dated
+    /// scope addition 2026-09-01, from Task 16's review; two more consumers
+    /// added in the Task 18 review fix round, same day). Every consumer is
+    /// verified PER-CONSUMER against its own node before retargeting —
+    /// the same discipline `ctaLabel15`/`ctaLabel17`'s split takes below,
+    /// and for the same reason (bolding a call site this task never
+    /// checked would repeat the exact mistake the §L.1 border ruling made).
+    /// FOUR consumers today:
     ///
-    /// `Screen13_Paywall`: verified `700` directly against its own node
-    /// (`node-paywall.html` `data-dc-tpl="79"`, `font-weight:700;
-    /// font-size:34px` — the same node this screen's Task 16 rebuild
-    /// already reads its headline copy and `Tracking.paywallHeadline34`
-    /// from). `CommitReviewView`: verified `700` against its own governing
-    /// artifact, `Tithe Commit Flow.dc.html`'s `isReview` branch (the same
-    /// file `factValue19`'s doc comment already cites for this screen's
-    /// `reviewCells` styling) — `font-weight:700` on that branch's headline
-    /// div, consistent across the 2026-08-28/-30/-31 drops. That branch's
-    /// headline TEXT ("Two hours. Reclaim them.") and size (30px) differ
-    /// from what ships (`CopyBank.CommitReview.headline` = "Your Tithe",
-    /// rendered at 34pt) — a pre-existing content/size divergence this task
-    /// does not touch (out of scope: Task 18 corrects WEIGHT, not copy or
-    /// size) — but the WEIGHT signal itself (bold, not regular) is the one
-    /// this token exists to fix, and it is unambiguous across every drop.
-    /// No paired `Tracking` constant: like `title34` itself, this token
-    /// carries no built-in tracking — `Screen13_Paywall` keeps applying its
-    /// own `Tracking.paywallHeadline34` separately, and `CommitReviewView`
-    /// stays untracked, exactly as before this token existed.
+    /// `Screen13_Paywall.contentColumn` (`title34` originally): verified
+    /// `700` directly against its own node (`node-paywall.html`
+    /// `data-dc-tpl="79"`, `font-weight:700;font-size:34px` — the same node
+    /// this screen's Task 16 rebuild already reads its headline copy and
+    /// `Tracking.paywallHeadline34` from).
+    ///
+    /// `CommitReviewView.contentColumn` (`title34` originally): verified
+    /// `700` against its own governing artifact, `Tithe Commit Flow.dc.html`
+    /// 's `isReview` branch (the same file `factValue19`'s doc comment
+    /// already cites for this screen's `reviewCells` styling) —
+    /// `font-weight:700` on that branch's headline div, consistent across
+    /// the 2026-08-28/-30/-31 drops. That branch's headline TEXT ("Two
+    /// hours. Reclaim them.", rendered ALL-CAPS via that div's own
+    /// `text-transform:uppercase`) and size (30px) differ from what ships
+    /// (`CopyBank.CommitReview.headline` = "Your Tithe", sentence case,
+    /// rendered at 34pt) — a pre-existing content/size/case divergence this
+    /// task does not touch (out of scope: Task 18 corrects WEIGHT, not
+    /// copy, size, or case) — but the WEIGHT signal itself (bold, not
+    /// regular) is the one this token exists to fix, and it is unambiguous
+    /// across every drop.
+    ///
+    /// `EarlyExitDecisionView.headlineText` and `ExitConfirmView
+    /// .headlineText` (`statement38` originally — added in the Task 18
+    /// review fix round, Finding 1, 2026-09-01): both verified `700` at
+    /// 34pt directly against their own nodes (`node-exitPending.html`/
+    /// `node-exitConfirm.html`, both `data-dc-tpl="79"`,
+    /// `font-weight:700;font-size:34px;letter-spacing:-0.03em`) — the
+    /// identical weight-and-size defect Task 18(a) found and fixed for
+    /// sessionComplete's headline, surfaced by the review's spot-check of
+    /// `statement38`'s two REAL direct consumers (see that token's own
+    /// corrected doc comment for the topology this superseded).
+    ///
+    /// No paired `Tracking` constant on the Font itself: like `title34`
+    /// itself, this token carries no built-in tracking — each call site
+    /// applies its own named constant (`Tracking.paywallHeadline34`,
+    /// `Tracking.exitPendingHeadline34`, `Tracking.exitConfirmHeadline34`)
+    /// or stays untracked (`CommitReviewView`, unchanged from before this
+    /// token existed).
     static let title34Bold = Font.custom("HelveticaNeue-Bold", size: 34, relativeTo: .title)
 
     /// The app-selection confirmation's terminal word ("Set.", Onboarding
@@ -1155,7 +1173,26 @@ enum TitheType {
     /// 52pt bold word.
     static let terminalWord52 = Font.custom("HelveticaNeue-Bold", size: 52, relativeTo: .largeTitle)
 
-    /// The single weighted consequence line (commitUnlock/exitPending) — 38pt.
+    /// Regular-weight statement headline — 38pt. CORRECTED 2026-09-01 (Task
+    /// 18 review, Finding 1): this comment previously read "The single
+    /// weighted consequence line (commitUnlock/exitPending)" — both halves
+    /// were wrong. `CommitUnlockView` never consumed this token (its
+    /// headline renders `title27`, `CommitUnlockView.swift:140`); the claim
+    /// was inherited verbatim from this exact stale comment rather than
+    /// re-verified. `exitPending`/`ExitConfirmView` WERE real direct
+    /// consumers until this same fix round retargeted both to
+    /// `title34Bold` (see that token's doc comment) after their own nodes
+    /// turned up the identical weight/size defect Task 18(a) found for
+    /// sessionComplete. The real remaining consumer, after that retarget,
+    /// is `StatementHeadline` (`StatementScreen.swift`) — a SHARED
+    /// component fanning out to 11+ onboarding-statement screens (Thesis,
+    /// Problem, Tagline, HowItWorks, PathConcrete, the fork, AppSelection,
+    /// AuditFlowView, Celebration, ReAuthorizationModalView). None of that
+    /// fan-out is verified against its own node by Task 18 or this fix
+    /// round — deliberately out of scope (per the controller's explicit
+    /// instruction: no blanket `statement38`/`StatementHeadline` change
+    /// here); a broader statement38-vs-nodes audit is the re-gate walk's
+    /// job, tracked in the ledger.
     static let statement38 = Font.custom(Face.regular, size: 38, relativeTo: .largeTitle)
 
     /// sessionComplete's own headline (Task 11, spec §4.8) — 38pt BOLD.
@@ -1164,11 +1201,13 @@ enum TitheType {
     /// shipped screen turned up a build gap the automated delta report never
     /// flagged — the node draws this headline at `font-weight:700`, not the
     /// `statement38` `Face.regular` it shipped with. Its own role rather
-    /// than redefining `statement38` in place: that token's other two
-    /// consumers (commitUnlock, exitPending) are NOT verified against their
-    /// own nodes by this task, so bolding `statement38` itself would risk
-    /// silently bolding two screens this task never checked — the identical
-    /// mistake the §L.1 border ruling warns against for `ctaLabel15`.
+    /// than redefining `statement38` in place: that token's real remaining
+    /// consumer set — `StatementHeadline`'s 11+-screen fan-out (see
+    /// `statement38`'s own doc comment, corrected 2026-09-01 for the exact
+    /// topology) — is NOT verified against its own nodes by this task, so
+    /// bolding `statement38` itself would risk silently bolding a screen
+    /// this task never checked — the identical mistake the §L.1 border
+    /// ruling warns against for `ctaLabel15`.
     static let sessionCompleteHeadline38 = Font.custom("HelveticaNeue-Bold", size: 38, relativeTo: .largeTitle)
 
     /// sessionSetup's stake figure (spec §4.1) — 62pt tabular, tracked at
@@ -1399,6 +1438,20 @@ enum TitheType {
         /// Tracking (pt) for `planPrice26` (Task 16) — −0.026em × 26pt, the
         /// node's own `letter-spacing:-0.026em` on the plan-card price.
         static let planPrice26: CGFloat = -0.026 * 26
+        /// Tracking (pt) for `title34Bold` reused as exitPending's headline
+        /// (Task 18 review fix round, 2026-09-01) — −0.03em × 34pt, the
+        /// node's own `letter-spacing:-0.03em` (`node-exitPending.html`
+        /// `data-dc-tpl="79"`). Same numeric value as `paywallHeadline34`
+        /// by coincidence of the node's own grammar, but its own named
+        /// constant per this dark scale's "own tracking constant per
+        /// reused-token call site" convention — see that token's doc
+        /// comment.
+        static let exitPendingHeadline34: CGFloat = -0.03 * 34
+        /// Tracking (pt) for `title34Bold` reused as exitConfirm's headline
+        /// (Task 18 review fix round, 2026-09-01) — −0.03em × 34pt, the
+        /// node's own `letter-spacing:-0.03em` (`node-exitConfirm.html`
+        /// `data-dc-tpl="79"`). Same reasoning as `exitPendingHeadline34`.
+        static let exitConfirmHeadline34: CGFloat = -0.03 * 34
     }
 
     /// Canonical duration formatter for the core-loop dark screens — the

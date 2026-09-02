@@ -49,9 +49,17 @@ struct EarlyExitDecisionView: View {
         .showThirds()
     }
 
+    // Font retargeted `statement38` -> `title34Bold` (Task 18 review fix
+    // round, Finding 1, 2026-09-01): verified directly against this
+    // screen's own node (`node-exitPending.html` data-dc-tpl="79",
+    // `font-weight:700;font-size:34px;letter-spacing:-0.03em`) — a real,
+    // previously-unflagged weight-and-size defect (shipped 38px/regular/
+    // untracked vs the node's 34px/700/-0.03em), the identical defect
+    // class Task 18(a) found for sessionComplete's headline.
     private var headlineText: some View {
         Text(CopyBank.ExitPending.headline)
-            .font(TitheType.statement38)
+            .font(TitheType.title34Bold)
+            .tracking(TitheType.Tracking.exitPendingHeadline34)
             .foregroundColor(TitheDark.ink)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)

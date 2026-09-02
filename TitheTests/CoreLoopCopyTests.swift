@@ -510,6 +510,28 @@ final class CoreLoopCopyTests: XCTestCase {
         )
     }
 
+    /// Task 18 review fix round, Finding 1 (2026-09-01): the review's
+    /// spot-check of `statement38`'s real consumers found a genuine
+    /// weight-and-size defect on this screen's headline — verified against
+    /// this screen's own node (`node-exitPending.html` `data-dc-tpl="79"`,
+    /// `font-weight:700;font-size:34px;letter-spacing:-0.03em`), the
+    /// identical defect class Task 18(a) found for sessionComplete.
+    func testEarlyExitDecisionViewHeadlineUsesTitle34BoldNotStatement38() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/EarlyExitDecisionView.swift")
+        XCTAssertTrue(
+            source.contains(".font(TitheType.title34Bold)"),
+            "EarlyExitDecisionView's headline must render through title34Bold (Task 18 review fix round)"
+        )
+        XCTAssertTrue(
+            source.contains(".tracking(TitheType.Tracking.exitPendingHeadline34)"),
+            "EarlyExitDecisionView's headline must carry the exitPendingHeadline34 tracking modifier"
+        )
+        XCTAssertFalse(
+            source.contains(".font(TitheType.statement38)"),
+            "EarlyExitDecisionView's headline must not fall back to the shared statement38 (Face.regular) — that would silently lose the node's bold weight"
+        )
+    }
+
     // MARK: - exitConfirm (spec §4.7, Task 10) — ExitConfirmView, the money
     // gate
 
@@ -605,6 +627,28 @@ final class CoreLoopCopyTests: XCTestCase {
         XCTAssertFalse(
             secondaryBlock.contains("ctaLabel17"),
             "the quiet secondary CTA (goBackCTA) must not be retargeted to ctaLabel17"
+        )
+    }
+
+    /// Task 18 review fix round, Finding 1 (2026-09-01): the review's
+    /// spot-check of `statement38`'s real consumers found a genuine
+    /// weight-and-size defect on this screen's headline — verified against
+    /// this screen's own node (`node-exitConfirm.html` `data-dc-tpl="79"`,
+    /// `font-weight:700;font-size:34px;letter-spacing:-0.03em`), the
+    /// identical defect class Task 18(a) found for sessionComplete.
+    func testExitConfirmHeadlineUsesTitle34BoldNotStatement38() throws {
+        let source = try CoreLoopCopySupport.sourceFile("Tithe/Views/ExitConfirmView.swift")
+        XCTAssertTrue(
+            source.contains(".font(TitheType.title34Bold)"),
+            "ExitConfirmView's headline must render through title34Bold (Task 18 review fix round)"
+        )
+        XCTAssertTrue(
+            source.contains(".tracking(TitheType.Tracking.exitConfirmHeadline34)"),
+            "ExitConfirmView's headline must carry the exitConfirmHeadline34 tracking modifier"
+        )
+        XCTAssertFalse(
+            source.contains(".font(TitheType.statement38)"),
+            "ExitConfirmView's headline must not fall back to the shared statement38 (Face.regular) — that would silently lose the node's bold weight"
         )
     }
 
@@ -855,10 +899,12 @@ final class CoreLoopCopyTests: XCTestCase {
     // The shared onboarding-statement primary-pill CTA (`Tithe/Components/
     // StatementChrome.swift`) — retargeted `ctaLabel15` -> `ctaLabel17`.
     // Enumerated every call site by grep before trusting the task brief's
-    // "six screens" scope claim (house method): sixteen call sites across
+    // "six screens" scope claim (house method): fifteen call sites across
     // ten files, not six — every one verified individually against its own
     // node before this shared retarget (see `StatementContinueCTA`'s own
-    // doc comment for the full per-file/per-node accounting).
+    // doc comment for the full per-file/per-node accounting; CORRECTED
+    // 2026-09-01, Task 18 review Finding 2 — this comment originally said
+    // "sixteen", off by one against a direct grep count).
 
     func testStatementContinueCTAUsesCtaLabel17() throws {
         let source = try CoreLoopCopySupport.sourceFile("Tithe/Components/StatementChrome.swift")
