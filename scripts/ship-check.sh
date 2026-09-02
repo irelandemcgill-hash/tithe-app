@@ -1182,8 +1182,29 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1437
+MIN_IOS_TESTS=1441
 MIN_BACKEND_TESTS=104
+# 2026-09-02 tabs-surfaces Task 12 (Schedule MONTH -> WEEK rebuild + schedPerm
+#   full-screen takeover, J.3): +4 net-new iOS. ScheduleStateCopyTests
+#   (nested in TitheTests/ScheduleServiceTests.swift — see the class's own
+#   dated-correction comment on why this task did not create the plan's
+#   literal "(new)" file): testWeekDatesIsMondayFirstAndOffsets
+#   (ScheduleBoardCalendar.weekDates), testGridHourRangeWidensForOutOfDefaultSchedules
+#   (mutant: swap the widening min/max to a narrowing clamp — dies, verified
+#   live and reverted), testBlockFrameMatchesHandComputedGeometry (pure
+#   vertical geometry, hand-computed pins, floor-vs-raw-height both exercised),
+#   testHourMarksFollowsFourHourCadence (the comp's 6a/10a/2p/6p/10p cadence
+#   plus the zero-width/invalid-range edges). testCalendarPermissionBannerTable
+#   and testPermissionBannerSharesTheSettingsCopySource were RENAMED in place
+#   to testShowsPermissionTakeoverTable/testPermissionTakeoverSharesTheSettingsCopySource
+#   (same assertions, ScheduleMonthView.showsCalendarPermissionBanner renamed
+#   to showsPermissionTakeover for the banner -> full-screen-takeover change;
+#   mutant: drop the `displayState != .unreadable` guard — dies, verified
+#   live and reverted) — no count change from the rename. xcresulttool
+#   test-results summary on an isolated simulator (3EDABD53-3B87-461D-9FB8-
+#   0DD870674A40, T12-iPhone17): 1441 total (1437 passed, 4 skipped, 0
+#   failed). Floor 1437 -> 1441. Backend unchanged (this task touched no
+#   backend/functions code): floor stays 104.
 # 2026-09-02 tabs-surfaces Task 8 (obLapsed full-screen escalation): +9
 # net-new iOS. LapsedObligationViewTests (new file, 9 test methods) pins the
 # two pure seams the new escalation cover is wired through —
