@@ -1182,8 +1182,23 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1406
+MIN_IOS_TESTS=1409
 MIN_BACKEND_TESTS=104
+# 2026-09-02 tabs-surfaces Task 7 fix round (review MEDIUM-1 + LOW-1): +3
+# net-new iOS. testConseqStatement38TrackingMatchesBothNodes
+# (ConsequenceConfirmationViewTests) and testTitle34BoldTrackingMatchesBothNodes
+# (ConsequenceStandingViewTests) pin the two new Tracking constants added for
+# the missing letter-spacing on conseqConfirm's/conseqCompleted's 38pt
+# headline and the trio's 34pt bold active/expired headline (both applied at
+# their call sites in the same commit). testCanStartSessionBlocksOnARealUnclaimedOwedRecord_
+# theInvariantClaimJustRecordedIfOwedDependsOn (SessionGateTests) pins, by
+# name, the obligationGate invariant ConsequenceService.claimJustRecordedIfOwed
+# silently depends on (at most one unclaimed .owed record can coexist with a
+# startable session) — exercises the REAL ObligationPolicy.gatesNextSession
+# over an isolated ConsequenceStore, not a mocked boolean gate. xcresulttool
+# test-results summary on the same isolated simulator (CDED4BA0-E2F7-47CB-
+# A795-762541BC2153, tithe-tabs-t7-sim): 1409 total (1405 passed, 4 skipped,
+# 0 failed). Floor 1406 -> 1409. Backend unchanged: floor stays 104.
 # 2026-09-01 tabs-surfaces Task 7 (conseqConfirm rebuild + the conseq* trio,
 #   §L.1): +15 net-new iOS. TitheTests/ConsequenceConfirmationViewTests.swift
 #   (+6): testAFreshUnclaimedOwedRecordResolvesOutstandingNotPending (the
