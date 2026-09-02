@@ -50,7 +50,20 @@ struct AddHabitSheet: View {
             }
             .background(TitheColors.Habits.sheetBg.ignoresSafeArea())
         }
-        .presentationDetents([.fraction(0.74)])
+        // AX5 fix (Task 11 gate walk, second round): a fixed .fraction(0.74)
+        // detent doesn't grow for AX5 content — HabitCustomView, pushed
+        // inside this same sheet/NavigationStack, has no ScrollView of its
+        // own (see that file's own fix below), so at accessibility-XXXL its
+        // top (eyebrow, headline, and the field's own earlier wrapped
+        // lines) rendered above the sheet's visible bounds — present in the
+        // hierarchy but unreachable by any real member, not just by
+        // screenshot. `[.medium, .large]` is the house convention for a
+        // sheet whose content can outgrow a fixed fraction
+        // (`AuditCheckInView.swift:96`, verified via grep before choosing
+        // this over a one-off fraction) — the system sizes up to `.large`
+        // as content/Dynamic Type demands, and a member can drag between
+        // the two like any other adaptive sheet.
+        .presentationDetents([.medium, .large])
         .presentationCornerRadius(28)
         .presentationDragIndicator(.hidden)
     }

@@ -247,6 +247,35 @@ final class HabitCustomViewTests: XCTestCase {
         )
     }
 
+    /// AX5 sheet accommodation (Task 11 gate walk, second round). Even with
+    /// the field/counter fixes above and the presenting sheet's adaptive
+    /// `[.medium, .large]` detents (`AddHabitSheetTests
+    /// .test_presentationDetentsAreAdaptiveForAX5Content`), this screen's
+    /// OWN body still needs to scroll — at AX5 its full content can exceed
+    /// even the `.large` detent. Named mutant: removing the `ScrollView(`
+    /// wrap (reverting to the plain top-anchored `VStack` this screen
+    /// shipped with) kills this pin — restore it and the pin passes again.
+    func test_bodyScrollsForAX5Content() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Habits/HabitCustomView.swift")
+        XCTAssertTrue(
+            source.contains("ScrollView(showsIndicators: false) {"),
+            "the body must scroll (not clip) when AX5 content exceeds the presenting sheet's height — a plain VStack neither scrolls nor shrinks to compensate, the same failure class ExitGateBody's own header comment documents"
+        )
+    }
+
+    /// The pinned `ctaButton` footer sits immediately outside the
+    /// `ScrollView` with no shared layout guide — confirmed on-device at
+    /// AX5 that a small bottom pad left the last category chip crowded
+    /// against the footer's own top edge even at maximum scroll. Named
+    /// mutant: reverting to `.padding(.bottom, 20)` kills this pin.
+    func test_scrollContentClearsThePinnedFooterAtMaxScroll() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Habits/HabitCustomView.swift")
+        XCTAssertTrue(
+            source.contains(".padding(.bottom, 100)"),
+            "the scrollable content needs bottom padding at least the footer's own height so the last category chip fully clears the pinned CTA at maximum scroll, not just at Standard content size"
+        )
+    }
+
     // MARK: - Helpers (same pattern as AddHabitSheetTests/HabitsServiceTests)
 
     private static func readSource(relativePath: String) throws -> String {

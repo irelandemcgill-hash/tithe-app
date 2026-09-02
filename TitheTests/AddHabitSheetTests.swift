@@ -174,6 +174,28 @@ final class AddHabitSheetTests: XCTestCase {
         )
     }
 
+    // MARK: - AX5 sheet accommodation (Task 11 gate walk, second round).
+    // Source-scan pin, same convention as the tests above — this sheet's
+    // presentation can't be rendered in an XCTest host. Named mutant:
+    // reverting `.presentationDetents` to `[.fraction(0.74)]` (the pre-fix
+    // value) kills this pin — restore to `[.medium, .large]` and it passes
+    // again. `[.medium, .large]` is the house convention this project
+    // already uses for a sheet whose content can outgrow a fixed fraction
+    // (`AuditCheckInView.swift:96`) — adopted here for consistency, not
+    // invented fresh.
+
+    func test_presentationDetentsAreAdaptiveForAX5Content() throws {
+        let source = try Self.readSource(relativePath: "Tithe/Screens/Habits/AddHabitSheet.swift")
+        XCTAssertTrue(
+            source.contains(".presentationDetents([.medium, .large])"),
+            "a fixed .fraction detent doesn't grow for AX5 content — this sheet hosts HabitCustomView (pushed inside its own NavigationStack), whose full content can exceed a fixed fraction at accessibility-XXXL; [.medium, .large] matches the house convention AuditCheckInView already uses for the same problem"
+        )
+        XCTAssertFalse(
+            source.contains(".presentationDetents([.fraction(0.74)])"),
+            "the old fixed-fraction detent must be fully replaced, not left alongside the adaptive one"
+        )
+    }
+
     // MARK: - VoiceOver (Screen Interrogation: accessible names on every interactive control)
 
     func test_interactiveRowsCarryAccessibilityLabels() throws {

@@ -39,27 +39,55 @@ struct HabitCustomView: View {
     /// service already uses for other invariants (see that method's header).
     static let characterLimit = 60
 
+    // AX5 fix (Task 11 gate walk, second round): this body was a plain
+    // top-anchored VStack with no ScrollView, inside AddHabitSheet's now-
+    // adaptive-detent presentation (see that file's own fix). Even at
+    // `.large`, AX5 (accessibility-XXXL) content — headline, wrapped sub,
+    // the field (itself now multi-line via `axis: .vertical`), counter,
+    // seven category chips, CTA — can still exceed the sheet's height; a
+    // plain VStack neither scrolls nor shrinks to compensate, so it clips
+    // silently (the exact failure class `ExitGateBody`'s own header
+    // comment documents for the 2026-07-06 QA finding). Scrollable content
+    // + a footer pinned outside the scroll mirrors `AddHabitSheet`'s own
+    // `libraryScroll` + `footer` split one screen up in the SAME sheet —
+    // consistent within this feature, not just with the house `ScrollView`
+    // convention generally.
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            eyebrow
-            Spacer().frame(height: 14)
-            headline
-            Spacer().frame(height: 12)
-            sub
-            Spacer().frame(height: 30)
-            field
-            Spacer().frame(height: 10)
-            counterRow
-            Spacer().frame(height: 34)
-            categoryEyebrow
-            Spacer().frame(height: 14)
-            categoryChips
-            Spacer(minLength: 20)
+        VStack(spacing: 0) {
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    eyebrow
+                    Spacer().frame(height: 14)
+                    headline
+                    Spacer().frame(height: 12)
+                    sub
+                    Spacer().frame(height: 30)
+                    field
+                    Spacer().frame(height: 10)
+                    counterRow
+                    Spacer().frame(height: 34)
+                    categoryEyebrow
+                    Spacer().frame(height: 14)
+                    categoryChips
+                }
+                .padding(.horizontal, TitheSpacing.xxl)
+                .padding(.top, 24)
+                // 100pt, not 20pt: the pinned ctaButton footer below sits
+                // immediately outside this ScrollView with no shared layout
+                // guide between them, so a small bottom pad left the last
+                // category chip(s) scrolled only flush against the footer's
+                // own top edge rather than fully clear of it — confirmed
+                // on-device at AX5 (chips visibly crowded the CTA even at
+                // maximum scroll). 100pt clears the footer's own height
+                // (56pt button + 30pt bottom padding + margin) at every
+                // content size.
+                .padding(.bottom, 100)
+            }
+
             ctaButton
+                .padding(.horizontal, TitheSpacing.xxl)
+                .padding(.bottom, 30)
         }
-        .padding(.horizontal, TitheSpacing.xxl)
-        .padding(.top, 24)
-        .padding(.bottom, 30)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(TitheColors.Habits.ground.ignoresSafeArea())
         .onChange(of: text) { _, newValue in
