@@ -1,0 +1,68 @@
+import SwiftUI
+
+// MARK: - AuditNotedScreen
+//
+// Redesign Phase 2 batch 2 (`_claude_code/screens/02-onboarding.md`, `auditNoted` row).
+// Router-only. Reads the commitments chosen at `auditCommitments`
+// (`[AuditCommitmentOption]` — a local fixture list, same "router-only, no shipped
+// `OnboardingState` write" reasoning `RedesignOnboardingPath` already establishes for
+// `fork`/`pathConcrete`/`theDeal`, `OnboardingContentBlocks.swift`).
+//
+// GROUND TRUTH: `Tithe Prototype.dc.html` node `auditNoted` (statement, photo `bedroom-tithe`,
+// gap 30). `reference/auditNoted.png` (looked at before writing this file): sub reads literally
+// "Nothing is set yet. You set your own Tithe." — the ECHO-OMITTED branch
+// (`screens/02-onboarding.md`: "If nothing was chosen the echo clause is omitted entirely").
+// Confirms the calibration fixture for this whole batch is the empty-selection state (see
+// `AuditContentBlocks.swift`'s header note) — `AuditNotedScreen()`'s own default (`commitments:
+// []`) already renders exactly this branch, not a placeholder guess.
+//
+// Photography: `Tithe/Assets.xcassets/auditNotedGround-default.imageset` (verbatim copy of
+// `bedroom-tithe.png`, see its own `SOURCE.md`).
+//
+// Spine index 12 (`manifesto`=0).
+struct AuditNotedScreen: View {
+    var commitments: [AuditCommitmentOption] = []
+    var primaryAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            TitheStatementScreen(photo: "auditNotedGround-default") {
+                VStack(alignment: .leading, spacing: Metrics.gap) {
+                    Text(Copy.headline)
+                        .font(TitheTypography.statementHeadline)
+                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
+                        .foregroundStyle(TitheColors.statementInk)
+                    Text(AuditEcho.sub(for: commitments))
+                        .font(TitheTypography.subLarge)
+                        .tracking(TitheTypography.RedesignTracking.subLarge)
+                        .lineSpacing(Metrics.subLineSpacing)
+                        .multilineTextAlignment(.leading)
+                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                    TithePillButton(Copy.cta, action: primaryAction)
+                }
+            }
+            TitheOnboardingSpineChrome(index: 12, backAction: backAction)
+        }
+    }
+
+    // MARK: - Copy (verbatim — `Tithe Prototype.dc.html`'s `case 'auditNoted'`; the sub is
+    // composed by `AuditEcho.sub(for:)`, not a literal here — see that type's own doc comment)
+    private enum Copy {
+        static let headline = "Noted."
+        static let cta = "Continue"
+    }
+
+    private enum Metrics {
+        static let gap: CGFloat = 30 // row's own literal spec value
+        static let subLineSpacing: CGFloat = 6
+    }
+}
+
+#Preview("auditNoted — nothing chosen") {
+    AuditNotedScreen()
+}
+
+#Preview("auditNoted — full echo") {
+    AuditNotedScreen(commitments: AuditCommitmentOption.allCases)
+}

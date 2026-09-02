@@ -63,6 +63,22 @@ struct TitheGroundScreen<Content: View>: View {
                 Spacer().frame(height: TitheSpacing.contentBottom)
             }
             .padding(.horizontal, Metrics.gutterValue(for: gutter))
+            // BUG FIX (Phase 2 batch 2, `auditPlatforms`' own loop — measured, not guessed: the
+            // reference's headline top sits at 131pt from the true screen top, matching
+            // `contentTop: .standard`'s own 124pt spec value almost exactly; this VStack, lacking
+            // its own `.ignoresSafeArea()` unlike its `groundColor`/`GrainLayer` siblings above,
+            // was laid out inside the SAFE AREA instead — every `topInset` value landed ~58pt
+            // further down than intended (measured shot: 189.5pt, ≈124 + the ~59-65pt status-bar/
+            // Dynamic Island safe-area inset on an iPhone 16 Pro-class simulator). SAME bug class
+            // already fixed at its own call site for `TitheOnboardingSpineChrome` (batch 1's BUG
+            // 3) and diagnosed for `GateScreenTimeScreen`'s `Monogram` overlay (Phase 1) — this is
+            // the first screen to actually exercise the PLAIN top-anchored `justify: .top` path
+            // with real content filling the top region against a captured reference (every prior
+            // call site either used `justify: .bottom`, whose leading FLEXIBLE spacer masks a
+            // fixed-spacer offset, per `GateScreenTimeScreen.swift`'s own header note, or has not
+            // yet been built against a reference at all — `TitheDecisionScreen`, Phase 6). Fixed
+            // once, at the primitive, covering every current and future `justify: .top` call site.
+            .ignoresSafeArea()
         }
         .preferredColorScheme(Metrics.isDark(ground) ? .dark : .light)
     }

@@ -67,6 +67,18 @@ struct TitheOnboardingSpineChrome: View {
     let index: Int
     var showBack: Bool = true
     var backAction: () -> Void = {}
+    /// `00-SHELL.md`'s Chrome table Skip row ("right 16, top 64, height 48, padding 0 12,
+    /// label 17pt inkFaint, trailing arrow 17pt"). Added Phase 2 batch 2
+    /// (`auditPlatforms`' own "Later" chrome skip, `screens/02-onboarding.md`) — every one of
+    /// batch 1's 7 call sites passed no skip, so `nil` (the default) preserves their behavior
+    /// byte-for-byte; "add the parameter" per 03-PRIMITIVES' own guidance for a primitive's
+    /// missing field, not a new type.
+    var skip: Skip? = nil
+
+    struct Skip {
+        let label: String
+        let action: () -> Void
+    }
 
     var body: some View {
         ZStack {
@@ -86,6 +98,24 @@ struct TitheOnboardingSpineChrome: View {
                 .padding(.top, Metrics.backTop)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .accessibilityLabel("Back")
+            }
+
+            if let skip {
+                Button(action: skip.action) {
+                    HStack(spacing: Metrics.skipArrowGap) {
+                        Text(skip.label)
+                            .font(TitheTypography.bodyMedium) // Roman 17pt — 00-SHELL's Skip label rung
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 15, weight: .regular))
+                    }
+                    .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                    .frame(height: Metrics.backTapTarget)
+                    .padding(.horizontal, Metrics.skipHorizontalPadding)
+                }
+                .padding(.trailing, Metrics.backLeading)
+                .padding(.top, Metrics.backTop)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .accessibilityLabel(skip.label)
             }
 
             GeometryReader { geo in
@@ -125,6 +155,9 @@ struct TitheOnboardingSpineChrome: View {
         static let progressGutter: CGFloat = 34
         static let progressTop: CGFloat = 108
         static let progressHeight: CGFloat = 2
+        // Skip row — "right 16, top 64, height 48, padding 0 12."
+        static let skipHorizontalPadding: CGFloat = 12
+        static let skipArrowGap: CGFloat = 4
     }
 }
 

@@ -52,6 +52,16 @@ enum ScreenFixtures {
     /// — the same path the rest of this fixture file already assumes.
     static let redesignPath: RedesignOnboardingPath = .future
 
+    /// Phase 2 batch 2 (audit screens) — `auditPlatforms`'s initial selection. Empty: every one
+    /// of this batch's 5 reference PNGs shows an unselected/nothing-chosen state (verified by
+    /// direct inspection, not assumed — see `AuditContentBlocks.swift`'s header note), unlike
+    /// `redesignPath` above, whose reference DOES show a pre-selected state.
+    static let auditPlatformSelection: Set<String> = []
+
+    /// `auditCommitments`'s initial selection. Same empty-state reasoning as
+    /// `auditPlatformSelection` above.
+    static let auditCommitmentSelection: [AuditCommitmentOption] = []
+
     /// An hours+minutes pair with the prototypes' literal "NNh NNm" formatting, shared by the
     /// two duration fixtures above rather than each carrying its own raw Int pair.
     struct HoursMinutes: Equatable {

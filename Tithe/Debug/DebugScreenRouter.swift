@@ -69,6 +69,10 @@ struct DebugScreenRouter: View {
         /// the boundary trace (identical reasoning to `gateScreenTime`'s above, not repeated per
         /// case).
         case manifesto, thesis, problem, tagline, howItWorks, fork, pathConcrete, theDeal
+        /// Phase 2 batch 2 (Onboarding audit screens) — the 5 screens this batch built, all
+        /// router-only: `Tithe/Screens/Redesign/Audit{Intro,Platforms,Ratings,Commitments,
+        /// Noted}Screen.swift`. Same boundary trace as the batch 1 cases above, not repeated.
+        case auditIntro, auditPlatforms, auditRatings, auditCommitments, auditNoted
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -106,6 +110,16 @@ struct DebugScreenRouter: View {
             return .pathConcrete
         case .theDeal:
             return .theDeal
+        case .auditIntro:
+            return .auditIntro
+        case .auditPlatforms:
+            return .auditPlatforms
+        case .auditRatings:
+            return .auditRatings
+        case .auditCommitments:
+            return .auditCommitments
+        case .auditNoted:
+            return .auditNoted
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -143,6 +157,16 @@ struct DebugScreenRouter: View {
             PathConcreteScreen(path: ScreenFixtures.redesignPath)
         case .theDeal:
             TheDealScreen(path: ScreenFixtures.redesignPath)
+        case .auditIntro:
+            AuditIntroScreen()
+        case .auditPlatforms:
+            AuditPlatformsScreen(initialSelection: ScreenFixtures.auditPlatformSelection)
+        case .auditRatings:
+            AuditRatingsScreen()
+        case .auditCommitments:
+            AuditCommitmentsScreen(initialSelection: Set(ScreenFixtures.auditCommitmentSelection.map(\.label)))
+        case .auditNoted:
+            AuditNotedScreen(commitments: ScreenFixtures.auditCommitmentSelection)
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
         }

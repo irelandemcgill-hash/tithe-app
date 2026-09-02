@@ -1,0 +1,356 @@
+import SwiftUI
+
+// MARK: - Audit content blocks
+//
+// Redesign Phase 2 batch 2 (`_claude_code/screens/02-onboarding.md`: `auditIntro`,
+// `auditPlatforms`, `auditRatings`, `auditCommitments`, `auditNoted`). `00-SHELL.md` names
+// `choices` (hairline list) and `rateRows` as content-block GRAMMARS — not among Task 3's 9
+// named primitives — same promotion-candidate status as `TithePathCell`/`TitheDealCell`/
+// `TitheStepsList` (Phase 2 batch 1, `OnboardingContentBlocks.swift`). Shared here across
+// `AuditPlatformsScreen`/`AuditCommitmentsScreen` (choices) and `AuditRatingsScreen` (rateRows)
+// rather than duplicated, per the coding-style DRY rule.
+//
+// GROUND TRUTH (looked at first, per the assignment): every one of this batch's 5 reference PNGs
+// (`reference/audit{Intro,Platforms,Ratings,Commitments,Noted}.png`) shows an EMPTY selection
+// state — no choice row checked, no rating pill picked. `auditNoted.png`'s sub reads literally
+// "Nothing is set yet. You set your own Tithe." (the echo-omitted branch), confirming the
+// calibration fixture for this whole batch is "nothing chosen yet," not a representative
+// pre-filled state (unlike `fork`'s `ScreenFixtures.redesignPath`, which the reference DOES show
+// pre-selected). Screens below default their local `@State` to empty for this reason — verified
+// against the reference images, not assumed.
+
+// MARK: - TitheQuietTextButton
+//
+// `00-SHELL.md`'s CTA block "secondary" grammar: "height 44, padding 0 18, transparent, Roman 16,
+// line 1.45, ink inkSoft." Promoted here from Phase 1's `GateScreenTimeScreen.swift`
+// (`GateQuietTextButton`, private to that file) to a shared component — that file's own doc
+// comment already flagged it as "a strong future-primitive candidate" once a second call site
+// needed it. `auditIntro`'s "Skip the audit" is that second call site.
+struct TitheQuietTextButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(TitheTypography.bodySmall) // Roman 16
+                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft)) // inkSoft
+                .frame(height: Metrics.height)
+                .padding(.horizontal, Metrics.horizontalPadding)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+
+    enum Metrics {
+        static let height: CGFloat = 44
+        static let horizontalPadding: CGFloat = 18
+    }
+}
+
+// MARK: - TitheChoiceList / TitheChoiceRow ("choices" — hairline list, multi-select)
+//
+// `00-SHELL.md`: "VStack gap 2, scrolls. Row: full width, padding 19 / 2, bottom hairline 1pt,
+// row gap 14. Name Medium 19, line 1.32, −0.015em. Optional line Roman 16, line 1.45, inkSoft.
+// Trailing selector 22×22 circle — on: skye with a espressoDeep check (stroke 2.6); off: 1pt
+// hairStrong ring." Used by `auditPlatforms` and `auditCommitments`
+// (`screens/02-onboarding.md`'s only two "Hairline choices, multi-select" rows in this batch).
+struct TitheChoiceList: View {
+    let options: [String]
+    @Binding var selection: Set<String>
+
+    var body: some View {
+        VStack(spacing: Metrics.rowGap) {
+            ForEach(options, id: \.self) { option in
+                TitheChoiceRow(name: option, isSelected: selection.contains(option)) {
+                    toggle(option)
+                }
+            }
+        }
+    }
+
+    private func toggle(_ option: String) {
+        if selection.contains(option) {
+            selection.remove(option)
+        } else {
+            selection.insert(option)
+        }
+    }
+
+    enum Metrics {
+        static let rowGap: CGFloat = 2 // "VStack gap 2"
+    }
+}
+
+struct TitheChoiceRow: View {
+    let name: String
+    var line: String? = nil
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(name)
+                        .font(TitheTypography.labelLarge) // Medium 19
+                        .tracking(TitheTypography.RedesignTracking.subLarge) // 19 × -0.015 (same pt value at this size/em, distinct token name)
+                        .foregroundStyle(TitheColors.creamInk)
+                    if let line {
+                        Text(line)
+                            .font(TitheTypography.subtitleMedium) // Roman 16
+                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft)) // inkSoft
+                    }
+                }
+                Spacer(minLength: Metrics.rowGap)
+                selector
+            }
+            .padding(.vertical, Metrics.verticalPadding)
+            .padding(.horizontal, Metrics.horizontalPadding)
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(TitheColors.creamInk.opacity(TitheOpacity.hairline))
+                    .frame(height: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    private var selector: some View {
+        ZStack {
+            Circle()
+                .fill(isSelected ? TitheColors.skye : Color.clear)
+            Circle()
+                .strokeBorder(
+                    isSelected ? Color.clear : TitheColors.creamInk.opacity(TitheOpacity.hairlineStrong),
+                    lineWidth: Metrics.ringWidth
+                )
+            if isSelected {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(TitheColors.espressoDeep)
+            }
+        }
+        .frame(width: Metrics.selectorSize, height: Metrics.selectorSize)
+    }
+
+    enum Metrics {
+        // "padding 19 / 2" — vertical 19, horizontal 2 (the screen's own 34pt gutter already
+        // provides the side margin; this is the row's own tight inset on top of that).
+        //
+        // MEASURED MID-COURSE CORRECTION (Phase 2 batch 2's own loop, recorded not hidden —
+        // same discipline `batch1-residual-diagnosis.md`'s manifesto-beat-1 correction
+        // established): a row-start pixel scan suggested a per-row shortfall accumulating down
+        // the list and this was bumped to 21 to compensate. Rebuilding and re-measuring showed
+        // NO improvement (`auditPlatforms` 3.79% -> 3.83%, marginally worse) — the row-start
+        // scan's crude glyph-stroke-based row detection was not precise enough to isolate a real
+        // single-row shortfall from ordinary cross-renderer text-rendering noise. Reverted to the
+        // literal spec value. The residual is attributed to that noise floor instead (see the
+        // phase report) rather than chased further with an unconfirmed nudge.
+        static let verticalPadding: CGFloat = 19
+        static let horizontalPadding: CGFloat = 2
+        static let rowGap: CGFloat = 14 // "row gap 14" — name block to trailing selector
+        static let selectorSize: CGFloat = 22
+        static let ringWidth: CGFloat = 1
+    }
+}
+
+// MARK: - AuditRatingValue / TitheRateRow / TitheRateRows ("rateRows")
+//
+// `00-SHELL.md`: "VStack gap 26, scrolls. Name Medium 17, 1.32. Options: row gap 7, each flex:1,
+// height 40, radius 999, 1pt border, label Roman 14. Selected: skye fill, espressoDeep ink,
+// matching border. Unselected: transparent, inkSoft, border rgba(245,241,234,0.24)." Used only by
+// `auditRatings` ("Each row: name Medium 17, then three 40pt pills — Worth it · Not sure ·
+// Not worth it").
+enum AuditRatingValue: String, CaseIterable, Equatable {
+    case worthIt, notSure, notWorthIt
+
+    /// Byte-verbatim, in this order — `screens/02-onboarding.md`'s `auditRatings` row.
+    var label: String {
+        switch self {
+        case .worthIt: return "Worth it"
+        case .notSure: return "Not sure"
+        case .notWorthIt: return "Not worth it"
+        }
+    }
+}
+
+struct TitheRateRow: View {
+    let name: String
+    let selection: AuditRatingValue?
+    let onSelect: (AuditRatingValue) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.nameToOptionsGap) {
+            Text(name)
+                // "Name Medium 17" — no named 17pt/Medium token in the central ramp; a direct
+                // `.custom` call site is the documented escape hatch (same pattern
+                // `TitheDealCell.valueFont`'s `.sentence` case already uses for its own
+                // between-tokens size, `OnboardingContentBlocks.swift`).
+                .font(Font.custom(TitheTypography.Face.medium, size: 17, relativeTo: .body))
+                .foregroundStyle(TitheColors.creamInk)
+            HStack(spacing: Metrics.optionGap) {
+                ForEach(AuditRatingValue.allCases, id: \.self) { option in
+                    ratingPill(option)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func ratingPill(_ option: AuditRatingValue) -> some View {
+        let isSelected = selection == option
+        Button {
+            onSelect(option)
+        } label: {
+            Text(option.label)
+                .font(TitheTypography.subtitleSmall) // Roman 14
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .foregroundStyle(isSelected ? TitheColors.espressoDeep : TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .frame(maxWidth: .infinity)
+                .frame(height: Metrics.pillHeight)
+                .background(isSelected ? TitheColors.skye : Color.clear)
+                .overlay(
+                    Capsule().stroke(
+                        isSelected ? TitheColors.skye : TitheColors.creamInk.opacity(Metrics.unselectedBorderOpacity),
+                        lineWidth: 1
+                    )
+                )
+                .clipShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    enum Metrics {
+        static let nameToOptionsGap: CGFloat = 12
+        static let optionGap: CGFloat = 7
+        static let pillHeight: CGFloat = 40
+        /// `rgba(245,241,234,0.24)` — new value, not on the central ladder (nearest rungs
+        /// `.light` 0.15 / `.medium` 0.3, neither matches); same "ship the measured literal"
+        /// reasoning `TithePathCell.Metrics.unselectedLineOpacity` already established.
+        static let unselectedBorderOpacity: Double = 0.24
+    }
+}
+
+struct TitheRateRows: View {
+    struct Row {
+        let platform: String
+        let selection: AuditRatingValue?
+    }
+
+    let rows: [Row]
+    let onSelect: (String, AuditRatingValue) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.gap) {
+            ForEach(rows, id: \.platform) { row in
+                TitheRateRow(name: row.platform, selection: row.selection) { value in
+                    onSelect(row.platform, value)
+                }
+            }
+        }
+    }
+
+    enum Metrics {
+        static let gap: CGFloat = 26
+    }
+}
+
+// MARK: - RedesignAuditPlatform ("Which of these takes the most?" options)
+
+enum RedesignAuditPlatform: String, CaseIterable {
+    /// Order pinned — `screens/02-onboarding.md`'s `auditPlatforms` row: "Instagram, TikTok, X,
+    /// YouTube, Reddit."
+    case instagram, tikTok, x, youTube, reddit
+
+    var label: String {
+        switch self {
+        case .instagram: return "Instagram"
+        case .tikTok: return "TikTok"
+        case .x: return "X"
+        case .youTube: return "YouTube"
+        case .reddit: return "Reddit"
+        }
+    }
+}
+
+// MARK: - AuditCommitmentOption ("What do you want back?" options)
+
+enum AuditCommitmentOption: String, CaseIterable {
+    /// Order pinned — `screens/02-onboarding.md`'s `auditCommitments` row: "My mornings,
+    /// Evenings at home, Focus at work, Time with people."
+    case myMornings, eveningsAtHome, focusAtWork, timeWithPeople
+
+    var label: String {
+        switch self {
+        case .myMornings: return "My mornings"
+        case .eveningsAtHome: return "Evenings at home"
+        case .focusAtWork: return "Focus at work"
+        case .timeWithPeople: return "Time with people"
+        }
+    }
+
+    /// The echo phrase this option contributes to `auditNoted`'s composed sentence
+    /// (`screens/02-onboarding.md`'s own worked example: "your mornings, your evenings at home,
+    /// your focus at work and time with people"). NOT a mechanical "your " + label.lowercased()
+    /// transform — the last item in the spec's own example drops "your" ("time with people," not
+    /// "your time with people"), so this is a literal per-option lookup table, matching the
+    /// example byte-for-byte rather than deriving it.
+    var echoPhrase: String {
+        switch self {
+        case .myMornings: return "your mornings"
+        case .eveningsAtHome: return "your evenings at home"
+        case .focusAtWork: return "your focus at work"
+        case .timeWithPeople: return "time with people"
+        }
+    }
+}
+
+// MARK: - AuditEcho — the `auditNoted` sub-sentence composer
+//
+// Pure — no SwiftUI dependency — so it is pinnable without instantiating a view, per house test
+// convention (`DebugScreenRouter.resolve`, `Resolution` are the precedent this mirrors).
+enum AuditEcho {
+    /// "List joining is comma-separated with 'and' before the last item."
+    /// `[] -> ""`, `["a"] -> "a"`, `["a","b"] -> "a and b"`, `["a","b","c"] -> "a, b and c"`.
+    static func join(_ phrases: [String]) -> String {
+        guard !phrases.isEmpty else { return "" }
+        guard phrases.count > 1 else { return phrases[0] }
+        let allButLast = phrases.dropLast().joined(separator: ", ")
+        return "\(allButLast) and \(phrases.last!)"
+    }
+
+    /// "You want {…} back. Nothing is set yet. You set your own Tithe." — "If nothing was chosen
+    /// the echo clause is omitted entirely — the sub is then just 'Nothing is set yet. You set
+    /// your own Tithe.' Never render an empty echo or a placeholder."
+    static func sub(for commitments: [AuditCommitmentOption]) -> String {
+        let clause = join(commitments.map(\.echoPhrase))
+        guard !clause.isEmpty else {
+            return "Nothing is set yet. You set your own Tithe."
+        }
+        return "You want \(clause) back. Nothing is set yet. You set your own Tithe."
+    }
+}
+
+#Preview("Choice list") {
+    TitheGroundScreen(ground: .dark) {
+        TitheChoiceList(options: RedesignAuditPlatform.allCases.map(\.label), selection: .constant(["Instagram"]))
+    }
+}
+
+#Preview("Rate rows") {
+    TitheGroundScreen(ground: .dark) {
+        TitheRateRows(
+            rows: [
+                .init(platform: "Instagram", selection: .worthIt),
+                .init(platform: "TikTok", selection: nil),
+                .init(platform: "X", selection: .notWorthIt),
+            ],
+            onSelect: { _, _ in }
+        )
+    }
+}
