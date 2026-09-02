@@ -1182,8 +1182,22 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1412
+MIN_IOS_TESTS=1415
 MIN_BACKEND_TESTS=99
+# 2026-09-02 worthy-habits Task 11 gate walk, third fix round (8d0b091):
+#   controller ruling extended fix-before-gate to a pre-existing AX5 sheet-
+#   height defect the walk had disclosed but not fixed — AddHabitSheet's
+#   fixed .fraction(0.74) detent didn't grow for AX5 content, and
+#   HabitCustomView (pushed inside the same sheet) had no ScrollView of
+#   its own, so its top (and, once the AX5 field fix made it wrap, the
+#   field's own earlier lines) rendered above the sheet's visible bounds.
+#   Fixed via the house adaptive-detent convention already established by
+#   AuditCheckInView.swift:96 ([.medium, .large], grepped before adopting)
+#   plus a ScrollView + pinned-footer split mirroring AddHabitSheet's own
+#   libraryScroll/footer structure; a self-caught follow-up bumped the
+#   scroll content's bottom padding 20->100pt after an on-device check
+#   still showed the last chip crowding the footer. +3 pins. xcresulttool:
+#   1415 total (1411 passed, 4 skipped, 0 failed). Floor 1412 -> 1415.
 # 2026-09-02 worthy-habits Task 11 gate walk, self-caught regression fix
 #   (5641531): the prior AX5 field fix's bare `axis: .vertical` collapsed
 #   HabitCustomView's entry field to zero height at every content size, not
