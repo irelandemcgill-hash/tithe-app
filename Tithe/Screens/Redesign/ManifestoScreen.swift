@@ -1,0 +1,307 @@
+import SwiftUI
+
+// MARK: - ManifestoScreen
+//
+// Redesign Phase 2 (`_claude_code/screens/02-onboarding.md`, `manifesto` row — "own screen",
+// same status as `splash`/`signIn`/`permissions`: bespoke, not the shared `TitheStatementScreen`
+// shell). Router-only this phase — see `ThesisScreen.swift`'s header note for the boundary.
+//
+// GROUND TRUTH: `Tithe Prototype.dc.html` node `manifesto` — five beats, one photo each,
+// advanced by the CTA. `reference/manifesto.png` captures beat 1 (the entry state). Photography:
+// `Tithe/Assets.xcassets/manifestoRedesignBeat{1-5}-default.imagesets` — NEW imagesets, verbatim
+// copies of the prototype's own per-beat photos (see each imageset's `SOURCE.md`). Deliberately
+// NOT the shipped `manifestoBeat{1-5}-default` imagesets, which are live production assets
+// referenced by `ManifestoView.swift`/`ImagerySlot.swift` (the founder's own interim-art
+// decision, task #46) — overwriting those would change shipped visual content, forbidden by
+// this phase's router-only constraint.
+//
+// COPY MARKUP NOTE: the spec's beat strings use `|` (line break, 14pt gap) and `||` (stanza
+// break, 32pt gap) as prose shorthand for vertical layout, not literal characters the member
+// ever sees. `Copy.beats` below represents each beat as its already-split lines (still
+// byte-verbatim per line) rather than parsing those markers at runtime — the pin tests assert
+// the rendered `Text` content, which is the same requirement either way.
+struct ManifestoScreen: View {
+    var onComplete: () -> Void = {}
+
+    @State private var beatIndex: Int = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            photoLayer
+            scrimLayer
+            GrainLayer(opacity: Metrics.grainOpacity, tileSize: Metrics.grainTileSize)
+                .allowsHitTesting(false)
+
+            textBlock
+                .id(beatIndex) // forces the fade+rise transition on beat change
+
+            VStack(spacing: 0) {
+                chromeRow
+                Spacer(minLength: 0)
+                ctaBlock
+                dots
+                    .padding(.bottom, Metrics.dotsBottomPadding)
+            }
+        }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+        .animation(reduceMotion ? nil : .easeOut(duration: Metrics.crossfadeDuration), value: beatIndex)
+    }
+
+    // MARK: - Photo cross-fade
+
+    // BUG FIX (iteration 1 → 2, measured 60.75% → see phase report): `Image.scaledToFill()`
+    // inside an unconstrained `ZStack` sizes to the source image's own natural (multi-thousand-
+    // pixel) dimensions rather than the screen — with no `GeometryReader` binding the frame,
+    // the whole screen's layout ballooned to that size, showing one small zoomed-in crop and
+    // pushing the text/chrome/CTA far outside the visible viewport. Fixed by binding to the
+    // container's actual size before scaling, matching `TitheStatementScreen`'s own
+    // `photoLayer` technique exactly (see that file's `GeometryReader` + `.frame(width:height:
+    // alignment:)` + `.clipped()` pattern).
+    private var photoLayer: some View {
+        GeometryReader { geo in
+            ZStack {
+                ForEach(Array(Copy.beats.enumerated()), id: \.offset) { index, beat in
+                    Image(beat.photo)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .opacity(index == beatIndex ? 1 : 0)
+                }
+            }
+            .clipped()
+        }
+    }
+
+    private var scrimLayer: some View {
+        ZStack {
+            TitheColors.ground.opacity(Metrics.scrimOpacity)
+            LinearGradient(
+                colors: [Metrics.liftTop, Metrics.liftBottom],
+                startPoint: .bottom,
+                endPoint: .top
+            )
+            .frame(height: Metrics.liftHeight)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .offset(y: Metrics.liftTop_Y)
+        }
+        .allowsHitTesting(false)
+    }
+
+    // MARK: - Text block — "box left 35, top 84, 332×600, centered both axes"
+
+    private var textBlock: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(Copy.beats[beatIndex].segments.enumerated()), id: \.offset) { i, segment in
+                Text(segment.text)
+                    .font(Metrics.font(for: segment.weight))
+                    .tracking(Metrics.tracking)
+                    .lineSpacing(Metrics.lineSpacing)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color.white)
+                    .padding(.top, i == 0 ? 0 : segment.gapBefore)
+            }
+        }
+        .padding(.top, Metrics.textPaddingTop)
+        .padding(.horizontal, Metrics.textPaddingHorizontal)
+        .padding(.bottom, Metrics.textPaddingBottom)
+        .frame(width: Metrics.textBoxWidth, height: Metrics.textBoxHeight, alignment: .center)
+        .offset(x: Metrics.textBoxLeft - (402 - Metrics.textBoxWidth) / 2, y: Metrics.textBoxTop - (874 - Metrics.textBoxHeight) / 2)
+        .transition(
+            reduceMotion
+                ? .opacity
+                : .opacity.combined(with: .offset(y: Metrics.entryRise))
+        )
+    }
+
+    // MARK: - Chrome — back button, Skip (jumps to beat 5, not out of the manifesto)
+
+    private var chromeRow: some View {
+        HStack {
+            Button(action: { if beatIndex > 0 { beatIndex -= 1 } }) {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 20, weight: .regular))
+                    .foregroundStyle(Color.white)
+                    .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+            }
+            .accessibilityLabel("Back")
+
+            Spacer()
+
+            Button(action: { beatIndex = Copy.beats.count - 1 }) {
+                Text(Copy.skip)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheColors.flowCreamDark.opacity(Metrics.skipOpacity))
+                    .frame(height: Metrics.skipHeight)
+                    .padding(.horizontal, Metrics.skipHorizontalPadding)
+            }
+        }
+        .padding(.top, Metrics.chromeTop)
+        .padding(.horizontal, Metrics.chromeHorizontal)
+    }
+
+    // MARK: - CTA block — beats 1-4 outline "Continue"; beat 5 filled "Set the terms"
+    //
+    // COLOR DIVERGENCE (reported, not resolved): beats 1-4 want a transparent pill with a 1pt
+    // `rgba(237,231,211,0.55)` border and `#EDE7D3` ink. `TithePillButton.Style.outlineDark` —
+    // the closest existing style — actually renders `creamInk` (`#F1F1EB`) border at
+    // `TitheOpacity.light` (0.15) and full-opacity `creamInk` ink, not this exact color/alpha
+    // pair. Not resolved by adding a new `Style` case in this task (that is a primitive-contract
+    // change affecting every other call site); used as the closest match, flagged here per the
+    // honesty rule, and left to the measured diff loop to size the actual visual cost.
+    private var ctaBlock: some View {
+        TithePillButton(
+            isLastBeat ? Copy.finalCTA : Copy.continueCTA,
+            style: isLastBeat ? .primary : .outlineDark,
+            action: advance
+        )
+        .padding(.horizontal, Metrics.ctaHorizontalPadding)
+        .padding(.top, Metrics.ctaGap)
+    }
+
+    private var isLastBeat: Bool { beatIndex == Copy.beats.count - 1 }
+
+    private func advance() {
+        if isLastBeat {
+            onComplete()
+        } else {
+            beatIndex += 1
+        }
+    }
+
+    // MARK: - Dots — active 22pt wide, inactive 5pt, tappable
+
+    private var dots: some View {
+        HStack(spacing: Metrics.dotGap) {
+            ForEach(Copy.beats.indices, id: \.self) { i in
+                Capsule()
+                    .fill(Color.white.opacity(i == beatIndex ? 1 : Metrics.dotInactiveOpacity))
+                    .frame(width: i == beatIndex ? Metrics.dotActiveWidth : Metrics.dotInactiveWidth, height: Metrics.dotHeight)
+                    .onTapGesture { beatIndex = i }
+            }
+        }
+        .padding(.top, Metrics.ctaGap)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Beat \(beatIndex + 1) of \(Copy.beats.count)")
+        .accessibilityAddTraits(.isTabBar)
+    }
+
+    // MARK: - Copy (verbatim — `Tithe Prototype.dc.html`'s `case 'manifesto'`)
+
+    private enum Copy {
+        static let skip = "Skip"
+        static let continueCTA = "Continue"
+        static let finalCTA = "Set the terms"
+
+        enum Weight { case bold700, medium500, roman400 }
+        struct Segment { let text: String; let weight: Weight; let gapBefore: CGFloat }
+        struct Beat { let photo: String; let segments: [Segment] }
+
+        static let beats: [Beat] = [
+            // Beat 1 — bold throughout, single line.
+            Beat(photo: "manifestoRedesignBeat1-default", segments: [
+                .init(text: "For those who know what their attention is worth.", weight: .bold700, gapBefore: 0),
+            ]),
+            // Beat 2 — one stanza, two lines, 14pt gap.
+            Beat(photo: "manifestoRedesignBeat2-default", segments: [
+                .init(text: "The apps on your phone were not built for you.", weight: .medium500, gapBefore: 0),
+                .init(text: "They were built on you.", weight: .roman400, gapBefore: 14),
+            ]),
+            // Beat 3 — stanza 1 (one line), stanza 2 (two lines, 14pt gap), 32pt between stanzas.
+            Beat(photo: "manifestoRedesignBeat3-default", segments: [
+                .init(text: "Your attention was never free.", weight: .medium500, gapBefore: 0),
+                .init(text: "It has always created value.", weight: .roman400, gapBefore: 32),
+                .init(text: "Just rarely for you.", weight: .roman400, gapBefore: 14),
+            ]),
+            // Beat 4 — three stanzas, one line each, 32pt gaps.
+            Beat(photo: "manifestoRedesignBeat4-default", segments: [
+                .init(text: "Tithe changes that.", weight: .medium500, gapBefore: 0),
+                .init(text: "You name the price.", weight: .roman400, gapBefore: 32),
+                .init(text: "You decide where the value goes.", weight: .roman400, gapBefore: 32),
+            ]),
+            // Beat 5 — one stanza, three lines, 14pt gaps.
+            Beat(photo: "manifestoRedesignBeat5-default", segments: [
+                .init(text: "Your future.", weight: .medium500, gapBefore: 0),
+                .init(text: "Your fitness.", weight: .roman400, gapBefore: 14),
+                .init(text: "A cause you believe in.", weight: .roman400, gapBefore: 14),
+            ]),
+        ]
+    }
+
+    // MARK: - Metrics — verbatim `screens/02-onboarding.md` `manifesto` row values.
+    private enum Metrics {
+        // Text block: "box at left 35, top 84, 332 × 600 ... padding 24/10/10. Column width 312."
+        static let textBoxLeft: CGFloat = 35
+        static let textBoxTop: CGFloat = 84
+        static let textBoxWidth: CGFloat = 332
+        static let textBoxHeight: CGFloat = 600
+        static let textPaddingTop: CGFloat = 24
+        static let textPaddingHorizontal: CGFloat = 10
+        static let textPaddingBottom: CGFloat = 10
+
+        // Type: "Bold/Medium 34, line 1.10, tracking −0.03em, #FFFFFF, centered."
+        static let tracking: CGFloat = -1.02 // 34 × -0.03
+        static let lineSpacing: CGFloat = 3  // 34pt/1.10 — bundled-font leading nudge, initial value
+
+        static func font(for weight: Copy.Weight) -> Font {
+            switch weight {
+            case .bold700: return Font.custom(TitheTypography.Face.bold, size: 34, relativeTo: .title)
+            case .medium500: return Font.custom(TitheTypography.Face.medium, size: 34, relativeTo: .title)
+            case .roman400: return Font.custom(TitheTypography.Face.roman, size: 34, relativeTo: .title)
+            }
+        }
+
+        // Scrim: "0.46 opacity" flat, plus a bottom lift gradient "top 703, height 171:
+        // linear-gradient(0deg, rgba(36,41,43,0.55), rgba(24,33,36,0))."
+        static let scrimOpacity: Double = 0.46
+        static let liftTop_Y: CGFloat = 703
+        static let liftHeight: CGFloat = 171
+        static let liftTop = Color(red: 36 / 255, green: 41 / 255, blue: 43 / 255).opacity(0.55)
+        static let liftBottom = Color(red: 24 / 255, green: 33 / 255, blue: 36 / 255).opacity(0)
+
+        // Grain: "180pt, overlay, 0.14." (overlay blend not separately modeled — GrainLayer's
+        // own soft-light blend is reused; a divergence if a true `.overlay` blend mode measures
+        // differently, reported in the phase report rather than silently assumed identical.)
+        static let grainTileSize: CGFloat = 180
+        static let grainOpacity: Double = 0.14
+
+        // Chrome: back 48×48 at left16/top64; Skip at right14/top88, height48, padding0/14.
+        static let chromeTop: CGFloat = 64
+        static let chromeHorizontal: CGFloat = 16
+        static let backTapTarget: CGFloat = 48
+        static let skipHeight: CGFloat = 48
+        static let skipHorizontalPadding: CGFloat = 14
+        static let skipOpacity: Double = 0.72
+
+        // CTA block: "padding 0 35 40, gap 24."
+        static let ctaHorizontalPadding: CGFloat = 35
+        static let ctaBottomPadding: CGFloat = 40
+        static let ctaGap: CGFloat = 24
+        static let dotsBottomPadding: CGFloat = 40
+
+        // Dots: "active 22 × wide at opacity 1, inactive 5pt at 0.34."
+        static let dotActiveWidth: CGFloat = 22
+        static let dotInactiveWidth: CGFloat = 5
+        static let dotHeight: CGFloat = 5
+        static let dotInactiveOpacity: Double = 0.34
+        static let dotGap: CGFloat = 6
+
+        // Entry: "fade + 10pt rise, 440ms." Scrim/photo: "transition 320ms ease."
+        //
+        // ANIMATION-TIMING DIVERGENCE (reported, not resolved): the spec gives the photo
+        // cross-fade and the text entry two DIFFERENT durations (320ms / 440ms). This screen
+        // drives both off the single `beatIndex`-keyed `.animation()` at the ZStack level
+        // (`crossfadeDuration` below), so both currently animate at 320ms — a simplification,
+        // not a byte-accurate reproduction of the two-duration spec. Splitting them would need
+        // a second, independently-timed animation scope around just `textBlock`; not attempted
+        // this phase (static reference PNGs cannot distinguish the two durations from a single
+        // frame capture, so the pixel diff cannot catch this gap — flagged here instead).
+        static let entryRise: CGFloat = 10
+        static let crossfadeDuration: Double = 0.32
+    }
+}
+
+#Preview("manifesto") {
+    ManifestoScreen()
+}

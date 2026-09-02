@@ -27,17 +27,26 @@ struct TitheStatementScreen<Content: View>: View {
     var photo: String?
     var scrim: Scrim = .bottomUp
     var gutter: TitheGroundScreen<EmptyView>.Gutter = .standard
+    /// Crop-bias for `.scaledToFill()`. Default `.center` matches every
+    /// existing call site's prior (implicit) behavior — added Phase 2
+    /// (Onboarding) for `fork`'s own "low framing" row value
+    /// (`screens/02-onboarding.md`), which measurably needs a different
+    /// crop than a centered fill. "Add the parameter" per 03-PRIMITIVES'
+    /// own guidance, not a bypass of the primitive.
+    var photoAlignment: Alignment = .center
     @ViewBuilder var content: () -> Content
 
     init(
         photo: String?,
         scrim: Scrim = .bottomUp,
         gutter: TitheGroundScreen<EmptyView>.Gutter = .standard,
+        photoAlignment: Alignment = .center,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.photo = photo
         self.scrim = scrim
         self.gutter = gutter
+        self.photoAlignment = photoAlignment
         self.content = content
     }
 
@@ -64,10 +73,13 @@ struct TitheStatementScreen<Content: View>: View {
         // unless the screen row names a different anchor." Placeholder ground
         // until the named asset exists in the catalog.
         if let photo, UIImage(named: photo) != nil {
-            Image(photo)
-                .resizable()
-                .scaledToFill()
-                .clipped()
+            GeometryReader { geo in
+                Image(photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: photoAlignment)
+                    .clipped()
+            }
         } else {
             TitheColors.ground
         }

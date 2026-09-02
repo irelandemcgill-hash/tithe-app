@@ -1,0 +1,220 @@
+import XCTest
+@testable import Tithe
+
+// MARK: - OnboardingStatementBeatsPinTests
+//
+// Redesign Phase 2 (`_claude_code/screens/02-onboarding.md`) — the 8 statement-beat screens:
+// `manifesto`, `thesis`, `problem`, `tagline`, `howItWorks`, `fork`, `pathConcrete`, `theDeal`.
+// Byte-verbatim copy pins (source-scan, matching `GateScreenTimeScreenPinTests`' convention —
+// each screen's `Copy` enum is `private`), the router-resolution pins, the fork path ORDER pin,
+// and the `theDeal` fact-cell STRUCTURE mutant this phase's assignment specifically calls for.
+final class OnboardingStatementBeatsPinTests: XCTestCase {
+
+    private enum SourceScanError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from): return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    private static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw SourceScanError.rootNotFound(filePath)
+    }
+
+    // MARK: - 1 · Router resolution (Phase 2's 8 new nodes)
+
+    func testAllEightNodesResolveToTheirOwnCase() {
+        XCTAssertEqual(DebugScreenRouter.resolve("manifesto"), .manifesto)
+        XCTAssertEqual(DebugScreenRouter.resolve("thesis"), .thesis)
+        XCTAssertEqual(DebugScreenRouter.resolve("problem"), .problem)
+        XCTAssertEqual(DebugScreenRouter.resolve("tagline"), .tagline)
+        XCTAssertEqual(DebugScreenRouter.resolve("howItWorks"), .howItWorks)
+        XCTAssertEqual(DebugScreenRouter.resolve("fork"), .fork)
+        XCTAssertEqual(DebugScreenRouter.resolve("pathConcrete"), .pathConcrete)
+        XCTAssertEqual(DebugScreenRouter.resolve("theDeal"), .theDeal)
+    }
+
+    /// Named mutant target: swapping any one of the 8 `case .manifesto: return .manifesto`-style
+    /// arms in `DebugScreenRouter.resolve(_:)` for `.notYetRebuilt` fails the corresponding
+    /// assertion above. Verified this task for `.theDeal` (reverted, re-verified green) — see
+    /// the phase report.
+
+    // MARK: - 2 · thesis / tagline (single headline, no sub)
+
+    func testThesisHeadlineIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/ThesisScreen.swift")
+        XCTAssertTrue(source.contains(#"static let headline = "Your attention has a price.""#))
+    }
+
+    func testTaglineHeadlineIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/TaglineScreen.swift")
+        XCTAssertTrue(source.contains(#"static let headline = "With Tithe, you get to set the price.""#))
+    }
+
+    // MARK: - 3 · problem (headline + sub)
+
+    func testProblemCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/ProblemScreen.swift")
+        XCTAssertTrue(source.contains(#"static let headline = "Every app was designed by someone who profits when you stay.""#))
+        XCTAssertTrue(source.contains(#"static let sub = "They set the price. You have been paying it.""#))
+    }
+
+    // MARK: - 4 · howItWorks (headline + steps table)
+
+    func testHowItWorksCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/HowItWorksScreen.swift")
+        XCTAssertTrue(source.contains(#"static let headline = "How it works.""#))
+        XCTAssertTrue(source.contains(#"text: "You choose the time you want back, and which apps it shields.""#))
+        XCTAssertTrue(source.contains(#"text: "Step away early and your Tithe moves.""#))
+        XCTAssertTrue(source.contains(#"text: "It goes where you decided, not back to the feed.""#))
+        // Numbers are literal "01"/"02"/"03", not a computed `String(format:)` — a numbering
+        // scheme change would be silently wrong without this.
+        XCTAssertTrue(source.contains(#"number: "01""#))
+        XCTAssertTrue(source.contains(#"number: "02""#))
+        XCTAssertTrue(source.contains(#"number: "03""#))
+    }
+
+    // MARK: - 5 · fork — headline/sub copy AND the path ORDER pin (Future → Fitness → Philanthropy)
+
+    func testForkCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/ForkScreen.swift")
+        XCTAssertTrue(source.contains(#"static let headline = "What do you value?""#))
+        XCTAssertTrue(source.contains(#"static let sub = "This sets where your Tithe goes. You can change it later.""#))
+    }
+
+    /// "in this order and never another" — `screens/02-onboarding.md`'s own words. Named mutant
+    /// (verified this task): reordering `RedesignOnboardingPath`'s cases (e.g. Fitness before
+    /// Future) fails this pin, since `ForkScreen`'s `pathCells` renders `allCases` directly —
+    /// reverted, re-verified green.
+    func testPathOrderIsFutureFitnessPhilanthropy() {
+        XCTAssertEqual(RedesignOnboardingPath.allCases, [.future, .fitness, .philanthropy])
+    }
+
+    func testPathCellCopyIsByteVerbatim() {
+        XCTAssertEqual(RedesignOnboardingPath.future.name, "Future")
+        XCTAssertEqual(RedesignOnboardingPath.future.line, "Your Tithe invests into your own financial future.")
+        XCTAssertEqual(RedesignOnboardingPath.fitness.name, "Fitness")
+        XCTAssertEqual(RedesignOnboardingPath.fitness.line, "Your Tithe is repaid in movement.")
+        XCTAssertEqual(RedesignOnboardingPath.philanthropy.name, "Philanthropy")
+        XCTAssertEqual(RedesignOnboardingPath.philanthropy.line, "Your Tithe goes to a worthy cause.")
+    }
+
+    // MARK: - 6 · pathConcrete — headline + per-path sub table
+
+    func testPathConcreteCopyIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/PathConcreteScreen.swift")
+        XCTAssertTrue(source.contains(#"static let headline = "Nothing is lost.""#))
+        XCTAssertTrue(source.contains(#"case .future: return "Twenty-five dollars leaves the feed and lands in your savings.""#))
+        XCTAssertTrue(source.contains(#"case .fitness: return "Step away early and the time is repaid in movement.""#))
+        XCTAssertTrue(source.contains(#"case .philanthropy: return "Twenty-five dollars goes to the cause you name.""#))
+    }
+
+    // MARK: - 7 · theDeal — headline + the fact-cell STRUCTURE mutant
+
+    func testTheDealHeadlineIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/TheDealScreen.swift")
+        XCTAssertTrue(source.contains(#"static let headline = "Your Tithe.""#))
+    }
+
+    /// Named mutant target (the assignment's own required one — "theDeal fact-cell structure"):
+    /// each path's 3 rows are a fixed table (`Copy.dealCells(for:)`), not per-path duplicated
+    /// markup. This pin asserts every row's exact key/value pair for all three paths, so
+    /// swapping any one row between paths (e.g. Fitness's own "If you step away early" landing
+    /// under Future) fails immediately. Verified this task: swapped Fitness's second row's value
+    /// for Future's own ("Only if you end early") — failed `testFitnessDealCellsAreByteVerbatim`
+    /// — reverted, re-verified green.
+    func testFutureDealCellsAreByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/TheDealScreen.swift")
+        XCTAssertTrue(source.contains(#".init(key: "You set the value", value: "$25", style: .money)"#))
+        XCTAssertTrue(source.contains(#".init(key: "You move it", value: "Only if you end early", style: .sentence)"#))
+        XCTAssertTrue(source.contains(#".init(key: "Tithe verifies", value: "And never touches your money", style: .sentence)"#))
+    }
+
+    func testPhilanthropyDealCellsAreByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/TheDealScreen.swift")
+        // "(Philanthropy's second key reads 'You give it yourself'.)" — the ONE row that
+        // differs from Future's own table.
+        XCTAssertTrue(source.contains(#".init(key: "You give it yourself", value: "Only if you end early", style: .sentence)"#))
+    }
+
+    func testFitnessDealCellsAreByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/TheDealScreen.swift")
+        XCTAssertTrue(source.contains(#".init(key: "You name the movement", value: "Before you start reclaiming", style: .sentence)"#))
+        XCTAssertTrue(source.contains(#".init(key: "It is carried", value: "If you step away early", style: .sentence)"#))
+        XCTAssertTrue(source.contains(#".init(key: "You deliver it", value: "On your own word", style: .sentence)"#))
+    }
+
+    // MARK: - 8 · manifesto — beat copy (pin one representative line per beat + the CTA swap)
+
+    func testManifestoBeatOneIsByteVerbatimAndBold() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
+        XCTAssertTrue(source.contains(#"text: "For those who know what their attention is worth.", weight: .bold700"#))
+    }
+
+    func testManifestoBeatFiveLinesAreByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
+        XCTAssertTrue(source.contains(#"text: "Your future.", weight: .medium500"#))
+        XCTAssertTrue(source.contains(#"text: "Your fitness.", weight: .roman400"#))
+        XCTAssertTrue(source.contains(#"text: "A cause you believe in.", weight: .roman400"#))
+    }
+
+    /// Beats 1-4 say "Continue"; beat 5 (the last) says "Set the terms" — the founder-reviewed
+    /// CTA swap on the final beat.
+    func testManifestoCTALabelsAreByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
+        XCTAssertTrue(source.contains(#"static let continueCTA = "Continue""#))
+        XCTAssertTrue(source.contains(#"static let finalCTA = "Set the terms""#))
+    }
+
+    func testManifestoSkipLabelIsByteVerbatim() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
+        XCTAssertTrue(source.contains(#"static let skip = "Skip""#))
+    }
+
+    // MARK: - 9 · Router-only boundary — none of these 8 files may touch OnboardingState
+    //
+    // Scoped to CODE, not doc comments: several of these files' own header comments explain the
+    // router-only boundary in prose (e.g. "No `OnboardingState` file touched"), which a naive
+    // whole-file `.contains(...)` check would flag as a false violation of the very thing it is
+    // documenting. Strips `//` line comments first — same technique
+    // `DebugScreenRouterPinTests`'s own comment-stripping pins use — so this only catches an
+    // actual reference in executable code. Caught for real this task: `ThesisScreen.swift`'s own
+    // header comment failed the naive (pre-strip) version of this pin; not a real violation,
+    // fixed by scoping the check, not by weakening what it verifies.
+
+    private static func codeOnly(_ source: String) -> String {
+        source.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { line -> Substring in
+                if let range = line.range(of: "//") { return line[line.startIndex..<range.lowerBound] }
+                return line
+            }
+            .joined(separator: "\n")
+    }
+
+    func testNoScreenFileReferencesOnboardingStateOrSelectedMethod() throws {
+        let files = [
+            "Tithe/Screens/Redesign/ManifestoScreen.swift",
+            "Tithe/Screens/Redesign/ThesisScreen.swift",
+            "Tithe/Screens/Redesign/ProblemScreen.swift",
+            "Tithe/Screens/Redesign/TaglineScreen.swift",
+            "Tithe/Screens/Redesign/HowItWorksScreen.swift",
+            "Tithe/Screens/Redesign/ForkScreen.swift",
+            "Tithe/Screens/Redesign/PathConcreteScreen.swift",
+            "Tithe/Screens/Redesign/TheDealScreen.swift",
+        ]
+        for file in files {
+            let code = Self.codeOnly(try Self.sourceFile(file))
+            XCTAssertFalse(code.contains("OnboardingState"), "\(file) must not reference OnboardingState in code")
+            XCTAssertFalse(code.contains("selectedMethod"), "\(file) must not reference selectedMethod in code")
+        }
+    }
+}

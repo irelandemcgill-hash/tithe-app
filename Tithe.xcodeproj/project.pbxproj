@@ -379,6 +379,16 @@
 		DBGRBF01 /* DebugScreenRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBGRFR01 /* DebugScreenRouter.swift */; };
 		DBGFBF01 /* ScreenFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBGFFR01 /* ScreenFixtures.swift */; };
 		DBGTBF01 /* DebugScreenRouterPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBGTFR01 /* DebugScreenRouterPinTests.swift */; };
+		P2ACBBF1 /* OnboardingContentBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2ACBFR1 /* OnboardingContentBlocks.swift */; };
+		P2AMANBF /* ManifestoScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2AMANFR /* ManifestoScreen.swift */; };
+		P2ATHSBF /* ThesisScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2ATHSFR /* ThesisScreen.swift */; };
+		P2APRBBF /* ProblemScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2APRBFR /* ProblemScreen.swift */; };
+		P2ATAGBF /* TaglineScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2ATAGFR /* TaglineScreen.swift */; };
+		P2AHIWBF /* HowItWorksScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2AHIWFR /* HowItWorksScreen.swift */; };
+		P2AFRKBF /* ForkScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2AFRKFR /* ForkScreen.swift */; };
+		P2APCNBF /* PathConcreteScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2APCNFR /* PathConcreteScreen.swift */; };
+		P2ADELBF /* TheDealScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2ADELFR /* TheDealScreen.swift */; };
+		P2ATSTBF /* OnboardingStatementBeatsPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2ATSTFR /* OnboardingStatementBeatsPinTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -813,6 +823,16 @@
 		GTSCTSFR /* GateScreenTimeScreenPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GateScreenTimeScreenPinTests.swift; path = TitheTests/GateScreenTimeScreenPinTests.swift; sourceTree = SOURCE_ROOT; };
 		DBGRFR01 /* DebugScreenRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DebugScreenRouter.swift; path = Tithe/Debug/DebugScreenRouter.swift; sourceTree = SOURCE_ROOT; };
 		DBGFFR01 /* ScreenFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScreenFixtures.swift; path = Tithe/Debug/ScreenFixtures.swift; sourceTree = SOURCE_ROOT; };
+		P2ACBFR1 /* OnboardingContentBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingContentBlocks.swift; path = Tithe/Components/Redesign/OnboardingContentBlocks.swift; sourceTree = SOURCE_ROOT; };
+		P2AMANFR /* ManifestoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ManifestoScreen.swift; path = Tithe/Screens/Redesign/ManifestoScreen.swift; sourceTree = SOURCE_ROOT; };
+		P2ATHSFR /* ThesisScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ThesisScreen.swift; path = Tithe/Screens/Redesign/ThesisScreen.swift; sourceTree = SOURCE_ROOT; };
+		P2APRBFR /* ProblemScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ProblemScreen.swift; path = Tithe/Screens/Redesign/ProblemScreen.swift; sourceTree = SOURCE_ROOT; };
+		P2ATAGFR /* TaglineScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TaglineScreen.swift; path = Tithe/Screens/Redesign/TaglineScreen.swift; sourceTree = SOURCE_ROOT; };
+		P2AHIWFR /* HowItWorksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HowItWorksScreen.swift; path = Tithe/Screens/Redesign/HowItWorksScreen.swift; sourceTree = SOURCE_ROOT; };
+		P2AFRKFR /* ForkScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ForkScreen.swift; path = Tithe/Screens/Redesign/ForkScreen.swift; sourceTree = SOURCE_ROOT; };
+		P2APCNFR /* PathConcreteScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PathConcreteScreen.swift; path = Tithe/Screens/Redesign/PathConcreteScreen.swift; sourceTree = SOURCE_ROOT; };
+		P2ADELFR /* TheDealScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TheDealScreen.swift; path = Tithe/Screens/Redesign/TheDealScreen.swift; sourceTree = SOURCE_ROOT; };
+		P2ATSTFR /* OnboardingStatementBeatsPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingStatementBeatsPinTests.swift; path = TitheTests/OnboardingStatementBeatsPinTests.swift; sourceTree = SOURCE_ROOT; };
 		DBGTFR01 /* DebugScreenRouterPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DebugScreenRouterPinTests.swift; path = TitheTests/DebugScreenRouterPinTests.swift; sourceTree = SOURCE_ROOT; };
 		RDSNPTFR /* TithePrimitivesPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TithePrimitivesPinTests.swift; path = TitheTests/TithePrimitivesPinTests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -1096,6 +1116,14 @@
 			children = (
 				HMIDSCFR /* HomeIdleScreen.swift */,
 				GTSCSCFR /* GateScreenTimeScreen.swift */,
+				P2AMANFR /* ManifestoScreen.swift */,
+				P2ATHSFR /* ThesisScreen.swift */,
+				P2APRBFR /* ProblemScreen.swift */,
+				P2ATAGFR /* TaglineScreen.swift */,
+				P2AHIWFR /* HowItWorksScreen.swift */,
+				P2AFRKFR /* ForkScreen.swift */,
+				P2APCNFR /* PathConcreteScreen.swift */,
+				P2ADELFR /* TheDealScreen.swift */,
 			);
 			name = Redesign;
 			path = Redesign;
@@ -1380,6 +1408,7 @@
 				DBGTFR01 /* DebugScreenRouterPinTests.swift */,
 				HMIDTSFR /* HomeIdleScreenPinTests.swift */,
 				GTSCTSFR /* GateScreenTimeScreenPinTests.swift */,
+				P2ATSTFR /* OnboardingStatementBeatsPinTests.swift */,
 				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
 				C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
@@ -1461,6 +1490,7 @@
 				RDSNDSFR /* TitheDecisionScreen.swift */,
 				RDSNTSFR /* TitheTermsSheet.swift */,
 				RDSNTBFR /* TitheTabBar.swift */,
+				P2ACBFR1 /* OnboardingContentBlocks.swift */,
 			);
 			name = Redesign;
 			path = Redesign;
@@ -2005,6 +2035,15 @@
 				RDSNTBBF /* TitheTabBar.swift in Sources */,
 				HMIDSCBF /* HomeIdleScreen.swift in Sources */,
 				GTSCSCBF /* GateScreenTimeScreen.swift in Sources */,
+				P2ACBBF1 /* OnboardingContentBlocks.swift in Sources */,
+				P2AMANBF /* ManifestoScreen.swift in Sources */,
+				P2ATHSBF /* ThesisScreen.swift in Sources */,
+				P2APRBBF /* ProblemScreen.swift in Sources */,
+				P2ATAGBF /* TaglineScreen.swift in Sources */,
+				P2AHIWBF /* HowItWorksScreen.swift in Sources */,
+				P2AFRKBF /* ForkScreen.swift in Sources */,
+				P2APCNBF /* PathConcreteScreen.swift in Sources */,
+				P2ADELBF /* TheDealScreen.swift in Sources */,
 				DBGRBF01 /* DebugScreenRouter.swift in Sources */,
 				DBGFBF01 /* ScreenFixtures.swift in Sources */,
 			);
@@ -2130,6 +2169,7 @@
 				DBGTBF01 /* DebugScreenRouterPinTests.swift in Sources */,
 				HMIDTSBF /* HomeIdleScreenPinTests.swift in Sources */,
 				GTSCTSBF /* GateScreenTimeScreenPinTests.swift in Sources */,
+				P2ATSTBF /* OnboardingStatementBeatsPinTests.swift in Sources */,
 				D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */,
 				D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,

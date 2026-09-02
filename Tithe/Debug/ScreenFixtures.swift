@@ -47,6 +47,11 @@ enum ScreenFixtures {
     static let fitnessStepTarget = 1_500
     static let fitnessStepTargetLabel = "1,500 steps"
 
+    /// The `fork`-chosen path, for `pathConcrete`/`theDeal`'s own router-only calibration
+    /// builds (Phase 2). Defaults to `.future`, consistent with `futureAmountLabel` ("$25") above
+    /// — the same path the rest of this fixture file already assumes.
+    static let redesignPath: RedesignOnboardingPath = .future
+
     /// An hours+minutes pair with the prototypes' literal "NNh NNm" formatting, shared by the
     /// two duration fixtures above rather than each carrying its own raw Int pair.
     struct HoursMinutes: Equatable {

@@ -121,21 +121,24 @@ struct TitheGroundScreen<Content: View>: View {
 /// shares this same grain layer per `00-SHELL.md`'s shared layer stack.
 struct GrainLayer: View {
     let opacity: Double
+    /// Tile edge length. Default 160pt matches 00-SHELL's general grain layer; `manifesto`
+    /// (Phase 2, its own bespoke screen) specifies 180pt for this exact same asset — added as a
+    /// parameter (default preserves every existing call site's behavior) rather than a second
+    /// copy of this view, per the "add the parameter" guidance `03-PRIMITIVES.md` already
+    /// established for `TitheHeroFigure`'s `labelGap`.
+    var tileSize: CGFloat = TitheGroundScreen<EmptyView>.Metrics.grainTileSize
 
     var body: some View {
         GeometryReader { geo in
-            let columns = max(1, Int(ceil(geo.size.width / TitheGroundScreen<EmptyView>.Metrics.grainTileSize)))
-            let rows = max(1, Int(ceil(geo.size.height / TitheGroundScreen<EmptyView>.Metrics.grainTileSize)))
+            let columns = max(1, Int(ceil(geo.size.width / tileSize)))
+            let rows = max(1, Int(ceil(geo.size.height / tileSize)))
             VStack(spacing: 0) {
                 ForEach(0..<rows, id: \.self) { _ in
                     HStack(spacing: 0) {
                         ForEach(0..<columns, id: \.self) { _ in
                             Image("SuedeGrain")
                                 .resizable()
-                                .frame(
-                                    width: TitheGroundScreen<EmptyView>.Metrics.grainTileSize,
-                                    height: TitheGroundScreen<EmptyView>.Metrics.grainTileSize
-                                )
+                                .frame(width: tileSize, height: tileSize)
                         }
                     }
                 }

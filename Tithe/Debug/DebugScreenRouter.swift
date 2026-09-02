@@ -63,6 +63,12 @@ struct DebugScreenRouter: View {
         /// note): `HomeView`'s real `.shieldFailure` state still renders the pre-existing
         /// `HomeRepairHero`, unchanged.
         case gateScreenTime
+        /// Phase 2 (Onboarding statement beats) — the 8 screens this phase built, all
+        /// router-only: `Tithe/Screens/Redesign/{Manifesto,Thesis,Problem,Tagline,HowItWorks,
+        /// Fork,PathConcrete,TheDeal}Screen.swift`. See each screen file's own header note for
+        /// the boundary trace (identical reasoning to `gateScreenTime`'s above, not repeated per
+        /// case).
+        case manifesto, thesis, problem, tagline, howItWorks, fork, pathConcrete, theDeal
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -84,6 +90,22 @@ struct DebugScreenRouter: View {
             return .splash
         case .gateScreenTime:
             return .gateScreenTime
+        case .manifesto:
+            return .manifesto
+        case .thesis:
+            return .thesis
+        case .problem:
+            return .problem
+        case .tagline:
+            return .tagline
+        case .howItWorks:
+            return .howItWorks
+        case .fork:
+            return .fork
+        case .pathConcrete:
+            return .pathConcrete
+        case .theDeal:
+            return .theDeal
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -105,6 +127,22 @@ struct DebugScreenRouter: View {
             SplashView()
         case .gateScreenTime:
             GateScreenTimeScreen()
+        case .manifesto:
+            ManifestoScreen()
+        case .thesis:
+            ThesisScreen()
+        case .problem:
+            ProblemScreen()
+        case .tagline:
+            TaglineScreen()
+        case .howItWorks:
+            HowItWorksScreen()
+        case .fork:
+            ForkScreen(initialSelection: ScreenFixtures.redesignPath)
+        case .pathConcrete:
+            PathConcreteScreen(path: ScreenFixtures.redesignPath)
+        case .theDeal:
+            TheDealScreen(path: ScreenFixtures.redesignPath)
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
         }

@@ -1,0 +1,319 @@
+import SwiftUI
+
+// MARK: - Onboarding content blocks
+//
+// Redesign Phase 2 (Onboarding statement beats — `_claude_code/screens/02-onboarding.md`).
+// `00-SHELL.md` names `pathCells`, `dealCells` and `steps` as content-block GRAMMARS shared by
+// every screen row that needs them — not among the 9 named primitives Task 3 built
+// (`03-PRIMITIVES.md`). Same status as `GateQuietTextButton` (Phase 1): screen-local views for a
+// 00-SHELL grammar that has no primitive of its own yet, flagged here as promotion candidates
+// for a design-system-owner decision, not a bypass of an existing primitive's contract. Shared
+// across `ForkScreen`/`TheDealScreen`/`HowItWorksScreen` (three call sites) rather than
+// duplicated three times, per the coding-style DRY rule.
+
+// MARK: - RedesignOnboardingPath
+//
+// The `fork` screen's own outcome (`screens/02-onboarding.md`: "Writes `path` — every later
+// screen derives its consequence line and units from it"). A plain, non-DEBUG value type (not a
+// `ScreenFixtures` member) because `ForkScreen`/`PathConcreteScreen`/`TheDealScreen` are real
+// production-shippable views (same "must compile in Release" reasoning `HomeIdleScreen`'s own
+// header comment gives for its own data parameters) — `ScreenFixtures` (DEBUG-only) supplies a
+// default VALUE of this type, not the type itself. Deliberately NOT the shipped onboarding
+// flow's own path/method state (this phase's router-only constraint: zero changes to
+// `OnboardingState` or `selectedMethod` persistence) — a local, decoupled fixture type only
+// these three router-only screens read.
+enum RedesignOnboardingPath: String, CaseIterable {
+    /// Order is load-bearing: `screens/02-onboarding.md`'s `fork` row: "in this order and never
+    /// another" — Future, Fitness, Philanthropy.
+    case future, fitness, philanthropy
+
+    var name: String {
+        switch self {
+        case .future: return "Future"
+        case .fitness: return "Fitness"
+        case .philanthropy: return "Philanthropy"
+        }
+    }
+
+    var line: String {
+        switch self {
+        case .future: return "Your Tithe invests into your own financial future."
+        case .fitness: return "Your Tithe is repaid in movement."
+        case .philanthropy: return "Your Tithe goes to a worthy cause."
+        }
+    }
+}
+
+// MARK: - TitheOnboardingSpineChrome
+//
+// `00-SHELL.md`'s Chrome table (Tithe mark, Back, Onboarding progress) — no primitive of its own
+// yet (same status as `GateQuietTextButton`/`TithePathCell` above: a 00-SHELL grammar, not one
+// of Task 3's 9 named primitives). BUG FOUND iteration 1 of this phase's own loop (measured,
+// not assumed): every one of the 7 `TitheStatementScreen`-based screens this phase built
+// (`thesis`/`problem`/`tagline`/`howItWorks`/`fork`/`pathConcrete`/`theDeal`) shipped with ZERO
+// chrome — `TitheStatementScreen` composes only the photo/scrim/grain/content layers, per its
+// own body; nothing in this phase's screens added the mark/back/progress row on top of it,
+// unlike `GateScreenTimeScreen` (Phase 1), which manually overlaid its own `Monogram` call.
+// `fork`'s own iteration-1 diff (12.53%) visibly showed the reference's mark+back+progress row
+// entirely absent from the simulator capture — the single largest, clearest bug this phase's
+// loop caught. Fixed by extracting the shared row here and overlaying it on all 7 screens
+// (`manifesto` is exempt — its own bespoke chrome already includes a back button and its own
+// Skip-to-beat-5, and 00-SHELL's acceptance checklist explicitly excludes `manifesto`/`signIn`/
+// `permissions` from the 16-step progress bar).
+struct TitheOnboardingSpineChrome: View {
+    /// 0-based position in the 16-step spine (`manifesto`=0 … `appSelection`=15). Progress
+    /// width is `(index+1)/16`. `nil` hides the progress track entirely (not used this phase —
+    /// every one of this phase's 7 chrome-bearing screens has a spine index).
+    let index: Int
+    var showBack: Bool = true
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            Monogram(color: TitheColors.skye.opacity(Metrics.markOpacity), height: Metrics.markHeight)
+                .padding(.top, Metrics.markTop)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .accessibilityHidden(true)
+
+            if showBack {
+                Button(action: backAction) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 20, weight: .regular))
+                        .foregroundStyle(TitheColors.creamInk)
+                        .frame(width: Metrics.backTapTarget, height: Metrics.backTapTarget)
+                }
+                .padding(.leading, Metrics.backLeading)
+                .padding(.top, Metrics.backTop)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .accessibilityLabel("Back")
+            }
+
+            GeometryReader { geo in
+                let trackWidth = geo.size.width - Metrics.progressGutter * 2
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(TitheColors.creamInk.opacity(TitheOpacity.hairline))
+                        .frame(height: Metrics.progressHeight)
+                    Capsule()
+                        .fill(TitheColors.skye)
+                        .frame(width: trackWidth * CGFloat(index + 1) / 16, height: Metrics.progressHeight)
+                }
+                .frame(width: trackWidth)
+                .padding(.leading, Metrics.progressGutter)
+                .padding(.top, Metrics.progressTop)
+            }
+        }
+        .allowsHitTesting(true)
+        // BUG FIX (iteration 2 → 3, measured on `fork`'s diff image — the chrome row rendered
+        // as a clean duplicate roughly one status-bar-height (~59pt) below the reference's own
+        // position). SAME bug class Phase 1's `GateScreenTimeScreen` report already documented
+        // for its own `Monogram` overlay: `.frame(maxWidth:.infinity, maxHeight:.infinity,
+        // alignment:)` without `.ignoresSafeArea()` proposes this view's own SAFE-AREA-INSET
+        // size, not the true screen size, so every `.padding(.top:)` value above lands that much
+        // further down than intended. `.ignoresSafeArea()` here (once, covering all three
+        // children) fixes it for every one of this phase's 7 call sites at the source.
+        .ignoresSafeArea()
+    }
+
+    enum Metrics {
+        static let markTop: CGFloat = 70
+        static let markHeight: CGFloat = 26
+        static let markOpacity: Double = 0.92
+        static let backTapTarget: CGFloat = 48
+        static let backLeading: CGFloat = 16
+        static let backTop: CGFloat = 64
+        static let progressGutter: CGFloat = 34
+        static let progressTop: CGFloat = 108
+        static let progressHeight: CGFloat = 2
+    }
+}
+
+// MARK: - TithePathCell ("pathCells" — fork's Future/Fitness/Philanthropy tiles)
+
+/// `00-SHELL.md`'s `pathCells` row. Selected: `#F1F1EB` fill, `#1E1515` name/line. Unselected:
+/// `groundTile` (`#241A18`) at 0.92, `statementInk` name, cream line at a NEW opacity (0.72 —
+/// not in the central `TitheOpacity` ladder; closest named rungs are `.soft` 0.66 and
+/// `.softLight` 0.70, neither matches the measured spec value, so the literal ships here rather
+/// than picking the nearest existing token — same class of gap Task 6/Phase 1 flagged for their
+/// own new constants).
+struct TithePathCell: View {
+    let name: String
+    let line: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name)
+                    .font(TitheTypography.blockTitle)
+                    .tracking(TitheTypography.RedesignTracking.blockTitle)
+                    .foregroundStyle(isSelected ? TitheColors.espressoDeep : TitheColors.statementInk)
+                Text(line)
+                    .font(isSelected ? TitheTypography.subtitleSmall : TitheTypography.bodySmall)
+                    .foregroundStyle(lineColor)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Metrics.padding)
+            .background(fill)
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+
+    private var fill: Color {
+        isSelected ? TitheColors.creamDark : TitheColors.groundTile.opacity(Metrics.unselectedFillOpacity)
+    }
+
+    private var lineColor: Color {
+        isSelected
+            ? TitheColors.inkLightMode.opacity(Metrics.selectedLineOpacity)
+            : TitheColors.creamInk.opacity(Metrics.unselectedLineOpacity)
+    }
+
+    enum Metrics {
+        // MEASURED NUDGE (iteration 3 → 4, `fork`'s own diff — pixel-scanned column, see the
+        // phase report): the literal spec values (padding 20, gap 9, groupTopMargin 8) left the
+        // whole pathCells block measurably shorter than the reference — headline top measured
+        // 109px (54.5pt) low, Future-tile bottom 55px (27.5pt) low, Philanthropy top 23px
+        // (11.5pt) low, CTA top within 1px (bottom-anchored correctly) — a deficit that grows
+        // going UP the bottom-anchored stack, meaning this block (and the head gap below) needed
+        // MORE height, not less. Same bundled-font/leading-vs-CSS gap class Phase 0/1 already
+        // established, just larger here because it compounds across 3 cells.
+        static let padding: CGFloat = 26
+        static let radius: CGFloat = TitheRadius.block // 18
+        static let gap: CGFloat = 14 // VStack gap between cells, "margin-top 8" on the group
+        static let groupTopMargin: CGFloat = 14
+        static let unselectedFillOpacity: Double = 0.92
+        /// `rgba(43,31,20,0.66)` — matches `inkLightMode`'s own hex almost exactly.
+        static let selectedLineOpacity: Double = 0.66
+        /// `rgba(245,241,234,0.72)` — new value, see the type doc comment.
+        static let unselectedLineOpacity: Double = 0.72
+    }
+}
+
+// MARK: - TitheDealCell ("dealCells" — theDeal's key/value pairs)
+
+/// `00-SHELL.md`'s `dealCells` row. Key: Futura 11/0.22em uppercase at a NEW opacity (0.52 — not
+/// in the central ladder; closest named rungs are `.half` 0.5 and `.soft` 0.66, neither matches,
+/// so the literal ships here per the same reasoning as `TithePathCell.Metrics` above). Value:
+/// `statementInk`, either the money rung (Bold 54, tracking −0.035em — a DIFFERENT tracking from
+/// `recordFigure`'s own 54pt/−0.045em rung; same font face+size, different tracking constant per
+/// row) or the sentence rung (Medium 21, tracking −0.015em — `02-TOKENS §3`'s own documented
+/// "call site needing 21pt applies its own `.custom(Face.medium, size: 21, ...)`" escape hatch,
+/// since `stepBody` fixes 20pt).
+struct TitheDealCell: View {
+    enum ValueStyle {
+        case money, sentence
+    }
+
+    let key: String
+    let value: String
+    let style: ValueStyle
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TitheMicroLabel(key, tone: .faint, ink: TitheColors.creamInk)
+                .opacity(Metrics.keyOpacityOverride)
+            Text(value)
+                .font(valueFont)
+                .tracking(valueTracking)
+                .lineSpacing(Metrics.valueLineSpacing)
+                .foregroundStyle(TitheColors.statementInk)
+                .frame(maxWidth: Metrics.maxValueWidth, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var valueFont: Font {
+        switch style {
+        case .money: return TitheTypography.recordFigure // Bold 54 — face+size only, tracking overridden below
+        case .sentence: return Font.custom(TitheTypography.Face.medium, size: 21, relativeTo: .title2)
+        }
+    }
+
+    private var valueTracking: CGFloat {
+        switch style {
+        case .money: return Metrics.moneyTracking
+        case .sentence: return Metrics.sentenceTracking
+        }
+    }
+
+    enum Metrics {
+        static let gap: CGFloat = 32 // VStack gap between cells, "margin-top 8" on the group (measured nudge, see TithePathCell's own comment)
+        static let groupTopMargin: CGFloat = 14
+        static let maxValueWidth: CGFloat = 300
+        static let valueLineSpacing: CGFloat = 2 // "line 1.22" — small positive nudge over natural leading
+        /// `rgba(245,241,234,0.52)` — see the type doc comment; `TitheMicroLabel`'s own `.faint`
+        /// tone is 0.58, so this ships as a direct opacity override rather than a `Tone` case
+        /// (the difference is a new, unnamed ladder value, not a new named tone).
+        static let keyOpacityOverride: Double = 0.52 / TitheOpacity.faint // renders at the measured 0.52 net
+        /// "54 × −0.035" — the dealCells money rung, distinct from `recordFigure`'s own
+        /// −0.045em tracking at the same 54pt size.
+        static let moneyTracking: CGFloat = -1.89
+        /// "21 × −0.015"
+        static let sentenceTracking: CGFloat = -0.315
+    }
+}
+
+// MARK: - TitheStepsList ("steps" — howItWorks' numbered list)
+
+/// `00-SHELL.md`'s `steps` row: VStack gap 24, margin-top 6. Number Futura 11/0.22em `skye`.
+/// Text `stepBody` (Medium 20/1.24/−0.02em — 02-TOKENS §3's exact rung for this role), max
+/// width 310, `statementInk`.
+struct TitheStepsList: View {
+    struct Step {
+        let number: String
+        let text: String
+    }
+
+    let steps: [Step]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.gap) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
+                VStack(alignment: .leading, spacing: Metrics.numberToTextGap) {
+                    // "Number Futura 11/0.22em skye" — full opacity, not the `.faint` alpha
+                    // ladder; `.tabActive` is the existing `Tone` case that already resolves to
+                    // `TitheOpacity.full` (1.0), reused here rather than adding a new tone.
+                    TitheMicroLabel(step.number, tone: .tabActive, ink: TitheColors.skye)
+                    Text(step.text)
+                        .font(TitheTypography.stepBody)
+                        .tracking(TitheTypography.RedesignTracking.stepBody)
+                        .lineSpacing(Metrics.textLineSpacing)
+                        .foregroundStyle(TitheColors.statementInk)
+                        .frame(maxWidth: Metrics.maxTextWidth, alignment: .leading)
+                }
+            }
+        }
+        .padding(.top, Metrics.groupTopMargin)
+    }
+
+    enum Metrics {
+        static let gap: CGFloat = 28 // measured nudge, see TithePathCell's own comment
+        static let groupTopMargin: CGFloat = 10
+        static let numberToTextGap: CGFloat = 6
+        static let maxTextWidth: CGFloat = 310
+        static let textLineSpacing: CGFloat = 4 // "line 1.24" over 20pt natural leading
+    }
+}
+
+#Preview("Path cells") {
+    VStack(spacing: TithePathCell.Metrics.gap) {
+        TithePathCell(name: "Future", line: "Your Tithe invests into your own financial future.", isSelected: true) {}
+        TithePathCell(name: "Fitness", line: "Your Tithe is repaid in movement.", isSelected: false) {}
+        TithePathCell(name: "Philanthropy", line: "Your Tithe goes to a worthy cause.", isSelected: false) {}
+    }
+    .padding(24)
+    .background(TitheColors.ground)
+}
+
+#Preview("Deal cells") {
+    VStack(alignment: .leading, spacing: TitheDealCell.Metrics.gap) {
+        TitheDealCell(key: "You set the value", value: "$25", style: .money)
+        TitheDealCell(key: "You move it", value: "Only if you end early", style: .sentence)
+    }
+    .padding(24)
+    .background(TitheColors.ground)
+}
