@@ -84,6 +84,18 @@ final class OnboardingFinalScreensPinTests: XCTestCase {
         XCTAssertTrue(source.contains("private var primaryPanelCTA: some View {\n        Button(action: {}) {"))
     }
 
+    /// 2026-09-02 fix — the photo crop is now derived from the prototype's own pan-tool
+    /// formula (`signin-crop-diagnosis.md` §2), not eyeballed. Named mutant target: reverting
+    /// `photoDisplayWidth` to the old empirical `1206 * 1.55` (the ~41% over-zoomed value this
+    /// fix replaced) must fail this pin.
+    func testSignInPhotoCropMatchesTheDerivedPanFormula() throws {
+        let source = try Self.sourceFile("Tithe/Screens/Redesign/SignInScreen.swift")
+        XCTAssertTrue(source.contains("static let photoDisplayWidth: CGFloat = 1206 * 874.0 / 798.0"))
+        XCTAssertTrue(source.contains("static let photoDisplayHeight: CGFloat = 874"))
+        XCTAssertTrue(source.contains("static let photoOffsetX: CGFloat = 260.791583797"))
+        XCTAssertTrue(source.contains("static let photoOffsetY: CGFloat = 0"))
+    }
+
     // MARK: - 3 · permissions — byte-verbatim copy pins, per step
 
     func testPermissionsScreenTimeCopyIsByteVerbatim() throws {

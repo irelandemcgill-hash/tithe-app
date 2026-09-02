@@ -90,38 +90,32 @@ struct SignInScreen: View {
 
     // MARK: - Layers
 
-    /// CROP DIVERGENCE (reported, not resolved) — this is NOT a plain center-cropped
-    /// `.scaledToFill()`. The prototype's `image-slot` custom element persists a per-slot
-    /// PAN/ZOOM state in a sidecar (`.image-slots.state.json`, key `"signin-bleed"`:
-    /// `{"s":1,"x":49.41218597822196,"y":-1.1102230246251565e-14}`) that the tool applies on
-    /// top of its own base fit — reading that tool's own runtime (a bundled JS component with
-    /// no documented pan-unit formula) to derive the exact transform was not attempted within
-    /// this batch's scope. Instead, the crop below was derived EMPIRICALLY: candidate scale/
-    /// offset pairs were rendered from the same source asset
-    /// (`Tithe/Assets.xcassets/signInGround-default.imageset`) with Pillow and compared by eye
-    /// against `reference/signIn.png` (looked at first) until the framing matched — same
-    /// "measured, not guessed" discipline the rest of this codebase uses, but the MEASUREMENT
-    /// METHOD here (visual iteration against a Python-rendered candidate, not a parsed CSS/JS
-    /// transform) is weaker than this file's other citations and is flagged as such. If the
-    /// founder ever changes this photo slot's crop in the prototype, this screen will NOT
-    /// automatically follow — these four constants would need re-deriving.
+    /// CROP DIVERGENCE — RESOLVED 2026-09-02 (dated correction; this block previously said the
+    /// crop was empirical and unresolved — that was true when written, is no longer true, and
+    /// is corrected here rather than silently edited, per this repo's code-is-truth rule). The
+    /// prior text below is kept for the iteration history; the crop itself is no longer
+    /// empirical — see `Metrics.photoDisplayWidth/Height/OffsetX/OffsetY` above and
+    /// `.superpowers/sdd/2026-09-02-redesign-phase0/signin-crop-diagnosis.md`.
     ///
-    /// MEASURED, NOT CLOSED (this task's own loop, 4 iterations, recorded not hidden): 38.33%
-    /// -> 30.21% (Wordmark/Monogram canvas-padding bug fixed, see `TitheWordmark` below) ->
-    /// 28.42% (crop nudged toward the reference by eye) -> 31.22% (a landmark-based nudge
-    /// using the lamb's darkest pixel as a proxy for its eye — REGRESSED, reverted). Final:
-    /// 28.42%, still far over the 2.0% photo threshold. A whole-band mean-color check (this
-    /// task's own diagnosis, not carried further into a fix) found the AGGREGATE color
-    /// correct (ref/shot channel means within ~1.5 of each other over the central 300-1300px
-    /// reference band) — this is NOT a scrim or color-space bug, it is a residual POSITION
-    /// offset on top of an already-approximate crop, compounded by ordinary cross-renderer
-    /// photo noise (the same class Task 6/the resolution experiment already established:
-    /// "genuine cross-engine sub-pixel... more visible at higher resolution," not further
-    /// fixable by this pipeline). MUST-DIAGNOSE per this batch's own threshold rule (>2.5% on
-    /// a photo/cell screen) — reported prominently in the phase report, not silently shipped
-    /// as passing. Needs either the `image-slot` sidecar's exact pan formula (not derived this
-    /// batch) or a founder-approved final photograph for this slot before further iteration is
-    /// worth the time.
+    /// This is NOT a plain center-cropped `.scaledToFill()`. The prototype's `image-slot`
+    /// custom element persists a per-slot PAN/ZOOM state in a sidecar
+    /// (`.image-slots.state.json`, key `"signin-bleed"`:
+    /// `{"s":1,"x":49.41218597822196,"y":-1.1102230246251565e-14}`) that the tool applies on
+    /// top of its own base fit. That runtime's transform math (`image-slot.js`'s `_geom()`/
+    /// `_applyView()`) has now been read directly and is a plain CSS cover-fit + percent-pan
+    /// formula — fully derivable, not guessed (diagnosis §1-2).
+    ///
+    /// PRIOR ITERATION HISTORY (kept, not hidden): 38.33% -> 30.21% (Wordmark/Monogram
+    /// canvas-padding bug fixed, see `TitheWordmark` below) -> 28.42% (crop nudged toward the
+    /// reference by eye, EMPIRICAL) -> 31.22% (a landmark-based nudge using the lamb's darkest
+    /// pixel as a proxy for its eye — REGRESSED, reverted to 28.42%). That empirical 28.42% was
+    /// flagged MUST-DIAGNOSE (>2.5% on a photo screen) because a whole-band mean-color check
+    /// found the AGGREGATE color already correct (ref/shot channel means within ~1.5 of each
+    /// other) — meaning the residual was a POSITION offset, not a scrim/color bug, and the
+    /// empirical scale/offset pair turned out to be ~41% over-zoomed vs. the prototype's actual
+    /// cover-fit (`s=1`, no extra zoom). The diagnosis recovered the exact formula from the
+    /// sidecar + runtime (no founder photography needed) and this fix applies it — see the
+    /// re-measured percentage in `phase2c-report.md`'s signIn follow-up section.
     private var photoLayer: some View {
         Image(Metrics.photo)
             .resizable()
@@ -424,12 +418,20 @@ struct SignInScreen: View {
 
     private enum Metrics {
         static let photo = "signInGround-default"
-        /// See the `photoLayer` CROP DIVERGENCE note above — empirically derived, not parsed
-        /// from the prototype's own pan-tool state. Source asset is 1206×798pt.
-        static let photoDisplayWidth: CGFloat = 1206 * 1.55   // 1869.3
-        static let photoDisplayHeight: CGFloat = 798 * 1.55   // 1236.9
-        static let photoOffsetX: CGFloat = 235
-        static let photoOffsetY: CGFloat = -20
+        /// 2026-09-02 fix: replaces the empirical (eyeballed, ~41% over-zoomed) values with
+        /// the prototype's own recovered pan-tool formula for slot key "signin-bleed" — see
+        /// `.superpowers/sdd/2026-09-02-redesign-phase0/signin-crop-diagnosis.md` §2. Source
+        /// asset is 1206×798pt; `.image-slots.state.json`'s `"signin-bleed"` entry is
+        /// `{"s":1,"x":49.41218597822196,"y":≈0}`, and `image-slot.js`'s own `_geom()`/
+        /// `_applyView()` cover-fit + percent-pan math (base = max(fw/iw, fh/ih), k = base*s)
+        /// derives these four constants exactly — not re-eyeballed.
+        static let photoDisplayWidth: CGFloat = 1206 * 874.0 / 798.0   // 1320.857142857143
+        static let photoDisplayHeight: CGFloat = 874                    // exact — cover-fit
+                                                                          // baseline, s=1, no
+                                                                          // extra zoom
+        static let photoOffsetX: CGFloat = 260.791583797                // was 235
+        static let photoOffsetY: CGFloat = 0                             // was -20 (y-pan is
+                                                                          // float noise for 0)
         static let grainOpacity: Double = 0.14
         static let grainTileSize: CGFloat = 180
         static let scrimThreshold: Double = 0.56
