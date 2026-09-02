@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1442
+MIN_IOS_TESTS=1458
 MIN_BACKEND_TESTS=104
 # 2026-09-02 tabs-surfaces Task 12 fix round 1 (review MEDIUM: em dash in
 #   CopyBank.CalendarSync.scheduleTabDeniedBody, brand rule): +1 net-new iOS.
