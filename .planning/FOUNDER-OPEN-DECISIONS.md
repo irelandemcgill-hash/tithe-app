@@ -13,7 +13,7 @@
 | FD-3 | fitnessExit escape hatch ("Continue session") — node doesn't draw it; kept pending | FitnessExitDecisionView (dated comment at site) |
 | FD-4 | Veto window: paywall rebuild + "Set your Tithe." amount headline (§L.1 interpretation) | One-string swaps if vetoed |
 | FD-5 | Habits shield-hold ceiling: 10 / 5 / 0 minutes | Habits Phase 2 gate (R-H1) |
-| FD-6 | "Give instead" dollar figure | Tabs Task 5 (J.1 proposal, founder-gated) |
+| FD-6 | J.1 charity re-route: the VALUE is design-answered (the member's set Tithe amount, per obDebtSettle); the money-path ROUTING approval remains founder-gated at the Task 5 proposal | Tabs Task 5 |
 | FD-7 | Sub-line typography tension: nodes draw 19px (Neue-Haas-flavored) sub-lines on sessionComplete / conseqConfirm / conseqCompleted / obLapsed; shipped uses the CL-2 one-dark-type-scale body17. Node wins or scale rule wins? | SessionCompleteView, ConsequenceStandingView, LapsedObligationView sub-lines (currently body17 per precedent) |
 | FD-8 | Community "a member" firstName fallback copy | ShareMomentSheet (functional placeholder) |
 
@@ -21,4 +21,14 @@
 
 ## Resolved (dated)
 
-(none yet)
+| ID | Resolution (2026-09-02, redesign handoff + 07-DECISIONS) |
+|---|---|
+| FD-1 | "Lapsed" IS member-facing (07-obligation renders it, deliberately untinted). "Unresolved" retired. |
+| FD-2 | linkComplete = ONE account + the self-transfer agreement row (03-branches §linkComplete). Two-account screen retired at rebuild. |
+| FD-3 | No extra escape hatch on fitnessExit — "Keep reclaiming" IS the return route (06-session-loop). |
+| FD-4 | Paywall CTA "Start the trial" confirmed; amount headline "Set your Tithe." stands (02-onboarding). |
+| FD-5 | Habits hold BOUNDED at 10 minutes, lifts on its own, no obligation at ceiling; final copy in 07-DECISIONS §5. |
+| FD-7 | Sub-lines 19pt Roman per the token table; paywall footnote = the compliance string in 07-DECISIONS §7. |
+| FD-8 | "A member" fallback confirmed; sentence-cased at line start, lower mid-sentence. |
+| FD-9 | Schedule takeover stands as drawn (design authority); rescope facts remain on file. |
+

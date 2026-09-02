@@ -633,3 +633,32 @@ interpretation calls above (paywall, amount headline).
    retarget queued in that lane's ledger.
 3. Corrections wave is plan Tasks 16-18 (not 15-17): a Task 15 (suedeDeal token rename) landed
    from the founder-started external session before §L.1 was written.
+
+## M — The complete redesign handoff (2026-09-02, "Tithe mobile app design (6).zip")
+
+**Authority supersession:** `scratchpad/design-drop-2026-09-02b/design_handoff_tithe_app/` is
+THE design authority. Ground truth = `Tithe Prototype.dc.html` + the twelve `Flow - *.dc.html`
+sheets (07-DECISIONS §1); the standalone `*.html` exports (incl. the Sept-1 "Tithe All Flows")
+are frozen viewers — divergences get REPORTED for reconciliation in prototype source, never
+self-resolved in Swift. The `_claude_code/` kit's methodology is ADOPTED WHOLESALE: reference
+PNGs, DEBUG screen router, pixelmatch loop (<1.0%; <2.0% photo), per-screen checklist, phased
+build with hard founder stops after Phases 0, 5, 6 (07-DECISIONS §4).
+
+**Root cause on record:** CL-2 ("Helvetica Neue single-family") transcribed the prototype
+CSS's FALLBACK font. The design is Neue Haas Grotesk Display Pro (faces present + registered in
+repo all along; TitheDesignSystem.swift:565-570). Every TitheType-based rebuild rendered the
+wrong typeface. CL-2 is DEAD; TitheType is retired with the frozen layers in Phase 0.
+
+**07-DECISIONS rulings recorded:** §2 branch disposition (visual restart; engine/schema/pins/
+tests ported; three visual branches = reference, kept alive, never rebased); §3 CLAUDE-APPEND
+repo-wide in one dated commit; §5 FD-5 RESOLVED (10-minute bounded hold, final copy incl. "The
+shield lifts in 10 minutes either way."); §6 FD-8 RESOLVED ("A member", casing rules); §7 FD-7
+paywall footnote RESOLVED (compliance text in Tithe register: "Fourteen days free. Then $79.99
+a year, renewing until you cancel. Cancel any time in Settings." — monthly substitutes).
+
+**Controller interpretation (founder veto open):** 07-DECISIONS §2/§3 say "fresh branch off
+current main". Literal `main` is 436 commits behind `ui-ux-audit-polish` (the integration
+branch holding every founder-gated merge: session engine, core-loop, purge, telemetry).
+Branching literal main would discard gated engine work §2 says to port intact. RULING: the
+redesign branch `redesign-2026-09` branches from ui-ux-audit-polish (the mainline tip). Cost if
+wrong: a re-branch, no work lost. Veto reverses it.
