@@ -1182,8 +1182,20 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1405
+MIN_IOS_TESTS=1406
 MIN_BACKEND_TESTS=99
+# 2026-09-02 worthy-habits Task 10 (Settings row wiring): documentation-only
+#   pin at habitsSection (SettingsView.swift:960-964, the lane's one
+#   sanctioned hard-border touch) — recon confirmed the "Manage habits" row
+#   already routed NavigationLink(destination: HabitsView()) with no bug;
+#   added a Phase-2 seam comment only. New pin
+#   HabitsViewTests.test_manageHabitsRowValueReflectsBinding locks the Phase
+#   1 invariant the seam relies on: HabitsService.isBound() stays false
+#   while isBindingSchemaLive is false, so the row cannot render a value
+#   suffix yet. xcresulttool test-results summary (clean rerun, the first
+#   full run's 1445/1 failure was AlreadyMetGoalSeamTests signal-kill infra
+#   flake, isolated-rerun confirmed 8/8 green, unrelated to this task):
+#   1406 total (1402 passed, 4 skipped, 0 failed). Floor 1405 -> 1406.
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
 # 2026-08-31 audit-deltas (T1-T3: manifesto CTA, ledger tone neutralization,
