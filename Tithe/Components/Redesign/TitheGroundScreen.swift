@@ -1,0 +1,163 @@
+import SwiftUI
+
+// MARK: - TitheGroundScreen
+//
+// Redesign primitive #6 (`_claude_code/03-PRIMITIVES.md` §6). Screen
+// scaffold — owns the ground, the gutters, and the bottom safe gap. Full
+// layer/metric geometry is `screens/00-SHELL.md` (cited per Task 3's brief as
+// this primitive's spec for layers and content-region metrics).
+//
+// Grain asset note (dated 2026-09-02): `00-SHELL.md` calls for
+// `assets/grain.svg` (a procedural `feTurbulence` SVG filter) tiled at 160pt,
+// blend soft-light, opacity 0.055 dark / 0.035 light. SwiftUI cannot render an
+// SVG filter primitive natively, and this environment has no SVG rasterizer
+// (`rsvg-convert`/`cairosvg`/`inkscape`/ImageMagick `convert` all absent) to
+// pre-render an accurate tile. The repo already carries a grain-family
+// texture — `Assets.xcassets/SuedeGrain.imageset/SuedeGrain.png` (220×220) —
+// registered from prior work; it is reused here at the spec's tile size,
+// blend mode, and opacity rather than left unimplemented. It is NOT a
+// byte-accurate reproduction of the handoff's fractal-noise SVG (different
+// generation, different visual grain) — flagged for founder/design review:
+// either accept the substitution or have design pre-render `grain.svg` to a
+// PNG tile so an exact asset can be dropped in.
+struct TitheGroundScreen<Content: View>: View {
+
+    enum Ground {
+        case dark, immersive, paper, bone, insight
+    }
+
+    /// Content region top inset: 124 default / 142 centered / 583 low.
+    enum ContentTop {
+        case standard, centered, low
+    }
+
+    /// Screen gutter: 34 default / 24 dense-utility.
+    enum Gutter {
+        case standard, dense
+    }
+
+    enum Justify {
+        case top, bottom
+    }
+
+    var ground: Ground
+    var contentTop: ContentTop = .standard
+    var gutter: Gutter = .standard
+    var justify: Justify = .top
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Metrics.groundColor(for: ground)
+                .ignoresSafeArea()
+
+            GrainLayer(opacity: Metrics.grainOpacity(for: ground))
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+
+            VStack(spacing: 0) {
+                Spacer().frame(height: Metrics.topInset(for: contentTop))
+                if justify == .bottom { Spacer(minLength: 0) }
+                content()
+                if justify == .top { Spacer(minLength: 0) }
+                Spacer().frame(height: TitheSpacing.contentBottom)
+            }
+            .padding(.horizontal, Metrics.gutterValue(for: gutter))
+        }
+        .preferredColorScheme(Metrics.isDark(ground) ? .dark : .light)
+    }
+
+    // MARK: - Metrics
+    enum Metrics {
+        static func groundColor(for ground: Ground) -> Color {
+            switch ground {
+            case .dark: return TitheColors.ground
+            case .immersive: return TitheColors.espressoDeepest
+            case .paper: return TitheColors.paper
+            case .bone: return TitheColors.creamDark
+            case .insight: return TitheColors.insightSlate
+            }
+        }
+
+        /// Status bar style follows the ground — dark grounds get light
+        /// (system `.dark` color scheme) content, paper/bone get dark content.
+        static func isDark(_ ground: Ground) -> Bool {
+            switch ground {
+            case .dark, .immersive, .insight: return true
+            case .paper, .bone: return false
+            }
+        }
+
+        static func topInset(for contentTop: ContentTop) -> CGFloat {
+            switch contentTop {
+            case .standard: return TitheLayout.contentTopDefault  // 124
+            case .centered: return TitheLayout.contentTopCentered // 142
+            case .low: return TitheLayout.contentTopLow           // 583
+            }
+        }
+
+        static func gutterValue(for gutter: Gutter) -> CGFloat {
+            switch gutter {
+            case .standard: return TitheSpacing.gutter      // 34
+            case .dense: return TitheSpacing.gutterDense     // 24
+            }
+        }
+
+        /// "0.055 on dark (0.035 on light)."
+        static func grainOpacity(for ground: Ground) -> Double {
+            isDark(ground) ? 0.055 : 0.035
+        }
+
+        /// "tiled at 160pt" — grain tile edge length. `static var` (not `let`)
+        /// — Swift disallows static STORED properties on a type nested
+        /// inside a generic type (`TitheGroundScreen<Content>`); a computed
+        /// property has no such restriction.
+        static var grainTileSize: CGFloat { 160 }
+    }
+}
+
+/// Tiled soft-light grain overlay. See the type-level doc comment above for
+/// the asset-substitution note. Internal (not `private`) — `TitheStatementScreen`
+/// shares this same grain layer per `00-SHELL.md`'s shared layer stack.
+struct GrainLayer: View {
+    let opacity: Double
+
+    var body: some View {
+        GeometryReader { geo in
+            let columns = max(1, Int(ceil(geo.size.width / TitheGroundScreen<EmptyView>.Metrics.grainTileSize)))
+            let rows = max(1, Int(ceil(geo.size.height / TitheGroundScreen<EmptyView>.Metrics.grainTileSize)))
+            VStack(spacing: 0) {
+                ForEach(0..<rows, id: \.self) { _ in
+                    HStack(spacing: 0) {
+                        ForEach(0..<columns, id: \.self) { _ in
+                            Image("SuedeGrain")
+                                .resizable()
+                                .frame(
+                                    width: TitheGroundScreen<EmptyView>.Metrics.grainTileSize,
+                                    height: TitheGroundScreen<EmptyView>.Metrics.grainTileSize
+                                )
+                        }
+                    }
+                }
+            }
+            .blendMode(.softLight)
+            .opacity(opacity)
+        }
+    }
+}
+
+#Preview("Dark") {
+    TitheGroundScreen(ground: .dark) {
+        Text("Content")
+            .font(TitheTypography.headlineBold)
+            .foregroundStyle(TitheColors.creamInk)
+    }
+}
+
+#Preview("Paper") {
+    TitheGroundScreen(ground: .paper, gutter: .dense) {
+        Text("Content")
+            .font(TitheTypography.headlineBold)
+            .foregroundStyle(TitheColors.inkLightMode)
+    }
+}

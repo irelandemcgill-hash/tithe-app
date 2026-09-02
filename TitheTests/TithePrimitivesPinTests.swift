@@ -1,0 +1,297 @@
+import XCTest
+@testable import Tithe
+import SwiftUI
+import UIKit
+
+// MARK: - TithePrimitivesPinTests
+//
+// Phase 0 Task 3 (redesign Sept 2026) — pins the pure/value-type surface of
+// every primitive in `Tithe/Components/Redesign/`: geometry constants, style
+// lookup tables, hold timing, and variant tables per
+// `_claude_code/03-PRIMITIVES.md`. No SwiftUI rendering; every assertion
+// targets a static constant or a pure lookup function the view itself
+// consumes, per house convention (no renderer dependency).
+//
+// Named mutants (Phase 0 plan), each verified to fail then restored
+// byte-identical — see the Task 3 report for the transcript:
+// - `TithePillButton.Metrics.shapeKind` capsule → roundedRect
+//   (`testPillButtonIsCapsuleNeverRoundedRect`)
+// - `TitheHoldButton.Metrics.holdDuration` 900ms → 500ms
+//   (`testHoldButtonTimingPinsDurations`)
+// - `TitheHeroFigure.Metrics.tracking(for: .figure)` dropped to 0
+//   (`testHeroFigureVariantsPinFontAndTracking`)
+final class TithePrimitivesPinTests: XCTestCase {
+
+    // MARK: - Color helpers (mirrors RedesignTokenPinTests)
+
+    private func components(_ color: Color) -> (r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat) {
+        let ui = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return (r, g, b, a)
+    }
+
+    private func hex(_ color: Color) -> String {
+        let c = components(color)
+        func byte(_ v: CGFloat) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", byte(c.r), byte(c.g), byte(c.b))
+    }
+
+    private func alpha(_ color: Color) -> CGFloat {
+        components(color).a
+    }
+
+    // MARK: - 1 · TithePillButton
+
+    func testPillButtonHeightAndLabelTracking() {
+        XCTAssertEqual(TithePillButton.Metrics.height, 58)
+        XCTAssertEqual(TithePillButton.Metrics.labelTracking, 0.34, accuracy: 0.0001)
+        XCTAssertEqual(TithePillButton.Metrics.pressDuration, 0.14, accuracy: 0.0001)
+    }
+
+    /// Named mutant target: `.capsule` → `.roundedRect(cornerRadius:)`.
+    func testPillButtonIsCapsuleNeverRoundedRect() {
+        XCTAssertEqual(TithePillButton.Metrics.shapeKind, .capsule)
+    }
+
+    func testPillButtonFillAndInkPerStyleTable() {
+        // Primary: skye fill, espressoDeep ink.
+        XCTAssertEqual(hex(TithePillButton.Metrics.fill(for: .primary, enabled: true)), hex(TitheColors.skye))
+        XCTAssertEqual(alpha(TithePillButton.Metrics.fill(for: .primary, enabled: true)), 1, accuracy: 0.001)
+        XCTAssertEqual(hex(TithePillButton.Metrics.ink(for: .primary, enabled: true)), hex(TitheColors.espressoDeep))
+
+        // Quiet: clear fill, creamInk @ 0.78 ink.
+        XCTAssertEqual(alpha(TithePillButton.Metrics.fill(for: .quiet, enabled: true)), 0, accuracy: 0.001)
+        XCTAssertEqual(alpha(TithePillButton.Metrics.ink(for: .quiet, enabled: true)), 0.78, accuracy: 0.001)
+
+        // Outline (dark): creamInk ink, 1pt creamInk @ 0.15 border.
+        XCTAssertEqual(alpha(TithePillButton.Metrics.ink(for: .outlineDark, enabled: true)), 1, accuracy: 0.001)
+        XCTAssertEqual(TithePillButton.Metrics.borderWidth(for: .outlineDark), 1)
+        XCTAssertEqual(TithePillButton.Metrics.borderOpacity(for: .outlineDark), 0.15, accuracy: 0.0001)
+
+        // Outline (light): espressoDeep ink, 1pt espressoDeep @ 0.14 border.
+        XCTAssertEqual(hex(TithePillButton.Metrics.ink(for: .outlineLight, enabled: true)), hex(TitheColors.espressoDeep))
+        XCTAssertEqual(TithePillButton.Metrics.borderOpacity(for: .outlineLight), 0.14, accuracy: 0.0001)
+
+        // Destructive: clear fill, rouge ink, no border.
+        XCTAssertEqual(alpha(TithePillButton.Metrics.fill(for: .destructive, enabled: true)), 0, accuracy: 0.001)
+        XCTAssertEqual(hex(TithePillButton.Metrics.ink(for: .destructive, enabled: true)), hex(TitheColors.rouge))
+        XCTAssertEqual(TithePillButton.Metrics.borderWidth(for: .destructive), 0)
+    }
+
+    func testPillButtonDisabledStateDimsInkAndFillButStaysVisible() {
+        // Disabled: ink and fill at TitheOpacity.disabled — never hidden (alpha stays > 0).
+        let disabledPrimaryFill = TithePillButton.Metrics.fill(for: .primary, enabled: false)
+        XCTAssertEqual(alpha(disabledPrimaryFill), TitheOpacity.disabled, accuracy: 0.001)
+        XCTAssertGreaterThan(alpha(disabledPrimaryFill), 0)
+
+        let disabledInk = TithePillButton.Metrics.ink(for: .primary, enabled: false)
+        XCTAssertEqual(alpha(disabledInk), TitheOpacity.disabled, accuracy: 0.001)
+        XCTAssertGreaterThan(alpha(disabledInk), 0)
+    }
+
+    // MARK: - 2 · TitheHoldButton
+
+    /// Named mutant target: `holdDuration` 900ms → 500ms.
+    func testHoldButtonTimingPinsDurations() {
+        XCTAssertEqual(TitheHoldButton.Metrics.holdDuration, 0.9, accuracy: 0.0001)
+        XCTAssertEqual(TitheHoldButton.Metrics.releaseDrainDuration, 0.2, accuracy: 0.0001)
+        XCTAssertEqual(TitheHoldButton.Metrics.defaultFillOpacity, 0.22, accuracy: 0.0001)
+        XCTAssertEqual(TitheHoldButton.Metrics.height, 58)
+    }
+
+    func testHoldButtonStateMachineFiresCompletionExactlyOnce() {
+        var state = TitheHoldButton.HoldState()
+        XCTAssertFalse(state.isHolding)
+        XCTAssertFalse(state.didComplete)
+
+        state.begin()
+        XCTAssertTrue(state.isHolding)
+
+        XCTAssertTrue(state.complete(), "first completion should fire")
+        XCTAssertTrue(state.didComplete)
+        XCTAssertFalse(state.complete(), "second completion in the same hold must not fire again")
+
+        state.release()
+        XCTAssertFalse(state.isHolding)
+    }
+
+    func testHoldButtonEarlyReleaseNeverCompletes() {
+        var state = TitheHoldButton.HoldState()
+        state.begin()
+        state.release()
+        XCTAssertFalse(state.isHolding)
+        XCTAssertFalse(state.complete(), "completing after release (without a fresh begin) must not fire")
+    }
+
+    func testHoldButtonBeginResetsCompletionFlagForANewHold() {
+        var state = TitheHoldButton.HoldState()
+        state.begin()
+        XCTAssertTrue(state.complete())
+        state.release()
+
+        state.begin()
+        XCTAssertFalse(state.didComplete, "a fresh hold must not inherit the previous hold's completion")
+        XCTAssertTrue(state.complete(), "a fresh hold must be able to complete again")
+    }
+
+    // MARK: - 3 · TitheHeroFigure
+
+    func testHeroFigureMetrics() {
+        XCTAssertEqual(TitheHeroFigure.Metrics.labelGap, 10)
+        XCTAssertEqual(TitheHeroFigure.Metrics.minimumScaleFactor, 0.85, accuracy: 0.0001)
+        XCTAssertEqual(TitheHeroFigure.Metrics.lineHeightMultiple, 0.92, accuracy: 0.0001)
+    }
+
+    /// Named mutant target: figure-variant tracking dropped to 0.
+    func testHeroFigureVariantsPinFontAndTracking() {
+        XCTAssertEqual(TitheHeroFigure.Metrics.font(for: .figure), TitheTypography.heroFigure)
+        XCTAssertEqual(TitheHeroFigure.Metrics.tracking(for: .figure), -3.06, accuracy: 0.0001)
+
+        XCTAssertEqual(TitheHeroFigure.Metrics.font(for: .clock), TitheTypography.clockFigure)
+        XCTAssertEqual(TitheHeroFigure.Metrics.tracking(for: .clock), -3.42, accuracy: 0.0001)
+
+        XCTAssertEqual(TitheHeroFigure.Metrics.font(for: .amount), TitheTypography.amountFigure)
+        XCTAssertEqual(TitheHeroFigure.Metrics.tracking(for: .amount), -3.96, accuracy: 0.0001)
+    }
+
+    // MARK: - 4 · TitheMicroLabel
+
+    func testMicroLabelVariantsPinFontAndTracking() {
+        XCTAssertEqual(TitheMicroLabel.Metrics.font(for: .label), TitheTypography.microLabel)
+        XCTAssertEqual(TitheMicroLabel.Metrics.tracking(for: .label), 2.42, accuracy: 0.0001)
+
+        XCTAssertEqual(TitheMicroLabel.Metrics.font(for: .value), TitheTypography.microValue)
+        XCTAssertEqual(TitheMicroLabel.Metrics.tracking(for: .value), 1.92, accuracy: 0.0001)
+    }
+
+    func testMicroLabelTonePinsOpacity() {
+        XCTAssertEqual(TitheMicroLabel.Metrics.opacity(for: .soft), 0.66, accuracy: 0.0001)
+        XCTAssertEqual(TitheMicroLabel.Metrics.opacity(for: .faint), 0.58, accuracy: 0.0001)
+    }
+
+    // MARK: - 5 · TitheFactCell
+
+    func testFactCellMetrics() {
+        XCTAssertEqual(TitheFactCell.Metrics.radius, 16)
+        XCTAssertEqual(TitheFactCell.Metrics.paddingVertical, 16)
+        XCTAssertEqual(TitheFactCell.Metrics.paddingHorizontal, 18)
+        XCTAssertEqual(TitheFactCell.Metrics.gap, 16)
+        XCTAssertEqual(TitheFactCell.Metrics.hairlineWidth, 1)
+        XCTAssertEqual(TitheFactCell.Metrics.fillOpacity, 0.06, accuracy: 0.0001)
+    }
+
+    /// "A cell with no truthful value is not rendered. No '—', no '$0', no 'N/A'."
+    func testFactCellWithNoTruthfulValueIsNotRendered() {
+        XCTAssertFalse(TitheFactCell.isRendered(value: nil))
+        XCTAssertFalse(TitheFactCell.isRendered(value: ""))
+        XCTAssertTrue(TitheFactCell.isRendered(value: "$25"))
+        XCTAssertTrue(TitheFactCell.isRendered(value: "0")) // an honest "0" IS truthful — only nil/empty are suppressed
+    }
+
+    // MARK: - 6 · TitheGroundScreen
+
+    func testGroundScreenGroundColorMapping() {
+        XCTAssertEqual(
+            hex(TitheGroundScreen<EmptyView>.Metrics.groundColor(for: .dark)),
+            hex(TitheColors.ground)
+        )
+        XCTAssertEqual(
+            hex(TitheGroundScreen<EmptyView>.Metrics.groundColor(for: .immersive)),
+            hex(TitheColors.espressoDeepest)
+        )
+        XCTAssertEqual(
+            hex(TitheGroundScreen<EmptyView>.Metrics.groundColor(for: .paper)),
+            hex(TitheColors.paper)
+        )
+        XCTAssertEqual(
+            hex(TitheGroundScreen<EmptyView>.Metrics.groundColor(for: .bone)),
+            hex(TitheColors.creamDark)
+        )
+        XCTAssertEqual(
+            hex(TitheGroundScreen<EmptyView>.Metrics.groundColor(for: .insight)),
+            hex(TitheColors.insightSlate)
+        )
+    }
+
+    func testGroundScreenIsDarkPerGround() {
+        XCTAssertTrue(TitheGroundScreen<EmptyView>.Metrics.isDark(.dark))
+        XCTAssertTrue(TitheGroundScreen<EmptyView>.Metrics.isDark(.immersive))
+        XCTAssertTrue(TitheGroundScreen<EmptyView>.Metrics.isDark(.insight))
+        XCTAssertFalse(TitheGroundScreen<EmptyView>.Metrics.isDark(.paper))
+        XCTAssertFalse(TitheGroundScreen<EmptyView>.Metrics.isDark(.bone))
+    }
+
+    func testGroundScreenContentTopInsets() {
+        XCTAssertEqual(TitheGroundScreen<EmptyView>.Metrics.topInset(for: .standard), 124)
+        XCTAssertEqual(TitheGroundScreen<EmptyView>.Metrics.topInset(for: .centered), 142)
+        XCTAssertEqual(TitheGroundScreen<EmptyView>.Metrics.topInset(for: .low), 583)
+    }
+
+    func testGroundScreenGutterValues() {
+        XCTAssertEqual(TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .standard), 34)
+        XCTAssertEqual(TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense), 24)
+    }
+
+    func testGroundScreenGrainOpacityAndTileSize() {
+        XCTAssertEqual(TitheGroundScreen<EmptyView>.Metrics.grainOpacity(for: .dark), 0.055, accuracy: 0.0001)
+        XCTAssertEqual(TitheGroundScreen<EmptyView>.Metrics.grainOpacity(for: .paper), 0.035, accuracy: 0.0001)
+        XCTAssertEqual(TitheGroundScreen<EmptyView>.Metrics.grainTileSize, 160)
+    }
+
+    // MARK: - 7 · TitheStatementScreen
+
+    func testStatementScreenScrimStops() {
+        let stops = TitheStatementScreen<EmptyView>.Metrics.scrimStops
+        XCTAssertEqual(stops.count, 3)
+        XCTAssertEqual(stops[0].location, 0.0, accuracy: 0.0001)
+        XCTAssertEqual(alpha(stops[0].color), 0.95, accuracy: 0.001)
+        XCTAssertEqual(stops[1].location, 0.44, accuracy: 0.0001)
+        XCTAssertEqual(alpha(stops[1].color), 0.66, accuracy: 0.001)
+        XCTAssertEqual(stops[2].location, 1.0, accuracy: 0.0001)
+        XCTAssertEqual(alpha(stops[2].color), 0.34, accuracy: 0.001)
+    }
+
+    func testStatementScreenGrainOpacity() {
+        XCTAssertEqual(TitheStatementScreen<EmptyView>.Metrics.grainOpacity, 0.055, accuracy: 0.0001)
+    }
+
+    // MARK: - 8 · TitheDecisionScreen
+
+    func testDecisionScreenCTAGap() {
+        XCTAssertEqual(TitheDecisionScreen.Metrics.ctaGap, 12)
+    }
+
+    func testDecisionScreenPrimaryConfigDefaultsEnabled() {
+        let config = TitheDecisionScreen.PrimaryConfig("Keep going", .primary)
+        XCTAssertEqual(config.title, "Keep going")
+        XCTAssertEqual(config.style, .primary)
+        XCTAssertTrue(config.enabled)
+    }
+
+    func testDecisionScreenSecondaryHoldCaseCarriesItsTitle() {
+        let secondary = TitheDecisionScreen.Secondary.hold("Hold to step away")
+        guard case .hold(let title) = secondary else {
+            return XCTFail("expected .hold case")
+        }
+        XCTAssertEqual(title, "Hold to step away")
+    }
+
+    // MARK: - 9 · TitheTermsSheet
+
+    func testTermsSheetMetrics() {
+        XCTAssertEqual(TitheTermsSheet.Metrics.cornerRadius, 22)
+        XCTAssertEqual(TitheTermsSheet.Metrics.dimOpacity, 0.62, accuracy: 0.0001)
+        XCTAssertEqual(TitheTermsSheet.Metrics.iconSize, 42)
+        XCTAssertEqual(TitheTermsSheet.Metrics.iconOpacity, 0.92, accuracy: 0.0001)
+    }
+
+    // MARK: - Style equality sanity (guards the mutant-target Equatable conformance)
+
+    func testShapeKindEquatableDistinguishesCapsuleFromRoundedRect() {
+        XCTAssertNotEqual(
+            TithePillButton.Metrics.ShapeKind.capsule,
+            TithePillButton.Metrics.ShapeKind.roundedRect(cornerRadius: 16)
+        )
+    }
+}

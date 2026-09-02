@@ -1,0 +1,196 @@
+import SwiftUI
+
+// MARK: - TithePillButton
+//
+// Redesign primitive #1 (`_claude_code/03-PRIMITIVES.md` §1, fill/ink table
+// `02-TOKENS.md` §5). The one CTA shape in the redesign — every button is a
+// Capsule, 58pt tall, sentence-case label. Disabled buttons stay VISIBLE and
+// DEAD (several screens rely on an inert CTA before a choice is made) — never
+// hide a disabled CTA.
+struct TithePillButton: View {
+
+    /// The five button styles the fill/ink table (`02-TOKENS.md` §5) names.
+    enum Style {
+        case primary, quiet, outlineDark, outlineLight, destructive
+    }
+
+    let title: String
+    var style: Style = .primary
+    var enabled: Bool = true
+    /// `nil` = full width. `TitheLayout.shieldCTAWidth` (272) for the Shield
+    /// panel's sanctioned exception — never hardcode 272 at the call site.
+    var width: CGFloat? = nil
+    let action: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isPressed = false
+
+    init(
+        _ title: String,
+        style: Style = .primary,
+        enabled: Bool = true,
+        width: CGFloat? = nil,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.style = style
+        self.enabled = enabled
+        self.width = width
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: handleTap) {
+            Text(title)
+                .font(TitheTypography.ctaLabel)
+                .tracking(TitheTypography.RedesignTracking.ctaLabel)
+                .lineLimit(1)
+                .frame(maxWidth: width == nil ? .infinity : nil)
+                .frame(width: width, height: Metrics.height)
+                .foregroundStyle(Metrics.ink(for: style, enabled: enabled))
+                .background(Metrics.fill(for: style, enabled: enabled))
+                .overlay(
+                    Metrics.shape
+                        .stroke(
+                            Metrics.borderColorResolved(for: style),
+                            lineWidth: Metrics.borderWidth(for: style)
+                        )
+                )
+                .clipShape(Metrics.shape)
+                // "Press: brightness(0.96) + 1pt downward settle, 140ms
+                // ease-out." `TitheButtonMotion.pressBrightness`'s own doc
+                // comment says it is "passed to SwiftUI's `.brightness()`"
+                // directly — consumed literally here, not as a computed delta.
+                .brightness(isPressed ? TitheButtonMotion.pressBrightness - 1 : 0)
+                .offset(y: isPressed ? TitheButtonMotion.pressSettle : 0)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in guard enabled else { return }; setPressed(true) }
+                .onEnded { _ in setPressed(false) }
+        )
+    }
+
+    private func setPressed(_ pressed: Bool) {
+        withAnimation(TitheAnimation.motion(.easeOut(duration: Metrics.pressDuration), reduceMotion: reduceMotion)) {
+            isPressed = pressed
+        }
+    }
+
+    private func handleTap() {
+        guard enabled else { return }
+        action()
+    }
+
+    // MARK: - Metrics
+    //
+    // Pure, renderer-independent constants and lookup functions — pinned
+    // directly by tests without instantiating the view.
+    enum Metrics {
+        static let height: CGFloat = TitheLayout.ctaHeight
+        /// 0.02em × 17pt CTA label tracking, in points.
+        static let labelTracking: CGFloat = TitheTypography.RedesignTracking.ctaLabel
+        static let pressDuration: Double = 0.14 // "140ms ease-out"
+
+        /// "`Capsule()` fill." — every button is a Capsule, never a square
+        /// corner. Named mutant target (Phase 0 plan): flipping this to
+        /// `.roundedRect` actually changes what `body` clips/strokes to
+        /// (below), so it is a live, killable mutant rather than an inert one.
+        enum ShapeKind: Equatable {
+            case capsule
+            case roundedRect(cornerRadius: CGFloat)
+        }
+        static let shapeKind: ShapeKind = .capsule
+
+        static var shape: AnyShape {
+            switch shapeKind {
+            case .capsule: return AnyShape(Capsule())
+            case .roundedRect(let radius): return AnyShape(RoundedRectangle(cornerRadius: radius))
+            }
+        }
+
+        static func fill(for style: Style, enabled: Bool) -> Color {
+            let base: Color
+            switch style {
+            case .primary: base = TitheColors.skye
+            case .quiet, .outlineDark, .outlineLight, .destructive: base = .clear
+            }
+            guard style == .primary else { return base }
+            return enabled ? base : base.opacity(TitheOpacity.disabled)
+        }
+
+        static func ink(for style: Style, enabled: Bool) -> Color {
+            let base: Color
+            let baseOpacity: Double
+            switch style {
+            case .primary:
+                base = TitheColors.espressoDeep
+                baseOpacity = 1
+            case .quiet:
+                base = TitheColors.creamInk
+                baseOpacity = TitheOpacity.quietButtonInk
+            case .outlineDark:
+                base = TitheColors.creamInk
+                baseOpacity = 1
+            case .outlineLight:
+                base = TitheColors.espressoDeep
+                baseOpacity = 1
+            case .destructive:
+                base = TitheColors.rouge
+                baseOpacity = 1
+            }
+            let opacity = enabled ? baseOpacity : TitheOpacity.disabled
+            return base.opacity(opacity)
+        }
+
+        static func borderColor(for style: Style) -> Color {
+            switch style {
+            case .outlineDark: return TitheColors.creamInk
+            case .outlineLight: return TitheColors.espressoDeep
+            case .primary, .quiet, .destructive: return .clear
+            }
+        }
+
+        static func borderOpacity(for style: Style) -> Double {
+            switch style {
+            case .outlineDark: return TitheOpacity.light // 0.15
+            case .outlineLight: return TitheOpacity.outlineBorderPaper // 0.14
+            case .primary, .quiet, .destructive: return 0
+            }
+        }
+
+        static func borderWidth(for style: Style) -> CGFloat {
+            switch style {
+            case .outlineDark, .outlineLight: return 1
+            case .primary, .quiet, .destructive: return 0
+            }
+        }
+
+        static func borderColorResolved(for style: Style) -> Color {
+            borderColor(for: style).opacity(borderOpacity(for: style))
+        }
+    }
+}
+
+#Preview("Dark") {
+    VStack(spacing: 16) {
+        TithePillButton("Continue", style: .primary) {}
+        TithePillButton("Not now", style: .quiet) {}
+        TithePillButton("Learn more", style: .outlineDark) {}
+        TithePillButton("Delete", style: .destructive) {}
+        TithePillButton("Disabled", style: .primary, enabled: false) {}
+    }
+    .padding(24)
+    .background(TitheColors.ground)
+}
+
+#Preview("Light") {
+    VStack(spacing: 16) {
+        TithePillButton("Continue", style: .primary) {}
+        TithePillButton("Learn more", style: .outlineLight) {}
+    }
+    .padding(24)
+    .background(TitheColors.paper)
+}

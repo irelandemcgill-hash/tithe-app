@@ -361,6 +361,16 @@
 		QZ100007 /* QuizScreen4_Results.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000007 /* QuizScreen4_Results.swift */; };
 		QZ100008 /* HabitRecommendationEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000008 /* HabitRecommendationEngineTests.swift */; };
 		QZ100009 /* QuizViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = QZ000009 /* QuizViewModelTests.swift */; };
+		RDSNTPBF /* TithePillButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTPFR /* TithePillButton.swift */; };
+		RDSNHBBF /* TitheHoldButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNHBFR /* TitheHoldButton.swift */; };
+		RDSNHFBF /* TitheHeroFigure.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNHFFR /* TitheHeroFigure.swift */; };
+		RDSNMLBF /* TitheMicroLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNMLFR /* TitheMicroLabel.swift */; };
+		RDSNFCBF /* TitheFactCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNFCFR /* TitheFactCell.swift */; };
+		RDSNGSBF /* TitheGroundScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNGSFR /* TitheGroundScreen.swift */; };
+		RDSNSSBF /* TitheStatementScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNSSFR /* TitheStatementScreen.swift */; };
+		RDSNDSBF /* TitheDecisionScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNDSFR /* TitheDecisionScreen.swift */; };
+		RDSNTSBF /* TitheTermsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNTSFR /* TitheTermsSheet.swift */; };
+		RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = RDSNPTFR /* TithePrimitivesPinTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -779,6 +789,16 @@
 		QZ000007 /* QuizScreen4_Results.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizScreen4_Results.swift; path = Tithe/Screens/Quiz/QuizScreen4_Results.swift; sourceTree = SOURCE_ROOT; };
 		QZ000008 /* HabitRecommendationEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HabitRecommendationEngineTests.swift; path = TitheTests/HabitRecommendationEngineTests.swift; sourceTree = SOURCE_ROOT; };
 		QZ000009 /* QuizViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QuizViewModelTests.swift; path = TitheTests/QuizViewModelTests.swift; sourceTree = SOURCE_ROOT; };
+		RDSNTPFR /* TithePillButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TithePillButton.swift; path = Tithe/Components/Redesign/TithePillButton.swift; sourceTree = SOURCE_ROOT; };
+		RDSNHBFR /* TitheHoldButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheHoldButton.swift; path = Tithe/Components/Redesign/TitheHoldButton.swift; sourceTree = SOURCE_ROOT; };
+		RDSNHFFR /* TitheHeroFigure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheHeroFigure.swift; path = Tithe/Components/Redesign/TitheHeroFigure.swift; sourceTree = SOURCE_ROOT; };
+		RDSNMLFR /* TitheMicroLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheMicroLabel.swift; path = Tithe/Components/Redesign/TitheMicroLabel.swift; sourceTree = SOURCE_ROOT; };
+		RDSNFCFR /* TitheFactCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheFactCell.swift; path = Tithe/Components/Redesign/TitheFactCell.swift; sourceTree = SOURCE_ROOT; };
+		RDSNGSFR /* TitheGroundScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheGroundScreen.swift; path = Tithe/Components/Redesign/TitheGroundScreen.swift; sourceTree = SOURCE_ROOT; };
+		RDSNSSFR /* TitheStatementScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheStatementScreen.swift; path = Tithe/Components/Redesign/TitheStatementScreen.swift; sourceTree = SOURCE_ROOT; };
+		RDSNDSFR /* TitheDecisionScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheDecisionScreen.swift; path = Tithe/Components/Redesign/TitheDecisionScreen.swift; sourceTree = SOURCE_ROOT; };
+		RDSNTSFR /* TitheTermsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TitheTermsSheet.swift; path = Tithe/Components/Redesign/TitheTermsSheet.swift; sourceTree = SOURCE_ROOT; };
+		RDSNPTFR /* TithePrimitivesPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TithePrimitivesPinTests.swift; path = TitheTests/TithePrimitivesPinTests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -874,6 +894,7 @@
 				BBB000AC02 /* TemperatureWash.swift */,
 				BBBCL004 /* CoreLoopControls.swift */,
 				BBB9IM03 /* EditorialImageView.swift */,
+				RDSNGRP /* Redesign */,
 			);
 			name = Components;
 			path = Components;
@@ -1327,6 +1348,7 @@
 				F5224C40A3C5F237AEF3DDA2 /* CommunityFeedTests.swift */,
 				9217C4D0C3AC9121577EAB55 /* BrandFontTests.swift */,
 				43D26B98ECD2DD418F882CA4 /* RedesignTokenPinTests.swift */,
+				RDSNPTFR /* TithePrimitivesPinTests.swift */,
 				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
 				C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
@@ -1393,6 +1415,23 @@
 				QZ000007 /* QuizScreen4_Results.swift */,
 			);
 			path = Quiz;
+			sourceTree = "<group>";
+		};
+		RDSNGRP /* Redesign */ = {
+			isa = PBXGroup;
+			children = (
+				RDSNTPFR /* TithePillButton.swift */,
+				RDSNHBFR /* TitheHoldButton.swift */,
+				RDSNHFFR /* TitheHeroFigure.swift */,
+				RDSNMLFR /* TitheMicroLabel.swift */,
+				RDSNFCFR /* TitheFactCell.swift */,
+				RDSNGSFR /* TitheGroundScreen.swift */,
+				RDSNSSFR /* TitheStatementScreen.swift */,
+				RDSNDSFR /* TitheDecisionScreen.swift */,
+				RDSNTSFR /* TitheTermsSheet.swift */,
+			);
+			name = Redesign;
+			path = Redesign;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1912,6 +1951,15 @@
 				AB865A6ACF7F95C18DE76BFB /* CommunityPieceReaderView.swift in Sources */,
 				4C34296BFA53F3ADCC568D55 /* ModelContainerLoader.swift in Sources */,
 				21E86DD7B3547865DB49B229 /* StoreUnavailableView.swift in Sources */,
+				RDSNTPBF /* TithePillButton.swift in Sources */,
+				RDSNHBBF /* TitheHoldButton.swift in Sources */,
+				RDSNHFBF /* TitheHeroFigure.swift in Sources */,
+				RDSNMLBF /* TitheMicroLabel.swift in Sources */,
+				RDSNFCBF /* TitheFactCell.swift in Sources */,
+				RDSNGSBF /* TitheGroundScreen.swift in Sources */,
+				RDSNSSBF /* TitheStatementScreen.swift in Sources */,
+				RDSNDSBF /* TitheDecisionScreen.swift in Sources */,
+				RDSNTSBF /* TitheTermsSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2031,6 +2079,7 @@
 				36F61395D863BD420D7D4466 /* CommunityFeedTests.swift in Sources */,
 				B32480289C52C6E61B2D9DFD /* BrandFontTests.swift in Sources */,
 				9A4FC424D7663028EFBD7114 /* RedesignTokenPinTests.swift in Sources */,
+				RDSNPTBF /* TithePrimitivesPinTests.swift in Sources */,
 				D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */,
 				D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,
