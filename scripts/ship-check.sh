@@ -1182,8 +1182,21 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1432
+MIN_IOS_TESTS=1448
 MIN_BACKEND_TESTS=99
+# 2026-09-02 redesign Phase 2 batch 3 (Onboarding final screens — signIn,
+#   permissions, appSelection): +16 net-new, all in
+#   TitheTests/OnboardingFinalScreensPinTests.swift (router-resolution pins for
+#   the 3 new nodes; byte-verbatim copy pins per screen incl. the D8-overclaim
+#   pin on the Health footnote and the A8/D9 no-op-CTA pin; the permissions
+#   step-order pin; the RedesignShieldedApp order + default-selection pins; the
+#   router-only-boundary source scan for OnboardingState/FamilyControls/
+#   AuthorizationCenter/HKHealthStore/UNUserNotificationCenter). Three named
+#   mutants actually run and reverted this task: permissions step-order swap
+#   (notifications<->health), the D8 footnote pin, and the A8 no-op-CTA pin —
+#   all three killed their target test, none left mutated. xcresulttool
+#   test-results summary: 1448 total (1444 passed, 4 skipped, 0 failed). Floor
+#   1432 -> 1448.
 # 2026-09-02 redesign Phase 2 batch 2 (Onboarding audit screens — auditIntro,
 #   auditPlatforms, auditRatings, auditCommitments, auditNoted): +18 net-new, all
 #   in TitheTests/AuditScreensPinTests.swift (router-resolution pins for the 5
