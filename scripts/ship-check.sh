@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1393
+MIN_IOS_TESTS=1396
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1364,6 +1364,45 @@ MIN_BACKEND_TESTS=99
 #   tithe-habits-t8): 1393 total, 4 skipped, 0 failures, 0 unexpected — exact
 #   net-new = 1393 - 1376 = 17 (15 + 2 + 0), matching the accounting above.
 #   Floor 1376 -> 1393.
+# 2026-09-02 worthy-habits Task 8 fix round 1 (review MEDIUMs, task-8-review.md):
+#   (1) the isolation sweep only ever walked Tithe/ — TitheWidgets/,
+#   DeviceActivityMonitorExtension/, ShieldActionExtension/,
+#   ShieldConfigExtension/, and TitheWatch/ were structurally unreachable, not
+#   verified clean. HabitsIsolationTests.discoverScanTargets now also walks
+#   those five top-level targets IN FULL (every .swift file, no naming
+#   filter — each holds exactly one file and is small enough that a blanket
+#   sweep costs nothing), verified zero `.name` references in all five
+#   (2026-09-02). (2) HabitsService.swift was exempt from the whole-file scan
+#   except one named function — a NEW non-private helper touching custom text
+#   under a different symbol would have gone undetected. New
+#   test_habitsServiceNonPrivateAccessorsMatchTheSanctionedAllowlist
+#   enumerates every non-private HabitsService function, flags one as
+#   "touches custom text" if its return type mentions HabitRecord or its own
+#   body reads `.name`, and asserts that exact set against a hardcoded,
+#   commented allowlist (activeHabits, makeCustomRecord, createCustomHabit —
+#   the authoring/on-device boundary itself); a new accessor forces a
+#   conscious allowlist edit. +3 tests in HabitsIsolationTests (5 -> 8):
+#   the allowlist pin, test_otherTopLevelTargetsAreWalkedAndVerifiedClean
+#   (walks the 5 targets directly, independent of discoverScanTargets, and
+#   asserts clean), test_nonPrivateFunctionsTouchingCustomText_findsReturn
+#   TypeAndBodyMatches (mutation evidence for the allowlist extraction
+#   itself). test_discoveryFindsNewFilesByGlobNotByName extended in place
+#   (net 0) to also cover a synthetic other-top-level-target file and an
+#   unswept-top-level-dir negative case.
+#   TWO NAMED MUTANTS run by hand, not left in the tree: (a) temporarily
+#   dropped ShieldActionExtension from otherTopLevelTargets and appended
+#   `let x = habit.name` to the real ShieldActionExtension.swift —
+#   test_customHabitFieldNeverLeavesAuthorSurface PASSED incorrectly
+#   (documents the pre-fix gap); restored the target to the list with the
+#   leak line still present — the same test correctly FAILED; reverted the
+#   leak line, re-ran GREEN. (b) added a temporary non-private
+#   `leakedCustomText() -> String { activeHabits().first?.name ?? "" }` to
+#   HabitsService.swift — test_habitsServiceNonPrivateAccessorsMatchThe
+#   SanctionedAllowlist FAILED (new name not on the allowlist); reverted,
+#   re-ran GREEN.
+#   Full iOS suite (xcodebuild test, T8-Habits-Sim, tithe-habits-t8): 1396
+#   total, 4 skipped, 0 failures, 0 unexpected — exact net-new = 1396 - 1393
+#   = 3, matching the accounting above. Floor 1393 -> 1396.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
