@@ -62,9 +62,14 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
 
     // MARK: - 3 · problem (headline + sub)
 
+    /// Retargeted 2026-09-02 (`batch1-residual-diagnosis.md` Part 2): the headline now carries
+    /// embedded `\n` at the reference's own measured break points (T6's `heroLine` precedent) —
+    /// same words, same order, same punctuation as before, only the wrap is now pinned literally
+    /// instead of left to `Text`'s greedy wrap. Named mutant: stripping any one embedded `\n`
+    /// (collapsing two lines back into one) fails this pin.
     func testProblemCopyIsByteVerbatim() throws {
         let source = try Self.sourceFile("Tithe/Screens/Redesign/ProblemScreen.swift")
-        XCTAssertTrue(source.contains(#"static let headline = "Every app was designed by someone who profits when you stay.""#))
+        XCTAssertTrue(source.contains(#"static let headline = "Every app was\ndesigned by\nsomeone who\nprofits when\nyou stay.""#))
         XCTAssertTrue(source.contains(#"static let sub = "They set the price. You have been paying it.""#))
     }
 
@@ -97,6 +102,19 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
     /// reverted, re-verified green.
     func testPathOrderIsFutureFitnessPhilanthropy() {
         XCTAssertEqual(RedesignOnboardingPath.allCases, [.future, .fitness, .philanthropy])
+    }
+
+    /// Named mutant target (2026-09-02, `batch1-residual-diagnosis.md` Part 3): fork's pathCells
+    /// residual was a compounding double-application of two additive nudges —
+    /// `ForkScreen.Metrics.gap` (VStack spacing before AND after `pathCells`) plus
+    /// `TithePathCell.Metrics.groupTopMargin` stacking ~11pt above the reference. Fixed in one
+    /// place: `groupTopMargin` reverted to the literal spec value (8, was 14) since
+    /// `ForkScreen.Metrics.gap` already does double duty as the primary spacer. This pin asserts
+    /// that value directly — restoring the double-nudge (bumping `groupTopMargin` back to 14)
+    /// fails it.
+    func testForkPathCellGroupTopMarginIsNotDoubleNudged() throws {
+        let source = try Self.sourceFile("Tithe/Components/Redesign/OnboardingContentBlocks.swift")
+        XCTAssertTrue(source.contains("static let groupTopMargin: CGFloat = 8"))
     }
 
     func testPathCellCopyIsByteVerbatim() {
@@ -155,9 +173,16 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
 
     // MARK: - 8 · manifesto — beat copy (pin one representative line per beat + the CTA swap)
 
+    /// Retargeted 2026-09-02 (`batch1-residual-diagnosis.md` Part 2): beat 1 was the one beat (of
+    /// 5) still holding its headline as a single un-split string, relying on `Text`'s greedy
+    /// wrap. Now carries embedded `\n` at the reference's own measured break points (T6's
+    /// `heroLine` precedent — a 3-`Segment` split was tried first and measurably overshot the
+    /// reference's line spacing, see the file's own dated comment) — same words, same order,
+    /// same punctuation, only the wrap is now pinned literally. Named mutant: stripping either
+    /// embedded `\n` fails this pin.
     func testManifestoBeatOneIsByteVerbatimAndBold() throws {
         let source = try Self.sourceFile("Tithe/Screens/Redesign/ManifestoScreen.swift")
-        XCTAssertTrue(source.contains(#"text: "For those who know what their attention is worth.", weight: .bold700"#))
+        XCTAssertTrue(source.contains(#"text: "For those who know\nwhat their attention\nis worth.", weight: .bold700"#))
     }
 
     func testManifestoBeatFiveLinesAreByteVerbatim() throws {

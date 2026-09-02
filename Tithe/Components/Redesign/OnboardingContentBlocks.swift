@@ -184,7 +184,17 @@ struct TithePathCell: View {
         static let padding: CGFloat = 26
         static let radius: CGFloat = TitheRadius.block // 18
         static let gap: CGFloat = 14 // VStack gap between cells, "margin-top 8" on the group
-        static let groupTopMargin: CGFloat = 14
+        // DOUBLE-NUDGE FIX (2026-09-02, batch1-residual-diagnosis.md Part 3): reverted to the
+        // literal spec value (8, was 14). `ForkScreen.Metrics.gap` (30, its own measured nudge
+        // from spec's 24) is the screen's single `VStack(spacing:)` before `pathCells` AND before
+        // the CTA — CSS flex `gap` and a child's `margin-top` are additive in the spec (24+8=32
+        // combined above the cells), but both terms were independently nudged upward here without
+        // reconciling that they stack, compounding into an ~11pt overshoot (measured: the whole
+        // headline+cells block sat 11-13pt higher than the reference despite the CTA still
+        // bottom-anchoring correctly). Fixed in ONE place, not two: `ForkScreen.Metrics.gap`
+        // already does double duty as the primary spacer above pathCells, so it doesn't need a
+        // second additive top-margin stacked on top of it here.
+        static let groupTopMargin: CGFloat = 8
         static let unselectedFillOpacity: Double = 0.92
         /// `rgba(43,31,20,0.66)` — matches `inkLightMode`'s own hex almost exactly.
         static let selectedLineOpacity: Double = 0.66

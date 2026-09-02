@@ -43,7 +43,14 @@ struct ProblemScreen: View {
 
     // MARK: - Copy (verbatim — `Tithe Prototype.dc.html`'s `case 'problem'`)
     private enum Copy {
-        static let headline = "Every app was designed by someone who profits when you stay."
+        // WRAP FIX (2026-09-02, batch1-residual-diagnosis.md Part 2): SwiftUI `Text` wraps
+        // greedily; the reference was captured from Chromium's `text-wrap:pretty` balanced-wrap
+        // algorithm, which SwiftUI has no equivalent for (ruled out: gutters/tracking/line-height
+        // all measured correct — see the diagnosis). Embedded `\n` pins the reference's own
+        // observed break ("Every app was / designed by / someone who / profits when / you stay.")
+        // exactly, same technique `HomeIdleScreen.swift`'s `heroLine` already established. Same
+        // words, same order, same punctuation — a layout decision, not a copy change.
+        static let headline = "Every app was\ndesigned by\nsomeone who\nprofits when\nyou stay."
         static let sub = "They set the price. You have been paying it."
         static let cta = "Continue"
     }

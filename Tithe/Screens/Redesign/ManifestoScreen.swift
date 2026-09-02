@@ -199,9 +199,28 @@ struct ManifestoScreen: View {
         struct Beat { let photo: String; let segments: [Segment] }
 
         static let beats: [Beat] = [
-            // Beat 1 — bold throughout, single line.
+            // Beat 1 — bold throughout, 3 lines (was 1 un-split string).
+            //
+            // WRAP FIX (2026-09-02, batch1-residual-diagnosis.md Part 2): this was the one beat
+            // (of 5) still holding its headline as a single un-split string, relying on `Text`'s
+            // greedy wrap — reference reads "For those who know / what their attention / is
+            // worth." (3 lines); the greedy wrap instead floated "is" up a line. Same
+            // text-wrap:pretty-vs-greedy divergence as `problem`'s headline.
+            //
+            // MEASURED (2026-09-02, this fix round): first tried splitting into 3 `Segment`s at
+            // the beat 2-5 "authored line break" gap (14pt, `gapBefore`) — that gap is meant for
+            // `|`-marked AUTHORED stanza breaks, not a width-driven wrap, and row-scanning the
+            // result against the reference showed it measurably TALLER (rendered span ~240px vs
+            // reference's ~194px in the 1750px grid — "is worth." was clipped by the head/upper
+            // band boundary where the reference leaves clear margin), because 3 separate `Text`
+            // views stack `gapBefore` on top of each view's own natural leading, unlike wrapped
+            // lines inside ONE `Text`, where `.lineSpacing()` sets the leading directly. Reverted
+            // to a single `Segment` with an embedded `\n` — same technique as `HomeIdleScreen`'s
+            // `heroLine` and `ProblemScreen`'s headline (this same fix round) — so the existing
+            // `.lineSpacing(Metrics.lineSpacing)` on `textBlock`'s `Text` governs the gap, same as
+            // it would for a natural wrap. Same words, same order, same punctuation either way.
             Beat(photo: "manifestoRedesignBeat1-default", segments: [
-                .init(text: "For those who know what their attention is worth.", weight: .bold700, gapBefore: 0),
+                .init(text: "For those who know\nwhat their attention\nis worth.", weight: .bold700, gapBefore: 0),
             ]),
             // Beat 2 — one stanza, two lines, 14pt gap.
             Beat(photo: "manifestoRedesignBeat2-default", segments: [
