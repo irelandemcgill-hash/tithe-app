@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1556
+MIN_IOS_TESTS=1559
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1520,13 +1520,18 @@ MIN_BACKEND_TESTS=99
 # 2026-09-01 Task 18 (sessionComplete verification + ctaLabel17/title34Bold
 #   typography wave, §L.1/§L.2): +15 pins, all NEW — 4 characterization pins
 #   in CoreLoopDesignTokenTests (ctaLabel15-unchanged, ctaLabel17,
-#   title34Bold, sessionCompleteHeadline38 — face/size/tracking); 9 in
+#   title34Bold, sessionCompleteHeadline38 — face/size/tracking); 8 in
 #   CoreLoopCopyTests (sessionComplete Done-button + headline retarget,
 #   CommitUnlockView/ActiveSessionView Tabs-owned boundary pins x2,
 #   EarlyExitDecisionView Keep-going retarget, ExitConfirmView primary/
 #   secondary split, StatementContinueCTA retarget, CommitReviewView
-#   headline retarget); 2 in OnboardingRedesignCopyTests (Screen6C_YourTithe
-#   CTA retarget, Screen13_Paywall CTA+headline retarget). The
+#   headline retarget); 3 in OnboardingRedesignCopyTests (Screen6C_YourTithe
+#   CTA retarget, Screen13_Paywall CTA retarget, Screen13_Paywall headline
+#   retarget). CORRECTED 2026-09-01 (Task 18 review, Finding 2): this entry
+#   originally said "9 in CoreLoopCopyTests"/"2 in OnboardingRedesignCopyTests"
+#   — a per-file arithmetic slip (4+9+2 also sums to 15 by coincidence, which
+#   is why it wasn't caught by the floor check); direct `grep -c` on the
+#   diff confirms 4+8+3=15, matching the floor bump exactly. The
 #   sessionComplete photo-mount pin (testSessionCompleteViewMounts
 #   TheSessionCompleteGroundSlot) was EXTENDED with a dated §L.2 doc-comment
 #   note, not duplicated — it already asserted exactly what this task's
@@ -1534,6 +1539,24 @@ MIN_BACKEND_TESTS=99
 #   1556 total (1552 passed, 4 skipped, 0 failed). Floor 1541 -> 1556.
 #   Named mutant (ctaLabel17 weight Face.medium -> HelveticaNeue-Bold
 #   reverted) verified live to kill testCtaLabel17FaceSizeTrackingCharacterization.
+# 2026-09-02 Task 18 review fix round (Finding 1, MEDIUM): statement38's
+#   real direct consumers, EarlyExitDecisionView/exitPending and
+#   ExitConfirmView/exitConfirm (not commitUnlock, which never used it —
+#   the "two consumers" doc-comment claim was inherited from statement38's
+#   own stale comment, uncorrected until this round), verified against
+#   their own nodes (node-exitPending.html/node-exitConfirm.html, both
+#   data-dc-tpl="79": font-weight:700;font-size:34px;letter-spacing:-0.03em)
+#   turned up the identical weight/size defect Task 18(a) fixed for
+#   sessionComplete. Retargeted both headlines statement38 -> title34Bold
+#   (34px matches exactly) with two new named tracking constants
+#   (exitPendingHeadline34, exitConfirmHeadline34, both -0.03*34). Does NOT
+#   touch statement38 itself or the StatementHeadline fan-out (11+ screens,
+#   deliberately out of scope — the re-gate walk's job). +3 pins, all NEW —
+#   1 tracking characterization (CoreLoopDesignTokenTests), 2 source-scan
+#   retarget pins (CoreLoopCopyTests, one per screen). xcresulttool
+#   test-results summary on the tree: 1559 total (1555 passed, 4 skipped,
+#   0 failed). Floor 1556 -> 1559. ctaLabel17 mutant re-verified live to
+#   still kill its pin on the post-fix tree, then reverted byte-identical.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
