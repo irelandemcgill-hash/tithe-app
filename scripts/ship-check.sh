@@ -1182,7 +1182,7 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1559
+MIN_IOS_TESTS=1562
 MIN_BACKEND_TESTS=99
 # 2026-08-31 merge keychain-purge: lane's Keychain-deletion tests join the tree;
 #   merged run: 1317 total (1313 passed, 4 skipped, 0 failed). Floor 1313 -> 1317.
@@ -1557,6 +1557,20 @@ MIN_BACKEND_TESTS=99
 #   test-results summary on the tree: 1559 total (1555 passed, 4 skipped,
 #   0 failed). Floor 1556 -> 1559. ctaLabel17 mutant re-verified live to
 #   still kill its pin on the post-fix tree, then reverted byte-identical.
+# 2026-09-02 Task 19 (manifesto off the June suede): ManifestoView.swift's
+#   chrome retargeted off its suede-era comp-cream constant and private
+#   SuedeGrain-tiling pass onto the statement-world TitheDark grammar
+#   (ExitGateGrain, TitheDark.ink, the ctaLabel17 primary-pill convention);
+#   the .manifestoWash scrim contract, all beat copy, sequencing, and the
+#   R-V2-1 "Continue" ctaFinal pin are untouched (judgment documented at
+#   ManifestoView.swift's own file header). +3 pins, all NEW, in
+#   ManifestoChromeRestyleTests — a ground/chrome-token source-scan (no
+#   suede token survives the file), a chrome-token pin (the restyled file
+#   actually reads the named statement-world tokens), and a retired-grain
+#   pin. xcresulttool test-results summary on the tree: 1562 total (1558
+#   passed, 4 skipped, 0 failed). Floor 1559 -> 1562. Named mutant M8
+#   (`TitheSuedeBackground` reintroduced into ManifestoView.swift) verified
+#   live to kill testNoSuedeGroundTokenRemains, then reverted byte-identical.
 
 FAILED=0
 note() { printf '\n=== %s ===\n' "$1"; }
