@@ -84,6 +84,18 @@ enum ScreenFixtures {
     /// acceptance line) — `nil`, matching the reference's own nothing-chosen state.
     static let redesignCauseSelection: RedesignCause? = nil
 
+    /// Phase 4 (`_claude_code/screens/04-convergence.md`) — `paywall`'s initial plan selection.
+    /// "Annual is selected by default" (the section's own acceptance line), matching
+    /// `reference/paywall.png`'s own pre-selected Annual card.
+    static let redesignPlanSelection: RedesignPlan = .annual
+
+    /// `celebration`'s start hour — "You start reclaiming tomorrow at 7" (`Tithe Prototype.
+    /// dc.html:1284`, literal), matching this batch's own `startingSchedule` fixture rows
+    /// above ("Morning routine", 7:00–8:30 AM starts at 7). `nil` would drop the sub line
+    /// entirely (`CelebrationScreen`'s own no-draft-variant doc comment) — the calibration
+    /// capture always exercises the drafted-schedule state, matching the reference PNG.
+    static let redesignStartHour: Int? = 7
+
     /// An hours+minutes pair with the prototypes' literal "NNh NNm" formatting, shared by the
     /// two duration fixtures above rather than each carrying its own raw Int pair.
     struct HoursMinutes: Equatable {

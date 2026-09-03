@@ -89,6 +89,13 @@ struct DebugScreenRouter: View {
         /// confirmed by reading the array, not assumed).
         case amountFuture, linkChoose, linkChecking, linkConsent, linkComplete,
              fitGoal, fitTarget, amountCause, charityPicker
+        /// Phase 4 (Convergence) — the 3 screens this batch built, all router-only:
+        /// `Tithe/Screens/Redesign/{Paywall,StartingSchedule,Celebration}Screen.swift`. Every
+        /// path arrives here: `paywall` → `startingSchedule` → `celebration` → `homeIdle`. Same
+        /// boundary-trace status as every prior phase's cases above — see each screen file's
+        /// own header note. None of the 3 are on `ONBOARD_SPINE` (confirmed by reading the
+        /// array, not assumed — same check Phase 3's own comment already ran for its 9 nodes).
+        case paywall, startingSchedule, celebration
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -160,6 +167,12 @@ struct DebugScreenRouter: View {
             return .amountCause
         case .charityPicker:
             return .charityPicker
+        case .paywall:
+            return .paywall
+        case .startingSchedule:
+            return .startingSchedule
+        case .celebration:
+            return .celebration
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -231,6 +244,12 @@ struct DebugScreenRouter: View {
             AmountCauseScreen()
         case .charityPicker:
             CharityPickerScreen(initialSelection: ScreenFixtures.redesignCauseSelection)
+        case .paywall:
+            PaywallScreen(initialSelection: ScreenFixtures.redesignPlanSelection)
+        case .startingSchedule:
+            StartingScheduleScreen()
+        case .celebration:
+            CelebrationScreen(startHour: ScreenFixtures.redesignStartHour)
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
         }

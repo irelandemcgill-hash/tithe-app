@@ -710,7 +710,16 @@ struct TitheApp: App {
                 // reaching `gatedRootContent` unconditionally with no debug-only code on
                 // its path (source-scan pinned by `DebugScreenRouterPinTests`, §5).
                 if let node = ProcessInfo.processInfo.arguments.value(after: "-titheScreen") {
+                    // Phase 4 (`paywall`) reads `subscriptionService.products` for LIVE price
+                    // rendering (`PaywallScreen`'s own header note) — the SAME `@StateObject`
+                    // this file's `.task` below calls `setup()`/`fetchProducts()` on
+                    // unconditionally for this code path (no `TITHE_SESSION_PHASE` env var set
+                    // by a plain `-titheScreen` launch), so the local `Tithe-SK.storekit`
+                    // config populates real `Product` objects before the screenshot is taken.
+                    // Every other routed screen ignores this environment object; adding it
+                    // here is additive, not a boot-gate change.
                     DebugScreenRouter(node: node)
+                        .environmentObject(subscriptionService)
                 } else {
                     gatedRootContent
                 }
