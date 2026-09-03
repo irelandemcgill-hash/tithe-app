@@ -17,6 +17,8 @@
 | FD-7 | Sub-line typography tension: nodes draw 19px (Neue-Haas-flavored) sub-lines on sessionComplete / conseqConfirm / conseqCompleted / obLapsed; shipped uses the CL-2 one-dark-type-scale body17. Node wins or scale rule wins? | SessionCompleteView, ConsequenceStandingView, LapsedObligationView sub-lines (currently body17 per precedent) |
 | FD-8 | Community "a member" firstName fallback copy | ShareMomentSheet (functional placeholder) |
 
+| FD-10 | Permissions counsel reconciliation: OLD RULINGS STAND (D8 code-true Health copy, D6/D15 reminders register, D11 ground). Prototype source to be corrected to the register's settled strings; reference regenerated. | Phase 2 permissions screen (pinned both ways until reconciled) |
+| FD-11 | Diff thresholds CALIBRATED: photo/statement ≤4.5%, text/utility ≤2.5%, band-by-band attribution mandatory for anything over 1.0%. | compare.mjs + every phase report from Phase 3 onward |
 | FD-9 | Schedule permission takeover scope: review-verified facts (task-12-review.md) — calendar access powers ONLY session auto-start (CalendarService.fetchUpcomingEvents → triggerIfAllowed); the Schedule tab's own board/agenda/Rules never read EventKit. J.3's full-screen takeover therefore blocks a fully working board for the prior-grant-then-revoke population. Keep the takeover as designed, or scope it to the auto-start feature it actually protects? | Tabs Task 12 (shipped as J.3 specified; one-condition change if rescoped) |
 
 ## Resolved (dated)
