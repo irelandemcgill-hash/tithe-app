@@ -54,9 +54,18 @@ final class DebugScreenRouterPinTests: XCTestCase {
     /// is unchanged and still unbuilt. Both were verified against
     /// `DebugScreenRouter.resolve`'s own switch this session, not assumed from
     /// the phase plan.
+    ///
+    /// 2026-09-03 DATED CORRECTION #2 (Phase 7, Obligation). The pin fired
+    /// again, on `"ledger"` this time, for the same good reason — Phase 7
+    /// built it. Replaced with `"setHistory"` (Phase 10, Settings). Both
+    /// examples re-verified against `DebugScreenRouter.resolve`'s own switch
+    /// this session: neither has a `case`, so both fall to the `default`.
+    /// Note the correction is made HERE and not by weakening the assertion:
+    /// the pin's whole value is that it fails, loudly, every time a phase
+    /// lands a screen.
     func testKnownNonHomeIdleNodeResolvesToNotYetRebuiltWithItsOwnId() {
         XCTAssertEqual(DebugScreenRouter.resolve("profile"), .notYetRebuilt(nodeId: "profile"))
-        XCTAssertEqual(DebugScreenRouter.resolve("ledger"), .notYetRebuilt(nodeId: "ledger"))
+        XCTAssertEqual(DebugScreenRouter.resolve("setHistory"), .notYetRebuilt(nodeId: "setHistory"))
     }
 
     /// Named-mutant target: a string that is not a recognized node id at all must still

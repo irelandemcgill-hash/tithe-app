@@ -130,6 +130,21 @@ struct DebugScreenRouter: View {
              sessionActive, shield, shieldConfirm, shieldEnded, commitUnlock,
              exitPending, exitConfirm, sessionComplete, fitnessExit,
              conseqActive, conseqCompleted, conseqExpired, conseqConfirm
+        /// Phase 7 (Obligation, 4 screens) —
+        /// `_claude_code/screens/07-obligation.md`. Router-only, same boundary
+        /// as every phase above; see `ObligationScreens.swift`'s own header
+        /// for the trace and for this phase's reported divergences (chiefly
+        /// `obDebtSettle`'s gutter, which is the shell default 34 and not the
+        /// section prose's 24 — the shipped reference agrees with the markup).
+        ///
+        /// KNOWN DOC DEFECT, reported not acted on: `06-SCREEN-INDEX.md`'s
+        /// Phase 7 table lists `obLapsed`, `setData`, `setDelete`. The last
+        /// two are Settings rows pasted into the wrong section — the sheet
+        /// (`Flow - Obligation.dc.html:56-87`), `screen-index.json`,
+        /// `07-obligation.md` and the four shipped reference PNGs all agree
+        /// the section is `obLapsed`, `obDebtSettle`, `fulfill`, `ledger`.
+        /// `setData`/`setDelete` stay `.notYetRebuilt` (Phase 10).
+        case obLapsed, obDebtSettle, fulfill, ledger
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -261,6 +276,14 @@ struct DebugScreenRouter: View {
             return .conseqExpired
         case .conseqConfirm:
             return .conseqConfirm
+        case .obLapsed:
+            return .obLapsed
+        case .obDebtSettle:
+            return .obDebtSettle
+        case .fulfill:
+            return .fulfill
+        case .ledger:
+            return .ledger
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -409,6 +432,27 @@ struct DebugScreenRouter: View {
             ConsequenceCarriedScreen(state: .expired)
         case .conseqConfirm:
             ConsequenceConfirmScreen(headline: ScreenFixtures.conseqConfirmHeadline)
+
+        // MARK: Phase 7 — obligation
+        case .obLapsed:
+            ObLapsedScreen()
+        case .obDebtSettle:
+            // Native units on the carry card, the member's own set Tithe on
+            // the give card — both fixtures, both rendered, neither routed.
+            ObDebtSettleScreen(
+                carryValue: ScreenFixtures.fitnessStepTargetLabel,
+                giveValue: ScreenFixtures.futureAmountLabel
+            )
+        case .fulfill:
+            // `s.linked` is false in the prototype's own default state and
+            // `reference/fulfill.png` is the not-linked rendering — the
+            // calibration capture exercises the state the reference shows.
+            FulfillScreen(
+                linkState: ScreenFixtures.fulfillLinkState,
+                amount: ScreenFixtures.futureAmountLabel
+            )
+        case .ledger:
+            LedgerScreen(rows: RedesignLedgerRow.fixture)
 
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)

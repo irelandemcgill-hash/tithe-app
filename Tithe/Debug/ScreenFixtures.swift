@@ -284,5 +284,27 @@ enum ScreenFixtures {
     static let commitUnlockReclaimedLabel = "38m"
     static let commitUnlockMonthLabel = "8h"
     static let commitUnlockYearLabel = "104h"
+
+    // MARK: - Phase 7 (obligation, 4 screens) — `screens/07-obligation.md`
+    //
+    // Three of the four screens read fixtures this file ALREADY carries, and
+    // deliberately reuse them rather than declaring near-duplicates:
+    // `futureAmountLabel` ("$25") is `obDebtSettle`'s give card, `fulfill`'s
+    // figure and `ledger`'s dollar rows; `fitnessStepTargetLabel`
+    // ("1,500 steps") is `obDebtSettle`'s carry card and `ledger`'s Fitness
+    // row. `ledger`'s five rows are literals in the markup
+    // (`Tithe Prototype.dc.html:1474-1478`), so they live on
+    // `RedesignLedgerRow.fixture` next to the type that renders them, the same
+    // placement `RedesignScheduleRow.draft` (Phase 4) already established.
+
+    /// `fulfill`'s link state. `s.linked` is `false` in the prototype's own
+    /// default state (`Tithe Prototype.dc.html:609`, and `:138`'s `reset()`
+    /// restores the same), and `reference/fulfill.png` is the NOT-LINKED
+    /// rendering — verified by direct inspection of that PNG ("Link the
+    /// account you put it into.", "AMOUNT $25", "INTO Not linked"), NOT
+    /// assumed from `07-obligation.md`, whose prose lists the linked copy
+    /// first. Same "captured from the reference, not from the prose"
+    /// discipline `homeStandardDateLabel` above already applied.
+    static let fulfillLinkState: FulfillScreen.LinkState = .notLinked
 }
 #endif

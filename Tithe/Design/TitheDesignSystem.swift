@@ -910,6 +910,12 @@ struct TitheTypography {
         static let blockTitle: CGFloat = -0.44        // 22 × -0.020
         static let stepBody: CGFloat = -0.40          // 20 × -0.020
         static let subLarge: CGFloat = -0.285         // 19 × -0.015
+        /// §3's "Terms value | Medium | 18 | 1.32 | −0.015em | `labelMedium`"
+        /// row. Added Phase 7 — `fulfill`'s `moveRows` value is the first call
+        /// site in the redesign to need it (`Tithe Prototype.dc.html:331`,
+        /// `font-weight:500;font-size:18px;line-height:1.32;
+        /// letter-spacing:-0.015em`). Transcribed from §3, not minted.
+        static let labelMedium: CGFloat = -0.27       // 18 × -0.015
         static let ctaLabel: CGFloat = 0.34           // 17 × 0.02
         static let microLabel: CGFloat = 2.42         // 11 × 0.22 (doc's own worked example)
         static let microValue: CGFloat = 1.92         // 12 × 0.16

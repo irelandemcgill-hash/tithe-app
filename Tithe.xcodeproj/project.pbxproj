@@ -424,12 +424,15 @@
 		P6CFSBF1 /* CommitFlowSessionScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6CFSFR1 /* CommitFlowSessionScreens.swift */; };
 		P6SHPBF1 /* ShieldPhaseScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SHPFR1 /* ShieldPhaseScreens.swift */; };
 		P6SSTBF1 /* SessionSetupScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6SSTFR1 /* SessionSetupScreen.swift */; };
+		P7OBCBBF /* ObligationContentBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = P7OBCBFR /* ObligationContentBlocks.swift */; };
+		P7OBSCBF /* ObligationScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P7OBSCFR /* ObligationScreens.swift */; };
 		P6PINBF1 /* SessionLoopPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P6PINFR1 /* SessionLoopPinTests.swift */; };
 		P2CTSTBF /* OnboardingFinalScreensPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2CTSTFR /* OnboardingFinalScreensPinTests.swift */; };
 		P3ABPTBF /* BranchesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P3ABPTFR /* BranchesPinTests.swift */; };
 		P4CPTBF1 /* ConvergencePinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4CPTFR1 /* ConvergencePinTests.swift */; };
 		P5RHTBF1 /* RedesignHomeStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5RHTFR1 /* RedesignHomeStateTests.swift */; };
 		P5HSPBF1 /* HomeScreensPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5HSPFR1 /* HomeScreensPinTests.swift */; };
+		P7OBPTBF /* ObligationScreensPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P7OBPTFR /* ObligationScreensPinTests.swift */; };
 		P7MEASBF /* RedesignShellMeasurePinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P7MEASFR /* RedesignShellMeasurePinTests.swift */; };
 		P7TOOLBF /* RedesignDiffToolPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P7TOOLFR /* RedesignDiffToolPinTests.swift */; };
 /* End PBXBuildFile section */
@@ -911,12 +914,15 @@
 		P6CFSFR1 /* CommitFlowSessionScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CommitFlowSessionScreens.swift; path = Tithe/Screens/Redesign/CommitFlowSessionScreens.swift; sourceTree = SOURCE_ROOT; };
 		P6SHPFR1 /* ShieldPhaseScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ShieldPhaseScreens.swift; path = Tithe/Screens/Redesign/ShieldPhaseScreens.swift; sourceTree = SOURCE_ROOT; };
 		P6SSTFR1 /* SessionSetupScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionSetupScreen.swift; path = Tithe/Screens/Redesign/SessionSetupScreen.swift; sourceTree = SOURCE_ROOT; };
+		P7OBCBFR /* ObligationContentBlocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationContentBlocks.swift; path = Tithe/Components/Redesign/ObligationContentBlocks.swift; sourceTree = SOURCE_ROOT; };
+		P7OBSCFR /* ObligationScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationScreens.swift; path = Tithe/Screens/Redesign/ObligationScreens.swift; sourceTree = SOURCE_ROOT; };
 		P6PINFR1 /* SessionLoopPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionLoopPinTests.swift; path = TitheTests/SessionLoopPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P2CTSTFR /* OnboardingFinalScreensPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingFinalScreensPinTests.swift; path = TitheTests/OnboardingFinalScreensPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P3ABPTFR /* BranchesPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BranchesPinTests.swift; path = TitheTests/BranchesPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P4CPTFR1 /* ConvergencePinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConvergencePinTests.swift; path = TitheTests/ConvergencePinTests.swift; sourceTree = SOURCE_ROOT; };
 		P5RHTFR1 /* RedesignHomeStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignHomeStateTests.swift; path = TitheTests/RedesignHomeStateTests.swift; sourceTree = SOURCE_ROOT; };
 		P5HSPFR1 /* HomeScreensPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeScreensPinTests.swift; path = TitheTests/HomeScreensPinTests.swift; sourceTree = SOURCE_ROOT; };
+		P7OBPTFR /* ObligationScreensPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObligationScreensPinTests.swift; path = TitheTests/ObligationScreensPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P7MEASFR /* RedesignShellMeasurePinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignShellMeasurePinTests.swift; path = TitheTests/RedesignShellMeasurePinTests.swift; sourceTree = SOURCE_ROOT; };
 		P7TOOLFR /* RedesignDiffToolPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignDiffToolPinTests.swift; path = TitheTests/RedesignDiffToolPinTests.swift; sourceTree = SOURCE_ROOT; };
 		DBGTFR01 /* DebugScreenRouterPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DebugScreenRouterPinTests.swift; path = TitheTests/DebugScreenRouterPinTests.swift; sourceTree = SOURCE_ROOT; };
@@ -1238,6 +1244,8 @@
 				P6CFSFR1 /* CommitFlowSessionScreens.swift */,
 				P6SHPFR1 /* ShieldPhaseScreens.swift */,
 				P6SSTFR1 /* SessionSetupScreen.swift */,
+				P7OBCBFR /* ObligationContentBlocks.swift */,
+				P7OBSCFR /* ObligationScreens.swift */,
 			);
 			name = Redesign;
 			path = Redesign;
@@ -1530,6 +1538,7 @@
 				P5RHTFR1 /* RedesignHomeStateTests.swift */,
 				P5HSPFR1 /* HomeScreensPinTests.swift */,
 				P6PINFR1 /* SessionLoopPinTests.swift */,
+				P7OBPTFR /* ObligationScreensPinTests.swift */,
 				P7MEASFR /* RedesignShellMeasurePinTests.swift */,
 				P7TOOLFR /* RedesignDiffToolPinTests.swift */,
 				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
@@ -2207,6 +2216,8 @@
 				P6CFSBF1 /* CommitFlowSessionScreens.swift in Sources */,
 				P6SHPBF1 /* ShieldPhaseScreens.swift in Sources */,
 				P6SSTBF1 /* SessionSetupScreen.swift in Sources */,
+				P7OBCBBF /* ObligationContentBlocks.swift in Sources */,
+				P7OBSCBF /* ObligationScreens.swift in Sources */,
 				DBGRBF01 /* DebugScreenRouter.swift in Sources */,
 				DBGFBF01 /* ScreenFixtures.swift in Sources */,
 			);
@@ -2340,6 +2351,7 @@
 				P5RHTBF1 /* RedesignHomeStateTests.swift in Sources */,
 				P5HSPBF1 /* HomeScreensPinTests.swift in Sources */,
 				P6PINBF1 /* SessionLoopPinTests.swift in Sources */,
+				P7OBPTBF /* ObligationScreensPinTests.swift in Sources */,
 				P7MEASBF /* RedesignShellMeasurePinTests.swift in Sources */,
 				P7TOOLBF /* RedesignDiffToolPinTests.swift in Sources */,
 				D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */,

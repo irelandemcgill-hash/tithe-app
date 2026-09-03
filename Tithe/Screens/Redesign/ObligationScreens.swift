@@ -1,0 +1,546 @@
+import SwiftUI
+
+// MARK: - Phase 7 — Obligation (4 screens)
+//
+// `_claude_code/screens/07-obligation.md`. Four nodes, all on
+// `Tithe Prototype.dc.html`'s own `isNew` shell (`:532-535` list them as
+// `'NEW'`); node definitions at `:1429-1483`.
+//
+// VOICE. Nothing here scolds and nothing here is a fine. `obLapsed` states the
+// consequence as a fact ("It stays open until you move it. Reclaiming cannot
+// start again until it does.") — no eyebrow, no red, no "overdue". `ledger`
+// carries status in the WORD, never in colour: lapsed is not red, settled is
+// not green, and only PENDING is tinted, because pending is the only status
+// still moving. Every string below is byte-identical to the prototype.
+//
+// BOUNDARY: router-only visual, exactly like Phases 1-6. Nothing in this file
+// imports, reads or writes `ObligationService`, `ConsequenceService`,
+// `LinkedAccountStore`, Dwolla, Plaid or StoreKit; every action is a fixture
+// callback that moves nothing. `obDebtSettle` renders the member's OWN set
+// Tithe amount as a fixture value and wires no routing — the FD-6 question
+// (whether "Give instead" may route a Future Tithe to a cause) is founder-
+// gated and is NOT answered here. Pinned, not asserted, by
+// `ObligationScreensPinTests.testPhase7NeverTouchesTheMoneyPathOrTheObligationEngine`.
+
+// MARK: - ObLapsedScreen (`obLapsed`)
+
+/// `Tithe Prototype.dc.html:1447-1455`: `gutter: '24px'`, headline, sub, a
+/// skye CTA with espresso ink, and a "View details" quiet link. No `gap` key,
+/// no `statement` key, no `back` key.
+///
+/// STATEMENT BY DERIVATION. The node sets no `statement`, but `:754` computes
+/// `stmt = !!d.statement || (dark && !hasBlock && !!d.headline)` and this node
+/// carries none of `hasBlock`'s nine blocks — so `stmt` is TRUE. That settles
+/// four things at once, none of them guessed: the headline is the 38pt
+/// statement rung (`:127`), the head gap is 16 (`headGap: stmt ? '16px' :
+/// '11px'`), the content column is bottom-anchored (`contentJustify: stmt ?
+/// 'flex-end' : 'flex-start'`), the content gap is 30 (`contentGap: d.gap ||
+/// (stmt ? '30px' : '28px')`), and the CTA block takes NO top padding
+/// (`ctaPad: stmt ? '0px' : '20px'`). `reference/obLapsed.png` confirms the
+/// bottom-anchored block.
+struct ObLapsedScreen: View {
+    var transferAction: () -> Void = {}
+    var detailsAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(
+                ground: .dark,
+                contentTop: .standard,
+                gutter: .dense,
+                justify: .bottom
+            ) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Copy.headline)
+                        .font(TitheTypography.statementHeadline)
+                        .tracking(TitheTypography.RedesignTracking.statementHeadline)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.statementHeadline)
+
+                    Spacer().frame(height: Metrics.headGap)
+
+                    Text(Copy.sub)
+                        .font(TitheTypography.subLarge)
+                        .tracking(TitheTypography.RedesignTracking.subLarge)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
+                        .titheLineBox(.subLargeStatement)
+                        // `:869` — `stmt` derives true (see the type note), so
+                        // the sub takes the 30ch branch.
+                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    // 00-SHELL's CTA block: `align-items:center;gap:8px`, and
+                    // `padding-top: ctaPad`, which is 0 on a statement screen.
+                    VStack(spacing: Metrics.ctaBlockGap) {
+                        // `ctaBg: '#A8C8E6'` + `ctaInk: '#1E1515'` is exactly
+                        // `.primary`'s own fill/ink pair on dark — the node
+                        // states the default explicitly rather than overriding
+                        // it, so no new style is needed here.
+                        TithePillButton(Copy.cta, action: transferAction)
+                        TitheQuietLink(Copy.secondary, action: detailsAction)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            TitheSessionChrome(backAction: backAction)
+        }
+    }
+
+    /// Byte-identical to `:1447-1455`. The headline's apostrophe is the
+    /// prototype's own `’` (a typographic right single quote); the CTA's
+    /// is the prototype's own straight ASCII `'`. The two differ IN THE
+    /// SOURCE and are reproduced as they are, not normalised to each other.
+    enum Copy {
+        /// Breaks embedded at the reference's own measured wrap points.
+        /// `:127` sets the statement headline `text-wrap:pretty`, Chromium's
+        /// last-line balancer, which SwiftUI has no equivalent for: inside the
+        /// same 354pt column the reference breaks
+        /// "The 7 days passed. / The transfer / hasn't moved." while SwiftUI
+        /// wraps greedily and produces "The 7 days passed. / The transfer
+        /// hasn't / moved." — three lines either way, different words on line
+        /// 2, measured on iteration 1's own capture. Same mechanism and the
+        /// same precedent as `AuditIntroScreen.Copy.headline`,
+        /// `CommitUnlockScreen.Copy.headline` and `FitnessExitScreen`'s card
+        /// line. THE WORDS ARE BYTE-IDENTICAL to the prototype; only the
+        /// line breaks are placed.
+        static let headline = "The 7 days passed.\nThe transfer\nhasn\u{2019}t moved."
+        static let sub = "It stays open until you move it. Reclaiming cannot start again until it does."
+        static let cta = "I've made the transfer"
+        static let secondary = "View details"
+    }
+
+    enum Metrics {
+        /// `headGap: stmt ? '16px' : '11px'` — stmt derives true.
+        static let headGap: CGFloat = 16
+        /// `contentGap: d.gap || (stmt ? '30px' : '28px')` — no `gap` key.
+        static let gap: CGFloat = 30
+        /// 00-SHELL CTA block `gap:8px`.
+        static let ctaBlockGap: CGFloat = 8
+    }
+}
+
+// MARK: - ObDebtSettleScreen (`obDebtSettle`)
+
+/// `Tithe Prototype.dc.html:1429-1445`: `back: true`, `gap: '20px'`, eyebrow
+/// "Carried 10 days", headline "Choose how to settle it.", a two-card
+/// `swipeCards` deck, CTA "Continue".
+///
+/// GUTTER 34, NOT 24 — a reported spec/markup divergence.
+/// `07-obligation.md` says "All four screens use gutter 24". The node sets NO
+/// `gutter` key, so the shell's own default applies (`gutter: d.gutter ||
+/// '34px'`, `:855`), and `reference/obDebtSettle.png` agrees: its CTA pill
+/// spans x 34.0-367.5pt where the other three screens' pills span
+/// 24.0-377.5pt (measured this session on the shipped reference PNGs, not
+/// inferred). Ground truth wins per `07-DECISIONS.md` §1; the doc line is
+/// reported for correction, not silently followed.
+///
+/// STATEMENT BY DERIVATION, same as `obLapsed`: `swipeCards` is not one of
+/// `:754`'s nine `hasBlock` blocks, so `stmt` is true — 38pt headline, head
+/// gap 16, eyebrow ink `rgba(245,241,234,0.62)` (`:860`), CTA block with no
+/// top padding. The node IS in `:748`'s `centeredFlow` array, so the head is
+/// centred and the content top is 142.
+///
+/// FD-6 IS NOT ANSWERED HERE. "Give instead" shows the member's own set Tithe
+/// ($25, the fixture) because that is what the markup renders. Whether that
+/// routing is permitted is founder-gated; this view wires nothing and the
+/// deck's selection is local visual state.
+struct ObDebtSettleScreen: View {
+    var carryValue: String = ScreenFixtures.fitnessStepTargetLabel
+    var giveValue: String = ScreenFixtures.futureAmountLabel
+    var continueAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(
+                ground: .dark,
+                contentTop: .centered,
+                gutter: .standard,
+                justify: .fill
+            ) {
+                VStack(spacing: 0) {
+                    VStack(spacing: Metrics.headGap) {
+                        TitheMicroLabel(
+                            Copy.eyebrow,
+                            tone: .flat,
+                            ink: TitheColors.statementInk.opacity(Metrics.eyebrowOpacity)
+                        )
+                        Text(Copy.headline)
+                            .font(TitheTypography.statementHeadline)
+                            .tracking(TitheTypography.RedesignTracking.statementHeadline)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.statementHeadline)
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    TitheSwipeDeck(cards: Copy.cards(carry: carryValue, give: giveValue))
+                        .frame(maxHeight: .infinity)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    TithePillButton(Copy.cta, action: continueAction)
+                        .padding(.top, Metrics.ctaBlockTopPadding)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            TitheSessionChrome(backAction: backAction)
+        }
+    }
+
+    /// Byte-identical to `:1429-1445`.
+    enum Copy {
+        static let eyebrow = "Carried 10 days"
+        static let headline = "Choose how to settle it."
+        static let cta = "Continue"
+
+        /// EXACTLY TWO, in the source's own order. The carry card shows NATIVE
+        /// UNITS (`this.group(s.target) + ' ' + s.unit`) — a Fitness
+        /// obligation never shows dollars. "Give instead" exists ONLY at ten
+        /// days carried (`07-obligation.md`'s own acceptance line); it must not
+        /// appear on `fitnessExit`, and `FitnessExitScreen.Copy.cards` — the
+        /// only other deck in the app — offers "Keep reclaiming" instead,
+        /// verified by reading it, not assumed.
+        static func cards(carry: String, give: String) -> [TitheSwipeDeck.Card] {
+            [
+                .init(
+                    name: "Carry it forward",
+                    value: carry,
+                    line: "Stays open. No deadline changes.",
+                    icon: .carry
+                ),
+                .init(
+                    name: "Give instead",
+                    value: give,
+                    line: "Settled now, to a cause of your choosing.",
+                    icon: .give
+                ),
+            ]
+        }
+    }
+
+    enum Metrics {
+        /// `headGap: stmt ? '16px' : '11px'` — stmt derives true.
+        static let headGap: CGFloat = 16
+        /// The node's own `gap: '20px'`.
+        static let gap: CGFloat = 20
+        /// `ctaPad: stmt ? '0px' : '20px'`.
+        static let ctaBlockTopPadding: CGFloat = 0
+        /// `eyebrowInk: stmt ? 'rgba(245,241,234,0.62)' : inkFaint` (`:860`).
+        static let eyebrowOpacity: Double = 0.62
+    }
+}
+
+// MARK: - FulfillScreen (`fulfill`)
+
+/// `Tithe Prototype.dc.html:1457-1469`: `gutter: '24px'`, `gap: '30px'`,
+/// `contentTop: '168px'`, a `figure` block, headline and sub that BOTH branch
+/// on `s.linked`, a two-row `moveRows` block that branches with them, a
+/// footnote, a CTA and a quiet link.
+///
+/// NOT a statement screen: `figure` IS one of `:754`'s `hasBlock` blocks, so
+/// `stmt` is false — 34pt title headline, head gap 11, sub lead 1.45, content
+/// column top-anchored, CTA block padding-top 20. The node IS in
+/// `:748`'s `centeredFlow` array, so the head is centred and the sub takes the
+/// 28ch measure (the one branch narrow enough to bite a dense column).
+///
+/// ORDER. `07-obligation.md` states it as "figure -> eyebrow label -> headline
+/// -> sub -> rows -> actions -> footnote". The markup's own template order is
+/// figure -> head -> rows -> **footnote** -> actions (`:113`, `:126`, `:327`,
+/// `:407`, `:412`) and `reference/fulfill.png` shows the footnote ABOVE the
+/// pill. Reported divergence; the markup and the shipped reference agree with
+/// each other and win. The audit's real point — rows BELOW the sentence, never
+/// a top-heavy variant — holds either way.
+///
+/// TWO AUTO MARGINS. The footnote (`margin-top: footnotePush`, which is
+/// `auto` here because the node sets no `footnoteTight`) and the CTA block
+/// (`margin-top: ctaPush`, `auto` because `stmt` is false) BOTH carry one, and
+/// CSS splits the free space equally between two auto margins. Two SwiftUI
+/// `Spacer`s do the same — the identical shape `ConsequenceCarriedScreen`
+/// already established, and the reason the ground screen is `justify: .fill`
+/// rather than `.top` (a scaffold spacer would compete with these two and the
+/// split would be wrong).
+///
+/// ATTESTED IS NOT VERIFIED. "I've made the transfer" produces a PENDING
+/// record (`-> obPending`); "Confirm on my word" produces an attested one
+/// (`-> obVerified`) that is never presented as verified. Both are fixture
+/// callbacks here and settle nothing.
+struct FulfillScreen: View {
+
+    /// `s.linked`. The prototype's own default state is `linked: false`
+    /// (`Tithe Prototype.dc.html:609`) and `reference/fulfill.png` is the
+    /// NOT-LINKED rendering — verified by reading the reference ("Link the
+    /// account you put it into." / "AMOUNT $25" / "INTO Not linked"), not
+    /// assumed from the section prose, which leads with the linked copy.
+    enum LinkState: Equatable {
+        case linked, notLinked
+    }
+
+    var linkState: LinkState = .notLinked
+    var amount: String = ScreenFixtures.futureAmountLabel
+    var transferAction: () -> Void = {}
+    var attestAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(
+                ground: .dark,
+                contentTop: .custom(Metrics.contentTop),
+                gutter: .dense,
+                justify: .fill
+            ) {
+                VStack(spacing: 0) {
+                    // `:114` — `column;align-items:center;gap:10px;
+                    // padding-bottom:6px`. `TitheHeroFigure`'s own default
+                    // `labelGap` is that 10.
+                    TitheHeroFigure(
+                        amount,
+                        label: Copy.figureLabel,
+                        variant: .figure,
+                        labelPosition: .below,
+                        labelTone: .soft
+                    )
+                    .padding(.bottom, Metrics.figureBottomPadding)
+                    .frame(maxWidth: .infinity)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    VStack(spacing: Metrics.headGap) {
+                        Text(Copy.headline(for: linkState))
+                            .font(TitheTypography.headlineBold)
+                            .tracking(TitheTypography.RedesignTracking.headlineBold)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(TitheColors.creamInk)
+                            .titheLineBox(.headlineBold)
+                        Text(Copy.sub(for: linkState))
+                            .font(TitheTypography.subLarge)
+                            .tracking(TitheTypography.RedesignTracking.subLarge)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                            .titheLineBox(.subLarge)
+                            // `:869` — `stmt` false and `fulfill` is in the
+                            // `centeredFlow` array, so 28ch.
+                            .frame(maxWidth: TitheSubMeasure.centered.points, alignment: .center)
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    TitheMoveRows(Copy.rows(for: linkState, amount: amount))
+
+                    Spacer(minLength: Metrics.gap)
+
+                    Text(Copy.footnote)
+                        .font(TitheTypography.subtitleSmall)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                        .titheLineBox(.subtitleSmall)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Spacer(minLength: Metrics.gap)
+
+                    VStack(spacing: Metrics.ctaBlockGap) {
+                        TithePillButton(Copy.cta, action: transferAction)
+                        TitheQuietLink(Copy.secondary, action: attestAction)
+                    }
+                    .padding(.top, Metrics.ctaBlockTopPadding)
+                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            TitheSessionChrome(backAction: backAction)
+        }
+    }
+
+    /// Byte-identical to `:1457-1469`. `figureLabel` is lower-case in the
+    /// source and is uppercased at render time by `TitheMicroLabel`'s own
+    /// `.textCase(.uppercase)`, exactly as the markup's own
+    /// `text-transform:uppercase` does — the DATA is not shouted.
+    enum Copy {
+        static let figureLabel = "outstanding"
+        static let footnote = "Tithe checks once each time you open it. It cannot move the money for you."
+        static let cta = "I've made the transfer"
+        static let secondary = "Confirm on my word"
+
+        static func headline(for state: LinkState) -> String {
+            switch state {
+            case .linked: return "Move it into your savings."
+            case .notLinked: return "Link the account you put it into."
+            }
+        }
+
+        static func sub(for state: LinkState) -> String {
+            switch state {
+            case .linked: return "Tithe watches for it to arrive."
+            case .notLinked: return "Tithe cannot see it arrive until the account is linked."
+            }
+        }
+
+        static func rows(for state: LinkState, amount: String) -> [TitheMoveRows.Row] {
+            switch state {
+            case .linked:
+                return [.init("From", "Chase Checking"), .init("Into", "Chase Savings")]
+            case .notLinked:
+                return [.init("Amount", amount), .init("Into", "Not linked")]
+            }
+        }
+    }
+
+    enum Metrics {
+        /// The node's own `contentTop: '168px'`.
+        static let contentTop: CGFloat = 168
+        /// The node's own `gap: '30px'`.
+        static let gap: CGFloat = 30
+        /// `headGap: stmt ? '16px' : '11px'` — `figure` makes `stmt` false.
+        static let headGap: CGFloat = 11
+        /// `:114`'s `padding-bottom:6px` on the figure block.
+        static let figureBottomPadding: CGFloat = 6
+        /// 00-SHELL CTA block `gap:8px`.
+        static let ctaBlockGap: CGFloat = 8
+        /// `ctaPad: stmt ? '0px' : '20px'`.
+        static let ctaBlockTopPadding: CGFloat = 20
+    }
+}
+
+// MARK: - LedgerScreen (`ledger`)
+
+/// `Tithe Prototype.dc.html:1471-1483`: `gutter: '24px'`, `gap: '20px'`,
+/// headline "Every Tithe.", five `rows`, CTA "Done".
+///
+/// NOT a statement screen (`rows` is a `hasBlock` block): 34pt title headline,
+/// head gap 11 — there is no sub here — content top-anchored at 124, CTA block
+/// padding-top 20.
+///
+/// STATUS IS A WORD, NOT A COLOUR. Five distinct statuses render — Pending,
+/// Verified, Settled, On your word, Lapsed — and only PENDING is tinted
+/// (`tone: '#A8C8E6'`), because pending is the only one still moving. Lapsed
+/// is NOT red; settled is NOT green. "On your word" is the attested status and
+/// never reads "Verified": they are two different rows in the source and two
+/// different words here.
+///
+/// The `rows` block is `TitheFactCell(style: .tile, emphasis: .label)` — the
+/// same primitive `linkComplete`/`startingSchedule` already use for this exact
+/// markup (`:353-368`), extended this phase with a `valueInk` parameter for
+/// the one tinted row rather than forked.
+struct LedgerScreen: View {
+    var rows: [RedesignLedgerRow] = RedesignLedgerRow.fixture
+    var doneAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack {
+            TitheGroundScreen(
+                ground: .dark,
+                contentTop: .standard,
+                gutter: .dense,
+                justify: .fill
+            ) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Copy.headline)
+                        .font(TitheTypography.headlineBold)
+                        .tracking(TitheTypography.RedesignTracking.headlineBold)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.headlineBold)
+
+                    Spacer().frame(height: Metrics.gap)
+
+                    VStack(spacing: Metrics.rowGap) {
+                        ForEach(rows) { row in
+                            TitheFactCell(.init(
+                                row.label,
+                                row.status,
+                                note: row.note,
+                                style: .tile,
+                                emphasis: .label,
+                                tone: row.isPending ? .flat : .soft,
+                                valueInk: row.isPending ? TitheColors.skye : nil
+                            ))
+                        }
+                    }
+
+                    // The `rows` container is `flex:1` in the shell (`:354`),
+                    // so it eats the free space and the CTA's own
+                    // `margin-top:auto` resolves to nothing. ONE flexible
+                    // spacer here reproduces both at once; its `minLength` is
+                    // the column's own `gap`.
+                    Spacer(minLength: Metrics.gap)
+
+                    TithePillButton(Copy.cta, action: doneAction)
+                        .padding(.top, Metrics.ctaBlockTopPadding)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            TitheSessionChrome(backAction: backAction)
+        }
+    }
+
+    enum Copy {
+        static let headline = "Every Tithe."
+        static let cta = "Done"
+    }
+
+    enum Metrics {
+        /// The node's own `gap: '20px'`.
+        static let gap: CGFloat = 20
+        /// `:354` — the rows column's own `gap:9px`.
+        static let rowGap: CGFloat = 9
+        /// `ctaPad: stmt ? '0px' : '20px'`.
+        static let ctaBlockTopPadding: CGFloat = 20
+    }
+}
+
+/// One ledger row. A plain, non-DEBUG value type — same "must compile in
+/// Release" reasoning `RedesignScheduleRow` already established; the fixture
+/// VALUES live on `fixture` below, which mirrors the prototype's own literal
+/// array rather than reaching into `ScreenFixtures` for numbers the markup
+/// states directly.
+struct RedesignLedgerRow: Identifiable, Equatable {
+    let id = UUID()
+    let label: String
+    /// The status WORD. Rendered uppercase by `TitheMicroLabel`'s `.value`
+    /// rung, matching the markup's own `text-transform:uppercase` — the data
+    /// stays sentence case, as the source writes it.
+    let status: String
+    let note: String
+    /// Only pending is tinted. Modelled as a flag rather than a stored colour
+    /// so the "one status is still moving" rule lives in one place and a row
+    /// cannot be given an arbitrary hue at a call site.
+    let isPending: Bool
+
+    static func == (lhs: RedesignLedgerRow, rhs: RedesignLedgerRow) -> Bool {
+        lhs.label == rhs.label && lhs.status == rhs.status
+            && lhs.note == rhs.note && lhs.isPending == rhs.isPending
+    }
+
+    /// `Tithe Prototype.dc.html:1474-1478` verbatim, in the source's own
+    /// order. Note the third row is a FITNESS obligation and shows native
+    /// units ("1,500 steps"), never a dollar amount — `05-VISUAL-
+    /// VERIFICATION.md`'s own checklist line and CLAUDE.md's Do-NOT #12.
+    static let fixture: [RedesignLedgerRow] = [
+        .init(label: "$25 to savings", status: "Pending", note: "Opened 2 hours ago", isPending: true),
+        .init(label: "$25 to savings", status: "Verified", note: "Aug 18", isPending: false),
+        .init(label: "1,500 steps", status: "Settled", note: "Aug 14", isPending: false),
+        .init(label: "$10 to American Red Cross", status: "On your word", note: "Aug 9", isPending: false),
+        .init(label: "$25 to savings", status: "Lapsed", note: "Aug 2", isPending: false),
+    ]
+}
+
+#Preview("obLapsed") { ObLapsedScreen() }
+#Preview("obDebtSettle") { ObDebtSettleScreen() }
+#Preview("fulfill — not linked") { FulfillScreen(linkState: .notLinked) }
+#Preview("fulfill — linked") { FulfillScreen(linkState: .linked) }
+#Preview("ledger") { LedgerScreen() }

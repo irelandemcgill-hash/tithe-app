@@ -1,0 +1,396 @@
+import XCTest
+@testable import Tithe
+
+// MARK: - ObligationScreensPinTests
+//
+// Phase 7 (Obligation, 4 screens) — `_claude_code/screens/07-obligation.md`.
+// Pins the things the pixel diff cannot see: the boundary, the copy, the
+// section's own acceptance lines, and the two reported divergences (so a
+// later round cannot quietly "fix" a ground-truth reading back to the prose).
+//
+// Named mutants (Phase 7 plan), each run and seen to fail, then restored
+// byte-identical — transcript in the Phase 7 report:
+//   * add `import StoreKit` to `ObligationScreens.swift`
+//   * delete `case .ledger: return .ledger` from `DebugScreenRouter.resolve`
+//   * `LedgerScreen`'s pending row `isPending: true` -> `false`
+//   * `ObDebtSettleScreen`'s `gutter: .standard` -> `.dense`
+//   * `FulfillScreen.Copy.secondary` "Confirm on my word" -> "Confirm as verified"
+final class ObligationScreensPinTests: XCTestCase {
+
+    // MARK: - Source access
+
+    private enum SourceScanError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+
+        var description: String {
+            switch self {
+            case .rootNotFound(let from): return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    private static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while directory.path != "/" {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+                return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+            }
+            directory = directory.deletingLastPathComponent()
+        }
+        throw SourceScanError.rootNotFound(filePath)
+    }
+
+    /// Strips `//` line comments and `/* */` blocks so a symbol NAMED in a doc
+    /// comment (this phase names several deliberately) is not read as a
+    /// reference to it.
+    private static func codeOnly(_ source: String) -> String {
+        var result = ""
+        var inBlockComment = false
+        for line in source.split(separator: "\n", omittingEmptySubsequences: false) {
+            if inBlockComment {
+                if let range = line.range(of: "*/") {
+                    result += line[range.upperBound...] + "\n"
+                    inBlockComment = false
+                }
+                continue
+            }
+            var working = String(line)
+            if let blockStart = working.range(of: "/*") {
+                if let blockEnd = working.range(of: "*/", range: blockStart.upperBound..<working.endIndex) {
+                    working.removeSubrange(blockStart.lowerBound..<blockEnd.upperBound)
+                } else {
+                    working = String(working[working.startIndex..<blockStart.lowerBound])
+                    inBlockComment = true
+                }
+            }
+            if let commentRange = working.range(of: "//") {
+                working = String(working[working.startIndex..<commentRange.lowerBound])
+            }
+            result += working + "\n"
+        }
+        return result
+    }
+
+    private static let phase7Files = [
+        "Tithe/Screens/Redesign/ObligationScreens.swift",
+        "Tithe/Components/Redesign/ObligationContentBlocks.swift",
+    ]
+
+    // MARK: - 1 · Boundary (the HARD GATE, pinned rather than asserted)
+
+    /// Phase 7 is router-only visual. `07-obligation.md` puts this section
+    /// closest to the money path of anything after the session loop — a lapsed
+    /// transfer, a settle decision, an attested fulfilment, a ledger of moved
+    /// money — so the boundary is held as a source scan over BOTH new files,
+    /// not as a claim in a report.
+    ///
+    /// `obDebtSettle` also touches the FD-6 question (whether "Give instead"
+    /// may route a Future Tithe to a cause). It renders the fixture value and
+    /// wires nothing; `Consequence`/`Settlement`/`Obligation` are all in the
+    /// banned list below, so a routing implementation cannot land here without
+    /// failing this pin first.
+    func testPhase7NeverTouchesTheMoneyPathOrTheObligationEngine() throws {
+        let banned = [
+            "Dwolla", "Plaid", "StoreKit", "SettlementService", "ConsequenceService",
+            "ObligationService", "ObligationStore", "LinkedAccountStore", "TransferService",
+            "SessionService", "SessionPhase", "HomeStateResolver", "CopyBank",
+        ]
+        for path in Self.phase7Files {
+            let code = Self.codeOnly(try Self.sourceFile(path))
+            for symbol in banned {
+                XCTAssertFalse(
+                    code.contains(symbol),
+                    "\(path) must not reference \(symbol) — Phase 7 is router-only visual"
+                )
+            }
+        }
+    }
+
+    // MARK: - 2 · Router coverage
+
+    /// All four node ids resolve to a real screen, none to the honest
+    /// placeholder.
+    ///
+    /// KNOWN DOC DEFECT, pinned so it cannot be re-introduced:
+    /// `06-SCREEN-INDEX.md`'s Phase 7 table lists `obLapsed`, `setData`,
+    /// `setDelete`. The last two are SETTINGS rows pasted into the wrong
+    /// section — the sheet (`Flow - Obligation.dc.html:56-87`),
+    /// `screen-index.json`, `07-obligation.md` and the four shipped reference
+    /// PNGs all agree the section is `obLapsed`, `obDebtSettle`, `fulfill`,
+    /// `ledger`. So this pin also asserts `setData`/`setDelete` are still
+    /// UNBUILT: building them here would be building Phase 10 by mistake.
+    func testEveryPhase7NodeResolvesToItsOwnScreenAndTheDocsTwoStraysDoNot() {
+        for node in ["obLapsed", "obDebtSettle", "fulfill", "ledger"] {
+            XCTAssertNotEqual(
+                DebugScreenRouter.resolve(node),
+                DebugScreenRouter.Resolution.notYetRebuilt(nodeId: node),
+                "\(node) must resolve to a built screen"
+            )
+        }
+        for stray in ["setData", "setDelete"] {
+            XCTAssertEqual(
+                DebugScreenRouter.resolve(stray),
+                DebugScreenRouter.Resolution.notYetRebuilt(nodeId: stray),
+                "\(stray) is a Settings node mis-listed in 06-SCREEN-INDEX's Phase 7 table"
+            )
+        }
+    }
+
+    // MARK: - 3 · Copy, byte-identical to `Tithe Prototype.dc.html:1429-1483`
+
+    func testObligationCopyIsByteIdenticalToThePrototype() {
+        // `:1447-1455`. The headline's apostrophe is the source's own U+2019;
+        // the CTA's is the source's own ASCII '. They differ IN THE SOURCE.
+        XCTAssertEqual(
+            ObLapsedScreen.Copy.headline.replacingOccurrences(of: "\n", with: " "),
+            "The 7 days passed. The transfer hasn\u{2019}t moved."
+        )
+        XCTAssertEqual(
+            ObLapsedScreen.Copy.sub,
+            "It stays open until you move it. Reclaiming cannot start again until it does."
+        )
+        XCTAssertEqual(ObLapsedScreen.Copy.cta, "I've made the transfer")
+        XCTAssertEqual(ObLapsedScreen.Copy.secondary, "View details")
+
+        // `:1429-1445`.
+        XCTAssertEqual(ObDebtSettleScreen.Copy.eyebrow, "Carried 10 days")
+        XCTAssertEqual(ObDebtSettleScreen.Copy.headline, "Choose how to settle it.")
+        XCTAssertEqual(ObDebtSettleScreen.Copy.cta, "Continue")
+
+        // `:1457-1469` — both link states.
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .linked), "Move it into your savings.")
+        XCTAssertEqual(FulfillScreen.Copy.headline(for: .notLinked), "Link the account you put it into.")
+        XCTAssertEqual(FulfillScreen.Copy.sub(for: .linked), "Tithe watches for it to arrive.")
+        XCTAssertEqual(
+            FulfillScreen.Copy.sub(for: .notLinked),
+            "Tithe cannot see it arrive until the account is linked."
+        )
+        XCTAssertEqual(
+            FulfillScreen.Copy.footnote,
+            "Tithe checks once each time you open it. It cannot move the money for you."
+        )
+        XCTAssertEqual(FulfillScreen.Copy.figureLabel, "outstanding")
+        XCTAssertEqual(FulfillScreen.Copy.cta, "I've made the transfer")
+        XCTAssertEqual(FulfillScreen.Copy.secondary, "Confirm on my word")
+
+        // `:1471-1483`.
+        XCTAssertEqual(LedgerScreen.Copy.headline, "Every Tithe.")
+        XCTAssertEqual(LedgerScreen.Copy.cta, "Done")
+    }
+
+    /// The embedded line breaks in `obLapsed`'s headline place WHERE the
+    /// reference breaks; they must never change WHAT it says. Pinned as its
+    /// own assertion because "reproduce the copy verbatim" is a founder rule
+    /// and a `\n` is the one edit that can hide inside a string literal.
+    func testObLapsedHeadlineBreaksPlaceLinesWithoutChangingTheWords() {
+        let raw = ObLapsedScreen.Copy.headline
+        XCTAssertEqual(raw.split(separator: "\n").count, 3,
+                       "the reference sets this headline in three lines")
+        XCTAssertEqual(
+            raw.replacingOccurrences(of: "\n", with: " "),
+            "The 7 days passed. The transfer hasn\u{2019}t moved.",
+            "the words are the prototype's, byte for byte"
+        )
+        XCTAssertFalse(raw.contains("  "), "a break must replace a space, never add one")
+    }
+
+    // MARK: - 4 · Vocabulary law (copy only — node ids are exempt)
+
+    /// `design-law.md` / CLAUDE.md: no failure, punishment, fine, streak,
+    /// discipline, guilt, owed in member-facing copy. This section is where
+    /// that pressure is highest — a lapsed transfer is exactly what a lesser
+    /// product would call a "missed payment".
+    ///
+    /// The scan is over the rendered STRINGS, not the file: node ids
+    /// (`obDebtSettle`), type names (`ObLapsedScreen`) and doc comments are
+    /// not member-facing and are deliberately out of scope.
+    func testNoObligationCopyUsesABannedWord() {
+        let banned = ["failure", "punishment", "fine", "streak", "discipline", "guilt", "owed", "penalty"]
+        var strings: [String] = [
+            ObLapsedScreen.Copy.headline, ObLapsedScreen.Copy.sub,
+            ObLapsedScreen.Copy.cta, ObLapsedScreen.Copy.secondary,
+            ObDebtSettleScreen.Copy.eyebrow, ObDebtSettleScreen.Copy.headline,
+            ObDebtSettleScreen.Copy.cta,
+            FulfillScreen.Copy.figureLabel, FulfillScreen.Copy.footnote,
+            FulfillScreen.Copy.cta, FulfillScreen.Copy.secondary,
+            LedgerScreen.Copy.headline, LedgerScreen.Copy.cta,
+        ]
+        for state in [FulfillScreen.LinkState.linked, .notLinked] {
+            strings.append(FulfillScreen.Copy.headline(for: state))
+            strings.append(FulfillScreen.Copy.sub(for: state))
+            strings.append(contentsOf: FulfillScreen.Copy.rows(for: state, amount: "$25").flatMap { [$0.key, $0.value] })
+        }
+        strings.append(contentsOf: ObDebtSettleScreen.Copy.cards(carry: "1,500 steps", give: "$25")
+            .flatMap { [$0.name, $0.value, $0.line] })
+        strings.append(contentsOf: RedesignLedgerRow.fixture.flatMap { [$0.label, $0.status, $0.note] })
+
+        for string in strings {
+            let lowered = string.lowercased()
+            for word in banned {
+                XCTAssertFalse(
+                    lowered.contains(word),
+                    "\"\(string)\" contains the banned word \"\(word)\""
+                )
+            }
+            XCTAssertFalse(lowered.contains("window"), "\"window\" is retired from member-facing copy")
+            XCTAssertFalse(string.contains("\u{2014}"), "no em dashes in UI copy")
+            XCTAssertFalse(string.contains("!"), "no exclamation points in UI copy")
+        }
+    }
+
+    // MARK: - 5 · Section acceptance — `07-obligation.md` §Section acceptance
+
+    /// "Five distinct statuses render with the correct words: Pending,
+    /// Verified, Settled, On your word, Lapsed. Attested statuses never read
+    /// 'Verified'." And: "No red or green status colour; only pending is
+    /// tinted, in baby blue."
+    func testLedgerRendersFiveDistinctStatusesAndOnlyPendingIsTinted() {
+        let rows = RedesignLedgerRow.fixture
+        XCTAssertEqual(rows.map(\.status),
+                       ["Pending", "Verified", "Settled", "On your word", "Lapsed"])
+        XCTAssertEqual(Set(rows.map(\.status)).count, 5, "five DISTINCT statuses")
+
+        let tinted = rows.filter(\.isPending)
+        XCTAssertEqual(tinted.count, 1, "only one row is tinted")
+        XCTAssertEqual(tinted.first?.status, "Pending", "and it is the one still moving")
+
+        // "On your word" is the ATTESTED status and is a different row from
+        // "Verified" — conflating them is the specific failure this section
+        // names twice.
+        guard let attested = rows.first(where: { $0.status == "On your word" }) else {
+            return XCTFail("the ledger carries the attested status as its own row")
+        }
+        XCTAssertNotEqual(attested.status, "Verified")
+        XCTAssertFalse(attested.isPending, "attested is settled on the member's word, not pending")
+    }
+
+    /// "Fitness obligations show native units; currency never appears on a
+    /// Fitness row." The third ledger row and `obDebtSettle`'s carry card are
+    /// the two places this can go wrong.
+    func testFitnessRowsShowNativeUnitsAndNeverCurrency() {
+        // Guarded, not force-unwrapped: a mutant that turns the Fitness row
+        // into a dollar row must make this pin FAIL, not CRASH the run.
+        guard let fitnessRow = RedesignLedgerRow.fixture.first(where: { $0.label.contains("steps") }) else {
+            return XCTFail("the ledger carries one Fitness obligation, in native units")
+        }
+        XCTAssertEqual(fitnessRow.label, "1,500 steps")
+        XCTAssertFalse(fitnessRow.label.contains("$"), "never dollars on a Fitness row")
+
+        let carry = ObDebtSettleScreen.Copy.cards(carry: "1,500 steps", give: "$25")[0]
+        XCTAssertEqual(carry.name, "Carry it forward")
+        XCTAssertEqual(carry.value, "1,500 steps")
+        XCTAssertFalse(carry.value.contains("$"), "the carry card is the Fitness obligation")
+    }
+
+    /// "'Give instead' appears only from `obDebtSettle`. It must not appear on
+    /// `fitnessExit` or anywhere earlier." Both decks are checked, because the
+    /// rule is about the PAIR — `fitnessExit` offers "Keep reclaiming" in that
+    /// slot.
+    func testGiveInsteadAppearsOnlyOnObDebtSettle() {
+        let settle = ObDebtSettleScreen.Copy.cards(carry: "1,500 steps", give: "$25")
+        XCTAssertEqual(settle.count, 2)
+        XCTAssertEqual(settle[1].name, "Give instead")
+        XCTAssertEqual(settle[1].icon, .give)
+
+        let exit = FitnessExitScreen.Copy.cards(carryValue: "1,500 steps", remaining: "3h")
+        XCTAssertEqual(exit.count, 2)
+        XCTAssertFalse(exit.map(\.name).contains("Give instead"),
+                       "ten-days-carried is the only place the give option exists")
+        XCTAssertEqual(exit[1].name, "Keep reclaiming")
+    }
+
+    /// "`fulfill` follows the fixed order and shows the correct pair of rows
+    /// for each link state." Attested vs verified: the two CTAs produce two
+    /// different records and are two different strings.
+    func testFulfillRowsSwitchWithTheLinkStateAndKeepAttestedDistinctFromVerified() {
+        let linked = FulfillScreen.Copy.rows(for: .linked, amount: "$25")
+        XCTAssertEqual(linked.map(\.key), ["From", "Into"])
+        XCTAssertEqual(linked.map(\.value), ["Chase Checking", "Chase Savings"])
+
+        let notLinked = FulfillScreen.Copy.rows(for: .notLinked, amount: "$25")
+        XCTAssertEqual(notLinked.map(\.key), ["Amount", "Into"])
+        XCTAssertEqual(notLinked.map(\.value), ["$25", "Not linked"])
+
+        // The attested path never says "verified" to the member.
+        XCTAssertEqual(FulfillScreen.Copy.secondary, "Confirm on my word")
+        XCTAssertFalse(FulfillScreen.Copy.secondary.lowercased().contains("verif"))
+
+        // The calibration fixture is the state the shipped reference shows.
+        XCTAssertEqual(ScreenFixtures.fulfillLinkState, .notLinked)
+    }
+
+    // MARK: - 6 · The reported spec/markup divergence, pinned on the markup
+
+    /// `07-obligation.md` says "All four screens use gutter 24".
+    /// `Tithe Prototype.dc.html`'s `case 'obDebtSettle'` sets NO `gutter` key,
+    /// so the shell default applies (`gutter: d.gutter || '34px'`), and the
+    /// shipped `reference/obDebtSettle.png` agrees: its CTA pill spans
+    /// x 34.0-367.5pt where `obLapsed`/`fulfill`/`ledger` all span
+    /// 24.0-377.5pt (measured on the reference PNGs, Phase 7 report §3).
+    ///
+    /// Pinned so the doc line cannot be "restored" over the ground truth by a
+    /// later reader who checks the prose and not the markup.
+    func testObDebtSettleTakesTheShellDefaultGutterAndTheOtherThreeTakeTheDenseOne() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObligationScreens.swift"))
+        XCTAssertEqual(
+            code.components(separatedBy: "gutter: .standard").count - 1, 1,
+            "exactly one Phase 7 screen (obDebtSettle) takes the 34pt shell default"
+        )
+        XCTAssertEqual(
+            code.components(separatedBy: "gutter: .dense").count - 1, 3,
+            "the other three set gutter: '24px' explicitly in the markup"
+        )
+        XCTAssertEqual(TitheSpacing.gutter, 34, accuracy: 0.0001)
+        XCTAssertEqual(TitheSpacing.gutterDense, 24, accuracy: 0.0001)
+    }
+
+    // MARK: - 7 · `TitheMoveRows` — the shell block this section is first to need
+
+    /// `Tithe Prototype.dc.html:328-336`: block `margin-top:2px`, row
+    /// `padding:15px 0` and `gap:16px`, a 1pt rule above every row AND a
+    /// closing rule under the last one. The closing rule is the reason this is
+    /// a block and not a repeated cell, so it is pinned by name.
+    func testMoveRowsGeometryMatchesTheShellBlock() throws {
+        XCTAssertEqual(TitheMoveRows.Metrics.blockTopMargin, 2, accuracy: 0.0001)
+        XCTAssertEqual(TitheMoveRows.Metrics.rowVerticalPadding, 15, accuracy: 0.0001)
+        XCTAssertEqual(TitheMoveRows.Metrics.gap, 16, accuracy: 0.0001)
+        XCTAssertEqual(TitheMoveRows.Metrics.hairlineWidth, 1, accuracy: 0.0001)
+
+        // 15 is NOT TitheFactCell's 16 — two different blocks, two literals.
+        XCTAssertNotEqual(TitheMoveRows.Metrics.rowVerticalPadding,
+                          TitheFactCell.Metrics.paddingVertical)
+
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/ObligationContentBlocks.swift"))
+        XCTAssertTrue(code.contains(".overlay(alignment: .top) { rule }"),
+                      "every row draws its own top rule")
+        XCTAssertTrue(code.contains("}\n            rule\n        }"),
+                      "and the block draws one more under the last row")
+    }
+
+    /// The `moveRows` value rung is Medium 18 / 1.32 / -0.015em
+    /// (`Tithe Prototype.dc.html:331`) — 02-TOKENS §3's "Terms value" row,
+    /// whose tracking this phase was the first to need.
+    func testMoveRowsValueUsesTheTermsValueRung() {
+        XCTAssertEqual(TitheTypography.LineBox.labelMedium.size, 18, accuracy: 0.0001)
+        XCTAssertEqual(TitheTypography.LineBox.labelMedium.lineHeight, 1.32, accuracy: 0.0001)
+        XCTAssertEqual(TitheTypography.RedesignTracking.labelMedium, -0.27, accuracy: 0.0001)
+        XCTAssertEqual(TitheTypography.RedesignTracking.labelMedium, 18 * -0.015, accuracy: 0.0001)
+    }
+
+    // MARK: - 8 · The tinted-value seam on TitheFactCell
+
+    /// `ledger` is the only screen that needs a trailing value in a HUE rather
+    /// than an alpha of cream, and the parameter added for it defaults to nil
+    /// so every prior call site is unchanged. Pinned both ways.
+    func testFactCellValueInkDefaultsToNilSoExistingRowsAreUnchanged() {
+        let plain = TitheFactCell.Config("Amount", "$25")
+        XCTAssertNil(plain.valueInk, "every pre-Phase-7 call site keeps creamInk")
+
+        let tinted = TitheFactCell.Config(
+            "$25 to savings", "Pending", note: "Opened 2 hours ago",
+            tone: .flat, valueInk: TitheColors.skye
+        )
+        XCTAssertEqual(tinted.valueInk, TitheColors.skye)
+        XCTAssertEqual(tinted.tone, .flat, "the markup's #A8C8E6 carries no alpha")
+    }
+}

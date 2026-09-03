@@ -29,6 +29,20 @@ struct TitheFactCell: View {
         var style: Style
         var emphasis: Emphasis
         var tone: TitheMicroLabel.Tone
+        /// Trailing-value ink, when the row's own `tone` is a HUE rather than
+        /// an alpha of cream. Added Phase 7 (`ledger`) as an "add the
+        /// parameter" case per 03-PRIMITIVES' own guidance, not a second cell
+        /// type: `Tithe Prototype.dc.html:1471-1479` gives each ledger row its
+        /// own `tone`, and four of the five are `rgba(245,241,234,0.72)` (an
+        /// alpha, which `tone` already covers) while the PENDING row is
+        /// `#A8C8E6` flat — a different colour, not a different alpha. `nil`
+        /// keeps every existing call site on `creamInk` exactly as before.
+        ///
+        /// This is the section's own semantic rule, not decoration:
+        /// "only pending is tinted, because it is the only status that is
+        /// still moving" (`07-obligation.md`). Lapsed is NOT red and settled
+        /// is NOT green — status is carried by the word.
+        var valueInk: Color?
 
         init(
             _ label: String,
@@ -36,7 +50,8 @@ struct TitheFactCell: View {
             note: String? = nil,
             style: Style = .tile,
             emphasis: Emphasis = .label,
-            tone: TitheMicroLabel.Tone = .faint
+            tone: TitheMicroLabel.Tone = .faint,
+            valueInk: Color? = nil
         ) {
             self.label = label
             self.value = value
@@ -44,6 +59,7 @@ struct TitheFactCell: View {
             self.style = style
             self.emphasis = emphasis
             self.tone = tone
+            self.valueInk = valueInk
         }
     }
 
@@ -59,9 +75,10 @@ struct TitheFactCell: View {
         note: String? = nil,
         style: Style = .tile,
         emphasis: Emphasis = .label,
-        tone: TitheMicroLabel.Tone = .faint
+        tone: TitheMicroLabel.Tone = .faint,
+        valueInk: Color? = nil
     ) {
-        self.config = Config(label, value, note: note, style: style, emphasis: emphasis, tone: tone)
+        self.config = Config(label, value, note: note, style: style, emphasis: emphasis, tone: tone, valueInk: valueInk)
     }
 
     var body: some View {
@@ -74,10 +91,45 @@ struct TitheFactCell: View {
 
     @ViewBuilder
     private func row(value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
+        // 2026-09-03 (Phase 7, `ledger`). The row was
+        // `HStack { leading; Spacer(minLength: 16); trailing }`, which lets
+        // SwiftUI negotiate BOTH columns' widths. `Tithe Prototype.dc.html:355`
+        // does not: the row is `display:flex;gap:16px` with the label column
+        // `flex:1;min-width:0` (`:356`) and the trailing value `flex:none`
+        // (`:363`) — the value takes its intrinsic width and the label column
+        // gets everything else, exactly.
+        //
+        // `.frame(maxWidth: .infinity)` is the `flex:1` and `.fixedSize()` is
+        // the `flex:none`; the gap moves onto the `HStack` itself, which is
+        // where the markup puts it.
+        //
+        // MEASURED NO-OP, AND WHAT IT RULED OUT (kept, because the finding is
+        // worth more than the line). This change was made to close `ledger`'s
+        // one wrap divergence: the reference breaks its longest label
+        // "$10 to American Red / Cross" and the build breaks it
+        // "$10 to American / Red Cross". It did not close it — `ledger`
+        // re-diffed 1.16% before and after, and so did `linkComplete` (1.92%)
+        // and `startingSchedule` (1.60%), the two other call sites.
+        //
+        // A runtime `GeometryReader` probe on that exact row (printed to
+        // `simctl launch --console-pty`, the same technique
+        // `fix6-geometry-report.md` §Mechanism 2 used, removed before the
+        // final build) says the layout is already RIGHT:
+        //     PROBE leading=190.33  label=$10 to American Red Cross
+        //     PROBE trailing=111.67 value=On your word
+        // 190.33pt is what CSS gives it too (317.7 content - 16 gap - 111.7),
+        // and "$10 to American Red" measures ~150pt in this face — it FITS.
+        // SwiftUI splits it 113/73 anyway, i.e. it BALANCES the two lines
+        // where Chromium breaks greedily. `.layoutPriority(1)` on the trailing
+        // and `.fixedSize(horizontal: false, vertical: true)` on the label
+        // were both built and measured: neither moved it. Reported as a
+        // text-engine divergence with no available lever, not chased further.
+        // The flex expression stays because it is what the markup says.
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.gap) {
             leadingBlock(value: value)
-            Spacer(minLength: Metrics.gap)
+                .frame(maxWidth: .infinity, alignment: .leading)
             trailingBlock(value: value)
+                .fixedSize()
         }
         .padding(.vertical, Metrics.paddingVertical)
         .padding(.horizontal, config.style == .tile ? Metrics.paddingHorizontal : 0)
@@ -148,7 +200,12 @@ struct TitheFactCell: View {
     private func trailingBlock(value: String) -> some View {
         switch config.emphasis {
         case .label:
-            TitheMicroLabel(value, variant: .value, tone: config.tone)
+            TitheMicroLabel(
+                value,
+                variant: .value,
+                tone: config.tone,
+                ink: config.valueInk ?? TitheColors.creamInk
+            )
         case .value:
             Text(value)
                 .font(TitheTypography.bodyMedium)
