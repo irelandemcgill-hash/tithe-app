@@ -183,6 +183,10 @@ final class BrandFontTests: XCTestCase {
         (name: "homeCommitHero", font: TitheTypography.homeCommitHero, face: Face.bold, size: 42, style: .title),
         (name: "recordFigure", font: TitheTypography.recordFigure, face: Face.bold, size: 54, style: .largeTitle),
         (name: "homeDateLabel", font: TitheTypography.homeDateLabel, face: Face.medium, size: 14, style: .footnote),
+        // Home Phase 5 (Sept 2026) — read off `Tithe Tabs.dc.html`'s standard
+        // Home states, not 02-TOKENS §3's table (see the token's own doc comment).
+        (name: "homeTitleHeadline", font: TitheTypography.homeTitleHeadline, face: Face.bold, size: 30, style: .title2),
+        (name: "homeIdleHeadline", font: TitheTypography.homeIdleHeadline, face: Face.bold, size: 40, style: .title),
     ]
 
     /// The no-system-fallback tripwire. Repoint any token at `Font.system(...)`,

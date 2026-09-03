@@ -1,0 +1,282 @@
+import SwiftUI
+
+// MARK: - HomeSoonScreen / HomeReclaimedScreen
+//
+// Redesign Phase 5 (`_claude_code/screens/05-home.md` §4/§5). The Commit
+// Flow variant of `startingSoon`/`justReclaimed` — `Tithe Commit
+// Flow.dc.html`'s own `isHomeish` block (lines 60-134), the SAME component
+// `HomeIdleScreen` (Phase 0 Task 6, untouched this phase) already rebuilt
+// for its own `home` (`s === 'home'`) state. This file mirrors that
+// screen's exact architecture (fixed-position Act I photo + Act II sliding
+// sheet, not the standard variant's single scrolling column
+// `RedesignHomeScreen` uses) for the `soon`/`after` branches of the SAME
+// ground-truth component, confirmed against `reference/homeSoon.png` and
+// `reference/homeReclaimed.png` directly (both show the identical
+// bedroom-photo / house-icon tab bar treatment `homeIdle`'s own reference
+// shows, not the tennis-photo standard variant the other 8 states use).
+//
+// Ground truth citations below are `Tithe Commit Flow.dc.html:60-134`,
+// specifically the `heroLine`/`subLine`/`showStartPill`/`showViewTerms`/
+// `showWidget`/`reclaimedValue`/`sheetTop` computed props (lines 510-529).
+//
+// BOUNDARY: router-only visual, built only from `Tithe/Components/Redesign/`
+// primitives as they ship today — no edits to that directory this phase.
+struct HomeSoonScreen: View {
+    var dateLabel: String = ScreenFixtures.dateLabel
+    var heroLine: String = ScreenFixtures.homeSoonHeroLine
+    var subLine: String = ScreenFixtures.homeSoonSubLine
+    var reclaimedValueLabel: String = ScreenFixtures.reclaimedThisMonth.label
+    var comparisonLabel: String = ScreenFixtures.reclaimedComparisonLabel
+
+    var body: some View {
+        HomeCommitFlowLayout(
+            dateLabel: dateLabel,
+            heroLine: heroLine,
+            subLine: subLine,
+            cta: .viewTermsLink,
+            sheetTop: HomeCommitFlowLayout.Metrics.sheetTopResting,
+            reclaimedValueLabel: reclaimedValueLabel,
+            comparisonLabel: comparisonLabel,
+            widget: nil
+        )
+    }
+}
+
+struct HomeReclaimedScreen: View {
+    var dateLabel: String = ScreenFixtures.dateLabel
+    var heroLine: String = ScreenFixtures.homeReclaimedHeroLine
+    /// "Finished at 21:22." (`Tithe Commit Flow.dc.html:524`) — the `after`
+    /// state's own sub line, distinct from `home`/`soon`'s.
+    var subLine: String = "Finished at 21:22."
+    var reclaimedValueLabel: String = ScreenFixtures.homeReclaimedMonthLabel
+    var comparisonLabel: String = ScreenFixtures.reclaimedComparisonLabel
+    var widgetValue: String = ScreenFixtures.homeReclaimedWidgetValue
+    var widgetLabel: String = ScreenFixtures.homeReclaimedWidgetLabel
+
+    var body: some View {
+        HomeCommitFlowLayout(
+            dateLabel: dateLabel,
+            heroLine: heroLine,
+            subLine: subLine,
+            cta: .none,
+            sheetTop: HomeCommitFlowLayout.Metrics.sheetTopRestingAfter,
+            reclaimedValueLabel: reclaimedValueLabel,
+            comparisonLabel: comparisonLabel,
+            widget: (value: widgetValue, label: widgetLabel)
+        )
+    }
+}
+
+/// Shared layout for the two screens above — extracted so `soon`/`after`'s
+/// real differences (CTA shape, sheet resting position, the optional
+/// pending-transfer widget card) are the only things that vary at the call
+/// site, matching `HomeIdleScreen`'s own single-file precedent's structure
+/// without duplicating its Act I/II geometry twice.
+struct HomeCommitFlowLayout: View {
+    enum CTAKind { case none, viewTermsLink }
+
+    let dateLabel: String
+    let heroLine: String
+    let subLine: String
+    let cta: CTAKind
+    let sheetTop: CGFloat
+    let reclaimedValueLabel: String
+    let comparisonLabel: String
+    let widget: (value: String, label: String)?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            TitheDark.ground.ignoresSafeArea()
+
+            actI
+
+            recordSheet
+                .offset(y: sheetTop)
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                TitheTabBar(active: .home)
+            }
+        }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var actI: some View {
+        ZStack(alignment: .topLeading) {
+            photoLayer
+                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .clipped()
+            scrimLayer
+                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .allowsHitTesting(false)
+            GrainLayer(opacity: Metrics.grainOpacity)
+                .frame(width: Metrics.frameWidth, height: Metrics.photoHeight)
+                .allowsHitTesting(false)
+
+            Text(dateLabel)
+                .font(TitheTypography.homeDateLabel)
+                .tracking(TitheTypography.RedesignTracking.homeDateLabel)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.85))
+                .offset(x: Metrics.dateLeft, y: Metrics.dateTop)
+
+            heroBlock
+        }
+    }
+
+    @ViewBuilder
+    private var photoLayer: some View {
+        if UIImage(named: Metrics.photoAssetName) != nil {
+            Image(Metrics.photoAssetName)
+                .resizable()
+                .scaledToFill()
+        } else {
+            TitheDark.ground
+        }
+    }
+
+    private var scrimLayer: some View {
+        LinearGradient(stops: Metrics.scrimStops, startPoint: .bottom, endPoint: .top)
+    }
+
+    private var heroBlock: some View {
+        VStack(alignment: .leading, spacing: Metrics.heroGap) {
+            Text(heroLine)
+                .font(TitheTypography.homeCommitHero)
+                .tracking(TitheTypography.RedesignTracking.homeCommitHero)
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(TitheColors.statementInk)
+                .frame(maxWidth: Metrics.heroMaxWidth, alignment: .leading)
+            Text(subLine)
+                .font(TitheTypography.bodySmall)
+                .lineSpacing(4)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.78))
+            switch cta {
+            case .none:
+                EmptyView()
+            case .viewTermsLink:
+                Text("View terms")
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheColors.statementInk)
+                    .padding(.bottom, 2)
+                    .overlay(alignment: .bottom) {
+                        Rectangle()
+                            .fill(TitheColors.statementInk.opacity(0.42))
+                            .frame(height: 1)
+                    }
+                    .padding(.top, 6)
+            }
+        }
+        .padding(.horizontal, Metrics.heroGutter)
+        .frame(width: Metrics.frameWidth, height: Metrics.heroBlockHeight, alignment: .bottomLeading)
+        .offset(y: Metrics.heroTop)
+    }
+
+    private var recordSheet: some View {
+        VStack(alignment: .leading, spacing: Metrics.sheetGap) {
+            Capsule()
+                .fill(TitheColors.statementInk.opacity(0.22))
+                .frame(width: Metrics.dragHandleWidth, height: Metrics.dragHandleHeight)
+                .frame(maxWidth: .infinity, alignment: .center)
+
+            VStack(alignment: .leading, spacing: 0) {
+                TitheHeroFigure(
+                    reclaimedValueLabel,
+                    label: "Reclaimed this month",
+                    variant: .record,
+                    labelPosition: .below,
+                    ink: TitheColors.statementInk,
+                    labelTone: .half,
+                    labelGap: 6
+                )
+                Text(comparisonLabel)
+                    .font(TitheTypography.subtitleSmall)
+                    .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
+                    .padding(.top, 6)
+            }
+            .padding(.top, 4)
+
+            if let widget {
+                widgetCard(widget)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 12)
+        .padding(.horizontal, 26)
+        .padding(.bottom, 80)
+        .frame(width: Metrics.frameWidth, height: Metrics.sheetHeight, alignment: .top)
+        .background(TitheDark.ground)
+        .clipShape(
+            UnevenRoundedRectangle(
+                topLeadingRadius: Metrics.sheetRadius,
+                bottomLeadingRadius: 0,
+                bottomTrailingRadius: 0,
+                topTrailingRadius: Metrics.sheetRadius
+            )
+        )
+    }
+
+    /// The pending-transfer widget (`homeReclaimed` only) — butter fill,
+    /// value + "moved to Future — pending", chevron. `Tithe Commit
+    /// Flow.dc.html:87-95`.
+    private func widgetCard(_ widget: (value: String, label: String)) -> some View {
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(widget.value)
+                    .font(TitheTypography.priceFigure)
+                    .tracking(TitheTypography.RedesignTracking.priceFigure)
+                    .foregroundStyle(TitheColors.espresso)
+                Text(widget.label)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheColors.espresso.opacity(0.62))
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(TitheColors.espresso.opacity(0.4))
+        }
+        .padding(.horizontal, 17)
+        .frame(height: 84)
+        .background(RoundedRectangle(cornerRadius: 18).fill(TitheColors.cream))
+    }
+
+    enum Metrics {
+        static let frameWidth: CGFloat = 402
+        static let photoAssetName = "homeIdleGround-default"
+        static let photoHeight: CGFloat = 620
+        static let grainOpacity: Double = 0.05
+        static let dateLeft: CGFloat = 26
+        static let dateTop: CGFloat = 64
+        static let heroTop: CGFloat = 56
+        static let heroBlockHeight: CGFloat = 874 - 290 - 56
+        static let heroGutter: CGFloat = 26
+        static let heroGap: CGFloat = 15
+        static let heroMaxWidth: CGFloat = 320
+        static let sheetTopResting: CGFloat = 583
+        static let sheetTopRestingAfter: CGFloat = 540
+        static let sheetHeight: CGFloat = 754
+        static let sheetRadius: CGFloat = 28
+        static let sheetGap: CGFloat = 18
+        static let dragHandleWidth: CGFloat = 38
+        static let dragHandleHeight: CGFloat = 4
+
+        static var scrimStops: [Gradient.Stop] {
+            [
+                .init(color: TitheColors.scrimBase.opacity(0.92), location: 0.0),
+                .init(color: TitheColors.scrimBase.opacity(0.38), location: 0.44),
+                .init(color: TitheColors.scrimBase.opacity(0.06), location: 0.76),
+                .init(color: TitheColors.scrimBase.opacity(0.24), location: 1.0),
+            ]
+        }
+    }
+}
+
+#Preview("homeSoon") {
+    HomeSoonScreen()
+}
+
+#Preview("homeReclaimed") {
+    HomeReclaimedScreen()
+}

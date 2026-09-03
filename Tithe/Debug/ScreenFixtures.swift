@@ -105,5 +105,76 @@ enum ScreenFixtures {
         /// "42h 18m" / "2h 30m" — matches the prototypes' formatting byte for byte.
         var label: String { "\(hours)h \(minutes)m" }
     }
+
+    // MARK: - Phase 5 (Home, 11 states) — `_claude_code/screens/05-home.md`
+
+    /// `homeInitial` — the 38pt circular monogram on every "standard" Home
+    /// state's header row. `(p.profileName ?? 'Ireland').slice(0,1)`
+    /// (`Tithe Tabs.dc.html`) — confirmed against every standard-variant
+    /// reference PNG, which all show "I".
+    static let homeMonogram = "I"
+
+    /// The EIGHT "standard" Home states (`Tithe Tabs.dc.html`'s own `isHome`
+    /// block — everything except `homeIdle`/`homeSoon`/`homeReclaimed`'s
+    /// Commit-Flow variant and `obPending`'s own `isMoved` variant) all
+    /// capture from the PROTOTYPE's own unmodified default date, "Tuesday,
+    /// Aug 11" — verified by direct inspection of `reference/homeFailure.png`,
+    /// `obOutstanding.png`, `homeActive.png`, `obDayTen.png`, `obVerified.png`,
+    /// `homeEmpty.png`, `homeUnreadable.png` (all seven), which do NOT show
+    /// `dateLabel`'s "Thursday, Aug 28" above. A real, reported divergence
+    /// from `dateLabel` above — not a duplicate constant by mistake.
+    static let homeStandardDateLabel = "Tuesday, Aug 11"
+
+    /// `obOutstanding` — the reclaimed-time figure shown FIRST, per
+    /// `05-home.md` §2 ("The reclaimed time is still stated first").
+    static let obOutstandingReclaimedLabel = "1h 13m"
+
+    /// `homeActive` — headline and remaining-time figure
+    /// (`Tithe Tabs.dc.html`'s own `activeHeadline`/`activeTime` defaults).
+    static let homeActiveHeadline = "Your morning is protected until 11."
+    /// The literal value baked into `reference/homeActive.png` — measured
+    /// by direct inspection, NOT `Tithe Tabs.dc.html`'s own schema default
+    /// ("1h 42m"/"14 apps"); matching the reference's own capture values
+    /// keeps a diff a design difference, never a data difference (same
+    /// discipline every other fixture in this file already follows).
+    static let homeActiveRemainingLabel = "2h 52m"
+    static let homeActiveAppCount = 4
+
+    /// `homeSoon` — the Commit Flow variant `05-home.md` §4 names and
+    /// `reference/homeSoon.png` confirms (not the non-commit "Deep Work /
+    /// 12 min" rendering — both are "approved" per that section, this batch
+    /// builds the one the shipped reference shows, matching `homeIdle`'s own
+    /// established precedent for the same either/or framing).
+    static let homeSoonHeroLine = "You start reclaiming in 20 minutes."
+    static let homeSoonSubLine = "14 apps will be shielded until 22:00."
+
+    /// `homeReclaimed` — the Commit Flow ("after") variant
+    /// (`Tithe Commit Flow.dc.html`'s own `s === 'after'` branch,
+    /// `reference/homeReclaimed.png` confirms): the hero line, the sheet's
+    /// own reclaimed-this-month figure (which has already moved to "42h
+    /// 56m" per `05-home.md` §5), and the pending-transfer widget card.
+    static let homeReclaimedHeroLine = "38 minutes came back to you."
+    static let homeReclaimedMonthLabel = "42h 56m"
+    static let homeReclaimedWidgetValue = "$25"
+    static let homeReclaimedWidgetLabel = "moved to Future \u{2014} pending"
+
+    /// `obPending` — the Commit Flow ("isMoved") variant
+    /// (`Tithe Commit Flow.dc.html:270-296`, `reference/obPending.png`
+    /// confirms): figure, destination headline (the literal `Future` path's
+    /// own `dest`, "Vanguard brokerage" — NOT `05-home.md`'s own prose
+    /// example "Chase Savings", a reported prose/ground-truth divergence,
+    /// ground truth wins per `07-DECISIONS.md` §1), the attested timestamp.
+    static let obPendingFigureLabel = "$25"
+    static let obPendingHeadline = "On its way to Vanguard brokerage."
+    static let obPendingAttestedValue = "Today 21:22"
+
+    /// `obVerified` — the standard `hsSettled` figure (settled recedes;
+    /// `05-home.md` §6b).
+    static let obVerifiedFigureLabel = "$25"
+
+    /// Carried Fitness standing — the ten-day butter alert card
+    /// (`obDayTen`) and the non-alert carried card, `Tithe Tabs.dc.html`'s
+    /// own `carriedRemaining`/`carriedProgress` defaults.
+    static let carriedRemainingLabel = fitnessStepTargetLabel  // "1,500 steps"
 }
 #endif

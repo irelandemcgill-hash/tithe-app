@@ -96,6 +96,19 @@ struct DebugScreenRouter: View {
         /// own header note. None of the 3 are on `ONBOARD_SPINE` (confirmed by reading the
         /// array, not assumed — same check Phase 3's own comment already ran for its 9 nodes).
         case paywall, startingSchedule, celebration
+        /// Phase 5 (Home, 11 states) — `_claude_code/screens/05-home.md`. The
+        /// remaining ten node ids of the eleven; `homeIdle` was already a
+        /// case above (Phase 0 Task 6). Seven render from `RedesignHomeScreen`
+        /// (`Tithe Tabs.dc.html`'s standard variant, one shared switch on
+        /// `RedesignHomeState`): `homeFailure`, `obOutstanding`, `obDayTen`
+        /// (`.idle` + `fitnessStanding: .alert`), `homeActive`, `obVerified`,
+        /// `homeEmpty`, `homeUnreadable`. Three are bespoke "own screens"
+        /// per each file's own header note: `homeSoon`/`homeReclaimed`
+        /// (`HomeCommitFlowScreens.swift`, the Commit-Flow variant `homeIdle`
+        /// already established) and `obPending` (`ObPendingScreen.swift`,
+        /// the Commit-Flow "isMoved" variant).
+        case homeFailure, obOutstanding, obDayTen, homeActive, homeSoon,
+             homeReclaimed, obPending, obVerified, homeEmpty, homeUnreadable
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -173,6 +186,26 @@ struct DebugScreenRouter: View {
             return .startingSchedule
         case .celebration:
             return .celebration
+        case .homeFailure:
+            return .homeFailure
+        case .obOutstanding:
+            return .obOutstanding
+        case .obDayTen:
+            return .obDayTen
+        case .homeActive:
+            return .homeActive
+        case .homeSoon:
+            return .homeSoon
+        case .homeReclaimed:
+            return .homeReclaimed
+        case .obPending:
+            return .obPending
+        case .obVerified:
+            return .obVerified
+        case .homeEmpty:
+            return .homeEmpty
+        case .homeUnreadable:
+            return .homeUnreadable
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -250,6 +283,26 @@ struct DebugScreenRouter: View {
             StartingScheduleScreen()
         case .celebration:
             CelebrationScreen(startHour: ScreenFixtures.redesignStartHour)
+        case .homeFailure:
+            RedesignHomeScreen(state: .shieldFailure)
+        case .obOutstanding:
+            RedesignHomeScreen(state: .actionOutstanding)
+        case .obDayTen:
+            RedesignHomeScreen(state: .idle, fitnessStanding: .alert)
+        case .homeActive:
+            RedesignHomeScreen(state: .sessionActive)
+        case .homeSoon:
+            HomeSoonScreen()
+        case .homeReclaimed:
+            HomeReclaimedScreen()
+        case .obPending:
+            ObPendingScreen()
+        case .obVerified:
+            RedesignHomeScreen(state: .transferSettled)
+        case .homeEmpty:
+            RedesignHomeScreen(state: .empty)
+        case .homeUnreadable:
+            RedesignHomeScreen(state: .unreadable)
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
         }

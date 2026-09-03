@@ -412,9 +412,15 @@
 		P4PWLBF1 /* PaywallScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4PWLFR1 /* PaywallScreen.swift */; };
 		P4SSCBF1 /* StartingScheduleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4SSCFR1 /* StartingScheduleScreen.swift */; };
 		P4CELBF1 /* CelebrationScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4CELFR1 /* CelebrationScreen.swift */; };
+		P5RHSBF1 /* RedesignHomeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5RHSFR1 /* RedesignHomeState.swift */; };
+		P5HSCBF1 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5HSCFR1 /* HomeScreen.swift */; };
+		P5HCFBF1 /* HomeCommitFlowScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5HCFFR1 /* HomeCommitFlowScreens.swift */; };
+		P5OPSBF1 /* ObPendingScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5OPSFR1 /* ObPendingScreen.swift */; };
 		P2CTSTBF /* OnboardingFinalScreensPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P2CTSTFR /* OnboardingFinalScreensPinTests.swift */; };
 		P3ABPTBF /* BranchesPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P3ABPTFR /* BranchesPinTests.swift */; };
 		P4CPTBF1 /* ConvergencePinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P4CPTFR1 /* ConvergencePinTests.swift */; };
+		P5RHTBF1 /* RedesignHomeStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5RHTFR1 /* RedesignHomeStateTests.swift */; };
+		P5HSPBF1 /* HomeScreensPinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = P5HSPFR1 /* HomeScreensPinTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -882,9 +888,15 @@
 		P4PWLFR1 /* PaywallScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PaywallScreen.swift; path = Tithe/Screens/Redesign/PaywallScreen.swift; sourceTree = SOURCE_ROOT; };
 		P4SSCFR1 /* StartingScheduleScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StartingScheduleScreen.swift; path = Tithe/Screens/Redesign/StartingScheduleScreen.swift; sourceTree = SOURCE_ROOT; };
 		P4CELFR1 /* CelebrationScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CelebrationScreen.swift; path = Tithe/Screens/Redesign/CelebrationScreen.swift; sourceTree = SOURCE_ROOT; };
+		P5RHSFR1 /* RedesignHomeState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignHomeState.swift; path = Tithe/Screens/Redesign/RedesignHomeState.swift; sourceTree = SOURCE_ROOT; };
+		P5HSCFR1 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeScreen.swift; path = Tithe/Screens/Redesign/HomeScreen.swift; sourceTree = SOURCE_ROOT; };
+		P5HCFFR1 /* HomeCommitFlowScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeCommitFlowScreens.swift; path = Tithe/Screens/Redesign/HomeCommitFlowScreens.swift; sourceTree = SOURCE_ROOT; };
+		P5OPSFR1 /* ObPendingScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ObPendingScreen.swift; path = Tithe/Screens/Redesign/ObPendingScreen.swift; sourceTree = SOURCE_ROOT; };
 		P2CTSTFR /* OnboardingFinalScreensPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingFinalScreensPinTests.swift; path = TitheTests/OnboardingFinalScreensPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P3ABPTFR /* BranchesPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BranchesPinTests.swift; path = TitheTests/BranchesPinTests.swift; sourceTree = SOURCE_ROOT; };
 		P4CPTFR1 /* ConvergencePinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ConvergencePinTests.swift; path = TitheTests/ConvergencePinTests.swift; sourceTree = SOURCE_ROOT; };
+		P5RHTFR1 /* RedesignHomeStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RedesignHomeStateTests.swift; path = TitheTests/RedesignHomeStateTests.swift; sourceTree = SOURCE_ROOT; };
+		P5HSPFR1 /* HomeScreensPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HomeScreensPinTests.swift; path = TitheTests/HomeScreensPinTests.swift; sourceTree = SOURCE_ROOT; };
 		DBGTFR01 /* DebugScreenRouterPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DebugScreenRouterPinTests.swift; path = TitheTests/DebugScreenRouterPinTests.swift; sourceTree = SOURCE_ROOT; };
 		RDSNPTFR /* TithePrimitivesPinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TithePrimitivesPinTests.swift; path = TitheTests/TithePrimitivesPinTests.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -1195,6 +1207,10 @@
 				P4PWLFR1 /* PaywallScreen.swift */,
 				P4SSCFR1 /* StartingScheduleScreen.swift */,
 				P4CELFR1 /* CelebrationScreen.swift */,
+				P5RHSFR1 /* RedesignHomeState.swift */,
+				P5HSCFR1 /* HomeScreen.swift */,
+				P5HCFFR1 /* HomeCommitFlowScreens.swift */,
+				P5OPSFR1 /* ObPendingScreen.swift */,
 			);
 			name = Redesign;
 			path = Redesign;
@@ -1484,6 +1500,8 @@
 				P2CTSTFR /* OnboardingFinalScreensPinTests.swift */,
 				P3ABPTFR /* BranchesPinTests.swift */,
 				P4CPTFR1 /* ConvergencePinTests.swift */,
+				P5RHTFR1 /* RedesignHomeStateTests.swift */,
+				P5HSPFR1 /* HomeScreensPinTests.swift */,
 				C4F81E9A7B3D42A6905C1177 /* TitheTabsThemeTests.swift */,
 				C4F81E9B7B3D42A6905C1178 /* TabShellAccessibilityTests.swift */,
 				330CBFF18887937AB7020E4A /* ModelContainerLoaderTests.swift */,
@@ -2144,6 +2162,10 @@
 				P4PWLBF1 /* PaywallScreen.swift in Sources */,
 				P4SSCBF1 /* StartingScheduleScreen.swift in Sources */,
 				P4CELBF1 /* CelebrationScreen.swift in Sources */,
+				P5RHSBF1 /* RedesignHomeState.swift in Sources */,
+				P5HSCBF1 /* HomeScreen.swift in Sources */,
+				P5HCFBF1 /* HomeCommitFlowScreens.swift in Sources */,
+				P5OPSBF1 /* ObPendingScreen.swift in Sources */,
 				DBGRBF01 /* DebugScreenRouter.swift in Sources */,
 				DBGFBF01 /* ScreenFixtures.swift in Sources */,
 			);
@@ -2274,6 +2296,8 @@
 				P2CTSTBF /* OnboardingFinalScreensPinTests.swift in Sources */,
 				P3ABPTBF /* BranchesPinTests.swift in Sources */,
 				P4CPTBF1 /* ConvergencePinTests.swift in Sources */,
+				P5RHTBF1 /* RedesignHomeStateTests.swift in Sources */,
+				P5HSPBF1 /* HomeScreensPinTests.swift in Sources */,
 				D1A7B3E42C0F4A118E5D6602 /* TitheTabsThemeTests.swift in Sources */,
 				D1A7B3E52C0F4A118E5D6603 /* TabShellAccessibilityTests.swift in Sources */,
 				E4E8626113753AD59F8343F0 /* ModelContainerLoaderTests.swift in Sources */,

@@ -1,0 +1,575 @@
+import SwiftUI
+
+// MARK: - RedesignHomeScreen
+//
+// Redesign Phase 5 (`_claude_code/screens/05-home.md`). "Build a single
+// `HomeView` driven by `HomeState`... not eleven views" — this is that view.
+// It switches on `RedesignHomeState` (see `RedesignHomeState.swift`, the
+// pure precedence function the founder's Phase 5 hard stop is meant to see)
+// and renders the "standard" variant — `Tithe Tabs.dc.html`'s own `isHome`
+// block, ground truth for SEVEN of the 11 screen nodes: `homeFailure`,
+// `obOutstanding`, `obDayTen` (`.idle` + `fitnessStanding: .alert`),
+// `homeActive`, `obVerified`, `homeEmpty`, `homeUnreadable`.
+//
+// The remaining four node ids (`homeIdle`, `homeSoon`, `homeReclaimed`,
+// `obPending`) render from a DIFFERENT ground-truth source per their own
+// reference PNGs — the Commit Flow component's `home`/`soon`/`after` states
+// (`Tithe Commit Flow.dc.html`) and its `isMoved` transfer-pending state —
+// confirmed by direct pixel inspection of each reference PNG (05-VISUAL-
+// VERIFICATION discipline: "never build a screen you have not looked at"),
+// not assumed from `05-home.md`'s prose alone. `homeIdle` was already built
+// this way in Phase 0 (`HomeIdleScreen.swift`, untouched this phase);
+// `homeSoon`/`homeReclaimed` follow the identical pattern in
+// `HomeCommitFlowScreens.swift`; `obPending` is `ObPendingScreen.swift`.
+// These four are bespoke "own screens" in the same sense `signIn`/
+// `permissions`/`linkConsent` already are (no shared shell) — `05-home.md`'s
+// own text sanctions this explicitly for `homeIdle`/`homeSoon` ("Both are
+// approved... keep one per build") and the `obPending` reference PNG proves
+// the same either/or applies there too, even though that section's prose
+// does not spell it out as plainly.
+//
+// BOUNDARY: router-only visual. `Tithe/Screens/Home/HomeView.swift` and
+// `HomeStateResolver.swift` (the shipped state machine) are untouched — this
+// type and `RedesignHomeState` are a fresh, `Redesign`-prefixed, additive
+// pair built for this phase's calibration only, never imported by shipped
+// code. Built ONLY from `Tithe/Components/Redesign/` primitives AS THEY
+// SHIP TODAY — this file does not edit any file under that directory (a
+// parallel read-only diagnosis is examining those primitives this phase);
+// every primitive-shape mismatch found while building is reported in the
+// phase report, not patched here.
+struct RedesignHomeScreen: View {
+    let state: RedesignHomeState
+    var fitnessStanding: RedesignFitnessStanding = .none
+    var dateLabel: String = ScreenFixtures.homeStandardDateLabel
+    var monogram: String = ScreenFixtures.homeMonogram
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            TitheDark.homeGround.ignoresSafeArea()
+
+            if showsPhoto {
+                photoLayer
+                    .ignoresSafeArea()
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
+                headerRow
+                    .padding(.top, Metrics.headerTop)
+                    .padding(.horizontal, Metrics.gutter)
+
+                // "`min-height:472px;display:flex;flex-direction:column;
+                // justify-content:flex-end`" — a FIXED 472pt region with the
+                // state block bottom-aligned inside it, not a raw `Spacer`
+                // sibling (iteration 1's bug: a bare `Spacer(minLength:472)`
+                // sibling in an unbounded outer `VStack` does not bottom-
+                // align anything — it just inserts 472pt of empty space
+                // ABOVE the block, on top of the block's own natural
+                // position, roughly doubling the vertical offset. Confirmed
+                // by the iteration-1 diff: `homeEmpty`/`obOutstanding` both
+                // showed the headline and CTA at two distinct heights —
+                // this component's own geometry once, the reference's own
+                // geometry once — the tell that this is a pure Y-offset
+                // bug, not literal duplicate content).
+                VStack(alignment: .leading, spacing: 0) {
+                    stateBlock
+                }
+                .frame(height: Metrics.stateBlockMinHeight, alignment: .bottom)
+                .padding(.horizontal, Metrics.gutter)
+
+                emptyBelowBlockSub
+
+                standingCard
+                    .padding(.horizontal, Metrics.gutter)
+
+                if showsRecord {
+                    reclaimedRecordCard
+                        .padding(.horizontal, Metrics.gutter)
+                        .padding(.top, Metrics.recordCardGap)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .ignoresSafeArea()
+        .preferredColorScheme(.dark)
+    }
+
+    // MARK: - Layer visibility (`Tithe Tabs.dc.html`'s own `showHomePhoto`/`showRecord`)
+
+    /// "`showHomePhoto: hs !== 'shield failure'`" — every standard state
+    /// shows the photo EXCEPT `shieldFailure`, including `empty`/
+    /// `unreadable` (confirmed against `reference/homeEmpty.png` and
+    /// `reference/homeUnreadable.png`, both of which show the photo).
+    private var showsPhoto: Bool { state != .shieldFailure }
+
+    /// "`showRecord: hs !== 'shield failure' && hs !== 'empty' && hs !== 'unreadable'`".
+    private var showsRecord: Bool {
+        state != .shieldFailure && state != .empty && state != .unreadable
+    }
+
+    // MARK: - Act I chrome (photo + scrim + grain + header)
+
+    @ViewBuilder
+    private var photoLayer: some View {
+        ZStack {
+            if UIImage(named: Metrics.photoAssetName) != nil {
+                Image(Metrics.photoAssetName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: Metrics.frameWidth)
+                    .mask(photoMask)
+            }
+            scrimLayer
+            // `Tithe Tabs.dc.html:33` — whole-screen grain, multiply blend,
+            // 0.26 opacity, 150pt tile — a DIFFERENT recipe than
+            // `GrainLayer`'s own soft-light/0.055/160pt default (that
+            // default matches the Commit-Flow variant's own grain, per
+            // `HomeIdleScreen`'s identical-value comment). `GrainLayer`
+            // already exposes `blendMode`/`tileSize` as parameters for
+            // exactly this kind of per-screen divergence (Phase 2 batch 3's
+            // own precedent), so no primitive change is needed here.
+            GrainLayer(opacity: 0.26, tileSize: 150, blendMode: .multiply)
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// `-webkit-mask-image:linear-gradient(180deg, #000 0%, #000 50%,
+    /// rgba(0,0,0,0.5) 64%, rgba(0,0,0,0) 78%)` — opaque through the top
+    /// half, fading to fully transparent by 78% down the frame.
+    private var photoMask: some View {
+        LinearGradient(
+            stops: [
+                .init(color: .black, location: 0.0),
+                .init(color: .black, location: 0.5),
+                .init(color: .black.opacity(0.5), location: 0.64),
+                .init(color: .clear, location: 0.78),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    /// `linear-gradient(180deg, rgba(24,17,14,0.72) 0%, ·0.50 14%, ·0.34
+    /// 28%, ·0.48 46%, ·0.72 64%, ·0.92 84%, ground 100%)`.
+    private var scrimLayer: some View {
+        LinearGradient(
+            stops: [
+                .init(color: TitheColors.scrimBase.opacity(0.72), location: 0.0),
+                .init(color: TitheColors.scrimBase.opacity(0.50), location: 0.14),
+                .init(color: TitheColors.scrimBase.opacity(0.34), location: 0.28),
+                .init(color: TitheColors.scrimBase.opacity(0.48), location: 0.46),
+                .init(color: TitheColors.scrimBase.opacity(0.72), location: 0.64),
+                .init(color: TitheColors.scrimBase.opacity(0.92), location: 0.84),
+                .init(color: TitheDark.homeGround, location: 1.0),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    /// Date (flex:1, Roman 16/1.45, `#F5F1EA`) — Tithe icon (24pt, centred)
+    /// — 38pt circular monogram (1pt border at 0.72, Medium 15).
+    /// `Tithe Tabs.dc.html:62-68`.
+    private var headerRow: some View {
+        HStack(spacing: Metrics.headerGap) {
+            Text(dateLabel)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheColors.statementInk)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image("TitheIcon")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(height: Metrics.iconHeight)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.92))
+
+            ZStack {
+                Circle()
+                    .strokeBorder(TitheColors.statementInk.opacity(0.72), lineWidth: 1)
+                Text(monogram)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheColors.statementInk)
+            }
+            .frame(width: Metrics.monogramSize, height: Metrics.monogramSize)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+    }
+
+    // MARK: - The per-state block (bottom-aligned in the min-height column)
+
+    @ViewBuilder
+    private var stateBlock: some View {
+        switch state {
+        case .shieldFailure: shieldFailureBlock
+        case .actionOutstanding: actionOutstandingBlock
+        case .sessionActive: sessionActiveBlock
+        case .idle: idleBlock
+        case .transferSettled: transferSettledBlock
+        case .empty: emptyBlock
+        case .unreadable: unreadableBlock
+        // Not rendered by this standard view — each has its own bespoke
+        // screen (`HomeCommitFlowScreens.swift` / `ObPendingScreen.swift`),
+        // per this file's own header note. Falls back to `idleBlock` rather
+        // than an empty ZStack so a misrouted call never renders blank.
+        case .startingSoon, .justReclaimed, .transferPending, .upcomingRelevant:
+            idleBlock
+        }
+    }
+
+    private var shieldFailureBlock: some View {
+        VStack(spacing: 0) {
+            // "`NOTHING IS SHIELDED`" is `rgba(245,241,234,0.70)`
+            // (`Tithe Tabs.dc.html:196`) — `TitheMicroLabel.Tone` does not
+            // carry a 0.70 rung (nearest is `.soft` at 0.66); adding one
+            // would touch the primitive (off-limits this phase). Reports as
+            // a 0.04 residual rather than editing `TitheMicroLabel`.
+            TitheMicroLabel(Copy.failureEyebrow, tone: .soft)
+            Spacer().frame(height: 16)
+            Text(Copy.failureHeadline)
+                .font(TitheTypography.headlineBold)
+                .tracking(TitheTypography.RedesignTracking.headlineBold)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(TitheColors.statementInk)
+                .frame(maxWidth: 300)
+            Spacer().frame(height: 14)
+            Text(Copy.failureSub)
+                .font(TitheTypography.bodyMedium)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
+                .frame(maxWidth: 280)
+            Spacer().frame(height: 34)
+            TithePillButton(Copy.failureCTA) {}
+        }
+        .frame(maxWidth: .infinity, alignment: .center)
+    }
+
+    private var actionOutstandingBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Plain body caption, NOT `TitheHeroFigure`'s own `label`
+            // parameter — that path always renders through `TitheMicroLabel`
+            // (uppercase, tracked), but "reclaimed" here is ordinary
+            // sentence-case 16px Roman at 0.78 (`Tithe Tabs.dc.html:131`),
+            // a different role than the figure-label micro-caption the
+            // primitive's `label` slot is built for (confirmed against
+            // `reference/obOutstanding.png`: lowercase, not tracked-caps).
+            TitheHeroFigure(ScreenFixtures.obOutstandingReclaimedLabel, variant: .clock, ink: TitheColors.statementInk)
+            Spacer().frame(height: 9)
+            Text(Copy.reclaimedLabel)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.78))
+            Spacer().frame(height: 24)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(ScreenFixtures.futureAmountLabel)
+                    .font(TitheTypography.homeTitleHeadline)
+                    .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                    .foregroundStyle(TitheColors.statementInk)
+                Spacer().frame(height: 5)
+                Text(Copy.toFuture)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheColors.statementInk.opacity(0.76))
+                Spacer().frame(height: 14)
+                Text(Copy.completeTransferNote)
+                    .font(TitheTypography.bodyMedium)
+                    .foregroundStyle(TitheColors.statementInk.opacity(0.66))
+                Spacer().frame(height: 16)
+                TithePillButton(Copy.completeTransferCTA) {}
+            }
+            .padding(20)
+            .background(
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(TitheColors.espressoDeep.opacity(0.44))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20)
+                            .strokeBorder(TitheColors.statementInk.opacity(0.20), lineWidth: 1)
+                    )
+            )
+        }
+    }
+
+    private var sessionActiveBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(ScreenFixtures.homeActiveHeadline)
+                .font(TitheTypography.homeTitleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                .foregroundStyle(TitheColors.statementInk)
+                .frame(maxWidth: 320, alignment: .leading)
+            Spacer().frame(height: 26)
+            TitheHeroFigure(ScreenFixtures.homeActiveRemainingLabel, variant: .clock, ink: TitheColors.statementInk)
+            Spacer().frame(height: 9)
+            Text(Copy.remainingLabel)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.78))
+            Spacer().frame(height: 26)
+            HStack(spacing: 10) {
+                termsTile(value: "\(ScreenFixtures.homeActiveAppCount) apps", label: Copy.shieldedLabel)
+                termsTile(value: ScreenFixtures.futureAmountLabel, label: Copy.futureIfEndedLabel)
+            }
+            Spacer().frame(height: 4)
+            HStack(spacing: 30) {
+                Text(Copy.viewTerms)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheColors.statementInk.opacity(0.78))
+                Text(Copy.endEarly)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheColors.statementInk.opacity(0.60))
+            }
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+    }
+
+    private func termsTile(value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(value)
+                .font(TitheTypography.blockTitle)
+                .tracking(TitheTypography.RedesignTracking.blockTitle)
+                .foregroundStyle(TitheColors.statementInk)
+            Text(label)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.74))
+        }
+        .padding(.vertical, 15)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(TitheColors.espressoDeep.opacity(0.38))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(TitheColors.statementInk.opacity(0.20), lineWidth: 1)
+                )
+        )
+    }
+
+    /// The STANDARD idle rendering — "Your time is still yours." + a single
+    /// pill — used by `obDayTen`'s own node id (`fitnessStanding: .alert`
+    /// adds the butter card below via `standingCard`). NOT the Commit-Flow
+    /// two-line north-star hero `homeIdle`'s own bespoke screen renders —
+    /// `05-home.md` §7-8 names both as approved variants of the SAME `idle`
+    /// rank; this is the one `Tithe Tabs.dc.html`'s own `hsIdle` block ships.
+    private var idleBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Copy.idleHeadline)
+                .font(TitheTypography.homeIdleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
+                .foregroundStyle(TitheColors.statementInk)
+            Spacer().frame(height: 26)
+            TithePillButton(Copy.startReclaimingCTA) {}
+        }
+    }
+
+    private var transferSettledBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(ScreenFixtures.obVerifiedFigureLabel)
+                .font(TitheTypography.clockFigure)
+                .tracking(TitheTypography.RedesignTracking.clockFigure)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.88))
+            Spacer().frame(height: 9)
+            Text(Copy.reachedFuture)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.72))
+            Spacer().frame(height: 12)
+            Text(Copy.settled)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.68))
+            Spacer().frame(height: 26)
+            TithePillButton(Copy.doneCTA, style: .outlineDark) {}
+        }
+    }
+
+    /// `Tithe Tabs.dc.html:206-212` (inside the `min-height:472` bottom-
+    /// aligned column) vs `:223-226` (a SEPARATE `sc-if value="hsEmpty"`
+    /// block, a SIBLING after that column, not nested inside it — "below,
+    /// at 64pt of space" (`05-home.md` §"Empty") is measured from the
+    /// column's own bottom, not from inside it. Iteration 1 nested the
+    /// 64pt-gap subtext INSIDE this block, which is itself bottom-aligned
+    /// inside a fixed-height box (`RedesignHomeScreen.stateBlock`'s own
+    /// `.frame(height:...,alignment:.bottom)`) — that made the WHOLE
+    /// headline+CTA+subtext group bottom-align together, leaving the CTA
+    /// sitting well ABOVE the box's true bottom (measured: 82pt short,
+    /// the Done-pill-top pixel check). Splitting the subtext out into
+    /// `emptyBelowBlockSub` (rendered as a sibling AFTER the box, in
+    /// `stateBlock`'s caller) fixes the CTA position without touching the
+    /// shared 472pt box value other states already pass with.
+    private var emptyBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Copy.emptyHeadline)
+                .font(TitheTypography.homeIdleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeIdleHeadline)
+                .foregroundStyle(TitheColors.statementInk)
+            Spacer().frame(height: 26)
+            TithePillButton(Copy.startReclaimingCTA) {}
+        }
+    }
+
+    @ViewBuilder
+    private var emptyBelowBlockSub: some View {
+        if state == .empty {
+            Text(Copy.emptySub)
+                .font(TitheTypography.bodyMedium)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.80))
+                .padding(.top, 64)
+                .padding(.horizontal, Metrics.gutter)
+        }
+    }
+
+    private var unreadableBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Copy.unreadableHeadline)
+                .font(TitheTypography.homeTitleHeadline)
+                .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
+                .foregroundStyle(TitheColors.statementInk)
+                .frame(maxWidth: 300, alignment: .leading)
+            Spacer().frame(height: 26)
+            TithePillButton(Copy.tryAgainCTA, style: .outlineDark) {}
+        }
+    }
+
+    // MARK: - Carried Fitness standing (a SECTION, not a resolver branch)
+
+    @ViewBuilder
+    private var standingCard: some View {
+        switch fitnessStanding {
+        case .alert:
+            VStack(alignment: .leading, spacing: 5) {
+                Text(ScreenFixtures.carriedRemainingLabel)
+                    .font(TitheTypography.blockTitle)
+                    .tracking(TitheTypography.RedesignTracking.blockTitle)
+                    .foregroundStyle(TitheColors.espresso)
+                Text(Copy.carriedTenDays)
+                    .font(TitheTypography.bodySmall)
+                    .foregroundStyle(TitheColors.espresso.opacity(0.66))
+                Spacer().frame(height: 12)
+                HStack {
+                    Text(Copy.settleAnotherWay)
+                        .font(TitheTypography.bodyMedium15)
+                        .foregroundStyle(TitheColors.espresso)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(TitheColors.espresso.opacity(0.5))
+                }
+            }
+            .padding(18)
+            .background(RoundedRectangle(cornerRadius: 18).fill(TitheColors.cream))
+            .padding(.top, 26)
+        case .none, .carried, .settled:
+            EmptyView()
+        }
+    }
+
+    // MARK: - Act II sliver — the reclaimed record card (translucent, not an
+    // opaque sliding sheet — `Tithe Tabs.dc.html`'s own standard variant
+    // scrolls this in the SAME column as the state block, unlike the
+    // Commit-Flow variant's fixed two-act layout `HomeIdleScreen` uses).
+
+    private var reclaimedRecordCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(ScreenFixtures.reclaimedThisMonth.label)
+                .font(TitheTypography.displayHeadline)
+                .tracking(TitheTypography.RedesignTracking.displayHeadline)
+                .foregroundStyle(TitheColors.statementInk)
+            Spacer().frame(height: 9)
+            Text(Copy.reclaimedThisMonthLabel)
+                .font(TitheTypography.bodySmall)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.78))
+            Spacer().frame(height: 7)
+            Text(ScreenFixtures.reclaimedComparisonLabel)
+                .font(TitheTypography.subtitleSmall)
+                .foregroundStyle(TitheColors.statementInk.opacity(0.62))
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 22)
+                .fill(TitheColors.espressoDeep.opacity(0.38))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22)
+                        .strokeBorder(TitheColors.statementInk.opacity(0.16), lineWidth: 1)
+                )
+        )
+    }
+
+    // MARK: - Locked copy — byte-verbatim, `Tithe Tabs.dc.html`'s own defaults
+
+    private enum Copy {
+        static let failureEyebrow = "Nothing is shielded"
+        static let failureHeadline = "Screen Time access is off."
+        static let failureSub = "Tithe can't shield anything without it."
+        static let failureCTA = "Restore access"
+
+        static let reclaimedLabel = "reclaimed"
+        static let toFuture = "to Future"
+        static let completeTransferNote = "Complete the transfer you set."
+        static let completeTransferCTA = "Complete transfer"
+
+        static let remainingLabel = "remaining"
+        static let shieldedLabel = "shielded"
+        static let futureIfEndedLabel = "Future if ended early"
+        static let viewTerms = "View terms"
+        static let endEarly = "End early"
+
+        static let idleHeadline = "Your time is still yours."
+        static let startReclaimingCTA = "Start reclaiming"
+
+        static let reachedFuture = "reached Future"
+        static let settled = "Settled"
+        static let doneCTA = "Done"
+
+        static let emptyHeadline = "Start with what your attention is worth."
+        static let emptySub = "Your first session starts the count."
+
+        static let unreadableHeadline = "We can't read your Tithe history right now."
+        static let tryAgainCTA = "Try again"
+
+        static let carriedTenDays = "carried 10 days"
+        static let settleAnotherWay = "Keep it open, or settle it another way"
+
+        static let reclaimedThisMonthLabel = "reclaimed this month"
+    }
+
+    // MARK: - Metrics
+
+    private enum Metrics {
+        static let frameWidth: CGFloat = 402
+        static let photoAssetName = "homeStandardGround-default"
+        static let gutter: CGFloat = 26
+        /// `Tithe Tabs.dc.html:55,61`: the scrollable content container
+        /// itself is `position:absolute;top:62px` (below the status-bar
+        /// chrome), THEN a `height:18px` spacer, THEN the header row — 80
+        /// total from the real screen top, not 18. Iteration 1 used 18 alone
+        /// and the date row collided with the simulator's own status bar
+        /// (`.ignoresSafeArea()` renders content behind it); fixed by
+        /// including the container's own 62pt base offset.
+        static let headerTop: CGFloat = 62 + 18
+        static let headerGap: CGFloat = 10
+        static let iconHeight: CGFloat = 24
+        static let monogramSize: CGFloat = 38
+        static let stateBlockMinHeight: CGFloat = 472
+        /// `Tithe Tabs.dc.html:265` (`<div style="height:56px"></div>`,
+        /// immediately before the reclaimed record card) — iteration 1 used
+        /// 26 (the alert/carried/settled card's own PRECEDING gap, `:230`/
+        /// `:242`/`:258`) for this different, LATER gap by mistake; the two
+        /// are distinct values in the source, not one reused constant.
+        static let recordCardGap: CGFloat = 56
+    }
+}
+
+extension TitheTypography {
+    /// Local alias so `sessionActiveBlock`'s "View terms"/"End early" quiet
+    /// text can cite the exact 15px Medium role `Tithe Tabs.dc.html:107-108`
+    /// specifies (`font-weight:500;font-size:15px`) without inventing a new
+    /// named token for two call sites — reuses the already-registered
+    /// `Handoff.bodyMedium` (15pt Medium) 03-PRIMITIVES-adjacent token rather
+    /// than a raw `.system(size:15)`.
+    static var bodyMedium15: Font { Handoff.bodyMedium }
+}
+
+#Preview("homeFailure") {
+    RedesignHomeScreen(state: .shieldFailure)
+}
+
+#Preview("obDayTen") {
+    RedesignHomeScreen(state: .idle, fitnessStanding: .alert)
+}

@@ -1,0 +1,156 @@
+import XCTest
+@testable import Tithe
+
+// MARK: - HomeScreensPinTests
+//
+// Redesign Phase 5 (`_claude_code/screens/05-home.md`). Router-only-boundary
+// and copy-discipline pins for the 10 new Home node ids this phase built
+// (`RedesignHomeScreen`'s 7 standard-variant states, `HomeSoonScreen`/
+// `HomeReclaimedScreen`, `ObPendingScreen`) — the same comment-stripped
+// source-scan technique `ConvergencePinTests`/`BranchesPinTests` already
+// established (ViewInspector is not a dependency of this project).
+
+final class HomeScreensPinTests: XCTestCase {
+
+    private enum SourceScanError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from): return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    private static func sourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+            let parent = directory.deletingLastPathComponent()
+            guard parent.path != directory.path else { throw SourceScanError.rootNotFound(filePath) }
+            directory = parent
+        }
+        return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    /// Strips `//` line comments and `/* */` block comments so a scan for a
+    /// banned identifier never false-positives on a doc comment quoting it
+    /// (the exact bug `ConvergencePinTests` caught and fixed in its own
+    /// footnote-string test — same helper, reused here).
+    private static func codeOnly(_ source: String) -> String {
+        var result = ""
+        var inBlockComment = false
+        for line in source.split(separator: "\n", omittingEmptySubsequences: false) {
+            if inBlockComment {
+                if let range = line.range(of: "*/") {
+                    result += line[range.upperBound...] + "\n"
+                    inBlockComment = false
+                }
+                continue
+            }
+            var working = String(line)
+            if let blockStart = working.range(of: "/*") {
+                if let blockEnd = working.range(of: "*/", range: blockStart.upperBound..<working.endIndex) {
+                    working.removeSubrange(blockStart.lowerBound..<blockEnd.upperBound)
+                } else {
+                    working = String(working[working.startIndex..<blockStart.lowerBound])
+                    inBlockComment = true
+                }
+            }
+            if let commentRange = working.range(of: "//") {
+                working = String(working[working.startIndex..<commentRange.lowerBound])
+            }
+            result += working + "\n"
+        }
+        return result
+    }
+
+    // MARK: - obDayTen builds on cream, never red (dispatch's own named mutant)
+
+    /// "obDayTen builds on cream never red" — the ten-day alert card is
+    /// `TitheColors.cream` (`#FFF6D0`) fill with `TitheColors.espresso` ink,
+    /// never `TitheColors.rouge`/`rougeWarm`/`rougeDark`. Source-scan, not
+    /// runtime rendering (no ViewInspector in this project) — pins the
+    /// `.alert` branch of `RedesignHomeScreen.standingCard` never
+    /// references a red token.
+    func testObDayTenAlertCardNeverUsesARedToken() throws {
+        let raw = try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift")
+        let source = Self.codeOnly(raw)
+        guard let alertStart = source.range(of: "case .alert:"),
+              let alertEnd = source.range(of: "case .none, .carried, .settled:") else {
+            XCTFail("could not locate the standingCard .alert branch")
+            return
+        }
+        let alertBranch = source[alertStart.upperBound..<alertEnd.lowerBound]
+        XCTAssertTrue(alertBranch.contains("TitheColors.cream"), "obDayTen's alert card must fill with TitheColors.cream")
+        XCTAssertFalse(alertBranch.contains("rouge"), "obDayTen's alert card must never reference a rouge/red token")
+    }
+
+    // MARK: - Empty modules disappear, never zero-fill
+
+    /// `TitheFactCell.isRendered` already pins "no dash, no $0, no N/A" for
+    /// that primitive; this pins the SAME rule for this phase's own
+    /// record-sheet modules — `RedesignHomeState.empty`/`.unreadable` never
+    /// show the reclaimed record card (`05-home.md`: "No record sheet, no
+    /// zeros anywhere").
+    func testEmptyAndUnreadableStatesResolveWithNoRecordShown() {
+        var i = RedesignHomeInputs()
+        i.noHistory = true
+        XCTAssertEqual(RedesignHomeStateResolver.resolve(i), .empty)
+
+        var j = RedesignHomeInputs()
+        j.ledgerUnreadable = true
+        XCTAssertEqual(RedesignHomeStateResolver.resolve(j), .unreadable)
+
+        // Source pin: `RedesignHomeScreen.showsRecord` excludes exactly
+        // these three states, matching `Tithe Tabs.dc.html`'s own
+        // `showRecord: hs !== 'shield failure' && hs !== 'empty' && hs !== 'unreadable'`.
+        XCTAssertNoThrow(try {
+            let raw = try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift")
+            let source = Self.codeOnly(raw)
+            guard let range = source.range(of: "private var showsRecord: Bool {") else {
+                XCTFail("could not locate showsRecord")
+                return
+            }
+            let tail = source[range.upperBound...].prefix(200)
+            XCTAssertTrue(tail.contains(".shieldFailure"))
+            XCTAssertTrue(tail.contains(".empty"))
+            XCTAssertTrue(tail.contains(".unreadable"))
+        }())
+    }
+
+    // MARK: - Empty's own subtext never zero-fills / never renders for other states
+
+    /// Iteration-1 bug (fixed): the "Your first session starts the count."
+    /// subtext was nested INSIDE the bottom-aligned state block, corrupting
+    /// the CTA's own position. Pins the fix's shape: the subtext is gated
+    /// on `state == .empty` specifically, not rendered as part of every
+    /// state's own block.
+    func testEmptySubtextIsGatedOnTheEmptyStateOnly() throws {
+        let raw = try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift")
+        let source = Self.codeOnly(raw)
+        guard let range = source.range(of: "private var emptyBelowBlockSub: some View {") else {
+            XCTFail("could not locate emptyBelowBlockSub")
+            return
+        }
+        let tail = source[range.upperBound...].prefix(120)
+        XCTAssertTrue(tail.contains("state == .empty"))
+    }
+
+    // MARK: - Router-only boundary: this phase's screens never touch the shipped Home state machine
+
+    /// `05-home.md`: "HomeStateResolver and the shipped HomeView are
+    /// untouched." Source-scan across every file this phase added.
+    func testPhase5ScreensNeverReferenceTheShippedHomeStateMachine() throws {
+        let files = [
+            "Tithe/Screens/Redesign/HomeScreen.swift",
+            "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift",
+            "Tithe/Screens/Redesign/ObPendingScreen.swift",
+            "Tithe/Screens/Redesign/RedesignHomeState.swift",
+        ]
+        for path in files {
+            let raw = try Self.sourceFile(path)
+            let source = Self.codeOnly(raw)
+            XCTAssertFalse(source.contains("HomeStateResolver.resolve"), "\(path) must not call the shipped resolver")
+            XCTAssertFalse(source.contains(": HomeView"), "\(path) must not subclass/reference the shipped HomeView type")
+        }
+    }
+}

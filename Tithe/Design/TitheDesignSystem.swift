@@ -870,6 +870,30 @@ struct TitheTypography {
     /// Home's Act I date line — "Thursday, Aug 28" (`Tithe Commit
     /// Flow.dc.html:65`, 14px Medium, no letter-spacing).
     static let homeDateLabel = Font.custom(Face.medium, size: 14, relativeTo: .footnote)
+    /// Redesign Phase 5 (`_claude_code/screens/05-home.md`) — the 30px Bold
+    /// headline shared by `homeActive` ("Your morning is protected until
+    /// 11."), `homeSoon`'s name row, and `homeUnreadable` ("We can't read
+    /// your Tithe history right now.") — `Tithe Tabs.dc.html`'s own
+    /// `activeHeadline`/`nextName`/`hsUnreadable` rows, all `font-weight:700;
+    /// font-size:30px;line-height:1.1;letter-spacing:-0.03em`. NOT in
+    /// 02-TOKENS §3's table (same "read off the actual ground truth" gap
+    /// `homeCommitHero`/`recordFigure` above already document) and NOT the
+    /// same rung as `headlineBold` (34pt, −0.030em) — a real, distinct 30pt
+    /// size the table does not enumerate.
+    static let homeTitleHeadline = Font.custom(Face.bold, size: 30, relativeTo: .title2)
+    /// Redesign Phase 5 — the 40px Bold headline `Tithe Tabs.dc.html`'s own
+    /// `hsIdle`/`hsEmpty` rows share ("Your time is still yours." /
+    /// "Start with what your attention is worth.",
+    /// `font-weight:700;font-size:40px;line-height:1.02;letter-spacing:
+    /// -0.038em`). Iteration 1 substituted `displayHeadline` (44pt, the
+    /// nearest existing rung) for this role and it measurably changed the
+    /// wrap: `homeEmpty`'s reference wraps "Start with what your / attention
+    /// is worth." (two lines); at 44pt the same string wraps to three
+    /// ("Start with what / your attention is / worth."), a real structural
+    /// difference (extra line height, CTA/footer pushed down), not
+    /// cross-renderer noise — closed by adding the correct 40pt token
+    /// rather than fighting the wrap with a narrower frame.
+    static let homeIdleHeadline = Font.custom(Face.bold, size: 40, relativeTo: .title)
 
     // MARK: Redesign tracking values (pt) — 02-TOKENS §3: "SwiftUI takes
     // tracking in points, not em: tracking(size × em)." Computed size × em for
@@ -895,6 +919,10 @@ struct TitheTypography {
         /// "Thursday, Aug 28" carries no `letter-spacing` in the source —
         /// named (not omitted) so a call site never guesses a nonzero value.
         static let homeDateLabel: CGFloat = 0
+        /// Phase 5 — see `homeTitleHeadline`'s own doc comment.
+        static let homeTitleHeadline: CGFloat = -0.9   // 30 × -0.030
+        /// Phase 5 — see `homeIdleHeadline`'s own doc comment.
+        static let homeIdleHeadline: CGFloat = -1.52   // 40 × -0.038
     }
 
     // MARK: - Token registry
@@ -955,6 +983,8 @@ struct TitheTypography {
         // Home Act I/II (Sept 2026, Task 6) — not in 02-TOKENS §3's table.
         ("homeCommitHero", homeCommitHero), ("recordFigure", recordFigure),
         ("homeDateLabel", homeDateLabel),
+        // Home Phase 5 (Sept 2026) — not in 02-TOKENS §3's table.
+        ("homeTitleHeadline", homeTitleHeadline), ("homeIdleHeadline", homeIdleHeadline),
     ] + Handoff.allTextTokens.map { (name: "Handoff.\($0.name)", font: $0.font) }
 
     /// The ONLY tokens allowed to be `Font.system`. They size SF Symbols, not
@@ -1112,6 +1142,16 @@ enum TitheDark {
     static let ground = Color(hex: "1A1211")
     /// Card / tile surface, one step up from `ground`.
     static let tile = Color(hex: "241A18")
+    /// Redesign Phase 5 (`_claude_code/screens/05-home.md`) — the flat espresso
+    /// ground painted behind Home's masked full-bleed photo on the eight
+    /// "standard" Home states (`Tithe Tabs.dc.html`'s own `isHome` block,
+    /// `background:#241A16`), distinct from `ground` (`#1A1211`) which is the
+    /// Commit-Flow variant's OWN ground (`homeIdle`/`homeSoon`/`homeReclaimed`,
+    /// `Tithe Commit Flow.dc.html`'s `isHomeish` block) — the two Home
+    /// renderings use different flat grounds in the ground truth itself, not
+    /// an inconsistency introduced here. Named separately per this file's own
+    /// header rule ("extend this enum... never a second design system").
+    static let homeGround = Color(hex: "241A16")
 
     // Ink opacity ladder — ONE base color at four alphas (1.0 / 0.80 / 0.70 /
     // 0.62). Use the named rung instead of hand-rolling `.opacity()` at the
