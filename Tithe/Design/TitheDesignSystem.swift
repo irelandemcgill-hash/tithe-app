@@ -1152,6 +1152,17 @@ enum TitheDark {
     /// an inconsistency introduced here. Named separately per this file's own
     /// header rule ("extend this enum... never a second design system").
     static let homeGround = Color(hex: "241A16")
+    /// 2026-09-03 primitive-fix round (`TitheTabBar`'s `.standard` variant,
+    /// `phase5-report.md` §7.1): the translucent tab-bar ground the eight
+    /// standard-variant Home states' own reference PNGs show —
+    /// `Tithe Tabs.dc.html:783`'s `tabBarBg`, which resolves to
+    /// `rgba(24,17,14,0.86)` specifically `tab === 'home'`
+    /// (`Tithe Tabs.dc.html:1275`) — a DIFFERENT, darker base than
+    /// `TitheDark.ground` (`#1A1211`, the Commit-Flow variant's own solid
+    /// tab-bar fill). Applied at `.opacity(0.86)` at the call site, matching
+    /// this file's own `homeGround`/`scrimBase` pattern of a base hex plus a
+    /// call-site alpha rather than baking the alpha into the token.
+    static let tabBarStandard = Color(hex: "18110E")
 
     // Ink opacity ladder — ONE base color at four alphas (1.0 / 0.80 / 0.70 /
     // 0.62). Use the named rung instead of hand-rolling `.opacity()` at the

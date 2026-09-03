@@ -117,6 +117,19 @@ final class OnboardingStatementBeatsPinTests: XCTestCase {
         XCTAssertTrue(source.contains("static let groupTopMargin: CGFloat = 8"))
     }
 
+    /// Named mutant target (2026-09-03, `cross-screen-diagnosis.md` Part C·1): the OTHER
+    /// additive delta `batch1-residual-diagnosis.md` flagged above the pathCells block —
+    /// `TithePathCell.Metrics.gap` (inter-cell spacing) — was left at `14` when
+    /// `groupTopMargin` was reverted above, a +5pt/gap x 2 gaps = +10pt leftover excess
+    /// (measured: `fork`'s own Future-cell-top sat 12.0pt too high, cell height itself
+    /// already correct). Reverted to the literal spec value (9, was 14) — the second of the
+    /// two named places, fixed here rather than compounding on `groupTopMargin` again.
+    /// Restoring the leftover nudge (bumping `gap` back to 14) fails this pin.
+    func testPathCellInterCellGapIsNotDoubleNudged() throws {
+        let source = try Self.sourceFile("Tithe/Components/Redesign/OnboardingContentBlocks.swift")
+        XCTAssertTrue(source.contains("static let gap: CGFloat = 9 "))
+    }
+
     func testPathCellCopyIsByteVerbatim() {
         XCTAssertEqual(RedesignOnboardingPath.future.name, "Future")
         XCTAssertEqual(RedesignOnboardingPath.future.line, "Your Tithe invests into your own financial future.")

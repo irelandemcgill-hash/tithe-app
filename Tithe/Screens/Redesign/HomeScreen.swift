@@ -90,6 +90,17 @@ struct RedesignHomeScreen: View {
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+
+            // 2026-09-03 primitive-fix round (`phase5-report.md` §7.1):
+            // this screen called no `TitheTabBar` at all before this fix —
+            // confirmed by `grep` before writing this comment, a more
+            // precise mechanism than "wrong style." `Tithe Tabs.dc.html:783`
+            // positions the tab bar `position:absolute;left:0;bottom:0` —
+            // an overlay ON the scrolling column, not a layout sibling that
+            // reserves space — so this is a `ZStack` overlay, matching that,
+            // not an addition to the outer `VStack` above.
+            TitheTabBar(active: .home, style: .standard)
+                .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
@@ -221,11 +232,12 @@ struct RedesignHomeScreen: View {
     private var shieldFailureBlock: some View {
         VStack(spacing: 0) {
             // "`NOTHING IS SHIELDED`" is `rgba(245,241,234,0.70)`
-            // (`Tithe Tabs.dc.html:196`) — `TitheMicroLabel.Tone` does not
-            // carry a 0.70 rung (nearest is `.soft` at 0.66); adding one
-            // would touch the primitive (off-limits this phase). Reports as
-            // a 0.04 residual rather than editing `TitheMicroLabel`.
-            TitheMicroLabel(Copy.failureEyebrow, tone: .soft)
+            // (`Tithe Tabs.dc.html:196`) — 2026-09-03 primitive-fix round:
+            // `TitheMicroLabel.Tone` now carries the `.strongDark` (0.70)
+            // rung (`TitheMicroLabel.swift`'s own dated comment); repointed
+            // from the `.soft` (0.66) approximation this comment used to
+            // document, now that the primitive itself has the exact rung.
+            TitheMicroLabel(Copy.failureEyebrow, tone: .strongDark)
             Spacer().frame(height: 16)
             Text(Copy.failureHeadline)
                 .font(TitheTypography.headlineBold)

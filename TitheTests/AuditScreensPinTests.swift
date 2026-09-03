@@ -205,4 +205,33 @@ final class AuditScreensPinTests: XCTestCase {
             XCTAssertFalse(code.contains("selectedMethod"), "\(file) must not reference selectedMethod in code")
         }
     }
+
+    // MARK: - TitheChoiceRow leading correction (2026-09-03 primitive-fix round)
+
+    /// `cross-screen-diagnosis.md` Part B: hairline-to-hairline row height measured 66.0pt
+    /// (REF) vs 62.0pt (SHOT) on `auditPlatforms`/`auditCommitments`/`appSelection` — spec
+    /// arithmetic (padding 19+19 + hairline 1 + list-gap 2 + label line-box 19x1.32=25.08)
+    /// matches REF's 66.08pt. Same missing-line-height-compensation mechanism as
+    /// `TitheFactCell` (see that file's own dated correction comment for why `.lineSpacing()`
+    /// was tried and measured to be a no-op, replaced with `.frame(minHeight:)`).
+    func testChoiceRowNameLineHeightMetric() {
+        XCTAssertEqual(TitheChoiceRow.Metrics.nameLineHeight, 25.08, accuracy: 0.0001)
+    }
+
+    /// Rendering-level pin (source-scan, no ViewInspector, house convention): verifies the
+    /// `nameLineHeight` metric is actually wired into the `name` `Text`'s `.frame(minHeight:)`,
+    /// not just declared and unused. Named mutant target: deleting the `.frame(minHeight:
+    /// Metrics.nameLineHeight...)` line from `TitheChoiceRow`'s body fails this pin even though
+    /// `testChoiceRowNameLineHeightMetric` above would still pass (the constant would still
+    /// exist, just orphaned) — this is the pin that actually catches that mutant.
+    func testChoiceRowNameLineHeightIsAppliedInBody() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/AuditContentBlocks.swift"))
+        guard let structStart = code.range(of: "struct TitheChoiceRow: View {"),
+              let bodyEnd = code.range(of: "private var selector: some View") else {
+            XCTFail("could not locate TitheChoiceRow's body")
+            return
+        }
+        let body = String(code[structStart.upperBound..<bodyEnd.lowerBound])
+        XCTAssertTrue(body.contains(".frame(minHeight: Metrics.nameLineHeight"))
+    }
 }

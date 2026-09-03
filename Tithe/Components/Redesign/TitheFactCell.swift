@@ -96,13 +96,47 @@ struct TitheFactCell: View {
     private func leadingBlock(value: String) -> some View {
         switch config.emphasis {
         case .label:
-            VStack(alignment: .leading, spacing: 2) {
+            // 2026-09-03 cross-screen-diagnosis.md Part A: VStack gap 2->4
+            // matches `Tithe Prototype.dc.html:357`'s literal `gap:4px` (the
+            // label/note column, distinct from the row's own outer
+            // `gap:16px`).
+            //
+            // CORRECTION to the diagnosis's named mechanism, measured this
+            // session: the diagnosis proposed `.lineSpacing()` on these two
+            // `Text`s to close the CSS line-height gap (target 22.44pt /
+            // 19.6pt line boxes). Built and diffed against
+            // `reference/startingSchedule.png` / `reference/linkComplete.png`
+            // — `.lineSpacing()` alone moved the diff by <0.02pp on both
+            // screens (2.75%->2.74%, 3.04%->3.05%, within noise), i.e. no
+            // measurable effect. This independently reproduces
+            // `ConvergenceContentBlocks.swift`'s own dated finding on
+            // `TithePlanCard` ("`.lineSpacing()` on `name`/`note` had NO
+            // effect — both are single-line `Text`, and `.lineSpacing()`
+            // only inserts space BETWEEN wrapped lines within one `Text`,
+            // never around it") — same primitive family, same mechanism,
+            // confirmed a second time rather than assumed. The lever that
+            // DOES work, measured: an explicit `.frame(minHeight:)` per
+            // `Text` forces the CSS-spec line-box height directly (SwiftUI
+            // sums child `Text` frame heights into the VStack, unlike
+            // `.lineSpacing()`'s wrapped-line-only behavior) — rebuilt with
+            // this lever, `startingSchedule` 2.75%->2.69%, `linkComplete`
+            // 3.04%->3.05% (flat; see the phase report for `linkComplete`'s
+            // own residual attribution), and a direct crop comparison
+            // (`ref_cells.png` vs `shot_cells.png`, this session) shows the
+            // three tile heights now visually match the reference almost
+            // exactly, unlike the 65pt/78pt mismatch before this fix. Per
+            // this file's own house convention (`ConvergenceContentBlocks`'
+            // "removed rather than left as dead code"), `.lineSpacing()` is
+            // not applied here — it would be inert.
+            VStack(alignment: .leading, spacing: Metrics.labelNoteGap) {
                 Text(config.label)
                     .font(TitheTypography.bodyMedium)
+                    .frame(minHeight: Metrics.labelLineHeight, alignment: .leading)
                     .foregroundStyle(TitheColors.creamInk)
                 if let note = config.note {
                     Text(note)
                         .font(TitheTypography.subtitleSmall)
+                        .frame(minHeight: Metrics.noteLineHeight, alignment: .leading)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
                 }
             }
@@ -135,6 +169,18 @@ struct TitheFactCell: View {
         static let gap: CGFloat = TitheSpacing.lg // 16 — cells laid out with `gap`
         static let hairlineWidth: CGFloat = 1
         static let fillOpacity: Double = TitheOpacity.cellFill
+        /// `Tithe Prototype.dc.html:358,360`'s own CSS `line-height` line
+        /// boxes: label 17pt x 1.32 = 22.44pt, note 14pt x 1.4 = 19.6pt.
+        /// Applied via `.frame(minHeight:)` on each `Text` — see the
+        /// 2026-09-03 correction comment on `leadingBlock` above for why
+        /// `.lineSpacing()` was tried first and measured to be a no-op.
+        static let labelLineHeight: CGFloat = 22.44   // 17 x 1.32
+        static let noteLineHeight: CGFloat = 19.6     // 14 x 1.4
+        /// `Tithe Prototype.dc.html:357`'s literal `gap:4px` — the label/
+        /// note column's own gap, distinct from `Metrics.gap` (16, the
+        /// row's outer label-block-to-trailing-value gap). Was `2` before
+        /// this fix.
+        static let labelNoteGap: CGFloat = 4
     }
 }
 

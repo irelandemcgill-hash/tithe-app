@@ -227,7 +227,17 @@ struct TithePathCell: View {
         // established, just larger here because it compounds across 3 cells.
         static let padding: CGFloat = 26
         static let radius: CGFloat = TitheRadius.block // 18
-        static let gap: CGFloat = 14 // VStack gap between cells, "margin-top 8" on the group
+        // SECOND FIX (2026-09-03, cross-screen-diagnosis.md Part C·1): reverted to the literal
+        // spec value (9, was 14). The `groupTopMargin` double-nudge below was reverted 14->8
+        // (2026-09-02) but this sibling constant — the OTHER additive delta
+        // `batch1-residual-diagnosis.md` named above the pathCells block — was left unchanged,
+        // confirmed by re-reading current source. Measured (`fork`, Future-cell-top): REF
+        // 452.0pt vs SHOT 440.0pt, -12.0pt, while cell height itself already matched (93.0pt vs
+        // 92.0pt) — the block sat too TALL internally, not mispositioned; +5pt/gap x 2 gaps
+        // (Future->Fitness, Fitness->Philanthropy) = +10pt of the excess, consistent with why the
+        // groupTopMargin fix alone only bought -0.52pp (8.12%->7.60%). Fixed in the other of the
+        // two named places, matching the same "fixed in ONE place, not two" reasoning.
+        static let gap: CGFloat = 9 // VStack gap between cells — `Tithe Prototype.dc.html`'s literal `pathCells` spec, `gap:9px`
         // DOUBLE-NUDGE FIX (2026-09-02, batch1-residual-diagnosis.md Part 3): reverted to the
         // literal spec value (8, was 14). `ForkScreen.Metrics.gap` (30, its own measured nudge
         // from spec's 24) is the screen's single `VStack(spacing:)` before `pathCells` AND before

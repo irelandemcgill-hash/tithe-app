@@ -132,6 +132,29 @@ final class ConvergencePinTests: XCTestCase {
         XCTAssertEqual(draft[2].note, "9:30–11:00 PM")
     }
 
+    // MARK: - TitheFactCell leading correction (2026-09-03 primitive-fix round)
+
+    /// Rendering-level pin (source-scan, house convention, no ViewInspector): verifies
+    /// `TitheFactCell.leadingBlock`'s label/note `Text`s actually apply
+    /// `.frame(minHeight: Metrics.labelLineHeight/.noteLineHeight...)`, not just declare the
+    /// constants (`TithePrimitivesPinTests.testFactCellLabelNoteLeadingIsCorrected` pins the
+    /// values; this pin is what actually catches a mutant that deletes the `.frame` calls from
+    /// the body while leaving the constants declared but orphaned). `startingSchedule` (3
+    /// note-bearing `TitheFactCell` rows) and `linkComplete` (1 row) are this fix's own two
+    /// affected screens.
+    func testFactCellLeadingBlockAppliesTheMeasuredLineHeights() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/TitheFactCell.swift"))
+        guard let funcStart = code.range(of: "private func leadingBlock(value: String) -> some View {"),
+              let funcEnd = code.range(of: "private func trailingBlock(value: String) -> some View {") else {
+            XCTFail("could not locate TitheFactCell.leadingBlock")
+            return
+        }
+        let body = String(code[funcStart.upperBound..<funcEnd.lowerBound])
+        XCTAssertTrue(body.contains(".frame(minHeight: Metrics.labelLineHeight"))
+        XCTAssertTrue(body.contains(".frame(minHeight: Metrics.noteLineHeight"))
+        XCTAssertTrue(body.contains("spacing: Metrics.labelNoteGap"))
+    }
+
     func testStartingFromNothingProducesAnEmptyScheduleNotAZeroFilledOne() {
         // "'Start from nothing' produces an empty schedule rather than a zero-filled one"
         // (04-convergence.md's own acceptance line) — an empty `rows` array must render nothing,

@@ -24,8 +24,23 @@ struct TitheMicroLabel: View {
     /// own prose says the inactive tab label is `.faint` (0.58); the
     /// shipped Commit-Flow markup and `reference/homeIdle.png` use 0.4
     /// instead — reported divergence, ground truth wins).
+    ///
+    /// 2026-09-03 (phase5-report.md §7.2 / cross-screen-diagnosis.md): adds
+    /// `.strongDark` — `homeFailure`'s "NOTHING IS SHIELDED" eyebrow is
+    /// `rgba(245,241,234,0.70)` (`Tithe Tabs.dc.html:196`, confirmed by
+    /// direct read this session), but the redesign ink-opacity ladder
+    /// (`02-TOKENS §2`) only names 0.70 for the LIGHT-ground pair
+    /// (`.softLight`, scoped to `inkLightMode` by its own doc comment) —
+    /// the nearest dark-ground rung is `.soft` at 0.66, a real 4-point gap.
+    /// REPORTED ladder mismatch, not silently resolved: 0.70 on a dark
+    /// ground has no §2 name. Rather than mint a new numeric literal, this
+    /// reuses `TitheOpacity.strong` (0.70) — a pre-redesign, general-purpose
+    /// rung already documented as "near-prominent overlays and high-contrast
+    /// subtext on dark surfaces," a semantic match (unlike the mismatched-
+    /// scope reuse `TithePlanCard.Metrics.selectedNoteOpacity`'s own comment
+    /// warns against — that token was scoped to a different ink).
     enum Tone {
-        case soft, faint, half, tabActive, tabInactive
+        case soft, faint, half, tabActive, tabInactive, strongDark
     }
 
     let text: String
@@ -76,6 +91,7 @@ struct TitheMicroLabel: View {
             case .half: return TitheOpacity.half
             case .tabActive: return TitheOpacity.full
             case .tabInactive: return TitheOpacity.disabled
+            case .strongDark: return TitheOpacity.strong
             }
         }
     }

@@ -8,9 +8,9 @@ import SwiftUI
 // `.faint`. Lucide-equivalent 1.5pt line icons; SF Symbols are acceptable
 // where the shape matches."
 //
-// Geometry and the active/inactive colors are read off `Tithe Commit
-// Flow.dc.html`'s `home` screen state (lines 125-133), the source
-// `reference/homeIdle.png` was captured from:
+// Geometry and the active/inactive colors for `.commitFlow` are read off
+// `Tithe Commit Flow.dc.html`'s `home` screen state (lines 125-133), the
+// source `reference/homeIdle.png` was captured from:
 //   height 80, fill `#1A1211` (`TitheDark.ground`), padding 13/6/0, five
 //   `flex:1` items each icon 20×20 + Futura 11pt/0.22em uppercase label,
 //   active `#F5F1EA` @ 1.0, inactive `rgba(245,241,234,0.4)`.
@@ -21,7 +21,64 @@ import SwiftUI
 // icon and the label — icon and label share the exact same CSS `color`
 // value in the source (`tab.color`, applied via `currentColor` on the SVG
 // stroke), so they must stay in lock-step here too.
+//
+// 2026-09-03 primitive-fix round (`phase5-report.md` §7.1, `cross-screen-
+// diagnosis.md`): a SECOND style, `.standard`, added below. Code inspection
+// this session found `Tithe/Screens/Redesign/HomeScreen.swift`
+// (`RedesignHomeScreen`, the 7-of-11 "standard variant" Home states —
+// `homeFailure`, `obOutstanding`, `obDayTen`, `homeActive`, `obVerified`,
+// `homeEmpty`, `homeUnreadable`) calls no `TitheTabBar` at all — not "wrong
+// style," as the dispatch's own framing put it, but ABSENT entirely, a more
+// precise mechanism than reported, confirmed by `grep -rn "TitheTabBar("`
+// across `Tithe/Screens/Redesign/` before writing this comment. Ground
+// truth for the missing style is `Tithe Tabs.dc.html`'s own `isHome` tab
+// bar block (lines 783-801, 1265-1276), read directly (bounded reads, not
+// 05-home.md's Act III prose, which gives height 80/padding 13-6-0 — the
+// SAME numbers as `.commitFlow` — a stale paraphrase; ground truth wins per
+// 07-DECISIONS §1):
+//   height 86 (not 80), background `rgba(24,17,14,0.86)` (`TitheDark.
+//   tabBarStandard`, translucent, only when the home tab is the active
+//   one — `tab === 'home'` gates this in the source, matching this
+//   variant's own scope: it is the Home screen's tab bar), 1pt top
+//   hairline `rgba(245,241,234,0.14)` (`TitheOpacity.hairline`, already
+//   named), padding 10/6/0, icon+label gap 5 (not 6), label sentence-case
+//   ("Home", "Schedule", ... — the source span carries NO
+//   `text-transform:uppercase`, unlike `.commitFlow`'s own tab bar block in
+//   `Tithe Commit Flow.dc.html:129` which does), 12px/500-weight/0.16em
+//   tracking (measured: 0.16 x 12 = 1.92pt; NOT `TitheTypography.tabLabel`/
+//   `Tracking.tabLabel` — that pre-redesign pair, `TitheDesignSystem.swift`
+//   line ~766, is dated 2026-08-12 and its own comment cites 0.06em, a
+//   stale value against THIS prototype file), active `#F5F1EA` @ 1.0 (same
+//   as `.commitFlow`), inactive `rgba(245,241,234,0.70)` (`Tithe Tabs.dc.
+//   html:1207`'s `idle` var when `onHome` — NOT 0.4; `TitheMicroLabel.Tone.
+//   strongDark`, added this same round, is reused here directly as a raw
+//   opacity rather than through `TitheMicroLabel` — see below for why), and
+//   the Home tab's own icon swaps from the house SF Symbol to the real
+//   Tithe mask (`Image("TitheIcon")`, `mask-image:url(assets/logo/tithe-
+//   icon-cream.svg)` in the source, the SAME asset `HomeScreen.swift`'s
+//   header row already uses) — the other four tabs keep their existing SF
+//   Symbol substitutes (03-PRIMITIVES' own "SF Symbols acceptable where the
+//   shape matches" sanction; the source's own inline SVGs for those four
+//   are close enough in shape that swapping them was out of THIS fix's
+//   scope, per the dispatch's own bounded read: heights, label size/case,
+//   icon, alpha).
+//
+// The `.standard` label is a plain `Text`, NOT `TitheMicroLabel` — that
+// primitive's own header comment states "`.textCase(.uppercase)` lives
+// here and nowhere else" (i.e. it is unconditionally uppercase), which
+// would be wrong for this variant's sentence-case labels. Reusing it here
+// would either violate that invariant or require adding an escape hatch to
+// a primitive whose contract is deliberately closed — a plain `Text` with
+// the measured font/tracking is the smaller, correct diff.
 struct TitheTabBar: View {
+
+    /// `.commitFlow` — the original, still-correct style for `homeIdle`/
+    /// `homeSoon`/`homeReclaimed` (all pass or sit within 0.5% of
+    /// threshold per `phase5-report.md` §3). `.standard` — the eight other
+    /// Home states' own reference PNGs (`phase5-report.md` §7.1).
+    enum Style {
+        case commitFlow, standard
+    }
 
     enum Tab: String, CaseIterable, Identifiable {
         case home, schedule, clarity, community, settings
@@ -40,7 +97,8 @@ struct TitheTabBar: View {
 
         /// SF Symbol standing in for the prototype's hand-drawn Lucide-style
         /// glyph, per 03-PRIMITIVES' own sanction ("SF Symbols are
-        /// acceptable where the shape matches").
+        /// acceptable where the shape matches"). `.standard`'s Home item
+        /// overrides this with the real Tithe mask instead — see `tabItem`.
         var systemImage: String {
             switch self {
             case .home: return "house"
@@ -53,6 +111,7 @@ struct TitheTabBar: View {
     }
 
     let active: Tab
+    var style: Style = .commitFlow
 
     var body: some View {
         VStack(spacing: 0) {
@@ -62,17 +121,26 @@ struct TitheTabBar: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.top, Metrics.paddingTop)
+            .padding(.top, Metrics.paddingTop(for: style))
             .padding(.horizontal, Metrics.paddingHorizontal)
             Spacer(minLength: 0)
         }
-        .frame(height: Metrics.height)
-        .background(TitheDark.ground)
+        .frame(height: Metrics.height(for: style))
+        .background(background)
+        .overlay(alignment: .top) {
+            if style == .standard {
+                Rectangle()
+                    .fill(TitheColors.creamInk.opacity(TitheOpacity.hairline))
+                    .frame(height: Metrics.hairlineWidth)
+            }
+        }
         .overlay(alignment: .bottom) {
             // Home indicator — 00-SHELL.md Chrome table geometry (left 131,
             // bottom 9, 140×5, radius 3); opacity per the ground truth
             // (`rgba(245,241,234,0.3)`, `TitheOpacity.medium`) — 00-SHELL's
             // own Chrome table says 0.5, another reported divergence.
+            // Unchanged between styles — the source's own `home-indicator`
+            // geometry does not branch on `isHome`.
             RoundedRectangle(cornerRadius: Metrics.indicatorRadius)
                 .fill(TitheColors.statementInk.opacity(TitheOpacity.medium))
                 .frame(width: Metrics.indicatorWidth, height: Metrics.indicatorHeight)
@@ -81,39 +149,123 @@ struct TitheTabBar: View {
     }
 
     @ViewBuilder
+    private var background: some View {
+        switch style {
+        case .commitFlow:
+            TitheDark.ground
+        case .standard:
+            TitheDark.tabBarStandard.opacity(Metrics.standardBackgroundOpacity)
+        }
+    }
+
+    @ViewBuilder
     private func tabItem(_ tab: Tab) -> some View {
         let isActive = tab == active
-        VStack(spacing: Metrics.iconLabelGap) {
+        VStack(spacing: Metrics.iconLabelGap(for: style)) {
+            icon(for: tab, isActive: isActive)
+            label(for: tab, isActive: isActive)
+        }
+    }
+
+    @ViewBuilder
+    private func icon(for tab: Tab, isActive: Bool) -> some View {
+        if style == .standard, tab == .home {
+            Image("TitheIcon")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(height: Metrics.iconSize)
+                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
+        } else {
             Image(systemName: tab.systemImage)
                 .font(.system(size: Metrics.iconSize, weight: .light))
-                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : TitheOpacity.disabled))
-            // The source lays the label in an unconstrained-width flex column
-            // (overflow visible, never wraps) — `.fixedSize()` mirrors that;
-            // without it SwiftUI wraps "COMMUNITY" inside its 78pt column.
+                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : inactiveOpacity))
+        }
+    }
+
+    @ViewBuilder
+    private func label(for tab: Tab, isActive: Bool) -> some View {
+        switch style {
+        case .commitFlow:
+            // The source lays the label in an unconstrained-width flex
+            // column (overflow visible, never wraps) — `.fixedSize()`
+            // mirrors that; without it SwiftUI wraps "COMMUNITY" inside its
+            // 78pt column.
             TitheMicroLabel(tab.label, tone: isActive ? .tabActive : .tabInactive, ink: TitheColors.statementInk)
+                .fixedSize()
+        case .standard:
+            // Sentence case, NOT `TitheMicroLabel` — see this file's own
+            // header comment for why. `Metrics.standardLabelTracking` below
+            // is this session's own measured constant (0.16em x 12pt), not
+            // the pre-redesign `TitheTypography.Tracking.tabLabel` (0.06em),
+            // which is a different, stale value against this prototype.
+            Text(tab.label)
+                .font(Metrics.standardLabelFont)
+                .tracking(Metrics.standardLabelTracking)
+                .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
                 .fixedSize()
         }
     }
 
+    private var inactiveOpacity: Double {
+        style == .standard ? Metrics.standardInactiveOpacity : TitheOpacity.disabled
+    }
+
     enum Metrics {
-        static let height: CGFloat = 80
-        static let paddingTop: CGFloat = 13
+        static func height(for style: Style) -> CGFloat {
+            style == .standard ? 86 : 80
+        }
+        static func paddingTop(for style: Style) -> CGFloat {
+            style == .standard ? 10 : 13
+        }
+        static func iconLabelGap(for style: Style) -> CGFloat {
+            style == .standard ? 5 : 6
+        }
         static let paddingHorizontal: CGFloat = 6
         // 05-home.md's own text says 20pt, but the SF Symbol substitute at
         // that size/weight reads visibly heavier than the reference's thin
         // 1.5pt-stroke line icons — nudged down + to `.light` weight
         // (iteration 7) to approximate the reference's visual weight, per
         // 03-PRIMITIVES' own sanction that SF Symbols only need to match
-        // "where the shape matches", not be byte-identical.
+        // "where the shape matches", not be byte-identical. Shared by both
+        // styles — the source's own icon box is 20pt for `.commitFlow` and
+        // ~23-28pt for `.standard`, but this file already nudges the
+        // SF-Symbol substitutes down for visual-weight parity; the same
+        // nudge applies to the Tithe-mask icon for consistency across the
+        // row.
         static let iconSize: CGFloat = 18
-        static let iconLabelGap: CGFloat = 6
         static let indicatorWidth: CGFloat = 140
         static let indicatorHeight: CGFloat = 5
         static let indicatorRadius: CGFloat = 3
         static let indicatorBottom: CGFloat = 9
+        static let hairlineWidth: CGFloat = 1
+        /// `rgba(24,17,14,0.86)` — `TitheDark.tabBarStandard`'s own call-site alpha.
+        static let standardBackgroundOpacity: Double = 0.86
+        /// `rgba(245,241,234,0.70)` (`Tithe Tabs.dc.html:1207`) — reused
+        /// directly rather than through `TitheMicroLabel.Tone.strongDark`
+        /// since the icon here is a plain `Image`, not a `TitheMicroLabel`.
+        /// Same numeric value, same measured source.
+        static let standardInactiveOpacity: Double = TitheOpacity.strong
+        /// 0.16em x 12pt, measured from `Tithe Tabs.dc.html`'s own tab
+        /// label span (`letter-spacing:0.16em`) — see this file's header
+        /// comment for why this is a new constant, not the pre-redesign
+        /// `TitheTypography.Tracking.tabLabel` (0.06em).
+        static let standardLabelTracking: CGFloat = 0.16 * 12
+        /// Medium 12pt, sentence case — `Tithe Tabs.dc.html`'s own tab
+        /// label span (`font-weight:500;font-size:12px`, no `text-
+        /// transform`). Reuses the existing pre-redesign
+        /// `TitheTypography.tabLabel` FONT (same 12pt/Medium role) but
+        /// overrides its tracking here via `standardLabelTracking` above,
+        /// rather than touching that token's own registered
+        /// `Tracking.tabLabel` (0.06em) and its other call sites.
+        static let standardLabelFont = TitheTypography.tabLabel
     }
 }
 
-#Preview("Dark") {
+#Preview("Commit Flow") {
     TitheTabBar(active: .home)
+}
+
+#Preview("Standard") {
+    TitheTabBar(active: .home, style: .standard)
 }

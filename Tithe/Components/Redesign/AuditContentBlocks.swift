@@ -120,9 +120,22 @@ struct TitheChoiceRow: View {
         Button(action: action) {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
+                    // 2026-09-03 cross-screen-diagnosis.md Part B: hairline-
+                    // to-hairline row height measured 66.0pt (REF) vs 62.0pt
+                    // (SHOT), a clean -4.0pt/row deficit on `auditPlatforms`/
+                    // `auditCommitments` — spec arithmetic (padding 19+19 +
+                    // hairline 1 + list-gap 2 + label line-box 19x1.32=
+                    // 25.08) matches REF's 66.08pt. Same missing CSS
+                    // line-height compensation as `TitheFactCell`
+                    // (`TitheFactCell.swift`'s own dated correction comment,
+                    // this session): `.lineSpacing()` measured to be a
+                    // no-op on this single-line `Text` there, so this uses
+                    // the same verified lever, `.frame(minHeight:)`, rather
+                    // than repeating the ineffective one.
                     Text(name)
                         .font(TitheTypography.labelLarge) // Medium 19
                         .tracking(TitheTypography.RedesignTracking.subLarge) // 19 × -0.015 (same pt value at this size/em, distinct token name)
+                        .frame(minHeight: Metrics.nameLineHeight, alignment: .leading)
                         .foregroundStyle(TitheColors.creamInk)
                     if let line {
                         Text(line)
@@ -182,6 +195,10 @@ struct TitheChoiceRow: View {
         static let rowGap: CGFloat = 14 // "row gap 14" — name block to trailing selector
         static let selectorSize: CGFloat = 22
         static let ringWidth: CGFloat = 1
+        /// `Tithe Prototype.dc.html`'s "Name Medium 19, line 1.32" line box
+        /// — 19 x 1.32 = 25.08pt. See the dated correction comment on the
+        /// `name` `Text` above.
+        static let nameLineHeight: CGFloat = 25.08
     }
 }
 

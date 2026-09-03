@@ -170,6 +170,15 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertEqual(TitheMicroLabel.Metrics.opacity(for: .faint), 0.58, accuracy: 0.0001)
     }
 
+    /// 2026-09-03 primitive-fix round (`phase5-report.md` §7.2): the missing 0.70-alpha
+    /// dark-ground rung — `homeFailure`'s eyebrow is `rgba(245,241,234,0.70)`
+    /// (`Tithe Tabs.dc.html:196`), a real gap against the nearest existing rung, `.soft`
+    /// (0.66). Named mutant target: repointing `.strongDark` to `TitheOpacity.soft` fails this.
+    func testMicroLabelStrongDarkTonePinsThe070Rung() {
+        XCTAssertEqual(TitheMicroLabel.Metrics.opacity(for: .strongDark), 0.70, accuracy: 0.0001)
+        XCTAssertNotEqual(TitheMicroLabel.Metrics.opacity(for: .strongDark), TitheOpacity.soft, accuracy: 0.0001)
+    }
+
     // MARK: - 5 · TitheFactCell
 
     func testFactCellMetrics() {
@@ -179,6 +188,20 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertEqual(TitheFactCell.Metrics.gap, 16)
         XCTAssertEqual(TitheFactCell.Metrics.hairlineWidth, 1)
         XCTAssertEqual(TitheFactCell.Metrics.fillOpacity, 0.06, accuracy: 0.0001)
+    }
+
+    /// 2026-09-03 primitive-fix round (`cross-screen-diagnosis.md` Part A): the label/note
+    /// column gap 2->4 (`Tithe Prototype.dc.html:357`'s literal `gap:4px`) and the measured
+    /// CSS line-height boxes (label 17x1.32=22.44, note 14x1.4=19.6) applied via
+    /// `.frame(minHeight:)` — see `TitheFactCell.swift`'s own dated comment for why
+    /// `.lineSpacing()` (the diagnosis's originally-named lever) measured as a no-op and was
+    /// replaced with this one. Named mutant target: reverting `labelNoteGap` to `2`, or either
+    /// line-height constant to `0`, fails this pin (and the rendering-level source-scan pin
+    /// below, which verifies the constants are actually wired into the view body).
+    func testFactCellLabelNoteLeadingIsCorrected() {
+        XCTAssertEqual(TitheFactCell.Metrics.labelNoteGap, 4)
+        XCTAssertEqual(TitheFactCell.Metrics.labelLineHeight, 22.44, accuracy: 0.0001)
+        XCTAssertEqual(TitheFactCell.Metrics.noteLineHeight, 19.6, accuracy: 0.0001)
     }
 
     /// "A cell with no truthful value is not rendered. No '—', no '$0', no 'N/A'."
@@ -284,6 +307,50 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertEqual(TitheTermsSheet.Metrics.dimOpacity, 0.62, accuracy: 0.0001)
         XCTAssertEqual(TitheTermsSheet.Metrics.iconSize, 42)
         XCTAssertEqual(TitheTermsSheet.Metrics.iconOpacity, 0.92, accuracy: 0.0001)
+    }
+
+    // MARK: - TitheTabBar `.standard` style (2026-09-03 primitive-fix round)
+    //
+    // `phase5-report.md` §7.1: `TitheTabBar` rendered only the `.commitFlow` style (correct
+    // for `homeIdle`/`homeSoon`/`homeReclaimed`); the other 8 standard-variant Home states'
+    // own reference PNGs show a different style entirely — height 86 (not 80), translucent
+    // `rgba(24,17,14,0.86)` ground (not solid), sentence-case 12pt labels (not uppercase
+    // Futura 11pt), inactive ink 0.70 (not 0.4) — measured from `Tithe Tabs.dc.html`'s own
+    // `isHome` tab bar block (lines 783-801, 1265-1276), not 05-home.md's stale Act III prose
+    // (which repeats the `.commitFlow` numbers). `HomeScreensPinTests.
+    // testHomeScreenNowRendersTheStandardTabBar` (source-scan) pins that `RedesignHomeScreen`
+    // actually calls this new style — code inspection this session found it previously called
+    // NO `TitheTabBar` at all, not "wrong style."
+
+    func testTabBarStyleGeometryDiffersFromCommitFlow() {
+        XCTAssertEqual(TitheTabBar.Metrics.height(for: .commitFlow), 80)
+        XCTAssertEqual(TitheTabBar.Metrics.height(for: .standard), 86)
+        XCTAssertEqual(TitheTabBar.Metrics.paddingTop(for: .commitFlow), 13)
+        XCTAssertEqual(TitheTabBar.Metrics.paddingTop(for: .standard), 10)
+        XCTAssertEqual(TitheTabBar.Metrics.iconLabelGap(for: .commitFlow), 6)
+        XCTAssertEqual(TitheTabBar.Metrics.iconLabelGap(for: .standard), 5)
+    }
+
+    /// `Tithe Tabs.dc.html:1207`'s `idle` var when `onHome` — `rgba(245,241,234,0.70)`, NOT
+    /// the `.commitFlow` style's own 0.4 (`TitheOpacity.disabled`). Named mutant target:
+    /// setting `standardInactiveOpacity` to `TitheOpacity.disabled` (the `.commitFlow` value)
+    /// fails this.
+    func testTabBarStandardInactiveOpacityIsNotTheCommitFlowValue() {
+        XCTAssertEqual(TitheTabBar.Metrics.standardInactiveOpacity, 0.70, accuracy: 0.0001)
+        XCTAssertNotEqual(TitheTabBar.Metrics.standardInactiveOpacity, TitheOpacity.disabled, accuracy: 0.0001)
+    }
+
+    /// `rgba(24,17,14,0.86)` — `TitheDark.tabBarStandard` (a base hex) at this call-site alpha.
+    func testTabBarStandardBackgroundOpacityAndToken() {
+        XCTAssertEqual(TitheTabBar.Metrics.standardBackgroundOpacity, 0.86, accuracy: 0.0001)
+        XCTAssertEqual(hex(TitheDark.tabBarStandard), "#18110E")
+    }
+
+    /// 0.16em x 12pt — measured from `Tithe Tabs.dc.html`'s own tab label span
+    /// (`letter-spacing:0.16em`), NOT the pre-redesign `TitheTypography.Tracking.tabLabel`
+    /// (0.06em, a different, stale value against this prototype per that token's own comment).
+    func testTabBarStandardLabelTrackingIsMeasuredNotThePreRedesignValue() {
+        XCTAssertEqual(TitheTabBar.Metrics.standardLabelTracking, 1.92, accuracy: 0.0001)
     }
 
     // MARK: - Style equality sanity (guards the mutant-target Equatable conformance)

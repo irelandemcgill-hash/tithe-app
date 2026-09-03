@@ -135,6 +135,35 @@ final class HomeScreensPinTests: XCTestCase {
         XCTAssertTrue(tail.contains("state == .empty"))
     }
 
+    // MARK: - TitheTabBar variant table (2026-09-03 primitive-fix round)
+
+    /// `phase5-report.md` §7.1 + code inspection this session (`grep -rn "TitheTabBar(" Tithe/
+    /// Screens/Redesign/` before this fix): `RedesignHomeScreen` called no `TitheTabBar` at
+    /// all — the 7 standard-variant states' own reference PNGs all show a tab bar, so this was
+    /// a real, measurable gap in every one of their diffs. Pins that the fix actually landed:
+    /// `RedesignHomeScreen`'s body calls `TitheTabBar(active: .home, style: .standard)`. Named
+    /// mutant target: swapping `.standard` for `.commitFlow` (or deleting the call) fails this
+    /// — the exact "swap a state's variant -> pin dies" mutant the dispatch named.
+    func testHomeScreenNowRendersTheStandardTabBar() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains("TitheTabBar(active: .home, style: .standard)"))
+    }
+
+    /// The Commit-Flow screens (`homeIdle`/`homeSoon`/`homeReclaimed`) keep the ORIGINAL
+    /// style — they pass or sit within 0.5% of threshold already (`phase5-report.md` §3);
+    /// this fix must not touch their own call sites. `HomeIdleScreen.swift` predates this
+    /// fix (Phase 0); `HomeCommitFlowScreens.swift` is Phase 5's own file for `homeSoon`/
+    /// `homeReclaimed`. Neither should gain an explicit `.commitFlow` OR a `.standard` — the
+    /// default parameter value (`.commitFlow`) is what they already rely on, and adding an
+    /// explicit style argument to either would be an unreviewed, out-of-scope behavior change
+    /// for screens this fix was not asked to touch.
+    func testCommitFlowHomeScreensDoNotAdoptTheStandardStyle() throws {
+        for path in ["Tithe/Screens/Redesign/HomeIdleScreen.swift", "Tithe/Screens/Redesign/HomeCommitFlowScreens.swift"] {
+            let code = Self.codeOnly(try Self.sourceFile(path))
+            XCTAssertFalse(code.contains("style: .standard"), "\(path) must keep the default .commitFlow style")
+        }
+    }
+
     // MARK: - Router-only boundary: this phase's screens never touch the shipped Home state machine
 
     /// `05-home.md`: "HomeStateResolver and the shipped HomeView are
