@@ -182,4 +182,38 @@ final class HomeScreensPinTests: XCTestCase {
             XCTAssertFalse(source.contains(": HomeView"), "\(path) must not subclass/reference the shipped HomeView type")
         }
     }
+
+    // MARK: - obDayTen content-region clip (2026-09-03 scoped fix round)
+
+    /// `scoreboard-after-primitives.md` item 7 / concern 2: the reclaimed record card was
+    /// peeking into frame from behind the tab bar on `obDayTen` (the only standard-variant
+    /// state that stacks BOTH the `.alert` standing card and the record card — the two
+    /// combined push the record card's top past the tab bar's own top edge). Diagnosed this
+    /// session via a direct pixel measurement of `phase5-obDayTen-side-by-side.png`'s
+    /// reference panel: no visible content behind the tab bar at all, which rules out "the
+    /// prototype draws a real backdrop blur and lets content show through soft" (the shipped
+    /// `TitheTabBar.standard` style is already confirmed a flat, non-blurred translucent
+    /// color — see that file's own header comment — so any content behind it would show
+    /// through sharp, exactly as the un-clipped build did before this fix, not invisible).
+    /// Pins that the content column is now clipped to `Metrics.contentRegionHeight` rather
+    /// than left unconstrained. Named mutant target: deleting either the `.frame(height:
+    /// Metrics.contentRegionHeight...)` line or the `.clipped()` call fails this pin.
+    func testHomeScreenContentColumnIsClippedToTheStandardTabBarInset() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains(".frame(height: Metrics.contentRegionHeight, alignment: .top)"))
+        XCTAssertTrue(code.contains(".clipped()"))
+    }
+
+    /// Pins the arithmetic itself, not just its presence: `contentRegionHeight` must be
+    /// derived as `frameHeight - TitheTabBar.Metrics.height(for: .standard)` — computed from
+    /// the tab bar's own existing height constant, not a second hardcoded number that could
+    /// silently drift out of sync with it if that style's height ever changes. Named mutant
+    /// target: hardcoding `contentRegionHeight` to a literal (e.g. `788`) instead of the
+    /// derived expression fails this pin even though the numeric value is unchanged.
+    func testContentRegionHeightIsDerivedFromTheStandardTabBarHeightNotALiteral() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        XCTAssertTrue(code.contains(
+            "static let contentRegionHeight: CGFloat = frameHeight - TitheTabBar.Metrics.height(for: .standard)"
+        ))
+    }
 }

@@ -90,6 +90,44 @@ struct RedesignHomeScreen: View {
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            // 2026-09-03 scoped fix round (`scoreboard-after-primitives.md`
+            // item 7 / concern 2): the reclaimed record card was peeking
+            // into frame from behind the tab bar on `obDayTen` specifically
+            // (the only standard-variant state that stacks BOTH the
+            // `.alert` standing card and the record card, pushing the
+            // record card's top past the tab bar's own top edge).
+            // Diagnosed this session, visually, against
+            // `phase5-obDayTen-side-by-side.png`'s reference panel: pixel-
+            // scanning that panel finds the standing card's own bottom
+            // edge at y≈752pt and the tab bar's top hairline at y≈788pt,
+            // with plain, unbroken background between them — NOT a hint of
+            // a blurred card edge, even though `TitheTabBar`'s `.standard`
+            // style is a flat translucent color with no real blur (see
+            // that file's own header comment), which rules out "the
+            // prototype draws a backdrop blur and lets content show
+            // through soft" — if it did, SOME tint/shape would still be
+            // visible there. The reference shows nothing at all, which
+            // only a genuine content-region clip explains: the content
+            // column ends at (or above) the tab bar's own top edge and
+            // whatever would render past that line is never drawn, not
+            // rendered-then-blurred.
+            //
+            // DIVERGENCE (reported, not literally verified): this
+            // worktree does not contain `_claude_code/00-SHELL.md` or any
+            // `.dc.html` prototype file to read the literal spec value
+            // from (searched the full worktree and, via Spotlight, this
+            // machine — neither exists on disk right now). The exact clip
+            // boundary below is inferred from the measurement above, not
+            // copied from the source markup, and is deliberately defined
+            // as `Metrics.frameHeight - TitheTabBar.Metrics.height(for:
+            // .standard)` (874 - 86 = 788, flush with the bar's own top
+            // edge, zero extra gap) so it can never drift out of sync with
+            // the tab bar's own height constant — the measured ~36pt of
+            // plain background between the standing card and the hairline
+            // is unclaimed space in front of the clip, not evidence of a
+            // larger inset.
+            .frame(height: Metrics.contentRegionHeight, alignment: .top)
+            .clipped()
 
             // 2026-09-03 primitive-fix round (`phase5-report.md` §7.1):
             // this screen called no `TitheTabBar` at all before this fix —
@@ -545,6 +583,10 @@ struct RedesignHomeScreen: View {
 
     private enum Metrics {
         static let frameWidth: CGFloat = 402
+        /// Reference PNG frame height (`402×874pt`, per this project's
+        /// `CLAUDE.md` visual-verification section) — needed here only to
+        /// compute `contentRegionHeight` below.
+        static let frameHeight: CGFloat = 874
         static let photoAssetName = "homeStandardGround-default"
         static let gutter: CGFloat = 26
         /// `Tithe Tabs.dc.html:55,61`: the scrollable content container
@@ -565,6 +607,12 @@ struct RedesignHomeScreen: View {
         /// `:242`/`:258`) for this different, LATER gap by mistake; the two
         /// are distinct values in the source, not one reused constant.
         static let recordCardGap: CGFloat = 56
+        /// The content column's own bottom clip — flush with `TitheTabBar`'s
+        /// `.standard` top edge, reusing that style's own height constant
+        /// rather than a second literal, so the two can't drift apart. See
+        /// the dated comment on the content `VStack`'s `.frame(height:...)`
+        /// call above for the measurement this is based on.
+        static let contentRegionHeight: CGFloat = frameHeight - TitheTabBar.Metrics.height(for: .standard)
     }
 }
 

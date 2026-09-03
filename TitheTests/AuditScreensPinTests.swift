@@ -234,4 +234,36 @@ final class AuditScreensPinTests: XCTestCase {
         let body = String(code[structStart.upperBound..<bodyEnd.lowerBound])
         XCTAssertTrue(body.contains(".frame(minHeight: Metrics.nameLineHeight"))
     }
+
+    // MARK: - TitheRateRow name line-height (2026-09-03 scoped fix round)
+
+    /// `cross-screen-diagnosis.md` Part B named this as the same missing-line-height-
+    /// compensation mechanism as `TitheChoiceRow` (Part B's own fix, above) by code inspection,
+    /// but explicitly could not confidently quantify a pixel-measured target for this pill-based
+    /// row. This session re-attempted the pixel measurement against
+    /// `phase2-auditRatings-side-by-side.png` and independently hit the same noise floor, so the
+    /// fix here uses the SPEC value instead: `TitheRateRow`'s own name `Text` is "Medium 17,
+    /// 1.32" (`00-SHELL.md`, quoted in this file's own header comment above `TitheRateRow`) —
+    /// the exact same font size as `TitheFactCell`'s `label` `Text`, whose 22.44pt line-height
+    /// (`TitheFactCell.Metrics.labelLineHeight`) is already measured and pinned this round. Pins
+    /// that this fix reuses that existing constant rather than minting a duplicate `22.44`
+    /// literal that could drift out of sync with it.
+    func testRateRowNameLineHeightReusesTheFactCellConstant() {
+        XCTAssertEqual(TitheFactCell.Metrics.labelLineHeight, 22.44, accuracy: 0.0001)
+    }
+
+    /// Rendering-level pin (source-scan, no ViewInspector, house convention — same shape as
+    /// `testChoiceRowNameLineHeightIsAppliedInBody` above). Named mutant target: deleting the
+    /// `.frame(minHeight: TitheFactCell.Metrics.labelLineHeight...)` line from `TitheRateRow`'s
+    /// body fails this pin.
+    func testRateRowNameLineHeightIsAppliedInBody() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Components/Redesign/AuditContentBlocks.swift"))
+        guard let structStart = code.range(of: "struct TitheRateRow: View {"),
+              let bodyEnd = code.range(of: "private func ratingPill") else {
+            XCTFail("could not locate TitheRateRow's body")
+            return
+        }
+        let body = String(code[structStart.upperBound..<bodyEnd.lowerBound])
+        XCTAssertTrue(body.contains(".frame(minHeight: TitheFactCell.Metrics.labelLineHeight"))
+    }
 }

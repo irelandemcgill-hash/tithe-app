@@ -229,12 +229,37 @@ struct TitheRateRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.nameToOptionsGap) {
+            // 2026-09-03 scoped fix round: `cross-screen-diagnosis.md` Part B
+            // flagged this `name` `Text` as sharing `TitheChoiceRow`'s own
+            // missing-line-height-compensation bug by code inspection ("Name
+            // Medium 17, 1.32" per `00-SHELL.md`, no `.lineSpacing()`/`.frame
+            // (minHeight:)` applied) but could not confidently quantify it —
+            // that diagnosis's own pixel measurement of this row wasn't clean
+            // enough (the pill borders/labels overlap the simple luminance-
+            // banding method it used for the hairline-bounded `TitheChoiceRow`
+            // rows). Re-attempted this session against
+            // `phase2-auditRatings-side-by-side.png`: also inconclusive for
+            // the same reason (name-label glyph runs get contaminated by the
+            // pill row immediately below in a narrow x-band scan) —
+            // independently reproducing, not just citing, the prior
+            // diagnosis's own noise finding. Applying the SPEC-derived value
+            // instead: 17pt is the exact same font size as `TitheFactCell`'s
+            // own `label` `Text` (also "Medium 17, 1.32"), whose 22.44pt
+            // line-height (`TitheFactCell.Metrics.labelLineHeight`) is
+            // already measured and pinned this same round (spec arithmetic
+            // there matched a clean REF measurement exactly, and
+            // `TitheChoiceRow`'s own 19pt/25.08pt case did too) — reusing
+            // that constant here rather than minting a duplicate `22.44`
+            // literal, verified lever (`.frame(minHeight:)`, not
+            // `.lineSpacing()`, per this round's own repeated finding on
+            // single-line `Text`).
             Text(name)
                 // "Name Medium 17" — no named 17pt/Medium token in the central ramp; a direct
                 // `.custom` call site is the documented escape hatch (same pattern
                 // `TitheDealCell.valueFont`'s `.sentence` case already uses for its own
                 // between-tokens size, `OnboardingContentBlocks.swift`).
                 .font(Font.custom(TitheTypography.Face.medium, size: 17, relativeTo: .body))
+                .frame(minHeight: TitheFactCell.Metrics.labelLineHeight, alignment: .leading)
                 .foregroundStyle(TitheColors.creamInk)
             HStack(spacing: Metrics.optionGap) {
                 ForEach(AuditRatingValue.allCases, id: \.self) { option in
