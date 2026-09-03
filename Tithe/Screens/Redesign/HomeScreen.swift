@@ -147,8 +147,41 @@ struct RedesignHomeScreen: View {
             // an overlay ON the scrolling column, not a layout sibling that
             // reserves space — so this is a `ZStack` overlay, matching that,
             // not an addition to the outer `VStack` above.
-            TitheTabBar(active: .home, style: .standard)
-                .frame(maxHeight: .infinity, alignment: .bottom)
+            // 2026-09-03 fix6 geometry round. `.frame(maxHeight: .infinity,
+            // alignment: .bottom)` did NOT reach the frame's bottom edge:
+            // measured on `build/shots/homeEmpty.png` (1206x2622px @3x), the
+            // bar's own 1pt top hairline landed at 778.00pt, i.e. 96pt above
+            // the frame bottom, where `Tithe Tabs.dc.html:783`
+            // (`position:absolute;left:0;bottom:0;width:402px;height:86px`)
+            // puts it at 874 - 86 = 788pt — the whole bar, hairline, icons,
+            // labels and home indicator, sat 10pt high on all seven
+            // standard-variant screens at once. `reference/homeEmpty.png`
+            // measures 790.00pt in its own 875pt-tall raster (85pt above its
+            // bottom), i.e. the reference matches the markup.
+            //
+            // MEASURED CAUSE (a runtime probe, not a guess): a temporary
+            // `GeometryReader` on this very child, run on the pinned
+            // simulator and read off `simctl launch --console-pty`,
+            // printed `zstackChildHeight=864.0 safeTop=0.0 safeBottom=10.0
+            // globalY=0.0`. The ZStack's `.ignoresSafeArea()` absorbs the
+            // top inset (`safeTop=0`, `globalY=0`) but leaves a 10pt BOTTOM
+            // inset in place, so every child's layout region ends at 864 —
+            // exactly the 10pt measured above. Bottom-anchoring inside that
+            // region cannot reach 874 by construction, which is why neither
+            // `.frame(maxHeight: .infinity, alignment: .bottom)` nor a plain
+            // `VStack { Spacer(minLength: 0); bar }` moved it (both were
+            // tried and measured this round; the Spacer form alone left the
+            // hairline at 778.00pt still).
+            //
+            // The fix is therefore on the tab bar's own container, not on
+            // its alignment: it ignores the bottom safe area, which is what
+            // `position:absolute;bottom:0` means for a bar the source draws
+            // flush with the device edge.
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                TitheTabBar(active: .home, style: .standard)
+            }
+            .ignoresSafeArea(edges: .bottom)
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)

@@ -228,6 +228,47 @@ final class HomeScreensPinTests: XCTestCase {
     }
 
     // MARK: - fix6 geometry round (2026-09-03)
+    /// `Tithe Tabs.dc.html:783` anchors the standard tab bar `position:absolute;left:0;
+    /// bottom:0;height:86px` — its top edge belongs at 874 - 86 = 788pt. Measured on
+    /// `build/shots/homeEmpty.png` (1206x2622px @3x) before this fix, the bar's own 1pt top
+    /// hairline landed at 778.00pt (96pt above the frame bottom): the
+    /// `.frame(maxHeight: .infinity, alignment: .bottom)` overlay this replaces did not
+    /// reach the frame's bottom edge, so the whole bar — hairline, glyphs, labels, home
+    /// indicator — sat 10pt high on all seven standard-variant screens at once.
+    /// `reference/homeEmpty.png` measures 790.00pt in its own 875pt raster, matching the
+    /// markup.
+    ///
+    /// A runtime `GeometryReader` probe on that child, read off
+    /// `simctl launch --console-pty` on the pinned simulator, named the cause:
+    /// `zstackChildHeight=864.0 safeTop=0.0 safeBottom=10.0 globalY=0.0` — the ZStack's own
+    /// `.ignoresSafeArea()` absorbs the top inset but leaves a 10pt BOTTOM inset, so no
+    /// amount of bottom ALIGNMENT inside that region can reach 874. Both alignment-only
+    /// forms were tried and measured this round and both left the hairline at 778.00pt.
+    /// The load-bearing line is therefore `.ignoresSafeArea(edges: .bottom)` on the bar's
+    /// own container. After it, the same measurement reads 788.00pt.
+    /// Named mutant target: deleting `.ignoresSafeArea(edges: .bottom)` fails this.
+    func testStandardTabBarContainerIgnoresTheBottomSafeAreaSoItReachesTheFrameEdge() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
+        guard let barCall = code.range(of: "TitheTabBar(active: .home, style: .standard)") else {
+            XCTFail("could not locate the standard tab bar call site")
+            return
+        }
+        let before = code[code.startIndex..<barCall.lowerBound].suffix(200)
+        let after = code[barCall.upperBound...].prefix(200)
+        XCTAssertTrue(
+            before.contains("Spacer(minLength: 0)"),
+            "the standard tab bar must be pushed to the bottom of its container by a Spacer"
+        )
+        XCTAssertTrue(
+            after.contains(".ignoresSafeArea(edges: .bottom)"),
+            "without this the container's region ends 10pt short of the frame — see this test's doc comment"
+        )
+        XCTAssertFalse(
+            after.contains(".frame(maxHeight: .infinity, alignment: .bottom)"),
+            "the maxHeight-infinity form was measured this round and did not reach the frame bottom"
+        )
+    }
+
     /// `Tithe Commit Flow.dc.html:272-273`: the `isMoved` content container is
     /// `position:absolute;left:0;right:0;top:56px;bottom:0;padding:0 26px 26px` and its
     /// first child is a bare `<div style="height:76px"></div>` — so the eyebrow's own box

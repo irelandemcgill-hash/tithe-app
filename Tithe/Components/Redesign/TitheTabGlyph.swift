@@ -17,8 +17,17 @@ import SwiftUI
 // `<circle>` elements (verified by direct read of `Tithe Tabs.dc.html` immediately before
 // writing this file, not from a paraphrase), each `Shape` operating in the SVG's own 0–24
 // coordinate space and scaled by `rect.width / 24` so it fills whatever frame it is drawn
-// in — `TitheTabBar.Metrics.iconSize` (23pt) matches the source's own `width="23"
-// height="23"` exactly.
+// in — `TitheTabBar.Metrics.iconSize(for: .standard)` (23pt) matches the source's own
+// `width="23" height="23"` exactly.
+//
+// 2026-09-03 DATED CORRECTION (fix6 geometry round): the line above originally read
+// "`TitheTabBar.Metrics.iconSize` (23pt)". That was WRONG when written — that constant was
+// a single style-agnostic `18`, so these paths were being drawn into an 18pt box, five
+// points smaller than the source's own. Measured on `reference/homeActive.png` vs
+// `build/shots/homeActive.png`: glyph-ink-top to label-ink-top was 27.50pt in the reference
+// and 22.30pt in the build, a 5.20pt shortfall. `iconSize` is now a per-style function
+// (23 for `.standard`, 18 kept for `.commitFlow`'s SF Symbol substitutes) and the claim
+// above is true. See that constant's own comment in `TitheTabBar.swift`.
 //
 // `Tithe Commit Flow.dc.html`'s own tab bar (lines 467–473, `tabIcon`/`TABS` helpers) draws
 // a DIFFERENT, simpler path set at a different scale (20×20 icons, e.g. Schedule's rect is

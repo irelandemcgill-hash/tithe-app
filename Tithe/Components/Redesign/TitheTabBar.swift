@@ -129,6 +129,7 @@ struct TitheTabBar: View {
             HStack(alignment: .top, spacing: 0) {
                 ForEach(Tab.allCases) { tab in
                     tabItem(tab)
+                        .padding(.top, Metrics.itemPaddingTop(for: style))
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -223,7 +224,7 @@ struct TitheTabBar: View {
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .frame(height: Metrics.iconSize)
+                .frame(height: Metrics.iconSize(for: style))
                 .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
         } else if style == .standard {
             // 2026-09-03 (scoped fix, `fix5-wraps-glyphs-report.md`): `Tithe
@@ -235,11 +236,11 @@ struct TitheTabBar: View {
             // scale, `Tithe Commit Flow.dc.html:467-473`) is unchanged.
             standardGlyph(for: tab)
                 .stroke(style: StrokeStyle(lineWidth: Metrics.glyphStrokeWidth, lineCap: .round, lineJoin: .round))
-                .frame(width: Metrics.iconSize, height: Metrics.iconSize)
+                .frame(width: Metrics.iconSize(for: style), height: Metrics.iconSize(for: style))
                 .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
         } else {
             Image(systemName: tab.systemImage)
-                .font(.system(size: Metrics.iconSize, weight: .light))
+                .font(.system(size: Metrics.iconSize(for: style), weight: .light))
                 .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : inactiveOpacity))
         }
     }
@@ -298,18 +299,44 @@ struct TitheTabBar: View {
             style == .standard ? 5 : 6
         }
         static let paddingHorizontal: CGFloat = 6
-        // 05-home.md's own text says 20pt, but the SF Symbol substitute at
-        // that size/weight reads visibly heavier than the reference's thin
-        // 1.5pt-stroke line icons — nudged down + to `.light` weight
-        // (iteration 7) to approximate the reference's visual weight, per
-        // 03-PRIMITIVES' own sanction that SF Symbols only need to match
-        // "where the shape matches", not be byte-identical. Shared by both
-        // styles — the source's own icon box is 20pt for `.commitFlow` and
-        // ~23-28pt for `.standard`, but this file already nudges the
-        // SF-Symbol substitutes down for visual-weight parity; the same
-        // nudge applies to the Tithe-mask icon for consistency across the
-        // row.
-        static let iconSize: CGFloat = 18
+        /// 2026-09-03 fix6 geometry round — the per-item `padding:6px 0 0`
+        /// every `.standard` tab `<button>` carries in `Tithe Tabs.dc.html:
+        /// 784-801`, on top of the bar's own `padding:10px 6px 0` (`:783`).
+        /// It was absent, so every glyph and label in the bar sat 6pt high.
+        /// `.commitFlow`'s own buttons (`Tithe Commit Flow.dc.html:125-133`)
+        /// carry no such padding, so that style stays at 0 and is unchanged
+        /// by this fix.
+        static func itemPaddingTop(for style: Style) -> CGFloat {
+            style == .standard ? 6 : 0
+        }
+        /// 2026-09-03 fix6 geometry round — DATED CORRECTION to the comment
+        /// that stood here, which shared one 18pt icon box across both
+        /// styles as an SF-Symbol visual-weight nudge and noted, without
+        /// acting on it, that "the source's own icon box is ... ~23-28pt for
+        /// `.standard`". That nudge is a real, defensible call for an SF
+        /// Symbol standing in for a hand-drawn glyph, but it stopped being
+        /// applicable to `.standard` the moment `fix5` replaced those
+        /// symbols with `TitheTabGlyph`'s point-for-point ports of the
+        /// source's own 1.5pt-stroke paths: a vector path traced from the
+        /// prototype needs the prototype's box, not a substitute's nudge.
+        ///
+        /// `Tithe Tabs.dc.html:789/793/797/801` draw those four glyphs as
+        /// `<svg width="23" height="23" viewBox="0 0 24 24">`, and `:785`
+        /// draws the Home mask in a `width:28px;height:23px` box — 23pt tall
+        /// in every case, not 18. Measured on `reference/homeActive.png`
+        /// (804x1750px @2x) vs `build/shots/homeActive.png` (1206x2622px
+        /// @3x): the gap from the glyph's top ink row to the label's top ink
+        /// row was 27.50pt in the reference and 22.30pt in the build — a
+        /// 5.20pt shortfall, exactly this 23 - 18.
+        ///
+        /// `.commitFlow` keeps 18 and its own documented nudge: its icons
+        /// are still the SF Symbol substitutes (`Tithe Commit Flow.dc.html:
+        /// 467-473` is a different path set at 20x20 and was deliberately
+        /// not ported), and `homeIdle`/`homeSoon`/`homeReclaimed` are the
+        /// three Home screens already at or near threshold with them.
+        static func iconSize(for style: Style) -> CGFloat {
+            style == .standard ? 23 : 18
+        }
         /// `Tithe Tabs.dc.html:789-801`'s own `stroke-width="1.5"` on every `.standard`
         /// tab glyph (`TitheTabGlyph.swift`'s shapes) — unrelated to `iconSize`'s own
         /// SF-Symbol visual-weight nudge above, which does not apply to these vector paths.

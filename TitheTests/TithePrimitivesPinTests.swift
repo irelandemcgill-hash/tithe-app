@@ -331,6 +331,39 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertEqual(TitheTabBar.Metrics.iconLabelGap(for: .standard), 5)
     }
 
+    /// 2026-09-03 fix6 geometry round. `Tithe Tabs.dc.html:789/793/797/801` draws the four
+    /// `.standard` tab glyphs as `<svg width="23" height="23">` and `:785` draws the Home
+    /// mask in a `width:28px;height:23px` box — 23pt tall in every case. `iconSize` was a
+    /// single style-agnostic `18` (a documented SF-Symbol visual-weight nudge that stopped
+    /// applying to `.standard` once `fix5` replaced those symbols with `TitheTabGlyph`'s
+    /// point-for-point path ports). Measured on `reference/homeActive.png` vs
+    /// `build/shots/homeActive.png`: glyph-ink-top to label-ink-top was 27.50pt in the
+    /// reference and 22.30pt in the build — the 5.20pt this 23 - 18 closes. `.commitFlow`
+    /// must STAY at 18: its icons are still SF Symbol substitutes and its three screens
+    /// (`homeIdle`/`homeSoon`/`homeReclaimed`) are already at or near threshold with them.
+    /// Named mutant target: collapsing `iconSize(for:)` back to one shared value — in either
+    /// direction — fails this.
+    func testTabBarStandardIconBoxMatchesTheSourceSvgSizeAndCommitFlowKeepsItsNudge() {
+        XCTAssertEqual(TitheTabBar.Metrics.iconSize(for: .standard), 23)
+        XCTAssertEqual(TitheTabBar.Metrics.iconSize(for: .commitFlow), 18)
+        XCTAssertNotEqual(
+            TitheTabBar.Metrics.iconSize(for: .standard),
+            TitheTabBar.Metrics.iconSize(for: .commitFlow),
+            "the two styles draw different icon sets at different scales and must not share one box"
+        )
+    }
+
+    /// 2026-09-03 fix6 geometry round. Every `.standard` tab `<button>` in
+    /// `Tithe Tabs.dc.html:784-801` carries `padding:6px 0 0`, on top of the bar's own
+    /// `padding:10px 6px 0` (`:783`) — the build applied only the bar padding, so every
+    /// glyph and label sat 6pt high. `.commitFlow`'s buttons
+    /// (`Tithe Commit Flow.dc.html:125-133`) carry no such padding and must stay at 0.
+    /// Named mutant target: returning 0 for `.standard` (the pre-fix behaviour) fails this.
+    func testTabBarStandardItemsCarryTheSourcesOwnPerButtonTopPadding() {
+        XCTAssertEqual(TitheTabBar.Metrics.itemPaddingTop(for: .standard), 6)
+        XCTAssertEqual(TitheTabBar.Metrics.itemPaddingTop(for: .commitFlow), 0)
+    }
+
     /// `Tithe Tabs.dc.html:1207`'s `idle` var when `onHome` — `rgba(245,241,234,0.70)`, NOT
     /// the `.commitFlow` style's own 0.4 (`TitheOpacity.disabled`). Named mutant target:
     /// setting `standardInactiveOpacity` to `TitheOpacity.disabled` (the `.commitFlow` value)
