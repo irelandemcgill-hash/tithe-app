@@ -934,10 +934,19 @@ struct TitheTypography {
     // MARK: - Line boxes — 02-TOKENS §3 "Line" column (Sept 2026)
     //
     // WHY THIS EXISTS. The prototypes set `line-height` per role; CoreText lays
-    // every line of Neue Haas Grotesk Display Pro at ≈1.0em regardless. So a
-    // build that carries only the SIZE is short by `(lineHeight − 1) × size` per
-    // line on every 1.02–1.50 role, and TALL by `(1 − 0.92) × size` on the 0.92
-    // hero figures — the sign flip that makes bottom-anchored blocks sit low.
+    // every line at the FACE's own ascent + descent regardless — 1.000 em for
+    // all three Neue Haas Grotesk Display Pro faces, 1.282 em for
+    // FuturaCyrillicBook (see `naturalEm(forFace:)` for the measurement). So a
+    // build that carries only the SIZE is short by `(lineHeight − em) × size`
+    // per line on every role whose box exceeds its face's natural line, and TALL
+    // wherever the box is under it — the 0.92 hero figures on Neue Haas, and
+    // both 1.20 Futura micro rungs. That sign flip is what makes
+    // bottom-anchored blocks sit low.
+    //
+    // ⚠️ The em was written as a universal ≈1.0 until 2026-09-03; that held for
+    // Neue Haas and was false for Futura, over-padding every micro label in the
+    // app by 3.1pt at the 11pt rung. Corrected in Phase 8 Task 0a — full
+    // derivation on `naturalEm(forFace:)` below.
     // Named in `fix6-geometry-report.md` §Mechanism 4, re-measured in Phase 5,
     // corroborated three more times with sign-correct predictions in
     // `phase6-report.md` §6.3. This is the design-system decision those three
@@ -1110,13 +1119,92 @@ struct TitheTypography {
         /// The pt height ONE line of this role occupies in the prototype.
         var height: CGFloat { size * lineHeight }
 
-        /// Leading to add so CoreText's ≈1.0em box grows to `height`. Zero for
-        /// the 0.92 roles — SwiftUI cannot SHRINK a line box, so those are
-        /// handled by a fixed frame instead (see `TitheLineBoxModifier`).
-        var extraLeading: CGFloat { max(0, height - size) }
+        /// The shipped face that lays this role out — the same PostScript name
+        /// its `Font` token above passes to `Font.custom`.
+        ///
+        /// The line box depends on it. CoreText lays one line at the FACE's own
+        /// ascent + descent, not at a universal 1.0 em, so the natural box is
+        /// `size × naturalEm(face)` and only the three Neue Haas faces happen to
+        /// make that `size × 1.0`. See `naturalEm(forFace:)`.
+        var face: String {
+            switch self {
+            // FuturaCyrillicBook — the two micro rungs, and nothing else in the
+            // app is Futura (03-PRIMITIVES §4: "This is the only uppercase text
+            // in the app"). `tabLabel` is 12/1.20 like `microValue` but is Neue
+            // Haas Medium, which is exactly why the two are separate cases.
+            case .microLabel, .microValue:
+                return Face.accent
+            case .amountFigure, .clockFigure, .heroFigure, .dealMoneyValue,
+                 .recordFigure, .displayHeadline, .homeCommitHero,
+                 .homeIdleHeadline, .statementHeadline, .headlineBold,
+                 .homeTitleHeadline, .priceFigure, .blockTitle, .ctaLabel:
+                return Face.bold
+            case .cellFigure, .stepBody, .dealSentence, .labelLarge,
+                 .labelMedium, .bodyMedium15, .homeDateLabel, .tabLabel:
+                return Face.medium
+            case .subLarge, .subLargeStatement, .bodyMedium, .bodySmall,
+                 .subtitleSmall:
+                return Face.roman
+            }
+        }
 
-        /// True for the 0.92 hero figures, whose box is SHORTER than CoreText's.
-        var isCompressed: Bool { lineHeight < 1 }
+        /// The em height CoreText gives ONE line of `face` — its `ascent +
+        /// descent`, which is what SwiftUI lays a single line at (it ignores the
+        /// face's own `leading`, which is why a hosted two-line 38pt Neue Haas
+        /// block measures ≈76pt and not 2 × 38 × 1.2).
+        ///
+        /// MEASURED, not assumed — `CTFontGetAscent` + `CTFontGetDescent` at
+        /// 1000 upm directly against `Tithe/Fonts/*.ttf`:
+        ///
+        /// | Face | ascent | descent | ascent + descent |
+        /// |---|---|---|---|
+        /// | `NeueHaasDisplay-Bold`   | 0.818 | 0.182 | **1.000 em** |
+        /// | `NeueHaasDisplay-Mediu`  | 0.818 | 0.182 | **1.000 em** |
+        /// | `NeueHaasDisplay-Roman`  | 0.818 | 0.182 | **1.000 em** |
+        /// | `FuturaCyrillicBook`     | 0.982 | 0.300 | **1.282 em** |
+        ///
+        /// ⚠️ 2026-09-03 CORRECTION (Phase 8 Task 0a). The treatment shipped in
+        /// the line-height round assumed 1.0 em for EVERY face — see the
+        /// "≈1.0em" premise in the `LineBox` header above, which the round
+        /// verified on Neue Haas only. Futura is 1.282 em, so every micro label
+        /// in the app was over-padded by `(H − 1)/2 × 2 × size` on top of a box
+        /// that was ALREADY taller than the prototype's: at the 11pt rung,
+        /// `11 × 1.282 + (13.2 − 11) = 16.30pt` against a prototype `13.20pt`,
+        /// **3.10pt too tall per label**, and `.frame(minHeight: 13.2)` could
+        /// never catch it because a floor does not shrink anything.
+        /// `phase7-report.md` §4 predicted 3.1pt and measured the sign and order
+        /// on `fulfill`. The table is a constant rather than a runtime CoreText
+        /// read on purpose: `CTFontCreateWithName` substitutes a fallback face
+        /// SILENTLY when a name is missing, which would re-introduce the same
+        /// wrong number without a symptom.
+        /// `RedesignTokenPinTests.testFaceNaturalEmTableMatchesTheShippedFontFiles`
+        /// re-measures every row through CoreText at runtime, so a font-file
+        /// swap fails loudly instead of quietly repadding the whole app.
+        static func naturalEm(forFace face: String) -> CGFloat {
+            switch face {
+            case Face.accent: return 1.282
+            case Face.bold, Face.medium, Face.roman: return 1.000
+            default: return 1.000
+            }
+        }
+
+        /// The pt height CoreText gives ONE line of this role unstyled.
+        var naturalHeight: CGFloat { size * Self.naturalEm(forFace: face) }
+
+        /// Leading to add so CoreText's own box grows to `height`. Zero wherever
+        /// the prototype's box is SHORTER than the face's natural line —
+        /// SwiftUI cannot shrink a line box, so those are handled by a fixed
+        /// frame instead (see `TitheLineBoxModifier`).
+        ///
+        /// `size × (lineHeight − naturalEm)`, which is the general form of the
+        /// `height − size` the round shipped: identical on the three 1.000 em
+        /// Neue Haas faces, and the correction on Futura.
+        var extraLeading: CGFloat { max(0, height - naturalHeight) }
+
+        /// True where the prototype's box is SHORTER than the face's own line —
+        /// the 0.92 hero figures on Neue Haas, and BOTH Futura micro rungs,
+        /// whose 1.20 box sits under Futura's 1.282 em natural line.
+        var isCompressed: Bool { height < naturalHeight }
     }
 
     // MARK: - Token registry
@@ -1694,32 +1782,39 @@ enum TitheType {
 // "Line" column. One modifier, applied at every redesign `Text` call site.
 //
 // THE ARITHMETIC, so a reader can check it rather than trust it. Write S for the
-// role's point size, H for its `line-height`, L = (H − 1)·S for the leading the
-// prototype has and CoreText does not.
+// role's point size, H for its `line-height`, E for its FACE's natural line in
+// em (`ascent + descent`: 1.000 for the three Neue Haas faces, 1.282 for
+// FuturaCyrillicBook), and L = (H − E)·S for the leading the prototype has and
+// CoreText does not.
 //
-//   * H ≥ 1 (every body/headline rung). `.lineSpacing(L)` inserts L BETWEEN
+//   * H ≥ E (every body/headline rung). `.lineSpacing(L)` inserts L BETWEEN
 //     wrapped lines — and only between them, which is why three earlier rounds
 //     measured it as a no-op on single-line `Text`. An N-line block therefore
-//     comes out N·S + (N−1)·L, still one L short of the prototype's N·S·H.
+//     comes out N·S·E + (N−1)·L, still one L short of the prototype's N·S·H.
 //     Adding `.padding(.vertical, L/2)` closes it for EVERY N at once:
-//         N·S + (N−1)·L + 2·(L/2) = N·(S + L) = N·S·H     ✓ exact, any N
+//         N·S·E + (N−1)·L + 2·(L/2) = N·(S·E + L) = N·S·H     ✓ exact, any N
 //     and it puts the glyphs where CSS puts them, because CSS `line-height`
 //     splits its extra space half above and half below each line (half-leading).
 //     Line i's glyph top lands at L/2 + i·S·H, which is the CSS position exactly.
 //     The `minHeight` on top of that is the per-line floor: a block never
 //     reports less than `lines × S × H`, whatever the text does.
 //
-//   * H < 1 (the 0.92 hero figures: 88 / 76 / 68 / 54). SwiftUI cannot shrink a
-//     line box — `.lineSpacing` has no negative meaning — so the box is imposed
-//     from outside as a FIXED frame of S·H per line with the glyphs vertically
-//     centred, which is again what CSS's negative half-leading does. The glyphs
-//     overflow the frame by (1 − H)·S/2 top and bottom; nothing clips them
-//     (no `.clipped()` here, and none may be added downstream), and
-//     `.fixedSize(horizontal: false, vertical: true)` stops the smaller frame
-//     from being read back as a compression/truncation proposal.
+//   * H < E. SwiftUI cannot shrink a line box — `.lineSpacing` has no negative
+//     meaning — so the box is imposed from outside as a FIXED frame of S·H per
+//     line with the glyphs vertically centred, which is again what CSS's
+//     negative half-leading does. The glyphs overflow the frame by (E − H)·S/2
+//     top and bottom; nothing clips them (no `.clipped()` here, and none may be
+//     added downstream), and `.fixedSize(horizontal: false, vertical: true)`
+//     stops the smaller frame from being read back as a compression/truncation
+//     proposal.
 //     This sign is the one that matters most: `phase6-report.md` §6.3 measured
 //     `commitUnlock`'s 68pt figure rendering 4.9pt TALL against a predicted 5.4,
 //     which is why bottom-anchored blocks below a hero read ≈9pt low.
+//     Two groups land here, and until 2026-09-03 only the first was recognised:
+//       - the 0.92 hero figures (88 / 76 / 68 / 54) against Neue Haas's 1.000;
+//       - BOTH Futura micro rungs (11/1.20 and 12/1.20) against Futura's 1.282,
+//         which the old `H < 1` test could never catch. `phase8-report.md` §Task
+//         0a carries the program-wide re-diff this correction forced.
 private struct TitheLineBoxModifier: ViewModifier {
     let box: TitheTypography.LineBox
     let lines: Int

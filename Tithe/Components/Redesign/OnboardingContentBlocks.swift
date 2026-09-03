@@ -288,7 +288,7 @@ struct TitheDealCell: View {
     let style: ValueStyle
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Metrics.keyToValueGap) {
             TitheMicroLabel(key, tone: .faint, ink: TitheColors.creamInk)
                 .opacity(Metrics.keyOpacityOverride)
             Text(value)
@@ -355,6 +355,18 @@ struct TitheDealCell: View {
     enum Metrics {
         static let gap: CGFloat = 26 // `Tithe Prototype.dc.html:315`: the dealCells column is `gap:26px`.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
         static let groupTopMargin: CGFloat = 8 // `Tithe Prototype.dc.html:315`: `margin-top:8px` on the same div.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
+        /// `Tithe Prototype.dc.html:319`: each deal cell is
+        /// `display:flex;flex-direction:column;gap:8px` — the key over its value.
+        ///
+        /// CORRECTED 2026-09-03 (Phase 8 Task 0a) from a bare literal `6`. The
+        /// 6 carried no citation and was 2pt under the markup; it survived
+        /// because the Futura key above it was rendering 3.1pt TOO TALL, so the
+        /// cell's total came out close by cancellation. Fixing the Futura line
+        /// box (Task 0a) removed the padding and exposed the short gap:
+        /// `theDeal`'s bottom-anchored column came up 9.3pt short and its
+        /// headline measured 9.5pt low, converging by ≈3pt per cell down the
+        /// column — the exact signature of three cells each 3.1pt shy.
+        static let keyToValueGap: CGFloat = 8
         static let maxValueWidth: CGFloat = 300
         // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
         // nudge(s) this Metrics block carried are superseded by the ONE house

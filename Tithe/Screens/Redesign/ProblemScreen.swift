@@ -55,7 +55,18 @@ struct ProblemScreen: View {
         // exactly, same technique `HomeIdleScreen.swift`'s `heroLine` already established. Same
         // words, same order, same punctuation — a layout decision, not a copy change.
         static let headline = "Every app was\ndesigned by\nsomeone who\nprofits when\nyou stay."
-        static let sub = "They set the price. You have been paying it."
+        // SAME FIX EXTENDED TO THE SUB, 2026-09-03 (Phase 8 Task 0c). The
+        // line-height round named `subMeasure` this screen's dominant residual;
+        // `phase7-report.md` §5(b) measured that wrong — a 2x crop of the
+        // statement band shows the build rendering ONE 322pt line inside a
+        // 334pt column where the reference wraps after "been". No `max-width`
+        // can cause that: it is `text-wrap: pretty` again (`:133`), the same
+        // Chromium last-line balancing the headline above already needed a
+        // break for, and the same mechanism the diagnosis ruled the gutters,
+        // tracking and line height out for. The reference's own break point,
+        // read off `reference/problem.png`: "They set the price. You have been /
+        // paying it." Same words, same order, same punctuation.
+        static let sub = "They set the price. You have been\npaying it."
         static let cta = "Continue"
     }
 

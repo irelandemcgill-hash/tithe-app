@@ -2,6 +2,7 @@ import XCTest
 @testable import Tithe
 import SwiftUI
 import UIKit
+import CoreText
 
 // MARK: - RedesignTokenPinTests
 //
@@ -282,16 +283,82 @@ final class RedesignTokenPinTests: XCTestCase {
                        "table rows and enum cases must be 1:1 — no duplicates, no orphans")
     }
 
-    /// The 0.92 roles are the sign flip — their box is SHORTER than CoreText's
-    /// ≈1.0em, which is why they cannot be fixed with leading and get a fixed
-    /// frame instead. Pinned by name so a future edit cannot quietly move a
-    /// role across the boundary.
-    func testOnlyTheHeroFiguresCarryACompressedLineBox() {
+    /// A compressed role is one whose prototype box is SHORTER than its FACE's
+    /// own natural line — the sign flip that cannot be fixed with leading and
+    /// gets a fixed frame instead. Pinned by name so a future edit cannot
+    /// quietly move a role across the boundary.
+    ///
+    /// ⚠️ 2026-09-03 CORRECTION (Phase 8 Task 0a). This set used to be the four
+    /// 0.92 hero figures alone, because the boundary was written as
+    /// `lineHeight < 1` on the premise that every face lays a line at 1.0 em.
+    /// FuturaCyrillicBook lays one at **1.282 em**, so the two Futura micro
+    /// rungs are 1.20 boxes under a 1.282 natural line and belong here too —
+    /// they were being padded UP from an already-too-tall box. Both now appear
+    /// in this set, and that is the fix, not a regression.
+    func testOnlyTheHeroFiguresAndTheFuturaMicroRungsCarryACompressedLineBox() {
         let compressed = TitheTypography.LineBox.allCases.filter(\.isCompressed).map(\.rawValue)
         XCTAssertEqual(Set(compressed),
-                       ["amountFigure", "clockFigure", "heroFigure", "recordFigure"])
+                       ["amountFigure", "clockFigure", "heroFigure", "recordFigure",
+                        "microLabel", "microValue"])
         for box in TitheTypography.LineBox.allCases where box.isCompressed {
             XCTAssertEqual(box.extraLeading, 0, "\(box.rawValue) must add no leading")
+        }
+        // `tabLabel` is numerically 12/1.20 exactly like `microValue` and must
+        // NOT be compressed: it is Neue Haas Medium, whose natural line is
+        // 1.000 em, so its 14.4pt box is TALLER than its 12pt natural line.
+        // This is the assertion that proves the two cases are not redundant.
+        XCTAssertFalse(TitheTypography.LineBox.tabLabel.isCompressed,
+                       "tabLabel is Neue Haas, not Futura — same numbers, opposite sign")
+        XCTAssertTrue(TitheTypography.LineBox.microValue.isCompressed,
+                      "microValue is Futura at the same 12/1.20 and IS compressed")
+    }
+
+    /// Every `LineBox` role names the same face its `Font` token passes to
+    /// `Font.custom`. Without this, a role could silently take the wrong natural
+    /// em — the exact defect Task 0a fixed — and no rendering test would say so
+    /// unless it happened to cover that role.
+    func testEveryLineBoxNamesOneOfTheFourShippedFaces() {
+        let shipped = Set([TitheTypography.Face.bold, TitheTypography.Face.medium,
+                           TitheTypography.Face.roman, TitheTypography.Face.accent])
+        for box in TitheTypography.LineBox.allCases {
+            XCTAssertTrue(shipped.contains(box.face),
+                          "\(box.rawValue) names an unshipped face \(box.face)")
+        }
+        // The Futura set, pinned by name: 03-PRIMITIVES §4 says the micro labels
+        // are the only Futura text in the app.
+        let futura = TitheTypography.LineBox.allCases
+            .filter { $0.face == TitheTypography.Face.accent }
+            .map(\.rawValue)
+        XCTAssertEqual(Set(futura), ["microLabel", "microValue"])
+    }
+
+    /// THE measurement pin behind Task 0a: the `naturalEm` table is re-measured
+    /// at runtime with CoreText against the FACES THE APP ACTUALLY LOADS, so a
+    /// font-file swap (or a `Font.custom` name that silently falls back) fails
+    /// loudly instead of quietly re-padding every label in the app.
+    ///
+    /// `CTFontCreateWithName` substitutes a fallback face without erroring, so
+    /// the test asserts the PostScript name it got back before trusting its
+    /// metrics — a fallback would otherwise "pass" with the wrong numbers.
+    func testFaceNaturalEmTableMatchesTheShippedFontFiles() {
+        // ascent + descent, measured off Tithe/Fonts/*.ttf at 1000 upm.
+        let expected: [(face: String, em: CGFloat)] = [
+            (TitheTypography.Face.bold, 1.000),    // 0.818 + 0.182
+            (TitheTypography.Face.medium, 1.000),  // 0.818 + 0.182
+            (TitheTypography.Face.roman, 1.000),   // 0.818 + 0.182
+            (TitheTypography.Face.accent, 1.282)   // 0.982 + 0.300
+        ]
+        for row in expected {
+            let font = CTFontCreateWithName(row.face as CFString, 1000, nil)
+            let actualName = CTFontCopyPostScriptName(font) as String
+            XCTAssertEqual(actualName, row.face,
+                           "CoreText substituted a fallback for \(row.face); its metrics are not this face's")
+            let measured = (CTFontGetAscent(font) + CTFontGetDescent(font)) / 1000
+            XCTAssertEqual(measured, row.em, accuracy: 0.002,
+                           "\(row.face) ascent+descent moved — the line box for every role on it is now wrong")
+            XCTAssertEqual(TitheTypography.LineBox.naturalEm(forFace: row.face), row.em,
+                           accuracy: 0.0001,
+                           "the shipped table disagrees with CoreText for \(row.face)")
         }
     }
 
@@ -367,5 +434,144 @@ final class RedesignTokenPinTests: XCTestCase {
         XCTAssertEqual(boxedHeight, 68 * 0.92, accuracy: 0.5)
         XCTAssertLessThan(boxedHeight, plainHeight,
                           "the 0.92 box must be SHORTER than CoreText's own")
+    }
+
+    // MARK: - Task 0b — the `stmt` derivation, settled
+
+    /// Two prior rounds wrote opposite answers for `fork`'s statement flag, and
+    /// the same disagreement reached `fitnessExit`'s `ctaPad`. This pin settles
+    /// it by TRANSCRIBING the shell's own derivation and running each node's
+    /// declared key set through it, so neither reading can be re-asserted from
+    /// memory and a screen cannot drift back to the other branch in silence.
+    ///
+    /// `Tithe Prototype.dc.html:763-764`, verbatim (the line-height round cited
+    /// `:754`; the 2026-09-03 fd14 edit shifted the file by nine lines):
+    ///
+    ///     const hasBlock = !!(d.choices || d.rateRows || d.amount || d.plans || d.rows || d.carried || d.clock || d.hold || d.figure);
+    ///     const stmt = !!d.statement || (dark && !hasBlock && !!d.headline);
+    ///
+    /// `dark` is the hardcoded `true` of `:746` ("dark-first policy (Aug 27):
+    /// the former light list is retired"), so it is `true` for every node.
+    func testForkAndFitnessExitDeriveTheStatementFlagFromTheShellsOwnRule() {
+        /// `:763`'s nine keys, in the source's own order.
+        let hasBlockKeys: Set<String> = ["choices", "rateRows", "amount", "plans",
+                                         "rows", "carried", "clock", "hold", "figure"]
+        /// `:764`, transcribed. `dark` is `true` for every node (`:746`).
+        func derivesStatement(keys: Set<String>) -> Bool {
+            let hasBlock = !keys.isDisjoint(with: hasBlockKeys)
+            return keys.contains("statement") || (!hasBlock && keys.contains("headline"))
+        }
+
+        // `case 'fork'` (`Tithe Prototype.dc.html:1033-1046`) — every key it declares.
+        let forkKeys: Set<String> = ["ground", "gap", "low", "photo", "headline",
+                                     "sub", "pathCells", "contentTop", "cta"]
+        // `case 'fitnessExit'` (`:1377-1394`) — every key its return declares.
+        let fitnessExitKeys: Set<String> = ["ground", "back", "gap", "headline",
+                                            "swipeCards", "cta", "primary"]
+
+        XCTAssertFalse(forkKeys.contains("statement"),
+                       "fork sets NO statement key — which is exactly why the derivation matters")
+        XCTAssertFalse(fitnessExitKeys.contains("statement"),
+                       "fitnessExit sets NO statement key either")
+        XCTAssertTrue(hasBlockKeys.isDisjoint(with: ["pathCells", "swipeCards"]),
+                      "neither pathCells nor swipeCards is one of :763's nine hasBlock keys")
+
+        XCTAssertTrue(derivesStatement(keys: forkKeys), "fork DERIVES stmt = true")
+        XCTAssertTrue(derivesStatement(keys: fitnessExitKeys), "fitnessExit DERIVES stmt = true")
+
+        // A control, so the transcription is shown to be capable of returning
+        // false: `conseqActive` (`:1396-1409`) carries `carried`, which IS in
+        // the list, and `phase7-report.md` §5(c) measured it deriving false.
+        let conseqActiveKeys: Set<String> = ["gutter", "eyebrow", "headline",
+                                             "carried", "footnote", "cta"]
+        XCTAssertFalse(derivesStatement(keys: conseqActiveKeys),
+                       "conseqActive carries `carried`, so it derives stmt = false")
+
+        // And the wiring: the four `stmt` branches at `:868-873` resolved onto
+        // the two screens.
+        XCTAssertEqual(ForkScreen.Metrics.headGap, 16,
+                       "headGap: stmt ? '16px' : '11px' (:870) — fork derives the statement branch")
+        XCTAssertEqual(FitnessExitScreen.Metrics.ctaBlockTopPadding, 0,
+                       "ctaPad: stmt ? '0px' : '20px' (:873) — fitnessExit derives the statement branch")
+        XCTAssertEqual(TitheTypography.LineBox.subLargeStatement.lineHeight, 1.50,
+                       "subLead: stmt ? '1.5' : '1.45' (:868) — fork's sub now takes the statement box")
+        XCTAssertEqual(TitheSubMeasure.statement.characters, 30,
+                       "subMeasure: stmt ? '30ch' : … (:869)")
+    }
+
+    // MARK: - Task 0a — the two faces, rendered, at the two rungs that carry the
+    // correction. These are the pins the Phase 8 charter names.
+
+    /// `UIHostingController.sizeThatFits` reports a PIXEL-ALIGNED height: the
+    /// laid-out box rounded UP to the device's pixel grid, 1/3 pt at the @3x
+    /// iPhone 16 Pro this suite runs on. So a box of exactly 13.20pt is reported
+    /// as 13.3333 (39.6px -> 40px) and one of 38.76pt as 39.0 (116.28px -> 117px).
+    ///
+    /// MEASURED, not assumed: 13.3333 and 39.0 are what this suite returned on
+    /// the first run of the two pins below, and the pre-existing 77.52 / 62.56
+    /// rendering pins sit on the same rule (232.56 -> 233px; 187.68 -> 188px),
+    /// which is why they were written with ±0.5 of slack. Modelling the grid
+    /// here lets the two pins below hold the ±0.1 the Phase 8 charter asks for
+    /// instead of absorbing a third of a point of unexplained tolerance.
+    ///
+    /// The scale is the pinned destination's (iPhone 16 Pro, @3x). Each pin
+    /// re-establishes it in the same run rather than trusting this constant: an
+    /// unstyled 38pt Neue Haas line is 114px exactly, so it comes back as a
+    /// clean 38.0 on a @3x grid and would not on any other.
+    private func pixelAligned(_ points: CGFloat, scale: CGFloat = 3) -> CGFloat {
+        (points * scale).rounded(.up) / scale
+    }
+
+    /// The FUTURA rung. A rendered `microLabel` must occupy exactly
+    /// `11 × 1.20 = 13.20pt` — the prototype's box.
+    ///
+    /// Before Task 0a it measured ≈16.30pt: Futura's own line is 1.282 em
+    /// (14.10pt at 11), and the treatment then ADDED (13.2 − 11) = 2.20pt of
+    /// half-leading on top of it, because it assumed the natural line was 11pt.
+    /// The unstyled baseline in this test is the empirical half of the finding:
+    /// it must come out ≈14.1pt, NOT 11pt, or the premise this correction rests
+    /// on has changed and the test says so rather than the app drifting.
+    func testFuturaMicroLabelOccupiesElevenTimesOneTwentyNotTheNaturalFuturaLine() {
+        let label = Text("RECLAIMED THIS MONTH")
+            .font(TitheTypography.microLabel)
+            .tracking(TitheTypography.RedesignTracking.microLabel)
+            .textCase(.uppercase)
+        let plainHeight = measuredHeight(label, width: 360)
+        let boxedHeight = measuredHeight(label.titheLineBox(.microLabel), width: 360)
+
+        XCTAssertEqual(TitheTypography.LineBox.microLabel.height, 13.2, accuracy: 0.1,
+                       "the prototype's box for the 11pt micro label is 11 x 1.20 = 13.20pt")
+        XCTAssertEqual(plainHeight, pixelAligned(11 * 1.282), accuracy: 0.1,
+                       "FuturaCyrillicBook's natural line is 1.282 em, not 1.0 — the whole point of Task 0a")
+        XCTAssertEqual(boxedHeight, pixelAligned(13.2), accuracy: 0.1,
+                       "the 11pt micro label must occupy the prototype's 11 x 1.20 = 13.20pt box")
+        XCTAssertLessThan(boxedHeight, plainHeight,
+                          "on Futura the 1.20 box is SHORTER than the face's own line")
+        // The defect this task fixed rendered at 14.10 + 2.20 = 16.30pt. Named
+        // here so the pin's discriminating power is on the record.
+        XCTAssertLessThan(boxedHeight, 15.0,
+                          "a box at or above 15pt means the pre-Task-0a over-padding is back")
+    }
+
+    /// The NEUE HAAS rung, unchanged by Task 0a and pinned in the same test pass
+    /// so the correction is shown NOT to have moved it: a rendered single-line
+    /// `statementHeadline` occupies `38 × 1.02 = 38.76pt`.
+    func testNeueHaasStatementHeadlineStillOccupiesThirtyEightTimesOneOhTwo() {
+        let head = Text("Nothing is lost.")
+            .font(TitheTypography.statementHeadline)
+            .tracking(TitheTypography.RedesignTracking.statementHeadline)
+        let plainHeight = measuredHeight(head, width: 360)
+        let boxedHeight = measuredHeight(head.titheLineBox(.statementHeadline), width: 360)
+
+        XCTAssertEqual(TitheTypography.LineBox.statementHeadline.height, 38.76, accuracy: 0.1,
+                       "the prototype's box for the 38pt statement headline is 38 x 1.02 = 38.76pt")
+        // 38 x 3 = 114px exactly, so this one is unaffected by the pixel grid —
+        // which is also what re-establishes the @3x scale `pixelAligned` assumes.
+        XCTAssertEqual(plainHeight, 38, accuracy: 0.1,
+                       "Neue Haas's natural line is 1.000 em — the premise that DID hold")
+        XCTAssertEqual(boxedHeight, pixelAligned(38.76), accuracy: 0.1,
+                       "the 38pt statement headline must occupy 38 x 1.02 = 38.76pt")
+        XCTAssertGreaterThan(boxedHeight, plainHeight,
+                             "on Neue Haas the 1.02 box is TALLER than the face's own line")
     }
 }

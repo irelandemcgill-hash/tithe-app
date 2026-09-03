@@ -332,8 +332,25 @@ struct FitnessExitScreen: View {
     }
 
     enum Metrics {
+        /// The node's own `gap: '20px'`.
         static let gap: CGFloat = 20
-        static let ctaBlockTopPadding: CGFloat = 20
+
+        /// `ctaPad: stmt ? '0px' : '20px'` (`Tithe Prototype.dc.html:873`).
+        ///
+        /// CORRECTED 2026-09-03 (Phase 8 Task 0b) 20 -> 0. `fitnessExit`
+        /// (`:1377-1394`) declares ground, back, gap, headline, swipeCards,
+        /// cta. `swipeCards` is NOT one of `:763`'s nine `hasBlock` keys
+        /// (choices/rateRows/amount/plans/rows/carried/clock/hold/figure), the
+        /// shell's `dark` is the hardcoded `true` of `:746`, and the node has a
+        /// headline — so `:764`'s
+        /// `stmt = !!d.statement || (dark && !hasBlock && !!d.headline)`
+        /// DERIVES **true** and the CTA block takes no top padding. The 20 was
+        /// the non-statement branch, chosen from the absent `statement` KEY
+        /// rather than the derived flag; same misreading `ForkScreen`'s header
+        /// note settles, and `phase7-report.md` §5 flagged for this round.
+        /// `subLead`/`subMeasure`/`headGap` are inert on this node: it declares
+        /// no `sub`, so the head block is a single centred headline.
+        static let ctaBlockTopPadding: CGFloat = 0
     }
 }
 
