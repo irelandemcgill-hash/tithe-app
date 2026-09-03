@@ -240,6 +240,13 @@ final class RedesignTokenPinTests: XCTestCase {
         (.homeDateLabel,      14, 1.40),   // Tithe Commit Flow.dc.html
         (.homeTitleHeadline,  30, 1.10),   // Tithe Tabs.dc.html
         (.homeIdleHeadline,   40, 1.02),   // Tithe Tabs.dc.html
+        // --- Phase 7 Task 0d: the three roles `lineheight-round-report.md`
+        // §Concerns 8 reported as §3 TABLE GAPS. Still gaps — the line-height
+        // below is transcribed from the markup declaration cited, not from §3,
+        // and each enum case carries the same citation. ---
+        (.bodyMedium15,       15, 1.45),   // Tithe Tabs.dc.html:236
+        (.tabLabel,           12, 1.20),   // Tithe Tabs.dc.html:786
+        (.dealSentence,       21, 1.22),   // Tithe Prototype.dc.html:321 + :1064
     ]
 
     /// One assertion per role: the line box IS `size × line-height` from the

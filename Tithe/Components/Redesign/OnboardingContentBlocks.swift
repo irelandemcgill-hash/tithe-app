@@ -323,17 +323,32 @@ struct TitheDealCell: View {
     /// the one row §3 leaves tokenless ("inline on `dealCells`"), which is why
     /// the FONT stays inline here while the LINE BOX is named.
     ///
-    /// `.sentence` renders at 21pt through §3's own documented escape hatch,
-    /// and §3 gives the "Step text, deal sentence | 20–21 | 1.24" role exactly
-    /// ONE line box, fixed at 20 (`stepBody`). Borrowing it makes this rung's
-    /// box 24.8pt where 21 × 1.24 = 26.04 — a 1.24pt shortfall that is the
-    /// SAME already-reported 20-vs-21 gap the font token carries, not a new
-    /// one. Reported rather than closed by minting a 21pt rung the table
-    /// forbids.
+    /// 2026-09-03 DATED CORRECTION (Phase 7 Task 0d). `.sentence` returned
+    /// `.stepBody` and this comment argued the borrow was the honest option:
+    /// "§3 gives the 'Step text, deal sentence | 20–21 | 1.24' role exactly
+    /// ONE line box, fixed at 20 … 21 × 1.24 = 26.04, a 1.24pt shortfall …
+    /// Reported rather than closed by minting a 21pt rung the table forbids."
+    ///
+    /// Two things were wrong with that. The arithmetic assumed 1.24; the
+    /// MARKUP does not. `Tithe Prototype.dc.html:321` draws the deal cell's
+    /// value div at `line-height:1.22` for BOTH rungs `vSize` can take, and
+    /// `:1064` sets the sentence rung's `vSize: '21px'` — so the box is
+    /// 21 × 1.22 = **25.62**, and `stepBody`'s 24.8 was 0.82pt short of the
+    /// real number, not 1.24pt short of an assumed one. And §3 is a TABLE GAP
+    /// here, not a prohibition: the same file already carries five rungs read
+    /// straight off the markup for exactly this reason. `.dealSentence` (21 /
+    /// 1.22, citation on the case) is that rung. §3 is unamended and the gap
+    /// stays reported.
+    ///
+    /// `.money` is 02-TOKENS §3's "Deal money value | Bold | 54 | 1.22" row —
+    /// the one row §3 leaves tokenless ("inline on `dealCells`"), which is why
+    /// the FONT stays inline here while the LINE BOX is named. Note both rungs
+    /// now resolve to the same 1.22 the markup gives them, from one
+    /// declaration.
     private var valueLineBox: TitheTypography.LineBox {
         switch style {
         case .money: return .dealMoneyValue
-        case .sentence: return .stepBody
+        case .sentence: return .dealSentence
         }
     }
 

@@ -178,8 +178,19 @@ struct ConsequenceCompletedScreen: View {
                         .tracking(TitheTypography.RedesignTracking.subLarge)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
-                        .titheLineBox(.subLarge)
-                        .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
+                        // 2026-09-03 DATED CORRECTION (Phase 7 Task 0c). Was
+                        // `.subLarge` (1.45). `conseqCompleted` carries no
+                        // `:754` hasBlock block at all (headline + sub + CTA
+                        // only), so `stmt` DERIVES to true and the sub's lead
+                        // is `subLead: stmt ? '1.5' : '1.45'` = **1.50**. This
+                        // file already treated the node as a statement screen
+                        // everywhere else — `headGap` 16, `justify: .bottom`,
+                        // and the 30ch statement measure below — so the 1.45
+                        // box was the one place the screen disagreed with
+                        // itself. Ground truth settles it, not consistency for
+                        // its own sake.
+                        .titheLineBox(.subLargeStatement)
+                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
 
                     Spacer().frame(height: Metrics.gap)
 
@@ -202,9 +213,12 @@ struct ConsequenceCompletedScreen: View {
         static let headGap: CGFloat = 16
         /// The node's own `gap: '34px'`.
         static let gap: CGFloat = 34
-        static var subMeasure: CGFloat {
-            TitheMeasure.ch(30, face: TitheTypography.Face.roman, size: 19)
-        }
+        // REMOVED 2026-09-03 (Phase 7 Task 0b): the local `subMeasure`
+        // constant is superseded by `TitheSubMeasure`, which carries all
+        // THREE of `Tithe Prototype.dc.html:869`'s branches (30/28/33ch) in
+        // one place instead of the statement branch being re-transcribed per
+        // screen. Same number, one source; the call site names the branch it
+        // derived.
     }
 }
 
@@ -250,7 +264,7 @@ struct ConsequenceConfirmScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
                         .titheLineBox(.subLargeStatement)
-                        .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
+                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
 
                     Spacer().frame(height: Metrics.gap)
 
@@ -274,9 +288,12 @@ struct ConsequenceConfirmScreen: View {
         static let gap: CGFloat = 30
         /// `Tithe Prototype.dc.html:860` — statement eyebrow ink.
         static let eyebrowOpacity: Double = 0.62
-        static var subMeasure: CGFloat {
-            TitheMeasure.ch(30, face: TitheTypography.Face.roman, size: 19)
-        }
+        // REMOVED 2026-09-03 (Phase 7 Task 0b): the local `subMeasure`
+        // constant is superseded by `TitheSubMeasure`, which carries all
+        // THREE of `Tithe Prototype.dc.html:869`'s branches (30/28/33ch) in
+        // one place instead of the statement branch being re-transcribed per
+        // screen. Same number, one source; the call site names the branch it
+        // derived.
     }
 }
 

@@ -572,6 +572,15 @@ struct RedesignHomeScreen: View {
                 HStack {
                     Text(Copy.settleAnotherWay)
                         .font(TitheTypography.bodyMedium15)
+                        // 2026-09-03 (Phase 7 Task 0d). `lineheight-round-
+                        // report.md` §"NOT applied" listed this site as the
+                        // one 15pt `Text` in the redesign with no line box,
+                        // because 02-TOKENS §3 has no 15pt row. It still has
+                        // none — reported — but the markup does:
+                        // `Tithe Tabs.dc.html:236` draws this exact row
+                        // (`obDayTen`'s butter card, "Keep it open, or settle
+                        // it another way") at `font-size:15px;line-height:1.45`.
+                        .titheLineBox(.bodyMedium15)
                         .foregroundStyle(TitheColors.espresso)
                     Spacer()
                     Image(systemName: "chevron.right")

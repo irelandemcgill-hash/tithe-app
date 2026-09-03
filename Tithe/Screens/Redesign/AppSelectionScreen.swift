@@ -86,6 +86,10 @@ struct AppSelectionScreen: View {
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
                 .titheLineBox(.subLarge)
+                // `Tithe Prototype.dc.html:869` gives the sub a measure: `subMeasure: stmt ?
+                // '30ch' : (centeredFlow ? '28ch' : '33ch')`. `case 'appSelection'` carries
+                // `choices` so `stmt` is false; not in `centeredFlow`.
+                .frame(maxWidth: TitheSubMeasure.standard.points, alignment: .leading)
         }
     }
 

@@ -91,6 +91,10 @@ struct GateScreenTimeScreen: View {
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
                 .titheLineBox(.subLargeStatement) // `subLead: stmt ? '1.5' : '1.45'`; `case 'gateScreenTime'` sets `statement: true`
+                // `Tithe Prototype.dc.html:869` gives the sub a measure: `subMeasure: stmt ?
+                // '30ch' : (centeredFlow ? '28ch' : '33ch')`. `case 'gateScreenTime'` sets
+                // `statement: true`.
+                .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
         }
     }
 

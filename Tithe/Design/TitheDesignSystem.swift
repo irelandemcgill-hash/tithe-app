@@ -1015,6 +1015,46 @@ struct TitheTypography {
         /// (`Tithe Tabs.dc.html`: `font-size:40px;line-height:1.02`).
         case homeIdleHeadline
 
+        // --- 2026-09-03 (Phase 7 Task 0d). The THREE roles
+        // `lineheight-round-report.md` §Concerns 8 reported as 02-TOKENS §3
+        // TABLE GAPS and therefore left without a box. They are still table
+        // gaps — nothing here amends §3 — but each one's line-height is a
+        // literal in the markup, read and cited below on the same standard the
+        // five "read off the markup" rungs above already hold themselves to.
+        // Reported for §3 rather than resolved into it. ---
+
+        /// The Home alert card's action line, and every 15pt Medium row on the
+        /// Tabs surfaces — Medium 15 / **1.40**? No: **1.45**
+        /// (`Tithe Tabs.dc.html:236`, `font-weight:500;font-size:15px;
+        /// line-height:1.45`, the "Keep it open, or settle it another way" row
+        /// on `obDayTen`'s butter card; the same 15/1.45 pair repeats at
+        /// `:66`, `:107`, `:108`, `:123`, `:178`, `:307`, `:328`, `:567`,
+        /// `:580`, `:586`, `:605`, `:612`, `:846`, `:891` — fourteen further
+        /// sites, all identical, so the rung is the file's own, not one
+        /// element's accident). 02-TOKENS §3 has NO 15pt row at all.
+        case bodyMedium15
+        /// The standard tab bar's item label — Medium 12 / 1.20
+        /// (`Tithe Tabs.dc.html:786`, `font-size:12px;line-height:1.2;
+        /// font-weight:500;letter-spacing:0.16em`, and identically at `:790`,
+        /// `:794`, `:798`, `:802` for the other four tabs). Numerically the
+        /// same pair as `microValue` above and DELIBERATELY a separate case:
+        /// `microValue` is a **Futura** record-cell value by its own doc
+        /// comment, this is a **Neue Haas Medium** tab label, and merging them
+        /// would make a change to one silently repaint the other. 02-TOKENS §3
+        /// has no tab-label row.
+        case tabLabel
+        /// `theDeal`'s sentence rung on a deal cell — Medium 21 / **1.22**
+        /// (`Tithe Prototype.dc.html:321`: the cell's value div is
+        /// `line-height:1.22` for BOTH rungs its `vSize` can take, and `:1064`
+        /// sets the sentence rung's `vSize: '21px'`; `:1063`'s money rung is
+        /// the 54px one `dealMoneyValue` above already carries at the same
+        /// 1.22). Previously borrowed `stepBody`'s 20 x 1.24 = 24.8pt box, a
+        /// reported 1.24pt shortfall against 21 x 1.22 = 25.62
+        /// (`lineheight-round-report.md` §PART A, "One knowingly-approximate
+        /// application"). 02-TOKENS §3's "Step text, deal sentence" row fixes
+        /// the size at 20, so the 21 is a table gap, not a size minted here.
+        case dealSentence
+
         /// The role's point size — the same number its `Font` token carries.
         var size: CGFloat {
             switch self {
@@ -1031,13 +1071,15 @@ struct TitheTypography {
             case .priceFigure: return 26
             case .cellFigure: return 24
             case .blockTitle: return 22
+            case .dealSentence: return 21
             case .stepBody: return 20
             case .subLarge, .subLargeStatement, .labelLarge: return 19
             case .labelMedium: return 18
             case .bodyMedium, .ctaLabel: return 17
             case .bodySmall: return 16
+            case .bodyMedium15: return 15
             case .subtitleSmall, .homeDateLabel: return 14
-            case .microValue: return 12
+            case .microValue, .tabLabel: return 12
             case .microLabel: return 11
             }
         }
@@ -1049,12 +1091,12 @@ struct TitheTypography {
             case .displayHeadline, .statementHeadline, .homeCommitHero, .homeIdleHeadline: return 1.02
             case .headlineBold, .homeTitleHeadline: return 1.10
             case .priceFigure, .cellFigure: return 1.16
-            case .dealMoneyValue: return 1.22
+            case .dealMoneyValue, .dealSentence: return 1.22
             case .blockTitle, .stepBody: return 1.24
-            case .microLabel, .microValue, .ctaLabel: return 1.20
+            case .microLabel, .microValue, .ctaLabel, .tabLabel: return 1.20
             case .labelLarge, .labelMedium, .bodyMedium: return 1.32
             case .subtitleSmall, .homeDateLabel: return 1.40
-            case .subLarge, .bodySmall: return 1.45
+            case .subLarge, .bodySmall, .bodyMedium15: return 1.45
             case .subLargeStatement: return 1.50
             }
         }
@@ -2265,6 +2307,66 @@ enum TitheMeasure {
     static func zeroAdvance(face: String, size: CGFloat) -> CGFloat {
         let font = UIFont(name: face, size: size) ?? UIFont.systemFont(ofSize: size)
         return ("0" as NSString).size(withAttributes: [.font: font]).width
+    }
+}
+
+// MARK: - TitheSubMeasure — the shell's own `max-width` on the supporting sentence
+//
+// `Tithe Prototype.dc.html:869` gives EVERY shell sub a measure:
+//
+//     subMeasure: stmt ? '30ch' : (centeredFlow ? '28ch' : '33ch')
+//
+// applied at `:133` as `max-width:{{ subMeasure }}` on the sub element, which
+// is Roman **19pt** (`:133`'s own `font-size:19px`). Several screens carried no
+// measure at all, so their subs could wrap differently from the reference —
+// `lineheight-round-report.md` §Concerns 3 named this the round's top
+// follow-up. Wired here (Phase 7 Task 0b) rather than as a literal pt constant
+// per screen, because a `ch` is the "0" advance of the element's OWN font at
+// its OWN size and is therefore not transcribable — `TitheMeasure` above
+// resolves it from the shipped face.
+//
+// WHICH BRANCH A SCREEN GETS IS DERIVED, NOT CHOSEN. `stmt` is
+// `!!d.statement || (dark && !hasBlock && !!d.headline)` (`:754`) — a screen
+// with no `statement` key can still BE a statement screen — and `centeredFlow`
+// is the literal ten-node array at `:748`. Each call site cites the derivation
+// it read, not the flag it assumed; getting that backwards is exactly the
+// error `lineheight-round-report.md` §PART A caught on two other screens.
+//
+// MEASURED, so a reader can check whether a given branch actually binds:
+// `NeueHaasDisplay-Roman` at 19pt has a "0" advance of ~11.8pt, so
+// 30ch ~ 353pt, 28ch ~ 330pt, 33ch ~ 389pt. A dense (24pt gutter) screen's
+// content column is 402 - 48 = 354pt and a standard (34pt) one is 334pt — so
+// `.centered` bites everywhere, `.statement` is at or just past the column edge,
+// and `.standard` is wider than either column and is inert by construction. It
+// is applied anyway, at every site the markup applies it: the shell's rule is
+// the ground truth, and a measure that happens to be inert today is not a
+// licence to omit it.
+enum TitheSubMeasure {
+    /// `stmt` true — 30ch.
+    case statement
+    /// `stmt` false and the node is in `:748`'s `centeredFlow` array — 28ch.
+    case centered
+    /// `stmt` false, not centered — 33ch.
+    case standard
+
+    /// The `ch` count the markup declares for this branch.
+    var characters: CGFloat {
+        switch self {
+        case .statement: return 30
+        case .centered: return 28
+        case .standard: return 33
+        }
+    }
+
+    /// The sub's own face and size — `Tithe Prototype.dc.html:133`,
+    /// `font-family: 'Neue Haas Grotesk Display Pro' … font-weight:400;
+    /// font-size:19px`, i.e. `TitheTypography.subLarge`'s Roman 19.
+    static let face = TitheTypography.Face.roman
+    static let size: CGFloat = 19
+
+    /// The measure in points, resolved against the shipped face.
+    var points: CGFloat {
+        TitheMeasure.ch(characters, face: Self.face, size: Self.size)
     }
 }
 

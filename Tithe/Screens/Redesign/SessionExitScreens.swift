@@ -220,7 +220,7 @@ struct SessionCompleteScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
                         .titheLineBox(.subLargeStatement)
-                        .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
+                        .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
 
                     Spacer().frame(height: Metrics.gap)
 
@@ -246,9 +246,12 @@ struct SessionCompleteScreen: View {
         /// The node's own `gap: '30px'`.
         static let gap: CGFloat = 30
         /// 00-SHELL sub measure, statement: 30ch of the Roman 19 sub face.
-        static var subMeasure: CGFloat {
-            TitheMeasure.ch(30, face: TitheTypography.Face.roman, size: 19)
-        }
+        // REMOVED 2026-09-03 (Phase 7 Task 0b): the local `subMeasure`
+        // constant is superseded by `TitheSubMeasure`, which carries all
+        // THREE of `Tithe Prototype.dc.html:869`'s branches (30/28/33ch) in
+        // one place instead of the statement branch being re-transcribed per
+        // screen. Same number, one source; the call site names the branch it
+        // derived.
     }
 }
 

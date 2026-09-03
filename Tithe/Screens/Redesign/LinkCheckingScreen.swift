@@ -49,6 +49,11 @@ struct LinkCheckingScreen: View {
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
                 .titheLineBox(.subLarge)
+                // `Tithe Prototype.dc.html:869` gives the sub a measure: `subMeasure: stmt ?
+                // '30ch' : (centeredFlow ? '28ch' : '33ch')`. `case 'linkChecking'` carries
+                // `rows` (a `:754` hasBlock block) so `stmt` is false, and `linkChecking` is
+                // not in `:748`'s `centeredFlow` array.
+                .frame(maxWidth: TitheSubMeasure.standard.points, alignment: .leading)
         }
     }
 

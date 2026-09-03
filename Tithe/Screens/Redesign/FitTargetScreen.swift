@@ -75,6 +75,11 @@ struct FitTargetScreen: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
                 .titheLineBox(.subLarge)
+                // `Tithe Prototype.dc.html:869` gives the sub a measure: `subMeasure: stmt ?
+                // '30ch' : (centeredFlow ? '28ch' : '33ch')`. `case 'fitTarget'` carries
+                // `amount` so `stmt` is false, and `fitTarget` is in `:748`'s `centeredFlow`
+                // array.
+                .frame(maxWidth: TitheSubMeasure.centered.points, alignment: .center)
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, Metrics.gap) // screen-level content gap before the amount block

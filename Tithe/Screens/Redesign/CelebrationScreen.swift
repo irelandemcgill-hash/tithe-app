@@ -59,6 +59,10 @@ struct CelebrationScreen: View {
                                 .tracking(TitheTypography.RedesignTracking.subLarge)
                                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.statementSub))
                                 .titheLineBox(.subLargeStatement)
+                                // `Tithe Prototype.dc.html:869` gives the sub a measure:
+                                // `subMeasure: stmt ? '30ch' : (centeredFlow ? '28ch' :
+                                // '33ch')`. `case 'celebration'` sets `statement: true`.
+                                .frame(maxWidth: TitheSubMeasure.statement.points, alignment: .leading)
                         }
                     }
                     TithePillButton(Copy.cta, action: primaryAction)

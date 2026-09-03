@@ -279,6 +279,19 @@ struct TitheTabBar: View {
             Text(tab.label)
                 .font(Metrics.standardLabelFont)
                 .tracking(Metrics.standardLabelTracking)
+                // 2026-09-03 (Phase 7 Task 0d). `lineheight-round-report.md`
+                // §"NOT applied" left this site boxless because 02-TOKENS §3
+                // has no 12pt Medium tab-label row, and attributed ~1.2pt of
+                // `fix6-geometry-report.md` §Mechanism 3's residual glyph/label
+                // offset to the omission. §3 still has no row — reported — but
+                // `Tithe Tabs.dc.html:786` (and `:790`/`:794`/`:798`/`:802`)
+                // draws every one of these labels at
+                // `font-size:12px;line-height:1.2`. Placement: BEFORE
+                // `.fixedSize()` so the box shapes the text, and the label
+                // sits inside the bar's own fixed 86pt height, which dominates
+                // it — the same ordering rule the line-height round's
+                // mid-round catch established.
+                .titheLineBox(.tabLabel)
                 .foregroundStyle(TitheColors.statementInk.opacity(isActive ? TitheOpacity.full : Metrics.standardInactiveOpacity))
                 .fixedSize()
         }
