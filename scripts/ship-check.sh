@@ -1182,8 +1182,21 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1494
+MIN_IOS_TESTS=1521
 MIN_BACKEND_TESTS=99
+# 2026-09-03 redesign Phase 5 (Home — 11 states): +27 net-new — 23 in
+#   TitheTests/RedesignHomeStateTests.swift (a table test over all 11
+#   `RedesignHomeState` cases plus the documented tie cases: a running
+#   session survives a gating obligation; shieldFailure outranks a carried
+#   obligation and a running session; unreadable never renders as empty;
+#   an exhaustiveness switch) and 4 in TitheTests/HomeScreensPinTests.swift
+#   (obDayTen's alert card never uses a red token — the dispatch's own named
+#   mutant; empty/unreadable never show the record card; the empty-state
+#   subtext is gated on `.empty` only, not nested inside the bottom-aligned
+#   state block; router-only-boundary source scan confirming this phase's
+#   4 new screen files never reference the shipped HomeStateResolver/
+#   HomeView). xcresulttool test-results summary: 1521 total (1517 passed,
+#   4 skipped, 0 failed). Floor 1494 -> 1521.
 # 2026-09-03 redesign Phase 4 (Convergence — paywall, startingSchedule,
 #   celebration): +16 net-new, all in TitheTests/ConvergencePinTests.swift
 #   (router-resolution pins for the 3 new nodes; byte-verbatim copy pins per
