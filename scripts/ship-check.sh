@@ -1182,8 +1182,34 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1521
+MIN_IOS_TESTS=1533
 MIN_BACKEND_TESTS=99
+# 2026-09-03 redesign primitive-fix round (cross-screen-diagnosis.md +
+#   phase5-report.md's "primitive changes needed" list): +12 net-new pins,
+#   one per named fix, each with a run-and-reverted mutant this session
+#   (TithePrimitivesPinTests.testFactCellLabelNoteLeadingIsCorrected +
+#   ConvergencePinTests.testFactCellLeadingBlockAppliesTheMeasuredLineHeights
+#   — TitheFactCell leading correction, mutant: labelNoteGap 4->2;
+#   AuditScreensPinTests.testChoiceRowNameLineHeightMetric +
+#   .testChoiceRowNameLineHeightIsAppliedInBody — TitheChoiceRow leading
+#   correction, mutant: drop the `.frame(minHeight:)` line;
+#   OnboardingStatementBeatsPinTests.testPathCellInterCellGapIsNotDoubleNudged
+#   — TithePathCell.Metrics.gap 14->9, mutant: revert to 14;
+#   TithePrimitivesPinTests.{testTabBarStyleGeometryDiffersFromCommitFlow,
+#   .testTabBarStandardInactiveOpacityIsNotTheCommitFlowValue,
+#   .testTabBarStandardBackgroundOpacityAndToken,
+#   .testTabBarStandardLabelTrackingIsMeasuredNotThePreRedesignValue} +
+#   HomeScreensPinTests.{testHomeScreenNowRendersTheStandardTabBar,
+#   .testCommitFlowHomeScreensDoNotAdoptTheStandardStyle} — TitheTabBar
+#   `.standard` variant + wiring into `RedesignHomeScreen` (which called no
+#   `TitheTabBar` at all before this fix), mutant: swap `.standard` for
+#   `.commitFlow` in the call site;
+#   TithePrimitivesPinTests.testMicroLabelStrongDarkTonePinsThe070Rung —
+#   `TitheMicroLabel.Tone.strongDark` (0.70), mutant: repoint to
+#   `TitheOpacity.soft`). All 5 mutants run and reverted this session,
+#   each killing exactly its own named pin and nothing else. xcresulttool
+#   test-results summary: 1533 total (1529 passed, 4 skipped, 0 failed).
+#   Floor 1521 -> 1533.
 # 2026-09-03 redesign Phase 5 (Home — 11 states): +27 net-new — 23 in
 #   TitheTests/RedesignHomeStateTests.swift (a table test over all 11
 #   `RedesignHomeState` cases plus the documented tie cases: a running
