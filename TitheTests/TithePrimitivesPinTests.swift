@@ -353,6 +353,85 @@ final class TithePrimitivesPinTests: XCTestCase {
         XCTAssertEqual(TitheTabBar.Metrics.standardLabelTracking, 1.92, accuracy: 0.0001)
     }
 
+    // MARK: - TitheTabBar `.standard` backdrop blur (scoped fix, 2026-09-03)
+    //
+    // `Tithe Tabs.dc.html:783`'s `isHome` tab bar carries `backdrop-filter:blur(14px)`
+    // UNDER its translucent fill; `.standard` previously rendered the tint alone (the gap
+    // named in `scoreboard-after-primitives.md`'s "Concerns" §1). No ViewInspector in this
+    // project (see `HomeScreensPinTests`'s own header comment), so this is the same
+    // comment-stripped source-scan technique used there, pinning `TitheTabBar.swift`'s
+    // `background` computed property directly. Named mutant: deleting the
+    // `Rectangle().fill(.ultraThinMaterial)` line (reverting to the tint-only fill) fails
+    // this test.
+
+    private enum PrimitivesSourceScanError: Error, CustomStringConvertible {
+        case rootNotFound(String)
+        var description: String {
+            switch self {
+            case .rootNotFound(let from): return "could not locate Tithe.xcodeproj walking up from \(from)"
+            }
+        }
+    }
+
+    private static func primitivesSourceFile(_ relativePath: String, from filePath: String = #filePath) throws -> String {
+        var directory = URL(fileURLWithPath: filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: directory.appendingPathComponent("Tithe.xcodeproj").path) {
+            let parent = directory.deletingLastPathComponent()
+            guard parent.path != directory.path else { throw PrimitivesSourceScanError.rootNotFound(filePath) }
+            directory = parent
+        }
+        return try String(contentsOf: directory.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    /// Mirrors `HomeScreensPinTests.codeOnly` exactly — strips `//` and `/* */` comments so
+    /// a scan for `.ultraThinMaterial` never false-positives on this very doc comment quoting it.
+    private static func primitivesCodeOnly(_ source: String) -> String {
+        var result = ""
+        var inBlockComment = false
+        for line in source.split(separator: "\n", omittingEmptySubsequences: false) {
+            if inBlockComment {
+                if let range = line.range(of: "*/") {
+                    result += line[range.upperBound...] + "\n"
+                    inBlockComment = false
+                }
+                continue
+            }
+            var working = String(line)
+            if let blockStart = working.range(of: "/*") {
+                if let blockEnd = working.range(of: "*/", range: blockStart.upperBound..<working.endIndex) {
+                    working.removeSubrange(blockStart.lowerBound..<blockEnd.upperBound)
+                } else {
+                    working = String(working[working.startIndex..<blockStart.lowerBound])
+                    inBlockComment = true
+                }
+            }
+            if let commentRange = working.range(of: "//") {
+                working = String(working[working.startIndex..<commentRange.lowerBound])
+            }
+            result += working + "\n"
+        }
+        return result
+    }
+
+    func testTabBarStandardBackgroundCarriesBlurUnlessReduceTransparency() throws {
+        let raw = try Self.primitivesSourceFile("Tithe/Components/Redesign/TitheTabBar.swift")
+        let source = Self.primitivesCodeOnly(raw)
+        guard let bgStart = source.range(of: "private var background: some View {"),
+              let bgEnd = source.range(of: "private func tabItem(") else {
+            XCTFail("could not locate TitheTabBar's `background` computed property")
+            return
+        }
+        let backgroundBody = source[bgStart.upperBound..<bgEnd.lowerBound]
+        XCTAssertTrue(
+            backgroundBody.contains(".ultraThinMaterial"),
+            "`.standard`'s background must layer a blur material under its translucent tint"
+        )
+        XCTAssertTrue(
+            backgroundBody.contains("reduceTransparency"),
+            "`.standard`'s blur must fall back to an opaque fill when Reduce Transparency is on"
+        )
+    }
+
     // MARK: - Style equality sanity (guards the mutant-target Equatable conformance)
 
     func testShapeKindEquatableDistinguishesCapsuleFromRoundedRect() {

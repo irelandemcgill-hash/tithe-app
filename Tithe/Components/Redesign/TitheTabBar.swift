@@ -113,6 +113,10 @@ struct TitheTabBar: View {
     let active: Tab
     var style: Style = .commitFlow
 
+    /// Reduce Transparency: `.standard`'s blur (added below) falls back to an
+    /// opaque fill when this is on, per this file's own `background` comment.
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 0) {
@@ -154,7 +158,45 @@ struct TitheTabBar: View {
         case .commitFlow:
             TitheDark.ground
         case .standard:
-            TitheDark.tabBarStandard.opacity(Metrics.standardBackgroundOpacity)
+            // 2026-09-03 (scoped fix, `scoreboard-after-primitives.md`
+            // "Concerns" §1): `Tithe Tabs.dc.html:783`'s `isHome` tab bar
+            // carries `backdrop-filter:blur(14px)` UNDER its translucent
+            // `rgba(24,17,14,0.86)` fill (`TitheDark.tabBarStandard.opacity
+            // (standardBackgroundOpacity)` below) — `.standard` had the
+            // tint alone, no blur, the exact gap that same section named
+            // and left unimplemented pending a named mechanism. The
+            // mechanism is now this comment's own citation.
+            //
+            // FIDELITY TRADE-OFF (documented, not silently approximated):
+            // `.ultraThinMaterial` is a system vibrancy/blur material, not
+            // a literal 14pt-radius Gaussian blur of the layer behind this
+            // bar — SwiftUI exposes no arbitrary-radius backdrop-blur
+            // modifier for a plain overlay view (a `UIVisualEffectView`
+            // representable would have the same limitation: UIKit's own
+            // blur styles are named intensities, not a `px` radius either).
+            // The shipped, pre-redesign `TitheTabBar`-equivalent bar in
+            // `TitheTabsTheme.swift` (`makeTabBarAppearance()`) hits this
+            // identical wall and documents it the same way: "the exact
+            // blur radius — `.systemChromeMaterial` is UIKit's, not 14px."
+            // `.ultraThinMaterial` is chosen as the closest system
+            // intensity to a thin 14pt blur (over `.thinMaterial`/
+            // `.regularMaterial`, both visibly heavier in a side-by-side
+            // simulator check this round). The tint is layered OVER the
+            // material below, matching the source's own recipe order
+            // (blur first, translucent color second) rather than
+            // replacing it.
+            //
+            // Reduce Transparency falls back to an opaque fill — no
+            // material, no translucency — so a member who has that setting
+            // on never gets scrolled content swimming through the bar.
+            if reduceTransparency {
+                TitheDark.tabBarStandard
+            } else {
+                ZStack {
+                    Rectangle().fill(.ultraThinMaterial)
+                    TitheDark.tabBarStandard.opacity(Metrics.standardBackgroundOpacity)
+                }
+            }
         }
     }
 
