@@ -75,6 +75,7 @@ struct ObPendingScreen: View {
                 TithePillButton(Copy.doneCTA) {}
             }
             .padding(.horizontal, Metrics.gutter)
+            .padding(.bottom, Metrics.bottomInset)
         }
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
@@ -103,18 +104,37 @@ struct ObPendingScreen: View {
     }
 
     private enum Metrics {
-        /// `Tithe Commit Flow.dc.html:272-273`: the container is
-        /// `position:absolute;top:56px;bottom:0`, then a `height:76px`
-        /// spacer. A pixel measurement (the Done pill's own blue-fill top
-        /// edge, iteration 1: ref 90.5% of frame height, shot 93.4% — only
-        /// a ~2.6pt-at-874 gap, shot already slightly LOWER) shows adding
-        /// the container's own 56pt would move content the WRONG direction
-        /// — this file's own `Spacer(minLength: 0)`-then-CTA-at-bottom
-        /// pattern already self-corrects most of that offset (unlike
-        /// `RedesignHomeScreen`'s fixed-472pt-region bug, a different
-        /// failure mode). Left at 76 per the measurement, not the naive
-        /// "always add the container offset" fix.
-        static let topPadding: CGFloat = 76
+        /// 2026-09-03 DATED CORRECTION (fix6 geometry round). The comment
+        /// that stood here argued `topPadding` should stay at 76 and that
+        /// the CTA needed no bottom inset, from an "iteration 1" percent-of-
+        /// frame-height eyeball of the Done pill. Both halves were wrong,
+        /// and a real pixel measurement settles it. Measured with PIL on
+        /// `reference/obPending.png` (804x1750px @2x) against
+        /// `build/shots/obPending.png` (1206x2622px @3x), both normalised to
+        /// pt: the eyebrow's own gold (`#E3C87E`) ink started at 136.50pt in
+        /// the reference and 79.33pt in the build (57pt too high), and the
+        /// Done pill's skye (`#A8C8E6`) fill ended 25.50pt above the frame
+        /// bottom in the reference and 0.33pt above it in the build (24pt
+        /// too low — the pill hugged the frame edge). The markup says the
+        /// same thing directly, and it is the markup these two constants now
+        /// cite, not a percentage.
+        ///
+        /// `Tithe Commit Flow.dc.html:272` — the `isMoved` content container
+        /// is `position:absolute;left:0;right:0;top:56px;bottom:0;
+        /// padding:0 26px 26px`.
+        static let containerTop: CGFloat = 56
+        /// `Tithe Commit Flow.dc.html:273` — that container's FIRST child,
+        /// a bare `<div style="height:76px"></div>` spacer sitting above the
+        /// eyebrow. The eyebrow's own box therefore starts at 56 + 76 = 132pt
+        /// from the frame top; the two constants are kept separate because
+        /// they are two distinct values in the source, not one number.
+        static let eyebrowSpacer: CGFloat = 76
+        static let topPadding: CGFloat = containerTop + eyebrowSpacer
+        /// The `26px` bottom half of that container's own `padding:0 26px
+        /// 26px` — absent before this fix, which is why the Done pill sat
+        /// flush against the frame's bottom edge.
+        static let bottomInset: CGFloat = 26
+        /// The `26px` horizontal half of the same `padding` declaration.
         static let gutter: CGFloat = 26
     }
 }

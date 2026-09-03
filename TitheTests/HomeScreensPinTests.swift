@@ -226,4 +226,29 @@ final class HomeScreensPinTests: XCTestCase {
         let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/HomeScreen.swift"))
         XCTAssertTrue(code.contains(#"static let failureHeadline = "Screen Time\naccess is off.""#))
     }
+
+    // MARK: - fix6 geometry round (2026-09-03)
+    /// `Tithe Commit Flow.dc.html:272-273`: the `isMoved` content container is
+    /// `position:absolute;left:0;right:0;top:56px;bottom:0;padding:0 26px 26px` and its
+    /// first child is a bare `<div style="height:76px"></div>` — so the eyebrow's own box
+    /// starts at 56 + 76 = 132pt from the frame top, and the Done pill's bottom edge sits
+    /// 26pt above the frame bottom. The build had `topPadding = 76` (the spacer alone) and
+    /// no bottom inset at all. Measured with PIL on `reference/obPending.png` (804x1750px
+    /// @2x) vs `build/shots/obPending.png` (1206x2622px @3x), normalised to pt: the
+    /// eyebrow's gold (`#E3C87E`) ink started at 136.50pt in the reference and 79.33pt in
+    /// the build; the pill's skye (`#A8C8E6`) fill ended 25.50pt above the frame bottom in
+    /// the reference and 0.33pt above it in the build. Named mutant targets: collapsing
+    /// `topPadding` back to a bare `76`, or dropping the `.padding(.bottom,
+    /// Metrics.bottomInset)`, each fails this.
+    func testObPendingContentGeometryMatchesTheCommitFlowContainer() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
+        XCTAssertTrue(code.contains("static let containerTop: CGFloat = 56"))
+        XCTAssertTrue(code.contains("static let eyebrowSpacer: CGFloat = 76"))
+        XCTAssertTrue(
+            code.contains("static let topPadding: CGFloat = containerTop + eyebrowSpacer"),
+            "topPadding must be derived from the container offset plus the spacer, not a single literal"
+        )
+        XCTAssertTrue(code.contains("static let bottomInset: CGFloat = 26"))
+        XCTAssertTrue(code.contains(".padding(.bottom, Metrics.bottomInset)"))
+    }
 }
