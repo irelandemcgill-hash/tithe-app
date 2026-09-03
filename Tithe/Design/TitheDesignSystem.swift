@@ -925,6 +925,152 @@ struct TitheTypography {
         static let homeIdleHeadline: CGFloat = -1.52   // 40 × -0.038
     }
 
+    // MARK: - Line boxes — 02-TOKENS §3 "Line" column (Sept 2026)
+    //
+    // WHY THIS EXISTS. The prototypes set `line-height` per role; CoreText lays
+    // every line of Neue Haas Grotesk Display Pro at ≈1.0em regardless. So a
+    // build that carries only the SIZE is short by `(lineHeight − 1) × size` per
+    // line on every 1.02–1.50 role, and TALL by `(1 − 0.92) × size` on the 0.92
+    // hero figures — the sign flip that makes bottom-anchored blocks sit low.
+    // Named in `fix6-geometry-report.md` §Mechanism 4, re-measured in Phase 5,
+    // corroborated three more times with sign-correct predictions in
+    // `phase6-report.md` §6.3. This is the design-system decision those three
+    // rounds deferred: ONE house treatment, applied at every call site, rather
+    // than per-screen `.lineSpacing()` nudges.
+    //
+    // This is NOT a design change. Every value below is `size × lineHeight`
+    // where both come from `02-TOKENS.md` §3's own table (or, for the five
+    // roles §3 does not enumerate, from the prototype line cited on the case).
+    // No size is minted, no tracking / weight / colour is touched.
+    enum LineBox: String, CaseIterable {
+        // --- 02-TOKENS §3 table rows, in the table's own order ---
+        /// Amount hero (`$25`, `1,500`) — Bold 88 / 0.92.
+        case amountFigure
+        /// Clock hero (remaining time) — Bold 76 / 0.92.
+        case clockFigure
+        /// Figure / carried hero — Bold 68 / 0.92.
+        case heroFigure
+        /// Deal money value — Bold 54 / 1.22. §3 gives no token ("inline on
+        /// `dealCells`"); the box is named here so the call site has one.
+        case dealMoneyValue
+        /// Display headline — Bold 44 / 1.02.
+        case displayHeadline
+        /// Statement headline — Bold 38 / 1.02.
+        case statementHeadline
+        /// Title headline — Bold 34 / 1.10.
+        case headlineBold
+        /// Card price / deck value — Bold 26 / 1.16.
+        case priceFigure
+        /// Clock cell value — Medium 24 / 1.16.
+        case cellFigure
+        /// Block / path title — Bold 22 / 1.24.
+        case blockTitle
+        /// Step text, deal sentence — Medium 20–21 / 1.24. The token fixes 20,
+        /// so this box does too (see `stepBody`'s own doc comment).
+        case stepBody
+        /// Sub / supporting sentence — Roman 19 / 1.45.
+        case subLarge
+        /// The same role on statement screens, where §3's Line column reads
+        /// "1.45 (1.5 statement)" — Roman 19 / 1.50.
+        case subLargeStatement
+        /// Choice name, settle title — Medium 19 / 1.32.
+        case labelLarge
+        /// Terms value — Medium 18 / 1.32.
+        case labelMedium
+        /// Record cell label — Roman 17 / 1.32.
+        case bodyMedium
+        /// Secondary CTA, choice line — Roman 16 / 1.45.
+        case bodySmall
+        /// Footnote, caption, note, pill label — Roman 14 / 1.40.
+        case subtitleSmall
+        /// Micro label — eyebrow, figure label, terms key — Futura 11 / 1.20.
+        case microLabel
+        /// Micro label — record cell value — Futura 12 / 1.20.
+        case microValue
+        /// CTA label — Bold 17 / 1.20.
+        case ctaLabel
+
+        // --- Roles later phases read off the markup; NOT in §3's table. Each
+        // carries the prototype declaration it was read from, same standard the
+        // font tokens above already hold themselves to. ---
+
+        /// Home's Commit-Flow hero headline — Bold 42 / 1.02
+        /// (`Tithe Commit Flow.dc.html`: `font-size:42px;line-height:1.02`).
+        case homeCommitHero
+        /// The record-sheet reclaimed figure and Clarity's total — Bold 54 /
+        /// **0.92** (`Tithe Commit Flow.dc.html`:
+        /// `font-size:54px;line-height:0.92`). NOTE this is a different role
+        /// from §3's "Deal money value", which is also 54pt but 1.22 — two 54pt
+        /// roles with two different line boxes, which is exactly why they are
+        /// two cases here.
+        case recordFigure
+        /// Home's Act I date line — Medium 14 / 1.40
+        /// (`Tithe Commit Flow.dc.html`: `font-size:14px;line-height:1.4`).
+        case homeDateLabel
+        /// The 30px Bold headline shared by `homeActive`/`homeSoon`/
+        /// `homeUnreadable` — Bold 30 / 1.10 (`Tithe Tabs.dc.html`:
+        /// `font-size:30px;line-height:1.1`).
+        case homeTitleHeadline
+        /// The 40px Bold headline `hsIdle`/`hsEmpty` share — Bold 40 / 1.02
+        /// (`Tithe Tabs.dc.html`: `font-size:40px;line-height:1.02`).
+        case homeIdleHeadline
+
+        /// The role's point size — the same number its `Font` token carries.
+        var size: CGFloat {
+            switch self {
+            case .amountFigure: return 88
+            case .clockFigure: return 76
+            case .heroFigure: return 68
+            case .dealMoneyValue, .recordFigure: return 54
+            case .displayHeadline: return 44
+            case .homeCommitHero: return 42
+            case .homeIdleHeadline: return 40
+            case .statementHeadline: return 38
+            case .headlineBold: return 34
+            case .homeTitleHeadline: return 30
+            case .priceFigure: return 26
+            case .cellFigure: return 24
+            case .blockTitle: return 22
+            case .stepBody: return 20
+            case .subLarge, .subLargeStatement, .labelLarge: return 19
+            case .labelMedium: return 18
+            case .bodyMedium, .ctaLabel: return 17
+            case .bodySmall: return 16
+            case .subtitleSmall, .homeDateLabel: return 14
+            case .microValue: return 12
+            case .microLabel: return 11
+            }
+        }
+
+        /// The prototype's `line-height` multiplier for the role.
+        var lineHeight: CGFloat {
+            switch self {
+            case .amountFigure, .clockFigure, .heroFigure, .recordFigure: return 0.92
+            case .displayHeadline, .statementHeadline, .homeCommitHero, .homeIdleHeadline: return 1.02
+            case .headlineBold, .homeTitleHeadline: return 1.10
+            case .priceFigure, .cellFigure: return 1.16
+            case .dealMoneyValue: return 1.22
+            case .blockTitle, .stepBody: return 1.24
+            case .microLabel, .microValue, .ctaLabel: return 1.20
+            case .labelLarge, .labelMedium, .bodyMedium: return 1.32
+            case .subtitleSmall, .homeDateLabel: return 1.40
+            case .subLarge, .bodySmall: return 1.45
+            case .subLargeStatement: return 1.50
+            }
+        }
+
+        /// The pt height ONE line of this role occupies in the prototype.
+        var height: CGFloat { size * lineHeight }
+
+        /// Leading to add so CoreText's ≈1.0em box grows to `height`. Zero for
+        /// the 0.92 roles — SwiftUI cannot SHRINK a line box, so those are
+        /// handled by a fixed frame instead (see `TitheLineBoxModifier`).
+        var extraLeading: CGFloat { max(0, height - size) }
+
+        /// True for the 0.92 hero figures, whose box is SHORTER than CoreText's.
+        var isCompressed: Bool { lineHeight < 1 }
+    }
+
     // MARK: - Token registry
     //
     // ⚠️ APPEND WHEN YOU ADD A TOKEN. The suite walks these arrays to prove no
@@ -1493,6 +1639,71 @@ enum TitheType {
         if hours == 0 { return "\(minutes)m" }
         if minutes == 0 { return "\(hours)h" }
         return "\(hours)h \(minutes)m"
+    }
+}
+
+// MARK: - Line-box treatment (Sept 2026) — the house answer to 02-TOKENS §3's
+// "Line" column. One modifier, applied at every redesign `Text` call site.
+//
+// THE ARITHMETIC, so a reader can check it rather than trust it. Write S for the
+// role's point size, H for its `line-height`, L = (H − 1)·S for the leading the
+// prototype has and CoreText does not.
+//
+//   * H ≥ 1 (every body/headline rung). `.lineSpacing(L)` inserts L BETWEEN
+//     wrapped lines — and only between them, which is why three earlier rounds
+//     measured it as a no-op on single-line `Text`. An N-line block therefore
+//     comes out N·S + (N−1)·L, still one L short of the prototype's N·S·H.
+//     Adding `.padding(.vertical, L/2)` closes it for EVERY N at once:
+//         N·S + (N−1)·L + 2·(L/2) = N·(S + L) = N·S·H     ✓ exact, any N
+//     and it puts the glyphs where CSS puts them, because CSS `line-height`
+//     splits its extra space half above and half below each line (half-leading).
+//     Line i's glyph top lands at L/2 + i·S·H, which is the CSS position exactly.
+//     The `minHeight` on top of that is the per-line floor: a block never
+//     reports less than `lines × S × H`, whatever the text does.
+//
+//   * H < 1 (the 0.92 hero figures: 88 / 76 / 68 / 54). SwiftUI cannot shrink a
+//     line box — `.lineSpacing` has no negative meaning — so the box is imposed
+//     from outside as a FIXED frame of S·H per line with the glyphs vertically
+//     centred, which is again what CSS's negative half-leading does. The glyphs
+//     overflow the frame by (1 − H)·S/2 top and bottom; nothing clips them
+//     (no `.clipped()` here, and none may be added downstream), and
+//     `.fixedSize(horizontal: false, vertical: true)` stops the smaller frame
+//     from being read back as a compression/truncation proposal.
+//     This sign is the one that matters most: `phase6-report.md` §6.3 measured
+//     `commitUnlock`'s 68pt figure rendering 4.9pt TALL against a predicted 5.4,
+//     which is why bottom-anchored blocks below a hero read ≈9pt low.
+private struct TitheLineBoxModifier: ViewModifier {
+    let box: TitheTypography.LineBox
+    let lines: Int
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if box.isCompressed {
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(height: box.height * CGFloat(lines), alignment: .center)
+        } else {
+            content
+                .lineSpacing(box.extraLeading)
+                .padding(.vertical, box.extraLeading / 2)
+                .frame(minHeight: box.height * CGFloat(lines), alignment: .center)
+        }
+    }
+}
+
+extension View {
+    /// Gives a `Text` the prototype's line box for its type role: exactly
+    /// `lines × size × lineHeight` pt, with the glyphs where CSS's half-leading
+    /// puts them. Apply it directly after the `.font(TitheTypography.<role>)`
+    /// it matches; it replaces every ad-hoc `.lineSpacing(...)` /
+    /// `.frame(minHeight:)` nudge earlier rounds used for the same purpose.
+    ///
+    /// `lines` sets the per-line floor (and, for the 0.92 hero figures, the
+    /// fixed height). Leave it at 1 for text that wraps freely — the treatment
+    /// is exact for any line count on those roles; set it only where a fixed
+    /// reserved height is the point.
+    func titheLineBox(_ box: TitheTypography.LineBox, lines: Int = 1) -> some View {
+        modifier(TitheLineBoxModifier(box: box, lines: lines))
     }
 }
 

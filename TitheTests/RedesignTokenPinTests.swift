@@ -200,4 +200,165 @@ final class RedesignTokenPinTests: XCTestCase {
     func testFrozenTitheTypeStillResolvesToHelveticaNeue() {
         XCTAssertEqual(TitheType.Face.regular, "HelveticaNeue")
     }
+
+    // MARK: - Line-box pins (§3, the "Line" column)
+
+    /// `02-TOKENS.md` §3's table, transcribed VERBATIM — role name, size, and
+    /// the Line column, in the table's own top-to-bottom order — plus the five
+    /// roles §3 does not enumerate, each carrying the prototype declaration it
+    /// was read off. The table lives here, in the test, so the pin is a
+    /// transcription of the spec and not a restatement of the implementation.
+    ///
+    /// §3's "Sub / supporting sentence" row reads `1.45 (1.5 statement)`, i.e.
+    /// ONE role with two line boxes — both rows below.
+    private static let lineBoxTable: [(box: TitheTypography.LineBox, size: CGFloat, line: CGFloat)] = [
+        // --- 02-TOKENS §3 ---
+        (.amountFigure,       88, 0.92),   // Amount hero ($25, 1,500)
+        (.clockFigure,        76, 0.92),   // Clock hero (remaining time)
+        (.heroFigure,         68, 0.92),   // Figure / carried hero
+        (.dealMoneyValue,     54, 1.22),   // Deal money value
+        (.displayHeadline,    44, 1.02),   // Display headline
+        (.statementHeadline,  38, 1.02),   // Statement headline
+        (.headlineBold,       34, 1.10),   // Title headline
+        (.priceFigure,        26, 1.16),   // Card price / deck value
+        (.cellFigure,         24, 1.16),   // Clock cell value
+        (.blockTitle,         22, 1.24),   // Block / path title
+        (.stepBody,           20, 1.24),   // Step text, deal sentence (20-21)
+        (.subLarge,           19, 1.45),   // Sub / supporting sentence
+        (.subLargeStatement,  19, 1.50),   // ...the same row's "(1.5 statement)"
+        (.labelLarge,         19, 1.32),   // Choice name, settle title
+        (.labelMedium,        18, 1.32),   // Terms value
+        (.bodyMedium,         17, 1.32),   // Record cell label
+        (.bodySmall,          16, 1.45),   // Secondary CTA, choice line
+        (.subtitleSmall,      14, 1.40),   // Footnote, caption, note, pill label
+        (.microLabel,         11, 1.20),   // Micro label — eyebrow
+        (.microValue,         12, 1.20),   // Micro label — record cell value
+        (.ctaLabel,           17, 1.20),   // CTA label
+        // --- read off the markup by later phases; not in §3's table ---
+        (.homeCommitHero,     42, 1.02),   // Tithe Commit Flow.dc.html
+        (.recordFigure,       54, 0.92),   // Tithe Commit Flow.dc.html
+        (.homeDateLabel,      14, 1.40),   // Tithe Commit Flow.dc.html
+        (.homeTitleHeadline,  30, 1.10),   // Tithe Tabs.dc.html
+        (.homeIdleHeadline,   40, 1.02),   // Tithe Tabs.dc.html
+    ]
+
+    /// One assertion per role: the line box IS `size × line-height` from the
+    /// table above, and the size/line-height the enum reports are the table's.
+    func testEveryLineBoxEqualsItsSizeTimesTheTableLineHeight() {
+        for row in Self.lineBoxTable {
+            XCTAssertEqual(row.box.size, row.size, accuracy: 0.0001,
+                           "\(row.box.rawValue) size")
+            XCTAssertEqual(row.box.lineHeight, row.line, accuracy: 0.0001,
+                           "\(row.box.rawValue) line-height")
+            XCTAssertEqual(row.box.height, row.size * row.line, accuracy: 0.0001,
+                           "\(row.box.rawValue) line box")
+        }
+    }
+
+    /// The table must cover the enum exactly — a role added without a table row
+    /// (or a row for a role that no longer exists) fails here rather than
+    /// silently escaping the pin above. Same adjacency guard the token registry
+    /// uses, and the same honest residual: it proves coverage, not correctness
+    /// of a value nobody transcribed.
+    /// (Written this way deliberately: an earlier draft compared `rawValue`
+    /// SETS on both sides, which made the assertion self-referential — a
+    /// renamed raw value moved both sides together and the mutant survived.
+    /// Comparing the cases themselves, and asserting the row count, is what
+    /// actually catches a case added without a table row.)
+    func testLineBoxTableCoversExactlyTheLineBoxEnum() {
+        let listed = Set(Self.lineBoxTable.map(\.box))
+        for box in TitheTypography.LineBox.allCases {
+            XCTAssertTrue(listed.contains(box),
+                          "LineBox.\(box.rawValue) has no row in the 02-TOKENS §3 transcription")
+        }
+        XCTAssertEqual(Self.lineBoxTable.count, TitheTypography.LineBox.allCases.count,
+                       "table rows and enum cases must be 1:1 — no duplicates, no orphans")
+    }
+
+    /// The 0.92 roles are the sign flip — their box is SHORTER than CoreText's
+    /// ≈1.0em, which is why they cannot be fixed with leading and get a fixed
+    /// frame instead. Pinned by name so a future edit cannot quietly move a
+    /// role across the boundary.
+    func testOnlyTheHeroFiguresCarryACompressedLineBox() {
+        let compressed = TitheTypography.LineBox.allCases.filter(\.isCompressed).map(\.rawValue)
+        XCTAssertEqual(Set(compressed),
+                       ["amountFigure", "clockFigure", "heroFigure", "recordFigure"])
+        for box in TitheTypography.LineBox.allCases where box.isCompressed {
+            XCTAssertEqual(box.extraLeading, 0, "\(box.rawValue) must add no leading")
+        }
+    }
+
+    // MARK: - Line-box rendering pin (hosted-view layout)
+
+    /// Measures a real `Text` through `UIHostingController`, the same way the
+    /// tab-shell accessibility suite hosts the real shell.
+    private func measuredHeight<V: View>(_ view: V, width: CGFloat) -> CGFloat {
+        let host = UIHostingController(rootView: view)
+        host.view.backgroundColor = .clear
+        return host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+    }
+
+    /// THE rendering pin. A two-line statement headline must occupy exactly
+    /// `2 × 38 × 1.02 = 77.52pt`.
+    ///
+    /// The baseline assertion in the same test is the empirical proof of the
+    /// mechanism this whole treatment exists for: the SAME two lines WITHOUT
+    /// the modifier measure ≈ `2 × 38` (CoreText's ≈1.0em box), i.e. the
+    /// prototype's leading is simply absent. If that ever stops being true the
+    /// treatment is fixing a problem that no longer exists, and this test says
+    /// so instead of silently over-padding.
+    func testTwoLineStatementHeadlineOccupiesTheProtoypesLineBox() {
+        let expected = 2 * TitheTypography.LineBox.statementHeadline.height // 77.52
+        XCTAssertEqual(expected, 77.52, accuracy: 0.0001)
+
+        let plain = Text("Alpha\nBravo")
+            .font(TitheTypography.statementHeadline)
+            .tracking(TitheTypography.RedesignTracking.statementHeadline)
+        let boxed = Text("Alpha\nBravo")
+            .font(TitheTypography.statementHeadline)
+            .tracking(TitheTypography.RedesignTracking.statementHeadline)
+            .titheLineBox(.statementHeadline)
+
+        let plainHeight = measuredHeight(plain, width: 360)
+        let boxedHeight = measuredHeight(boxed, width: 360)
+
+        // CoreText's own box: two lines at ≈1.0em, i.e. ≈76pt, NOT 77.52.
+        XCTAssertEqual(plainHeight, 2 * 38, accuracy: 2.0,
+                       "CoreText's unstyled two-line box should still be ≈2×38pt")
+        XCTAssertEqual(boxedHeight, expected, accuracy: 0.5,
+                       "two-line statement headline must occupy 2 × 38 × 1.02 pt")
+        XCTAssertGreaterThan(boxedHeight, plainHeight,
+                             ".lineSpacing must actually apply to multi-line Text")
+    }
+
+    /// Soft-wrapped (not hard-broken) multi-line text gets the same box — the
+    /// case the screens actually hit. Width is chosen so the string wraps; the
+    /// line count is asserted through the unstyled baseline rather than assumed.
+    func testSoftWrappedTwoLineSubLargeOccupiesTheProtoypesLineBox() {
+        let string = "This supporting sentence is long enough to wrap onto a second line."
+        let width: CGFloat = 320
+        let plain = Text(string).font(TitheTypography.subLarge).lineLimit(2)
+        let boxed = Text(string).font(TitheTypography.subLarge).lineLimit(2)
+            .titheLineBox(.subLarge)
+
+        XCTAssertEqual(measuredHeight(plain, width: width), 2 * 19, accuracy: 2.0,
+                       "baseline must be exactly two CoreText lines for this pin to mean anything")
+        XCTAssertEqual(measuredHeight(boxed, width: width),
+                       2 * TitheTypography.LineBox.subLarge.height, accuracy: 0.5)
+    }
+
+    /// The compressed side: a 0.92 hero figure must occupy `68 × 0.92 =
+    /// 62.56pt`, SHORTER than the ≈68pt CoreText gives it. This is the sign
+    /// flip `phase6-report.md` §6.3 measured on `commitUnlock`.
+    func testHeroFigureOccupiesTheCompressedLineBox() {
+        let figure = Text("42h 18m")
+            .font(TitheTypography.heroFigure)
+            .monospacedDigit()
+        let plainHeight = measuredHeight(figure, width: 360)
+        let boxedHeight = measuredHeight(figure.titheLineBox(.heroFigure), width: 360)
+
+        XCTAssertEqual(boxedHeight, 68 * 0.92, accuracy: 0.5)
+        XCTAssertLessThan(boxedHeight, plainHeight,
+                          "the 0.92 box must be SHORTER than CoreText's own")
+    }
 }
