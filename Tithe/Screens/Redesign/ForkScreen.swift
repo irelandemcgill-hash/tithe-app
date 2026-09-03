@@ -44,15 +44,15 @@ struct ForkScreen: View {
                         Text(Copy.headline)
                             .font(TitheTypography.statementHeadline)
                             .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                            .lineSpacing(Metrics.headlineLineSpacing)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.statementHeadline)
                         Text(Copy.sub)
                             .font(TitheTypography.subLarge)
                             .tracking(TitheTypography.RedesignTracking.subLarge)
-                            .lineSpacing(Metrics.subLineSpacing)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                            .titheLineBox(.subLarge) // `subLead: stmt ? '1.5' : '1.45'` (`Tithe Prototype.dc.html:868`); `case 'fork'` sets no `statement` flag
                     }
                     pathCells
                     TithePillButton(Copy.cta, enabled: selection != nil) {
@@ -91,10 +91,12 @@ struct ForkScreen: View {
     }
 
     private enum Metrics {
-        static let gap: CGFloat = 30 // row override (literal spec value 24); measured nudge (see this file's own header note)
-        static let headGap: CGFloat = 20 // measured nudge (literal spec value 16)
-        static let headlineLineSpacing: CGFloat = 1
-        static let subLineSpacing: CGFloat = 6
+        static let gap: CGFloat = 24 // `Tithe Prototype.dc.html` `case 'fork'`: `gap: '24px'`.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
+        static let headGap: CGFloat = 11 // `headGap: stmt ? '16px' : '11px'` (`Tithe Prototype.dc.html:870`) and `case 'fork'` sets NO `statement` flag, so fork is the non-statement branch — 11, not the 16 the earlier comment assumed.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
     }
 }
 

@@ -39,6 +39,7 @@ struct AuditRatingsScreen: View {
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .multilineTextAlignment(.leading)
                         .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.headlineBold)
                     TitheRateRows(rows: rows) { platform, value in
                         ratings[platform] = value
                     }

@@ -24,9 +24,9 @@ struct ThesisScreen: View {
                     Text(Copy.headline)
                         .font(TitheTypography.statementHeadline)
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .lineSpacing(Metrics.headlineLineSpacing)
                         .multilineTextAlignment(.leading)
                         .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.statementHeadline)
                     TithePillButton(Copy.cta, action: primaryAction)
                 }
             }
@@ -47,8 +47,10 @@ struct ThesisScreen: View {
     // its own iteration trail).
     private enum Metrics {
         static let gap: CGFloat = 30 // literal spec value — measured (iteration 3→4): the +6 nudge applied to the multi-element screens OVERSHOT here (single headline+CTA, only one gap) and made the diff worse (2.01%→3.05%); reverted to the literal value for this screen's own two-element shape.
-        static let headlineLineSpacing: CGFloat = 1 // 38pt/1.02 — bundled-font leading nudge,
-        // same small correction class Phase 1's gateScreenTime measured for the same font rung.
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
     }
 }
 

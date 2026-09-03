@@ -129,6 +129,7 @@ struct PermissionsScreen: View {
                     }
                     .font(TitheTypography.bodyMedium)
                     .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.faint))
+                    .titheLineBox(.bodyMedium)
                     .frame(height: Metrics.tapTarget)
                     .padding(.horizontal, 12)
                 }
@@ -153,11 +154,13 @@ struct PermissionsScreen: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: Metrics.headlineMaxWidth)
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.headlineBold)
             Text(stepCopy.sub)
                 .font(TitheTypography.bodyMedium)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: Metrics.subMaxWidth)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .titheLineBox(.bodyMedium)
         }
         .frame(maxWidth: .infinity)
     }
@@ -269,6 +272,7 @@ struct PermissionsScreen: View {
                 .font(TitheTypography.subtitleSmall)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(TitheColors.flowCream.opacity(0.72))
+                .titheLineBox(.subtitleSmall)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -283,6 +287,7 @@ struct PermissionsScreen: View {
                     Text(row.name)
                         .font(TitheTypography.bodyMedium)
                         .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.bodyMedium)
                     Spacer()
                     Text(row.state)
                         .font(.system(size: 12, weight: .medium))
@@ -307,6 +312,7 @@ struct PermissionsScreen: View {
                     .font(TitheTypography.subtitleSmall)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                    .titheLineBox(.subtitleSmall)
             }
             primaryButton
             if let secondaryLabel = stepCopy.secondary {
@@ -314,6 +320,7 @@ struct PermissionsScreen: View {
                     Text(secondaryLabel)
                         .font(TitheTypography.bodySmall)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                        .titheLineBox(.bodySmall)
                         .frame(height: 44)
                         .padding(.horizontal, 18)
                 }
@@ -333,6 +340,7 @@ struct PermissionsScreen: View {
                 .font(TitheTypography.ctaLabel)
                 .tracking(TitheTypography.RedesignTracking.ctaLabel)
                 .foregroundStyle(step == .done ? TitheColors.espressoDeep : TitheColors.inkLightMode)
+                .titheLineBox(.ctaLabel)
                 .frame(maxWidth: .infinity)
                 .frame(height: 58)
                 .background(step == .done ? TitheColors.flowCreamDark : TitheColors.skye)

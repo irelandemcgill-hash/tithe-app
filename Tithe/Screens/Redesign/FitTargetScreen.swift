@@ -68,11 +68,13 @@ struct FitTargetScreen: View {
                 .tracking(TitheTypography.RedesignTracking.headlineBold)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(TitheColors.creamInk)
+                .titheLineBox(.headlineBold)
             Text(Copy.sub)
                 .font(TitheTypography.subLarge)
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .titheLineBox(.subLarge)
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, Metrics.gap) // screen-level content gap before the amount block

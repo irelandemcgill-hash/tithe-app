@@ -48,8 +48,8 @@ struct PaywallScreen: View {
                     Text(Copy.headline)
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
-                        .lineSpacing(Metrics.headlineLineSpacing)
                         .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.headlineBold)
                     TithePlansBlock(plans: RedesignPlan.allCases, selection: $selection, priceLabel: priceLabel)
                     // "footnoteTight: true" (`Tithe Prototype.dc.html:1262`) — margin-top 0,
                     // sits directly under the plans block rather than being pushed to the
@@ -60,6 +60,7 @@ struct PaywallScreen: View {
                     Text(footnote)
                         .font(TitheTypography.subtitleSmall)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                        .titheLineBox(.subtitleSmall)
                 }
             }
             TitheOnboardingSpineChrome(index: nil, backAction: backAction)
@@ -103,20 +104,10 @@ struct PaywallScreen: View {
     private enum Metrics {
         static let gap: CGFloat = 20 // row override — matches CharityPickerScreen's own
         // "headline-to-block" gap precedent for a `04-*.md` row that names "gap 20"
-        /// MEASURED CORRECTION (iteration 2→3): this screen's headline is the first
-        /// two-line `headlineBold` wrap this program has built against a reference (every
-        /// prior dense-gutter screen's own headline is one line) — `compare.mjs` iteration 2
-        /// still showed the whole plans block sitting ~17pt higher than the reference after
-        /// the card-height fix landed; row-band scan isolated the remaining offset to the
-        /// headline's own two-line height, the same cross-renderer leading class
-        /// `ThesisScreen`/`ProblemScreen` already nudge for their own (single-line-of-wrapped)
-        /// statement headlines.
-        /// Iteration 3→4: row-band scan (`compare.mjs` transitions on the plans-card region)
-        /// showed the 2-line headline's own height still 15pt short of the reference after the
-        /// first +2 nudge (measured, linear: +2pt of `lineSpacing` moved the card top exactly
-        /// +2pt, confirming this is the single lever for a 2-line headline's one internal gap)
-        /// — widened directly by the remaining measured deficit rather than guessed again.
-        static let headlineLineSpacing: CGFloat = 17
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
     }
 }
 

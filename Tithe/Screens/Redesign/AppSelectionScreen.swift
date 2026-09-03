@@ -55,6 +55,7 @@ struct AppSelectionScreen: View {
                     Text(footnoteLabel)
                         .font(TitheTypography.subtitleSmall)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                        .titheLineBox(.subtitleSmall)
                 }
             }
             TitheOnboardingSpineChrome(index: 15, backAction: backAction)
@@ -79,10 +80,12 @@ struct AppSelectionScreen: View {
                 .font(TitheTypography.headlineBold)
                 .tracking(TitheTypography.RedesignTracking.headlineBold)
                 .foregroundStyle(TitheColors.creamInk)
+                .titheLineBox(.headlineBold)
             Text(Copy.sub)
                 .font(TitheTypography.subLarge)
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .titheLineBox(.subLarge)
         }
     }
 

@@ -57,9 +57,9 @@ struct ConsequenceCarriedScreen: View {
                             .font(TitheTypography.headlineBold)
                             .tracking(TitheTypography.RedesignTracking.headlineBold)
                             .multilineTextAlignment(.center)
-                            .lineSpacing(Metrics.headlineLineSpacing)
                             .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(TitheColors.creamInk)
+                            .titheLineBox(.headlineBold)
                     }
                     .frame(maxWidth: .infinity)
 
@@ -81,9 +81,9 @@ struct ConsequenceCarriedScreen: View {
 
                     Text(Copy.footnote(for: state, shortfall: shortfall))
                         .font(TitheTypography.subtitleSmall)
-                        .lineSpacing(Metrics.footnoteLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                        .titheLineBox(.subtitleSmall)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
                     Spacer(minLength: Metrics.gap)
@@ -136,8 +136,10 @@ struct ConsequenceCarriedScreen: View {
         static let headGap: CGFloat = 11
         /// Shell content gap, non-statement default.
         static let gap: CGFloat = 28
-        static let headlineLineSpacing: CGFloat = 3
-        static let footnoteLineSpacing: CGFloat = 3
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
         static let ctaBlockTopPadding: CGFloat = 20
     }
 }
@@ -167,15 +169,16 @@ struct ConsequenceCompletedScreen: View {
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.statementHeadline)
 
                     Spacer().frame(height: Metrics.headGap)
 
                     Text(Copy.sub)
                         .font(TitheTypography.subLarge)
                         .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .lineSpacing(Metrics.subLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
+                        .titheLineBox(.subLarge)
                         .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
 
                     Spacer().frame(height: Metrics.gap)
@@ -199,7 +202,6 @@ struct ConsequenceCompletedScreen: View {
         static let headGap: CGFloat = 16
         /// The node's own `gap: '34px'`.
         static let gap: CGFloat = 34
-        static let subLineSpacing: CGFloat = 4
         static var subMeasure: CGFloat {
             TitheMeasure.ch(30, face: TitheTypography.Face.roman, size: 19)
         }
@@ -236,9 +238,9 @@ struct ConsequenceConfirmScreen: View {
                     Text(headline)
                         .font(TitheTypography.statementHeadline)
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .lineSpacing(Metrics.headlineLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.statementHeadline)
 
                     Spacer().frame(height: Metrics.headGap)
 
@@ -247,6 +249,7 @@ struct ConsequenceConfirmScreen: View {
                         .tracking(TitheTypography.RedesignTracking.subLarge)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
+                        .titheLineBox(.subLargeStatement)
                         .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
 
                     Spacer().frame(height: Metrics.gap)
@@ -269,7 +272,6 @@ struct ConsequenceConfirmScreen: View {
         static let photoAsset = "conseqConfirmGround-default"
         static let headGap: CGFloat = 16
         static let gap: CGFloat = 30
-        static let headlineLineSpacing: CGFloat = 1
         /// `Tithe Prototype.dc.html:860` — statement eyebrow ink.
         static let eyebrowOpacity: Double = 0.62
         static var subMeasure: CGFloat {

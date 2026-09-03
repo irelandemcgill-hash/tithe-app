@@ -43,10 +43,12 @@ struct LinkCheckingScreen: View {
                 .font(TitheTypography.headlineBold)
                 .tracking(TitheTypography.RedesignTracking.headlineBold)
                 .foregroundStyle(TitheColors.creamInk)
+                .titheLineBox(.headlineBold)
             Text(Copy.sub)
                 .font(TitheTypography.subLarge)
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .titheLineBox(.subLarge)
         }
     }
 
@@ -93,6 +95,7 @@ private struct InertRow: View {
         Text(label)
             .font(TitheTypography.bodyMedium) // Roman 17
             .foregroundStyle(TitheColors.creamInk)
+            .titheLineBox(.bodyMedium)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 16)
             .padding(.horizontal, 18)

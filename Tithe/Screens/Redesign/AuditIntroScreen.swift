@@ -30,15 +30,15 @@ struct AuditIntroScreen: View {
                         Text(Copy.headline)
                             .font(TitheTypography.statementHeadline)
                             .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                            .lineSpacing(Metrics.headlineLineSpacing)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.statementHeadline)
                         Text(Copy.sub)
                             .font(TitheTypography.subLarge)
                             .tracking(TitheTypography.RedesignTracking.subLarge)
-                            .lineSpacing(Metrics.subLineSpacing)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                            .titheLineBox(.subLargeStatement)
                     }
                     ctaStack
                 }
@@ -70,8 +70,10 @@ struct AuditIntroScreen: View {
     private enum Metrics {
         static let gap: CGFloat = 30 // row's own literal spec value, unlike batch 1's nudged screens
         static let headGap: CGFloat = 16 // 00-SHELL default statement head gap
-        static let headlineLineSpacing: CGFloat = 1
-        static let subLineSpacing: CGFloat = 6
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
         static let ctaGap: CGFloat = 8 // "CTA block: gap 8"
     }
 }

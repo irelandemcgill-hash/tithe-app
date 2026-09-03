@@ -133,6 +133,7 @@ struct ManifestoScreen: View {
                 Text(Copy.skip)
                     .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheColors.flowCreamDark.opacity(Metrics.skipOpacity))
+                    .titheLineBox(.bodySmall)
                     .frame(height: Metrics.skipHeight)
                     .padding(.horizontal, Metrics.skipHorizontalPadding)
             }

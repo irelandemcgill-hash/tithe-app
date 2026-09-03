@@ -61,9 +61,11 @@ struct TitheAmountBlock: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                     .foregroundStyle(TitheColors.creamInk)
+                    .titheLineBox(.amountFigure)
                 Text(caption)
                     .font(TitheTypography.subtitleSmall) // Roman 14, line 1.4 — see doc comment
                     .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                    .titheLineBox(.subtitleSmall)
             }
 
             VStack(spacing: Metrics.trackGap) {
@@ -85,6 +87,7 @@ struct TitheAmountBlock: View {
                 }
                 .font(TitheTypography.subtitleSmall)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                .titheLineBox(.subtitleSmall)
             }
 
             HStack(spacing: Metrics.stepperGap) {
@@ -238,9 +241,11 @@ struct TitheWeightedChoiceBlock: View {
                         .font(TitheTypography.blockTitle) // Bold 22
                         .tracking(TitheTypography.RedesignTracking.blockTitle)
                         .foregroundStyle(isSelected ? TitheColors.espressoDeep : TitheColors.creamInk)
+                        .titheLineBox(.blockTitle)
                     Text(option.line)
                         .font(TitheTypography.bodySmall) // Roman 16
                         .foregroundStyle(lineColor(isSelected: isSelected))
+                        .titheLineBox(.bodySmall)
                         .padding(.top, Metrics.nameToLineGap)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

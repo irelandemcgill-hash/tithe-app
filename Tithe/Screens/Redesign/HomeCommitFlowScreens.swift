@@ -119,6 +119,7 @@ struct HomeCommitFlowLayout: View {
                 .font(TitheTypography.homeDateLabel)
                 .tracking(TitheTypography.RedesignTracking.homeDateLabel)
                 .foregroundStyle(TitheColors.statementInk.opacity(0.85))
+                .titheLineBox(.homeDateLabel)
                 .offset(x: Metrics.dateLeft, y: Metrics.dateTop)
 
             heroBlock
@@ -147,11 +148,12 @@ struct HomeCommitFlowLayout: View {
                 .tracking(TitheTypography.RedesignTracking.homeCommitHero)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.homeCommitHero)
                 .frame(maxWidth: Metrics.heroMaxWidth, alignment: .leading)
             Text(subLine)
                 .font(TitheTypography.bodySmall)
-                .lineSpacing(4)
                 .foregroundStyle(TitheColors.statementInk.opacity(0.78))
+                .titheLineBox(.bodySmall)
             switch cta {
             case .none:
                 EmptyView()
@@ -159,6 +161,7 @@ struct HomeCommitFlowLayout: View {
                 Text("View terms")
                     .font(TitheTypography.bodyMedium)
                     .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.bodyMedium)
                     .padding(.bottom, 2)
                     .overlay(alignment: .bottom) {
                         Rectangle()
@@ -193,6 +196,7 @@ struct HomeCommitFlowLayout: View {
                 Text(comparisonLabel)
                     .font(TitheTypography.subtitleSmall)
                     .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
+                    .titheLineBox(.subtitleSmall)
                     .padding(.top, 6)
             }
             .padding(.top, 4)
@@ -228,9 +232,11 @@ struct HomeCommitFlowLayout: View {
                     .font(TitheTypography.priceFigure)
                     .tracking(TitheTypography.RedesignTracking.priceFigure)
                     .foregroundStyle(TitheColors.espresso)
+                    .titheLineBox(.priceFigure)
                 Text(widget.label)
                     .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheColors.espresso.opacity(0.62))
+                    .titheLineBox(.bodySmall)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
@@ -252,7 +258,7 @@ struct HomeCommitFlowLayout: View {
         static let heroTop: CGFloat = 56
         static let heroBlockHeight: CGFloat = 874 - 290 - 56
         static let heroGutter: CGFloat = 26
-        static let heroGap: CGFloat = 15
+        static let heroGap: CGFloat = 12 // `Tithe Commit Flow.dc.html:67`: `gap:12`; same revert as HomeIdleScreen's twin constant.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value — the nudge was line-box compensation, now supplied at the source by `.titheLineBox(_:)`.
         static let heroMaxWidth: CGFloat = 320
         static let sheetTopResting: CGFloat = 583
         static let sheetTopRestingAfter: CGFloat = 540

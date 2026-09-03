@@ -200,8 +200,16 @@ final class TithePrimitivesPinTests: XCTestCase {
     /// below, which verifies the constants are actually wired into the view body).
     func testFactCellLabelNoteLeadingIsCorrected() {
         XCTAssertEqual(TitheFactCell.Metrics.labelNoteGap, 4)
-        XCTAssertEqual(TitheFactCell.Metrics.labelLineHeight, 22.44, accuracy: 0.0001)
-        XCTAssertEqual(TitheFactCell.Metrics.noteLineHeight, 19.6, accuracy: 0.0001)
+        // DATED CORRECTION 2026-09-03 (line-height round): the two local
+        // constants this pin used to name (`labelLineHeight` 22.44,
+        // `noteLineHeight` 19.6) were hand-transcribed copies of the same two
+        // line boxes 02-TOKENS §3 defines. They are removed; the boxes now come
+        // from `TitheTypography.LineBox`, applied through `.titheLineBox(_:)`.
+        // The pin keeps the SAME two numbers — it just asserts them against the
+        // one source instead of the copy, so the value being pinned has not
+        // changed, only where it lives.
+        XCTAssertEqual(TitheTypography.LineBox.bodyMedium.height, 22.44, accuracy: 0.0001)
+        XCTAssertEqual(TitheTypography.LineBox.subtitleSmall.height, 19.6, accuracy: 0.0001)
     }
 
     /// "A cell with no truthful value is not rendered. No '—', no '$0', no 'N/A'."

@@ -35,6 +35,7 @@ struct LinkCompleteScreen: View {
                     Text(Copy.footnote)
                         .font(TitheTypography.subtitleSmall)
                         .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                        .titheLineBox(.subtitleSmall)
                 }
             }
             TitheOnboardingSpineChrome(index: nil, backAction: backAction)
@@ -48,10 +49,12 @@ struct LinkCompleteScreen: View {
                 .font(TitheTypography.headlineBold)
                 .tracking(TitheTypography.RedesignTracking.headlineBold)
                 .foregroundStyle(TitheColors.creamInk)
+                .titheLineBox(.headlineBold)
             Text(Copy.sub)
                 .font(TitheTypography.subLarge)
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .titheLineBox(.subLarge)
         }
     }
 

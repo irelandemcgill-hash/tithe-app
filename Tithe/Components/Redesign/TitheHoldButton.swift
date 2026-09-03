@@ -71,6 +71,7 @@ struct TitheHoldButton: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
                 .foregroundStyle(labelInk)
+                .titheLineBox(.ctaLabel)
         }
         .frame(maxWidth: width == nil ? .infinity : nil)
         .frame(width: width, height: Metrics.height)

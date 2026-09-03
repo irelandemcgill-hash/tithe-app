@@ -114,6 +114,7 @@ struct TitheOnboardingSpineChrome: View {
                     HStack(spacing: Metrics.skipArrowGap) {
                         Text(skip.label)
                             .font(TitheTypography.bodyMedium) // Roman 17pt — 00-SHELL's Skip label rung
+                            .titheLineBox(.bodyMedium)
                         Image(systemName: "arrow.right")
                             .font(.system(size: 15, weight: .regular))
                     }
@@ -188,14 +189,24 @@ struct TithePathCell: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 4) {
+            // `Tithe Prototype.dc.html:300/305`: the cell is `gap:6px`. Was 4 — a
+            // measured nudge from the same family as `padding`, reverted with it
+            // 2026-09-03 now that `.titheLineBox(_:)` supplies the line boxes.
+            VStack(alignment: .leading, spacing: 6) {
                 Text(name)
                     .font(TitheTypography.blockTitle)
                     .tracking(TitheTypography.RedesignTracking.blockTitle)
                     .foregroundStyle(isSelected ? TitheColors.espressoDeep : TitheColors.statementInk)
+                    .titheLineBox(.blockTitle)
                 Text(line)
                     .font(isSelected ? TitheTypography.subtitleSmall : TitheTypography.bodySmall)
                     .foregroundStyle(lineColor)
+                    // The two branches are two different §3 rungs, exactly as the
+                    // markup has them: selected `font-size:14px;line-height:1.4`
+                    // (`:301`), unselected `font-size:16px;line-height:1.45`
+                    // (`:307`). The font ternary above already splits them; the box
+                    // has to split with it.
+                    .titheLineBox(isSelected ? .subtitleSmall : .bodySmall)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Metrics.padding)
@@ -225,7 +236,7 @@ struct TithePathCell: View {
         // going UP the bottom-anchored stack, meaning this block (and the head gap below) needed
         // MORE height, not less. Same bundled-font/leading-vs-CSS gap class Phase 0/1 already
         // established, just larger here because it compounds across 3 cells.
-        static let padding: CGFloat = 26
+        static let padding: CGFloat = 20 // `Tithe Prototype.dc.html:300/305`: the pathCell div is `padding:20px`.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
         static let radius: CGFloat = TitheRadius.block // 18
         // SECOND FIX (2026-09-03, cross-screen-diagnosis.md Part C·1): reverted to the literal
         // spec value (9, was 14). The `groupTopMargin` double-nudge below was reverted 14->8
@@ -283,8 +294,8 @@ struct TitheDealCell: View {
             Text(value)
                 .font(valueFont)
                 .tracking(valueTracking)
-                .lineSpacing(Metrics.valueLineSpacing)
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(valueLineBox)
                 .frame(maxWidth: Metrics.maxValueWidth, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -304,11 +315,36 @@ struct TitheDealCell: View {
         }
     }
 
+    /// 2026-09-03 (line-height round). Replaces `Metrics.valueLineSpacing`,
+    /// a `2` described in its own comment as a "small positive nudge over
+    /// natural leading" for a `line 1.22` role — i.e. an estimate, not the box.
+    ///
+    /// `.money` is 02-TOKENS §3's "Deal money value | Bold | 54 | 1.22" row —
+    /// the one row §3 leaves tokenless ("inline on `dealCells`"), which is why
+    /// the FONT stays inline here while the LINE BOX is named.
+    ///
+    /// `.sentence` renders at 21pt through §3's own documented escape hatch,
+    /// and §3 gives the "Step text, deal sentence | 20–21 | 1.24" role exactly
+    /// ONE line box, fixed at 20 (`stepBody`). Borrowing it makes this rung's
+    /// box 24.8pt where 21 × 1.24 = 26.04 — a 1.24pt shortfall that is the
+    /// SAME already-reported 20-vs-21 gap the font token carries, not a new
+    /// one. Reported rather than closed by minting a 21pt rung the table
+    /// forbids.
+    private var valueLineBox: TitheTypography.LineBox {
+        switch style {
+        case .money: return .dealMoneyValue
+        case .sentence: return .stepBody
+        }
+    }
+
     enum Metrics {
-        static let gap: CGFloat = 32 // VStack gap between cells, "margin-top 8" on the group (measured nudge, see TithePathCell's own comment)
-        static let groupTopMargin: CGFloat = 14
+        static let gap: CGFloat = 26 // `Tithe Prototype.dc.html:315`: the dealCells column is `gap:26px`.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
+        static let groupTopMargin: CGFloat = 8 // `Tithe Prototype.dc.html:315`: `margin-top:8px` on the same div.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
         static let maxValueWidth: CGFloat = 300
-        static let valueLineSpacing: CGFloat = 2 // "line 1.22" — small positive nudge over natural leading
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
         /// `rgba(245,241,234,0.52)` — see the type doc comment; `TitheMicroLabel`'s own `.faint`
         /// tone is 0.58, so this ships as a direct opacity override rather than a `Tone` case
         /// (the difference is a new, unnamed ladder value, not a new named tone).
@@ -345,8 +381,8 @@ struct TitheStepsList: View {
                     Text(step.text)
                         .font(TitheTypography.stepBody)
                         .tracking(TitheTypography.RedesignTracking.stepBody)
-                        .lineSpacing(Metrics.textLineSpacing)
                         .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.stepBody)
                         .frame(maxWidth: Metrics.maxTextWidth, alignment: .leading)
                 }
             }
@@ -355,11 +391,10 @@ struct TitheStepsList: View {
     }
 
     enum Metrics {
-        static let gap: CGFloat = 28 // measured nudge, see TithePathCell's own comment
-        static let groupTopMargin: CGFloat = 10
+        static let gap: CGFloat = 24 // `Tithe Prototype.dc.html:139`: the steps column is `gap:24px`.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
+        static let groupTopMargin: CGFloat = 6 // `Tithe Prototype.dc.html:139`: `margin-top:6px` on the same div.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
         static let numberToTextGap: CGFloat = 6
         static let maxTextWidth: CGFloat = 310
-        static let textLineSpacing: CGFloat = 4 // "line 1.24" over 20pt natural leading
     }
 }
 

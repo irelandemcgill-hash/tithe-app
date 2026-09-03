@@ -215,7 +215,11 @@ final class AuditScreensPinTests: XCTestCase {
     /// `TitheFactCell` (see that file's own dated correction comment for why `.lineSpacing()`
     /// was tried and measured to be a no-op, replaced with `.frame(minHeight:)`).
     func testChoiceRowNameLineHeightMetric() {
-        XCTAssertEqual(TitheChoiceRow.Metrics.nameLineHeight, 25.08, accuracy: 0.0001)
+        // DATED CORRECTION 2026-09-03 (line-height round): `Metrics.nameLineHeight`
+        // (25.08) was a local copy of 02-TOKENS §3's 19 x 1.32 box; it is removed and
+        // the box now comes from `TitheTypography.LineBox.labelLarge`, applied through
+        // `.titheLineBox(_:)`. Same number, one source.
+        XCTAssertEqual(TitheTypography.LineBox.labelLarge.height, 25.08, accuracy: 0.0001)
     }
 
     /// Rendering-level pin (source-scan, no ViewInspector, house convention): verifies the
@@ -232,7 +236,7 @@ final class AuditScreensPinTests: XCTestCase {
             return
         }
         let body = String(code[structStart.upperBound..<bodyEnd.lowerBound])
-        XCTAssertTrue(body.contains(".frame(minHeight: Metrics.nameLineHeight"))
+        XCTAssertTrue(body.contains(".titheLineBox(.labelLarge)"))
     }
 
     // MARK: - TitheRateRow name line-height (2026-09-03 scoped fix round)
@@ -249,7 +253,8 @@ final class AuditScreensPinTests: XCTestCase {
     /// that this fix reuses that existing constant rather than minting a duplicate `22.44`
     /// literal that could drift out of sync with it.
     func testRateRowNameLineHeightReusesTheFactCellConstant() {
-        XCTAssertEqual(TitheFactCell.Metrics.labelLineHeight, 22.44, accuracy: 0.0001)
+        // DATED CORRECTION 2026-09-03 (line-height round) — see the sibling pin above.
+        XCTAssertEqual(TitheTypography.LineBox.bodyMedium.height, 22.44, accuracy: 0.0001)
     }
 
     /// Rendering-level pin (source-scan, no ViewInspector, house convention — same shape as
@@ -264,6 +269,6 @@ final class AuditScreensPinTests: XCTestCase {
             return
         }
         let body = String(code[structStart.upperBound..<bodyEnd.lowerBound])
-        XCTAssertTrue(body.contains(".frame(minHeight: TitheFactCell.Metrics.labelLineHeight"))
+        XCTAssertTrue(body.contains(".titheLineBox(.bodyMedium)"))
     }
 }

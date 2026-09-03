@@ -118,6 +118,7 @@ struct HomeIdleScreen: View {
             .font(TitheTypography.homeDateLabel)
             .tracking(TitheTypography.RedesignTracking.homeDateLabel)
             .foregroundStyle(TitheColors.statementInk.opacity(Metrics.dateInkOpacity))
+            .titheLineBox(.homeDateLabel)
     }
 
     private var heroBlock: some View {
@@ -125,14 +126,14 @@ struct HomeIdleScreen: View {
             Text(Copy.heroLine)
                 .font(TitheTypography.homeCommitHero)
                 .tracking(TitheTypography.RedesignTracking.homeCommitHero)
-                .lineSpacing(Metrics.heroLineSpacing)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.homeCommitHero)
                 .frame(maxWidth: Metrics.heroMaxWidth, alignment: .leading)
             Text(Copy.subLine)
                 .font(TitheTypography.bodySmall)
-                .lineSpacing(Metrics.subLineSpacing)
                 .foregroundStyle(TitheColors.statementInk.opacity(Metrics.subLineOpacity))
+                .titheLineBox(.bodySmall)
             TithePillButton(Copy.startCTA) {}
                 .padding(.top, Metrics.ctaTopMargin)
         }
@@ -163,6 +164,7 @@ struct HomeIdleScreen: View {
                 Text(comparisonLabel)
                     .font(TitheTypography.subtitleSmall)
                     .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.comparisonLine))
+                    .titheLineBox(.subtitleSmall)
                     .padding(.top, Metrics.reclaimedFigureGap)
             }
             .padding(.top, Metrics.reclaimedBlockTopPadding)
@@ -221,14 +223,17 @@ struct HomeIdleScreen: View {
         static let heroTop: CGFloat = 56                 // :67 top:56
         static let heroBlockHeight: CGFloat = 874 - 290 - 56 // :67 bottom:290 (874 frame height)
         static let heroGutter: CGFloat = 26              // :67 padding:0 26px
-        // :67 gap:12 in the CSS source, but measured against the reference
-        // (iteration 5 analysis: the reference's headline-to-subline gap
-        // runs ~4pt more than ours at 12) — nudged empirically.
-        static let heroGap: CGFloat = 15
+        // :67 gap:12 in the CSS source. Was 15 — "the reference's
+        // headline-to-subline gap runs ~4pt more than ours at 12", which is
+        // precisely the 42pt hero's missing 1.02 line box (0.84pt) plus the
+        // 16pt subline's missing 1.45 box (7.2pt) leaking into the gap.
+        static let heroGap: CGFloat = 12  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value — the nudge was line-box compensation, now supplied at the source by `.titheLineBox(_:)`.
         static let heroMaxWidth: CGFloat = 320           // :68 max-width:320 (safety cap; Copy.heroLine's own \n drives the actual wrap — see its doc comment)
-        static let heroLineSpacing: CGFloat = 2          // :68 line-height:1.02 (tight); nudged from 0 per iteration 5 measurement
         static let subLineOpacity: Double = 0.78         // :69 rgba(...,0.78)
-        static let subLineSpacing: CGFloat = 4           // :69 line-height:1.45
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
         static let ctaTopMargin: CGFloat = 6             // :71 margin-top:6px
 
         /// `scrimBase` (`rgba(20,14,12,·)`), bottom-up, four stops — :62.

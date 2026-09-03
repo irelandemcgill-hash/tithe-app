@@ -39,6 +39,7 @@ struct TitheCarriedBlock: View {
             Text(ofLine)
                 .font(TitheTypography.subtitleSmall)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                .titheLineBox(.subtitleSmall)
                 .frame(maxWidth: .infinity, alignment: .center)
 
             Spacer().frame(height: Metrics.gap)
@@ -59,6 +60,7 @@ struct TitheCarriedBlock: View {
             Text(windowLine)
                 .font(TitheTypography.subtitleSmall)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                .titheLineBox(.subtitleSmall)
                 .frame(maxWidth: .infinity, alignment: .center)
         }
         .padding(.top, Metrics.topMargin)
@@ -92,6 +94,7 @@ struct TitheTermsRowCell: View {
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.labelLarge)
         }
         .padding(.vertical, Metrics.verticalPadding)
         .padding(.horizontal, Metrics.horizontalPadding)
@@ -131,6 +134,7 @@ struct TitheStatTile: View {
                 .tracking(TitheTypography.RedesignTracking.priceFigure)
                 .monospacedDigit()
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.priceFigure)
             TitheMicroLabel(label, tone: .flat, ink: TitheColors.statementInk.opacity(Metrics.labelOpacity))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -209,6 +213,7 @@ struct TitheSwipeDeck: View {
                 .font(TitheTypography.blockTitle)
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .foregroundStyle(TitheColors.creamInk)
+                .titheLineBox(.blockTitle)
 
             Spacer().frame(height: Metrics.footerGap)
 
@@ -241,14 +246,15 @@ struct TitheSwipeDeck: View {
                 .tracking(TitheTypography.RedesignTracking.priceFigure)
                 .monospacedDigit()
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.priceFigure)
 
             Spacer().frame(height: Metrics.cardValueToLineGap)
 
             Text(card.line)
                 .font(TitheTypography.subtitleSmall)
-                .lineSpacing(Metrics.cardLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(TitheColors.statementInk.opacity(Metrics.cardLineOpacity))
+                .titheLineBox(.subtitleSmall)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.vertical, Metrics.cardVerticalPadding)
@@ -268,7 +274,6 @@ struct TitheSwipeDeck: View {
         static let cardVerticalPadding: CGFloat = 26
         static let cardHorizontalPadding: CGFloat = 22
         static let cardValueToLineGap: CGFloat = 6
-        static let cardLineSpacing: CGFloat = 2
         static let cardLineOpacity: Double = 0.62
         static let iconSize: CGFloat = 40
         static let iconGlyphSize: CGFloat = 18
@@ -406,9 +411,11 @@ struct TithePathPanel: View {
                             .tracking(Metrics.nameTracking)
                             .textCase(.uppercase)
                             .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.priceFigure)
                         Text(destination)
                             .font(TitheTypography.bodySmall)
                             .foregroundStyle(TitheColors.statementInk.opacity(Metrics.destinationOpacity))
+                            .titheLineBox(.bodySmall)
                     }
                     Spacer(minLength: Metrics.contentGap)
                     Circle()

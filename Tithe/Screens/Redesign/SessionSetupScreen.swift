@@ -133,6 +133,7 @@ struct SessionSetupScreen: View {
                 Text(Copy.pathDestination)
                     .font(TitheTypography.subtitleSmall)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.destinationOpacity))
+                    .titheLineBox(.subtitleSmall)
             }
 
             Spacer().frame(height: Metrics.pathRowToAmount)
@@ -142,12 +143,14 @@ struct SessionSetupScreen: View {
                 .tracking(TitheTypography.RedesignTracking.heroFigure)
                 .monospacedDigit()
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.heroFigure)
 
             Spacer().frame(height: Metrics.amountToNote)
 
             Text(Copy.amountNote)
                 .font(TitheTypography.bodySmall)    // Roman 16 for a 15pt role — REPORTED
                 .foregroundStyle(TitheColors.statementInk.opacity(Metrics.amountNoteOpacity))
+                .titheLineBox(.bodySmall)
 
             Spacer().frame(height: Metrics.noteToSlider)
 
@@ -204,9 +207,9 @@ struct SessionSetupScreen: View {
 
             Text(Copy.consequence)
                 .font(TitheTypography.bodySmall)   // Roman 16 for a 15pt role — REPORTED
-                .lineSpacing(Metrics.consequenceLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(TitheColors.statementInk.opacity(Metrics.consequenceOpacity))
+                .titheLineBox(.bodySmall)
                 .padding(.top, Metrics.consequenceTopPadding)
 
             suggestionCard
@@ -226,11 +229,13 @@ struct SessionSetupScreen: View {
             Text(label)
                 .font(TitheTypography.bodyMedium)   // Roman 17 — exact
                 .foregroundStyle(TitheColors.statementInk.opacity(labelDimmed ? Metrics.dimmedLabelOpacity : 1))
+                .titheLineBox(.bodyMedium)
             Spacer(minLength: Metrics.termsRowGap)
             Text(value)
                 .font(TitheTypography.labelMedium)  // Medium 18 for a 17pt role — REPORTED
                 .monospacedDigit()
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.labelMedium)
             if showsChevron {
                 Image(systemName: "chevron.right")
                     .font(.system(size: Metrics.rowChevronSize, weight: .medium))
@@ -255,12 +260,13 @@ struct SessionSetupScreen: View {
             )
             Text(Copy.suggestionText)
                 .font(TitheTypography.bodyMedium)
-                .lineSpacing(Metrics.suggestionLineSpacing)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.bodyMedium)
             Text(Copy.suggestionCTA)
                 .font(TitheTypography.homeDateLabel)   // Medium 14 for a 15pt role — REPORTED
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.homeDateLabel)
                 .padding(.vertical, Metrics.suggestionButtonVerticalPadding)
                 .padding(.horizontal, Metrics.suggestionButtonHorizontalPadding)
                 .overlay(
@@ -269,6 +275,7 @@ struct SessionSetupScreen: View {
                         lineWidth: 1
                     )
                 )
+                .titheLineBox(.homeDateLabel)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Metrics.suggestionCardVerticalPadding)
@@ -387,7 +394,6 @@ struct SessionSetupScreen: View {
         static let dimmedLabelOpacity: Double = 0.62
 
         static let consequenceTopPadding: CGFloat = 16
-        static let consequenceLineSpacing: CGFloat = 3
         static let consequenceOpacity: Double = 0.62
 
         static let suggestionTopPadding: CGFloat = 18
@@ -396,7 +402,6 @@ struct SessionSetupScreen: View {
         static let suggestionCardRadius: CGFloat = TitheRadius.block   // 18
         static let suggestionGap: CGFloat = 11
         static let suggestionEyebrowOpacity: Double = 0.46
-        static let suggestionLineSpacing: CGFloat = 2
         static let suggestionButtonVerticalPadding: CGFloat = 10
         static let suggestionButtonHorizontalPadding: CGFloat = 18
         static let suggestionButtonBorderOpacity: Double = 0.24

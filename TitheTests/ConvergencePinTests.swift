@@ -150,8 +150,14 @@ final class ConvergencePinTests: XCTestCase {
             return
         }
         let body = String(code[funcStart.upperBound..<funcEnd.lowerBound])
-        XCTAssertTrue(body.contains(".frame(minHeight: Metrics.labelLineHeight"))
-        XCTAssertTrue(body.contains(".frame(minHeight: Metrics.noteLineHeight"))
+        // DATED CORRECTION 2026-09-03 (line-height round): the two
+        // `.frame(minHeight: Metrics.*LineHeight)` calls this pin scanned for
+        // are replaced by the ONE house treatment, `.titheLineBox(_:)`, and the
+        // two local constants are gone. The pin's JOB is unchanged — prove the
+        // line boxes are actually applied in the body and not merely declared —
+        // so it now scans for the modifier that does it.
+        XCTAssertTrue(body.contains(".titheLineBox(.bodyMedium)"))
+        XCTAssertTrue(body.contains(".titheLineBox(.subtitleSmall)"))
         XCTAssertTrue(body.contains("spacing: Metrics.labelNoteGap"))
     }
 

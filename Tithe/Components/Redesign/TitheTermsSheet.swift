@@ -24,6 +24,7 @@ struct TitheTermsSheet: View {
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .titheLineBox(.subLarge)
 
             VStack(spacing: 0) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, cellConfig in

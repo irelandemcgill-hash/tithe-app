@@ -22,15 +22,15 @@ struct ProblemScreen: View {
                         Text(Copy.headline)
                             .font(TitheTypography.statementHeadline)
                             .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                            .lineSpacing(Metrics.headlineLineSpacing)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.statementHeadline)
                         Text(Copy.sub)
                             .font(TitheTypography.subLarge)
                             .tracking(TitheTypography.RedesignTracking.subLarge)
-                            .lineSpacing(Metrics.subLineSpacing)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                            .titheLineBox(.subLargeStatement)
                     }
                     TithePillButton(Copy.cta, action: primaryAction)
                 }
@@ -56,10 +56,12 @@ struct ProblemScreen: View {
     }
 
     private enum Metrics {
-        static let gap: CGFloat = 36 // measured nudge, see ForkScreen's own comment
+        static let gap: CGFloat = 30 // `case 'problem'`: `gap: '30px'`.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
         static let headGap: CGFloat = 16 // literal spec value — measured (iteration 4→5): the +4 nudge made this screen's own diff worse (7.93%→9.39%), reverted; this screen's dominant residual is the 4-line headline wrap (see the phase report), not this gap.
-        static let headlineLineSpacing: CGFloat = 1
-        static let subLineSpacing: CGFloat = 6 // 19pt/1.5 sub — bundled-font leading nudge
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
     }
 }
 

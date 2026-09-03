@@ -74,8 +74,20 @@ struct TitheHeroFigure: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(Metrics.minimumScaleFactor)
-                .lineSpacing(0) // figures are single-line; 0.92 line-height is a no-op here
                 .foregroundStyle(ink)
+                // 2026-09-03 (line-height round). Was `.lineSpacing(0)` with
+                // the comment "figures are single-line; 0.92 line-height is a
+                // no-op here". CORRECTION: it is not a no-op — it is the
+                // OPPOSITE-SIGNED half of the mechanism. CoreText's box is
+                // ≈1.0em where the prototype's is 0.92em, so the figure's own
+                // box is (1 − 0.92) x size TALLER than the markup's and
+                // everything under it in the column moves DOWN.
+                // `phase6-report.md` §6.3 measured exactly that on
+                // `commitUnlock` (68pt figure, predicted 5.4pt tall, measured
+                // 4.9), and `fix6-geometry-report.md` measured it again on
+                // `obPending` (74px figure, ≈6pt). `.lineSpacing` cannot fix
+                // it in either direction on one line; the fixed frame can.
+                .titheLineBox(Metrics.lineBox(for: variant))
             if labelPosition == .below, let label {
                 TitheMicroLabel(label, tone: labelTone, ink: ink)
             }
@@ -92,6 +104,17 @@ struct TitheHeroFigure: View {
         /// for callers composing multi-line layouts around this primitive;
         /// the figure text itself is always single-line.
         static let lineHeightMultiple: CGFloat = 0.92
+
+        /// The 02-TOKENS §3 line box for each variant. All four are 0.92
+        /// rungs, so all four render in a fixed frame `size x 0.92` tall.
+        static func lineBox(for variant: Variant) -> TitheTypography.LineBox {
+            switch variant {
+            case .figure: return .heroFigure
+            case .clock: return .clockFigure
+            case .amount: return .amountFigure
+            case .record: return .recordFigure
+            }
+        }
 
         static func font(for variant: Variant) -> Font {
             switch variant {

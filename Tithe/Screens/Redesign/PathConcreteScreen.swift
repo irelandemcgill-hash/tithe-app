@@ -26,15 +26,15 @@ struct PathConcreteScreen: View {
                         Text(Copy.headline)
                             .font(TitheTypography.statementHeadline)
                             .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                            .lineSpacing(Metrics.headlineLineSpacing)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.statementHeadline)
                         Text(Copy.sub(for: path))
                             .font(TitheTypography.subLarge)
                             .tracking(TitheTypography.RedesignTracking.subLarge)
-                            .lineSpacing(Metrics.subLineSpacing)
                             .multilineTextAlignment(.leading)
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                            .titheLineBox(.subLargeStatement)
                     }
                     TithePillButton(Copy.cta, action: primaryAction)
                 }
@@ -60,10 +60,12 @@ struct PathConcreteScreen: View {
     }
 
     private enum Metrics {
-        static let gap: CGFloat = 36 // measured nudge, see ForkScreen's own comment
-        static let headGap: CGFloat = 20 // measured nudge (literal spec value 16)
-        static let headlineLineSpacing: CGFloat = 1
-        static let subLineSpacing: CGFloat = 6
+        static let gap: CGFloat = 30 // `case 'pathConcrete'`: `gap: '30px'`.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
+        static let headGap: CGFloat = 16 // `headGap: stmt ? '16px' : '11px'`; `pathConcrete` sets `statement: true`.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
     }
 }
 

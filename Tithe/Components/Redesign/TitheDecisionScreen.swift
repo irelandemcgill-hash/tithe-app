@@ -50,6 +50,7 @@ struct TitheDecisionScreen: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                    .titheLineBox(.subLarge)
 
                 if !cells.isEmpty {
                     VStack(spacing: TitheFactCell.Metrics.gap) {

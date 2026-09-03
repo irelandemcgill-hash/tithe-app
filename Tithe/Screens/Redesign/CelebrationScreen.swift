@@ -51,13 +51,14 @@ struct CelebrationScreen: View {
                         Text(Copy.headline)
                             .font(TitheTypography.statementHeadline)
                             .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                            .lineSpacing(Metrics.headlineLineSpacing)
                             .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.statementHeadline)
                         if let startHour {
                             Text(Copy.sub(hour: startHour))
                                 .font(TitheTypography.subLarge)
                                 .tracking(TitheTypography.RedesignTracking.subLarge)
                                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.statementSub))
+                                .titheLineBox(.subLargeStatement)
                         }
                     }
                     TithePillButton(Copy.cta, action: primaryAction)
@@ -76,8 +77,10 @@ struct CelebrationScreen: View {
     private enum Metrics {
         static let gap: CGFloat = 30 // "Gap 30" (04-convergence.md, statement default)
         static let headGap: CGFloat = 16 // "Head block: gap 16 statement" (00-SHELL.md)
-        static let headlineLineSpacing: CGFloat = 1 // 38pt/1.02 — same bundled-font leading
-        // nudge `ThesisScreen`/`ProblemScreen` already apply to this identical font rung.
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
     }
 }
 

@@ -84,9 +84,9 @@ struct ShieldConfirmScreen: View {
                     .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
                     .textCase(.uppercase)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(Metrics.headlineLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.homeTitleHeadline)
                     .frame(maxWidth: Metrics.headlineMeasure)
 
                 Spacer().frame(height: Metrics.headlineToLine)
@@ -94,9 +94,9 @@ struct ShieldConfirmScreen: View {
                 Text(consequenceLine)
                     .font(TitheTypography.bodyMedium)   // Roman 17 — exact
                     .multilineTextAlignment(.center)
-                    .lineSpacing(Metrics.lineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.lineOpacity))
+                    .titheLineBox(.bodyMedium)
                     .frame(maxWidth: Metrics.lineMeasure)
 
                 FlexibleGap(weight: Metrics.lowerFlex)
@@ -182,7 +182,10 @@ struct ShieldConfirmScreen: View {
         static let upperFlex: CGFloat = 0.85
         static let lowerFlex: CGFloat = 1.35
         static let headlineMeasure: CGFloat = 320
-        static let headlineLineSpacing: CGFloat = 2
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
         static let headlineToLine: CGFloat = 13
         static let lineMeasure: CGFloat = 288
         static let lineSpacing: CGFloat = 3
@@ -231,9 +234,9 @@ struct ShieldEndedScreen: View {
                     .font(TitheTypography.headlineBold)   // Bold 34 — exact
                     .tracking(TitheTypography.RedesignTracking.headlineBold)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(Metrics.headlineLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.headlineBold)
                     .frame(maxWidth: Metrics.headlineMeasure)
 
                 Spacer().frame(height: Metrics.headlineToValue)
@@ -244,9 +247,11 @@ struct ShieldEndedScreen: View {
                         .tracking(TitheTypography.RedesignTracking.recordFigure)
                         .monospacedDigit()
                         .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.recordFigure)
                     Text(destination)
                         .font(TitheTypography.bodySmall)
                         .foregroundStyle(TitheColors.statementInk.opacity(Metrics.destinationOpacity))
+                        .titheLineBox(.bodySmall)
                 }
 
                 Spacer().frame(height: Metrics.valueToNote)
@@ -254,9 +259,9 @@ struct ShieldEndedScreen: View {
                 Text(Copy.note)
                     .font(TitheTypography.bodySmall)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(Metrics.noteLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.noteOpacity))
+                    .titheLineBox(.bodySmall)
                     .frame(maxWidth: Metrics.noteMeasure)
 
                 FlexibleGap(weight: 1)
@@ -284,13 +289,11 @@ struct ShieldEndedScreen: View {
         static let wordmarkInkHeight: CGFloat = 13
         static let wordmarkOpacity: Double = 0.92
         static let headlineMeasure: CGFloat = 300
-        static let headlineLineSpacing: CGFloat = 3
         static let headlineToValue: CGFloat = 34
         static let valueGap: CGFloat = 5
         static let destinationOpacity: Double = 0.76
         static let valueToNote: CGFloat = 22
         static let noteMeasure: CGFloat = 270
-        static let noteLineSpacing: CGFloat = 3
         static let noteOpacity: Double = 0.62
         static let contentBottom: CGFloat = 44
         static let grainTile: CGFloat = 150

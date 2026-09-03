@@ -57,10 +57,12 @@ struct StartingScheduleScreen: View {
                 .font(TitheTypography.headlineBold)
                 .tracking(TitheTypography.RedesignTracking.headlineBold)
                 .foregroundStyle(TitheColors.creamInk)
+                .titheLineBox(.headlineBold)
             Text(Copy.sub)
                 .font(TitheTypography.subLarge)
                 .tracking(TitheTypography.RedesignTracking.subLarge)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .titheLineBox(.subLarge)
         }
     }
 
@@ -71,6 +73,7 @@ struct StartingScheduleScreen: View {
                 Text(Copy.secondary)
                     .font(TitheTypography.bodySmall) // Roman 16 — "16 = brand body minimum" rung
                     .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                    .titheLineBox(.bodySmall)
             }
             .frame(height: Metrics.secondaryHeight)
         }

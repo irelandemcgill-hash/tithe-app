@@ -52,6 +52,7 @@ struct LinkChooseScreen: View {
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.headlineBold)
                         .padding(.bottom, Metrics.gap)
                     TitheWeightedChoiceBlock(
                         options: RedesignLinkDestination.allCases.map(\.option),

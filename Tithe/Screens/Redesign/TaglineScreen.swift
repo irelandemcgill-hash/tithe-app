@@ -20,9 +20,9 @@ struct TaglineScreen: View {
                     Text(Copy.headline)
                         .font(TitheTypography.statementHeadline)
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .lineSpacing(Metrics.headlineLineSpacing)
                         .multilineTextAlignment(.leading)
                         .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.statementHeadline)
                     TithePillButton(Copy.cta, action: primaryAction)
                 }
             }
@@ -39,7 +39,10 @@ struct TaglineScreen: View {
 
     private enum Metrics {
         static let gap: CGFloat = 30 // literal spec value — measured (iteration 3→4): the +6 nudge overshot for this single-gap screen (2.36%→3.52%); reverted.
-        static let headlineLineSpacing: CGFloat = 1
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
     }
 }
 

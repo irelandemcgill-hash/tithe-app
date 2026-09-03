@@ -181,9 +181,9 @@ struct CommitReviewScreen: View {
                     .tracking(TitheTypography.RedesignTracking.homeTitleHeadline)
                     .textCase(.uppercase)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(Metrics.headlineLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.homeTitleHeadline)
                     .frame(maxWidth: Metrics.headlineMeasure)
 
                 Spacer().frame(height: Metrics.headlineToCells)
@@ -199,9 +199,9 @@ struct CommitReviewScreen: View {
                 Text(Copy.note)
                     .font(TitheTypography.subtitleSmall)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(Metrics.noteLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.noteOpacity))
+                    .titheLineBox(.subtitleSmall)
                     .frame(maxWidth: Metrics.noteMeasure)
 
                 Spacer().frame(height: Metrics.noteToSlide)
@@ -270,12 +270,14 @@ struct CommitReviewScreen: View {
         static let contentBottom: CGFloat = 44
         static let gutter: CGFloat = 32
         static let headlineMeasure: CGFloat = 310
-        static let headlineLineSpacing: CGFloat = 2
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
         static let headlineToCells: CGFloat = 28
         static let cellGap: CGFloat = 8
         static let noteOpacity: Double = 0.62
         static let noteMeasure: CGFloat = 280
-        static let noteLineSpacing: CGFloat = 2
         static let noteToSlide: CGFloat = 16
         static let backLeading: CGFloat = 16
         static let backTop: CGFloat = 66
@@ -325,12 +327,14 @@ struct ShieldScreen: View {
                     .textCase(.uppercase)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.homeTitleHeadline)
 
                 Spacer().frame(height: Metrics.nameToPath)
 
                 Text(pathLine)
                     .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.pathLineOpacity))
+                    .titheLineBox(.bodySmall)
 
                 Spacer(minLength: 0)
 
@@ -341,10 +345,12 @@ struct ShieldScreen: View {
                             .tracking(TitheTypography.RedesignTracking.recordFigure)
                             .monospacedDigit()
                             .foregroundStyle(TitheColors.statementInk)
+                            .titheLineBox(.recordFigure)
                         Spacer().frame(height: Metrics.clockToCaption)
                         Text(Copy.clockCaption)
                             .font(TitheTypography.bodySmall)
                             .foregroundStyle(TitheColors.statementInk.opacity(Metrics.clockCaptionOpacity))
+                            .titheLineBox(.bodySmall)
                     }
                 }
 
@@ -424,6 +430,7 @@ struct CommitUnlockScreen: View {
                         .tracking(TitheTypography.RedesignTracking.heroFigure)
                         .monospacedDigit()
                         .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.heroFigure)
                     TitheMicroLabel(
                         Copy.figureLabel,
                         tone: .flat,
@@ -437,9 +444,9 @@ struct CommitUnlockScreen: View {
                     .font(TitheTypography.priceFigure)   // Bold 26 for a 27pt role — REPORTED
                     .tracking(TitheTypography.RedesignTracking.priceFigure)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(Metrics.headlineLineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.priceFigure)
                     .frame(maxWidth: Metrics.headlineMeasure)
 
                 Spacer().frame(height: Metrics.headlineToTiles)
@@ -454,9 +461,9 @@ struct CommitUnlockScreen: View {
                 Text(Copy.consistencyLine(year: yearLabel))
                     .font(TitheTypography.bodySmall)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(Metrics.lineSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(TitheColors.statementInk.opacity(Metrics.lineOpacity))
+                    .titheLineBox(.bodySmall)
                     .frame(maxWidth: Metrics.lineMeasure)
 
                 Spacer(minLength: 0)
@@ -520,7 +527,6 @@ struct CommitUnlockScreen: View {
         static let figureLabelOpacity: Double = 0.52
         static let figureToHeadline: CGFloat = 44
         static let headlineMeasure: CGFloat = 300
-        static let headlineLineSpacing: CGFloat = 2
         static let headlineToTiles: CGFloat = 26
         static let tileGap: CGFloat = 8
         static let tilesToLine: CGFloat = 16

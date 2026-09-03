@@ -344,6 +344,7 @@ struct TitheKnobConfirm: View {
             Text(label)
                 .font(TitheTypography.homeDateLabel)   // Medium 14 — exact
                 .foregroundStyle(TitheColors.inkLightMode)
+                .titheLineBox(.homeDateLabel)
                 .opacity(Metrics.labelOpacity(forOffset: offsetX))
                 .frame(maxWidth: .infinity, alignment: .center)
                 .allowsHitTesting(false)
@@ -397,9 +398,11 @@ struct TitheKnobConfirm: View {
                 Text("1:12")
                     .font(TitheTypography.recordFigure)
                     .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.recordFigure)
                 Text("left to reclaim")
                     .font(TitheTypography.bodySmall)
                     .foregroundStyle(TitheColors.statementInk.opacity(0.72))
+                    .titheLineBox(.bodySmall)
             }
         }
     }

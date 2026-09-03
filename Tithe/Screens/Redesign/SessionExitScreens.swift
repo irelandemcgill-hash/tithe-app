@@ -55,9 +55,9 @@ struct ExitPendingScreen: View {
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .multilineTextAlignment(.center)
-                        .lineSpacing(Metrics.headlineLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.headlineBold)
                         .frame(maxWidth: .infinity)
 
                     // 00-SHELL's `hold` block is `margin-top:auto` — it is
@@ -105,7 +105,10 @@ struct ExitPendingScreen: View {
         static let gap: CGFloat = 44
         /// The shell's own figure block carries `padding-bottom:6px`.
         static let figureBlockBottomPadding: CGFloat = 6
-        static let headlineLineSpacing: CGFloat = 3
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
         /// 00-SHELL `hold`: "pinned to the bottom (`margin-top: auto`,
         /// padding-top 30), gap 14."
         static let holdBlockTopPadding: CGFloat = 30
@@ -149,9 +152,9 @@ struct ExitConfirmScreen: View {
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .multilineTextAlignment(.center)
-                        .lineSpacing(Metrics.headlineLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.headlineBold)
                         .frame(maxWidth: .infinity)
 
                     Spacer(minLength: Metrics.gap)
@@ -181,7 +184,6 @@ struct ExitConfirmScreen: View {
         static let contentTop: CGFloat = 170
         static let gap: CGFloat = 44
         static let figureBlockBottomPadding: CGFloat = 6
-        static let headlineLineSpacing: CGFloat = 3
         /// 00-SHELL CTA block: `padding-top: 20`, `gap: 8`.
         static let ctaBlockTopPadding: CGFloat = 20
         static let ctaBlockGap: CGFloat = 8
@@ -208,15 +210,16 @@ struct SessionCompleteScreen: View {
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.statementHeadline)
 
                     Spacer().frame(height: Metrics.headGap)
 
                     Text(Copy.sub)
                         .font(TitheTypography.subLarge)
                         .tracking(TitheTypography.RedesignTracking.subLarge)
-                        .lineSpacing(Metrics.subLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.statementInk.opacity(TitheOpacity.statementSub))
+                        .titheLineBox(.subLargeStatement)
                         .frame(maxWidth: Metrics.subMeasure, alignment: .leading)
 
                     Spacer().frame(height: Metrics.gap)
@@ -242,7 +245,6 @@ struct SessionCompleteScreen: View {
         static let headGap: CGFloat = 16
         /// The node's own `gap: '30px'`.
         static let gap: CGFloat = 30
-        static let subLineSpacing: CGFloat = 4
         /// 00-SHELL sub measure, statement: 30ch of the Roman 19 sub face.
         static var subMeasure: CGFloat {
             TitheMeasure.ch(30, face: TitheTypography.Face.roman, size: 19)
@@ -273,9 +275,9 @@ struct FitnessExitScreen: View {
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .multilineTextAlignment(.center)
-                        .lineSpacing(Metrics.headlineLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.headlineBold)
                         .frame(maxWidth: .infinity)
 
                     Spacer().frame(height: Metrics.gap)
@@ -328,7 +330,6 @@ struct FitnessExitScreen: View {
 
     enum Metrics {
         static let gap: CGFloat = 20
-        static let headlineLineSpacing: CGFloat = 3
         static let ctaBlockTopPadding: CGFloat = 20
     }
 }

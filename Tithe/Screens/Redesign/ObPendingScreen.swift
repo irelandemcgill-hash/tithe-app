@@ -54,6 +54,7 @@ struct ObPendingScreen: View {
                     .tracking(TitheTypography.RedesignTracking.clockFigure)
                     .monospacedDigit()
                     .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.clockFigure)
                 Spacer().frame(height: 14)
 
                 // 27pt Bold — one point off `priceFigure` (26pt), the
@@ -63,12 +64,13 @@ struct ObPendingScreen: View {
                     .font(TitheTypography.priceFigure)
                     .tracking(TitheTypography.RedesignTracking.priceFigure)
                     .foregroundStyle(TitheColors.statementInk)
+                    .titheLineBox(.priceFigure)
                 Spacer().frame(height: 12)
 
                 Text(Copy.note)
                     .font(TitheTypography.bodySmall)
-                    .lineSpacing(3)
                     .foregroundStyle(TitheColors.statementInk.opacity(0.66))
+                    .titheLineBox(.bodySmall)
                     .frame(maxWidth: Metrics.noteMaxWidth, alignment: .leading)
                 Spacer().frame(height: 26)
 
@@ -95,6 +97,7 @@ struct ObPendingScreen: View {
             Text(value)
                 .font(TitheTypography.bodyMedium)
                 .foregroundStyle(TitheColors.statementInk.opacity(valueOpacity))
+                .titheLineBox(.bodyMedium)
         }
         .padding(.vertical, 15)
         .padding(.horizontal, 17)

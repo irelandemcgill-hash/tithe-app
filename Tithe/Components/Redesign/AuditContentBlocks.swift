@@ -35,6 +35,7 @@ struct TitheQuietTextButton: View {
             Text(title)
                 .font(TitheTypography.bodySmall) // Roman 16
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft)) // inkSoft
+                .titheLineBox(.bodySmall)
                 .frame(height: Metrics.height)
                 .padding(.horizontal, Metrics.horizontalPadding)
                 .frame(maxWidth: .infinity)
@@ -130,17 +131,24 @@ struct TitheChoiceRow: View {
                     // (`TitheFactCell.swift`'s own dated correction comment,
                     // this session): `.lineSpacing()` measured to be a
                     // no-op on this single-line `Text` there, so this uses
-                    // the same verified lever, `.frame(minHeight:)`, rather
+                    // the same verified lever, an explicit frame, rather
                     // than repeating the ineffective one.
+                    //
+                    // SUPERSEDED 2026-09-03 (line-height round): that lever is
+                    // now the house treatment `.titheLineBox(.labelLarge)`,
+                    // whose box is the same 19 x 1.32 = 25.08pt derived from
+                    // 02-TOKENS §3 rather than transcribed into a local
+                    // constant. `Metrics.nameLineHeight` removed with it.
                     Text(name)
                         .font(TitheTypography.labelLarge) // Medium 19
                         .tracking(TitheTypography.RedesignTracking.subLarge) // 19 × -0.015 (same pt value at this size/em, distinct token name)
-                        .frame(minHeight: Metrics.nameLineHeight, alignment: .leading)
                         .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.labelLarge)
                     if let line {
                         Text(line)
                             .font(TitheTypography.subtitleMedium) // Roman 16
                             .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft)) // inkSoft
+                            .titheLineBox(.bodySmall)
                     }
                 }
                 Spacer(minLength: Metrics.rowGap)
@@ -195,10 +203,10 @@ struct TitheChoiceRow: View {
         static let rowGap: CGFloat = 14 // "row gap 14" — name block to trailing selector
         static let selectorSize: CGFloat = 22
         static let ringWidth: CGFloat = 1
-        /// `Tithe Prototype.dc.html`'s "Name Medium 19, line 1.32" line box
-        /// — 19 x 1.32 = 25.08pt. See the dated correction comment on the
-        /// `name` `Text` above.
-        static let nameLineHeight: CGFloat = 25.08
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
     }
 }
 
@@ -259,8 +267,15 @@ struct TitheRateRow: View {
                 // `TitheDealCell.valueFont`'s `.sentence` case already uses for its own
                 // between-tokens size, `OnboardingContentBlocks.swift`).
                 .font(Font.custom(TitheTypography.Face.medium, size: 17, relativeTo: .body))
-                .frame(minHeight: TitheFactCell.Metrics.labelLineHeight, alignment: .leading)
                 .foregroundStyle(TitheColors.creamInk)
+                // 2026-09-03 (line-height round): was
+                // `.frame(minHeight: TitheFactCell.Metrics.labelLineHeight)`.
+                // `.bodyMedium` is 02-TOKENS §3's 17 / 1.32 row — the same
+                // SIZE and the same Line value this row needs. The face here
+                // is Medium, not §3's Roman, which changes the glyphs and not
+                // the box, so the box is the right one to borrow (and it is
+                // the same 22.44pt the removed constant carried).
+                .titheLineBox(.bodyMedium)
             HStack(spacing: Metrics.optionGap) {
                 ForEach(AuditRatingValue.allCases, id: \.self) { option in
                     ratingPill(option)
@@ -280,6 +295,11 @@ struct TitheRateRow: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .foregroundStyle(isSelected ? TitheColors.espressoDeep : TitheColors.creamInk.opacity(TitheOpacity.soft))
+                // Inside the pill's fixed `Metrics.pillHeight` (40, 02-TOKENS
+                // §4), which dominates this 14 x 1.40 = 19.6pt box. Placed
+                // BEFORE the frame deliberately — after it, the box would pad
+                // outside the capsule and grow the row. See TithePillButton.
+                .titheLineBox(.subtitleSmall)
                 .frame(maxWidth: .infinity)
                 .frame(height: Metrics.pillHeight)
                 .background(isSelected ? TitheColors.skye : Color.clear)

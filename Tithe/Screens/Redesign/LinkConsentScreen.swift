@@ -157,6 +157,7 @@ struct LinkConsentScreen: View {
                 .font(TitheTypography.bodySmall) // Roman 16, line 1.45
                 .multilineTextAlignment(.center)
                 .foregroundStyle(TitheDark.ink62)
+                .titheLineBox(.bodySmall)
         }
         .padding(.top, 26)
         .padding(.horizontal, 34)
@@ -212,11 +213,13 @@ struct LinkConsentScreen: View {
             Text(account.name)
                 .font(TitheTypography.bodyMedium)
                 .foregroundStyle(TitheDark.ink)
+                .titheLineBox(.bodyMedium)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(account.tail)
                 .font(TitheTypography.bodySmall)
                 .monospacedDigit()
                 .foregroundStyle(account.isUnreadable ? TitheColors.rouge : TitheDark.ink62)
+                .titheLineBox(.bodySmall)
         }
         .padding(.vertical, 16)
         .padding(.horizontal, 18)

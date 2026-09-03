@@ -201,6 +201,7 @@ struct GrainLayer: View {
         Text("Content")
             .font(TitheTypography.headlineBold)
             .foregroundStyle(TitheColors.creamInk)
+            .titheLineBox(.headlineBold)
     }
 }
 
@@ -209,5 +210,6 @@ struct GrainLayer: View {
         Text("Content")
             .font(TitheTypography.headlineBold)
             .foregroundStyle(TitheColors.inkLightMode)
+            .titheLineBox(.headlineBold)
     }
 }

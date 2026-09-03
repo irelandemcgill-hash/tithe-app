@@ -56,6 +56,16 @@ struct TithePillButton: View {
                 .font(TitheTypography.ctaLabel)
                 .tracking(TitheTypography.RedesignTracking.ctaLabel)
                 .lineLimit(1)
+                // The CTA label's own 02-TOKENS §3 line box (17 x 1.20 =
+                // 20.4pt). It sits INSIDE the pill's fixed `Metrics.height`
+                // (58, 02-TOKENS §4), which dominates it — so this is a no-op
+                // on the pill's geometry and is here only so the label is not
+                // the one redesign `Text` in the tree without its role's box.
+                // Placement is load-bearing: applied AFTER `.frame(height:)`
+                // it would add 3.4pt of padding OUTSIDE the capsule and make
+                // every screen with a CTA 3.4pt taller. Measured that way
+                // first, this round, and moved here.
+                .titheLineBox(.ctaLabel)
                 .frame(maxWidth: width == nil ? .infinity : nil)
                 .frame(width: width, height: Metrics.height)
                 .foregroundStyle(Metrics.ink(for: style, enabled: enabled))

@@ -121,6 +121,7 @@ struct TitheStatementScreen<Content: View>: View {
                 .font(TitheTypography.statementHeadline)
                 .tracking(TitheTypography.RedesignTracking.statementHeadline)
                 .foregroundStyle(TitheColors.statementInk)
+                .titheLineBox(.statementHeadline)
             TithePillButton("Continue") {}
         }
     }

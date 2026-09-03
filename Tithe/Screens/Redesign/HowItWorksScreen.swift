@@ -21,9 +21,9 @@ struct HowItWorksScreen: View {
                     Text(Copy.headline)
                         .font(TitheTypography.statementHeadline)
                         .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                        .lineSpacing(Metrics.headlineLineSpacing)
                         .multilineTextAlignment(.leading)
                         .foregroundStyle(TitheColors.statementInk)
+                        .titheLineBox(.statementHeadline)
                     TitheStepsList(steps: Copy.steps)
                     TithePillButton(Copy.cta, action: primaryAction)
                 }
@@ -45,8 +45,11 @@ struct HowItWorksScreen: View {
     }
 
     private enum Metrics {
-        static let gap: CGFloat = 32 // row override (literal spec value 26); measured nudge, see ForkScreen's own comment
-        static let headlineLineSpacing: CGFloat = 1
+        static let gap: CGFloat = 26 // `case 'howItWorks'`: `gap: '26px'`.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
+        // REMOVED 2026-09-03 (line-height round): the ad-hoc line-spacing
+        // nudge(s) this Metrics block carried are superseded by the ONE house
+        // treatment, `.titheLineBox(_:)` — 02-TOKENS §3's own Line column
+        // instead of a hand-tuned constant. Removed, not left as dead code.
     }
 }
 

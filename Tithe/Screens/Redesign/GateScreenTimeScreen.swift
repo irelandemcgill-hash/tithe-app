@@ -82,15 +82,15 @@ struct GateScreenTimeScreen: View {
             Text(Copy.headline)
                 .font(TitheTypography.statementHeadline)
                 .tracking(TitheTypography.RedesignTracking.statementHeadline)
-                .lineSpacing(Metrics.headlineLineSpacing)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(TitheColors.creamInk)
+                .titheLineBox(.statementHeadline)
             Text(Copy.sub)
                 .font(TitheTypography.subLarge)
                 .tracking(TitheTypography.RedesignTracking.subLarge)
-                .lineSpacing(Metrics.subLineSpacing)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .titheLineBox(.subLargeStatement) // `subLead: stmt ? '1.5' : '1.45'`; `case 'gateScreenTime'` sets `statement: true`
         }
     }
 
@@ -128,21 +128,23 @@ struct GateScreenTimeScreen: View {
         // headlineLineSpacing/subLineSpacing below). Nudged empirically to close the gap,
         // mirroring HomeIdleScreen's own iteration-6 precedent (Metrics.heroGap) for the same
         // class of bundled-font-vs-capture-browser leading mismatch.
-        static let headGap: CGFloat = 21
-        // Line-height nudges: the bundled fonts' own natural leading under-shoots the CSS
-        // line-height multiples (38pt/1.02 statement, 19pt/1.45 sub) the same way Task 6 found
-        // for HomeIdleScreen's headline. `.lineSpacing()` adds the measured shortfall. Re-measured
-        // in the fix round after the headlineBold->statementHeadline rung correction (34pt->38pt
-        // changes the font's own natural pitch, so the 34pt-era spacing values no longer apply —
-        // see the Phase 1 report's fix-round entry for the before/after numbers).
-        static let headlineLineSpacing: CGFloat = 1  // target pitch ≈39.5pt vs measured 43.4pt (pre-fix, at 38pt)
-        static let subLineSpacing: CGFloat = 8       // target pitch ≈28.5pt vs measured 30.8pt (pre-fix)
+        static let headGap: CGFloat = 16 // `headGap: stmt ? '16px' : '11px'`; `case 'gateScreenTime'` sets `statement: true`, so 16 — NOT the 11 the note above assumed when it measured its +10 nudge.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value: the earlier nudge existed only to make up the line-box height the type ramp was missing, and `.titheLineBox(_:)` now supplies that at the source — keeping both double-counts it.
+        // Line-height nudges (`headlineLineSpacing` 1, `subLineSpacing` 8): the bundled fonts'
+        // own natural leading under-shoots the CSS line-height multiples (38pt/1.02 statement,
+        // 19pt/1.45 sub) the same way Task 6 found for HomeIdleScreen's headline.
+        // REMOVED 2026-09-03 (line-height round). Both were empirical nudges toward a number
+        // 02-TOKENS §3 already states; they are superseded by the ONE house treatment,
+        // `.titheLineBox(_:)`, which derives the same boxes (38 × 1.02, 19 × 1.45) from the
+        // table. Removed, not left as dead code. NOTE the `headGap: 21` nudge above still
+        // stands and still cites these by name — that measurement was taken WITH them applied,
+        // so it may now over- or under-shoot; flagged in the round's report rather than
+        // re-nudged blind.
 
         // Head → CTA: see the STRUCTURAL DIVERGENCE note above — this screen's CTA is not
         // separately auto-margined; the whole Head+CTA group is one bottom-packed unit. Literal
         // spec value is 28 ("28 otherwise," 00-SHELL's content region table); measured (iteration
         // 4) sub→CTA gap shortfall of 7.7pt against the reference, nudged the same way as headGap.
-        static let headToCTAGap: CGFloat = 36
+        static let headToCTAGap: CGFloat = 30 // `case 'gateScreenTime'`: `gap: '30px'` (`Tithe Prototype.dc.html`); the whole Head+CTA group is this node's content column, so its own `contentGap` is the value — not 00-SHELL's generic 28.  // REVERTED 2026-09-03 (line-height round) to the prototype's own literal value — the nudge was line-box compensation, now supplied at the source by `.titheLineBox(_:)`.
 
         // CTA block: "gap: 8."
         static let ctaGap: CGFloat = 8
@@ -165,6 +167,7 @@ private struct GateQuietTextButton: View {
             Text(title)
                 .font(TitheTypography.bodySmall)
                 .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+                .titheLineBox(.bodySmall)
                 .frame(height: Metrics.height)
                 .padding(.horizontal, Metrics.horizontalPadding)
                 .frame(maxWidth: .infinity)

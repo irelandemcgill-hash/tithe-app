@@ -52,6 +52,7 @@ struct CharityPickerScreen: View {
                         .font(TitheTypography.headlineBold)
                         .tracking(TitheTypography.RedesignTracking.headlineBold)
                         .foregroundStyle(TitheColors.creamInk)
+                        .titheLineBox(.headlineBold)
                     TitheSingleChoiceList(
                         options: RedesignCause.allCases.map(\.label),
                         selection: Binding(

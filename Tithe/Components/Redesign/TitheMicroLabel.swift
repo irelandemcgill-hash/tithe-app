@@ -76,6 +76,7 @@ struct TitheMicroLabel: View {
             .tracking(Metrics.tracking(for: variant))
             .textCase(.uppercase)
             .foregroundStyle(ink.opacity(Metrics.opacity(for: tone)))
+            .titheLineBox(Metrics.lineBox(for: variant))
     }
 
     // MARK: - Metrics
@@ -84,6 +85,14 @@ struct TitheMicroLabel: View {
             switch variant {
             case .label: return TitheTypography.microLabel
             case .value: return TitheTypography.microValue
+            }
+        }
+
+        /// 02-TOKENS §3's Line column for the two micro rungs — both 1.20.
+        static func lineBox(for variant: Variant) -> TitheTypography.LineBox {
+            switch variant {
+            case .label: return .microLabel
+            case .value: return .microValue
             }
         }
 

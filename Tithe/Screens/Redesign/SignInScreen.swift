@@ -191,6 +191,10 @@ struct SignInScreen: View {
                 .font(TitheTypography.ctaLabel)
                 .tracking(TitheTypography.RedesignTracking.ctaLabel)
                 .foregroundStyle(TitheColors.flowCreamDark)
+                // Inside the pill's fixed `Metrics.pillHeight`, which dominates
+                // this 17 x 1.20 = 20.4pt box. Placed BEFORE the frame — see
+                // TithePillButton's own note on why placement is load-bearing.
+                .titheLineBox(.ctaLabel)
                 .frame(maxWidth: .infinity)
                 .frame(height: Metrics.pillHeight)
                 .overlay(
@@ -270,6 +274,7 @@ struct SignInScreen: View {
                 Text(view == .create ? Copy.createWithApple : Copy.continueWithApple)
                     .font(TitheTypography.ctaLabel)
                     .tracking(TitheTypography.RedesignTracking.ctaLabel)
+                    .titheLineBox(.ctaLabel)
             }
             .foregroundStyle(TitheColors.espressoDeep)
             .frame(maxWidth: .infinity)
@@ -347,6 +352,7 @@ struct SignInScreen: View {
                 .font(TitheTypography.ctaLabel)
                 .tracking(TitheTypography.RedesignTracking.ctaLabel)
                 .foregroundStyle(TitheColors.espressoDeep)
+                .titheLineBox(.ctaLabel)
                 .frame(maxWidth: .infinity)
                 .frame(height: Metrics.pillHeight)
                 .background(TitheColors.skye)
@@ -360,6 +366,7 @@ struct SignInScreen: View {
             Text(Copy.back)
                 .font(TitheTypography.bodyMedium)
                 .foregroundStyle(TitheColors.flowCreamDark.opacity(0.7))
+                .titheLineBox(.bodyMedium)
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .center)
@@ -380,10 +387,12 @@ struct SignInScreen: View {
             Text(Copy.aboutBody)
                 .font(TitheTypography.bodyMedium)
                 .foregroundStyle(TitheColors.flowCreamDark.opacity(0.62))
+                .titheLineBox(.bodyMedium)
             Button(action: { view = .threshold }) {
                 Text(Copy.back)
                     .font(TitheTypography.bodyMedium)
                     .foregroundStyle(TitheColors.flowCreamDark)
+                    .titheLineBox(.bodyMedium)
                     .overlay(alignment: .bottom) {
                         Rectangle().fill(TitheColors.flowCreamDark.opacity(0.4)).frame(height: 1)
                     }

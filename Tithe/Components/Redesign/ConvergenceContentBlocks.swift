@@ -112,15 +112,18 @@ struct TithePlanCard: View {
                     Text(name)
                         .font(TitheTypography.labelMedium) // Medium 18
                         .foregroundStyle(ink)
+                        .titheLineBox(.labelMedium)
                     Text(note)
                         .font(TitheTypography.subtitleSmall) // Roman 14
                         .foregroundStyle(noteInk)
+                        .titheLineBox(.subtitleSmall)
                 }
                 Spacer(minLength: Metrics.gap)
                 Text(price)
                     .font(TitheTypography.priceFigure) // Bold 26
                     .tracking(TitheTypography.RedesignTracking.priceFigure)
                     .foregroundStyle(ink)
+                    .titheLineBox(.priceFigure)
             }
             .padding(Metrics.padding)
             .frame(maxWidth: .infinity, alignment: .leading)
