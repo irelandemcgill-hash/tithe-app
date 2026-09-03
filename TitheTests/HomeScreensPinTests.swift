@@ -308,4 +308,56 @@ final class HomeScreensPinTests: XCTestCase {
         XCTAssertTrue(code.contains("static let bottomInset: CGFloat = 26"))
         XCTAssertTrue(code.contains(".padding(.bottom, Metrics.bottomInset)"))
     }
+
+    // MARK: - Phase 6 carry-in (fix6-geometry-report.md's own two open items)
+
+    /// `Tithe Commit Flow.dc.html:274` sets `obPending`'s eyebrow
+    /// `color:#E3C87E` FLAT — no alpha. It shipped at `.faint` (0.58), which
+    /// measured `rgb(143,124,80)` against the reference's own full-strength
+    /// `rgb(227,200,126)`; a tolerance match on the literal colour found ZERO
+    /// gold pixels in the build. Named mutant: revert the tone to `.faint`.
+    func testObPendingEyebrowRendersTheGoldFlatWithNoAlpha() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
+        XCTAssertTrue(
+            code.contains("TitheMicroLabel(Copy.eyebrow, tone: .flat, ink: TitheDark.gold)"),
+            "the eyebrow must carry the flat #E3C87E the markup declares, not an alpha rung"
+        )
+        XCTAssertEqual(TitheMicroLabel.Metrics.opacity(for: .flat), TitheOpacity.full)
+        XCTAssertNotEqual(
+            TitheMicroLabel.Metrics.opacity(for: .flat),
+            TitheMicroLabel.Metrics.opacity(for: .faint),
+            "`.flat` exists precisely because `.faint` was the wrong rung here"
+        )
+    }
+
+    /// `Tithe Commit Flow.dc.html:279` sets the note `max-width:34ch`. A `ch`
+    /// is the "0" advance in the element's own font, so the value is a font
+    /// measurement, not a transcribable constant — the build approximated it
+    /// with a literal `300` and wrapped one word early. Resolved by measuring:
+    /// `NeueHaasDisplay-Roman` at 16pt advances 9.92pt per "0", so 34ch =
+    /// 337.28pt. Named mutant: put the literal `300` back.
+    func testObPendingNoteWidthIsThirtyFourChOfTheRomanBodyFace() throws {
+        let code = Self.codeOnly(try Self.sourceFile("Tithe/Screens/Redesign/ObPendingScreen.swift"))
+        XCTAssertTrue(
+            code.contains(".frame(maxWidth: Metrics.noteMaxWidth, alignment: .leading)"),
+            "the note must measure in ch, not a literal point width"
+        )
+        XCTAssertFalse(
+            code.contains("maxWidth: 300"),
+            "the literal 300 was the approximation this pin replaces"
+        )
+        XCTAssertEqual(ObPendingScreen.Metrics.noteMeasureCharacters, 34)
+        XCTAssertEqual(ObPendingScreen.Metrics.noteFontSize, 16)
+
+        // The measured unit itself, to 0.01pt: CoreText's own horizontal
+        // advance for "0" in NeueHaasDisplay-Roman @16 is 9.92pt.
+        let unit = TitheMeasure.zeroAdvance(face: TitheTypography.Face.roman, size: 16)
+        XCTAssertEqual(unit, 9.92, accuracy: 0.01)
+        XCTAssertEqual(ObPendingScreen.Metrics.noteMaxWidth, 337.28, accuracy: 0.02)
+        XCTAssertLessThan(
+            ObPendingScreen.Metrics.noteMaxWidth,
+            402 - 2 * ObPendingScreen.Metrics.gutter,
+            "34ch must still fit inside the screen's own content width"
+        )
+    }
 }

@@ -35,7 +35,14 @@ struct ObPendingScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer().frame(height: Metrics.topPadding)
 
-                TitheMicroLabel(Copy.eyebrow, tone: .faint, ink: TitheDark.gold)
+                // 2026-09-03 (Phase 6 carry-in). `Tithe Commit Flow.dc.html:274`
+                // sets this eyebrow `color:#E3C87E` FLAT — no alpha. It shipped
+                // as `.faint` (0.58), measured `rgb(143,124,80)` against the
+                // reference's own full-strength `rgb(227,200,126)`; a tolerance
+                // match on the literal colour found ZERO gold pixels in the
+                // build (fix6-geometry-report.md PART A). `.flat` is the tone
+                // added for exactly this row.
+                TitheMicroLabel(Copy.eyebrow, tone: .flat, ink: TitheDark.gold)
                 Spacer().frame(height: 18)
 
                 // 74pt Bold — one point off `clockFigure` (76pt), the
@@ -62,7 +69,7 @@ struct ObPendingScreen: View {
                     .font(TitheTypography.bodySmall)
                     .lineSpacing(3)
                     .foregroundStyle(TitheColors.statementInk.opacity(0.66))
-                    .frame(maxWidth: 300, alignment: .leading)
+                    .frame(maxWidth: Metrics.noteMaxWidth, alignment: .leading)
                 Spacer().frame(height: 26)
 
                 VStack(spacing: 8) {
@@ -103,7 +110,11 @@ struct ObPendingScreen: View {
         static let doneCTA = "Done"
     }
 
-    private enum Metrics {
+    /// Internal (not `private`) so `HomeScreensPinTests` can pin the measured
+    /// values directly rather than only source-scanning for them — the note
+    /// width in particular is a runtime font measurement, not a literal, and a
+    /// source scan alone cannot check the number it produces.
+    enum Metrics {
         /// 2026-09-03 DATED CORRECTION (fix6 geometry round). The comment
         /// that stood here argued `topPadding` should stay at 76 and that
         /// the CTA needed no bottom inset, from an "iteration 1" percent-of-
@@ -136,6 +147,25 @@ struct ObPendingScreen: View {
         static let bottomInset: CGFloat = 26
         /// The `26px` horizontal half of the same `padding` declaration.
         static let gutter: CGFloat = 26
+
+        /// `Tithe Commit Flow.dc.html:279` — the note's own `max-width:34ch`.
+        /// fix6-geometry-report.md left this open ("`ch` is font-metric-
+        /// dependent and not directly transcribable — reported, not guessed
+        /// at"), and the build approximated it with a literal `300`, which
+        /// wraps one word differently from the reference. Resolved here by
+        /// measuring the unit instead of guessing a point value: see
+        /// `TitheMeasure`. The note renders in `bodySmall` (Roman 16), which
+        /// is the font the `ch` is measured against — the two must stay in
+        /// step, so the size is named once below and used for both.
+        static let noteMeasureCharacters: CGFloat = 34
+        static let noteFontSize: CGFloat = 16
+        static var noteMaxWidth: CGFloat {
+            TitheMeasure.ch(
+                noteMeasureCharacters,
+                face: TitheTypography.Face.roman,
+                size: noteFontSize
+            )
+        }
     }
 }
 

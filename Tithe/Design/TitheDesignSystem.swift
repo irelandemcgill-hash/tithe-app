@@ -1962,6 +1962,52 @@ enum TitheLayout {
     /// Shield panel CTA width. Sanctioned exception: 272pt wide, NOT full
     /// width like every other CTA — do not "fix" to fill the gutter.
     static let shieldCTAWidth: CGFloat = 272
+
+    /// Dial diameter on the Shield panel — `06-session-loop.md` §`shield`
+    /// ("Dial: 296 x 296") and `Tithe Commit Flow.dc.html:216`
+    /// (`width:296px;height:296px`).
+    static let shieldDialSize: CGFloat = 296
+    /// Tick count on that dial — `Tithe Commit Flow.dc.html:495` (`for (let
+    /// i = 0; i < 60; i++)`), 6 degrees apart.
+    static let shieldDialTickCount: Int = 60
+}
+
+// MARK: - TitheMeasure — CSS `ch` units resolved against the real font metrics
+//
+// Several prototype elements set their measure in `ch` rather than points
+// (`Tithe Commit Flow.dc.html:279`'s `max-width:34ch` on `obPending`'s note is
+// the first one this program hit). A `ch` is the advance width of the digit
+// "0" in the element's OWN font at its OWN size, so it is not a transcribable
+// pt constant — fix6-geometry-report.md §"Two further divergences" declined to
+// guess at it for exactly that reason and reported it open.
+//
+// This resolves it properly: measure the glyph at runtime from the shipped
+// font file, so the value is correct by construction on any face/size pair and
+// stays correct if a face is ever re-cut. It lives here (not at the call site)
+// because `TitheTypography.Face.*` are the only sanctioned font-name strings in
+// the codebase — a screen file must never name a PostScript face itself.
+//
+// Measured value for the first call site, recorded so a reviewer can check the
+// arithmetic without running anything: `NeueHaasDisplay-Roman` at 16pt has a
+// "0" advance of **9.92pt** (CoreText `CTFontGetAdvancesForGlyphs`, horizontal,
+// on `Tithe/Fonts/NeueHaasDisplayRoman.ttf`), so 34ch = **337.28pt**. That is
+// 37.28pt wider than the literal `300` it replaces, and it fits inside
+// `obPending`'s own 350pt content width (402 frame - 2 x 26pt gutter).
+enum TitheMeasure {
+
+    /// Width of `count` `ch` units for `face` at `size`, in points.
+    /// Falls back to the system font at the same size when the custom face is
+    /// unavailable (a font-registration failure must not collapse a measure to
+    /// zero and make text render one word per line).
+    static func ch(_ count: CGFloat, face: String, size: CGFloat) -> CGFloat {
+        count * zeroAdvance(face: face, size: size)
+    }
+
+    /// The `1ch` unit itself — the "0" advance for `face` at `size`.
+    static func zeroAdvance(face: String, size: CGFloat) -> CGFloat {
+        let font = UIFont(name: face, size: size) ?? UIFont.systemFont(ofSize: size)
+        return ("0" as NSString).size(withAttributes: [.font: font]).width
+    }
 }
 
 // MARK: - Redesign button motion (Sept 2026) — 02-TOKENS §5

@@ -39,8 +39,18 @@ struct TitheMicroLabel: View {
     /// subtext on dark surfaces," a semantic match (unlike the mismatched-
     /// scope reuse `TithePlanCard.Metrics.selectedNoteOpacity`'s own comment
     /// warns against — that token was scoped to a different ink).
+    /// 2026-09-03 (Phase 6 carry-in, fix6-geometry-report.md §"Two further
+    /// divergences" item 1): adds `.flat` — an eyebrow whose ground truth
+    /// carries NO alpha at all. `Tithe Commit Flow.dc.html:274` sets
+    /// `obPending`'s eyebrow `color:#E3C87E` flat; the build passed `.faint`
+    /// (0.58) and measured `rgb(143,124,80)` against the reference's
+    /// full-strength `rgb(227,200,126)`. Reuses `TitheOpacity.full` (1.0)
+    /// rather than minting a number. Distinct from `.tabActive`, which is
+    /// also 1.0 but is scoped by its own doc comment to the tab bar's active
+    /// item — a semantic collision, not a shared role, and merging them would
+    /// make a tab-bar opacity change silently repaint a gold eyebrow.
     enum Tone {
-        case soft, faint, half, tabActive, tabInactive, strongDark
+        case soft, faint, half, tabActive, tabInactive, strongDark, flat
     }
 
     let text: String
@@ -92,6 +102,7 @@ struct TitheMicroLabel: View {
             case .tabActive: return TitheOpacity.full
             case .tabInactive: return TitheOpacity.disabled
             case .strongDark: return TitheOpacity.strong
+            case .flat: return TitheOpacity.full
             }
         }
     }
