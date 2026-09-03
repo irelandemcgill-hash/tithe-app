@@ -1182,8 +1182,18 @@ XCB=(-derivedDataPath "$DERIVED_DATA" COMPILATION_CACHE_ENABLE_CACHING=NO)
 # 2026-08-30 merge core-loop into ui-ux-audit-polish: both lanes' tests join
 #   one tree; floor re-baselined from the MERGED suite's xcresulttool total
 #   xcresulttool on the merged tree: 1313 total (1309 passed, 4 skipped, 0 failed).
-MIN_IOS_TESTS=1478
+MIN_IOS_TESTS=1494
 MIN_BACKEND_TESTS=99
+# 2026-09-03 redesign Phase 4 (Convergence — paywall, startingSchedule,
+#   celebration): +16 net-new, all in TitheTests/ConvergencePinTests.swift
+#   (router-resolution pins for the 3 new nodes; byte-verbatim copy pins per
+#   screen; the paywall footnote pin against the 07-DECISIONS.md §7 compliance
+#   ruling, distinct from the frame's own retired line; the plan-order pin;
+#   the celebration no-draft-drops-the-sub-line pin; the router-only-boundary
+#   source scan against the shipped StartingScheduleBuilder/HabitsService
+#   files, plus a paywall-specific scan confirming it never calls the real
+#   StoreKit purchase/entitlement surface). xcresulttool test-results summary:
+#   1494 total (1490 passed, 4 skipped, 0 failed). Floor 1478 -> 1494.
 # 2026-09-02 redesign Phase 3 (the three branches — amountFuture, linkChoose,
 #   linkChecking, linkConsent, linkComplete, fitGoal, fitTarget, amountCause,
 #   charityPicker): +29 net-new, all in TitheTests/BranchesPinTests.swift
