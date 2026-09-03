@@ -96,36 +96,46 @@ struct RedesignHomeScreen: View {
             // (the only standard-variant state that stacks BOTH the
             // `.alert` standing card and the record card, pushing the
             // record card's top past the tab bar's own top edge).
-            // Diagnosed this session, visually, against
-            // `phase5-obDayTen-side-by-side.png`'s reference panel: pixel-
-            // scanning that panel finds the standing card's own bottom
-            // edge at y≈752pt and the tab bar's top hairline at y≈788pt,
-            // with plain, unbroken background between them — NOT a hint of
-            // a blurred card edge, even though `TitheTabBar`'s `.standard`
-            // style is a flat translucent color with no real blur (see
-            // that file's own header comment), which rules out "the
-            // prototype draws a backdrop blur and lets content show
-            // through soft" — if it did, SOME tint/shape would still be
-            // visible there. The reference shows nothing at all, which
-            // only a genuine content-region clip explains: the content
-            // column ends at (or above) the tab bar's own top edge and
-            // whatever would render past that line is never drawn, not
-            // rendered-then-blurred.
             //
-            // DIVERGENCE (reported, not literally verified): this
-            // worktree does not contain `_claude_code/00-SHELL.md` or any
-            // `.dc.html` prototype file to read the literal spec value
-            // from (searched the full worktree and, via Spotlight, this
-            // machine — neither exists on disk right now). The exact clip
-            // boundary below is inferred from the measurement above, not
-            // copied from the source markup, and is deliberately defined
-            // as `Metrics.frameHeight - TitheTabBar.Metrics.height(for:
-            // .standard)` (874 - 86 = 788, flush with the bar's own top
-            // edge, zero extra gap) so it can never drift out of sync with
-            // the tab bar's own height constant — the measured ~36pt of
-            // plain background between the standing card and the hairline
-            // is unclaimed space in front of the clip, not evidence of a
-            // larger inset.
+            // Original diagnosis (this session, before the worktree's
+            // handoff-directory access was corrected) inferred a content-
+            // region clip from pixel measurement alone, and incorrectly
+            // claimed that ruled out a real backdrop blur on the tab bar.
+            //
+            // 2026-09-03 DATED CORRECTION, verified against the actual
+            // source this time (`/Users/irelandmcgill/Tithe/scratchpad/
+            // design-drop-2026-09-02b/design_handoff_tithe_app/Tithe
+            // Tabs.dc.html`, the file `Tithe Prototype.dc.html`'s own
+            // node-catalog resolves `obDayTen` to): BOTH mechanisms are
+            // actually present in the markup, not either/or —
+            //   1. Line 55: the whole `isHome` content region is wrapped in
+            //      `position:absolute;left:0;top:62px;right:0;bottom:86px;
+            //      overflow:hidden` — a hard clip ending exactly 86px above
+            //      the frame's bottom edge. 86 is exactly the standard tab
+            //      bar's own height (`Tithe Tabs.dc.html:783`'s
+            //      `height:86px` tab bar div) — i.e. the source's own
+            //      content region is `frameHeight - tabBarHeight` tall,
+            //      the EXACT arithmetic `Metrics.contentRegionHeight` below
+            //      already used from measurement. This is the mechanism
+            //      that actually prevents the record card from ever
+            //      rendering behind the bar in the static (non-overscroll)
+            //      case this screen renders — CONFIRMED, not inferred.
+            //   2. Line 783: the tab bar div ALSO carries
+            //      `backdrop-filter:blur(14px)` directly in its own style
+            //      attribute — real, present, previously wrongly ruled
+            //      out. It doesn't do the work item 1 does here (the clip
+            //      already prevents any overlap in the steady state this
+            //      fix targets), but it is a genuine, verified, currently-
+            //      unimplemented divergence from `TitheTabBar.standard`
+            //      (still a flat `.opacity()` tint, no blur) — flagged as
+            //      a follow-up in the scoreboard addendum, not implemented
+            //      here (out of this fix's own named scope: the visible
+            //      peeking defect, already closed by mechanism 1).
+            //
+            // `Metrics.contentRegionHeight` below is therefore VERIFIED
+            // against the source, not just self-consistent: `frameHeight -
+            // TitheTabBar.Metrics.height(for: .standard)` (874 - 86 = 788)
+            // is the same 788 the markup's own `bottom:86px` clip produces.
             .frame(height: Metrics.contentRegionHeight, alignment: .top)
             .clipped()
 
