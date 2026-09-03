@@ -1,0 +1,91 @@
+import SwiftUI
+
+// MARK: - LinkCompleteScreen
+//
+// Redesign Phase 3 (`_claude_code/screens/03-branches.md`: `linkComplete`). Router-only — see
+// `LinkCheckingScreen`'s header note for the boundary trace, same shape.
+//
+// FD-2 (resolved per this batch's dispatch): one account + the "I will move the money myself"
+// agreement row, per the frame — `Tithe Prototype.dc.html`'s `case 'linkComplete'`: `headline:
+// 'Chase Checking, ending 4289.', sub: 'Tithe looks. It never touches.', footnoteTight: true,
+// rows: [{ label: 'I will move the money myself when a Tithe is due.', value: 'Agreed', hasNote:
+// false, tone: 'rgba(245,241,234,0.72)' }], footnote: 'Tithe watches for the transfer and
+// records it when it arrives. It cannot move money on your behalf.', cta: 'Continue'` (routes to
+// `paywall`, `linked = true`). ONE row, ONE account — not a list of accounts, matching FD-2.
+//
+// Layout: `rows` is `flex:1, min-height:0` (`Tithe Prototype.dc.html:354`) — it fills all
+// remaining vertical space and top-aligns its (single) row inside that space, so the footnote
+// (immediately following it in the DOM, `footnoteTight` giving it `margin-top:0` rather than
+// the default auto-push) ends up visually LOW on screen — pushed down by the rows container's
+// own trailing empty space, not by its own margin. Reproduced here with an explicit
+// `Spacer(minLength: 0)` between the row and the footnote rather than relying on `footnoteTight`
+// alone (SwiftUI has no flex `margin-top:auto` primitive to invert).
+struct LinkCompleteScreen: View {
+    var primaryAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            TitheGroundScreen(ground: .dark, contentTop: .standard, gutter: .dense, justify: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    head
+                    Spacer().frame(height: Metrics.gap)
+                    TitheFactCell(label: Copy.rowLabel, value: Copy.rowValue, style: .tile, emphasis: .label, tone: .soft)
+                    Spacer(minLength: 0)
+                    Text(Copy.footnote)
+                        .font(TitheTypography.subtitleSmall)
+                        .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.faint))
+                }
+            }
+            TitheOnboardingSpineChrome(index: nil, backAction: backAction)
+            bottomCTA
+        }
+    }
+
+    private var head: some View {
+        VStack(alignment: .leading, spacing: Metrics.headGap) {
+            Text(Copy.headline)
+                .font(TitheTypography.headlineBold)
+                .tracking(TitheTypography.RedesignTracking.headlineBold)
+                .foregroundStyle(TitheColors.creamInk)
+            Text(Copy.sub)
+                .font(TitheTypography.subLarge)
+                .tracking(TitheTypography.RedesignTracking.subLarge)
+                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+        }
+    }
+
+    private var bottomCTA: some View {
+        TithePillButton(Copy.cta, action: primaryAction)
+            .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
+            .padding(.bottom, TitheSpacing.contentBottom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea()
+    }
+
+    private enum Copy {
+        static let headline = "Chase Checking, ending 4289."
+        static let sub = "Tithe looks. It never touches."
+        // Embedded `\n` at the reference's own observed break — see `AmountFutureScreen.Copy.
+        // sub`'s doc comment for why (SwiftUI greedy wrap vs `text-wrap:pretty`).
+        static let rowLabel = "I will move the money myself when\na Tithe is due."
+        /// "Agreed" — `TitheMicroLabel(.value)` rung (Futura 12/0.16em uppercase), matching
+        /// `TitheFactCell(emphasis: .label)`'s own trailing-value treatment. Tone `.soft`
+        /// (0.66) resolves the spec's literal `rgba(245,241,234,0.72)` to the nearest ladder
+        /// rung — same "reuse the named tone unless the literal is materially different"
+        /// judgment `TitheStepsList`'s own `.tabActive` reuse already made (0.66 vs 0.72 is an
+        /// 8% relative difference on a trailing micro-value, not a new-tone-worthy gap).
+        static let rowValue = "Agreed"
+        static let footnote = "Tithe watches for the transfer and records it when it arrives. It cannot move money on your behalf."
+        static let cta = "Continue"
+    }
+
+    private enum Metrics {
+        static let headGap: CGFloat = 11
+        static let gap: CGFloat = 28
+    }
+}
+
+#Preview("linkComplete") {
+    LinkCompleteScreen()
+}

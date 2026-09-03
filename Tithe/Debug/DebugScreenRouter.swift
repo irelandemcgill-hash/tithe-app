@@ -79,6 +79,16 @@ struct DebugScreenRouter: View {
         /// bespoke "own screens" (no shared shell, exempt from the spine progress bar);
         /// `appSelection` uses the shared shell and IS on the spine (index 15, the last step).
         case signIn, permissions, appSelection
+        /// Phase 3 (the three branches) — the 9 screens this batch built, all router-only:
+        /// `Tithe/Screens/Redesign/{AmountFuture,LinkChoose,LinkChecking,LinkConsent,
+        /// LinkComplete,FitGoal,FitTarget,AmountCause,CharityPicker}Screen.swift`. See each
+        /// file's own header note for its boundary trace — `linkConsent` is a bespoke "own
+        /// screen" (no shared shell, exempt from the spine progress bar, same status as
+        /// `signIn`/`permissions`/`manifesto`); the other 8 use the shared shell with
+        /// `index: nil` (no progress bar — none of these 9 node ids are on `ONBOARD_SPINE`,
+        /// confirmed by reading the array, not assumed).
+        case amountFuture, linkChoose, linkChecking, linkConsent, linkComplete,
+             fitGoal, fitTarget, amountCause, charityPicker
         /// Every other node id — and any string that is not a recognized node id at all: an
         /// honest labeled placeholder, never a blank screen. `nodeId` carries through the raw
         /// argument verbatim, so an unrecognized string is still labeled with what was
@@ -132,6 +142,24 @@ struct DebugScreenRouter: View {
             return .permissions
         case .appSelection:
             return .appSelection
+        case .amountFuture:
+            return .amountFuture
+        case .linkChoose:
+            return .linkChoose
+        case .linkChecking:
+            return .linkChecking
+        case .linkConsent:
+            return .linkConsent
+        case .linkComplete:
+            return .linkComplete
+        case .fitGoal:
+            return .fitGoal
+        case .fitTarget:
+            return .fitTarget
+        case .amountCause:
+            return .amountCause
+        case .charityPicker:
+            return .charityPicker
         default:
             return .notYetRebuilt(nodeId: node.rawValue)
         }
@@ -185,6 +213,24 @@ struct DebugScreenRouter: View {
             PermissionsScreen()
         case .appSelection:
             AppSelectionScreen(initialSelection: ScreenFixtures.appSelectionSelection)
+        case .amountFuture:
+            AmountFutureScreen()
+        case .linkChoose:
+            LinkChooseScreen(initialSelection: ScreenFixtures.linkChooseDestination)
+        case .linkChecking:
+            LinkCheckingScreen()
+        case .linkConsent:
+            LinkConsentScreen()
+        case .linkComplete:
+            LinkCompleteScreen()
+        case .fitGoal:
+            FitGoalScreen(initialSelection: ScreenFixtures.redesignFitnessUnit)
+        case .fitTarget:
+            FitTargetScreen(unit: ScreenFixtures.redesignFitnessUnit)
+        case .amountCause:
+            AmountCauseScreen()
+        case .charityPicker:
+            CharityPickerScreen(initialSelection: ScreenFixtures.redesignCauseSelection)
         case .notYetRebuilt(let nodeId):
             NotYetRebuiltPlaceholder(nodeId: nodeId)
         }

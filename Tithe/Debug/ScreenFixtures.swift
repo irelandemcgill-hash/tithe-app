@@ -70,6 +70,20 @@ enum ScreenFixtures {
     /// the reference, not assumed" discipline, opposite conclusion for this particular screen.
     static let appSelectionSelection: Set<String> = Set(RedesignShieldedApp.defaultSelection.map(\.label))
 
+    /// Phase 3 (`_claude_code/screens/03-branches.md`) — `linkChoose`'s initial selection.
+    /// Reference (`reference/linkChoose.png`) shows Savings pre-selected, verified by direct
+    /// inspection (not assumed) — same discipline `appSelectionSelection` above established.
+    static let linkChooseDestination: RedesignLinkDestination? = .savings
+
+    /// `fitGoal`'s initial selection / `fitTarget`'s unit — `s.unit` defaults to `'steps'`
+    /// (`Tithe Prototype.dc.html`), matching `fitnessStepTargetLabel`'s own "1,500 steps"
+    /// fixture above (same unit, verified consistent, not two independent guesses).
+    static let redesignFitnessUnit: RedesignFitnessUnit = .steps
+
+    /// `charityPicker`'s initial selection. "No cause is preselected" (`03-branches.md`'s own
+    /// acceptance line) — `nil`, matching the reference's own nothing-chosen state.
+    static let redesignCauseSelection: RedesignCause? = nil
+
     /// An hours+minutes pair with the prototypes' literal "NNh NNm" formatting, shared by the
     /// two duration fixtures above rather than each carrying its own raw Int pair.
     struct HoursMinutes: Equatable {

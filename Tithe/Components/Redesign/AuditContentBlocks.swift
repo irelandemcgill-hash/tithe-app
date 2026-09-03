@@ -82,6 +82,34 @@ struct TitheChoiceList: View {
     }
 }
 
+// MARK: - TitheSingleChoiceList ("choices" — hairline list, single-select)
+//
+// Same `00-SHELL.md` grammar and identical `TitheChoiceRow` visual, but radio semantics — the
+// prototype's own `choiceList(items, field, single, labels)` helper (`Tithe Prototype.dc.html:
+// 979-987`) branches on a `single` flag: `single ? s[field] === it : (s[field]||[]).indexOf(it)
+// >= 0` for the "on" test, and `pick` either REPLACES the field (`self.set({[field]: it})`) or
+// TOGGLES membership in a set — two genuinely different semantics, not a UI-only difference, so
+// this is a sibling type (`Binding<String?>`) rather than overloading `TitheChoiceList`'s
+// `Set<String>` binding with single-selection behavior bolted on. Added Phase 3
+// (`_claude_code/screens/03-branches.md`: `fitGoal` — `choiceList([...], 'unit', true, [...])`
+// — and `charityPicker` — `choiceList(CAUSES, 'cause', true)` — the batch's only two single-select
+// hairline lists; `linkChoose` uses the DIFFERENT "weighted blocks" grammar instead, see
+// `TitheWeightedChoiceBlock` in `BranchContentBlocks.swift`).
+struct TitheSingleChoiceList: View {
+    let options: [String]
+    @Binding var selection: String?
+
+    var body: some View {
+        VStack(spacing: TitheChoiceList.Metrics.rowGap) {
+            ForEach(options, id: \.self) { option in
+                TitheChoiceRow(name: option, isSelected: selection == option) {
+                    selection = option
+                }
+            }
+        }
+    }
+}
+
 struct TitheChoiceRow: View {
     let name: String
     var line: String? = nil

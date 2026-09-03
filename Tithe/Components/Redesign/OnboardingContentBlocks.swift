@@ -62,9 +62,18 @@ enum RedesignOnboardingPath: String, CaseIterable {
 // `permissions` from the 16-step progress bar).
 struct TitheOnboardingSpineChrome: View {
     /// 0-based position in the 16-step spine (`manifesto`=0 … `appSelection`=15). Progress
-    /// width is `(index+1)/16`. `nil` hides the progress track entirely (not used this phase —
-    /// every one of this phase's 7 chrome-bearing screens has a spine index).
-    let index: Int
+    /// width is `(index+1)/16`. `nil` hides the progress track entirely — the doc comment
+    /// here anticipated this exact need before any call site used it (Phase 2's own 7
+    /// chrome-bearing screens all had a spine index); Phase 3 (`_claude_code/screens/
+    /// 03-branches.md`) is the first batch whose screens are NOT on the 16-step spine at all
+    /// (`ONBOARD_SPINE` in `Tithe Prototype.dc.html` does not list any of `amountFuture`/
+    /// `linkChoose`/`linkChecking`/`fitGoal`/`fitTarget`/`amountCause`/`charityPicker` —
+    /// confirmed by reading the array, not assumed), so `showProgress` evaluates false for all
+    /// of them there. Widened from `Int` to `Int?` here rather than adding a second chrome
+    /// type, matching `03-PRIMITIVES.md`'s own "add the parameter" guidance already used for
+    /// `tileSize`/`blendMode` above and `skip` below. Every pre-existing call site still
+    /// compiles unchanged (Swift wraps a bare `Int` literal into the `Int?` parameter).
+    let index: Int?
     var showBack: Bool = true
     var backAction: () -> Void = {}
     /// `00-SHELL.md`'s Chrome table Skip row ("right 16, top 64, height 48, padding 0 12,
@@ -118,19 +127,21 @@ struct TitheOnboardingSpineChrome: View {
                 .accessibilityLabel(skip.label)
             }
 
-            GeometryReader { geo in
-                let trackWidth = geo.size.width - Metrics.progressGutter * 2
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(TitheColors.creamInk.opacity(TitheOpacity.hairline))
-                        .frame(height: Metrics.progressHeight)
-                    Capsule()
-                        .fill(TitheColors.skye)
-                        .frame(width: trackWidth * CGFloat(index + 1) / 16, height: Metrics.progressHeight)
+            if let index {
+                GeometryReader { geo in
+                    let trackWidth = geo.size.width - Metrics.progressGutter * 2
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(TitheColors.creamInk.opacity(TitheOpacity.hairline))
+                            .frame(height: Metrics.progressHeight)
+                        Capsule()
+                            .fill(TitheColors.skye)
+                            .frame(width: trackWidth * CGFloat(index + 1) / 16, height: Metrics.progressHeight)
+                    }
+                    .frame(width: trackWidth)
+                    .padding(.leading, Metrics.progressGutter)
+                    .padding(.top, Metrics.progressTop)
                 }
-                .frame(width: trackWidth)
-                .padding(.leading, Metrics.progressGutter)
-                .padding(.top, Metrics.progressTop)
             }
         }
         .allowsHitTesting(true)

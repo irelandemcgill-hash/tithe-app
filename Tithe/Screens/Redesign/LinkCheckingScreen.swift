@@ -1,0 +1,106 @@
+import SwiftUI
+
+// MARK: - LinkCheckingScreen
+//
+// Redesign Phase 3 (`_claude_code/screens/03-branches.md`: `linkChecking`). "In the app this is
+// Plaid Link (`PlaidLinkView`); the row list stands in for the institution picker" — same
+// boundary shape `AppSelectionScreen`'s own header note already established for
+// `FamilyActivityPicker` (a fixed list standing in for an out-of-process system/SDK surface
+// this router-only visual does not open or touch). `Tithe/Services/BankConnectionService.swift`
+// and `PlaidLinkView` are untouched by this file.
+//
+// GROUND TRUTH: `Tithe Prototype.dc.html`'s `case 'linkChecking'`: `gutter: '24px', headline:
+// 'Which account does it leave from?', sub: 'You will sign in with your bank. Tithe never sees
+// your credentials.'`, `rows` with NO trailing value (`TitheFactCell`, `.tile` style, no
+// `value`... but a cell renders nothing without a value per `TitheFactCell`'s own "no truthful
+// value" rule — this row list's label IS the content, so it is passed as `label` with an EMPTY
+// `value` override, see `Row` below), `cta: 'Continue', secondaryLabel: "I'll do this later"`.
+struct LinkCheckingScreen: View {
+    var primaryAction: () -> Void = {}
+    var secondaryAction: () -> Void = {}
+    var backAction: () -> Void = {}
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            TitheGroundScreen(ground: .dark, contentTop: .standard, gutter: .dense, justify: .top) {
+                VStack(alignment: .leading, spacing: Metrics.gap) {
+                    head
+                    VStack(spacing: Metrics.rowGap) {
+                        ForEach(Copy.institutions, id: \.self) { name in
+                            InertRow(label: name)
+                        }
+                    }
+                }
+            }
+            TitheOnboardingSpineChrome(index: nil, backAction: backAction)
+            bottomCTAs
+        }
+    }
+
+    private var head: some View {
+        VStack(alignment: .leading, spacing: Metrics.headGap) {
+            Text(Copy.headline)
+                .font(TitheTypography.headlineBold)
+                .tracking(TitheTypography.RedesignTracking.headlineBold)
+                .foregroundStyle(TitheColors.creamInk)
+            Text(Copy.sub)
+                .font(TitheTypography.subLarge)
+                .tracking(TitheTypography.RedesignTracking.subLarge)
+                .foregroundStyle(TitheColors.creamInk.opacity(TitheOpacity.soft))
+        }
+    }
+
+    private var bottomCTAs: some View {
+        VStack(spacing: Metrics.ctaGap) {
+            TithePillButton(Copy.cta, action: primaryAction)
+            TitheQuietTextButton(title: Copy.secondary, action: secondaryAction)
+        }
+        .padding(.horizontal, TitheGroundScreen<EmptyView>.Metrics.gutterValue(for: .dense))
+        .padding(.bottom, TitheSpacing.contentBottom)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .ignoresSafeArea()
+    }
+
+    private enum Copy {
+        static let headline = "Which account does it leave from?"
+        // Embedded `\n` at the reference's own observed break — see `AmountFutureScreen.Copy.
+        // sub`'s doc comment for why (SwiftUI greedy wrap vs `text-wrap:pretty`).
+        static let sub = "You will sign in with your bank. Tithe never sees\nyour credentials."
+        /// Order pinned — `03-branches.md`: "Chase · Bank of America · Wells Fargo · Capital
+        /// One · 'Search all institutions'."
+        static let institutions = ["Chase", "Bank of America", "Wells Fargo", "Capital One", "Search all institutions"]
+        static let cta = "Continue"
+        static let secondary = "I'll do this later"
+    }
+
+    private enum Metrics {
+        static let gap: CGFloat = 28
+        static let headGap: CGFloat = 11
+        static let rowGap: CGFloat = 9 // 00-SHELL's "rows (record cells) — VStack gap 9"
+        static let ctaGap: CGFloat = 8
+    }
+}
+
+/// `rows` grammar, label-only (no trailing value) — `TitheFactCell` renders nothing when its
+/// `value` is nil/empty, so this is a purpose-built sibling rather than a `TitheFactCell` call
+/// site with a workaround empty-string value. Same visual (padding 16/18, radius 16, cellFill)
+/// as `TitheFactCell(.tile, emphasis: .label)`'s leading block, minus the trailing column
+/// `TitheFactCell` always reserves space for.
+private struct InertRow: View {
+    let label: String
+
+    var body: some View {
+        Text(label)
+            .font(TitheTypography.bodyMedium) // Roman 17
+            .foregroundStyle(TitheColors.creamInk)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 16)
+            .padding(.horizontal, 18)
+            .background(TitheColors.creamInk.opacity(TitheOpacity.cellFill))
+            .clipShape(RoundedRectangle(cornerRadius: TitheRadius.card))
+    }
+}
+
+#Preview("linkChecking") {
+    LinkCheckingScreen()
+}
