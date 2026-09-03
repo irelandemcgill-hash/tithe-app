@@ -25,6 +25,7 @@
 
 ## Resolved (dated)
 
+| FD-14 | CTA font authoring bug: founder evaluated the crops (2026-09-03) — "bottom is right": Neue Haas Bold 17 per 02-TOKENS. The prototype's Futura-at-700 CTA inline style is corrected in prototype source and ALL references regenerated. |
 | ID | Resolution (2026-09-02, redesign handoff + 07-DECISIONS) |
 |---|---|
 | FD-1 | "Lapsed" IS member-facing (07-obligation renders it, deliberately untinted). "Unresolved" retired. |
